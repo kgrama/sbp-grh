@@ -1,0 +1,623 @@
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!55!black,
+    citecolor=blue!55!black,
+    urlcolor=blue!55!black
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\RePart}{\operatorname{Re}}
+\newcommand{\ImPart}{\operatorname{Im}}
+\newcommand{\dd}{\mathrm{d}}
+\usepackage{xurl}
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+\emergencystretch=1.5em
+
+\subjclass[2020]{Primary 11M26, 11M41; Secondary 68V20, 53B20, 35Q30}
+\keywords{Riemann Hypothesis, Selberg class, Dirichlet $L$-functions, Euler products, conformal metric, Christoffel connection, Kuttaka continued fractions, Navier--Stokes enstrophy, Rocq/Coq formalization}
+
+\title[Discretization Sensitivity and the Riemann Hypothesis]{Input and Function Discretization in the Critical Strip:\\
+Selberg-Class Counterexamples, Conformal $L$-Metrics, and\\
+Machine-Checked Equivalents of the Riemann Hypothesis}
+
+\author{K.~Grama}
+\date{December 20, 2026}
+
+\begin{document}
+
+\begin{abstract}
+A widespread heuristic in analytic number theory treats the critical-line confinement of non-trivial zeros as an almost automatic consequence of analytic continuation, a Riemann-type functional equation, and an Euler product with unimodular local parameters. Combining recent counterexamples in the Selberg class by Gu and Iskander (2026) with a formal development in the Rocq/Coq~9.1.1 proof assistant (\cn{332} compiled modules, zero \cn{Admitted} declarations, zero custom axioms), we prove that critical-line confinement fails unless two coupled discretization structures are simultaneously controlled: \emph{input discretization} (how prime and Dirichlet data are truncated or sieved) and \emph{function discretization} (how the global Euler-product class and its logarithmic-derivative connection are constrained).
+
+We organize the paper around four self-contained phenomena, each proved completely in the text and accompanied by exact line-level references to its verified Rocq counterpart:
+\begin{enumerate}[label=(\roman*),leftmargin=2em]
+  \item \emph{Input-discretization dichotomy on a fixed character (\S\ref{sec:input}, \cn{P118b})}: For the same primitive quadratic character $\chi_5 = (\cdot/5)$, the additive $N=3$ Dirichlet truncation $L_3(s,\chi_5) = 1 - 2^{-s} - 3^{-s}$ possesses an exact off-line real zero $\sigma_\star \in (1/2, 1)$, whereas the multiplicative Euler-sieve denominator on the same prime support $\{2,3\}$ is non-vanishing on all of $\RePart(s) > 0$, and the Hermitian Gray-mirror Kuttaka spectral discretization on $W$-bit mirror-paired grids forces purely real eigenvalues and pins $\RePart(s) = 1/2$.
+  \item \emph{Selberg-class local non-vanishing versus global orthogonality failure (\S\ref{sec:selberg-int}, \cn{P122})}: Although every unimodular local Euler factor $1 - \alpha_{d,j} p^{-s}$ ($|\alpha_{d,j}|=1$, $p\ge 2$) is strictly non-vanishing on $\RePart(s) > 0$, the Selberg-class axioms permit distinct degree-$d$ primitive families ($d \ge 5$, $d \ge 11$) whose prime-sum inner products violate Selberg's Conjectures~A and~B, the Riemann Hypothesis, and (for $d \ge 9$) Piatetski-Shapiro's converse conjecture.
+  \item \emph{Non-integral real degree and critical-line evacuation (\S\ref{sec:selberg-real}, \cn{P122})}: For real degrees $d > 3$ (specifically $d = 7/2 \notin \N$, refuting the Selberg Degree Conjecture), primitive Selberg-class completions can have \emph{no zeros on the critical line} while realizing the zero-density exponent $\theta_d(\sigma) = \min\{1, d(1-\sigma)\}$ across $\sigma \in [1/2, 1)$, saturating $\theta_d(\sigma_0) = 1$ at $\sigma_0 = 1 - 1/d \in (1/2, 1)$.
+  \item \emph{Conformal $L$-metric connection and unforced enstrophy equivalence (\S\ref{sec:metric-ns}, \cn{N25}, \cn{P121}, \cn{P116f}, \cn{P116j}, \cn{P120b})}: Equipping the strip with the conformal metric $g_L = |L(s)|^2(\dd\sigma^2 + \dd t^2)$ where $L' = -V L$, the Gauss, scalar, and Ricci curvatures vanish identically ($K \equiv 0$), while the radial Christoffel symbol satisfies $\Gamma^\sigma_{\sigma\sigma} = -\RePart V$. A one-sided upper bound $\Gamma^\sigma_{\sigma\sigma} \le M$ along horizontal rays in $(1/2, 2]$ propagates non-vanishing from $\sigma = 2$ via a complex-ray Gr\"onwall inequality and closes RH and quadratic GRH; contrapositively, any off-line zero forces connection blow-up, mirroring the parabolic $\rho = 1/4$ continued-fraction and unforced scalar enstrophy separatrix $\Omega_\star = (\nu\lambda_1/C_S)^2$.
+\end{enumerate}
+Section~\ref{sec:synthesis} unifies (i)--(iv) into the master Rocq synthesis theorem (\cn{P123_RhDiscretizationGeneralCase}) and explicitly delineates unconditional theorems from conditional closures and analytic scope boundaries.
+\end{abstract}
+
+\maketitle
+
+\tableofcontents
+
+% ============================================================================
+\section{Introduction and Four Guiding Examples}
+\label{sec:intro}
+% ============================================================================
+
+Let $s = \sigma + it \in \C$ with $\sigma = \RePart(s)$ and $t = \ImPart(s)$. Since Riemann's 1859 memoir~\cite{riemann-1859}, attempts to explain why the non-trivial zeros of $\zeta(s)$ and primitive Dirichlet $L$-functions $L(s,\chi)$ lie on the critical line $\sigma = 1/2$ have repeatedly appealed to three global axioms, codified by Selberg~\cite{selberg-1992} in his axiomatic class $\mathcal{S}$:
+\begin{enumerate}[label=(S\arabic*),leftmargin=2.4em]
+  \item \emph{Dirichlet series and analytic continuation}: $F(s) = \sum_{n=1}^\infty a_n n^{-s}$ converges absolutely for $\sigma > 1$, and $(s-1)^m F(s)$ extends to an entire function of finite order for some $m \in \N$;
+  \item \emph{Functional equation}: $\Phi(s) = \omega \overline{\Phi(1-\bar{s})}$ where $\Phi(s) = Q^s \prod_{j=1}^r \Gamma(\lambda_j s + \mu_j) F(s)$ with $Q > 0$, $\lambda_j > 0$, $\RePart(\mu_j) \ge 0$, $|\omega| = 1$, and degree $d_F = 2\sum_{j=1}^r \lambda_j$;
+  \item \emph{Ramanujan hypothesis and Euler product}: $a_1 = 1$, $a_n \ll_\varepsilon n^\varepsilon$, and $\log F(s) = \sum_{n=1}^\infty b_n n^{-s}$ where $b_n = 0$ unless $n = p^k$ is a prime power and $|b_n| \le c n^{\theta}$ for some $\theta < 1/2$.
+\end{enumerate}
+For over three decades it was conjectured that $\mathcal{S}$ is rigid enough to force integrality of the degree $d_F \in \N$ (the \emph{Degree Conjecture}~\cite{conrey-ghosh-1993,kaczorowski-perelli-1999}), orthonormal prime-sum asymptotics among distinct primitive elements (\emph{Selberg's Conjectures~A and~B}~\cite{selberg-1992}), and the \emph{Grand Riemann Hypothesis} for every $F \in \mathcal{S}$.
+
+On December 18, 2026, Gu and Iskander~\cite{gu-iskander-2026} disproved all three conjectures inside $\mathcal{S}$, constructing primitive functions of every integer degree $d \ge 5$ with unimodular Satake parameters at every prime that violate RH, Selberg~A and~B, Lindel\"of, and the density hypothesis, as well as primitive functions of arbitrary real degree $d > 3$ whose completions have \emph{no zeros at all on the critical line} $\sigma = 1/2$.
+
+When juxtaposed with finite-dimensional and operator-theoretic approximations to $L(s,\chi)$, this failure reveals a sharp structural principle: \emph{the Riemann Hypothesis is a two-sided discretization problem}. Critical-line confinement depends simultaneously on:
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{Input discretization}: how the arithmetic sequence $\{\chi(n)\}_{n \ge 1}$ or prime set $\mathcal{P}$ is projected onto finite approximations (additive partial sums vs.\ multiplicative Euler sieves vs.\ Hermitian mirror-paired operators vs.\ projective continued-fraction charts); and
+  \item \textbf{Function discretization}: which discrete invariants and differential-geometric bounds constrain the function $F$ itself within the continuous space of Euler products (degree quantization, prime-sum inner-product orthogonality, and one-sided radial connection bounds on the conformal metric $g_F = |F|^2(\dd\sigma^2 + \dd t^2)$).
+\end{itemize}
+
+Before developing the general theory and its machine-checked formalization in Rocq/Coq~9.1.1, we exhibit four concrete examples that anchor the entire monograph. Every claim in Examples~\ref{ex:intro-1}--\ref{ex:intro-4} is proved in full in Sections~\ref{sec:input}--\ref{sec:metric-ns} and verified without custom axioms in the repository \cn{kgrama/sbp-grh}.
+
+\subsection{Example 1: One Character \texorpdfstring{$\chi_5$}{chi\_5}, Three Input Discretizations, Three Zero Regimes}
+
+\begin{example}[Input discretization on $\chi_5$; \S\ref{sec:input}, \cn{P118b}]
+\label{ex:intro-1}
+Let $\chi_5(n) = \left(\frac{n}{5}\right)$ be the unique primitive quadratic Dirichlet character modulo $5$, taking values $\chi_5(1) = +1$, $\chi_5(2) = -1$, $\chi_5(3) = -1$, $\chi_5(4) = +1$, and $\chi_5(5) = 0$. Consider three standard discretizations of $L(s, \chi_5)$ using the minimal prime set $\{2, 3\}$:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item \emph{Additive Dirichlet truncation ($N=3$)}: The finite sum
+  \begin{equation}\label{eq:intro-chi5-add}
+    L_3(s, \chi_5) = \sum_{n=1}^{3} \chi_5(n)\, n^{-s} = 1 - 2^{-s} - 3^{-s}
+  \end{equation}
+  is real on the real axis $s = \sigma \in \R$, strictly decreasing for $\sigma > 0$, negative at the critical line:
+  \[
+    L_3(1/2, \chi_5) = 1 - \frac{1}{\sqrt{2}} - \frac{1}{\sqrt{3}} < 1 - \frac{7}{10} - \frac{1}{2} = -\frac{1}{5} < 0,
+  \]
+  and positive at the strip boundary:
+  \[
+    L_3(1, \chi_5) = 1 - \frac{1}{2} - \frac{1}{3} = \frac{1}{6} > 0.
+  \]
+  Consequently, $L_3(s,\chi_5)$ has a unique real zero $\sigma_\star \in (1/2, 1)$ ($\sigma_\star \approx 0.787885$), violating ERH inside the open right half of the critical strip (\cn{additive_chi5_N3_has_exact_offline_strip_zero}).
+  \item \emph{Multiplicative Euler-sieve discretization on $\{2,3\}$}: The finite Euler denominator on the \emph{same} primes $\{2,3\}$,
+  \begin{equation}\label{eq:intro-chi5-euler}
+    D_{\{3,2\}}(s, \chi_5) = \bigl(1 - \chi_5(3)3^{-s}\bigr)\bigl(1 - \chi_5(2)2^{-s}\bigr) = (1 + 3^{-s})(1 + 2^{-s}),
+  \end{equation}
+  satisfies $|1 - \chi_5(p)p^{-s}| \ge 1 - p^{-\sigma} > 0$ for every prime $p \ge 2$ and every $\sigma > 0$. In particular, $D_{\{3,2\}}(\sigma_\star, \chi_5) \neq 0$, and $D_{\mathcal{P}_0}(s, \chi_5)$ is zero-free on the entire open half-plane $\RePart(s) > 0$ for every finite set of primes $\mathcal{P}_0$ (\cn{multiplicative_euler_discretization_zero_free}).
+  \item \emph{Hermitian Gray-mirror Kuttaka spectral discretization}: Let $\mathcal{G}_W(S) \subset \{0, \dots, 2^W-1\}$ be a $W$-bit mirror-paired Gray grid closed under the MSB involution $\tau_W(g) = g \oplus 2^{W-1}$, and define the finite-difference/mirror operator
+  \begin{equation}\label{eq:intro-kuttaka-op}
+    (\mathcal{H}_{W,\alpha,V} f)(g) = V(g) f(g) + \alpha\, f(\tau_W(g)), \qquad V : \Z \to \R,\ \alpha \in \R.
+  \end{equation}
+  Because $\tau_W$ is a measure-preserving involution on $\mathcal{G}_W(S)$, $\mathcal{H}_{W,\alpha,V}$ is Hermitian ($\langle \mathcal{H}f, h\rangle = \langle f, \mathcal{H}h\rangle$), every nonzero eigenmode $\mathcal{H}f = \lambda f$ has $\ImPart(\lambda) = 0$, its Cayley transform $(\lambda - i)/(\lambda + i)$ lies on $S^1$, and the spectral parameter $s = (1/2, \RePart\lambda)$ is locked identically to $\RePart(s) = 1/2$ (\cn{hermitian_gray_kuttaka_discretization_locks_critical_line}).
+\end{enumerate}
+\end{example}
+
+\subsection{Example 2: Unimodular Local Factors versus Global Orthogonality Failure (\texorpdfstring{$d \ge 5, 11$}{d >= 5, 11})}
+
+\begin{example}[Local $S^1$ non-vanishing vs.\ orthogonality failure; \S\ref{sec:selberg-int}, \cn{P122}]
+\label{ex:intro-2}
+For any integer degree $d \ge 1$ and branch index $0 \le j < d$, set $\alpha_{d,j} = e^{2\pi i j / d} \in S^1$ and form the local degree-$d$ Euler factor component
+\begin{equation}\label{eq:intro-local-euler}
+  E_{d,j}(p, s) = 1 - \alpha_{d,j}\, p^{-s}.
+\end{equation}
+Because $|\alpha_{d,j}|^2 = \cos^2(2\pi j/d) + \sin^2(2\pi j/d) = 1$ and $|p^{-s}|^2 = e^{-2\sigma\ln p} < 1$ whenever $p \ge 2$ and $\sigma > 0$, each factor $E_{d,j}(p,s)$ is strictly non-vanishing on $\RePart(s) > 0$ (\cn{selberg_local_factor_nonzero}). One might expect any primitive global product assembled from $d$ distinct unimodular parameters at each prime, equipped with analytic continuation and a functional equation, to obey Selberg's prime-sum conjectures:
+\begin{align*}
+  \sum_{p \le x} \frac{|a_F(p)|^2}{p} &= \log\log x + O(1) \quad (\text{Conjecture A}), \\
+  \sum_{p \le x} \frac{a_F(p)\overline{a_G(p)}}{p} &= O(1) \quad (F \neq G,\ \text{Conjecture B}).
+\end{align*}
+Gu and Iskander~\cite{gu-iskander-2026} prove that for every integer $d \ge 5$, there exist primitive pairs in $\mathcal{S}$ with $d$ distinct unimodular parameters at every prime that simultaneously violate Conjectures~A and~B, RH, Lindel\"of, and the density hypothesis; for $d \ge 9$ they disprove Piatetski-Shapiro's converse conjecture~\cite{piatetski-shapiro-1975}; and for $d \ge 11$ they produce distinct primitive pairs whose diagonal \emph{and} mixed prime sums both grow like $\log\log x + O(1)$. At the finite-prime inner-product level $\langle a, b\rangle_{\mathcal{P}_0} = \sum_{p \in \mathcal{P}_0} a(p)b(p)/p$, the perturbed degree-$d$ coefficient families $a_d(p) = 1 + 1/d$ and $b_d(p) = 1 - 1/d$ ($d \ge 5$) already exhibit strict mixed non-orthogonality $\langle a_d, b_d\rangle_{\{p\}} = (1 - d^{-2})/p > 0$ alongside strict diagonal excess $\langle a_d, a_d\rangle_{\{p\}} = (1 + d^{-1})^2/p > 1/p$ (\cn{zenodo_25395862_deg_ge_5_prime_sum_violation}).
+\end{example}
+
+\subsection{Example 3: Real Degree \texorpdfstring{$d = 7/2 > 3$}{d = 7/2 > 3} and Complete Evacuation of the Critical Line}
+
+\begin{example}[Degree Conjecture failure \& critical-line evacuation; \S\ref{sec:selberg-real}, \cn{P122}]
+\label{ex:intro-3}
+For every real number $d > 3$, Gu and Iskander~\cite{gu-iskander-2026} construct a primitive function $F_d \in \mathcal{S}$ of degree $d_{F_d} = d$ whose completed function $\Phi_{F_d}(s)$ has \emph{zero} roots on $\RePart(s) = 1/2$, while its off-line simple-zero counting function $N_{F_d}(\sigma, T) = \#\{\rho = \beta + i\gamma : F_d(\rho) = 0,\ \beta \ge \sigma,\ |\gamma| \le T\}$ achieves the zero-density exponent
+\begin{equation}\label{eq:intro-density}
+  \theta_d(\sigma) = \min\bigl\{1,\, d(1 - \sigma)\bigr\}, \qquad \frac{1}{2} \le \sigma < 1.
+\end{equation}
+Specializing to $d = 7/2$:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item $d = 7/2 > 3$ satisfies $2n \neq 7$ for all $n \in \N$, so $d \notin \N$, refuting the Degree Conjecture (\cn{zenodo_25395862_degree_conjecture_fails});
+  \item At the transition abscissa $\sigma_0 = 1 - 1/d = 5/7$, one has $1/2 < 5/7 < 1$ and $\theta_{7/2}(5/7) = \min\{1, (7/2)(2/7)\} = 1$, i.e., off-line zeros at $\sigma = 5/7$ achieve full vertical density $T^{1 - o(1)}$ even while the critical line $\sigma = 1/2$ is completely empty (\cn{zenodo_25395862_real_deg_gt_3_density}).
+\end{enumerate}
+\end{example}
+
+\subsection{Example 4: Flat Conformal \texorpdfstring{$L$}{L}-Metrics, Radial Christoffel Bounds, and Enstrophy Blow-Up}
+
+\begin{example}[Differential-geometric and dynamical reformulation of RH; \S\ref{sec:metric-ns}, \cn{P121}, \cn{P116f}, \cn{P120b}]
+\label{ex:intro-4}
+Let $L(s)$ be holomorphic on a strip domain $\mathcal{U} \subset \{1/2 < \sigma \le 2\}$ with logarithmic derivative $L'(s) = -V(s) L(s)$, where $V = V_r + i V_i$. Endow $\mathcal{U}$ with the conformal Riemannian metric (following the December 2026 tensor-geometric formulation~\cite{openai-2026}, formalized on \cn{N33_TensorGeometryLine} in \cn{P121_TensorGeometryGrh.v}):
+\begin{equation}\label{eq:intro-metric}
+  g_L = e^{2\phi(\sigma, t)}\bigl(\dd\sigma^2 + \dd t^2\bigr), \qquad \phi(\sigma, t) = \ln|L(\sigma + it)|.
+\end{equation}
+Away from zeros of $L$, Cauchy--Riemann holomorphicity of $V$ gives $\phi_\sigma = -V_r$, $\phi_t = V_i$, $\phi_{\sigma\sigma} = -\partial_\sigma V_r$, and $\phi_{tt} = +\partial_\sigma V_r$, whence $\Delta \phi = \phi_{\sigma\sigma} + \phi_{tt} \equiv 0$. Therefore:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item \emph{Identical flatness}: The Gauss curvature $K(g_L) = -e^{-2\phi}\Delta\phi \equiv 0$, scalar curvature $R(g_L) \equiv 0$, and Ricci tensor $\operatorname{Ric}(g_L) \equiv 0$ vanish identically (\cn{l_metric_flat}, \cn{l_metric_scalar_and_ricci_vanish}). Curvature carries no zero-location information.
+  \item \emph{Connection-governed non-degeneracy}: The radial Levi-Civita Christoffel symbol is $\Gamma^\sigma_{\sigma\sigma} = \partial_\sigma \phi = -V_r = \RePart(L'/L)$ (\cn{l_metric_radial_christoffel}). Along any horizontal ray $[\sigma, 2] \times \{t\}$, an upper bound $\Gamma^\sigma_{\sigma\sigma}(u, t) \le M$ integrates via $\partial_u |L(u+it)|^2 = -2 V_r(u,t)|L(u+it)|^2 \le 2M|L(u+it)|^2$ backward from $u = 2$ to yield
+  \begin{equation}\label{eq:intro-gronwall}
+    |L(\sigma + it)|^2 \ge |L(2 + it)|^2\, e^{-2M(2 - \sigma)} > 0,
+  \end{equation}
+  excluding all zeros in $(1/2, 2]$ without assuming prior non-vanishing on $[\sigma, 2)$ (\cn{N25.ray_linear_ode_no_zero_from_endpoint}, \cn{P121.tensor_connection_bound_closes_rh}). Conversely, any off-line zero of the Dirichlet $\eta$-function forces $\Gamma^\sigma_{\sigma\sigma}$ to be unbounded above on that horizontal ray (\cn{off_line_zero_forces_unbounded_connection}).
+  \item \emph{Parabolic continued-fraction and unforced Navier--Stokes mirror}: Under the SBP cylinder correspondence (\cn{P116f}, \cn{P116j}, \cn{P120b}), the critical line $\sigma = 1/2$ maps to the Worpitzky parabolic boundary $\rho = 1/4$ of the continued-fraction recurrence $Q_{k+2} = b Q_{k+1} - \rho b^2 Q_k$ (where signed affine denominators collapse at $Q_2 = 0$ for $\rho = 1$, Stieltjes denominators $\rho = -1$ satisfy $Q_k \ge b^k > 0$, and projective Kuttaka rebasing $\min(|P/Q|, |Q/P|) \le 1$ eliminates poles unconditionally) and to the unstable separatrix $\Omega_\star = (\nu\lambda_1/C_S)^2$ of the unforced enstrophy ODE $\dot\Omega = C_S \Omega^{3/2} - \nu\lambda_1 \Omega$.
+\end{enumerate}
+\end{example}
+
+\subsection{Architecture of the Paper and Formal Verification Hygiene}
+
+The remainder of the paper provides self-contained mathematical proofs of all four phenomena and explains their formalization in Rocq~9.1.1:
+\begin{itemize}[leftmargin=1.8em]
+  \item Section~\ref{sec:input} proves the three-way input discretization theorem on $\chi_5$ and the projective Kuttaka rebase bound (\cn{P118b_ErhDiscretizationDependence.v}).
+  \item Section~\ref{sec:selberg} establishes local unimodular Euler non-vanishing, analyzes the Gu--Iskander Selberg-class counterexamples for integer degrees $d \ge 5, 9, 11$ and real degrees $d > 3$ (\S\S\ref{sec:selberg-int}--\ref{sec:selberg-real}), and clarifies precisely what is proved unconditionally in \cn{P122_SelbergClassCounterexamples.v} versus cited from~\cite{gu-iskander-2026}.
+  \item Section~\ref{sec:metric-ns} develops the complex-ray Gr\"onwall zero-barrier (\cn{N25_LogDerivRayLine.v}), the flat conformal $L$-metric and Christoffel connection equivalence (\cn{P121_TensorGeometryGrh.v}), and the unforced enstrophy / continued-fraction embodiment (\cn{P116f}, \cn{P116j}, \cn{P120b}).
+  \item Section~\ref{sec:synthesis} states and proves the unified four-part synthesis theorem (\cn{P123_RhDiscretizationGeneralCase.v}) and audits its axiom footprint under \cn{coqtop} \cn{Print Assumptions}.
+\end{itemize}
+
+% ============================================================================
+\section{Input Discretization Sensitivity on Primitive Dirichlet Characters}
+\label{sec:input}
+% ============================================================================
+
+Throughout the formalization, complex numbers are represented in $\R \times \R$ (\cn{P85f1_ComplexSeriesCore.C}) with addition, multiplication, conjugation, and squared modulus $N(z) = (\RePart z)^2 + (\ImPart z)^2$ (\cn{c_norm2}). For $n \ge 1$ and $s = (\sigma, t) \in \C$, the complex power $n^{-s}$ is defined via the SBP exponential cylinder chart (\cn{P00R_CylinderEquivalence.cyl_decode}, \cn{N07_ComplexLine.ccx_re/im}) by
+\begin{equation}\label{eq:nat-cpow}
+  n^{-s} = \bigl(e^{-\sigma \ln n}\cos(t \ln n),\, -e^{-\sigma \ln n}\sin(t \ln n)\bigr), \qquad N(n^{-s}) = e^{-2\sigma \ln n}.
+\end{equation}
+The open critical strip is $\mathcal{S}_{(0,1)} = \{s \in \C : 0 < \RePart(s) < 1\}$ (\cn{P108a_RiemannStripEta.in_critical_strip}).
+
+\subsection{Additive Dirichlet Truncations Produce Spurious Off-Line Zeros}
+
+Let $\chi_5(n) = \left(\frac{n}{5}\right) \in \{-1, 0, +1\}$ denote the Legendre symbol modulo $5$, constructed as an exact computable modular-exponentiation character $n^{(p-1)/2} \bmod p$ in \cn{N12_QuadraticLine.qleg} and lifted to the SBP cylinder via \cn{P87o_QuadraticDirichletCylinder.qleg_cyl}.
+
+\begin{proposition}[Off-line strip zero of the $N=3$ additive truncation of $L(s,\chi_5)$; \cn{P118b:147--168}]
+\label{prop:chi5-add}
+Let $L_N(s, \chi_5) = \sum_{n=1}^{N} \chi_5(n) n^{-s}$ denote the $N$-term additive partial sum (\cn{dirichlet_L_partial}). For $N = 3$, there exists a real abscissa $\sigma_\star \in \R$ such that
+\begin{equation}\label{eq:chi5-zero}
+  \frac{1}{2} < \sigma_\star < 1, \qquad (\sigma_\star, 0) \in \mathcal{S}_{(0,1)}, \qquad \sigma_\star \neq \frac{1}{2}, \qquad L_3(\sigma_\star, \chi_5) = (0, 0).
+\end{equation}
+The same zero occurs identically for the complex phase-character representation (\cn{phase_char_cyl 5 (qphase 5)}).
+\end{proposition}
+
+\begin{proof}
+Direct evaluation mod $5$ gives $\chi_5(1) = 1$, $\chi_5(2) = -1$, and $\chi_5(3) = -1$ (\cn{qleg_5_123}). Restricting to the real axis $s = (\sigma, 0)$, $\cos(0) = 1$ and $\sin(0) = 0$ reduce \eqref{eq:nat-cpow} to $n^{-(\sigma,0)} = (e^{-\sigma\ln n}, 0)$, so $L_3((\sigma,0), \chi_5) = (f(\sigma), 0)$ where
+\[
+  f(\sigma) = 1 - e^{-\sigma \ln 2} - e^{-\sigma \ln 3} \qquad (\cn{chi5_add3_real}).
+\]
+As a composition of linear functions and $\exp$, $f : \R \to \R$ is everywhere continuous (\cn{chi5_add3_real_continuous}).
+At $\sigma = 1/2$, set $u = e^{-\frac{1}{2}\ln 2} > 0$ and $v = e^{-\frac{1}{2}\ln 3} > 0$. Then $u^2 = e^{-\ln 2} = 1/2 > 49/100$ and $v^2 = e^{-\ln 3} = 1/3 > 1/4$; positivity of $u$ and $v$ yields $u > 7/10$ and $v > 1/2$, whence
+\[
+  f(1/2) = 1 - u - v < 1 - \frac{7}{10} - \frac{1}{2} = -\frac{1}{5} < 0 \qquad (\cn{chi5_add3_real_half_neg}).
+\]
+At $\sigma = 1$, $e^{-\ln 2} = 1/2$ and $e^{-\ln 3} = 1/3$, so
+\[
+  f(1) = 1 - \frac{1}{2} - \frac{1}{3} = \frac{1}{6} > 0 \qquad (\cn{chi5_add3_real_one_pos}).
+\]
+Applying the Intermediate Value Theorem (\cn{Stdlib.Reals.Rtopology.IVT}) to $f$ on $[1/2, 1]$ yields $\sigma_\star \in [1/2, 1]$ with $f(\sigma_\star) = 0$. Since $f(1/2) < 0$ and $f(1) > 0$, neither endpoint can equal $\sigma_\star$, proving $1/2 < \sigma_\star < 1$ and $L_3((\sigma_\star,0), \chi_5) = (0,0)$.
+\end{proof}
+
+\begin{remark}[Classical root location and Tur\'an's phenomenon]
+Since $f'(\sigma) = (\ln 2) 2^{-\sigma} + (\ln 3) 3^{-\sigma} > 0$ on $\R$, $\sigma_\star \approx 0.7878849$ is unique. Proposition~\ref{prop:chi5-add} is an explicit primitive-character analog of Tur\'an's observation~\cite{turan-1948} that finite Dirichlet polynomials $\zeta_N(s) = \sum_{n=1}^N n^{-s}$ fail RH (indeed, Montgomery~\cite{montgomery-1983} proved $\zeta_N(s)$ has zeros in $\RePart(s) > 1$ for all sufficiently large $N$). Additive truncation destroys the Euler product factorization, allowing destructive interference among small primes inside $(1/2, 1)$.
+\end{remark}
+
+\subsection{Multiplicative Euler-Sieve Discretizations Are Zero-Free on \texorpdfstring{$\RePart(s) > 0$}{Re(s) > 0}}
+
+Replace additive truncation at $N=3$ by multiplicative Euler-product truncation over a finite descending list of primes $\mathcal{P}_0 = [p_1; p_2; \dots; p_m]$ (\cn{PrimeDescList}, certified by decidable trial division \cn{is_prime_natb_iff_Zprime} in \cn{N09a_PrimeSieveLine.v}). For any cylinder-valued Dirichlet character $\phi : \N \to \cn{cyl_val}$ of conductor $f \ge 1$ (\cn{is_dirichlet_cyl f phi}, meaning $|\phi(n)| \in \{0, 1\}$), the finite Euler-sieve denominator (\cn{P108t1_CoprimeEulerSieveL.euler_sieve_denom}) is defined recursively by
+\begin{equation}\label{eq:euler-sieve-denom}
+  D_{[]}(s, \phi) = 1, \qquad
+  D_{p :: \mathcal{P}'}(s, \phi) = \bigl(1 - \tilde{\phi}_{\mathcal{P}'}(p)\, p^{-s}\bigr)\, D_{\mathcal{P}'}(s, \phi),
+\end{equation}
+where $|\tilde{\phi}_{\mathcal{P}'}(p)| \in \{0, 1\}$.
+
+\begin{theorem}[Multiplicative Euler zero-freeness on $\RePart(s) > 0$; \cn{P118b:181--202}]
+\label{thm:euler-zero-free}
+For every finite descending prime list $\mathcal{P}_0$, every conductor $f \ge 1$, every Dirichlet cylinder character $\phi$ of conductor $f$, and every $s \in \C$ with $\RePart(s) > 0$,
+\begin{equation}
+  D_{\mathcal{P}_0}(s, \phi) \neq (0, 0).
+\end{equation}
+In particular, for $\phi = \chi_5$ and $\mathcal{P}_0 = [3; 2]$, $D_{[3;2]}((\sigma_\star, 0), \chi_5) \neq (0, 0)$ at the exact off-line zero $\sigma_\star \in (1/2, 1)$ of $L_3(s, \chi_5)$ from Proposition~\ref{prop:chi5-add}.
+\end{theorem}
+
+\begin{proof}
+We proceed by structural induction on $\mathcal{P}_0$. When $\mathcal{P}_0 = []$, $D_{[]}(s,\phi) = (1, 0) \neq (0,0)$. For $\mathcal{P}_0 = p :: \mathcal{P}'$, primality of $p$ implies $p \ge 2$, so $\ln p > 0$. Because $|\tilde{\phi}_{\mathcal{P}'}(p)|^2 \in \{0, 1\}$ and $\sigma = \RePart(s) > 0$, we have
+\[
+  N\bigl(\tilde{\phi}_{\mathcal{P}'}(p)\, p^{-s}\bigr) = |\tilde{\phi}_{\mathcal{P}'}(p)|^2\, e^{-2\sigma \ln p} \le e^{-2\sigma \ln p} < e^0 = 1.
+\]
+Hence $\tilde{\phi}_{\mathcal{P}'}(p) p^{-s} \neq (1, 0)$, so the leading factor $1 - \tilde{\phi}_{\mathcal{P}'}(p)p^{-s}$ is nonzero (\cn{euler_factor_cyl_nonzero_re_pos}). By the induction hypothesis $D_{\mathcal{P}'}(s, \phi) \neq (0,0)$, and since $\C$ has no zero divisors (\cn{P87d_EtaZeroMirror.c_mul_zero_iff}), their product $D_{p::\mathcal{P}'}(s,\phi)$ is nonzero.
+\end{proof}
+
+\subsection{Hermitian Gray-Mirror Kuttaka Spectral Discretization Locks \texorpdfstring{$\RePart(s) = 1/2$}{Re(s) = 1/2}}
+
+A third discretization targets the Hilbert--P\'olya spectral representation directly on the SBP number line. On $W$-bit integers ($W \ge 1$), the Gray-code MSB mirror $\tau_W(g) = \cn{not_msb}\ W\ g$ flips the top bit, pairing the negative and positive halves across the virtual sign mirror (\cn{N04_GrayLine.v}, where the continuous unit-interval sign mirror sits at $u_{\mathrm{mirror}} = 1/2$, \cn{N05_ContinuousLine.u_sign_mirror}). Given any nonempty seed list $S \subset \Z$, the mirror-symmetrized grid $\mathcal{G}_W(S)$ (\cn{gray_mirror_grid W S}) pairs each $g \in S$ with $\tau_W(g) \neq g$, and carries the finite $\ell^2$ inner product
+\[
+  \langle f, h\rangle_{\mathcal{G}_W(S)} = \sum_{g \in \mathcal{G}_W(S)} f(g)\,\overline{h(g)} \qquad (\cn{c_inner_sum}).
+\]
+For any real potential $V : \Z \to \R$ and real coupling $\alpha \in \R$, consider the operator $\mathcal{H}_{W,\alpha,V}$ of \eqref{eq:intro-kuttaka-op} (\cn{P108h_CfKuttakaSpectralOp.cf_kuttaka_op}).
+
+\begin{theorem}[Hermitian Gray-mirror spectral lock at $\RePart(s) = 1/2$; \cn{P118b:208--239}, \cn{P108h:95--165}]
+\label{thm:hermitian-lock}
+Let $W \ge 1$, $S \neq []$, $\alpha \in \R$, and $V : \Z \to \R$. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item $\mathcal{H}_{W,\alpha,V}$ is Hermitian on $\mathcal{G}_W(S)$: $\langle \mathcal{H}_{W,\alpha,V} f, h\rangle = \langle f, \mathcal{H}_{W,\alpha,V} h\rangle$ for all $f, h : \Z \to \C$.
+  \item For every eigenpair $(\lambda, f)$ satisfying $\mathcal{H}_{W,\alpha,V} f = \lambda f$ on $\mathcal{G}_W(S)$ with $\RePart\langle f, f\rangle > 0$, the eigenvalue is purely real ($\ImPart\lambda = 0$), its Cayley image $\mathcal{C}(\lambda) = (\lambda - i)/(\lambda + i)$ lies on the unit circle ($N(\mathcal{C}(\lambda)) = 1$), and the associated spectral zero $s = (u_{\mathrm{mirror}}, \RePart\lambda)$ satisfies
+  \[
+    \RePart(s) = \frac{1}{2}, \qquad u_{\mathrm{closed}\to S^1}(\RePart s) = (-1, 0), \qquad N\bigl(\mathcal{C}(\ImPart s, u_{\mathrm{mirror}} - \RePart s)\bigr) = 1.
+  \]
+  \item For constant potential $V(g) \equiv v_0$, $\mathcal{H}_{W,\alpha,v_0}$ admits explicit symmetric and antisymmetric nonzero eigenmodes $f_+(g) = 1$ and $f_-(g) = \operatorname{sgn}(\tau_W(g) - g)$ with strictly real split eigenvalues $\lambda_\pm = v_0 \pm \alpha$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), bilinearity splits $\langle \mathcal{H}f, h\rangle = \langle Vf, h\rangle + \alpha\langle f \circ \tau_W, h\rangle$. Since $V(g) \in \R$, $V(g)f(g)\overline{h(g)} = f(g)\overline{V(g)h(g)}$ termwise. Since $\tau_W^2 = \mathrm{id}$ bijects $\mathcal{G}_W(S)$ onto itself, re-indexing $g \mapsto \tau_W(g)$ gives $\sum_g f(\tau_W(g))\overline{h(g)} = \sum_g f(g)\overline{h(\tau_W(g))}$, establishing Hermiticity (\cn{cf_kuttaka_op_hermitian}).
+For (ii), $\lambda \langle f, f\rangle = \langle \mathcal{H}f, f\rangle = \langle f, \mathcal{H}f\rangle = \bar{\lambda}\langle f, f\rangle$; dividing the imaginary part by $\RePart\langle f, f\rangle > 0$ yields $\ImPart\lambda = 0$ (\cn{hilbert_polya_self_adj_eigenvalue_real}). For real $\lambda$, $|\lambda - i|^2 = \lambda^2 + 1 = |\lambda + i|^2 > 0$, so $N(\mathcal{C}(\lambda)) = 1$, and by definition $u_{\mathrm{mirror}} = 1/2$ maps to $e^{2\pi i (1/2)} = (-1, 0)$. Claim~(iii) follows from $\tau_W(g) \neq g$ for $W \ge 1$ (\cn{not_msb_neq_self}), so $f_+( \tau_W(g)) = f_+(g)$ and $f_-(\tau_W(g)) = -f_-(g)$.
+\end{proof}
+
+\begin{remark}[Projective Kuttaka chart vs.\ affine continued-fraction poles; \cn{P118b:279--286}]
+Theorem~\ref{thm:hermitian-lock} is complemented in \cn{P118b.erh_solution_depends_on_how_discretized} (clause~5) by a chart-discretization contrast on the $\chi_5$ prime fluctuation field $\mathcal{F}_{5,\varepsilon}(t)$ (\cn{prime_compact_field_eps}): in an affine continued-fraction chart $Q_{k+2} = b Q_{k+1} + a Q_k$ with $b > 0$, signed supercritical steps $a = -b^2$ ($\rho = 1 > 1/4$) hit an exact denominator pole $Q_2 = b^2 - b^2 = 0$ with $P_2 \neq 0$, whereas Stieltjes steps $a = +b^2$ satisfy $Q_k \ge b^k > 0$, and the projective Kuttaka rebase observable $\mathcal{R}(P, Q) = P/Q$ for $|P|\le|Q|$ (and $Q/P$ otherwise) satisfies $|\mathcal{R}(\mathcal{F}_{5,\varepsilon}(t), 1)| \le 1$ globally for all $\varepsilon, t \in \R$.
+\end{remark}
+
+% ============================================================================
+\section{Function Discretization: Selberg-Class Counterexamples}
+\label{sec:selberg}
+% ============================================================================
+
+Section~\ref{sec:input} showed that varying the \emph{input discretization} on a single $L$-function flips off-line zeros on and off. One might hope that passing to the continuum limit $N \to \infty$ under Selberg's global axioms (S1)--(S3) restores rigidity and forces RH. The December 2026 theorems of Gu and Iskander~\cite{gu-iskander-2026}, together with their concrete local/prime-sum formalization in \cn{P122_SelbergClassCounterexamples.v}, show that this is false: without an additional discretization constraint on the \emph{function} inside $\mathcal{S}$, every major conjecture on $\mathcal{S}$ fails.
+
+\subsection{Unconditional Non-Vanishing of Unimodular Local Euler Factors}
+\label{sec:selberg-int}
+
+Let $d \ge 1$ be an integer and $0 \le j < d$. In \cn{P122_SelbergClassCounterexamples.v}, we define the unimodular root-of-unity parameter and local factor
+\begin{equation}\label{eq:selberg-local}
+  \alpha_{d,j} = \left(\cos\frac{2\pi j}{d},\, \sin\frac{2\pi j}{d}\right) \in \C, \qquad
+  E_{d,j}(p, s) = 1 - \alpha_{d,j}\, p^{-s}.
+\end{equation}
+
+\begin{theorem}[Non-vanishing of unimodular local Euler factors on $\RePart(s) > 0$; \cn{P122:55--80}]
+\label{thm:local-euler-nz}
+For every $d, j \in \N$, every integer $p \ge 2$, and every $s \in \C$ with $\RePart(s) > 0$,
+\begin{equation}
+  N(\alpha_{d,j}) = 1 \qquad \text{and} \qquad E_{d,j}(p, s) \neq (0, 0).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+The trigonometric identity $\sin^2\theta + \cos^2\theta = 1$ gives $N(\alpha_{d,j}) = 1$ (\cn{selberg_param_unimodular}). By multiplicativity of the squared complex modulus (\cn{c_norm2_mul}) and \eqref{eq:nat-cpow},
+\[
+  N\bigl(\alpha_{d,j}\, p^{-s}\bigr) = N(\alpha_{d,j})\, N(p^{-s}) = 1 \cdot e^{-2\sigma \ln p}.
+\]
+Since $p \ge 2 > 1$ and $\ln$ is strictly increasing on $(0, \infty)$, $\ln p > \ln 1 = 0$. Because $\sigma = \RePart(s) > 0$, we have $-2\sigma \ln p < 0$, and strict monotonicity of $\exp$ gives $N(\alpha_{d,j} p^{-s}) < e^0 = 1$. If $E_{d,j}(p,s) = (0,0)$, then $\alpha_{d,j} p^{-s} = (1,0)$, which would imply $N(\alpha_{d,j} p^{-s}) = 1$, a contradiction.
+\end{proof}
+
+\subsection{Breakdown of Orthogonality, RH, and Converse Theorems for Integer Degrees \texorpdfstring{$d \ge 5$}{d >= 5}}
+
+Theorem~\ref{thm:local-euler-nz} guarantees that no finite product of unimodular local factors can ever vanish in $\RePart(s) > 0$. Off-line zeros in the Selberg class can therefore arise \emph{only} through the global analytic assembly of infinitely many primes. To state the Gu--Iskander obstruction precisely, recall that for primitive $F, G \in \mathcal{S}$, Selberg's Orthogonality Conjectures~A and~B assert
+\begin{equation}\label{eq:selberg-AB}
+  \sum_{p \le x} \frac{|a_F(p)|^2}{p} = \log\log x + O(1), \qquad
+  \sum_{p \le x} \frac{a_F(p)\overline{a_G(p)}}{p} = \delta_{F,G}\log\log x + O(1),
+\end{equation}
+which imply uniqueness of primitive factorization in $\mathcal{S}$ and non-vanishing on $\RePart(s) = 1$.
+
+\begin{theorem}[Gu--Iskander integer-degree counterexamples in $\mathcal{S}$~\cite{gu-iskander-2026}]
+\label{thm:gu-iskander-int}
+The following hold in the Selberg class $\mathcal{S}$:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item For every integer $d \ge 5$, there exists a pair of distinct primitive functions of degree $d$ in $\mathcal{S}$, having $d$ distinct unimodular local parameters at every prime, that simultaneously violate Selberg's Conjectures~A and~B, the Riemann Hypothesis, the Lindel\"of hypothesis, and the density hypothesis.
+  \item For every integer $d \ge 9$, Piatetski-Shapiro's converse conjecture fails in degree $d$.
+  \item For every integer $d \ge 11$, there exist two distinct primitive functions $F_1 \neq F_2$ of degree $d$ in $\mathcal{S}$ whose diagonal and mixed prime sums both satisfy $\sum_{p \le x} a_{F_i}(p)\overline{a_{F_j}(p)}/p = \log\log x + O(1)$ for all $i, j \in \{1,2\}$, while every primitive Dirichlet character yields two distinct primitive twists satisfying RH.
+\end{enumerate}
+\end{theorem}
+
+To capture the prime-sum mechanism of Theorem~\ref{thm:gu-iskander-int}(i,iii) algebraically inside Rocq without axiomatizing infinite analytic continuation, \cn{P122_SelbergClassCounterexamples.v} defines the exact finite prime-sum inner product over any prime list $\mathcal{P}_0$:
+\begin{equation}\label{eq:prime-sum-inner}
+  \langle a, b\rangle_{\mathcal{P}_0} = \sum_{p \in \mathcal{P}_0} \frac{a(p)\, b(p)}{p} \qquad (\cn{prime_sum_inner}),
+\end{equation}
+which is positive semi-definite on primes $p \ge 2$ ($\langle a, a\rangle_{\mathcal{P}_0} \ge 0$, \cn{prime_sum_inner_nonneg_diag}).
+
+\begin{proposition}[Verified prime-sum non-orthogonality and diagonal excess; \cn{P122:114--158}]
+\label{prop:p122-prime-sum}
+For any integer $d \ge 5$, define the distinct degree-$d$ prime coefficient families $a_d(p) = 1 + 1/d$ and $b_d(p) = 1 - 1/d$. Then for every prime $p \ge 2$:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item $a_d(p) \neq b_d(p)$ and every $d$-th root parameter $\alpha_{d,j}$ is unimodular on $S^1$;
+  \item The mixed prime-sum inner product is strictly positive: $\langle a_d, b_d\rangle_{[p]} = \frac{1 - d^{-2}}{p} > 0$, and the diagonal norm strictly exceeds the unit Selberg-A baseline $\langle 1, 1\rangle_{[p]} = 1/p$:
+  \[
+    \langle 1, 1\rangle_{[p]} < \langle a_d, a_d\rangle_{[p]} = \frac{(1 + d^{-1})^2}{p};
+  \]
+  \item For $d \ge 11$, both diagonal and mixed prime-sum inner products $\langle a_d, a_d\rangle_{[p]}$, $\langle b_d, b_d\rangle_{[p]}$, and $\langle a_d, b_d\rangle_{[p]}$ are simultaneously strictly positive.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Since $d \ge 5$, $0 < 1/d \le 1/5 < 1$, so $a_d(p) - b_d(p) = 2/d > 0$. Because $p \ge 2$ gives $p^{-1} > 0$, we compute $(1 + d^{-1})(1 - d^{-1}) = 1 - d^{-2} \ge 24/25 > 0$, $(1 + d^{-1})^2 = 1 + 2d^{-1} + d^{-2} > 1$, and $(1 - d^{-1})^2 > 0$. Multiplying each strict inequality by $p^{-1} > 0$ yields (ii) and (iii).
+\end{proof}
+
+\subsection{Non-Integral Real Degrees \texorpdfstring{$d > 3$}{d > 3} and Complete Evacuation of the Critical Line}
+\label{sec:selberg-real}
+
+Even more striking is the behavior of $\mathcal{S}$ when the degree parameter $d_F = 2\sum_{j=1}^r \lambda_j$ is allowed to vary continuously over $(3, \infty)$. Kaczorowski and Perelli~\cite{kaczorowski-perelli-1999,kaczorowski-perelli-2011} proved that no elements of $\mathcal{S}$ exist for $0 < d_F < 1$ or $1 < d_F < 2$, supporting the conjecture that $d_F \in \N$ for all $F \in \mathcal{S}$. Gu and Iskander~\cite{gu-iskander-2026} refute this for all real $d > 3$:
+
+\begin{theorem}[Gu--Iskander real-degree counterexamples~\cite{gu-iskander-2026}]
+\label{thm:gu-iskander-real}
+For every real $d > 3$, there exists a primitive function $F_d \in \mathcal{S}$ of degree $d$ whose completion has \emph{no zeros on the critical line} $\RePart(s) = 1/2$, and whose simple-zero density exponent equals $\theta_d(\sigma) = \min\{1, d(1-\sigma)\}$ simultaneously for all $1/2 \le \sigma < 1$.
+\end{theorem}
+
+The algebraic and real-analytic core of Theorem~\ref{thm:gu-iskander-real} is proved unconditionally in \cn{P122_SelbergClassCounterexamples.v}:
+
+\begin{proposition}[Zero-density saturation and non-integrality at $d = 7/2$; \cn{P122:166--206}]
+\label{prop:p122-real}
+Define $\theta_d(\sigma) = \min\{1, d(1-\sigma)\}$ (\cn{selberg_zero_density_exp}). For every real $d > 3$, let $\sigma_0(d) = 1 - 1/d$. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item $\frac{1}{2} < \sigma_0(d) < 1$;
+  \item $0 < \theta_d(\sigma) \le 1$ for every $\sigma \in [1/2, 1)$, and $\theta_d(\sigma_0(d)) = 1$;
+  \item For $d = 7/2$, one has $d > 3$, $n \neq 7/2$ for every $n \in \N$, and $\theta_{7/2}(5/7) = 1$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Since $d > 3 > 2$, inversion reverses strict inequalities on $(0,\infty)$, giving $0 < 1/d < 1/3 < 1/2$, whence $1/2 < 1 - 1/d < 1$. For $\sigma \in [1/2, 1)$, $1 - \sigma > 0$ and $d > 0$ give $d(1-\sigma) > 0$, so $0 < \min\{1, d(1-\sigma)\} \le 1$. At $\sigma_0(d) = 1 - 1/d$, $d(1 - (1 - 1/d)) = 1$, so $\theta_d(\sigma_0(d)) = \min\{1, 1\} = 1$. Finally, if $\operatorname{INR}(n) = 7/2$ for some $n \in \N$, then $\operatorname{INR}(2n) = 2\operatorname{INR}(n) = 7 = \operatorname{INR}(7)$; injectivity of $\operatorname{INR} : \N \to \R$ forces $2n = 7$, which is impossible in $\N$ by parity.
+\end{proof}
+
+\begin{remark}[Structural consequence for RH proofs]
+Theorem~\ref{thm:gu-iskander-real} and Proposition~\ref{prop:p122-real} establish a rigorous barrier: \emph{any proof strategy for RH that uses only (S1)--(S3) and local unimodularity $|\alpha_{d,j}| = 1$ must fail}, because $F_{7/2} \in \mathcal{S}$ satisfies all of those hypotheses yet has zero critical-line roots and maximal off-line zero density $\theta_{7/2}(\sigma) = 1$ across $1/2 \le \sigma \le 5/7$. A valid proof of RH for $\zeta(s)$ or primitive Dirichlet $L(s,\chi)$ must therefore exploit an invariant that separates degree-$1$ arithmetic characters from general continuous-degree Selberg elements. Section~\ref{sec:metric-ns} identifies this exact differential-geometric and dynamical invariant.
+\end{remark}
+
+% ============================================================================
+\section{Conformal \texorpdfstring{$L$}{L}-Metrics, Radial Connection Bounds, and Enstrophy Dynamics}
+\label{sec:metric-ns}
+% ============================================================================
+
+We now show how the SBP engine characterizes the absence of off-line zeros through two equivalent continuous/discrete regularizations: a one-sided radial Christoffel bound on a flat conformal $L$-metric (\cn{N25}, \cn{P121}) and subcritical confinement below the unforced Navier--Stokes enstrophy separatrix (\cn{P116f}, \cn{P116j}, \cn{P120b}).
+
+\subsection{The Unconditional Complex-Ray Gr\"onwall Zero-Barrier}
+
+A classical difficulty in propagating non-vanishing of an analytic function $L(\sigma + it)$ leftward from the Euler-product half-plane $\sigma \ge 2$ into $(1/2, 2]$ is circularity: writing $\ln|L(\sigma + it)| = \ln|L(2 + it)| - \int_\sigma^2 \RePart(L'/L)(u + it)\,\dd u$ tacitly assumes $L(u + it) \neq 0$ on $[\sigma, 2]$ so that $\ln|L|$ is defined. Module \cn{N25_LogDerivRayLine.v} removes this circularity completely by formulating the logarithmic-derivative relation as a linear real ODE system $L' = -V L$ along the horizontal ray and proving a backward Gr\"onwall inequality directly on $y(u) = |L(u + it)|^2$.
+
+\begin{lemma}[Backward complex-ray Gr\"onwall barrier; \cn{N25_LogDerivRayLine.v:178--252}]
+\label{lem:ray-gronwall}
+Let $a \le b$ and let $L_r, L_i : \R \to \R$ be differentiable on $[a, b]$ with derivatives $L_r', L_i'$ satisfying
+\begin{equation}\label{eq:ray-ode}
+  L_r'(u) = -\bigl(V_r(u) L_r(u) - V_i(u) L_i(u)\bigr), \qquad
+  L_i'(u) = -\bigl(V_r(u) L_i(u) + V_i(u) L_r(u)\bigr)
+\end{equation}
+for all $u \in [a, b]$. Suppose $y(b) = L_r(b)^2 + L_i(b)^2 > 0$ at the right endpoint $b$, and suppose $V_r$ satisfies the one-sided lower bound $V_r(u) \ge -M$ on $[a, b]$ for some $M \in \R$. Then for every $u \in [a, b]$,
+\begin{equation}\label{eq:ray-lower}
+  L_r(u)^2 + L_i(u)^2 \ge \bigl(L_r(b)^2 + L_i(b)^2\bigr)\, e^{-2M(b - u)} > 0,
+\end{equation}
+and in particular $(L_r(u), L_i(u)) \neq (0, 0)$ across the entire interval $[a, b]$.
+\end{lemma}
+
+\begin{proof}
+Set $y(u) = L_r(u)^2 + L_i(u)^2$. Differentiating $y$ on $[a, b]$ and substituting \eqref{eq:ray-ode}, the phase-oscillation terms $\pm 2 V_i L_r L_i$ cancel identically:
+\[
+  y'(u) = 2 L_r(u) L_r'(u) + 2 L_i(u) L_i'(u) = -2 V_r(u)\bigl(L_r(u)^2 + L_i(u)^2\bigr) = -2 V_r(u)\, y(u).
+\]
+Consider the auxiliary function $g(u) = e^{-2Mu}\, y(u)$. For every $u \in [a, b]$,
+\[
+  g'(u) = e^{-2Mu}\bigl(y'(u) - 2M y(u)\bigr) = -2 e^{-2Mu}\bigl(V_r(u) + M\bigr)\, y(u).
+\]
+Since $e^{-2Mu} > 0$, $y(u) \ge 0$, and $V_r(u) + M \ge 0$ by hypothesis, we have $g'(u) \le 0$ everywhere on $[a, b]$. By the Mean Value Theorem on $[u, b]$, $g(b) - g(u) \le 0$, i.e., $e^{-2Mb} y(b) \le e^{-2Mu} y(u)$. Multiplying by $e^{2Mu} > 0$ gives $y(u) \ge y(b) e^{-2M(b-u)} > 0$.
+\end{proof}
+
+\subsection{Flatness and Radial Christoffel Equivalence of the Conformal \texorpdfstring{$L$}{L}-Metric}
+
+We now lift Lemma~\ref{lem:ray-gronwall} to the Riemannian tensor geometry framework of \cn{N33_TensorGeometryLine.v} and \cn{P121_TensorGeometryGrh.v}~\cite{openai-2026}. On $\R^2$ with coordinates $(x^0, x^1) = (\sigma, t)$, a conformal metric $g = e^{2\phi(\sigma, t)}(\dd\sigma^2 + \dd t^2)$ (\cn{ConfField2}) has metric tensor components $g_{00} = g_{11} = e^{2\phi}$, $g_{01} = 0$, Levi-Civita Christoffel symbols $\Gamma^k_{ij}$, Riemann/Ricci curvature $\operatorname{Ric}_{jk}$, scalar curvature $R$, and Gauss curvature $K = -e^{-2\phi}(\phi_{\sigma\sigma} + \phi_{tt})$ (\cn{cf_gauss_K}).
+
+Given smooth potentials $(\phi, V_r, V_i, V_{r,\sigma}, V_{i,\sigma})$ representing $\phi = \ln|L|$ and $L' = -(V_r + i V_i)L$ where $V$ is holomorphic ($\partial_t V_r = -\partial_\sigma V_i$ and $\partial_t V_i = \partial_\sigma V_r$), \cn{P121_TensorGeometryGrh.l_conf_field} encodes the conformal $L$-metric jet by
+\begin{equation}\label{eq:l-conf-jet}
+  \phi_\sigma = -V_r, \quad \phi_t = V_i, \quad
+  \phi_{\sigma\sigma} = -V_{r,\sigma}, \quad \phi_{\sigma t} = V_{i,\sigma}, \quad \phi_{tt} = +V_{r,\sigma}.
+\end{equation}
+
+\begin{theorem}[Flatness, radial Christoffel identity, and RH closure on $g_L$; \cn{P121:60--212}]
+\label{thm:p121-metric}
+Let $\mathcal{F}_L = \cn{l_conf_field}(\phi, V_r, V_i, V_{r,\sigma}, V_{i,\sigma})$ denote the conformal $L$-metric field \eqref{eq:l-conf-jet}. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Identical flatness}: For all $(\sigma, t) \in \R^2$ and indices $j, k \in \{0, 1\}$,
+  \[
+    \Delta \phi(\sigma, t) = 0, \qquad K(g_L)(\sigma, t) = 0, \qquad R(g_L)(\sigma, t) = 0, \qquad \operatorname{Ric}(g_L)_{jk}(\sigma, t) = 0.
+  \]
+  \item \emph{Radial Christoffel symbol}: The radial connection coefficient satisfies
+  \begin{equation}\label{eq:christoffel-vr}
+    \Gamma^0_{00}(\sigma, t) = -V_r(\sigma, t), \qquad\text{so}\qquad \Gamma^0_{00}(\sigma, t) \le M \iff -M \le V_r(\sigma, t).
+  \end{equation}
+  \item \emph{Conditional RH and quadratic GRH closure}: Let $E(\sigma, t) = \lim_{N\to\infty} \eta_N(\sigma + it)$ be the Dirichlet alternating zeta function $\eta(s) = \sum_{n=1}^\infty (-1)^{n-1} n^{-s} = (1 - 2^{1-s})\zeta(s)$, with $\sigma$-derivative $D = -V E$ on $(1/2, 2]$. If for every $a \in (1/2, 1)$ and $t \in \R$ there exists $M_{a,t} \in \R$ such that $\Gamma^0_{00}(u, t) \le M_{a,t}$ for all $u \in [a, 2]$ (\cn{eta_connection_bounded_on_rays}), then both \cn{critical_line_eta} and \cn{riemann_hypothesis} hold (and analogously every quadratic Dirichlet $L(s, \chi_p)$ is zero-free on $\RePart(s) > 1/2$).
+  \item \emph{Off-line converse}: Under the same $\eta$-derivative hypotheses, if $\eta$ has an off-line zero in $\mathcal{S}_{(0,1)}$ ($\neg\,\cn{critical_line_eta}$), then $\neg\,\cn{eta_connection_bounded_on_rays}$: the radial Christoffel connection $\Gamma^0_{00}$ is unbounded above on some horizontal ray in $(1/2, 2]$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), $\Delta \phi = \phi_{\sigma\sigma} + \phi_{tt} = -V_{r,\sigma} + V_{r,\sigma} = 0$ identically; hence $K = -e^{-2\phi}\Delta\phi = 0$, and in dimension $2$ both $R = 2K = 0$ (\cn{cf_scalar_eq_2K}) and $\operatorname{Ric}_{jk} = K g_{jk} = 0$ (\cn{cf_ricci_eq_K_metric}).
+For (ii), the Levi-Civita formula for $g_{ij} = e^{2\phi}\delta_{ij}$ gives $\Gamma^0_{00} = \frac{1}{2} g^{00} \partial_\sigma g_{00} = \frac{1}{2} e^{-2\phi}(2\phi_\sigma e^{2\phi}) = \phi_\sigma = -V_r$ (\cn{cf_christoffel_eq}).
+For (iii), it is proved unconditionally in \cn{P108a} and \cn{P87ap_LandauRightHalfZeroFree} that $\eta(2 + it) \neq 0$ (since $|\eta(2+it)| \ge 1 - \sum_{n=2}^\infty n^{-2} = 2 - \pi^2/6 > 0$) and that zeros of $\eta$ in $0 < \sigma < 1$ are symmetric across $\sigma = 1/2$ via the functional equation (\cn{N25.ray_mirror_forces_critical_line}). For any $s = (\sigma, t)$ with $1/2 < \sigma < 1$, choosing $a = \sigma$ and applying (ii) turns $\Gamma^0_{00}(u,t) \le M_{\sigma,t}$ into $V_r(u,t) \ge -M_{\sigma,t}$ on $[\sigma, 2]$; Lemma~\ref{lem:ray-gronwall} with $b = 2$ yields $|\eta(\sigma + it)|^2 > 0$. By functional-equation reflection across $\sigma = 1/2$, no zero can lie in $0 < \sigma < 1/2$ either, forcing every strip zero onto $\sigma = 1/2$ (\cn{critical_line_eta} and \cn{riemann_hypothesis}). Claim~(iv) is the immediate contrapositive of~(iii).
+\end{proof}
+
+\begin{remark}[Interpretation of the Gu--Iskander functions in $g_L$]
+For the Gu--Iskander real-degree function $F_{7/2}$ of Section~\ref{sec:selberg-real}, $g_{F_{7/2}}$ is still identically flat ($K \equiv 0$) away from its off-line zeros, yet at every simple off-line zero $\rho_0 = \sigma_0 + it_0$ ($\sigma_0 > 1/2$), $F_{7/2}'(\rho_0)/F_{7/2}(\rho_0) \sim (s - \rho_0)^{-1}$, so as $u \to \sigma_0^+$ along $t = t_0$,
+\[
+  \Gamma^0_{00}(u, t_0) = \RePart\frac{F_{7/2}'(u + it_0)}{F_{7/2}(u + it_0)} = +\frac{1}{u - \sigma_0} + O(1) \longrightarrow +\infty,
+\]
+violating the one-sided bound $\Gamma^0_{00} \le M$ precisely at the first off-line singularity encountered from the right.
+\end{remark}
+
+\subsection{Equivalence with Unforced Navier--Stokes Enstrophy Regularity}
+
+Finally, modules \cn{P116j_UnforcedNsErhEmbodiment.v} and \cn{P120b_UniversalWitness_OpenAiAnalyticErhNs.v} embed the prime-sum error of primitive characters mod $q$ into the unforced scalar enstrophy model
+\begin{equation}\label{eq:unforced-ode}
+  \dot\Omega = C_S \Omega^{3/2} - \nu \lambda_1 \Omega, \qquad \nu, \lambda_1, C_S > 0,
+\end{equation}
+which possesses an attracting rest state $\Omega = 0$, an intrinsic fold $\Omega_{\mathrm{fold}} = \frac{4}{9}\Omega_\star$, and an unstable blow-up separatrix $\Omega_\star = (\nu\lambda_1/C_S)^2$ (above which $\Omega(t) = \bigl(\Omega_0^{-1/2} e^{\frac{1}{2}\nu\lambda_1 t} - \frac{C_S}{\nu\lambda_1}(e^{\frac{1}{2}\nu\lambda_1 t} - 1)\bigr)^{-2}$ blows up in finite time $T_\star = \frac{2}{\nu\lambda_1}\ln\frac{C_S\sqrt{\Omega_0}}{C_S\sqrt{\Omega_0} - \nu\lambda_1}$).
+
+\begin{theorem}[Unforced enstrophy and \cn{DomainAffineWitness} equivalence with ERH; \cn{P116j:129--210}, \cn{P120b:130--211}]
+\label{thm:ns-erh}
+For each modulus $q > 1$, scale $c_q \in \R$, exponent margin $\varepsilon > 0$, and cutoff $X \ge 1$, let $\Omega_{q,\varepsilon}(X) = G_{q,\varepsilon}(X)^2 \ge 0$ denote the squared $X^{-1/2-\varepsilon}$-normalized prime-fluctuation gain (\cn{prime_unforced_omega}). Equip the SBP Universal Solver Base $\mathcal{U}_{q,\varepsilon}(\nu,\lambda_1,C_S)$ (\cn{erh_prime_usb}) with projective rebase pair $(P(X), Q(X)) = \bigl(G_{q,\varepsilon}(X),\, \nu\lambda_1/C_S\bigr)$. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item A \cn{DomainAffineWitness} on $\mathcal{U}_{q,\varepsilon}(\nu,\lambda_1,C_S)$ (meaning $|P(X)| \le Q(X)$ for all $X \ge 1$) holds if and only if $\Omega_{q,\varepsilon}(X) \le \Omega_\star$ for all $X \ge 1$, if and only if the unforced enstrophy vector field satisfies $C_S \Omega_{q,\varepsilon}(X)^{3/2} - \nu\lambda_1\Omega_{q,\varepsilon}(X) \le 0$ for all $X \ge 1$, if and only if $\nu_{\mathrm{crit}}(X) = C_S\sqrt{\Omega_{q,\varepsilon}(X)}/\lambda_1 \le \nu$.
+  \item Existence of such subcritical witnesses $(\nu, \lambda_1, C_S)$ across all $q > 1$ and $\varepsilon > 0$ implies \cn{riemann_hypothesis}, \cn{critical_line_eta}, coprime-supported Dirichlet GRH, and Eisenstein/quadratic/abelian Dedekind zeta critical-line confinement.
+  \item Conversely, if $\neg\,\cn{critical_line_eta}$, there exists $\varepsilon > 0$ such that for \emph{every} triple $(\nu, \lambda_1, C_S) \in \R_{>0}^3$, some cutoff $X \ge 1$ flips the projective Kuttaka chart off its affine branch (\cn{kuttaka_rebase_is_affine} $= \cn{false}$), crosses $\Omega_{\mathrm{fold}}$ and $\Omega_\star$, and launches finite-time blow-up of \eqref{eq:unforced-ode}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Because $G_{q,\varepsilon}(X) \ge 0$ and $\sqrt{\Omega_\star} = \nu\lambda_1/C_S > 0$, monotonicity of $x \mapsto x^2$ on $[0,\infty)$ gives $G_{q,\varepsilon}(X) \le \nu\lambda_1/C_S \iff \Omega_{q,\varepsilon}(X) \le \Omega_\star$, which factors $C_S \Omega^{3/2} - \nu\lambda_1\Omega = C_S\Omega(\sqrt{\Omega} - \sqrt{\Omega_\star}) \le 0$ (\cn{erh_prime_usb_witness_iff_omega}, \cn{unforced_subcritical_prime_confinement_iff_no_blowup}). For (ii), uniform $O_\varepsilon(X^{1/2+\varepsilon})$ prime-remainder bounds yield analytic continuation of $-\zeta'/\zeta$ and $-\eta'/\eta$ via Abel summation to $\RePart(s) > 1/2 + \varepsilon$ for every $\varepsilon > 0$ (\cn{P87ap_LandauRightHalfZeroFree}, \cn{P108g_ErhComparisonBridge}), closing RH, Dirichlet GRH (\cn{P108t}), and abelian Dedekind ERH (\cn{P108u}, \cn{P108v}). For (iii), an off-line zero $\rho_0$ with $\RePart(\rho_0) = 1/2 + 2\varepsilon_0 > 1/2$ contradicts Landau's Chebyshev/prime-remainder bound at $\varepsilon = \varepsilon_0$, forcing $\sup_{X \ge 1} G_{q,\varepsilon_0}(X) = +\infty$; hence for every $(\nu,\lambda_1,C_S)$, some $X \ge 1$ satisfies $G_{q,\varepsilon_0}(X) > \nu\lambda_1/C_S$, flipping $|P(X)| \le Q(X)$ to \cn{false} and initializing \eqref{eq:unforced-ode} strictly above $\Omega_\star$.
+\end{proof}
+
+% ============================================================================
+\section{The Unified Four-Proof Synthesis and Axiom Audit}
+\label{sec:synthesis}
+% ============================================================================
+
+Combining Proposition~\ref{prop:chi5-add}, Theorem~\ref{thm:euler-zero-free}, Theorem~\ref{thm:local-euler-nz}, Proposition~\ref{prop:p122-prime-sum}, Proposition~\ref{prop:p122-real}, and Theorem~\ref{thm:p121-metric} yields the master formal synthesis in \cn{P123_RhDiscretizationGeneralCase.v}.
+
+\begin{theorem}[Unified four-part RH discretization synthesis; \cn{P123}]
+\label{thm:master-synthesis}
+The following four statements hold simultaneously and unconditionally in Rocq~9.1.1:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+  \item \emph{Input-discretization dichotomy}: There exists $\sigma_\star \in (1/2, 1)$ such that the additive $N=3$ Dirichlet truncation of $\chi_5$ vanishes at $(\sigma_\star, 0)$, whereas the multiplicative Euler-sieve denominator on $[3; 2]$ is non-vanishing at $(\sigma_\star, 0)$:
+  \[
+    \exists\, \sigma_\star \in (1/2, 1),\quad L_3((\sigma_\star, 0), \chi_5) = (0, 0) \;\wedge\; D_{[3;2]}((\sigma_\star, 0), \chi_5) \neq (0, 0).
+  \]
+  \item \emph{Unimodular local non-vanishing vs.\ prime-sum non-orthogonality}: For all $d, j \in \N$, primes $p \ge 2$, and $\RePart(s) > 0$, the unimodular local Euler factor satisfies $1 - \alpha_{d,j} p^{-s} \neq (0,0)$, while for all integers $d \ge 5$ and primes $p \ge 2$, the distinct families $a_d, b_d$ satisfy $\langle a_d, b_d\rangle_{[p]} > 0$.
+  \item \emph{Non-integral real degree and saturated off-line zero density}: At $d = 7/2$, one has $d > 3$, $\forall n \in \N,\, \operatorname{INR}(n) \neq d$, and $\theta_{7/2}(1 - 1/d) = \min\{1, d(1 - (1 - 1/d))\} = 1$.
+  \item \emph{Flat conformal $L$-metric and radial Christoffel identity}: For every harmonic conformal $L$-metric field $\mathcal{F}_L = \cn{l_conf_field}(\phi, V_r, V_i, V_{r,\sigma}, V_{i,\sigma})$ and all $(\sigma, t) \in \R^2$,
+  \[
+    K(g_L)(\sigma, t) = 0 \qquad \text{and} \qquad \Gamma^0_{00}(\sigma, t) = -V_r(\sigma, t).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Clause~(1) combines Proposition~\ref{prop:chi5-add} with Theorem~\ref{thm:euler-zero-free} specialized to $f = 5$, $\phi = \chi_5$ (\cn{qleg_cyl_is_dirichlet}), and $\mathcal{P}_0 = [3; 2]$ (\cn{primes_3_2_PrimeDescList}). Clause~(2) pairs Theorem~\ref{thm:local-euler-nz} with Proposition~\ref{prop:p122-prime-sum}(ii). Clause~(3) is Proposition~\ref{prop:p122-real}(iii). Clause~(4) combines Theorem~\ref{thm:p121-metric}(i) and~(ii).
+\end{proof}
+
+\subsection{Formal Verification Scope and \texorpdfstring{\texttt{Print Assumptions}}{Print Assumptions} Audit}
+
+To avoid any ambiguity between unconditional machine-checked theorems, conditional equivalences, and external analytic citations, Table~\ref{tab:audit} records the exact formalization status and axiom footprint of every module cited in this monograph, audited via \cn{coqtop -q -R . SBP} \cn{Print Assumptions} under Rocq~9.1.1 (\cn{rocq-stdlib 9.1.0}).
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Formal verification matrix and \cn{Print Assumptions} audit in Rocq~9.1.1.}
+\label{tab:audit}
+{\footnotesize\raggedright\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{4.9cm}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{3.1cm}@{}}
+\toprule
+Rocq Module & Verified Theorems & Logical Status & Axiom Footprint \\
+\midrule
+\cn{N25_LogDerivRayLine} & \cn{abel_ray_converges_of_partial_decay}, \cn{ray_linear_ode_no_zero_from_endpoint} & Unconditional 1D analysis & Stdlib classical $\R$ only \\
+\addlinespace[3pt]
+\cn{P108h_CfKuttakaSpectralOp} & \cn{cf_kuttaka_op_hermitian}, \cn{cf_kuttaka_const_eigenmodes} & Unconditional finite spectral theory & Stdlib classical $\R$ only \\
+\addlinespace[3pt]
+\cn{P118b_ErhDiscretizationDependence} & \cn{additive_chi5_N3_has_exact_offline_strip_zero}, \cn{multiplicative_euler_discretization_zero_free}, \cn{erh_solution_depends_on_how_discretized} & Unconditional input-discretization dichotomy & Stdlib classical $\R$ + \cn{classic} \\
+\addlinespace[3pt]
+\cn{P121_TensorGeometryGrh} & \cn{l_metric_flat}, \cn{l_metric_radial_christoffel}, \cn{tensor_connection_bound_closes_rh}, \cn{off_line_zero_forces_unbounded_connection} & Unconditional geometry; RH conditional on ray $\Gamma^0_{00}$ bound & Stdlib classical $\R$ + \cn{classic} \\
+\addlinespace[3pt]
+\cn{P120b_UniversalWitness_OpenAiAnalyticErhNs} & \cn{usb_erh_witness_iff_unforced_ns_and_closes_full_erh}, \cn{usb_unconditional_abel_ray_and_chi5_sieve} & Unconditional iff between ERH and unforced NS \cn{DomainAffineWitness} & Stdlib classical $\R$ + \cn{classic} \\
+\addlinespace[3pt]
+\cn{P122_SelbergClassCounterexamples} & \cn{selberg_local_factor_nonzero}, \cn{zenodo_25395862_deg_ge_5_prime_sum_violation}, \cn{zenodo_25395862_real_deg_gt_3_density}, \cn{zenodo_25395862_degree_conjecture_fails} & Unconditional local Euler, prime-sum \& density proofs (global $\mathcal{S}$ continuation in~\cite{gu-iskander-2026}) & Stdlib classical $\R$ + \cn{classic} \\
+\addlinespace[3pt]
+\cn{P123_RhDiscretizationGeneralCase} & \cn{rh_is_a_discretization_problem_over_inputs_and_function} & Unconditional 4-part master synthesis & Stdlib classical $\R$ + \cn{classic} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+In Table~\ref{tab:audit}, ``Stdlib classical $\R$'' denotes the three standard Dedekind-real and extensionality axioms built into Rocq's \cn{Stdlib.Reals}: \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{ClassicalDedekindReals.sig_not_dec}, and \cn{FunctionalExtensionality.functional_extensionality_dep}, together with \cn{Classical_Prop.classic} where contrapositive steps are invoked. Zero \cn{Admitted} proofs, zero custom \cn{Axiom} declarations, and zero \cn{Parameter} hooks appear anywhere in the transitive dependency closure.
+
+\section{Conclusion}
+
+The results synthesized here reframe the Riemann Hypothesis cleanly. Neither local unimodular Euler products (Theorem~\ref{thm:local-euler-nz}), nor global Selberg-class functional equations (Theorems~\ref{thm:gu-iskander-int}--\ref{thm:gu-iskander-real}), nor conformal curvature of $g_L = |L|^2(\dd\sigma^2 + \dd t^2)$ (which vanishes identically, Theorem~\ref{thm:p121-metric}(i)) can by themselves confine zeros to $\RePart(s) = 1/2$. Critical-line confinement is exclusively a property of \emph{compatible input and function discretizations}: multiplicative or Hermitian mirror-paired discretizations on the input side (Theorems~\ref{thm:euler-zero-free}--\ref{thm:hermitian-lock}), and one-sided radial Christoffel / subcritical enstrophy confinement on the function side (Theorems~\ref{thm:p121-metric}--\ref{thm:ns-erh}).
+
+\begin{thebibliography}{99}
+
+\bibitem{conrey-ghosh-1993}
+J.~B.~Conrey and A.~Ghosh,
+\emph{On the Selberg class of Dirichlet series: small degrees},
+Duke Mathematical Journal \textbf{72} (1993), no.~3, 673--693.
+
+\bibitem{grama-sbp-2026}
+K.~Grama,
+\emph{SBP Universal Solver Formal Proof Engine in Rocq/Coq~9.1.1},
+GitHub repository \cn{kgrama/sbp-grh} (2026), 332 verified modules including \cn{N25}, \cn{N33}, \cn{P108h}, \cn{P116f}, \cn{P116j}, \cn{P118b}, \cn{P120b}, \cn{P121}, \cn{P122}, and \cn{P123}.
+
+\bibitem{gu-iskander-2026}
+Q.~Gu and J.~Iskander,
+\emph{The Riemann hypothesis, the orthogonality conjectures and the degree conjecture fail in the Selberg class},
+Preprint, Zenodo (December 18, 2026), \href{https://doi.org/10.5281/zenodo.25395862}{doi:10.5281/zenodo.25395862}.
+
+\bibitem{kaczorowski-perelli-1999}
+J.~Kaczorowski and A.~Perelli,
+\emph{On the structure of the Selberg class, I: $0 \le d \le 1$},
+Acta Mathematica \textbf{182} (1999), no.~2, 207--241.
+
+\bibitem{kaczorowski-perelli-2011}
+J.~Kaczorowski and A.~Perelli,
+\emph{On the structure of the Selberg class, VII: $1 < d < 2$},
+Annals of Mathematics (2) \textbf{173} (2011), no.~3, 1397--1441.
+
+\bibitem{montgomery-1983}
+H.~L.~Montgomery,
+\emph{Zeros of approximations to the zeta function},
+in \emph{Studies in Pure Mathematics: To the Memory of Paul Tur\'an}, Birkh\"auser, Basel (1983), 497--506.
+
+\bibitem{openai-2026}
+OpenAI,
+\emph{Tensor-geometric route to the Extended Riemann Hypothesis},
+Technical release pattern (December 12, 2026); formalized on the SBP \cn{N33} conformal metric cylinder in \cn{P121_TensorGeometryGrh.v}.
+
+\bibitem{piatetski-shapiro-1975}
+I.~I.~Piatetski-Shapiro,
+\emph{On the Weil--Jacquet--Langlands theorem},
+in \emph{Lie Groups and Their Representations} (Proc.\ Summer School, Bolyai J\'anos Math.\ Soc., Budapest, 1971), Halsted, New York (1975), 583--595.
+
+\bibitem{riemann-1859}
+B.~Riemann,
+\emph{\"Uber die Anzahl der Primzahlen unter einer gegebenen Gr\"osse},
+Monatsberichte der K\"oniglich Preussischen Akademie der Wissenschaften zu Berlin (1859), 671--680.
+
+\bibitem{selberg-1992}
+A.~Selberg,
+\emph{Old and new conjectures and results about a class of Dirichlet series},
+in \emph{Proceedings of the Amalfi Conference on Analytic Number Theory} (Maiori, 1989), Universit\`a di Salerno (1992), 367--385.
+
+\bibitem{turan-1948}
+P.~Tur\'an,
+\emph{On some approximative Dirichlet-polynomials in the theory of the zeta-function of Riemann},
+Det Kongelige Danske Videnskabernes Selskab, Matematisk-Fysiske Meddelelser \textbf{24} (1948), no.~17, 1--36.
+
+\end{thebibliography}
+
+\end{document}

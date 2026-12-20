@@ -5,11 +5,11 @@
   "title": "Landau's fourth problem: infinitely many primes n^2 + 1",
   "cluster": "Classic Number Theory",
   "classical_statement": "Are there infinitely many primes of the form $p = n^2 + 1$? Equivalently, is $n^2 + 1$ prime for infinitely many positive integers $n$? Iwaniec (1978) proved by sieve methods that $n^2 + 1$ infinitely often has at most two prime factors ($P_2$), while infinitude of primes $n^2 + 1$ remains Landau's fourth unsolved problem (1912).",
-  "coq_summary": "Module `P116o_ClassicalIntegerOpenProblems` defines `landau4_pinpoint` ($\\forall N, \\exists n \\ge N, \\mathrm{prime}(n^2 + 1)$), proves small witnesses for $n \\in \\{1, 2, 4, 6, 10, 14\\}$ (`landau4_small_witnesses`), proves elementary arithmetic properties unconditionally — every prime $n^2 + 1$ with $n > 1$ has $n$ even (`landau4_gt_1_forces_even`), hence $n^2 + 1 \\equiv 1 \\pmod 4$ (`landau4_prime_mod_4`), and $3$ never divides $n^2 + 1$ for any $n$ (`landau4_not_div_by_3`) — and characterizes the $P02b$ log-cylinder polyhedron (`landau4_cylinder_polyhedron_feasible_iff`).",
+  "coq_summary": "Module `P116o_ClassicalIntegerOpenProblems` defines `landau4_pinpoint` ($\\forall N, \\exists n \\ge N, \\mathrm{prime}(n^2 + 1)$), proves small witnesses for $n \\in \\{1, 2, 4, 6, 10\\}$ (`landau4_small_witnesses`: $2, 5, 17, 37, 101$), proves elementary arithmetic properties unconditionally — every prime $n^2 + 1$ with $n \\ge 2$ has $n$ even (`landau4_gt_1_forces_even`), hence $n^2 + 1 \\equiv 1 \\pmod 4$ (`landau4_prime_mod_4`), and $3$ never divides $n^2 + 1$ for any $n$ (`landau4_not_div_by_3`) — and proves universal feasibility of the `P02b` log-cylinder polyhedron (`landau4_cylinder_polyhedron_feasible_iff`).",
   "status": "special-case",
-  "status_note": "Congruence constraints and small witnesses proved: `landau4_small_witnesses` (P116o_ClassicalIntegerOpenProblems.v:513-526) verifies primes $2, 5, 17, 37, 101, 197$, `landau4_prime_mod_4` proves $p \\equiv 1 \\pmod 4$ for $n > 1$, and `landau4_not_div_by_3` proves `~ Nat.divide 3 (n * n + 1)` unconditionally for all $n$. Infinitude (`landau4_pinpoint`) remains open.",
+  "status_note": "Congruence constraints and small witnesses proved: `landau4_small_witnesses` (P116o_ClassicalIntegerOpenProblems.v:515-527) verifies primes $2, 5, 17, 37, 101$, `landau4_prime_mod_4` proves $p \\equiv 1 \\pmod 4$ for $n \\ge 2$, and `landau4_not_div_by_3` proves `~ Nat.divide 3 (n * n + 1)` unconditionally for all $n$. Infinitude (`landau4_pinpoint`) remains open.",
   "gap": "Iwaniec's $P_2$ sieve theorem (infinitely many $n$ with $\\Omega(n^2+1) \\le 2$), Friedlander-Iwaniec $a^2 + b^4$ / Heath-Brown $x^3 + 2y^3$ sparse polynomial prime results, and `landau4_pinpoint` itself are not formalized in `engine/`.",
-  "literature": "Landau (1912); Hardy and Littlewood, Acta Math. 44 (1923) (Conjecture E); Iwaniec, Invent. Math. 47 (1978), 171-188. Attributions not web-checked.",
+  "literature": "E. Landau, Proc. Fifth Internat. Congr. Math. (Cambridge, 1912), Vol. I, 93-108; G. H. Hardy and J. E. Littlewood, Acta Math. 44 (1923), 1-70; H. Iwaniec, Invent. Math. 47 (1978), 171-188.",
   "expansion": {
     "scope": true,
     "areas": ["polynomial prime values", "sieve theory", "Gaussian primes"],
@@ -64,35 +64,84 @@
   ],
   "main_node": "N2",
   "parts": [
-    "Small witnesses and mod-4 / mod-3 structure",
-    "Prime-position cylinder polyhedron"
+    "Pinpoint statement, small prime witnesses, and parity law",
+    "Modulo-4 congruence, modulo-3 exclusion, and odd prime divisors",
+    "Prime-position log cylinder polyhedron and Iwaniec's P_2 frontier"
   ],
   "exercises": [
     {
       "id": "60.1",
       "part": 0,
-      "title": "Why every prime n^2 + 1 > 2 is 1 mod 4 and how mod-3 behaves",
+      "title": "Small prime witnesses n = 1, 2, 4, 6, 10 and skipped even values",
       "coq": [
-        "P116o_ClassicalIntegerOpenProblems.landau4_prime_mod_4",
-        "P116o_ClassicalIntegerOpenProblems.landau4_not_div_by_3",
         "P116o_ClassicalIntegerOpenProblems.landau4_small_witnesses"
       ],
-      "node": "N2",
-      "statement": "Explain why every prime $n^2 + 1$ with $n > 1$ satisfies $n$ even and $n^2 + 1 \\equiv 1 \\pmod 4$, and check the mod-$3$ behavior in `landau4_not_div_by_3`.",
-      "hint": "If $n$ is odd then $n^2 + 1$ is even and $\\ge 10$; test $n = 2, 4, 6, 10, 14$ mod $3$.",
-      "solution": "For $n > 1$, $n^2 + 1 \\ge 5$; if $n$ were odd then $n^2 + 1$ would be an even integer $> 2$, contradicting primality (`landau4_gt_1_forces_even`), so $2 \\mid n$ and $n^2 + 1 \\equiv 1 \\pmod 4$ (`landau4_prime_mod_4`). Modulo $3$, $n^2 + 1 \\equiv 1$ or $2 \\pmod 3$, so $3 \\nmid (n^2 + 1)$ always holds (`landau4_not_div_by_3`: `(n * n + 1) mod 3 <> 0`)!"
+      "node": "N1",
+      "statement": "Verify the five primes certified in `landau4_small_witnesses` ($n \\in \\{1, 2, 4, 6, 10\\}$), and factor $n^2 + 1$ at the skipped even arguments $n = 8$ and $n = 12$.",
+      "hint": "Evaluate $n^2 + 1$ at $1, 2, 4, 6, 10$ and check divisibility by $5$ when $n \\equiv \\pm 2 \\pmod 5$.",
+      "solution": "In `landau4_small_witnesses`, `is_prime_b_Zprime` certifies primality of $1^2 + 1 = 2$, $2^2 + 1 = 5$, $4^2 + 1 = 17$, $6^2 + 1 = 37$, and $10^2 + 1 = 101$. At the skipped even values $n = 8$ and $n = 12$, we have $8 \\equiv 3 \\equiv -2 \\pmod 5$ and $12 \\equiv 2 \\pmod 5$, so $5 \\mid (n^2 + 1)$: explicitly, $8^2 + 1 = 65 = 5 \\times 13$ and $12^2 + 1 = 145 = 5 \\times 29$ (while $14^2 + 1 = 197$ is the next prime)."
     },
     {
       "id": "60.2",
+      "part": 0,
+      "title": "Parity enforcement for n >= 2 in landau4_gt_1_forces_even",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.landau4_prime_mod_4",
+        "P116o_ClassicalIntegerOpenProblems.landau4_small_witnesses"
+      ],
+      "node": "N2",
+      "statement": "Prove `landau4_gt_1_forces_even`: if $n \\ge 2$ and $n^2 + 1$ is prime, then `Nat.even n = true`. Why does $n = 1$ escape this parity obstruction?",
+      "hint": "Write an odd integer as $n = 2k + 1$ ($k \\ge 1$), factor $2$ out of $(2k + 1)^2 + 1$, and check the quotient size.",
+      "solution": "Suppose `Nat.even n = false` with $n \\ge 2$. Then $n = 2k + 1$ for some $k \\ge 1$, giving $n^2 + 1 = (4k^2 + 4k + 1) + 1 = 2(2k^2 + 2k + 1)$. Since $k \\ge 1$, the cofactor satisfies $2k^2 + 2k + 1 \\ge 5$, so $2$ is a proper divisor with $1 < 2 < n^2 + 1$, contradicting `Z.prime (Z.of_nat (n * n + 1))`. At $n = 1$, we have $k = 0$ and $n^2 + 1 = 2 \\cdot 1 = 2$, which is the unique even prime."
+    },
+    {
+      "id": "60.3",
       "part": 1,
-      "title": "Embedding n^2 + 1 into P02b prime-position cylinders",
+      "title": "Modulo-4 law and Fermat's 1 mod 4 divisor restriction",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.landau4_prime_mod_4"
+      ],
+      "node": "N2",
+      "statement": "Trace how `landau4_prime_mod_4` proves $(n^2 + 1) \\bmod 4 = 1$ for prime $n^2 + 1$ with $n \\ge 2$, and prove more generally that every odd prime divisor $q \\mid (n^2 + 1)$ (even when $n^2 + 1$ is composite) satisfies $q \\equiv 1 \\pmod 4$.",
+      "hint": "Write $n = 2k$ for `landau4_prime_mod_4`; for $q \\mid (n^2 + 1)$, raise $n^2 \\equiv -1 \\pmod q$ to the $(q - 1)/2$ power.",
+      "solution": "In `landau4_prime_mod_4`, `landau4_gt_1_forces_even` and `Nat.even_spec` yield $n = 2k$, so $n^2 + 1 = 4k^2 + 1$, and `Nat.mod_unique` gives $(n^2 + 1) \\bmod 4 = 1$. More generally, if an odd prime $q$ divides $n^2 + 1$, then $q \\nmid n$ and $n^2 \\equiv -1 \\pmod q$. By Fermat's little theorem, $1 \\equiv n^{q-1} = (n^2)^{(q-1)/2} \\equiv (-1)^{(q-1)/2} \\pmod q$. Since $q \\ge 3$ implies $1 \\not\\equiv -1 \\pmod q$, $(q - 1)/2$ must be even, so $q \\equiv 1 \\pmod 4$."
+    },
+    {
+      "id": "60.4",
+      "part": 1,
+      "title": "Universal non-divisibility by 3 and modulo-5 residue sieve",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.landau4_not_div_by_3"
+      ],
+      "node": "N3",
+      "statement": "Reconstruct the Euclidean division proof of `landau4_not_div_by_3` (`forall n, ~ Nat.divide 3 (n * n + 1)`), and determine all residue classes $n \\bmod 10$ for which $n > 2$ can possibly make $n^2 + 1$ prime.",
+      "hint": "Expand $(3q + r)^2 + 1$ for $r \\in \\{0, 1, 2\\}$; for $n > 2$, intersect $2 \\mid n$ with $5 \\nmid (n^2 + 1)$.",
+      "solution": "Writing $n = 3q + r$ with $r = n \\bmod 3 \\in \\{0, 1, 2\\}$, we obtain $n^2 + 1 = 3(3q^2 + 2qr) + (r^2 + 1)$, where $r^2 + 1 \\in \\{1, 2, 5\\}$ leaves remainder $1, 2, 2 \\not\\equiv 0 \\pmod 3$, so $3 \\nmid (n^2 + 1)$ for all $n$. Modulo $5$, $n^2 + 1 \\equiv 0 \\pmod 5$ iff $n \\equiv 2, 3 \\pmod 5$. Combining $2 \\mid n$ (for $n \\ge 2$) with $n \\not\\equiv 2, 3 \\pmod 5$ (for $n > 2$, since $n = 2$ gives prime $5$) forces $n \\bmod 10 \\in \\{0, 4, 6\\}$ for every prime $n^2 + 1 > 5$."
+    },
+    {
+      "id": "60.5",
+      "part": 2,
+      "title": "Logarithmic cylinder inequality in landau4_cylinder_polyhedron",
       "coq": [
         "P116o_ClassicalIntegerOpenProblems.landau4_cylinder_polyhedron_feasible_iff"
       ],
       "node": "N4",
-      "statement": "Interpret the `P03e` feasibility inequality characterizing `landau4_cylinder_polyhedron`.",
-      "hint": "Compare $u_B$ bounds on $n^2 + 1$ against prime-counting position scales.",
-      "solution": "`landau4_cylinder_polyhedron_feasible_iff` embeds polynomial prime-value candidates $n^2 + 1$ inside the logarithmic position cylinder framework of `P02b` and `P03e`."
+      "statement": "Unpack the five halfspaces of `landau4_cylinder_polyhedron lnB n` on `[u1; u2]` where $\\rho_B(m) = \\ln(\\mathrm{INR}\\, m) / \\ln B$, and prove why `landau4_cylinder_polyhedron_feasible_iff` holds unconditionally for all $\\ln B > 0$ and $n \\ge 1$.",
+      "hint": "Use `pp_mul_is_add` ($\\rho_B(n \\cdot n) = 2\\rho_B(n)$) and `pp_strictly_ordered` on $n^2 < n^2 + 1$.",
+      "solution": "The first four halfspaces pin $u_1 = \\mathrm{pp\\_rho}(\\ln B, n^2 + 1)$ and $u_2 = \\mathrm{pp\\_rho}(\\ln B, n)$, while the fifth halfspace `mk_halfspace [-1; 2] 0` imposes $-u_1 + 2 u_2 \\le 0$, i.e., $2 \\rho_B(n) \\le \\rho_B(n^2 + 1)$. For $\\ln B > 0$ and $n \\ge 1$, `pp_mul_is_add` gives $2 \\rho_B(n) = \\rho_B(n) + \\rho_B(n) = \\rho_B(n^2)$, and `pp_strictly_ordered` on $1 \\le n^2 < n^2 + 1$ gives $\\rho_B(n^2) < \\rho_B(n^2 + 1)$, making `[u1; u2]` strictly feasible."
+    },
+    {
+      "id": "60.6",
+      "part": 2,
+      "title": "Primality blindness of the position polyhedron and Iwaniec's P_2 barrier",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.landau4_cylinder_polyhedron_feasible_iff",
+        "P116o_ClassicalIntegerOpenProblems.landau4_small_witnesses"
+      ],
+      "node": "N4",
+      "statement": "Test `landau4_cylinder_polyhedron_feasible_iff` at $n = 8$ ($8^2 + 1 = 65 = 5 \\times 13$) to explain why cylinder feasibility does not separate primes from semiprimes, and relate this to the sieve parity barrier in Iwaniec's $P_2$ theorem.",
+      "hint": "Notice `pp_rho lnB (n * n + 1)` depends only on the magnitude $\\ln(n^2 + 1) = \\ln 5 + \\ln 13$, not on $\\Omega(n^2 + 1)$.",
+      "solution": "At $n = 8$, `landau4_cylinder_polyhedron_feasible_iff` holds for every $\\ln B > 0$ with $u_1 = \\rho_B(65) = \\rho_B(5) + \\rho_B(13) > 2 \\rho_B(8)$, even though $65$ is a semiprime ($P_2$). Because `pp_rho` measures only total logarithmic height $\\ln(n^2 + 1) / \\ln B$, it cannot distinguish a single prime $p = n^2 + 1$ from a product $p_1 p_2 = n^2 + 1$ of the same height — mirroring the classical parity barrier in sieve theory, where Iwaniec (1978) proved infinitely many $P_2$ values of $n^2 + 1$ while `landau4_pinpoint` remains open."
     }
   ]
 }

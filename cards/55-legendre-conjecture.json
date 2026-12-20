@@ -9,7 +9,7 @@
   "status": "special-case",
   "status_note": "Special cases verified: `legendre_small_cases_to_10` (P116o_ClassicalIntegerOpenProblems.v:39-56) proves `legendre_at n` unconditionally for $1 \\le n \\le 10$ via concrete `Z.prime` witnesses, `legendre_implies_bertrand_square` links Legendre to Bertrand on squares, and `legendre_gap_polyhedron_feasible_iff` embeds square gaps into `P03e`. The universal conjecture `legendre_conjecture` remains open.",
   "gap": "Analytic prime-gap estimates such as Baker-Harman-Pintz ($x^{0.525}$ vs $x^{0.5}$) and Cramér/RH-conditional short-interval bounds (requiring explicit constants smaller than $2$ in $|\\pi(x + c\\sqrt{x}\\ln x) - \\pi(x)|$) are not formalized, and `legendre_conjecture` is open in mathematics.",
-  "literature": "Landau, Proc. Fifth Internat. Congr. Math. (1912); Ingham, Quart. J. Math. 8 (1937), 255-266; Baker, Harman, and Pintz, Proc. London Math. Soc. 83 (2001), 532-562. Attributions not web-checked.",
+  "literature": "E. Landau, Proc. Fifth Internat. Congr. Math. (Cambridge, 1912), Vol. I, 93-108; A. E. Ingham, Quart. J. Math. Oxford Ser. 8 (1937), 255-266; R. C. Baker, G. Harman, and J. Pintz, Proc. London Math. Soc. (3) 83 (2001), 532-562.",
   "expansion": {
     "scope": true,
     "areas": ["prime distribution", "short intervals", "multiplicative number theory"],
@@ -72,36 +72,86 @@
   ],
   "main_node": "N2",
   "parts": [
-    "Explicit small cases n = 1..10",
-    "Comparison with Bertrand's postulate and P03e gap polyhedron"
+    "Square-interval predicate and unconditional small witnesses",
+    "Interval-width arithmetic and Bertrand comparison on squares",
+    "P03e square-gap polyhedron and analytic prime-gap frontier"
   ],
   "exercises": [
     {
       "id": "55.1",
       "part": 0,
-      "title": "Checking Legendre witnesses for 1 <= n <= 10",
+      "title": "Why square endpoints automatically exclude prime hits",
       "coq": [
-        "P116o_ClassicalIntegerOpenProblems.legendre_at",
-        "P116o_ClassicalIntegerOpenProblems.legendre_small_cases_to_10"
+        "P116o_ClassicalIntegerOpenProblems.legendre_at"
       ],
-      "node": "N2",
-      "statement": "List a prime strictly between $n^2$ and $(n+1)^2$ for each $n \\in \\{1, \\dots, 10\\}$ and verify why `legendre_interval_width` grows only as $2n+1$.",
-      "hint": "Notice that $(n+1)^2 = n^2 + 2n + 1$; test small offsets above $n^2$.",
-      "solution": "Choosing $p \\in \\{2, 5, 11, 17, 29, 37, 53, 67, 83, 101\\}$ covers $n = 1, \\dots, 10$ unconditionally: e.g., $9^2 = 81 < 83 < 100$ and $10^2 = 100 < 101 < 121$. The open difficulty arises because the relative gap $(2n+1)/n^2 \\approx 2/n$ requires primes within $O(\\sqrt{x})$ intervals."
+      "node": "N1",
+      "statement": "Show that for every $n \\ge 1$ and every prime $p$ (`Z.prime (Z.of_nat p)`), the weak inequality $n^2 \\le p \\le (n+1)^2$ is equivalent to the strict inequality $n^2 < p < (n+1)^2$ in `legendre_at n`.",
+      "hint": "Rule out $p = 1^2 = 1$ using $p \\ge 2$, and rule out $p = m^2$ for $m \\ge 2$ since $m$ is a nontrivial proper divisor of $m^2$.",
+      "solution": "Every `Z.prime` integer satisfies $p \\ge 2$. If $p = n^2$, then $n = 1$ gives $p = 1$ (not prime), while $n \\ge 2$ gives $1 < n < n^2 = p$ with $n \\mid p$, contradicting primality of $p$. Likewise, since $n \\ge 1$ implies $n + 1 \\ge 2$, $p = (n + 1)^2$ has proper divisor $n + 1$ with $1 < n + 1 < p$, again impossible for prime $p$. Hence $n^2 \\le p \\le (n+1)^2$ and $n^2 < p < (n+1)^2$ coincide on primes for all $n \\ge 1$."
     },
     {
       "id": "55.2",
-      "part": 1,
-      "title": "Reducing Bertrand's interval at squares to Legendre",
+      "part": 0,
+      "title": "Constructive prime certificates for 1 <= n <= 10",
       "coq": [
-        "P116o_ClassicalIntegerOpenProblems.legendre_interval_width",
+        "P116o_ClassicalIntegerOpenProblems.legendre_small_cases_to_10",
+        "P116o_ClassicalIntegerOpenProblems.legendre_at"
+      ],
+      "node": "N2",
+      "statement": "Verify each of the ten explicit prime witnesses $(2, 5, 11, 17, 29, 37, 53, 67, 83, 101)$ certified by `is_prime_b_Zprime` in `legendre_small_cases_to_10` against its interval $(n^2, (n+1)^2)$ for $n = 1, \\dots, 10$.",
+      "hint": "Compute the offsets $p - n^2$ across $n = 1, \\dots, 10$ and compare each with $2n + 1$.",
+      "solution": "Writing $p_n$ for the $n$-th witness, the offsets $p_n - n^2$ for $n = 1, \\dots, 10$ are $2 - 1 = 1$, $5 - 4 = 1$, $11 - 9 = 2$, $17 - 16 = 1$, $29 - 25 = 4$, $37 - 36 = 1$, $53 - 49 = 4$, $67 - 64 = 3$, $83 - 81 = 2$, and $101 - 100 = 1$. Every offset satisfies $1 \\le p_n - n^2 \\le 4 < 2n + 1 = (n+1)^2 - n^2$ (for $n \\ge 2$, and $1 < 3$ at $n = 1$), and `is_prime_b_Zprime` certifies `Z.prime` by trial-division soundness without `vm_compute`."
+    },
+    {
+      "id": "55.3",
+      "part": 1,
+      "title": "Square-gap width 2n + 1 and odd candidate count",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.legendre_interval_width"
+      ],
+      "node": "N3",
+      "statement": "Using `legendre_interval_width`, count how many integers and how many odd integers lie strictly inside $(n^2, (n+1)^2)$ for $n \\ge 1$, and compute the asymptotic relative width at $x = n^2$.",
+      "hint": "Separate the cases $n$ even and $n$ odd among the $2n$ consecutive integers $n^2 + 1, \\dots, n^2 + 2n$.",
+      "solution": "By `legendre_interval_width`, $(n+1)^2 - n^2 = 2n + 1$, so the open interval $(n^2, (n+1)^2)$ contains $(2n + 1) - 1 = 2n$ consecutive integers: $n^2 + 1, n^2 + 2, \\dots, n^2 + 2n$. Because $2n$ is even, any block of $2n$ consecutive integers contains exactly $n$ even integers and $n$ odd integers. Setting $x = n^2$, the interval length is $2\\sqrt{x} + 1$, so its relative width $(2\\sqrt{x} + 1)/x \\sim 2 x^{-1/2}$ decays to zero as $x \\to \\infty$."
+    },
+    {
+      "id": "55.4",
+      "part": 1,
+      "title": "Comparing Legendre's window with Bertrand bounds at squares",
+      "coq": [
         "P116o_ClassicalIntegerOpenProblems.legendre_implies_bertrand_square",
-        "P116o_ClassicalIntegerOpenProblems.legendre_gap_polyhedron_feasible_iff"
+        "P116o_ClassicalIntegerOpenProblems.legendre_interval_width"
       ],
       "node": "N4",
-      "statement": "Prove that $(n+1)^2 \\le 2 n^2$ for all $n \\ge 3$, and explain how `legendre_implies_bertrand_square` follows.",
-      "hint": "Rewrite $2n^2 - (n+1)^2 = n^2 - 2n - 1 = (n - 1)^2 - 2$.",
-      "solution": "For $n \\ge 3$, $(n-1)^2 \\ge 4 > 2$, so $(n+1)^2 < 2 n^2$. Any prime $p$ with $n^2 < p < (n+1)^2$ automatically satisfies $n^2 < p \\le 2n^2$, making Legendre strictly stronger than Bertrand's postulate at square endpoints."
+      "statement": "Verify that `legendre_implies_bertrand_square` proves $n^2 < p < 4n^2$ for all $n \\ge 1$, and prove the sharper Bertrand inclusion $(n+1)^2 < 2n^2$ for all $n \\ge 3$ while checking $n = 1, 2$ directly.",
+      "hint": "For $4n^2 - (n+1)^2$, rewrite as $(3n - 1)(n - 1)$ plus a positive remainder or $3n^2 - 2n - 1$; for $2n^2 - (n+1)^2$, complete the square as $(n - 1)^2 - 2$.",
+      "solution": "In `P116o`, for $n \\ge 1$ we have $4n^2 - (n+1)^2 = 3n^2 - 2n - 1 = (n - 1)(3n + 1) \\ge 0$, so $p < (n+1)^2 \\le 4n^2$ gives $n^2 < p < 4n^2$ uniformly for all $n \\ge 1$. For the tighter dyadic Bertrand window $(n^2, 2n^2)$, $2n^2 - (n+1)^2 = (n - 1)^2 - 2 > 0$ for all $n \\ge 3$; at $n = 1$ the witness $p = 2$ satisfies $1 < 2 \\le 2$, and at $n = 2$ the witness $p = 5$ satisfies $4 < 5 < 8 = 2 \\cdot 2^2$."
+    },
+    {
+      "id": "55.5",
+      "part": 2,
+      "title": "Halfspace pinning in legendre_gap_polyhedron",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.legendre_gap_polyhedron_feasible_iff"
+      ],
+      "node": "N5",
+      "statement": "Unpack the four halfspaces of `legendre_gap_polyhedron n p` and combine `legendre_gap_polyhedron_feasible_iff` with Exercise 55.1 to characterize `legendre_at n` for $n \\ge 1$.",
+      "hint": "The first two halfspaces pin $u = \\mathrm{INR}(p)$, and the last two constrain $\\mathrm{INR}(n^2) \\le u \\le \\mathrm{INR}((n+1)^2)$.",
+      "solution": "`legendre_gap_polyhedron n p` imposes $-u \\le -\\mathrm{INR}(p)$, $u \\le \\mathrm{INR}(p)$, $-u \\le -\\mathrm{INR}(n^2)$, and $u \\le \\mathrm{INR}((n+1)^2)$. The first two force $u = \\mathrm{INR}(p)$, so feasibility holds iff $\\mathrm{INR}(n^2) \\le \\mathrm{INR}(p) \\le \\mathrm{INR}((n+1)^2)$, equivalently $(n^2 \\le p \\le (n+1)^2)\\%\\mathrm{nat}$ by `INR_le`. By Exercise 55.1, when $n \\ge 1$ and `Z.prime (Z.of_nat p)` holds, feasibility of `legendre_gap_polyhedron n p` is equivalent to $n^2 < p < (n+1)^2$."
+    },
+    {
+      "id": "55.6",
+      "part": 2,
+      "title": "Exponent gap between Baker-Harman-Pintz and Legendre",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.legendre_interval_width",
+        "P116o_ClassicalIntegerOpenProblems.legendre_gap_polyhedron_feasible_iff",
+        "P116o_ClassicalIntegerOpenProblems.legendre_at"
+      ],
+      "node": "N3",
+      "statement": "Compare the Baker-Harman-Pintz unconditional prime-existence window $[x, x + x^{0.525}]$ at $x = n^2$ against Legendre's window $[n^2, n^2 + 2n + 1]$, and determine the threshold $n$ above which $n^{1.05} > 2n + 1$.",
+      "hint": "Solve $n^{0.05} > 2 + 1/n$, i.e., $n > 2^{20}$ asymptotically.",
+      "solution": "Setting $x = n^2$, the unconditional Baker-Harman-Pintz theorem guarantees a prime in $[n^2, n^2 + n^{1.05}]$ for large $n$, whereas `legendre_at n` requires a prime in $(n^2, n^2 + 2n + 1)$. Dividing $n^{1.05}$ by $2n + 1$ gives $\\frac{1}{2} n^{0.05} / (1 + 1/(2n))$, which exceeds $1$ once $n > 2^{20} = 1{,}048{,}576$ (more precisely at $n = 1{,}048{,}587$). Bridging the exponent gap from $0.525$ down to $0.5$ with leading constant $2$ remains open even under the Riemann Hypothesis."
     }
   ]
 }

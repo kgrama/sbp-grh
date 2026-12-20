@@ -9,7 +9,7 @@
   "status": "special-case",
   "status_note": "Witnesses, small exclusion, and abc link proved: `brown_numbers_witnesses` and `brocard_small_exclusion` (P116o_ClassicalIntegerOpenProblems.v:386-409) classify all solutions for $n < 8$, `brocard_m_odd` proves $m$ is odd for $n \\ge 2$, and `brocard_implies_abc_triple` proves the coprime $abc$ factorization for Overholt's finiteness theorem. The finiteness/exhaustiveness conjecture `brocard_conjecture` remains open.",
   "gap": "Connecting `brocard_implies_abc_triple` to a full quantitative upper bound on $\\operatorname{rad}(n!)$ (`\\prod_{p \\le n} p \\approx e^n` vs `n! \\approx (n/e)^n`) to deduce finiteness conditionally under Szpiro/`abc` (`Card #01/#02`) is not yet wired, and unconditionally ruling out solutions for $n \\ge 8$ is open.",
-  "literature": "Brocard, Nouv. Corresp. Math. 2 (1876) and Nouv. Ann. Math. (1885); Ramanujan, J. Indian Math. Soc. 5 (1913); Overholt, Bull. London Math. Soc. 25 (1993), 104; Berndt and Galway, Ramanujan J. 4 (2000), 41-42. Attributions not web-checked.",
+  "literature": "H. Brocard, Nouv. Corresp. Math. 2 (1876), 287 and Nouv. Ann. Math. (3) 4 (1885), 391; S. Ramanujan, J. Indian Math. Soc. 5 (1913), 240; M. Overholt, Bull. London Math. Soc. 25 (1993), 104; B. C. Berndt and W. F. Galway, Ramanujan J. 4 (2000), 41-42.",
   "expansion": {
     "scope": true,
     "areas": ["factorial Diophantine equations", "abc conjecture", "square-free radicals"],
@@ -69,35 +69,87 @@
   ],
   "main_node": "N3",
   "parts": [
-    "Brown number classification below n = 8",
-    "Parity and Overholt's abc formulation"
+    "Brown number witnesses and complete exclusion below n = 8",
+    "Parity, 2-adic valuation, and modular factorization",
+    "Overholt's abc triple construction and finiteness gap"
   ],
   "exercises": [
     {
       "id": "58.1",
       "part": 0,
-      "title": "Exhausting all solutions for n <= 7",
+      "title": "Certifying the three Brown number solutions",
       "coq": [
         "P116o_ClassicalIntegerOpenProblems.brown_numbers_witnesses",
-        "P116o_ClassicalIntegerOpenProblems.brocard_small_exclusion"
+        "P116o_ClassicalIntegerOpenProblems.brocard_conjecture"
       ],
-      "node": "N3",
-      "statement": "Verify why $0!+1=2$, $1!+1=2$, $2!+1=3$, $3!+1=7$, and $6!+1=721$ are non-squares, leaving only $(4,5), (5,11), (7,71)$ for $n < 8$.",
-      "hint": "Bracket each candidate between $k^2$ and $(k+1)^2$: $26^2 = 676 < 721 < 729 = 27^2$.",
-      "solution": "Checking $n \\in \\{0,1,2,3,6\\}$ gives $n! + 1 \\in \\{2, 2, 3, 7, 721\\}$, none of which can equal $m^2$ (since $26^2 = 676 < 721 < 27^2$). For $n \\in \\{4, 5, 7\\}$, we get $25 = 5^2$, $121 = 11^2$, and $5041 = 71^2$."
+      "node": "N2",
+      "statement": "Verify both conjuncts of `brocard_solution n m` for $(4, 5)$, $(5, 11)$, and $(7, 71)$ in `brown_numbers_witnesses`, and check how `brocard_solution` handles $n = 0$.",
+      "hint": "Unfold `brocard_solution n m := (1 <= n)%nat /\\ (fact n + 1 = m * m)%nat` and evaluate $4!$, $5!$, and $7!$.",
+      "solution": "Unfolding `brocard_solution n m` requires $1 \\le n$ and $n! + 1 = m^2$. Thus $n = 0$ is excluded both by the domain guard $1 \\le n$ and by $0! + 1 = 2 \\ne m^2$. For the three Brown pairs: at $(4, 5)$, $4! + 1 = 24 + 1 = 25 = 5^2$; at $(5, 11)$, $5! + 1 = 120 + 1 = 121 = 11^2$; and at $(7, 71)$, $7! + 1 = 5040 + 1 = 5041 = 71^2$, each with $1 \\le n$."
     },
     {
       "id": "58.2",
-      "part": 1,
-      "title": "Overholt's abc argument on n! + 1 = m^2",
+      "part": 0,
+      "title": "Square-bracketing exhaustion for n <= 7 and extension to n = 8",
       "coq": [
-        "P116o_ClassicalIntegerOpenProblems.brocard_implies_abc_triple",
+        "P116o_ClassicalIntegerOpenProblems.brocard_small_exclusion",
+        "P116o_ClassicalIntegerOpenProblems.brown_numbers_witnesses"
+      ],
+      "node": "N3",
+      "statement": "Trace the case splits on $m$ used in `brocard_small_exclusion` to rule out $n \\in \\{1, 2, 3, 6\\}$, and extend the same square-bracketing method to prove that $n = 8$ has no solution.",
+      "hint": "Compare $m \\le k$ versus $m \\ge k + 1$ at thresholds $k = 1, 1, 2, 26$, and compute $200^2$ and $201^2$ against $8! + 1 = 40321$.",
+      "solution": "For $n \\in \\{1, 2\\}$, $n! + 1 \\in \\{2, 3\\}$ lies strictly between $1^2 = 1$ and $2^2 = 4$, so splitting `Nat.le_gt_cases m 1` gives $m^2 \\le 1$ or $m^2 \\ge 4$. For $n = 3$, $3! + 1 = 7$ satisfies $2^2 = 4 < 7 < 9 = 3^2$; for $n = 6$, $6! + 1 = 721$ satisfies $26^2 = 676 < 721 < 729 = 27^2$. Extending to $n = 8$, $8! + 1 = 40321$ satisfies $200^2 = 40000 < 40321 < 40401 = 201^2$ (and $40321 = 61 \\times 661$), ruling out $n = 8$."
+    },
+    {
+      "id": "58.3",
+      "part": 1,
+      "title": "Oddness of m and 2-adic structure of (m - 1)(m + 1) = n!",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.brocard_m_odd",
+        "P116o_ClassicalIntegerOpenProblems.brocard_conjecture"
+      ],
+      "node": "N4",
+      "statement": "Prove `brocard_m_odd` for all $n \\ge 2$, and deduce from $n! = (m - 1)(m + 1)$ that $\\gcd(m - 1, m + 1) = 2$ and one of $m \\mp 1$ is divisible by $2^{v_2(n!) - 1}$.",
+      "hint": "Inductively write $n! = 2q$ for $n \\ge 2$, rule out `Nat.even m = true` via $2q + 1 = 4k^2$, and examine $(m + 1) - (m - 1) = 2$.",
+      "solution": "For $n \\ge 2$, $2 \\mid n!$, so $n! = 2q$ and $m^2 = 2q + 1$ is odd; if $m = 2k$ were even, $2q + 1 = 4k^2$ would give a contradiction modulo $2$, proving `Nat.odd m = true`. Consequently both $m - 1$ and $m + 1$ are even, and any common divisor $d \\mid (m - 1), (m + 1)$ divides $(m + 1) - (m - 1) = 2$, so $\\gcd(m - 1, m + 1) = 2$. Thus one of $(m - 1)/2, (m + 1)/2$ is odd, forcing the other factor $m \\pm 1$ to absorb $2^{v_2(n!) - 1}$."
+    },
+    {
+      "id": "58.4",
+      "part": 1,
+      "title": "Congruence constraints on m modulo primes dividing n!",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.brocard_conjecture",
         "P116o_ClassicalIntegerOpenProblems.brocard_m_odd"
       ],
+      "node": "N1",
+      "statement": "Show that if `brocard_solution n m` holds, then for every prime power $p^e \\mid n!$ with $p$ odd, either $p^e \\mid (m - 1)$ or $p^e \\mid (m + 1)$, and check how $(7, 71)$ distributes the prime powers of $7! = 2^4 \\cdot 3^2 \\cdot 5 \\cdot 7$ between $m - 1$ and $m + 1$.",
+      "hint": "An odd prime $p$ cannot divide both $m - 1$ and $m + 1$ because $(m + 1) - (m - 1) = 2$.",
+      "solution": "Let $p$ be an odd prime with $p^e \\mid n! = (m - 1)(m + 1)$. Since $\\gcd(m - 1, m + 1) = 2$ and $p$ is odd, $p$ cannot divide both $m - 1$ and $m + 1$, so $\\gcd(p^e, m - 1) = 1$ or $\\gcd(p^e, m + 1) = 1$; by Gauss's lemma, $p^e$ divides one factor completely. At $(n, m) = (7, 71)$, we have $m - 1 = 70 = 2 \\cdot 5 \\cdot 7$ and $m + 1 = 72 = 2^3 \\cdot 3^2$, splitting the odd prime powers $\\{3^2, 5, 7\\}$ cleanly into $\\{5, 7\\}$ and $\\{3^2\\}$."
+    },
+    {
+      "id": "58.5",
+      "part": 2,
+      "title": "Verifying the coprime abc triple (n!, 1, m^2)",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.brocard_implies_abc_triple"
+      ],
       "node": "N5",
-      "statement": "Explain how `n! + 1 = m^2` produces an extreme `abc` triple $(a, b, c) = (n!, 1, m^2)$ whose radical is dramatically smaller than $c$.",
-      "hint": "Compare $\\operatorname{rad}(n! \\cdot 1 \\cdot m^2) = \\operatorname{rad}(n!) \\cdot \\operatorname{rad}(m) \\le e^{(1+o(1))n} \\cdot \\sqrt{n!+1}$ with $c \\approx n!$.",
-      "solution": "Since $m^2 = n! + 1$, every prime dividing $n!$ is $\\le n$, so $\\operatorname{rad}(n!) = \\prod_{p \\le n} p = e^{O(n)}$, while $\\operatorname{rad}(m) \\le m \\approx (n!)^{1/2}$. Under `abc`, $(n!)^{1} \\ll_{\\varepsilon} (e^{O(n)} (n!)^{1/2})^{1+\\varepsilon}$, which fails for all sufficiently large $n$ since $n! \\asymp (n/e)^n$ grows super-exponentially."
+      "statement": "Prove all four clauses of `abc_triple (fact n) 1 (m * m)` in `brocard_implies_abc_triple`, and compute the radical $\\operatorname{rad}(n! \\cdot 1 \\cdot m^2)$ at the Brown solution $(7, 71)$ to test whether $c > \\operatorname{rad}(abc)$ already holds at $n = 7$.",
+      "hint": "Check $a \\ge 1$, $b \\ge 1$, $a + b = c$, and $\\gcd(a, b) = 1$; compare $71^2 = 5041$ with $2 \\cdot 3 \\cdot 5 \\cdot 7 \\cdot 71$.",
+      "solution": "By induction $n! \\ge 1$ for all $n \\in \\mathbb{N}$, $1 \\ge 1$, `brocard_solution n m` gives $n! + 1 = m^2$, and every divisor of $\\gcd(n!, 1)$ divides $1$, so $\\gcd(n!, 1) = 1$. Thus $(n!, 1, m^2)$ satisfies `abc_triple`. At $(7, 71)$, the distinct primes dividing $7! \\cdot 1 \\cdot 71^2$ are $2, 3, 5, 7, 71$, giving $\\operatorname{rad}(abc) = 210 \\cdot 71 = 14910 > 5041 = c$; radical compression $c > \\operatorname{rad}(abc)$ only sets in once $n!/\\prod_{p \\le n} p$ outgrows $m$, beginning at $n \\ge 8$ ($8! = 40320 > 210 \\cdot 201$)."
+    },
+    {
+      "id": "58.6",
+      "part": 2,
+      "title": "Overholt's conditional finiteness proof from abc and scope audit",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.brocard_implies_abc_triple",
+        "P116o_ClassicalIntegerOpenProblems.brocard_conjecture"
+      ],
+      "node": "N5",
+      "statement": "Assuming `abc_conjecture` at $\\varepsilon = 1/2$ and Chebyshev's bound $\\prod_{p \\le n} p \\le 4^n$, derive an explicit asymptotic inequality bounding $n$ for any `brocard_solution n m`, and state what remains unwired in `P116o`.",
+      "hint": "Bound $\\operatorname{rad}(n! \\cdot 1 \\cdot m^2) \\le 4^n m$ and square both sides of $m^2 \\le K (4^n m)^{3/2}$.",
+      "solution": "Because $\\gcd(n!, m^2) = 1$, $\\operatorname{rad}(n! \\cdot 1 \\cdot m^2) = \\operatorname{rad}(n!) \\operatorname{rad}(m) \\le (\\prod_{p \\le n} p) \\cdot m \\le 4^n m$. Applying `abc_conjecture` to `brocard_implies_abc_triple` at $\\varepsilon = 1/2$ yields $K > 0$ such that $m^2 \\le K (4^n m)^{3/2}$. Dividing by $m^{3/2} > 0$ gives $m^{1/2} \\le K \\cdot 4^{3n/2}$, so $n! < m^2 \\le K^4 \\cdot 4^{6n} = K^4 \\cdot 4096^n$, which fails for all $n$ sufficiently large since $(n/e)^n \\le n!$. In `P116o`, `brocard_implies_abc_triple` is proved, while the Chebyshev primorial bound and `brocard_conjecture` itself remain open/unwired."
     }
   ]
 }

@@ -1,43 +1,131 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Diophantine Approximation, EffectiveRoth}
+\title[EffectiveRoth]{Effective Roth bound for algebraic irrationals\\[4pt]{\normalsize\normalfont Statement Card \#16 \textperiodcentered{} Diophantine Approximation \textperiodcentered{} Special case in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Effective Roth bound for algebraic irrationals}\\[2pt]
-{\small Card \#16 \textperiodcentered{} Diophantine Approximation \textperiodcentered{} Special case in Coq}
+\begin{abstract}
+The engine defines \texttt{roth\_\allowbreak{}statement} as the existence form of the Roth bound and proves it unconditionally not only for $\sqrt 2$ (\texttt{effective\_\allowbreak{}roth\_\allowbreak{}sqrt2}, P110\_\allowbreak{}Roth) but for every non-square $\sqrt D$ ($D \in \mathbb{N}$, \texttt{effective\_\allowbreak{}roth\_\allowbreak{}all\_\allowbreak{}nonsquare\_\allowbreak{}sqrt}, P204\_\allowbreak{}ClassicalHandSolved, formalizing \texttt{papers/effective-roth.pdf}) together with the general degree-$d$ Liouville step \texttt{liouville\_\allowbreak{}effective\_\allowbreak{}bound}. For $\alpha=m^{1/n}$ ($m,n\ge 2$), \texttt{abc\_\allowbreak{}implies\_\allowbreak{}roth\_\allowbreak{}nth\_\allowbreak{}root} proves \texttt{roth\_\allowbreak{}statement} from \texttt{abc\_\allowbreak{}conjecture}, while \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}roth} takes a DomainAffineWitness family. Special case: \texttt{effective\_\allowbreak{}roth\_\allowbreak{}all\_\allowbreak{}nonsquare\_\allowbreak{}sqrt} (P204\_\allowbreak{}ClassicalHandSolved, formalizing the hand-solved proof in \texttt{papers/effective-roth.pdf}) proves \texttt{roth\_\allowbreak{}statement (sqrt (INR D))} with no hypotheses for every non-square natural $D$, generalizing \texttt{effective\_\allowbreak{}roth\_\allowbreak{}sqrt2}. Higher-degree $\alpha$ remain conditional on \texttt{abc\_\allowbreak{}conjecture} or a DomainAffineWitness family.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 Roth's theorem: let $\alpha$ be a real algebraic irrational and $\varepsilon>0$. There is $C>0$ with $|\alpha-p/q|\ge C/q^{2+\varepsilon}$ for all integers $p$ and $q\ge1$ with $\alpha\ne p/q$. The effective version asks that $C$ be computable from $\alpha$ and $\varepsilon$. Roth's proof gives only existence of $C$, and an effective version in general is open.
-\paragraph{Literature.} Liouville (1844) gave an effective degree-$d$ bound (giving exponent $2$ for quadratics); Roth (1955, Mathematika 2:1-20) proved the $2+\varepsilon$ bound for all algebraic irrationals, non-effectively for degree $\ge 3$.
-\section*{What the Coq engine proves}
-The engine defines \texttt{roth\_\allowbreak{}statement} as the existence form of the Roth bound and proves it unconditionally not only for $\sqrt 2$ (\texttt{effective\_\allowbreak{}roth\_\allowbreak{}sqrt2}, P110\_\allowbreak{}Roth) but for every non-square $\sqrt D$ ($D \in \mathbb{N}$, \texttt{effective\_\allowbreak{}roth\_\allowbreak{}all\_\allowbreak{}nonsquare\_\allowbreak{}sqrt}, P204\_\allowbreak{}ClassicalHandSolved, formalizing \texttt{papers/effective-roth.pdf}) together with the general degree-$d$ Liouville step \texttt{liouville\_\allowbreak{}effective\_\allowbreak{}bound}. For $\alpha=m^{1/n}$ ($m,n\ge 2$), \texttt{abc\_\allowbreak{}implies\_\allowbreak{}roth\_\allowbreak{}nth\_\allowbreak{}root} proves \texttt{roth\_\allowbreak{}statement} from \texttt{abc\_\allowbreak{}conjecture}, while \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}roth} takes a DomainAffineWitness family.
 
-Special case: \texttt{effective\_\allowbreak{}roth\_\allowbreak{}all\_\allowbreak{}nonsquare\_\allowbreak{}sqrt} (P204\_\allowbreak{}ClassicalHandSolved, formalizing the hand-solved proof in \texttt{papers/effective-roth.pdf}) proves \texttt{roth\_\allowbreak{}statement (sqrt (INR D))} with no hypotheses for every non-square natural $D$, generalizing \texttt{effective\_\allowbreak{}roth\_\allowbreak{}sqrt2}. Higher-degree $\alpha$ remain conditional on \texttt{abc\_\allowbreak{}conjecture} or a DomainAffineWitness family.
-\paragraph{Deciding Coq declaration.} \texttt{P204\_\allowbreak{}ClassicalHandSolved.effective\_\allowbreak{}roth\_\allowbreak{}all\_\allowbreak{}nonsquare\_\allowbreak{}sqrt} (\texttt{engine/P204\_\allowbreak{}ClassicalHandSolved.v}:289; stdlib axioms only).
-\paragraph{Hand-solved classical companion.} Effective Liouville-Roth Diophantine Approximation (\texttt{papers/effective-roth.pdf}).
-\paragraph{Difference from the classical statement.} \texttt{roth\_\allowbreak{}statement} only asserts that some $C$ exists for each $\varepsilon$. The quadratic case uses the Liouville exponent 2, which gives a stronger bound than $2+\varepsilon$, with an explicit constant $\min(1,1/M)$. No degree of at least 3 is covered except through the ABC premise. \texttt{roth\_\allowbreak{}statement alpha} (P110\_\allowbreak{}Roth.v:50-55) takes any real $\alpha$ as a parameter and has no hypothesis that $\alpha$ is algebraic. Classical Roth is stated for algebraic irrational $\alpha$. For a Liouville number the predicate is false (standard fact: $|\alpha-p/q|<q^{-N}$ for infinitely many $p/q$ and every $N$), so it cannot be proved for every real $\alpha$.
-\paragraph{Scope for specialist expansion.} Areas: Diophantine approximation, Coq formalization.
-\begin{itemize}
-\item Discharge the DomainAffineWitness premise of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}roth} (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:217).
-\item Prove \texttt{roth\_\allowbreak{}statement} for algebraic irrationals of degree at least 3 without \texttt{abc\_\allowbreak{}conjecture}; P110\_\allowbreak{}Roth.v:29-32 records that this is not claimed.
-\item Discharge the premise \texttt{abc\_\allowbreak{}conjecture} of \texttt{abc\_\allowbreak{}implies\_\allowbreak{}roth\_\allowbreak{}nth\_\allowbreak{}root} (P110\_\allowbreak{}Roth.v:158).
+\begin{remark}[Bibliographic and Historical Context]
+Liouville (1844) gave an effective degree-$d$ bound (giving exponent $2$ for quadratics); Roth (1955, Mathematika 2:1-20) proved the $2+\varepsilon$ bound for all algebraic irrationals, non-effectively for degree $\ge 3$.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P204_ClassicalHandSolved.effective_roth_all_nonsquare_sqrt} (\cn{engine/P204_ClassicalHandSolved.v}, line~289; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 11 machine-checked declaration(s) across \cn{N18_LiouvilleLine.v}, \cn{P110_Roth.v}, \cn{P110a_ABCRothBridge.v}, \cn{P109_ABC.v}, \cn{P204_ClassicalHandSolved.v}.
+
+\begin{remark}[Companion Monograph]
+Effective Liouville-Roth Diophantine Approximation (\cn{papers/effective-roth.pdf}).
+\end{remark}
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+\texttt{roth\_\allowbreak{}statement} only asserts that some $C$ exists for each $\varepsilon$. The quadratic case uses the Liouville exponent 2, which gives a stronger bound than $2+\varepsilon$, with an explicit constant $\min(1,1/M)$. No degree of at least 3 is covered except through the ABC premise. \texttt{roth\_\allowbreak{}statement alpha} (P110\_\allowbreak{}Roth.v:50-55) takes any real $\alpha$ as a parameter and has no hypothesis that $\alpha$ is algebraic. Classical Roth is stated for algebraic irrational $\alpha$. For a Liouville number the predicate is false (standard fact: $|\alpha-p/q|<q^{-N}$ for infinitely many $p/q$ and every $N$), so it cannot be proved for every real $\alpha$.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{Diophantine approximation, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item Discharge the DomainAffineWitness premise of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}roth} (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:217).
+  \item Prove \texttt{roth\_\allowbreak{}statement} for algebraic irrationals of degree at least 3 without \texttt{abc\_\allowbreak{}conjecture}; P110\_\allowbreak{}Roth.v:29-32 records that this is not claimed.
+  \item Discharge the premise \texttt{abc\_\allowbreak{}conjecture} of \texttt{abc\_\allowbreak{}implies\_\allowbreak{}roth\_\allowbreak{}nth\_\allowbreak{}root} (P110\_\allowbreak{}Roth.v:158).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{N18\_\allowbreak{}LiouvilleLine.v}, \texttt{P110\_\allowbreak{}Roth.v}, \texttt{P110a\_\allowbreak{}ABCRothBridge.v}, \texttt{P109\_\allowbreak{}ABC.v}, \texttt{P204\_\allowbreak{}ClassicalHandSolved.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N1 Roth-type statement.} \texttt{P110\_\allowbreak{}Roth.roth\_\allowbreak{}statement} (\texttt{engine/P110\_\allowbreak{}Roth.v}:52; stdlib axioms only). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#16.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P110_Roth.roth_statement} & \cn{engine/P110_Roth.v}:52 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{N18_LiouvilleLine.effective_liouville_quadratic} & \cn{engine/N18_LiouvilleLine.v}:66 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{N18_LiouvilleLine.sqrt2_irrational_Z} & \cn{engine/N18_LiouvilleLine.v}:130 & no axioms \\
+\addlinespace[2pt]
+N4 & \cn{P110_Roth.effective_roth_quadratic} & \cn{engine/P110_Roth.v}:124 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P110_Roth.effective_roth_sqrt2} & \cn{engine/P110_Roth.v}:149 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P110a_ABCRothBridge.abc_implies_nth_root_lower} & \cn{engine/P110a_ABCRothBridge.v}:152 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P110_Roth.abc_implies_roth_nth_root} & \cn{engine/P110_Roth.v}:160 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{P109_ABC.abc_conjecture} & \cn{engine/P109_ABC.v}:505 & stdlib axioms only \\
+\addlinespace[2pt]
+N9 & \cn{P204_ClassicalHandSolved.liouville_effective_bound} & \cn{engine/P204_ClassicalHandSolved.v}:227 & stdlib axioms only \\
+\addlinespace[2pt]
+N10 & \cn{P204_ClassicalHandSolved.nonsquare_nat_irrational_Z} & \cn{engine/P204_ClassicalHandSolved.v}:240 & no axioms \\
+\addlinespace[2pt]
+N11 & \cn{P204_ClassicalHandSolved.effective_roth_all_nonsquare_sqrt} & \cn{engine/P204_ClassicalHandSolved.v}:289 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N1. Roth-type statement} (\cn{P110_Roth.roth_statement}, \cn{engine/P110_Roth.v}:52).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For each $\varepsilon>0$ there is $C>0$ with $C/q^{2+\varepsilon}\le|\alpha-p/q|$ for all integers $p$ and $q\ge1$ with $\alpha\ne p/q$. The constant $C$ is only asserted to exist.
+
 \begin{lstlisting}
 Definition roth_statement (alpha : R) : Prop :=
   forall eps : R, 0 < eps ->
@@ -46,9 +134,13 @@ Definition roth_statement (alpha : R) : Prop :=
         alpha <> IZR p / INR q ->
         C / Rpower (INR q) (2 + eps) <= Rabs (alpha - IZR p / INR q).
 \end{lstlisting}
-\textbf{N8 ABC conjecture.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture} (\texttt{engine/P109\_\allowbreak{}ABC.v}:505; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N8. ABC conjecture} (\cn{P109_ABC.abc_conjecture}, \cn{engine/P109_ABC.v}:505).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For every $\varepsilon>0$ there is $K>0$ with $c\le K\,\mathrm{rad}(abc)^{1+\varepsilon}$ for all abc triples. The Coq file marks it as an open problem.
+
 \begin{lstlisting}
 Definition abc_conjecture : Prop :=
   forall eps : R, 0 < eps ->
@@ -56,10 +148,15 @@ Definition abc_conjecture : Prop :=
       forall a b c : nat, abc_triple a b c ->
         INR c <= K * Rpower (INR (rad (a * b * c)%nat)) (1 + eps).
 \end{lstlisting}
-\subsection*{2. Core lemmas}
-\textbf{N2 Liouville bound for quadratic roots.} \texttt{N18\_\allowbreak{}LiouvilleLine.effective\_\allowbreak{}liouville\_\allowbreak{}quadratic} (\texttt{engine/N18\_\allowbreak{}LiouvilleLine.v}:66; stdlib axioms only). Uses: none.
+\medskip
+
+\subsection{Core lemmas}
+
+\noindent\textbf{N2. Liouville bound for quadratic roots} (\cn{N18_LiouvilleLine.effective_liouville_quadratic}, \cn{engine/N18_LiouvilleLine.v}:66).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 If $a\alpha^2+b\alpha+c=0$ with integers $a,b,c$ and $ap^2+bpq+cq^2\ne0$ for all integers $p$ and $q\ge1$, then $C/q^2\le|\alpha-p/q|$ for all such $p$ and $q$, with $C=\min(1,1/M)$ and $M=|a|(2|\alpha|+1)+|b|+1$.
+
 \begin{lstlisting}
 Theorem effective_liouville_quadratic : forall (a b c : Z) (alpha : R),
   IZR a * alpha * alpha + IZR b * alpha + IZR c = 0 ->
@@ -71,36 +168,53 @@ Theorem effective_liouville_quadratic : forall (a b c : Z) (alpha : R),
   forall (p : Z) (q : nat), (1 <= q)%nat ->
     C / (INR q * INR q) <= Rabs (alpha - IZR p / INR q).
 \end{lstlisting}
-\textbf{N3 Irrationality of sqrt 2 in integer form.} \texttt{N18\_\allowbreak{}LiouvilleLine.sqrt2\_\allowbreak{}irrational\_\allowbreak{}Z} (\texttt{engine/N18\_\allowbreak{}LiouvilleLine.v}:130; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N3. Irrationality of sqrt 2 in integer form} (\cn{N18_LiouvilleLine.sqrt2_irrational_Z}, \cn{engine/N18_LiouvilleLine.v}:130).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For all integers $p$ and $q\ge1$, $p^2-2q^2\ne0$.
+
 \begin{lstlisting}
 Theorem sqrt2_irrational_Z : forall (p : Z) (q : nat),
   (1 <= q)%nat ->
   (1 * p * p + 0 * p * Z.of_nat q + (-2) * Z.of_nat q * Z.of_nat q <> 0)%Z.
 \end{lstlisting}
-\textbf{N9 General degree-d effective Liouville bound.} \texttt{P204\_\allowbreak{}ClassicalHandSolved.liouville\_\allowbreak{}effective\_\allowbreak{}bound} (\texttt{engine/P204\_\allowbreak{}ClassicalHandSolved.v}:227; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N9. General degree-d effective Liouville bound} (\cn{P204_ClassicalHandSolved.liouville_effective_bound}, \cn{engine/P204_ClassicalHandSolved.v}:227).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 From integer clearing $1 \le q^d M |\alpha - p/q|$, deduces the explicit lower bound $(1/M)/q^d \le |\alpha - p/q|$ (Thm. 2.1 of \texttt{papers/effective-roth.pdf}).
+
 \begin{lstlisting}
 Theorem liouville_effective_bound : forall (alpha M : R) (d : nat) (p : Z) (q : nat),
   0 < M -> (1 <= q)%nat ->
   1 <= Rpower (INR q) (INR d) * M * Rabs (alpha - IZR p / INR q) ->
   (/ M) / Rpower (INR q) (INR d) <= Rabs (alpha - IZR p / INR q).
 \end{lstlisting}
-\textbf{N10 Non-square integer irrationality.} \texttt{P204\_\allowbreak{}ClassicalHandSolved.nonsquare\_\allowbreak{}nat\_\allowbreak{}irrational\_\allowbreak{}Z} (\texttt{engine/P204\_\allowbreak{}ClassicalHandSolved.v}:240; no axioms). Uses: N3.
+\medskip
+
+\noindent\textbf{N10. Non-square integer irrationality} (\cn{P204_ClassicalHandSolved.nonsquare_nat_irrational_Z}, \cn{engine/P204_ClassicalHandSolved.v}:240).\\
+{\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 If $D$ is not a square in $\mathbb{N}$, then $p^2 - D q^2 \ne 0$ for all integers $p$ and $q \ge 1$, generalizing \texttt{sqrt2\_\allowbreak{}irrational\_\allowbreak{}Z}.
+
 \begin{lstlisting}
 Lemma nonsquare_nat_irrational_Z : forall D : nat,
   (~ exists m : nat, (m * m = D)%nat) ->
   forall (p : Z) (q : nat), (1 <= q)%nat ->
     (1 * p * p + 0 * p * Z.of_nat q + (- Z.of_nat D) * Z.of_nat q * Z.of_nat q <> 0)%Z.
 \end{lstlisting}
-\subsection*{3. Main results}
-\textbf{N4 Roth bound for quadratic irrationals.} \texttt{P110\_\allowbreak{}Roth.effective\_\allowbreak{}roth\_\allowbreak{}quadratic} (\texttt{engine/P110\_\allowbreak{}Roth.v}:124; stdlib axioms only). Uses: N1, N2.
+\medskip
+
+\subsection{Main results}
+
+\noindent\textbf{N4. Roth bound for quadratic irrationals} (\cn{P110_Roth.effective_roth_quadratic}, \cn{engine/P110_Roth.v}:124).\\
+{\small\emph{Prerequisites:} N1, N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Under the root and non-vanishing hypotheses of \texttt{effective\_\allowbreak{}liouville\_\allowbreak{}quadratic}, \texttt{roth\_\allowbreak{}statement} holds for $\alpha$.
+
 \begin{lstlisting}
 Theorem effective_roth_quadratic : forall (a b c : Z) (alpha : R),
   IZR a * alpha * alpha + IZR b * alpha + IZR c = 0 ->
@@ -108,15 +222,23 @@ Theorem effective_roth_quadratic : forall (a b c : Z) (alpha : R),
      (a * p * p + b * p * Z.of_nat q + c * Z.of_nat q * Z.of_nat q <> 0)%Z) ->
   roth_statement alpha.
 \end{lstlisting}
-\textbf{N5 Roth bound for sqrt 2.} \texttt{P110\_\allowbreak{}Roth.effective\_\allowbreak{}roth\_\allowbreak{}sqrt2} (\texttt{engine/P110\_\allowbreak{}Roth.v}:149; stdlib axioms only). Uses: N4, N3.
+\medskip
+
+\noindent\textbf{N5. Roth bound for sqrt 2} (\cn{P110_Roth.effective_roth_sqrt2}, \cn{engine/P110_Roth.v}:149).\\
+{\small\emph{Prerequisites:} N4, N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 \texttt{roth\_\allowbreak{}statement} $(\sqrt2)$ holds with no premises.
+
 \begin{lstlisting}
 Theorem effective_roth_sqrt2 : roth_statement (sqrt 2).
 \end{lstlisting}
-\textbf{N6 ABC bridge to the Roth exponent.} \texttt{P110a\_\allowbreak{}ABCRothBridge.abc\_\allowbreak{}implies\_\allowbreak{}nth\_\allowbreak{}root\_\allowbreak{}lower} (\texttt{engine/P110a\_\allowbreak{}ABCRothBridge.v}:152; stdlib axioms only). Uses: N8.
+\medskip
+
+\noindent\textbf{N6. ABC bridge to the Roth exponent} (\cn{P110a_ABCRothBridge.abc_implies_nth_root_lower}, \cn{engine/P110a_ABCRothBridge.v}:152).\\
+{\small\emph{Prerequisites:} N8 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Assuming \texttt{abc\_\allowbreak{}conjecture}, for $m,n\ge2$ and $\alpha=m^{1/n}$ with $\alpha\ne p/q$ for all $p$ and $q\ge1$, each $\varepsilon>0$ gives $C>0$ with $C/q^{2+\varepsilon}\le|\alpha-p/q|$ for all $p$ and $q\ge1$.
+
 \begin{lstlisting}
 Theorem abc_implies_nth_root_lower : forall (m n : nat),
   abc_conjecture ->
@@ -128,9 +250,13 @@ Theorem abc_implies_nth_root_lower : forall (m n : nat),
       forall (p : Z) (q : nat), (1 <= q)%nat ->
         C / Rpower (INR q) (2 + eps) <= Rabs (alpha - IZR p / INR q).
 \end{lstlisting}
-\textbf{N7 Roth statement for n-th roots from ABC.} \texttt{P110\_\allowbreak{}Roth.abc\_\allowbreak{}implies\_\allowbreak{}roth\_\allowbreak{}nth\_\allowbreak{}root} (\texttt{engine/P110\_\allowbreak{}Roth.v}:160; stdlib axioms only). Uses: N6, N1.
+\medskip
+
+\noindent\textbf{N7. Roth statement for n-th roots from ABC} (\cn{P110_Roth.abc_implies_roth_nth_root}, \cn{engine/P110_Roth.v}:160).\\
+{\small\emph{Prerequisites:} N6, N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Assuming \texttt{abc\_\allowbreak{}conjecture} and irrationality of $m^{1/n}$ with $m,n\ge2$, \texttt{roth\_\allowbreak{}statement} holds for $m^{1/n}$.
+
 \begin{lstlisting}
 Theorem abc_implies_roth_nth_root : forall (m n : nat),
   abc_conjecture ->
@@ -139,97 +265,138 @@ Theorem abc_implies_roth_nth_root : forall (m n : nat),
   (forall (p : Z) (q : nat), (1 <= q)%nat -> alpha <> IZR p / INR q) ->
   roth_statement alpha.
 \end{lstlisting}
-\textbf{N11 Effective Roth for all non-square sqrt(D).} \texttt{P204\_\allowbreak{}ClassicalHandSolved.effective\_\allowbreak{}roth\_\allowbreak{}all\_\allowbreak{}nonsquare\_\allowbreak{}sqrt} (\texttt{engine/P204\_\allowbreak{}ClassicalHandSolved.v}:289; stdlib axioms only). Uses: N1, N4, N10.
+\medskip
+
+\noindent\textbf{N11. Effective Roth for all non-square sqrt(D)} (\cn{P204_ClassicalHandSolved.effective_roth_all_nonsquare_sqrt}, \cn{engine/P204_ClassicalHandSolved.v}:289).\\
+{\small\emph{Prerequisites:} N1, N4, N10 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Unconditional theorem: for every non-square $D \in \mathbb{N}$, \texttt{roth\_\allowbreak{}statement (sqrt (INR D))} holds with explicit Liouville constant.
+
 \begin{lstlisting}
 Theorem effective_roth_all_nonsquare_sqrt : forall D : nat,
   (~ exists m : nat, (m * m = D)%nat) ->
   roth_statement (sqrt (INR D)).
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Irrationality of sqrt 2}
-\paragraph{2.1 Integer form of the irrationality of sqrt 2.} {\small (Coq: \texttt{N18\_\allowbreak{}LiouvilleLine.sqrt2\_\allowbreak{}irrational\_\allowbreak{}Z})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Irrationality of sqrt 2}
+
+\begin{exercise}[2.1: Integer form of the irrationality of sqrt 2]
+{\small\emph{Verified Coq anchors:} \cn{N18_LiouvilleLine.sqrt2_irrational_Z}.}\\[3pt]
 Let $p$ and $q$ be integers with $q\ge1$. Show that $p^2\ne2q^2$.
+\end{exercise}
 
-\emph{Hint.} Take a counterexample with $q$ least and descend.
+\noindent\emph{Hint.} Take a counterexample with $q$ least and descend.
 
-\emph{Solution.} Suppose $p^2=2q^2$ with $q\ge1$. Choose such a pair with $q$ least. Then $p^2$ is even, so $p=2r$ for an integer $r$. Substituting gives $4r^2=2q^2$, so $q^2=2r^2$. Since $q\ge1$, $r\ne0$, so $s=|r|\ge1$. Also $s^2=q^2/2<q^2$, hence $1\le s<q$. The pair $(q,s)$ satisfies $q^2=2s^2$ with $1\le s<q$, which contradicts the minimality of $q$.
+\begin{proof}[Solution]
+Suppose $p^2=2q^2$ with $q\ge1$. Choose such a pair with $q$ least. Then $p^2$ is even, so $p=2r$ for an integer $r$. Substituting gives $4r^2=2q^2$, so $q^2=2r^2$. Since $q\ge1$, $r\ne0$, so $s=|r|\ge1$. Also $s^2=q^2/2<q^2$, hence $1\le s<q$. The pair $(q,s)$ satisfies $q^2=2s^2$ with $1\le s<q$, which contradicts the minimality of $q$.
+\end{proof}
 
-\paragraph{2.8 sqrt 2 is not a rational with positive denominator.} {\small (Coq: \texttt{N18\_\allowbreak{}LiouvilleLine.sqrt2\_\allowbreak{}irrational\_\allowbreak{}Z})}
-
+\begin{exercise}[2.8: sqrt 2 is not a rational with positive denominator]
+{\small\emph{Verified Coq anchors:} \cn{N18_LiouvilleLine.sqrt2_irrational_Z}.}\\[3pt]
 Show that $\sqrt2\ne p/q$ for all integers $p$ and $q\ge1$.
+\end{exercise}
 
-\emph{Hint.} Square both sides.
+\noindent\emph{Hint.} Square both sides.
 
-\emph{Solution.} If $\sqrt2=p/q$ with $q\ge1$, squaring gives $2=p^2/q^2$, so $p^2=2q^2$. This contradicts Exercise 2.1.
+\begin{proof}[Solution]
+If $\sqrt2=p/q$ with $q\ge1$, squaring gives $2=p^2/q^2$, so $p^2=2q^2$. This contradicts Exercise 2.1.
+\end{proof}
 
-\subsection*{Part 2. Liouville bound for sqrt 2}
-\paragraph{2.2 Liouville bound for sqrt 2.} {\small (Coq: \texttt{N18\_\allowbreak{}LiouvilleLine.effective\_\allowbreak{}liouville\_\allowbreak{}quadratic}, \texttt{N18\_\allowbreak{}LiouvilleLine.sqrt2\_\allowbreak{}irrational\_\allowbreak{}Z})}
+\subsection{Part 2: Liouville bound for sqrt 2}
 
+\begin{exercise}[2.2: Liouville bound for sqrt 2]
+{\small\emph{Verified Coq anchors:} \cn{N18_LiouvilleLine.effective_liouville_quadratic}, \cn{N18_LiouvilleLine.sqrt2_irrational_Z}.}\\[3pt]
 Show that $|\sqrt2-p/q|\ge\dfrac{1}{(2\sqrt2+2)\,q^2}$ for all integers $p$ and $q\ge1$.
+\end{exercise}
 
-\emph{Hint.} Use $p^2-2q^2=q^2(p/q-\sqrt2)(p/q+\sqrt2)$, and split on whether $|\sqrt2-p/q|\ge1$.
+\noindent\emph{Hint.} Use $p^2-2q^2=q^2(p/q-\sqrt2)(p/q+\sqrt2)$, and split on whether $|\sqrt2-p/q|\ge1$.
 
-\emph{Solution.} Let $r=p/q$, $\delta=|\sqrt2-r|$ and $M=2\sqrt2+2$. By Exercise 2.1, $p^2-2q^2$ is a nonzero integer, so $|p^2-2q^2|\ge1$. Case $\delta\ge1$: then $Mq^2\ge1$ gives $\delta\ge1\ge1/(Mq^2)$. Case $\delta<1$: $|r+\sqrt2|=|(r-\sqrt2)+2\sqrt2|\le\delta+2\sqrt2<1+2\sqrt2$. Since $p^2-2q^2=q^2(r-\sqrt2)(r+\sqrt2)$, we get $1\le|p^2-2q^2|=q^2\,\delta\,|r+\sqrt2|\le q^2\delta(2\sqrt2+1)$. So $\delta\ge1/((2\sqrt2+1)q^2)\ge1/(Mq^2)$. In both cases the bound holds. The constant is $\min(1,1/M)=1/M$ because $M>1$, as in \texttt{effective\_\allowbreak{}liouville\_\allowbreak{}quadratic}.
+\begin{proof}[Solution]
+Let $r=p/q$, $\delta=|\sqrt2-r|$ and $M=2\sqrt2+2$. By Exercise 2.1, $p^2-2q^2$ is a nonzero integer, so $|p^2-2q^2|\ge1$. Case $\delta\ge1$: then $Mq^2\ge1$ gives $\delta\ge1\ge1/(Mq^2)$. Case $\delta<1$: $|r+\sqrt2|=|(r-\sqrt2)+2\sqrt2|\le\delta+2\sqrt2<1+2\sqrt2$. Since $p^2-2q^2=q^2(r-\sqrt2)(r+\sqrt2)$, we get $1\le|p^2-2q^2|=q^2\,\delta\,|r+\sqrt2|\le q^2\delta(2\sqrt2+1)$. So $\delta\ge1/((2\sqrt2+1)q^2)\ge1/(Mq^2)$. In both cases the bound holds. The constant is $\min(1,1/M)=1/M$ because $M>1$, as in \texttt{effective\_\allowbreak{}liouville\_\allowbreak{}quadratic}.
+\end{proof}
 
-\paragraph{2.7 Numerical constant for sqrt 2.} {\small (Coq: \texttt{N18\_\allowbreak{}LiouvilleLine.effective\_\allowbreak{}liouville\_\allowbreak{}quadratic})}
-
+\begin{exercise}[2.7: Numerical constant for sqrt 2]
+{\small\emph{Verified Coq anchors:} \cn{N18_LiouvilleLine.effective_liouville_quadratic}.}\\[3pt]
 Show that $|\sqrt2-p/q|\ge1/(5q^2)$ for all integers $p$ and $q\ge1$.
+\end{exercise}
 
-\emph{Hint.} Use $\sqrt2<1.5$ to bound $2\sqrt2+2$.
+\noindent\emph{Hint.} Use $\sqrt2<1.5$ to bound $2\sqrt2+2$.
 
-\emph{Solution.} From Exercise 2.2, $|\sqrt2-p/q|\ge1/((2\sqrt2+2)q^2)$. Since $\sqrt2<1.5$ (as $1.5^2=2.25>2$), $2\sqrt2+2<5$, so $1/(2\sqrt2+2)>1/5$. Hence $|\sqrt2-p/q|\ge1/(5q^2)$.
+\begin{proof}[Solution]
+From Exercise 2.2, $|\sqrt2-p/q|\ge1/((2\sqrt2+2)q^2)$. Since $\sqrt2<1.5$ (as $1.5^2=2.25>2$), $2\sqrt2+2<5$, so $1/(2\sqrt2+2)>1/5$. Hence $|\sqrt2-p/q|\ge1/(5q^2)$.
+\end{proof}
 
-\subsection*{Part 3. From the Liouville bound to Roth}
-\paragraph{2.3 From the Liouville bound to Roth.} {\small (Coq: \texttt{P110\_\allowbreak{}Roth.effective\_\allowbreak{}roth\_\allowbreak{}quadratic})}
+\subsection{Part 3: From the Liouville bound to Roth}
 
+\begin{exercise}[2.3: From the Liouville bound to Roth]
+{\small\emph{Verified Coq anchors:} \cn{P110_Roth.effective_roth_quadratic}.}\\[3pt]
 Let $\alpha$ be real and let $C>0$ satisfy $C/q^2\le|\alpha-p/q|$ for all integers $p$ and all integers $q\ge1$ with $\alpha\ne p/q$. Show that \texttt{roth\_\allowbreak{}statement} $\alpha$ holds.
+\end{exercise}
 
-\emph{Hint.} Keep the same $C$ for every $\varepsilon$ and compare $q^{2+\varepsilon}$ with $q^2$.
+\noindent\emph{Hint.} Keep the same $C$ for every $\varepsilon$ and compare $q^{2+\varepsilon}$ with $q^2$.
 
-\emph{Solution.} Let $\varepsilon>0$ and use the same $C$. For $q\ge1$, $\ln q\ge0$, so $q^{\varepsilon}=\exp(\varepsilon\ln q)\ge1$ and $q^{2+\varepsilon}=q^2\,q^{\varepsilon}\ge q^2>0$. Hence $C/q^{2+\varepsilon}\le C/q^2\le|\alpha-p/q|$ for every $p$ and $q\ge1$ with $\alpha\ne p/q$. This is the clause of \texttt{roth\_\allowbreak{}statement} for $\varepsilon$.
+\begin{proof}[Solution]
+Let $\varepsilon>0$ and use the same $C$. For $q\ge1$, $\ln q\ge0$, so $q^{\varepsilon}=\exp(\varepsilon\ln q)\ge1$ and $q^{2+\varepsilon}=q^2\,q^{\varepsilon}\ge q^2>0$. Hence $C/q^{2+\varepsilon}\le C/q^2\le|\alpha-p/q|$ for every $p$ and $q\ge1$ with $\alpha\ne p/q$. This is the clause of \texttt{roth\_\allowbreak{}statement} for $\varepsilon$.
+\end{proof}
 
-\paragraph{2.4 Roth bound for sqrt 2.} {\small (Coq: \texttt{P110\_\allowbreak{}Roth.effective\_\allowbreak{}roth\_\allowbreak{}sqrt2})}
-
+\begin{exercise}[2.4: Roth bound for sqrt 2]
+{\small\emph{Verified Coq anchors:} \cn{P110_Roth.effective_roth_sqrt2}.}\\[3pt]
 Show that \texttt{roth\_\allowbreak{}statement} $(\sqrt2)$ holds: for every $\varepsilon>0$ there is $C>0$ with $C/q^{2+\varepsilon}\le|\sqrt2-p/q|$ for all integers $p$ and $q\ge1$.
+\end{exercise}
 
-\emph{Hint.} Combine Exercises 2.2, 2.3 and 2.8.
+\noindent\emph{Hint.} Combine Exercises 2.2, 2.3 and 2.8.
 
-\emph{Solution.} Take $C=1/(2\sqrt2+2)>0$. By Exercise 2.2, $C/q^2\le|\sqrt2-p/q|$ for all integers $p$ and $q\ge1$. By Exercise 2.8, $\sqrt2\ne p/q$ for all such $p$ and $q$, so Exercise 2.3 applies and gives \texttt{roth\_\allowbreak{}statement} $(\sqrt2)$.
+\begin{proof}[Solution]
+Take $C=1/(2\sqrt2+2)>0$. By Exercise 2.2, $C/q^2\le|\sqrt2-p/q|$ for all integers $p$ and $q\ge1$. By Exercise 2.8, $\sqrt2\ne p/q$ for all such $p$ and $q$, so Exercise 2.3 applies and gives \texttt{roth\_\allowbreak{}statement} $(\sqrt2)$.
+\end{proof}
 
-\paragraph{2.5 Monotonicity in the exponent.} {\small (Coq: \texttt{P110\_\allowbreak{}Roth.roth\_\allowbreak{}statement})}
-
+\begin{exercise}[2.5: Monotonicity in the exponent]
+{\small\emph{Verified Coq anchors:} \cn{P110_Roth.roth_statement}.}\\[3pt]
 Let $0<\varepsilon\le\varepsilon'$ and let $C>0$ satisfy $C/q^{2+\varepsilon}\le|\alpha-p/q|$ for all $p$ and $q\ge1$ with $\alpha\ne p/q$. Show that $C/q^{2+\varepsilon'}\le|\alpha-p/q|$ for the same pairs.
+\end{exercise}
 
-\emph{Hint.} Compare $q^{2+\varepsilon'}$ with $q^{2+\varepsilon}$ using $\ln q\ge0$.
+\noindent\emph{Hint.} Compare $q^{2+\varepsilon'}$ with $q^{2+\varepsilon}$ using $\ln q\ge0$.
 
-\emph{Solution.} For $q\ge1$ we have $\ln q\ge0$, so $(2+\varepsilon')\ln q\ge(2+\varepsilon)\ln q$ and hence $q^{2+\varepsilon'}\ge q^{2+\varepsilon}>0$. Therefore $C/q^{2+\varepsilon'}\le C/q^{2+\varepsilon}\le|\alpha-p/q|$.
+\begin{proof}[Solution]
+For $q\ge1$ we have $\ln q\ge0$, so $(2+\varepsilon')\ln q\ge(2+\varepsilon)\ln q$ and hence $q^{2+\varepsilon'}\ge q^{2+\varepsilon}>0$. Therefore $C/q^{2+\varepsilon'}\le C/q^{2+\varepsilon}\le|\alpha-p/q|$.
+\end{proof}
 
-\paragraph{3.1 Dividing out gcd in p\textasciicircum{}2 = D q\textasciicircum{}2.} {\small (Coq: \texttt{P204\_\allowbreak{}ClassicalHandSolved.nonsquare\_\allowbreak{}nat\_\allowbreak{}irrational\_\allowbreak{}Z})}
-
+\begin{exercise}[3.1: Dividing out gcd in p\textasciicircum{}2 = D q\textasciicircum{}2]
+{\small\emph{Verified Coq anchors:} \cn{P204_ClassicalHandSolved.nonsquare_nat_irrational_Z}.}\\[3pt]
 Explain how \texttt{nonsquare\_\allowbreak{}nat\_\allowbreak{}irrational\_\allowbreak{}Z} proves $p^2 \ne D q^2$ using \texttt{Nat.gcd} coprimality (\texttt{papers/effective-roth.pdf}) without needing unique prime factorization.
+\end{exercise}
 
-\emph{Hint.} Write $m = g m'$ and $q = g q'$ with $\gcd(m', q') = 1$; then $q' \mid m'^2$ forces $q' = 1$, making $D = m'^2$.
+\noindent\emph{Hint.} Write $m = g m'$ and $q = g q'$ with $\gcd(m', q') = 1$; then $q' \mid m'^2$ forces $q' = 1$, making $D = m'^2$.
 
-\emph{Solution.} Dividing $|p| = g m'$ and $q = g q'$ by $g = \gcd(|p|, q)$ yields $m'^2 = D q'^2$ with $\gcd(m', q') = 1$, \texttt{Nat.gauss} applied to $q' \mid m' \cdot m'$ gives $q' \mid m'$, and coprimality then gives $q' = 1$, so $D = m'^2$, contradicting non-square $D$.
+\begin{proof}[Solution]
+Dividing $|p| = g m'$ and $q = g q'$ by $g = \gcd(|p|, q)$ yields $m'^2 = D q'^2$ with $\gcd(m', q') = 1$, \texttt{Nat.gauss} applied to $q' \mid m' \cdot m'$ gives $q' \mid m'$, and coprimality then gives $q' = 1$, so $D = m'^2$, contradicting non-square $D$.
+\end{proof}
 
-\paragraph{3.2 Uniform closure across all non-square sqrt(D).} {\small (Coq: \texttt{P204\_\allowbreak{}ClassicalHandSolved.effective\_\allowbreak{}roth\_\allowbreak{}all\_\allowbreak{}nonsquare\_\allowbreak{}sqrt}, \texttt{P204\_\allowbreak{}ClassicalHandSolved.liouville\_\allowbreak{}effective\_\allowbreak{}bound})}
-
+\begin{exercise}[3.2: Uniform closure across all non-square sqrt(D)]
+{\small\emph{Verified Coq anchors:} \cn{P204_ClassicalHandSolved.effective_roth_all_nonsquare_sqrt}, \cn{P204_ClassicalHandSolved.liouville_effective_bound}.}\\[3pt]
 Deduce \texttt{roth\_\allowbreak{}statement (sqrt (INR D))} by combining \texttt{nonsquare\_\allowbreak{}nat\_\allowbreak{}irrational\_\allowbreak{}Z} with \texttt{effective\_\allowbreak{}roth\_\allowbreak{}quadratic}.
+\end{exercise}
 
-\emph{Hint.} Choose $a=1, b=0, c=-D$ in \texttt{effective\_\allowbreak{}roth\_\allowbreak{}quadratic}.
+\noindent\emph{Hint.} Choose $a=1, b=0, c=-D$ in \texttt{effective\_\allowbreak{}roth\_\allowbreak{}quadratic}.
 
-\emph{Solution.} Since $(\sqrt{D})^2 - D = 0$ (\texttt{Rsqr\_\allowbreak{}sqrt} for $0 \le D$) and $1\cdot p^2 + 0\cdot pq - D q^2 \ne 0$ by \texttt{nonsquare\_\allowbreak{}nat\_\allowbreak{}irrational\_\allowbreak{}Z}, \texttt{effective\_\allowbreak{}roth\_\allowbreak{}quadratic} closes \texttt{roth\_\allowbreak{}statement (sqrt (INR D))}.
+\begin{proof}[Solution]
+Since $(\sqrt{D})^2 - D = 0$ (\texttt{Rsqr\_\allowbreak{}sqrt} for $0 \le D$) and $1\cdot p^2 + 0\cdot pq - D q^2 \ne 0$ by \texttt{nonsquare\_\allowbreak{}nat\_\allowbreak{}irrational\_\allowbreak{}Z}, \texttt{effective\_\allowbreak{}roth\_\allowbreak{}quadratic} closes \texttt{roth\_\allowbreak{}statement (sqrt (INR D))}.
+\end{proof}
 
-\subsection*{Part 4. ABC-conditional case}
-\paragraph{2.6 Roth statement for n-th roots from ABC.} {\small (Coq: \texttt{P110\_\allowbreak{}Roth.abc\_\allowbreak{}implies\_\allowbreak{}roth\_\allowbreak{}nth\_\allowbreak{}root}, \texttt{P110a\_\allowbreak{}ABCRothBridge.abc\_\allowbreak{}implies\_\allowbreak{}nth\_\allowbreak{}root\_\allowbreak{}lower})}
+\subsection{Part 4: ABC-conditional case}
 
+\begin{exercise}[2.6: Roth statement for n-th roots from ABC]
+{\small\emph{Verified Coq anchors:} \cn{P110_Roth.abc_implies_roth_nth_root}, \cn{P110a_ABCRothBridge.abc_implies_nth_root_lower}.}\\[3pt]
 Assume \texttt{abc\_\allowbreak{}conjecture}, let $m,n\ge2$ be integers, and let $\alpha=m^{1/n}$ satisfy $\alpha\ne p/q$ for all integers $p$ and $q\ge1$. Show that \texttt{roth\_\allowbreak{}statement} $\alpha$ holds.
+\end{exercise}
 
-\emph{Hint.} Apply \texttt{abc\_\allowbreak{}implies\_\allowbreak{}nth\_\allowbreak{}root\_\allowbreak{}lower} with the same hypotheses.
+\noindent\emph{Hint.} Apply \texttt{abc\_\allowbreak{}implies\_\allowbreak{}nth\_\allowbreak{}root\_\allowbreak{}lower} with the same hypotheses.
 
-\emph{Solution.} Let $\varepsilon>0$. Applying \texttt{abc\_\allowbreak{}implies\_\allowbreak{}nth\_\allowbreak{}root\_\allowbreak{}lower} with $m$, $n$, the ABC premise and the irrationality hypothesis gives $C>0$ with $C/q^{2+\varepsilon}\le|\alpha-p/q|$ for all integers $p$ and $q\ge1$. This is the clause of \texttt{roth\_\allowbreak{}statement} at $\varepsilon$, because $\alpha\ne p/q$ holds for the pairs it quantifies over. Since $\varepsilon$ was arbitrary, \texttt{roth\_\allowbreak{}statement} $\alpha$ holds.
+\begin{proof}[Solution]
+Let $\varepsilon>0$. Applying \texttt{abc\_\allowbreak{}implies\_\allowbreak{}nth\_\allowbreak{}root\_\allowbreak{}lower} with $m$, $n$, the ABC premise and the irrationality hypothesis gives $C>0$ with $C/q^{2+\varepsilon}\le|\alpha-p/q|$ for all integers $p$ and $q\ge1$. This is the clause of \texttt{roth\_\allowbreak{}statement} at $\varepsilon$, because $\alpha\ne p/q$ holds for the pairs it quantifies over. Since $\varepsilon$ was arbitrary, \texttt{roth\_\allowbreak{}statement} $\alpha$ holds.
+\end{proof}
 
 \end{document}

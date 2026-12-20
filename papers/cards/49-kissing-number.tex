@@ -1,169 +1,308 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Geometry, KissingNumber}
+\title[KissingNumber]{Kissing number problem and universal D\_\allowbreak{}d root configurations\\[4pt]{\normalsize\normalfont Statement Card \#49 \textperiodcentered{} Geometry \textperiodcentered{} Special case in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Kissing number problem and universal D\_\allowbreak{}d root configurations}\\[2pt]
-{\small Card \#49 \textperiodcentered{} Geometry \textperiodcentered{} Special case in Coq}
+\begin{abstract}
+Module \texttt{P116l\_\allowbreak{}GeometryOpenProblems} formalizes spherical kissing configurations (\texttt{kissing\_\allowbreak{}pair\_\allowbreak{}sep}, \texttt{kissing\_\allowbreak{}config}, \texttt{kissing\_\allowbreak{}number\_\allowbreak{}is}) over \texttt{list R}, proves the exact equivalence \texttt{kissing\_\allowbreak{}sep\_\allowbreak{}iff\_\allowbreak{}halfspace} between separation $|x - y|^2 \ge 4$ and the \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron} constraint \texttt{in\_\allowbreak{}halfspace (mk\_\allowbreak{}halfspace x 2) y}, proves exact 1D optimality \texttt{kissing\_\allowbreak{}1d\_\allowbreak{}exact} ($\tau_1 = 2$), verifies the hexagonal 2D configuration \texttt{kissing\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}6}, constructs the $2d$-point cross-polytope configuration for every $d \ge 1$ (\texttt{kissing\_\allowbreak{}cross\_\allowbreak{}polytope\_\allowbreak{}lower}), constructs the universal $D_d$ root-system configuration of size $2d(d-1)$ for every $d \ge 2$ (\texttt{kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower}), derives \texttt{kissing\_\allowbreak{}3d\_\allowbreak{}lower\_\allowbreak{}12}, \texttt{kissing\_\allowbreak{}4d\_\allowbreak{}lower\_\allowbreak{}24}, and the best-known 5D lower bound \texttt{kissing\_\allowbreak{}5d\_\allowbreak{}lower\_\allowbreak{}40}, and characterizes the open 5D interval via \texttt{kissing\_\allowbreak{}5d\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} ($40 \le \tau_5 \le 44$). Special case: \texttt{kissing\_\allowbreak{}1d\_\allowbreak{}exact} proves exact $\tau_1 = 2$, and \texttt{kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower} (P116l\_\allowbreak{}GeometryOpenProblems.v:698-765) unconditionally proves the universal lower bound $\tau_d \ge 2d(d-1)$ for all $d \ge 2$, matching $\tau_3 \ge 12$, $\tau_4 \ge 24$, and the best-known open lower bound $\tau_5 \ge 40$. Upper bounds for $d \ge 2$ and exact $D_5$ / $E_8$ / Leech optimality are not proved.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 The kissing number $\tau_d$ is the maximum number of non-overlapping unit spheres in $\mathbb{R}^d$ that can simultaneously touch a central unit sphere. Equivalently, it is the maximum size of a set of points $x_1, \dots, x_k \in \mathbb{R}^d$ with $|x_i|^2 = 4$ and $|x_i - x_j|^2 \ge 4$ ($x_i \cdot x_j \le 2$) for $i \ne j$. Exact values are known only in dimensions $d \in \{1, 2, 3, 4, 8, 24\}$ ($\tau_1 = 2, \tau_2 = 6, \tau_3 = 12, \tau_4 = 24, \tau_8 = 240, \tau_{24} = 196560$); in all other dimensions $d \ge 5$, including $d = 5$ ($40 \le \tau_5 \le 44$), $\tau_d$ is open.
-\paragraph{Literature.} Newton and Gregory debate (1694) on $\tau_3 = 12$; Schuette and van der Waerden, Math. Ann. 125 (1953), 325-334; Odlyzko and Sloane, J. Combin. Theory Ser. A 26 (1979), 210-214 (for $\tau_8 = 240$, $\tau_{24} = 196560$); Musin, Ann. of Math. 168 (2008), 1-32 (for $\tau_4 = 24$); Conway and Sloane, Sphere Packings, Lattices and Groups (1999). Attributions not web-checked.
-\section*{What the Coq engine proves}
-Module \texttt{P116l\_\allowbreak{}GeometryOpenProblems} formalizes spherical kissing configurations (\texttt{kissing\_\allowbreak{}pair\_\allowbreak{}sep}, \texttt{kissing\_\allowbreak{}config}, \texttt{kissing\_\allowbreak{}number\_\allowbreak{}is}) over \texttt{list R}, proves the exact equivalence \texttt{kissing\_\allowbreak{}sep\_\allowbreak{}iff\_\allowbreak{}halfspace} between separation $|x - y|^2 \ge 4$ and the \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron} constraint \texttt{in\_\allowbreak{}halfspace (mk\_\allowbreak{}halfspace x 2) y}, proves exact 1D optimality \texttt{kissing\_\allowbreak{}1d\_\allowbreak{}exact} ($\tau_1 = 2$), verifies the hexagonal 2D configuration \texttt{kissing\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}6}, constructs the $2d$-point cross-polytope configuration for every $d \ge 1$ (\texttt{kissing\_\allowbreak{}cross\_\allowbreak{}polytope\_\allowbreak{}lower}), constructs the universal $D_d$ root-system configuration of size $2d(d-1)$ for every $d \ge 2$ (\texttt{kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower}), derives \texttt{kissing\_\allowbreak{}3d\_\allowbreak{}lower\_\allowbreak{}12}, \texttt{kissing\_\allowbreak{}4d\_\allowbreak{}lower\_\allowbreak{}24}, and the best-known 5D lower bound \texttt{kissing\_\allowbreak{}5d\_\allowbreak{}lower\_\allowbreak{}40}, and characterizes the open 5D interval via \texttt{kissing\_\allowbreak{}5d\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} ($40 \le \tau_5 \le 44$).
 
-Special case: \texttt{kissing\_\allowbreak{}1d\_\allowbreak{}exact} proves exact $\tau_1 = 2$, and \texttt{kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower} (P116l\_\allowbreak{}GeometryOpenProblems.v:698-765) unconditionally proves the universal lower bound $\tau_d \ge 2d(d-1)$ for all $d \ge 2$, matching $\tau_3 \ge 12$, $\tau_4 \ge 24$, and the best-known open lower bound $\tau_5 \ge 40$. Upper bounds for $d \ge 2$ and exact $D_5$ / $E_8$ / Leech optimality are not proved.
-\paragraph{Deciding Coq declaration.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:703; stdlib axioms only).
-\paragraph{Difference from the classical statement.} Upper bounds such as $\tau_2 \le 6$ (angle pigeonhole), $\tau_3 \le 12$ (Schuette-van der Waerden 1953 / Leech 1956), $\tau_4 \le 24$ (Musin 2008), and Delsarte's linear-programming bounds ($\tau_5 \le 44$, $\tau_8 \le 240$, $\tau_{24} \le 196560$) are not formalized in Coq; $E_8$ and Leech lattice configurations are not included.
-\paragraph{Scope for specialist expansion.} Areas: discrete geometry, sphere packing, Coq formalization.
-\begin{itemize}
-\item Prove $\tau_2 \le 6$ unconditionally in Coq via angle-sum or dot-product Gram positivity (\texttt{kissing\_\allowbreak{}number\_\allowbreak{}is 2 6}).
-\item Construct the $240$-root $E_8$ kissing configuration in dimension $8$ by appending the $128$ half-integer spinor roots $(\pm 1/2)^8$ with even minus count to \texttt{dn\_\allowbreak{}specs 8} ($2\cdot 8 \cdot 7 = 112$ vectors).
+\begin{remark}[Bibliographic and Historical Context]
+Newton and Gregory debate (1694) on $\tau_3 = 12$; Schuette and van der Waerden, Math. Ann. 125 (1953), 325-334; Odlyzko and Sloane, J. Combin. Theory Ser. A 26 (1979), 210-214 (for $\tau_8 = 240$, $\tau_{24} = 196560$); Musin, Ann. of Math. 168 (2008), 1-32 (for $\tau_4 = 24$); Conway and Sloane, Sphere Packings, Lattices and Groups (1999). Attributions not web-checked.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P116l_GeometryOpenProblems.kissing_Dn_root_lower} (\cn{engine/P116l_GeometryOpenProblems.v}, line~703; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 8 machine-checked declaration(s) across \cn{P116l_GeometryOpenProblems.v}, \cn{P03e_HalfSpacePolyhedron.v}, \cn{P03e1_PolyhedronFejerRelax.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+Upper bounds such as $\tau_2 \le 6$ (angle pigeonhole), $\tau_3 \le 12$ (Schuette-van der Waerden 1953 / Leech 1956), $\tau_4 \le 24$ (Musin 2008), and Delsarte's linear-programming bounds ($\tau_5 \le 44$, $\tau_8 \le 240$, $\tau_{24} \le 196560$) are not formalized in Coq; $E_8$ and Leech lattice configurations are not included.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{discrete geometry, sphere packing, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item Prove $\tau_2 \le 6$ unconditionally in Coq via angle-sum or dot-product Gram positivity (\texttt{kissing\_\allowbreak{}number\_\allowbreak{}is 2 6}).
+  \item Construct the $240$-root $E_8$ kissing configuration in dimension $8$ by appending the $128$ half-integer spinor roots $(\pm 1/2)^8$ with even minus count to \texttt{dn\_\allowbreak{}specs 8} ($2\cdot 8 \cdot 7 = 112$ vectors).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{P03e1\_\allowbreak{}PolyhedronFejerRelax.v}
-\section*{Dependency chain}
-\subsection*{1. Spherical Separation \& Half-Spaces}
-\textbf{N1 Kissing configuration predicate.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}config} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:293; stdlib axioms only). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#49.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P116l_GeometryOpenProblems.kissing_config} & \cn{engine/P116l_GeometryOpenProblems.v}:293 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P116l_GeometryOpenProblems.kissing_sep_iff_halfspace} & \cn{engine/P116l_GeometryOpenProblems.v}:313 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P116l_GeometryOpenProblems.kissing_1d_exact} & \cn{engine/P116l_GeometryOpenProblems.v}:324 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P116l_GeometryOpenProblems.kissing_2d_lower_6} & \cn{engine/P116l_GeometryOpenProblems.v}:360 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P116l_GeometryOpenProblems.kissing_cross_polytope_lower} & \cn{engine/P116l_GeometryOpenProblems.v}:493 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P116l_GeometryOpenProblems.kissing_Dn_root_lower} & \cn{engine/P116l_GeometryOpenProblems.v}:703 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P116l_GeometryOpenProblems.kissing_5d_lower_40} & \cn{engine/P116l_GeometryOpenProblems.v}:787 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{P116l_GeometryOpenProblems.kissing_5d_polyhedron_feasible_iff} & \cn{engine/P116l_GeometryOpenProblems.v}:800 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Spherical Separation \& Half-Spaces}
+
+\noindent\textbf{N1. Kissing configuration predicate} (\cn{P116l_GeometryOpenProblems.kissing_config}, \cn{engine/P116l_GeometryOpenProblems.v}:293).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 List of vectors in $\mathbb{R}^d$ with \texttt{rvec\_\allowbreak{}norm2 x = 4} and pairwise \texttt{kissing\_\allowbreak{}pair\_\allowbreak{}sep x y} (\texttt{4 \textless{}= rvec\_\allowbreak{}norm2 (rvec\_\allowbreak{}sub x y)}).
+
 \begin{lstlisting}
 Definition kissing_config (d : nat) (pts : list (list R)) : Prop :=
   Forall (fun x => length x = d /\ rvec_norm2 x = 4) pts /\
   forall i j : nat, (i < j)%nat -> (j < length pts)%nat ->
     kissing_pair_sep (nth i pts []) (nth j pts []).
 \end{lstlisting}
-\textbf{N2 Separation iff P03e half-space.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}sep\_\allowbreak{}iff\_\allowbreak{}halfspace} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:313; stdlib axioms only). Uses: N1.
+\medskip
+
+\noindent\textbf{N2. Separation iff P03e half-space} (\cn{P116l_GeometryOpenProblems.kissing_sep_iff_halfspace}, \cn{engine/P116l_GeometryOpenProblems.v}:313).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves $|x-y|^2 \ge 4 \iff x \cdot y \le 2$, converting spherical kissing into \texttt{in\_\allowbreak{}halfspace (mk\_\allowbreak{}halfspace x 2) y}.
+
 \begin{lstlisting}
 Theorem kissing_sep_iff_halfspace : forall (d : nat) (x y : list R),
   length x = d -> length y = d ->
   rvec_norm2 x = 4 -> rvec_norm2 y = 4 ->
   (kissing_pair_sep x y <-> in_halfspace (mk_halfspace x 2) y).
 \end{lstlisting}
-\subsection*{2. Exact 1D \& Planar Hexagons}
-\textbf{N3 Exact 1D kissing number tau\_\allowbreak{}1 = 2.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}1d\_\allowbreak{}exact} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:324; stdlib axioms only). Uses: N1.
+\medskip
+
+\subsection{Exact 1D \& Planar Hexagons}
+
+\noindent\textbf{N3. Exact 1D kissing number tau\_\allowbreak{}1 = 2} (\cn{P116l_GeometryOpenProblems.kissing_1d_exact}, \cn{engine/P116l_GeometryOpenProblems.v}:324).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves \texttt{kissing\_\allowbreak{}number\_\allowbreak{}is 1 2}: \texttt{[[-2]; [2]]} attains size $2$, and any 1D list of length $\ge 3$ forces a repeated point.
+
 \begin{lstlisting}
 Theorem kissing_1d_exact : kissing_number_is 1%nat 2%nat.
 \end{lstlisting}
-\textbf{N4 Hexagonal 2D configuration (6).} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}6} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:360; stdlib axioms only). Uses: N2.
+\medskip
+
+\noindent\textbf{N4. Hexagonal 2D configuration (6)} (\cn{P116l_GeometryOpenProblems.kissing_2d_lower_6}, \cn{engine/P116l_GeometryOpenProblems.v}:360).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Verifies the 6 vertices \texttt{(±2, 0)} and \texttt{(±1, ±sqrt 3)} form a valid \texttt{kissing\_\allowbreak{}config 2}.
+
 \begin{lstlisting}
 Theorem kissing_2d_lower_6 :
   exists pts : list (list R), length pts = 6%nat /\ kissing_config 2%nat pts.
 \end{lstlisting}
-\subsection*{3. Universal Cross-Polytope \& D\_\allowbreak{}d Roots}
-\textbf{N5 Cross-polytope 2d lower bound.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}cross\_\allowbreak{}polytope\_\allowbreak{}lower} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:493; stdlib axioms only). Uses: N2.
+\medskip
+
+\subsection{Universal Cross-Polytope \& D\_\allowbreak{}d Roots}
+
+\noindent\textbf{N5. Cross-polytope 2d lower bound} (\cn{P116l_GeometryOpenProblems.kissing_cross_polytope_lower}, \cn{engine/P116l_GeometryOpenProblems.v}:493).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Constructs \texttt{±2 e\_\allowbreak{}i} for every dimension $d \ge 1$, giving an explicit \texttt{kissing\_\allowbreak{}config d} of length $2d$.
+
 \begin{lstlisting}
 Theorem kissing_cross_polytope_lower : forall d : nat,
   (1 <= d)%nat ->
   exists pts : list (list R), length pts = (2 * d)%nat /\ kissing_config d pts.
 \end{lstlisting}
-\textbf{N6 D\_\allowbreak{}d root-system lower bound 2d(d-1).} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:703; stdlib axioms only). Uses: N2.
+\medskip
+
+\noindent\textbf{N6. D\_\allowbreak{}d root-system lower bound 2d(d-1)} (\cn{P116l_GeometryOpenProblems.kissing_Dn_root_lower}, \cn{engine/P116l_GeometryOpenProblems.v}:703).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Universal constructive proof placing \texttt{sqrt 2 (± e\_\allowbreak{}a ± e\_\allowbreak{}b)} ($a < b < d$) into \texttt{kissing\_\allowbreak{}config d} with exact length $2d(d-1)$ for all $d \ge 2$.
+
 \begin{lstlisting}
 Theorem kissing_Dn_root_lower : forall d : nat,
   (2 <= d)%nat ->
   exists pts : list (list R),
     length pts = (2 * d * (d - 1))%nat /\ kissing_config d pts.
 \end{lstlisting}
-\subsection*{4. 5D Open Frontier}
-\textbf{N7 Dimensions 3, 4, and 5 realizations.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}5d\_\allowbreak{}lower\_\allowbreak{}40} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:787; stdlib axioms only). Uses: N6.
+\medskip
+
+\subsection{5D Open Frontier}
+
+\noindent\textbf{N7. Dimensions 3, 4, and 5 realizations} (\cn{P116l_GeometryOpenProblems.kissing_5d_lower_40}, \cn{engine/P116l_GeometryOpenProblems.v}:787).\\
+{\small\emph{Prerequisites:} N6 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Instantiates \texttt{kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower} at $d=3, 4, 5$ to get \texttt{kissing\_\allowbreak{}3d\_\allowbreak{}lower\_\allowbreak{}12} ($12$), \texttt{kissing\_\allowbreak{}4d\_\allowbreak{}lower\_\allowbreak{}24} ($24$), and \texttt{kissing\_\allowbreak{}5d\_\allowbreak{}lower\_\allowbreak{}40} ($40$).
+
 \begin{lstlisting}
 Theorem kissing_5d_lower_40 :
   exists pts : list (list R), length pts = 40%nat /\ kissing_config 5%nat pts.
 \end{lstlisting}
-\textbf{N8 5D kissing P03e polyhedron.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}5d\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:800; stdlib axioms only). Uses: N7.
+\medskip
+
+\noindent\textbf{N8. 5D kissing P03e polyhedron} (\cn{P116l_GeometryOpenProblems.kissing_5d_polyhedron_feasible_iff}, \cn{engine/P116l_GeometryOpenProblems.v}:800).\\
+{\small\emph{Prerequisites:} N7 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Characterizes feasibility of \texttt{kissing\_\allowbreak{}5d\_\allowbreak{}polyhedron tau5} as the open 5D window $40 \le \tau_5 \le 44$.
+
 \begin{lstlisting}
 Theorem kissing_5d_polyhedron_feasible_iff : forall tau5 : R,
   (exists u : R, in_polyhedron (kissing_5d_polyhedron tau5) [u]) <->
   (40 <= tau5 /\ tau5 <= 44).
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Half-space geometry and 1D/2D optimality}
-\paragraph{49.1 Half-space equivalence for tangent spheres.} {\small (Coq: \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}sep\_\allowbreak{}iff\_\allowbreak{}halfspace})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Half-space geometry and 1D/2D optimality}
+
+\begin{exercise}[49.1: Half-space equivalence for tangent spheres]
+{\small\emph{Verified Coq anchors:} \cn{P116l_GeometryOpenProblems.kissing_sep_iff_halfspace}.}\\[3pt]
 If $|x|^2 = |y|^2 = 4$ in $\mathbb{R}^d$, prove $|x - y|^2 \ge 4$ if and only if $x \cdot y \le 2$ (\texttt{in\_\allowbreak{}halfspace (mk\_\allowbreak{}halfspace x 2) y}).
+\end{exercise}
 
-\emph{Hint.} Expand $|x - y|^2 = |x|^2 - 2(x \cdot y) + |y|^2$.
+\noindent\emph{Hint.} Expand $|x - y|^2 = |x|^2 - 2(x \cdot y) + |y|^2$.
 
-\emph{Solution.} Substituting $|x|^2 = |y|^2 = 4$ into \texttt{rvec\_\allowbreak{}norm2\_\allowbreak{}sub\_\allowbreak{}expand} gives $|x - y|^2 = 8 - 2(x \cdot y)$. Hence $|x - y|^2 \ge 4 \iff 2(x \cdot y) \le 4 \iff x \cdot y \le 2$.
+\begin{proof}[Solution]
+Substituting $|x|^2 = |y|^2 = 4$ into \texttt{rvec\_\allowbreak{}norm2\_\allowbreak{}sub\_\allowbreak{}expand} gives $|x - y|^2 = 8 - 2(x \cdot y)$. Hence $|x - y|^2 \ge 4 \iff 2(x \cdot y) \le 4 \iff x \cdot y \le 2$.
+\end{proof}
 
-\paragraph{49.2 Optimal 1D kissing configuration.} {\small (Coq: \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}1d\_\allowbreak{}exact})}
-
+\begin{exercise}[49.2: Optimal 1D kissing configuration]
+{\small\emph{Verified Coq anchors:} \cn{P116l_GeometryOpenProblems.kissing_1d_exact}.}\\[3pt]
 Prove \texttt{kissing\_\allowbreak{}number\_\allowbreak{}is 1 2} directly from \texttt{kissing\_\allowbreak{}config 1 pts}.
+\end{exercise}
 
-\emph{Hint.} Solve $a^2 = 4$ for every point \texttt{[a]} in \texttt{pts}.
+\noindent\emph{Hint.} Solve $a^2 = 4$ for every point \texttt{[a]} in \texttt{pts}.
 
-\emph{Solution.} Any \texttt{[a]} with \texttt{rvec\_\allowbreak{}norm2 [a] = 4} satisfies $a^2 = 4$, so $a \in \{-2, 2\}$. By pigeonhole, any list of length $\ge 3$ contains two equal entries at distinct indices $i < j$, giving $|x_i - x_j|^2 = 0 < 4$. Conversely \texttt{[[-2]; [2]]} has $|(-2) - 2|^2 = 16 \ge 4$.
+\begin{proof}[Solution]
+Any \texttt{[a]} with \texttt{rvec\_\allowbreak{}norm2 [a] = 4} satisfies $a^2 = 4$, so $a \in \{-2, 2\}$. By pigeonhole, any list of length $\ge 3$ contains two equal entries at distinct indices $i < j$, giving $|x_i - x_j|^2 = 0 < 4$. Conversely \texttt{[[-2]; [2]]} has $|(-2) - 2|^2 = 16 \ge 4$.
+\end{proof}
 
-\paragraph{49.3 Hexagon vs square in R\textasciicircum{}2.} {\small (Coq: \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}6}, \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}cross\_\allowbreak{}polytope\_\allowbreak{}lower})}
-
+\begin{exercise}[49.3: Hexagon vs square in R\textasciicircum{}2]
+{\small\emph{Verified Coq anchors:} \cn{P116l_GeometryOpenProblems.kissing_2d_lower_6}, \cn{P116l_GeometryOpenProblems.kissing_cross_polytope_lower}.}\\[3pt]
 Compare the 4-sphere cross-polytope \texttt{[±2 e\_\allowbreak{}i]} in $d=2$ against the 6-sphere regular hexagon \texttt{(±2,0), (±1, ±sqrt 3)} by computing minimum pairwise dot products.
+\end{exercise}
 
-\emph{Hint.} Evaluate \texttt{rdot} between neighbors on both polygons.
+\noindent\emph{Hint.} Evaluate \texttt{rdot} between neighbors on both polygons.
 
-\emph{Solution.} In the 2D cross-polytope ($2d = 4$ points), adjacent vectors are orthogonal ($x \cdot y = 0 < 2$), leaving large angular gaps of $90^\circ$. In the regular hexagon ($6$ points), adjacent vectors make angle $60^\circ$ so $x \cdot y = 4\cos 60^\circ = 2$, saturating the half-space inequality \texttt{rdot x y \textless{}= 2}.
+\begin{proof}[Solution]
+In the 2D cross-polytope ($2d = 4$ points), adjacent vectors are orthogonal ($x \cdot y = 0 < 2$), leaving large angular gaps of $90^\circ$. In the regular hexagon ($6$ points), adjacent vectors make angle $60^\circ$ so $x \cdot y = 4\cos 60^\circ = 2$, saturating the half-space inequality \texttt{rdot x y \textless{}= 2}.
+\end{proof}
 
-\paragraph{49.4 Proof idea for tau\_\allowbreak{}2 \textless{}= 6.} {\small (Coq: \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}sep\_\allowbreak{}iff\_\allowbreak{}halfspace})}
-
+\begin{exercise}[49.4: Proof idea for tau\_\allowbreak{}2 \textless{}= 6]
+{\small\emph{Verified Coq anchors:} \cn{P116l_GeometryOpenProblems.kissing_sep_iff_halfspace}.}\\[3pt]
 Using \texttt{x $\cdot$ y \textless{}= 2} on radius-2 planar vectors, explain why any $7$ points on the circle of radius $2$ force two points with $x \cdot y > 2$.
+\end{exercise}
 
-\emph{Hint.} Every angle between consecutive rays must be $\ge \pi/3$.
+\noindent\emph{Hint.} Every angle between consecutive rays must be $\ge \pi/3$.
 
-\emph{Solution.} For $|x| = |y| = 2$, $x \cdot y = 4\cos\theta \le 2 \iff \cos\theta \le 1/2 \iff |\theta| \ge \pi/3$. Around the circle of total angle $2\pi$, placing $k$ separated rays forces $k \cdot (\pi/3) \le 2\pi$, hence $k \le 6$.
+\begin{proof}[Solution]
+For $|x| = |y| = 2$, $x \cdot y = 4\cos\theta \le 2 \iff \cos\theta \le 1/2 \iff |\theta| \ge \pi/3$. Around the circle of total angle $2\pi$, placing $k$ separated rays forces $k \cdot (\pi/3) \le 2\pi$, hence $k \le 6$.
+\end{proof}
 
-\subsection*{Part 2. Universal D\_\allowbreak{}d root systems and 5D frontier}
-\paragraph{49.5 Dot products in the D\_\allowbreak{}d root system.} {\small (Coq: \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower})}
+\subsection{Part 2: Universal D\_\allowbreak{}d root systems and 5D frontier}
 
+\begin{exercise}[49.5: Dot products in the D\_\allowbreak{}d root system]
+{\small\emph{Verified Coq anchors:} \cn{P116l_GeometryOpenProblems.kissing_Dn_root_lower}.}\\[3pt]
 For vectors of the form $\sqrt{2}(\pm e_a \pm e_b)$ with $0 \le a < b < d$, compute the norm squared and all possible inner products between two distinct vectors.
+\end{exercise}
 
-\emph{Hint.} Count how many indices among $\{a_1, b_1\}$ and $\{a_2, b_2\}$ overlap: $0$, $1$, or $2$.
+\noindent\emph{Hint.} Count how many indices among $\{a_1, b_1\}$ and $\{a_2, b_2\}$ overlap: $0$, $1$, or $2$.
 
-\emph{Solution.} Every vector has norm squared $(\sqrt{2})^2 + (\sqrt{2})^2 = 4$. For two distinct vectors: if the supports $\{a_1, b_1\}$ and $\{a_2, b_2\}$ are disjoint, $x \cdot y = 0$; if they share $1$ index, $x \cdot y = \pm 2$; if they share both indices ($a_1 = a_2, b_1 = b_2$) with distinct signs, at least one sign flips, giving $x \cdot y \in \{0, -4\}$. In every case $x \cdot y \le 2$.
+\begin{proof}[Solution]
+Every vector has norm squared $(\sqrt{2})^2 + (\sqrt{2})^2 = 4$. For two distinct vectors: if the supports $\{a_1, b_1\}$ and $\{a_2, b_2\}$ are disjoint, $x \cdot y = 0$; if they share $1$ index, $x \cdot y = \pm 2$; if they share both indices ($a_1 = a_2, b_1 = b_2$) with distinct signs, at least one sign flips, giving $x \cdot y \in \{0, -4\}$. In every case $x \cdot y \le 2$.
+\end{proof}
 
-\paragraph{49.6 Exact count 2d(d - 1).} {\small (Coq: \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower})}
-
+\begin{exercise}[49.6: Exact count 2d(d - 1)]
+{\small\emph{Verified Coq anchors:} \cn{P116l_GeometryOpenProblems.kissing_Dn_root_lower}.}\\[3pt]
 Count the distinct $D_d$ vectors and verify why \texttt{2 * d * (d - 1)} beats the cross-polytope bound \texttt{2 * d} for every $d \ge 3$.
+\end{exercise}
 
-\emph{Hint.} Multiply $\binom{d}{2}$ pairs by $4$ sign choices.
+\noindent\emph{Hint.} Multiply $\binom{d}{2}$ pairs by $4$ sign choices.
 
-\emph{Solution.} There are $\binom{d}{2} = d(d-1)/2$ pairs $0 \le a < b < d$ (\texttt{pairs\_\allowbreak{}lt d}), each admitting $2 \times 2 = 4$ choices of signs, giving $4 \cdot d(d-1)/2 = 2d(d-1)$ vectors. Since $d - 1 \ge 2$ for $d \ge 3$, $2d(d-1) > 2d$ strictly (already $12 > 6$ at $d=3$).
+\begin{proof}[Solution]
+There are $\binom{d}{2} = d(d-1)/2$ pairs $0 \le a < b < d$ (\texttt{pairs\_\allowbreak{}lt d}), each admitting $2 \times 2 = 4$ choices of signs, giving $4 \cdot d(d-1)/2 = 2d(d-1)$ vectors. Since $d - 1 \ge 2$ for $d \ge 3$, $2d(d-1) > 2d$ strictly (already $12 > 6$ at $d=3$).
+\end{proof}
 
-\paragraph{49.7 Dimensions 3, 4, and the open 5D frontier.} {\small (Coq: \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower}, \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}5d\_\allowbreak{}lower\_\allowbreak{}40}, \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}5d\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff})}
-
+\begin{exercise}[49.7: Dimensions 3, 4, and the open 5D frontier]
+{\small\emph{Verified Coq anchors:} \cn{P116l_GeometryOpenProblems.kissing_Dn_root_lower}, \cn{P116l_GeometryOpenProblems.kissing_5d_lower_40}, \cn{P116l_GeometryOpenProblems.kissing_5d_polyhedron_feasible_iff}.}\\[3pt]
 Verify the $D_d$ counts $12, 24, 40$ for $d = 3, 4, 5$, and explain what distinguishes $d = 5$ from $d = 3, 4$.
+\end{exercise}
 
-\emph{Hint.} Check \texttt{kissing\_\allowbreak{}5d\_\allowbreak{}polyhedron}: $40 \le \tau_5 \le 44$.
+\noindent\emph{Hint.} Check \texttt{kissing\_\allowbreak{}5d\_\allowbreak{}polyhedron}: $40 \le \tau_5 \le 44$.
 
-\emph{Solution.} Evaluating $2d(d-1)$ gives $12$ ($d=3$), $24$ ($d=4$), and $40$ ($d=5$). In $d=3$ and $d=4$, Schuette-van der Waerden and Musin proved $D_3$ and $D_4$ are optimal ($\tau_3=12, \tau_4=24$). In $d=5$, $D_5$ achieves $40$ (\texttt{kissing\_\allowbreak{}5d\_\allowbreak{}lower\_\allowbreak{}40}), yet Delsarte-type semidefinite bounds only exclude $\ge 45$, leaving $40 \le \tau_5 \le 44$ open.
+\begin{proof}[Solution]
+Evaluating $2d(d-1)$ gives $12$ ($d=3$), $24$ ($d=4$), and $40$ ($d=5$). In $d=3$ and $d=4$, Schuette-van der Waerden and Musin proved $D_3$ and $D_4$ are optimal ($\tau_3=12, \tau_4=24$). In $d=5$, $D_5$ achieves $40$ (\texttt{kissing\_\allowbreak{}5d\_\allowbreak{}lower\_\allowbreak{}40}), yet Delsarte-type semidefinite bounds only exclude $\ge 45$, leaving $40 \le \tau_5 \le 44$ open.
+\end{proof}
 
-\paragraph{49.8 Why E\_\allowbreak{}8 beats D\_\allowbreak{}8 in dimension 8.} {\small (Coq: \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower})}
-
+\begin{exercise}[49.8: Why E\_\allowbreak{}8 beats D\_\allowbreak{}8 in dimension 8]
+{\small\emph{Verified Coq anchors:} \cn{P116l_GeometryOpenProblems.kissing_Dn_root_lower}.}\\[3pt]
 In $d = 8$, \texttt{kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower 8} produces $2 \cdot 8 \cdot 7 = 112$ spheres. How does the $E_8$ root system double this to $\tau_8 = 240$?
+\end{exercise}
 
-\emph{Hint.} Consider spinor vectors $\frac{1}{\sqrt{2}}(\pm 1, \dots, \pm 1)$ in $\mathbb{R}^8$ and scale them to squared norm $4$.
+\noindent\emph{Hint.} Consider spinor vectors $\frac{1}{\sqrt{2}}(\pm 1, \dots, \pm 1)$ in $\mathbb{R}^8$ and scale them to squared norm $4$.
 
-\emph{Solution.} Each vector $(\pm 1/\sqrt{2})^8$ has norm squared $8 \cdot (1/2) = 4$. Requiring an even number of minus signs yields $2^7 = 128$ spinor vectors. Two distinct spinor vectors differ in $2, 4, 6,$ or $8$ coordinates, giving dot product at most $6(1/2) - 2(1/2) = 2$; similarly, dotting any spinor vector with $\sqrt{2}(\pm e_a \pm e_b)$ yields $\pm 1 \pm 1 \in \{-2, 0, 2\} \le 2$. Appending these $128$ spinor roots to the $112$ $D_8$ roots yields all $240$ roots of $E_8$.
+\begin{proof}[Solution]
+Each vector $(\pm 1/\sqrt{2})^8$ has norm squared $8 \cdot (1/2) = 4$. Requiring an even number of minus signs yields $2^7 = 128$ spinor vectors. Two distinct spinor vectors differ in $2, 4, 6,$ or $8$ coordinates, giving dot product at most $6(1/2) - 2(1/2) = 2$; similarly, dotting any spinor vector with $\sqrt{2}(\pm e_a \pm e_b)$ yields $\pm 1 \pm 1 \in \{-2, 0, 2\} \le 2$. Appending these $128$ spinor roots to the $112$ $D_8$ roots yields all $240$ roots of $E_8$.
+\end{proof}
 
 \end{document}

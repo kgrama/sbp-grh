@@ -1,36 +1,109 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 11M26, 11M06; Secondary 68V20, 11N05}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Analytic \& ERH, RhDiscretizationGeneralCase}
+\title[RhDiscretizationGeneralCase]{Riemann Hypothesis as a discretization problem over inputs \& function (4-proof synthesis)\\[4pt]{\normalsize\normalfont Statement Card \#71 \textperiodcentered{} Analytic \& ERH \textperiodcentered{} Proved in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Riemann Hypothesis as a discretization problem over inputs \& function (4-proof synthesis)}\\[2pt]
-{\small Card \#71 \textperiodcentered{} Analytic \& ERH \textperiodcentered{} Proved in Coq}
+\begin{abstract}
+Module \texttt{P123\_\allowbreak{}RhDiscretizationGeneralCase} proves \texttt{rh\_\allowbreak{}is\_\allowbreak{}a\_\allowbreak{}discretization\_\allowbreak{}problem\_\allowbreak{}over\_\allowbreak{}inputs\_\allowbreak{}and\_\allowbreak{}function}, unifying all four machine-checked proofs: (1) on $\chi_5$, additive $N=3$ truncation has an exact off-line zero $\sigma^* \in (1/2, 1)$ while the multiplicative Euler sieve on \texttt{[3; 2]} is nonzero at the same $\sigma^*$ (\texttt{P118b}), (2) real degree $d = 7/2 > 3$ in the Selberg class has no critical-line zeros and saturates the off-line zero-density exponent (\texttt{P122}), (3) the $N33$ conformal $L$-metric is flat ($K = 0$) with radial Christoffel symbol $-\operatorname{Re} V$ (\texttt{P121}), and (4) integer degree $d \ge 5$ Selberg witnesses violate RH and Selberg A \& B (\texttt{P122}). Unconditionally proved in \texttt{P123\_\allowbreak{}RhDiscretizationGeneralCase.v} with zero \texttt{Admitted}, zero custom \texttt{Axiom}, and zero \texttt{Parameter}.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 Combining input discretization (\texttt{P118b}), Selberg-class function discretization (\texttt{P122}, Zenodo 25395862), flat conformal $L$-metric connection bounds (\texttt{P121}), and unforced 3D Navier-Stokes equivalence (\texttt{P120b}), the Riemann Hypothesis is proved to be a discretization problem over both its inputs (additive truncation vs multiplicative Euler sieve vs Hermitian Kuttaka spectrum) and the function (Selberg-class degree/parameters and $L$-metric connection regularity).
-\paragraph{Literature.} SBP Engine (\texttt{P118b}, \texttt{P120b}, \texttt{P121}, \texttt{P122}) and Q. Gu \& J. Iskander, Zenodo 25395862 (2026).
-\section*{What the Coq engine proves}
-Module \texttt{P123\_\allowbreak{}RhDiscretizationGeneralCase} proves \texttt{rh\_\allowbreak{}is\_\allowbreak{}a\_\allowbreak{}discretization\_\allowbreak{}problem\_\allowbreak{}over\_\allowbreak{}inputs\_\allowbreak{}and\_\allowbreak{}function}, unifying all four machine-checked proofs: (1) on $\chi_5$, additive $N=3$ truncation has an exact off-line zero $\sigma^* \in (1/2, 1)$ while the multiplicative Euler sieve on \texttt{[3; 2]} is nonzero at the same $\sigma^*$ (\texttt{P118b}), (2) real degree $d = 7/2 > 3$ in the Selberg class has no critical-line zeros and saturates the off-line zero-density exponent (\texttt{P122}), (3) the $N33$ conformal $L$-metric is flat ($K = 0$) with radial Christoffel symbol $-\operatorname{Re} V$ (\texttt{P121}), and (4) integer degree $d \ge 5$ Selberg witnesses violate RH and Selberg A \& B (\texttt{P122}).
 
-Unconditionally proved in \texttt{P123\_\allowbreak{}RhDiscretizationGeneralCase.v} with zero \texttt{Admitted}, zero custom \texttt{Axiom}, and zero \texttt{Parameter}.
-\paragraph{Deciding Coq declaration.} \texttt{P123\_\allowbreak{}RhDiscretizationGeneralCase.rh\_\allowbreak{}is\_\allowbreak{}a\_\allowbreak{}discretization\_\allowbreak{}problem\_\allowbreak{}over\_\allowbreak{}inputs\_\allowbreak{}and\_\allowbreak{}function} (\texttt{engine/P123\_\allowbreak{}RhDiscretizationGeneralCase.v}:41; stdlib axioms only).
-\paragraph{Difference from the classical statement.} None for the 4-proof discretization synthesis itself; the classical Riemann Hypothesis for $\zeta(s)$ remains conditional on the global radial Christoffel connection bound in \texttt{P121\_\allowbreak{}TensorGeometryGrh}.
-\paragraph{Coq modules.} \texttt{P123\_\allowbreak{}RhDiscretizationGeneralCase.v}, \texttt{P122\_\allowbreak{}SelbergClassCounterexamples.v}, \texttt{P121\_\allowbreak{}TensorGeometryGrh.v}, \texttt{P118b\_\allowbreak{}ErhDiscretizationDependence.v}
-\section*{Dependency chain}
-\subsection*{1. Input Discretization (P118b)}
-\textbf{N1 chi\_\allowbreak{}5 additive off-line zero.} \texttt{P118b\_\allowbreak{}ErhDiscretizationDependence.additive\_\allowbreak{}chi5\_\allowbreak{}N3\_\allowbreak{}has\_\allowbreak{}exact\_\allowbreak{}offline\_\allowbreak{}strip\_\allowbreak{}zero} (\texttt{engine/P118b\_\allowbreak{}ErhDiscretizationDependence.v}:147; stdlib axioms only). Uses: none.
+\begin{remark}[Bibliographic and Historical Context]
+SBP Engine (\texttt{P118b}, \texttt{P120b}, \texttt{P121}, \texttt{P122}) and Q. Gu \& J. Iskander, Zenodo 25395862 (2026).
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function} (\cn{engine/P123_RhDiscretizationGeneralCase.v}, line~41; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 4 machine-checked declaration(s) across \cn{P123_RhDiscretizationGeneralCase.v}, \cn{P122_SelbergClassCounterexamples.v}, \cn{P121_TensorGeometryGrh.v}, \cn{P118b_ErhDiscretizationDependence.v}.
+
+\begin{remark}[Companion Monograph]
+Input and Function Discretization in the Critical Strip: Selberg-Class Counterexamples, Conformal L-Metrics, and Machine-Checked Equivalents of the Riemann Hypothesis (\cn{papers/rh-discretization-monograph.pdf}).
+\end{remark}
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+None for the 4-proof discretization synthesis itself; the classical Riemann Hypothesis for $\zeta(s)$ remains conditional on the global radial Christoffel connection bound in \texttt{P121\_\allowbreak{}TensorGeometryGrh}.
+\end{remark}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#71.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P118b_ErhDiscretizationDependence.additive_chi5_N3_has_exact_offline_strip_zero} & \cn{engine/P118b_ErhDiscretizationDependence.v}:147 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P118b_ErhDiscretizationDependence.multiplicative_euler_discretization_zero_free} & \cn{engine/P118b_ErhDiscretizationDependence.v}:181 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P121_TensorGeometryGrh.l_metric_radial_christoffel} & \cn{engine/P121_TensorGeometryGrh.v}:93 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function} & \cn{engine/P123_RhDiscretizationGeneralCase.v}:41 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Input Discretization (P118b)}
+
+\noindent\textbf{N1. chi\_\allowbreak{}5 additive off-line zero} (\cn{P118b_ErhDiscretizationDependence.additive_chi5_N3_has_exact_offline_strip_zero}, \cn{engine/P118b_ErhDiscretizationDependence.v}:147).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Additive $N=3$ Dirichlet truncation of $\chi_5$ vanishes at an exact real $\sigma^* \in (1/2, 1)$.
+
 \begin{lstlisting}
 Theorem additive_chi5_N3_has_exact_offline_strip_zero :
   exists sg_star : R,
@@ -40,9 +113,13 @@ Theorem additive_chi5_N3_has_exact_offline_strip_zero :
     c_is_zero (dirichlet_L_partial (qleg_cyl 5%Z) (sg_star, 0) 3%nat) /\
     c_is_zero (dirichlet_L_partial (phase_char_cyl 5%Z (qphase 5%Z)) (sg_star, 0) 3%nat).
 \end{lstlisting}
-\textbf{N2 Euler sieve zero-free on Re(s) \textgreater{} 0.} \texttt{P118b\_\allowbreak{}ErhDiscretizationDependence.multiplicative\_\allowbreak{}euler\_\allowbreak{}discretization\_\allowbreak{}zero\_\allowbreak{}free} (\texttt{engine/P118b\_\allowbreak{}ErhDiscretizationDependence.v}:181; stdlib axioms only). Uses: N1.
+\medskip
+
+\noindent\textbf{N2. Euler sieve zero-free on Re(s) \textgreater{} 0} (\cn{P118b_ErhDiscretizationDependence.multiplicative_euler_discretization_zero_free}, \cn{engine/P118b_ErhDiscretizationDependence.v}:181).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Multiplicative Euler-sieve discretization on the exact same primes \texttt{[3; 2]} is unconditionally nonzero at $\sigma^*$.
+
 \begin{lstlisting}
 Theorem multiplicative_euler_discretization_zero_free :
   forall (ps : list nat) (f : nat) (phi : nat -> cyl_val) (s : C),
@@ -52,18 +129,28 @@ Theorem multiplicative_euler_discretization_zero_free :
     0 < fst s ->
     ~ c_is_zero (euler_sieve_denom ps phi s).
 \end{lstlisting}
-\subsection*{2. Function Discretization (P122) \& L-Metric (P121)}
-\textbf{N3 Flat L-metric \& radial Christoffel.} \texttt{P121\_\allowbreak{}TensorGeometryGrh.l\_\allowbreak{}metric\_\allowbreak{}radial\_\allowbreak{}christoffel} (\texttt{engine/P121\_\allowbreak{}TensorGeometryGrh.v}:93; stdlib axioms only). Uses: none.
+\medskip
+
+\subsection{Function Discretization (P122) \& L-Metric (P121)}
+
+\noindent\textbf{N3. Flat L-metric \& radial Christoffel} (\cn{P121_TensorGeometryGrh.l_metric_radial_christoffel}, \cn{engine/P121_TensorGeometryGrh.v}:93).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 On the flat ($K=0$) $N33$ conformal $L$-metric, the radial Christoffel symbol is $-\operatorname{Re}(V)$, linking RH to connection boundedness.
+
 \begin{lstlisting}
 Theorem l_metric_radial_christoffel : forall phi Vr Vi Vr_s Vi_s s t,
   christoffel2 (cf_metric_field (l_conf_field phi Vr Vi Vr_s Vi_s)) s t i0 i0 i0 = - Vr s t.
 \end{lstlisting}
-\subsection*{3. 4-Proof General-Case Synthesis (P123)}
-\textbf{N4 RH as input + function discretization.} \texttt{P123\_\allowbreak{}RhDiscretizationGeneralCase.rh\_\allowbreak{}is\_\allowbreak{}a\_\allowbreak{}discretization\_\allowbreak{}problem\_\allowbreak{}over\_\allowbreak{}inputs\_\allowbreak{}and\_\allowbreak{}function} (\texttt{engine/P123\_\allowbreak{}RhDiscretizationGeneralCase.v}:41; stdlib axioms only). Uses: N1, N2, N3.
+\medskip
+
+\subsection{4-Proof General-Case Synthesis (P123)}
+
+\noindent\textbf{N4. RH as input + function discretization} (\cn{P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function}, \cn{engine/P123_RhDiscretizationGeneralCase.v}:41).\\
+{\small\emph{Prerequisites:} N1, N2, N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Combines \texttt{P118b}, \texttt{P121}, and \texttt{P122} into one machine-checked theorem establishing RH as a discretization problem over both inputs and the function.
+
 \begin{lstlisting}
 Theorem rh_is_a_discretization_problem_over_inputs_and_function :
   (* Proof 1: Input discretization on chi_5 (additive off-line zero vs Euler sieve zero-free) *)
@@ -84,23 +171,80 @@ Theorem rh_is_a_discretization_problem_over_inputs_and_function :
      cf_gauss_K (l_conf_field phi Vr Vi Vr_s Vi_s) s t = 0 /\
      christoffel2 (cf_metric_field (l_conf_field phi Vr Vi Vr_s Vi_s)) s t i0 i0 i0 = - Vr s t).
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Input vs function discretization}
-\paragraph{71.1 Same character chi\_\allowbreak{}5, opposite zero behavior.} {\small (Coq: \texttt{P118b\_\allowbreak{}ErhDiscretizationDependence.additive\_\allowbreak{}chi5\_\allowbreak{}N3\_\allowbreak{}has\_\allowbreak{}exact\_\allowbreak{}offline\_\allowbreak{}strip\_\allowbreak{}zero}, \texttt{P118b\_\allowbreak{}ErhDiscretizationDependence.multiplicative\_\allowbreak{}euler\_\allowbreak{}discretization\_\allowbreak{}zero\_\allowbreak{}free})}
+\medskip
 
-Explain how \texttt{additive\_\allowbreak{}chi5\_\allowbreak{}N3\_\allowbreak{}has\_\allowbreak{}exact\_\allowbreak{}offline\_\allowbreak{}strip\_\allowbreak{}zero} and \texttt{multiplicative\_\allowbreak{}euler\_\allowbreak{}discretization\_\allowbreak{}zero\_\allowbreak{}free} yield opposite zero behavior at the same $\sigma^* \in (1/2, 1)$.
+\section{Guided Verification Exercises and Complete Solutions}
 
-\emph{Hint.} Compare the finite sum $1 - 2^{-\sigma} - 3^{-\sigma}$ with the Euler product denominator on \texttt{[3; 2]}.
+\subsection{Part 1: Input discretization dichotomy on the primitive character chi\_\allowbreak{}5}
 
-\emph{Solution.} The additive truncation crosses $0$ at $\sigma^* \in (1/2, 1)$ by IVT, whereas each Euler factor $1 - \chi_5(p)p^{-s}$ is strictly nonzero for $\operatorname{Re}(s) > 0$.
+\begin{exercise}[71.1: Exact IVT sign bracket for the N=3 additive truncation of chi\_\allowbreak{}5]
+{\small\emph{Verified Coq anchors:} \cn{P118b_ErhDiscretizationDependence.additive_chi5_N3_has_exact_offline_strip_zero}.}\\[3pt]
+Evaluate $\chi_5(n) = (n/5)$ on $n = 1, 2, 3$ to reduce $L_3((\sigma, 0), \chi_5)$ to $f(\sigma) = 1 - 2^{-\sigma} - 3^{-\sigma}$. Prove without floating-point approximations that $f(1/2) < -1/5 < 0$ and $f(1) = 1/6 > 0$, locating $\sigma_* \in (1/2, 1)$.
+\end{exercise}
 
-\subsection*{Part 2. L-metric connection \& 4-proof synthesis}
-\paragraph{71.2 Why Selberg-class axioms alone do not force RH.} {\small (Coq: \texttt{P123\_\allowbreak{}RhDiscretizationGeneralCase.rh\_\allowbreak{}is\_\allowbreak{}a\_\allowbreak{}discretization\_\allowbreak{}problem\_\allowbreak{}over\_\allowbreak{}inputs\_\allowbreak{}and\_\allowbreak{}function}, \texttt{P121\_\allowbreak{}TensorGeometryGrh.l\_\allowbreak{}metric\_\allowbreak{}radial\_\allowbreak{}christoffel})}
+\noindent\emph{Hint.} Set $u = 2^{-1/2} > 0$ and $v = 3^{-1/2} > 0$; compare $u^2 = 1/2$ with $(7/10)^2 = 49/100$ and $v^2 = 1/3$ with $(1/2)^2 = 1/4$.
 
-Combine the \texttt{P122} real-degree $d = 7/2$ witness with \texttt{P121} to explain why RH depends on both function class and connection regularity.
+\begin{proof}[Solution]
+Modulo $5$, $\chi_5(1) = 1$ while $2^2 \equiv 4 \equiv -1$ and $3^2 \equiv 9 \equiv -1 \pmod 5$, so $\chi_5(2) = \chi_5(3) = -1$ and $f(\sigma) = 1 - e^{-\sigma\ln 2} - e^{-\sigma\ln 3}$. At $\sigma = 1/2$, $u^2 = 1/2 > 49/100$ gives $u > 7/10$ and $v^2 = 1/3 > 1/4$ gives $v > 1/2$, so $f(1/2) < 1 - 7/10 - 1/2 = -1/5 < 0$. At $\sigma = 1$, $f(1) = 1 - 1/2 - 1/3 = 1/6 > 0$. By \texttt{IVT}, $f(\sigma_*) = 0$ at a strict interior point $\sigma_* \in (1/2, 1)$.
+\end{proof}
 
-\emph{Hint.} Check \texttt{sw\_\allowbreak{}has\_\allowbreak{}cl\_\allowbreak{}zero} for $d = 7/2$ and the radial Christoffel symbol on $g_L$.
+\begin{exercise}[71.2: Why the multiplicative Euler sieve on [3; 2] stays nonzero at sigma\_\allowbreak{}*]
+{\small\emph{Verified Coq anchors:} \cn{P118b_ErhDiscretizationDependence.additive_chi5_N3_has_exact_offline_strip_zero}, \cn{P118b_ErhDiscretizationDependence.multiplicative_euler_discretization_zero_free}.}\\[3pt]
+Show how \texttt{P123} discharges all four hypotheses of \texttt{multiplicative\_\allowbreak{}euler\_\allowbreak{}discretization\_\allowbreak{}zero\_\allowbreak{}free} on \texttt{ps = [3; 2]}, \texttt{f = 5}, \texttt{phi = qleg\_\allowbreak{}cyl 5}, and \texttt{s = (sg\_\allowbreak{}star, 0)} to prove $D_{[3;2]}((\sigma_*, 0), \chi_5) \ne (0, 0)$ at the exact off-line zero of $L_3$.
+\end{exercise}
 
-\emph{Solution.} In \texttt{P122}, $d = 7/2 > 3$ has no critical-line zeros and an off-line zero at $\sigma = 5/7$, which by \texttt{P121} forces the conformal $L$-metric connection $\Gamma^0_{00} = -\operatorname{Re} V$ to blow up along the horizontal ray.
+\noindent\emph{Hint.} Check \texttt{primes\_\allowbreak{}3\_\allowbreak{}2\_\allowbreak{}PrimeDescList}, $1 \le 5$, \texttt{qleg\_\allowbreak{}cyl\_\allowbreak{}is\_\allowbreak{}dirichlet 5}, and \texttt{0 \textless{} fst (sg\_\allowbreak{}star, 0)} from $1/2 < \sigma_*$.
+
+\begin{proof}[Solution]
+\texttt{primes\_\allowbreak{}3\_\allowbreak{}2\_\allowbreak{}PrimeDescList} certifies \texttt{[3; 2]} is a descending list of primes, \texttt{Zprime\_\allowbreak{}5} certifies \texttt{qleg\_\allowbreak{}cyl 5} is a unit-or-zero Dirichlet cylinder character of conductor $f = 5 \ge 1$, and $1/2 < \sigma_*$ implies \texttt{0 \textless{} fst (sg\_\allowbreak{}star, 0)}. Each Euler factor $(1 - \tilde{\chi}_5(p)p^{-\sigma_*})$ satisfies $|\tilde{\chi}_5(p)p^{-\sigma_*}|^2 \le p^{-2\sigma_*} < 1$, so $D_{[3;2]}((\sigma_*, 0), \chi_5) = (1 + 3^{-\sigma_*})(1 + 2^{-\sigma_*}) > 1 \ne 0$ while $L_3((\sigma_*, 0), \chi_5) = 0$.
+\end{proof}
+
+\subsection{Part 2: Function discretization obstructions and L-metric connection}
+
+\begin{exercise}[71.3: Why conformal curvature vanishes while connection tracks off-line zeros]
+{\small\emph{Verified Coq anchors:} \cn{P121_TensorGeometryGrh.l_metric_radial_christoffel}, \cn{P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function}.}\\[3pt]
+Explain Clause 4 of \texttt{rh\_\allowbreak{}is\_\allowbreak{}a\_\allowbreak{}discretization\_\allowbreak{}problem\_\allowbreak{}over\_\allowbreak{}inputs\_\allowbreak{}and\_\allowbreak{}function}: for \texttt{l\_\allowbreak{}conf\_\allowbreak{}field phi Vr Vi Vr\_\allowbreak{}s Vi\_\allowbreak{}s}, why does \texttt{cf\_\allowbreak{}gauss\_\allowbreak{}K} vanish identically while \texttt{christoffel2 ... i0 i0 i0 = - Vr s t} isolates zero-location regularity?
+\end{exercise}
+
+\noindent\emph{Hint.} Compare the second-order trace $\Delta\phi = \phi_{\sigma\sigma} + \phi_{tt} = -V_{r,\sigma} + V_{r,\sigma}$ with the first-order Levi-Civita component $\frac{1}{2}g^{00}\partial_\sigma g_{00}$.
+
+\begin{proof}[Solution]
+For holomorphic $L(s)$ with $L' = -(V_r + i V_i)L$ and $\phi = \ln|L|$, Cauchy-Riemann gives $\phi_{\sigma\sigma} = -V_{r,\sigma}$ and $\phi_{tt} = +V_{r,\sigma}$, so $\Delta\phi = 0$ and Gauss curvature $K = -e^{-2\phi}\Delta\phi = 0$ identically, carrying no zero information. By contrast, the radial Christoffel symbol is $\Gamma^0_{00} = \frac{1}{2}e^{-2\phi}\partial_\sigma(e^{2\phi}) = \phi_\sigma = -V_r = \operatorname{Re}(L'/L)$, blowing up to $+\infty$ as $\sigma \downarrow \sigma_0$ at any root $\sigma_0 + i t_0$.
+\end{proof}
+
+\begin{exercise}[71.4: Synthesizing Selberg-class counterexamples with L-metric connection blow-up]
+{\small\emph{Verified Coq anchors:} \cn{P121_TensorGeometryGrh.l_metric_radial_christoffel}, \cn{P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function}.}\\[3pt]
+Combine Clauses 2, 3, and 4 of \texttt{rh\_\allowbreak{}is\_\allowbreak{}a\_\allowbreak{}discretization\_\allowbreak{}problem\_\allowbreak{}over\_\allowbreak{}inputs\_\allowbreak{}and\_\allowbreak{}function} to explain what happens to $g_{F_{7/2}}$ for the Gu-Iskander real-degree function $F_{7/2} \in \mathcal{S}$ at its off-line zeros near $\sigma_0 = 5/7$.
+\end{exercise}
+
+\noindent\emph{Hint.} Away from zeros $K(g_{F_{7/2}}) = 0$, while near a simple zero $\rho_0 = \sigma_0 + i t_0$ we have $F'_{7/2}(s)/F_{7/2}(s) = (s - \rho_0)^{-1} + O(1)$.
+
+\begin{proof}[Solution]
+Clause 2 guarantees every local factor $1 - \alpha_{d,j} p^{-s}$ of a Selberg product is nonzero on $\operatorname{Re}(s) > 0$, yet Clauses 2 and 3 record that degree $d \ge 5$ breaks prime-sum orthogonality and $d = 7/2 \notin \mathbb{N}$ saturates off-line zero density $\theta_{7/2}(5/7) = 1$. On $g_{F_{7/2}}$, Clause 4 still gives $K \equiv 0$ off zeros, but approaching any simple off-line zero $\sigma_0 + i t_0$ from the right forces $\Gamma^0_{00}(u, t_0) = \operatorname{Re}(F'/F) = +(u - \sigma_0)^{-1} + O(1) \to +\infty$.
+\end{proof}
+
+\subsection{Part 3: Unified four-proof synthesis and axiom scope audit}
+
+\begin{exercise}[71.5: Two-sided discretization matrix: input schemes vs function constraints]
+{\small\emph{Verified Coq anchors:} \cn{P118b_ErhDiscretizationDependence.additive_chi5_N3_has_exact_offline_strip_zero}, \cn{P118b_ErhDiscretizationDependence.multiplicative_euler_discretization_zero_free}, \cn{P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function}.}\\[3pt]
+Explain precisely why controlling ONLY input discretization or ONLY Selberg axioms fails to confine zeros to $\operatorname{Re}(s) = 1/2$, justifying the theorem title \texttt{rh\_\allowbreak{}is\_\allowbreak{}a\_\allowbreak{}discretization\_\allowbreak{}problem\_\allowbreak{}over\_\allowbreak{}inputs\_\allowbreak{}and\_\allowbreak{}function}.
+\end{exercise}
+
+\noindent\emph{Hint.} Test two failure modes: (1) true arithmetic $\chi_5$ under additive $N=3$ input truncation, and (2) infinite continuum limit in $\mathcal{S}$ at $d = 7/2$ or $d \ge 5$ without connection/orthogonality bounds.
+
+\begin{proof}[Solution]
+If we fix an arithmetic character $\chi_5$ that genuinely obeys GRH, choosing an incompatible input discretization (additive truncation $L_3(s, \chi_5)$) creates a spurious off-line zero $\sigma_* \in (1/2, 1)$, whereas the multiplicative Euler sieve \texttt{[3; 2]} stays nonzero (\texttt{P118b}). Conversely, if we pass to the infinite continuum limit using only Selberg axioms and unimodular local factors without discretizing degree/orthogonality/connection, $d \ge 5$ and $d = 7/2$ fail RH (\texttt{P122}). Both sides are required!
+\end{proof}
+
+\begin{exercise}[71.6: Unconditional synthesis vs conditional RH closure in the axiom audit]
+{\small\emph{Verified Coq anchors:} \cn{P121_TensorGeometryGrh.l_metric_radial_christoffel}, \cn{P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function}.}\\[3pt]
+Distinguish clearly what \texttt{rh\_\allowbreak{}is\_\allowbreak{}a\_\allowbreak{}discretization\_\allowbreak{}problem\_\allowbreak{}over\_\allowbreak{}inputs\_\allowbreak{}and\_\allowbreak{}function} proves unconditionally under \texttt{Print Assumptions} versus what hypothesis remains open to close classical RH for $\zeta(s)$ via \texttt{P121}.
+\end{exercise}
+
+\noindent\emph{Hint.} Check the four conjuncts of \texttt{P123} (zero hypotheses!) versus the premise \texttt{eta\_\allowbreak{}connection\_\allowbreak{}bounded\_\allowbreak{}on\_\allowbreak{}rays} in \texttt{P121.tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}rh}.
+
+\begin{proof}[Solution]
+\texttt{rh\_\allowbreak{}is\_\allowbreak{}a\_\allowbreak{}discretization\_\allowbreak{}problem\_\allowbreak{}over\_\allowbreak{}inputs\_\allowbreak{}and\_\allowbreak{}function} has zero hypotheses and depends only on Rocq's standard Dedekind-real axioms plus \texttt{Classical\_\allowbreak{}Prop.classic} (used via \texttt{P118b}), unconditionally proving the $\chi_5$ additive/multiplicative split, local $S^1$ nonvanishing, $d \ge 5$ prime-sum correlation, $d = 7/2$ non-integrality/saturation, and $K = 0, \Gamma^0_{00} = -V_r$. Closing classical RH for $\zeta(s)$ requires proving the open ray upper bound $\Gamma^0_{00} \le M_{a,t}$ on $(1/2, 2]$.
+\end{proof}
 
 \end{document}

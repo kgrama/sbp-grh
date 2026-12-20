@@ -7,9 +7,9 @@
   "classical_statement": "For every integer $n \\ge 2$, the fraction $4/n$ can be written as a sum of three positive unit fractions: $4/n = 1/x + 1/y + 1/z$ with $x, y, z \\in \\mathbb{Z}_{\\ge 1}$. Using algebraic modular identities, every residue class mod $24$ except $n \\equiv 1 \\pmod{24}$ (and even further congruences mod $840$) is solved unconditionally in closed form.",
   "coq_summary": "Module `P116o_ClassicalIntegerOpenProblems` defines `erdos_straus_at n` ($\\exists x y z \\ge 1, 4xyz = n(yz + xz + xy)$) and `erdos_straus_conjecture`, proves divisor closure `erdos_straus_mul_closed`, proves explicit polynomial identities for every residue class covered unconditionally (`erdos_straus_even`, `erdos_straus_mod_4_eq_3`, `erdos_straus_mod_3_eq_0`, `erdos_straus_mod_3_eq_2`, `erdos_straus_mod_8_eq_5`), combines them to prove `erdos_straus_all_except_1_mod_24` (covering $23$ of the $24$ residue classes modulo $24$ for all $n \\ge 2$), and witnesses the boundary case $n = 25$ (`erdos_straus_25`).",
   "status": "special-case",
-  "status_note": "Closed-form modular resolution: `erdos_straus_all_except_1_mod_24` (P116o_ClassicalIntegerOpenProblems.v:334-368) proves unconditionally that every $n \\ge 2$ with $n \\bmod 24 \\ne 1$ satisfies `erdos_straus_at n`, and `erdos_straus_25` witnesses the smallest $1 \\pmod{24}$ boundary case ($4/25 = 1/10 + 1/20 + 1/100$). The full conjecture for all $n \\equiv 1 \\pmod{840}$ remains open.",
+  "status_note": "Closed-form modular resolution: `erdos_straus_all_except_1_mod_24` (P116o_ClassicalIntegerOpenProblems.v:336-370) proves unconditionally that every $n \\ge 2$ with $n \\bmod 24 \\ne 1$ satisfies `erdos_straus_at n`, and `erdos_straus_25` witnesses the smallest $1 \\pmod{24}$ boundary case ($4/25 = 1/10 + 1/25 + 1/50$). The full conjecture for all $n \\equiv 1 \\pmod{840}$ remains open.",
   "gap": "Mordell's theorem solving all residue classes modulo $840$ except quadratic-residue classes $\\{1, 121, 169, 289, 361, 529\\} \\pmod{840}$ is not yet formalized, and a uniform finite covering or proof for all $n \\equiv 1 \\pmod{24}$ remains open.",
-  "literature": "Erdos, Mat. Lapok 1 (1950), 192-210; Mordell, Diophantine Equations (Academic Press, 1969), Ch. 30; Vaughan, Mathematika 17 (1970), 193-198; Elsholtz and Tao, J. Aust. Math. Soc. 94 (2013). Attributions not web-checked.",
+  "literature": "P. Erdos, Mat. Lapok 1 (1950), 192-210; L. J. Mordell, Diophantine Equations (Academic Press, 1969), Ch. 30; R. C. Vaughan, Mathematika 17 (1970), 193-198; C. Elsholtz and T. Tao, J. Aust. Math. Soc. 94 (2013), 50-105.",
   "expansion": {
     "scope": true,
     "areas": ["Egyptian fractions", "Diophantine equations", "covering congruences"],
@@ -70,35 +70,88 @@
   ],
   "main_node": "N5",
   "parts": [
-    "Modular polynomial identities mod 3, 4, 8",
-    "Complete mod-24 reduction and 1 mod 24 frontier"
+    "Denominator-cleared equation and multiplicative prime reduction",
+    "Closed-form polynomial identities modulo 2, 3, 4, and 8",
+    "Complete mod-24 covering and the 1 mod 24 prime frontier"
   ],
   "exercises": [
     {
       "id": "57.1",
       "part": 0,
-      "title": "Explicit polynomial identities for 3 mod 4 and 5 mod 8",
+      "title": "Clearing denominators and bounding the smallest Egyptian denominator",
       "coq": [
-        "P116o_ClassicalIntegerOpenProblems.erdos_straus_mod_4_eq_3",
-        "P116o_ClassicalIntegerOpenProblems.erdos_straus_mod_8_eq_5"
+        "P116o_ClassicalIntegerOpenProblems.erdos_straus_at"
       ],
-      "node": "N4",
-      "statement": "Verify that $4/(4k+3) = 1/(k+1) + 1/((k+1)(4k+3))$ split once more and the identity for $8k+5$ hold identically for all $k \\ge 0$.",
-      "hint": "For $n = 4k + 3$, take $x = k + 2$, $y = (k+1)(4k+3)$? Check $(k+1)(4k+3) = 4(k+1)(k+1) - (k+1)$: specifically $4/(4k+3) = 1/(k+1) + 1/((2k+2)(4k+3)) + 1/((2k+2)(4k+3))$.",
-      "solution": "Setting $x = k + 1$ gives $4/(4k+3) - 1/(k+1) = 1/((k+1)(4k+3)) = 1/(2(k+1)(4k+3)) + 1/(2(k+1)(4k+3))$ (or distinct denominators via $1/(m) = 1/(m+1) + 1/(m(m+1))$). Similarly for $n = 8k + 5$, choosing $x = 2k + 2$, $y = (2k+2)(8k+5)$ leaves remainder $4/(8k+5) - 1/(2k+2) = 3/((2k+2)(8k+5))$? Taking $x = 2k+2, y = (2k+2)(8k+5)$ or $1/(2k+2) + 1/(k+1)(8k+5) + 1/((2k+2)(8k+5))$ splits the numerator $3 = 2 + 1$ cleanly for all $k \\ge 0$."
+      "node": "N1",
+      "statement": "Prove that for $n \\ge 2$ and integers $x, y, z \\ge 1$, the polynomial identity $4xyz = n(yz + xz + xy)$ in `erdos_straus_at n` is equivalent to $4/n = 1/x + 1/y + 1/z$, and show that assuming $x \\le y \\le z$ forces $n/4 < x \\le 3n/4$.",
+      "hint": "Divide $4xyz = n(yz + xz + xy)$ by the strictly positive product $nxyz > 0$, and compare $1/x < 1/x + 1/y + 1/z \\le 3/x$.",
+      "solution": "Because $n \\ge 2$ and $x, y, z \\ge 1$, the product $nxyz$ is strictly positive, so dividing $4xyz = n(yz + xz + xy)$ by $nxyz$ is reversible and gives $4/n = 1/x + 1/y + 1/z$. Ordering the denominators as $1 \\le x \\le y \\le z$, positivity of $1/y + 1/z$ implies $1/x < 4/n$, hence $x > n/4$. Conversely, $1/y \\le 1/x$ and $1/z \\le 1/x$ imply $4/n = 1/x + 1/y + 1/z \\le 3/x$, hence $x \\le 3n/4$, restricting $x$ to finitely many integers for each $n$."
     },
     {
       "id": "57.2",
+      "part": 0,
+      "title": "Multiplicative scaling closure and the n = 25 boundary witness",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.erdos_straus_mul_closed",
+        "P116o_ClassicalIntegerOpenProblems.erdos_straus_at"
+      ],
+      "node": "N2",
+      "statement": "Prove `erdos_straus_mul_closed`, compute the exact triple $(x, y, z)$ constructed by Rocq's `erdos_straus_25`, and deduce that `erdos_straus_conjecture` reduces to prime values of $n$.",
+      "hint": "Scale $(x, y, z)$ to $(dx, dy, dz)$ so both sides of $4xyz = n(yz + xz + xy)$ pick up $d^3$; factor $25 = 5 \\cdot (3 \\cdot 1 + 2)$.",
+      "solution": "If $(x, y, z)$ witnesses `erdos_straus_at n` and $d \\ge 1$, then $(X, Y, Z) = (dx, dy, dz)$ satisfies $X, Y, Z \\ge 1$ and $4 X Y Z = d^3 (4xyz) = d^3 n(yz + xz + xy) = (dn)(YZ + XZ + XY)$. For $n = 25$, `erdos_straus_25` applies `erdos_straus_mod_3_eq_2` at $k = 1$ ($3 \\cdot 1 + 2 = 5$) to get $(2, 5, 10)$ and scales by $d = 5$ to obtain $(10, 25, 50)$, satisfying $1/10 + 1/25 + 1/50 = 8/50 = 4/25$. Since every $n \\ge 2$ has a prime factor $p \\mid n$ ($n = d p$), solving all primes solves all $n \\ge 2$."
+    },
+    {
+      "id": "57.3",
       "part": 1,
-      "title": "Why 23 of 24 classes modulo 24 collapse immediately",
+      "title": "Closed-form witnesses for even n and n = 4k + 3",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.erdos_straus_mod_4_eq_3",
+        "P116o_ClassicalIntegerOpenProblems.erdos_straus_at"
+      ],
+      "node": "N3",
+      "statement": "Verify the polynomial triples $(k, 2k, 2k)$ for $n = 2k$ ($k \\ge 1$) and $(k + 1, 2(k + 1)(4k + 3), 2(k + 1)(4k + 3))$ for $n = 4k + 3$ ($k \\ge 0$), and show how to make all three denominators distinct if required.",
+      "hint": "Compute $4/(4k+3) - 1/(k+1) = 1/((k+1)(4k+3))$ and apply the splitting identity $1/m = 1/(m+1) + 1/(m(m+1))$.",
+      "solution": "For $n = 2k$ ($k \\ge 1$), $1/k + 1/(2k) + 1/(2k) = 2/k = 4/(2k)$. For $n = 4k + 3$ ($k \\ge 0$), subtracting $1/(k+1)$ leaves $4/(4k+3) - 1/(k+1) = (4k + 4 - (4k + 3)) / ((k+1)(4k+3)) = 1 / ((k+1)(4k+3))$. Halving that unit fraction yields Rocq's witness $y = z = 2(k+1)(4k+3) \\ge 6$, while applying $1/m = 1/(m+1) + 1/(m(m+1))$ at $m = (k+1)(4k+3)$ produces three strictly distinct denominators $(k+1, m+1, m(m+1))$."
+    },
+    {
+      "id": "57.4",
+      "part": 1,
+      "title": "Closed-form witnesses for 0 mod 3, 2 mod 3, and 5 mod 8",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.erdos_straus_mod_8_eq_5",
+        "P116o_ClassicalIntegerOpenProblems.erdos_straus_at"
+      ],
+      "node": "N4",
+      "statement": "Verify the polynomial identities in `P116o` for $n = 3k$ ($k \\ge 1$), $n = 3k + 2$ ($k \\ge 0$), and $n = 8k + 5$ ($k \\ge 0$).",
+      "hint": "Check $(k, 6k, 6k)$ for $3k$, $(k+1, 3k+2, (k+1)(3k+2))$ for $3k+2$, and $(2k+2, (k+1)(8k+5), 2(k+1)(8k+5))$ for $8k+5$.",
+      "solution": "For $n = 3k$ ($k \\ge 1$), $1/k + 1/(6k) + 1/(6k) = 8/(6k) = 4/(3k)$. For $n = 3k + 2$, $1/(k+1) + 1/(3k+2) + 1/((k+1)(3k+2)) = ((3k+2) + (k+1) + 1) / ((k+1)(3k+2)) = 4(k+1) / ((k+1)(3k+2)) = 4/(3k+2)$. For $n = 8k + 5$, subtracting $1/(2k+2)$ gives $4/(8k+5) - 1/(2k+2) = (8k + 8 - (8k + 5)) / (2(k+1)(8k+5)) = 3 / (2(k+1)(8k+5)) = (2 + 1) / (2(k+1)(8k+5)) = 1/((k+1)(8k+5)) + 1/(2(k+1)(8k+5))$."
+    },
+    {
+      "id": "57.5",
+      "part": 2,
+      "title": "Complete mod-24 case collapse in erdos_straus_all_except_1_mod_24",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.erdos_straus_all_except_1_mod_24",
+        "P116o_ClassicalIntegerOpenProblems.erdos_straus_mod_4_eq_3",
+        "P116o_ClassicalIntegerOpenProblems.erdos_straus_mod_8_eq_5"
+      ],
+      "node": "N5",
+      "statement": "Classify every residue $r \\in \\{0, 1, \\dots, 23\\} \\setminus \\{1\\}$ into one of the five modular families in `erdos_straus_all_except_1_mod_24`, and explain where the hypothesis $2 \\le n$ is required.",
+      "hint": "Eliminate all 12 even residues first, then test the remaining 11 odd residues ($3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23$) modulo $4$, $3$, and $8$.",
+      "solution": "Writing $n = 24q + r$ with $0 \\le r < 24$: the 12 even classes $r \\in \\{0, 2, 4, \\dots, 22\\}$ use `erdos_straus_even`, where $r = 0$ needs $2 \\le n$ to guarantee $q \\ge 1$ ($12q \\ge 1$). Among the 12 odd classes, the six classes $r \\in \\{3, 7, 11, 15, 19, 23\\} \\equiv 3 \\pmod 4$ use `erdos_straus_mod_4_eq_3`; $r = 9$ uses `erdos_straus_mod_3_eq_0` ($8q + 3 \\ge 1$); $r = 17 \\equiv 2 \\pmod 3$ uses `erdos_straus_mod_3_eq_2`; and $r \\in \\{5, 13, 21\\} \\equiv 5 \\pmod 8$ use `erdos_straus_mod_8_eq_5`, leaving only $r = 1$."
+    },
+    {
+      "id": "57.6",
+      "part": 2,
+      "title": "First prime frontier p = 73 at 1 mod 24 and Mordell's obstruction",
       "coq": [
         "P116o_ClassicalIntegerOpenProblems.erdos_straus_all_except_1_mod_24",
         "P116o_ClassicalIntegerOpenProblems.erdos_straus_mul_closed"
       ],
       "node": "N5",
-      "statement": "Check every $r \\in \\{0, \\dots, 23\\} \\setminus \\{1\\}$ to confirm each satisfies $2 \\mid r$, $r \\equiv 3 \\pmod 4$, $r \\equiv 0 \\pmod 3$, $r \\equiv 2 \\pmod 3$, or $r \\equiv 5 \\pmod 8$.",
-      "hint": "Every odd integer coprime to $3$ is $1, 5, 7, 11, 13, 17, 19, 23 \\pmod{24}$.",
-      "solution": "Mod $24$, even integers are covered by $n = 2k$; odd multiples of $3$ by $n \\equiv 0 \\pmod 3$; classes $11, 17, 23 \\equiv 2 \\pmod 3$; classes $3, 7, 19 \\equiv 3 \\pmod 4$; and $5, 13 \\equiv 5 \\pmod 8$. Only $r = 1 \\pmod{24}$ survives (starting at $n = 25 = 5^2$, whose prime factor $5$ already satisfies `erdos_straus_mul_closed`)."
+      "statement": "Verify that $n = 25$ and $n = 49$ in the class $1 \\pmod{24}$ already follow from `erdos_straus_mul_closed` + `erdos_straus_all_except_1_mod_24`, find an explicit triple $(x, y, z)$ for the first prime $p = 73 \\equiv 1 \\pmod{24}$, and state the open scope obstacle.",
+      "hint": "Note $25 = 5^2$ ($5 \\not\\equiv 1 \\pmod{24}$) and $49 = 7^2$ ($7 \\not\\equiv 1 \\pmod{24}$); for $p = 73$, subtract $1/20$ from $4/73$ and split $7/1460 = (5 + 2)/1460$.",
+      "solution": "Composite integers $25 = 5 \\cdot 5$ and $49 = 7 \\cdot 7$ have prime factors $5, 7 \\not\\equiv 1 \\pmod{24}$, so `erdos_straus_mul_closed` discharges them directly from `erdos_straus_all_except_1_mod_24`. The smallest prime in $1 \\pmod{24}$ is $p = 73$: taking $x = 20$ gives $4/73 - 1/20 = (80 - 73)/(20 \\cdot 73) = 7/1460 = (5 + 2)/1460 = 1/292 + 1/730$, so $(20, 292, 730)$ solves `erdos_straus_at 73`. By Mordell's obstruction, every single polynomial identity mod $M$ misses non-zero quadratic residues, leaving `erdos_straus_conjecture` open."
     }
   ]
 }

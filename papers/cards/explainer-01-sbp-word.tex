@@ -1,95 +1,206 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, SBP Explainers, SbpWordArchitecture}
+\title[SbpWordArchitecture]{The SBP Word: Two Mirrors, Geometric lin, No Subnormals, and Two Readings\\[4pt]{\normalsize\normalfont SBP Explainer E01 \textperiodcentered{} SBP Explainers \textperiodcentered{} Proved in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries The SBP Word: Two Mirrors, Geometric lin, No Subnormals, and Two Readings}\\[2pt]
-{\small SBP Explainer E01 \textperiodcentered{} SBP Explainers \textperiodcentered{} Proved in Coq}
+\begin{abstract}
+Modules \texttt{P00A\_\allowbreak{}WordStructure}, \texttt{P00B\_\allowbreak{}NoSubnormals}, \texttt{P00\_\allowbreak{}NumberLine}, \texttt{P00D\_\allowbreak{}GrayAdder}, and \texttt{P00F\_\allowbreak{}TwoReadings} formalize the arbitrary-width SBP word inside module \texttt{W} (\texttt{P00A}), proving the virtual sign mirror (\texttt{sign\_\allowbreak{}mirror\_\allowbreak{}virtual}, \texttt{sign\_\allowbreak{}mirror\_\allowbreak{}flanks}), involutive one's-complement negation (\texttt{complement\_\allowbreak{}involutive}), exact three-quarters placement \texttt{4 * one = 3 * full} (\texttt{one\_\allowbreak{}is\_\allowbreak{}three\_\allowbreak{}quarters}), exact log-additive multiplication (\texttt{val\_\allowbreak{}mul}: \texttt{val(a + b - one) = val a * val b}), full IEEE normal/subnormal range coverage at 32-bit \texttt{9:23} and 64-bit \texttt{12:52} (\texttt{sbp32\_\allowbreak{}covers\_\allowbreak{}f32}), uniform constant relative step across all finite positive codes with zero subnormal precision cliff (\texttt{relative\_\allowbreak{}step\_\allowbreak{}uniform}), exact equivalence of the geometric and linear offset readings (\texttt{one\_\allowbreak{}op\_\allowbreak{}two\_\allowbreak{}readings}), and Gray-adder complement cancellation (\texttt{gray\_\allowbreak{}adder\_\allowbreak{}sbp\_\allowbreak{}complement\_\allowbreak{}cancels}). Proved unconditionally in Coq: all nine core word-structure, no-subnormal, two-readings, and Gray-adder theorems compile with closed assumptions (\texttt{W.sign\_\allowbreak{}mirror\_\allowbreak{}virtual} in P00A\_\allowbreak{}WordStructure.v:111, \texttt{W.val\_\allowbreak{}mul} at P00A:255) or standard Dedekind real axioms (\texttt{relative\_\allowbreak{}step\_\allowbreak{}uniform} in P00B\_\allowbreak{}NoSubnormals.v:59, \texttt{one\_\allowbreak{}op\_\allowbreak{}two\_\allowbreak{}readings} in P00F\_\allowbreak{}TwoReadings.v:59).
+\end{abstract}
 
-\section*{Concept and architecture}
+\maketitle
+
+\section{Architecture and Mathematical Formulation}
+
 An SBP word of width $W = I + L$ bits ($I, L \ge 2$) packs an index \texttt{idx} $\in [0, 2^I)$ and fractional logarithmic field \texttt{lin} $\in [0, 2^L)$ into one unsigned integer $w = \mathrm{idx} \cdot 2^L + \mathrm{lin} \in [0, 2^W)$. Unlike IEEE-754 floating point, no bit is reserved as a separate sign bit: sign is purely the side of the central virtual mirror at $2^{I+L-1} - \frac{1}{2}$, negation is one's complement $w \mapsto \mathrm{full} - 1 - w$, and $1.0$ sits three-quarters of the way up the word (\texttt{0xC0..0} at every width) as the multiplicative mirror.
-\section*{What the Coq engine proves}
-Modules \texttt{P00A\_\allowbreak{}WordStructure}, \texttt{P00B\_\allowbreak{}NoSubnormals}, \texttt{P00\_\allowbreak{}NumberLine}, \texttt{P00D\_\allowbreak{}GrayAdder}, and \texttt{P00F\_\allowbreak{}TwoReadings} formalize the arbitrary-width SBP word inside module \texttt{W} (\texttt{P00A}), proving the virtual sign mirror (\texttt{sign\_\allowbreak{}mirror\_\allowbreak{}virtual}, \texttt{sign\_\allowbreak{}mirror\_\allowbreak{}flanks}), involutive one's-complement negation (\texttt{complement\_\allowbreak{}involutive}), exact three-quarters placement \texttt{4 * one = 3 * full} (\texttt{one\_\allowbreak{}is\_\allowbreak{}three\_\allowbreak{}quarters}), exact log-additive multiplication (\texttt{val\_\allowbreak{}mul}: \texttt{val(a + b - one) = val a * val b}), full IEEE normal/subnormal range coverage at 32-bit \texttt{9:23} and 64-bit \texttt{12:52} (\texttt{sbp32\_\allowbreak{}covers\_\allowbreak{}f32}), uniform constant relative step across all finite positive codes with zero subnormal precision cliff (\texttt{relative\_\allowbreak{}step\_\allowbreak{}uniform}), exact equivalence of the geometric and linear offset readings (\texttt{one\_\allowbreak{}op\_\allowbreak{}two\_\allowbreak{}readings}), and Gray-adder complement cancellation (\texttt{gray\_\allowbreak{}adder\_\allowbreak{}sbp\_\allowbreak{}complement\_\allowbreak{}cancels}).
 
-Proved unconditionally in Coq: all nine core word-structure, no-subnormal, two-readings, and Gray-adder theorems compile with closed assumptions (\texttt{W.sign\_\allowbreak{}mirror\_\allowbreak{}virtual} in P00A\_\allowbreak{}WordStructure.v:111, \texttt{W.val\_\allowbreak{}mul} at P00A:255) or standard Dedekind real axioms (\texttt{relative\_\allowbreak{}step\_\allowbreak{}uniform} in P00B\_\allowbreak{}NoSubnormals.v:59, \texttt{one\_\allowbreak{}op\_\allowbreak{}two\_\allowbreak{}readings} in P00F\_\allowbreak{}TwoReadings.v:59).
-\subsection*{Step-by-step architecture guide}
+\subsection{Step-by-Step Architectural Specification}
+
 Every SBP word of $I + L$ bits places two orthogonal mirrors along a single $W$-bit unsigned line. First, the sign mirror sits strictly between \texttt{msb - 1 = word (half - 1) (rdx - 1)} and \texttt{msb = word half 0}, at half-integer position $\mathrm{full}/2 - 1/2$ (\texttt{W.sign\_\allowbreak{}mirror\_\allowbreak{}virtual}, \texttt{W.sign\_\allowbreak{}mirror\_\allowbreak{}flanks}). Because $2w$ is always even while $\mathrm{full} - 1$ is odd, no bit-pattern ever lands on the mirror, eliminating duplicate $+0 / -0$ encodings and making negation a pure bitwise NOT $w \mapsto (2^W - 1) - w$.
 
 Second, inside the positive half $[\mathrm{msb}, \mathrm{top}]$, the multiplicative mirror \texttt{1.0} sits at \texttt{idx\_\allowbreak{}one = half + quarter} with \texttt{lin = 0}, satisfying \texttt{4 * one = 3 * full} (\texttt{W.one\_\allowbreak{}is\_\allowbreak{}three\_\allowbreak{}quarters}). Finite positive words evaluate geometrically via $v(w) = \exp((w - \mathrm{one}) / 2^L)$, so incrementing \texttt{w} by \texttt{rdx = 2\textasciicircum{}L} multiplies the represented value by $e$ and adding shifted codes multiplies values (\texttt{W.val\_\allowbreak{}mul}: \texttt{val (a + b - one) = val a * val b}).
 
 Because every finite positive code follows the exact exponential law $v(w+1) = e^{1/2^L} v(w)$, there is no subnormal grid collapse near zero: \texttt{P00B\_\allowbreak{}NoSubnormals.relative\_\allowbreak{}step\_\allowbreak{}uniform} proves the relative spacing $(v(w+1) - v(w)) / v(w) = e^{1/2^L} - 1$ is constant everywhere, while \texttt{W.sbp32\_\allowbreak{}covers\_\allowbreak{}f32} proves 32-bit \texttt{9:23} covers both IEEE \texttt{binary32} normal and subnormal ranges. \texttt{P00F\_\allowbreak{}TwoReadings} formalizes the dual geometric (\texttt{exp}) vs. linear (\texttt{offset}) readings on one displacement, and \texttt{P00D\_\allowbreak{}GrayAdder} proves exact negation cancellation directly on Gray-coded words.
 
-\paragraph{Deciding Coq declaration.} \texttt{P00A\_\allowbreak{}WordStructure.W.val\_\allowbreak{}mul} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:257; stdlib axioms only).
-\paragraph{Scope and bridge to open problems.} Explainer overview card: introduces the discrete bitwise word geometry upon which all SBP 1D number lines (\texttt{N01}--\texttt{N33}), multi-line cylinders (\texttt{P00J}--\texttt{P03g}), and universal solver witnesses (\texttt{P120}--\texttt{P120g}) are built.
-\paragraph{Coq modules.} \texttt{P00A\_\allowbreak{}WordStructure.v}, \texttt{P00B\_\allowbreak{}NoSubnormals.v}, \texttt{P00\_\allowbreak{}NumberLine.v}, \texttt{P00D\_\allowbreak{}GrayAdder.v}, \texttt{P00F\_\allowbreak{}TwoReadings.v}
-\section*{Dependency chain}
-\subsection*{1. Sign Mirror \& One's Complement}
-\textbf{N1 Virtual sign mirror.} \texttt{P00A\_\allowbreak{}WordStructure.W.sign\_\allowbreak{}mirror\_\allowbreak{}virtual} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:113; no axioms). Uses: none.
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P00A_WordStructure.W.val_mul} (\cn{engine/P00A_WordStructure.v}, line~257; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 9 machine-checked declaration(s) across \cn{P00A_WordStructure.v}, \cn{P00B_NoSubnormals.v}, \cn{P00_NumberLine.v}, \cn{P00D_GrayAdder.v}, \cn{P00F_TwoReadings.v}.
+
+\begin{remark}[Scope and Bridge to Open Problems]
+Explainer overview card: introduces the discrete bitwise word geometry upon which all SBP 1D number lines (\texttt{N01}--\texttt{N33}), multi-line cylinders (\texttt{P00J}--\texttt{P03g}), and universal solver witnesses (\texttt{P120}--\texttt{P120g}) are built.
+\end{remark}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for SBP Explainer E01.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P00A_WordStructure.W.sign_mirror_virtual} & \cn{engine/P00A_WordStructure.v}:113 & no axioms \\
+\addlinespace[2pt]
+N2 & \cn{P00A_WordStructure.W.sign_mirror_flanks} & \cn{engine/P00A_WordStructure.v}:121 & no axioms \\
+\addlinespace[2pt]
+N3 & \cn{P00A_WordStructure.W.complement_involutive} & \cn{engine/P00A_WordStructure.v}:127 & no axioms \\
+\addlinespace[2pt]
+N4 & \cn{P00A_WordStructure.W.one_is_three_quarters} & \cn{engine/P00A_WordStructure.v}:161 & no axioms \\
+\addlinespace[2pt]
+N5 & \cn{P00A_WordStructure.W.val_mul} & \cn{engine/P00A_WordStructure.v}:257 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P00A_WordStructure.W.sbp32_covers_f32} & \cn{engine/P00A_WordStructure.v}:593 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P00B_NoSubnormals.relative_step_uniform} & \cn{engine/P00B_NoSubnormals.v}:61 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{P00F_TwoReadings.one_op_two_readings} & \cn{engine/P00F_TwoReadings.v}:61 & stdlib axioms only \\
+\addlinespace[2pt]
+N9 & \cn{P00D_GrayAdder.gray_adder_sbp_complement_cancels} & \cn{engine/P00D_GrayAdder.v}:151 & no axioms \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Sign Mirror \& One's Complement}
+
+\noindent\textbf{N1. Virtual sign mirror} (\cn{P00A_WordStructure.W.sign_mirror_virtual}, \cn{engine/P00A_WordStructure.v}:113).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves \texttt{2 * w \textless{}\textgreater{} full - 1} for every word \texttt{w}, placing the sign mirror strictly at the half-integer axis $2^{I+L-1} - 1/2$.
+
 \begin{lstlisting}
 Theorem sign_mirror_virtual : forall w, 2 * w <> full - 1.
 \end{lstlisting}
-\textbf{N2 Codes flanking sign mirror.} \texttt{P00A\_\allowbreak{}WordStructure.W.sign\_\allowbreak{}mirror\_\allowbreak{}flanks} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:121; no axioms). Uses: N1.
+\medskip
+
+\noindent\textbf{N2. Codes flanking sign mirror} (\cn{P00A_WordStructure.W.sign_mirror_flanks}, \cn{engine/P00A_WordStructure.v}:121).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves \texttt{msb - 1 = word (half - 1) (rdx - 1)} (smallest-magnitude negative) and \texttt{msb = word half 0} (smallest positive).
+
 \begin{lstlisting}
 Theorem sign_mirror_flanks :
   msb - 1 = word (half - 1) (rdx - 1) /\ msb = word half 0.
 \end{lstlisting}
-\textbf{N3 Involutive NOT negation.} \texttt{P00A\_\allowbreak{}WordStructure.W.complement\_\allowbreak{}involutive} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:127; no axioms). Uses: N1.
+\medskip
+
+\noindent\textbf{N3. Involutive NOT negation} (\cn{P00A_WordStructure.W.complement_involutive}, \cn{engine/P00A_WordStructure.v}:127).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves \texttt{full - 1 - (full - 1 - w) = w}, reflecting every word cleanly across the virtual sign mirror without carries.
+
 \begin{lstlisting}
 Theorem complement_involutive : forall w, full - 1 - (full - 1 - w) = w.
 \end{lstlisting}
-\subsection*{2. 1.0 Anchor, Multiplication \& IEEE Coverage}
-\textbf{N4 Unit 1.0 at three quarters.} \texttt{P00A\_\allowbreak{}WordStructure.W.one\_\allowbreak{}is\_\allowbreak{}three\_\allowbreak{}quarters} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:161; no axioms). Uses: N2.
+\medskip
+
+\subsection{1.0 Anchor, Multiplication \& IEEE Coverage}
+
+\noindent\textbf{N4. Unit 1.0 at three quarters} (\cn{P00A_WordStructure.W.one_is_three_quarters}, \cn{engine/P00A_WordStructure.v}:161).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves \texttt{4 * one = 3 * full}, placing \texttt{1.0} (\texttt{0xC0..0} at every width) right at the midpoint of the positive half-line.
+
 \begin{lstlisting}
 Theorem one_is_three_quarters : 4 * one = 3 * full.
 \end{lstlisting}
-\textbf{N5 Word addition is multiplication.} \texttt{P00A\_\allowbreak{}WordStructure.W.val\_\allowbreak{}mul} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:257; stdlib axioms only). Uses: N4.
+\medskip
+
+\noindent\textbf{N5. Word addition is multiplication} (\cn{P00A_WordStructure.W.val_mul}, \cn{engine/P00A_WordStructure.v}:257).\\
+{\small\emph{Prerequisites:} N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves \texttt{val (a + b - one) = val a * val b} directly from exponential geometric interpolation between \texttt{idx} anchors.
+
 \begin{lstlisting}
 Theorem val_mul : forall a b, val (a + b - one) = val a * val b.
 \end{lstlisting}
-\textbf{N6 SBP32 covers IEEE f32 range.} \texttt{P00A\_\allowbreak{}WordStructure.W.sbp32\_\allowbreak{}covers\_\allowbreak{}f32} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:593; stdlib axioms only). Uses: N5.
+\medskip
+
+\noindent\textbf{N6. SBP32 covers IEEE f32 range} (\cn{P00A_WordStructure.W.sbp32_covers_f32}, \cn{engine/P00A_WordStructure.v}:593).\\
+{\small\emph{Prerequisites:} N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Proves the 32-bit \texttt{9:23} SBP layout strictly brackets the entire \texttt{binary32} normal and subnormal finite range.
+
 \begin{lstlisting}
 Theorem sbp32_covers_f32 : covers 9 23.
 \end{lstlisting}
-\subsection*{3. Uniform Relative Step, Two Readings \& Gray Adder}
-\textbf{N7 Uniform relative precision step.} \texttt{P00B\_\allowbreak{}NoSubnormals.relative\_\allowbreak{}step\_\allowbreak{}uniform} (\texttt{engine/P00B\_\allowbreak{}NoSubnormals.v}:61; stdlib axioms only). Uses: N5.
+\medskip
+
+\subsection{Uniform Relative Step, Two Readings \& Gray Adder}
+
+\noindent\textbf{N7. Uniform relative precision step} (\cn{P00B_NoSubnormals.relative_step_uniform}, \cn{engine/P00B_NoSubnormals.v}:61).\\
+{\small\emph{Prerequisites:} N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves \texttt{(val (w+1) - val w) / val w = exp (/ IZR (W.rdx L)) - 1} identically at every finite code, eliminating subnormal precision loss.
+
 \begin{lstlisting}
 Theorem relative_step_uniform : forall w,
   (W.val I L (w + 1) - W.val I L w) / W.val I L w = exp (/ R_) - 1.
 \end{lstlisting}
-\textbf{N8 Two readings of one displacement.} \texttt{P00F\_\allowbreak{}TwoReadings.one\_\allowbreak{}op\_\allowbreak{}two\_\allowbreak{}readings} (\texttt{engine/P00F\_\allowbreak{}TwoReadings.v}:61; stdlib axioms only). Uses: N5.
+\medskip
+
+\noindent\textbf{N8. Two readings of one displacement} (\cn{P00F_TwoReadings.one_op_two_readings}, \cn{engine/P00F_TwoReadings.v}:61).\\
+{\small\emph{Prerequisites:} N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves one displacement update \texttt{(da + db)} simultaneously acts as geometric multiplication \texttt{geo da * geo db} and offset addition \texttt{off da + off db}.
+
 \begin{lstlisting}
   Theorem one_op_two_readings : forall da db,
     geo (da + db) = geo da * geo db /\ off (da + db) = off da + off db.
 \end{lstlisting}
-\textbf{N9 Gray adder complement cancels.} \texttt{P00D\_\allowbreak{}GrayAdder.gray\_\allowbreak{}adder\_\allowbreak{}sbp\_\allowbreak{}complement\_\allowbreak{}cancels} (\texttt{engine/P00D\_\allowbreak{}GrayAdder.v}:151; no axioms). Uses: N3.
+\medskip
+
+\noindent\textbf{N9. Gray adder complement cancels} (\cn{P00D_GrayAdder.gray_adder_sbp_complement_cancels}, \cn{engine/P00D_GrayAdder.v}:151).\\
+{\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves carry-preserving addition directly in reflected Gray code cancels a word and its SBP complement back to zero.
+
 \begin{lstlisting}
   Theorem gray_adder_sbp_complement_cancels : forall W n,
     (1 <= W)%nat ->
@@ -97,47 +208,67 @@ Proves carry-preserving addition directly in reflected Gray code cancels a word 
     0 <= n < half ->
     gray_sbp_decode W (gray_pos half n) + gray_sbp_decode W (gray_neg half n) = 0.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Bitwise geometry: sign mirror, 1.0 anchor, and IEEE range}
-\paragraph{E01.1 Why no integer code can sit on the sign mirror.} {\small (Coq: \texttt{P00A\_\allowbreak{}WordStructure.W.sign\_\allowbreak{}mirror\_\allowbreak{}virtual}, \texttt{P00A\_\allowbreak{}WordStructure.W.sign\_\allowbreak{}mirror\_\allowbreak{}flanks}, \texttt{P00A\_\allowbreak{}WordStructure.W.complement\_\allowbreak{}involutive})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Bitwise geometry: sign mirror, 1.0 anchor, and IEEE range}
+
+\begin{exercise}[E01.1: Why no integer code can sit on the sign mirror]
+{\small\emph{Verified Coq anchors:} \cn{P00A_WordStructure.W.sign_mirror_virtual}, \cn{P00A_WordStructure.W.sign_mirror_flanks}, \cn{P00A_WordStructure.W.complement_involutive}.}\\[3pt]
 Explain why \texttt{2 * w \textless{}\textgreater{} full - 1} holds for all $w \in \mathbb{Z}$ and verify that \texttt{msb - 1} and \texttt{msb} swap under one's complement $w \mapsto \mathrm{full} - 1 - w$.
+\end{exercise}
 
-\emph{Hint.} Use \texttt{full = 2 * msb}, so \texttt{full - 1} is odd while \texttt{2 * w} is even.
+\noindent\emph{Hint.} Use \texttt{full = 2 * msb}, so \texttt{full - 1} is odd while \texttt{2 * w} is even.
 
-\emph{Solution.} Since \texttt{full = 2 * msb} (\texttt{full\_\allowbreak{}split}), \texttt{full - 1 = 2 * msb - 1} is odd while \texttt{2 * w} is even, proving \texttt{sign\_\allowbreak{}mirror\_\allowbreak{}virtual}. Evaluating \texttt{full - 1 - msb = msb - 1} shows the complement swaps the two closest codes on either side of the mirror without touching any sentinel.
+\begin{proof}[Solution]
+Since \texttt{full = 2 * msb} (\texttt{full\_\allowbreak{}split}), \texttt{full - 1 = 2 * msb - 1} is odd while \texttt{2 * w} is even, proving \texttt{sign\_\allowbreak{}mirror\_\allowbreak{}virtual}. Evaluating \texttt{full - 1 - msb = msb - 1} shows the complement swaps the two closest codes on either side of the mirror without touching any sentinel.
+\end{proof}
 
-\paragraph{E01.2 Checking 0xC0..0 as the 1.0 multiplicative mirror.} {\small (Coq: \texttt{P00A\_\allowbreak{}WordStructure.W.one\_\allowbreak{}is\_\allowbreak{}three\_\allowbreak{}quarters}, \texttt{P00A\_\allowbreak{}WordStructure.W.val\_\allowbreak{}mul})}
-
+\begin{exercise}[E01.2: Checking 0xC0..0 as the 1.0 multiplicative mirror]
+{\small\emph{Verified Coq anchors:} \cn{P00A_WordStructure.W.one_is_three_quarters}, \cn{P00A_WordStructure.W.val_mul}.}\\[3pt]
 From \texttt{4 * one = 3 * full}, compute the 8-bit (\texttt{I=3, L=5}) and 16-bit (\texttt{I=5, L=11}) integer codes for \texttt{1.0}, and derive \texttt{val (a + b - one) = val a * val b}.
+\end{exercise}
 
-\emph{Hint.} Since \texttt{val w = exp ((w - one) / rdx)}, subtract \texttt{one} in the exponent: \texttt{(a - one) + (b - one) = (a + b - one) - one}.
+\noindent\emph{Hint.} Since \texttt{val w = exp ((w - one) / rdx)}, subtract \texttt{one} in the exponent: \texttt{(a - one) + (b - one) = (a + b - one) - one}.
 
-\emph{Solution.} Three-quarters of $2^8 = 256$ is $192 = \mathrm{0xC0}$, and three-quarters of $2^{16} = 65536$ is $49152 = \mathrm{0xC000}$. For multiplication, $(a + b - \mathrm{one}) - \mathrm{one} = (a - \mathrm{one}) + (b - \mathrm{one})$, so applying $\exp(\cdot / 2^L)$ turns integer addition shifted by \texttt{one} into exact real multiplication (\texttt{W.val\_\allowbreak{}mul}).
+\begin{proof}[Solution]
+Three-quarters of $2^8 = 256$ is $192 = \mathrm{0xC0}$, and three-quarters of $2^{16} = 65536$ is $49152 = \mathrm{0xC000}$. For multiplication, $(a + b - \mathrm{one}) - \mathrm{one} = (a - \mathrm{one}) + (b - \mathrm{one})$, so applying $\exp(\cdot / 2^L)$ turns integer addition shifted by \texttt{one} into exact real multiplication (\texttt{W.val\_\allowbreak{}mul}).
+\end{proof}
 
-\paragraph{E01.3 Covering IEEE binary32 normals and subnormals at 9:23.} {\small (Coq: \texttt{P00A\_\allowbreak{}WordStructure.W.sbp32\_\allowbreak{}covers\_\allowbreak{}f32})}
-
+\begin{exercise}[E01.3: Covering IEEE binary32 normals and subnormals at 9:23]
+{\small\emph{Verified Coq anchors:} \cn{P00A_WordStructure.W.sbp32_covers_f32}.}\\[3pt]
 In 32-bit \texttt{9:23}, how many exponent index slots lie below \texttt{1.0} (\texttt{quarter = 2\textasciicircum{}(9-2) = 128}), and how does $e^{128}$ compare to \texttt{2\textasciicircum{}149}?
+\end{exercise}
 
-\emph{Hint.} Use $e > 2.718$ so $e^{128} > 2^{184} > 2^{149}$, exceeding the inverse of the smallest \texttt{f32} subnormal $2^{-149}$.
+\noindent\emph{Hint.} Use $e > 2.718$ so $e^{128} > 2^{184} > 2^{149}$, exceeding the inverse of the smallest \texttt{f32} subnormal $2^{-149}$.
 
-\emph{Solution.} Because \texttt{I = 9}, \texttt{quarter = 2\textasciicircum{}7 = 128}, giving range $[e^{-128}, e^{128 - 3/2^{23}}]$. Using the elementary Taylor bound \texttt{(1 + 1/n)\textasciicircum{}n \textless{}= e}, Coq proves \texttt{exp (-128) \textless{} 2\textasciicircum{}(-149)} (and symmetrically above \texttt{2\textasciicircum{}128}), so every finite positive \texttt{f32} value---normal and subnormal alike---sits strictly inside the finite positive SBP32 codes (\texttt{sbp32\_\allowbreak{}covers\_\allowbreak{}f32}).
+\begin{proof}[Solution]
+Because \texttt{I = 9}, \texttt{quarter = 2\textasciicircum{}7 = 128}, giving range $[e^{-128}, e^{128 - 3/2^{23}}]$. Using the elementary Taylor bound \texttt{(1 + 1/n)\textasciicircum{}n \textless{}= e}, Coq proves \texttt{exp (-128) \textless{} 2\textasciicircum{}(-149)} (and symmetrically above \texttt{2\textasciicircum{}128}), so every finite positive \texttt{f32} value---normal and subnormal alike---sits strictly inside the finite positive SBP32 codes (\texttt{sbp32\_\allowbreak{}covers\_\allowbreak{}f32}).
+\end{proof}
 
-\subsection*{Part 2. Uniform step, two readings, and Gray arithmetic}
-\paragraph{E01.4 Why SBP has no subnormal precision cliff.} {\small (Coq: \texttt{P00B\_\allowbreak{}NoSubnormals.relative\_\allowbreak{}step\_\allowbreak{}uniform})}
+\subsection{Part 2: Uniform step, two readings, and Gray arithmetic}
 
+\begin{exercise}[E01.4: Why SBP has no subnormal precision cliff]
+{\small\emph{Verified Coq anchors:} \cn{P00B_NoSubnormals.relative_step_uniform}.}\\[3pt]
 Contrast the relative rounding step at code $k$ on an IEEE subnormal grid $k \cdot \varepsilon$ with \texttt{relative\_\allowbreak{}step\_\allowbreak{}uniform} on the SBP line.
+\end{exercise}
 
-\emph{Hint.} Compute $((k+1)\varepsilon - k\varepsilon)/(k\varepsilon)$ vs $(v(w+1)-v(w))/v(w)$.
+\noindent\emph{Hint.} Compute $((k+1)\varepsilon - k\varepsilon)/(k\varepsilon)$ vs $(v(w+1)-v(w))/v(w)$.
 
-\emph{Solution.} On a linear subnormal grid, step-to-value ratio is $1/k$, degrading to $100\%$ error at $k=1$. On the geometric SBP line, $v(w+1) = e^{1/2^L} v(w)$ holds identically down to \texttt{msb}, locking relative step size at the tiny constant $e^{1/2^L} - 1$ everywhere (\texttt{relative\_\allowbreak{}step\_\allowbreak{}uniform}).
+\begin{proof}[Solution]
+On a linear subnormal grid, step-to-value ratio is $1/k$, degrading to $100\%$ error at $k=1$. On the geometric SBP line, $v(w+1) = e^{1/2^L} v(w)$ holds identically down to \texttt{msb}, locking relative step size at the tiny constant $e^{1/2^L} - 1$ everywhere (\texttt{relative\_\allowbreak{}step\_\allowbreak{}uniform}).
+\end{proof}
 
-\paragraph{E01.5 Two readings of one displacement \& Gray cancellation.} {\small (Coq: \texttt{P00F\_\allowbreak{}TwoReadings.one\_\allowbreak{}op\_\allowbreak{}two\_\allowbreak{}readings}, \texttt{P00D\_\allowbreak{}GrayAdder.gray\_\allowbreak{}adder\_\allowbreak{}sbp\_\allowbreak{}complement\_\allowbreak{}cancels})}
-
+\begin{exercise}[E01.5: Two readings of one displacement \& Gray cancellation]
+{\small\emph{Verified Coq anchors:} \cn{P00F_TwoReadings.one_op_two_readings}, \cn{P00D_GrayAdder.gray_adder_sbp_complement_cancels}.}\\[3pt]
 Explain how adding a signed displacement $d_a + d_b$ acts simultaneously as product and sum across \texttt{geo} and \texttt{off}, and why Gray codes allow direct complement cancellation.
+\end{exercise}
 
-\emph{Hint.} Remember \texttt{geo d = exp(lnB * d / Q)} and \texttt{off d = lnB * d / Q}, while \texttt{gray\_\allowbreak{}adder\_\allowbreak{}sbp} mirrors across the same MSB boundary.
+\noindent\emph{Hint.} Remember \texttt{geo d = exp(lnB * d / Q)} and \texttt{off d = lnB * d / Q}, while \texttt{gray\_\allowbreak{}adder\_\allowbreak{}sbp} mirrors across the same MSB boundary.
 
-\emph{Solution.} \texttt{one\_\allowbreak{}op\_\allowbreak{}two\_\allowbreak{}readings} proves \texttt{geo (da + db) = geo da * geo db} while \texttt{off (da + db) = off da + off db}: the identical displacement adder performs log-scale multiplication or offset-scale addition depending purely on the reading mirror. Meanwhile, \texttt{gray\_\allowbreak{}adder\_\allowbreak{}sbp\_\allowbreak{}complement\_\allowbreak{}cancels} verifies that bitwise Gray negation reverses displacement addition back to \texttt{0}.
+\begin{proof}[Solution]
+\texttt{one\_\allowbreak{}op\_\allowbreak{}two\_\allowbreak{}readings} proves \texttt{geo (da + db) = geo da * geo db} while \texttt{off (da + db) = off da + off db}: the identical displacement adder performs log-scale multiplication or offset-scale addition depending purely on the reading mirror. Meanwhile, \texttt{gray\_\allowbreak{}adder\_\allowbreak{}sbp\_\allowbreak{}complement\_\allowbreak{}cancels} verifies that bitwise Gray negation reverses displacement addition back to \texttt{0}.
+\end{proof}
 
 \end{document}

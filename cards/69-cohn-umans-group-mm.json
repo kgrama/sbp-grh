@@ -7,8 +7,8 @@
   "classical_statement": "Cohn and Umans (2003) embedded matrix multiplication into the group algebra $\\mathbb{C}[G]$ of a finite group $G$: subsets $S, T, U \\subseteq G$ satisfy the Triple Product Property (TPP) if $s_1^{-1} s_2 t_1^{-1} t_2 u_1^{-1} u_2 = 1$ forces $s_1 = s_2, t_1 = t_2, u_1 = u_2$. Whenever $G$ realizes TPP sets of sizes $n, m, p$, multiplying $n\\times m$ and $m\\times p$ matrices reduces to one multiplication in $\\mathbb{C}[G]$, linking $\\omega = 2$ to constructing families of finite groups with large TPP or Simultaneous TPP realizations (`cohn_umans_conjecture_pinpoint`).",
   "coq_summary": "Module `P116q_MatrixMultOpenProblems` formalizes finite groups (`FinGroup`), the Triple Product Property (`satisfies_TPP`), and group-algebra convolution (`group_alg_mul`), and unconditionally proves `cohn_umans_tpp_embeds_mm`: whenever `satisfies_TPP Gr S T U` holds, multiplying $a_G = \\sum_{s\\in S, t\\in T} A_{s,t}\\, s t^{-1}$ and $b_G = \\sum_{t'\\in T, u'\\in U} B_{t',u'}\\, t' u'^{-1}$ in $\\mathbb{C}[G]$ recovers $\\sum_{t\\in T} A_{s,t} B_{t,u}$ at basis element $s u^{-1}$. It then constructs the order-6 symmetric group `S3_group` cleanly from scratch, certifies the $\\langle 2,2,2\\rangle$ TPP witness `S = {e, (12)}`, `T = {e, (13)}`, `U = {e, (23)}` (`s3_tpp_2x2x2`), and defines `cohn_umans_conjecture_pinpoint` and `tpp_capacity_polyhedron_feasible_iff`.",
   "status": "special-case",
-  "status_note": "Group-algebra reduction and S_3 witness proved: `cohn_umans_tpp_embeds_mm` (P116q_MatrixMultOpenProblems.v:840-905) proves the Cohn-Umans reduction for every finite group satisfying TPP, and `s3_tpp_2x2x2` (P116q_MatrixMultOpenProblems.v:964-980) verifies a concrete $\\langle 2, 2, 2\\rangle$ TPP embedding inside $S_3$ (order 6). Constructing asymptotic group/STPP families realizing $\\omega = 2$ (`cohn_umans_conjecture_pinpoint`) remains open.",
-  "gap": "Representation-theoretic character-degree decomposition of $\\mathbb{C}[G] \\cong \\bigoplus_i M_{d_i}(\\mathbb{C})$ (turning $|G|$ into Schönhage-style sum bounds $\\sum d_i^\\omega \\ge \\dots$) and Cohn-Umans-Kleinberg-Szegedy wreath-product Simultaneous TPP constructions giving $\\omega \\le 2.41$ are not formalized, and `cohn_umans_conjecture_pinpoint` is open.",
+  "status_note": "Group-algebra reduction and S_3 witness proved: `cohn_umans_tpp_embeds_mm` (P116q_MatrixMultOpenProblems.v:842-907) proves the Cohn-Umans reduction for every finite group satisfying TPP, and `s3_tpp_2x2x2` (P116q_MatrixMultOpenProblems.v:966-982) verifies a concrete $\\langle 2, 2, 2\\rangle$ TPP embedding inside $S_3$ (order 6). Constructing asymptotic group/STPP families realizing $\\omega = 2$ (`cohn_umans_conjecture_pinpoint`) remains open.",
+  "gap": "Representation-theoretic character-degree decomposition of $\\mathbb{C}[G] \\cong \\bigoplus_i M_{d_i}(\\mathbb{C})$ (turning $|G|$ into Schonhage-style sum bounds $\\sum d_i^\\omega \\ge \\dots$) and Cohn-Umans-Kleinberg-Szegedy wreath-product Simultaneous TPP constructions giving $\\omega \\le 2.41$ are not formalized, and `cohn_umans_conjecture_pinpoint` is open.",
   "literature": "Cohn and Umans, FOCS (2003), 438-449; Cohn, Kleinberg, Szegedy, and Umans, FOCS (2005), 379-388. Attributions not web-checked.",
   "expansion": {
     "scope": true,
@@ -63,35 +63,86 @@
   ],
   "main_node": "N2",
   "parts": [
-    "General TPP embedding into group algebras",
-    "Concrete S_3 witness and asymptotic capacity"
+    "Triple Product Property and quotient injectivity",
+    "Group-algebra convolution reduction and non-abelian necessity",
+    "Explicit S_3 witness and group-order capacity bounds"
   ],
   "exercises": [
     {
       "id": "69.1",
       "part": 0,
-      "title": "Why TPP isolates the matrix product at s u^(-1)",
+      "title": "Pairwise quotient injectivity implied by satisfies_TPP",
+      "coq": [
+        "P116q_MatrixMultOpenProblems.satisfies_TPP"
+      ],
+      "node": "N1",
+      "statement": "Assume `satisfies_TPP Gr S T U` holds with $S, T, U \\ne \\emptyset$. Prove that each quotient map $(s, t) \\mapsto s t^{-1}$ on $S \\times T$, $(t, u) \\mapsto t u^{-1}$ on $T \\times U$, and $(s, u) \\mapsto s u^{-1}$ on $S \\times U$ is injective, deducing $\\max(|S||T|,\\; |T||U|,\\; |S||U|) \\le |G|$.",
+      "hint": "To prove $s_1 t_1^{-1} = s_2 t_2^{-1} \\implies (s_1, t_1) = (s_2, t_2)$, pick any $u_0 \\in U$ and rearrange into $(s_2^{-1} s_1)(t_1^{-1} t_2)(u_0^{-1} u_0) = 1_G$.",
+      "solution": "Suppose $s_1 t_1^{-1} = s_2 t_2^{-1}$ for $s_1, s_2 \\in S$ and $t_1, t_2 \\in T$, and fix $u_0 \\in U$. Left-multiplying by $s_2^{-1}$ and right-multiplying by $t_2$ gives $(s_2^{-1} s_1)(t_1^{-1} t_2)(u_0^{-1} u_0) = 1_G$. By `satisfies_TPP`, $s_2 = s_1$ and $t_1 = t_2$, so $(s, t) \\mapsto s t^{-1}$ injects $S \\times T$ into $G$, forcing $|S||T| \\le |G|$. Analogous specializations with $t_0 \\in T$ or $s_0 \\in S$ give $|S||U| \\le |G|$ and $|T||U| \\le |G|$."
+    },
+    {
+      "id": "69.2",
+      "part": 0,
+      "title": "Deriving tpp_pair_unique for inner-index matching",
       "coq": [
         "P116q_MatrixMultOpenProblems.satisfies_TPP",
         "P116q_MatrixMultOpenProblems.cohn_umans_tpp_embeds_mm"
       ],
       "node": "N2",
-      "statement": "Prove that $(s t^{-1})(t' u'^{-1}) = s' u^{-1}$ with $s,s' \\in S$, $t,t' \\in T$, $u,u' \\in U$ implies $s' = s$, $t = t'$, and $u' = u$ under `satisfies_TPP`.",
-      "hint": "Multiply $(s t^{-1})(t' u'^{-1}) = s' u^{-1}$ on the left by $s'^{-1}$ and on the right by $u$.",
-      "solution": "Left-multiplying by $s'^{-1}$ and right-multiplying by $u$ gives $(s'^{-1} s)(t^{-1} t')(u'^{-1} u) = 1_G$. By `satisfies_TPP`, every factor collapses: $s' = s$, $t = t'$, and $u' = u$. Therefore, only terms with $s = s'$, $u' = u$, and matching inner index $t' = t$ contribute to the coefficient of $s' u^{-1}$ (`tpp_pair_unique`)."
+      "statement": "Prove `tpp_pair_unique` directly from the `FinGroup` axioms: if $(s t^{-1})(t' u'^{-1}) = s' u^{-1}$ for $s, s' \\in S$, $t, t' \\in T$, $u, u' \\in U$ under `satisfies_TPP Gr S T U`, then $s' = s$, $t = t'$, and $u' = u$.",
+      "hint": "Use `g_mul_assoc` to show $(s'^{-1} s)(t^{-1} t')(u'^{-1} u) = s'^{-1} (((s t^{-1})(t' u'^{-1})) u)$.",
+      "solution": "By associativity (`g_mul_assoc`), $(s'^{-1} s)(t^{-1} t')(u'^{-1} u) = s'^{-1} \\cdot ((s t^{-1})(t' u'^{-1})) \\cdot u$. Substituting $(s t^{-1})(t' u'^{-1}) = s' u^{-1}$ turns the right-hand side into $s'^{-1} (s' u^{-1}) u = s'^{-1} s' (u^{-1} u) = 1_G$ via `g_inv_l` and `g_one_r`. Applying `satisfies_TPP` to $(s', s, t, t', u', u)$ immediately forces $s' = s$, $t = t'$, and $u' = u$."
     },
     {
-      "id": "69.2",
+      "id": "69.3",
       "part": 1,
-      "title": "Verifying the S_3 TPP witness {e,(12)}, {e,(13)}, {e,(23)}",
+      "title": "Pulling double sums through group-algebra convolution",
+      "coq": [
+        "P116q_MatrixMultOpenProblems.cohn_umans_tpp_embeds_mm"
+      ],
+      "node": "N2",
+      "statement": "Trace how `group_sum_pull_pairs` and `tpp_pair_unique` combine in `cohn_umans_tpp_embeds_mm` to collapse the 6-fold sum over $h_1, h_2 \\in G$, $(s, t) \\in S \\times T$, $(t', u') \\in T \\times U$ at $g_0 = s' u^{-1}$ down to $\\sum_{t \\in T} A_{s', t} B_{t, u}$.",
+      "hint": "First sum over $h_2 = t' u'^{-1}$ and $h_1 = s t^{-1}$ using `g_elems_nodup` and `g_elems_all`, then eliminate $s \\ne s'$, $t' \\ne t$, and $u' \\ne u$.",
+      "solution": "Because `g_elems Gr` lists every group element exactly once (`g_elems_nodup`, `g_elems_all`), `group_sum_pull_pairs` collapses the outer convolution sums over $h_1, h_2 \\in G$ into a 4-fold sum over $s \\in S$, $t, t' \\in T$, $u' \\in U$ gated by `g_eqb ((s t^-1)(t' u'^-1)) (s' u^-1)`. By `tpp_pair_unique`, every term with $s \\ne s'$, $t' \\ne t$, or $u' \\ne u$ vanishes, and when $(s, t', u') = (s', t, u)$ we get $(s' t^{-1})(t u^{-1}) = s' u^{-1}$, leaving $\\sum_{t \\in T} A_{s', t} B_{t, u}$."
+    },
+    {
+      "id": "69.4",
+      "part": 1,
+      "title": "Why no abelian group can beat schoolbook rank n m p",
+      "coq": [
+        "P116q_MatrixMultOpenProblems.satisfies_TPP",
+        "P116q_MatrixMultOpenProblems.cohn_umans_tpp_embeds_mm"
+      ],
+      "node": "N2",
+      "statement": "Prove that if $G$ is abelian and `satisfies_TPP G S T U` holds, then the triple map $(s, t, u) \\mapsto s t u$ from $S \\times T \\times U \\to G$ is injective, so $|G| \\ge |S||T||U|$ and $\\mathbb{C}[G] \\cong \\mathbb{C}^{|G|}$ requires at least $|S||T||U|$ scalar multiplications.",
+      "hint": "In an abelian group, $s_1 t_1 u_1 = s_2 t_2 u_2$ rearranges directly to $(s_1^{-1} s_2)(t_1^{-1} t_2)(u_1^{-1} u_2) = 1_G$.",
+      "solution": "When $G$ is abelian, multiplication commutes, so $s_1 t_1 u_1 = s_2 t_2 u_2$ is equivalent to $(s_1^{-1} s_2)(t_1^{-1} t_2)(u_1^{-1} u_2) = 1_G$. By `satisfies_TPP`, this forces $s_1 = s_2$, $t_1 = t_2$, and $u_1 = u_2$, proving $S \\times T \\times U$ injects into $G$ and $|G| \\ge |S||T||U| = n m p$. Moreover, every irreducible representation of an abelian group is $1$-dimensional, so $\\mathbb{C}[G]$ has bilinear rank $|G| \\ge n m p$; non-abelian groups are essential!"
+    },
+    {
+      "id": "69.5",
+      "part": 2,
+      "title": "Hand-checking the S_3 TPP witness for 2x2 matrix multiplication",
+      "coq": [
+        "P116q_MatrixMultOpenProblems.satisfies_TPP",
+        "P116q_MatrixMultOpenProblems.s3_tpp_2x2x2"
+      ],
+      "node": "N3",
+      "statement": "In `S3_group` ($|S_3| = 6 < 8 = 2^3$), let $S = \\{e, (12)\\}$, $T = \\{e, (13)\\}$, $U = \\{e, (23)\\}$. Verify across all $2^3 = 8$ quotient triples $(a, b, c) \\in Q(S) \\times Q(T) \\times Q(U)$ that $a b c = e \\implies a = b = c = e$.",
+      "hint": "Since $(12)^2 = (13)^2 = (23)^2 = e$, the difference sets are $Q(S) = \\{e, (12)\\}$, $Q(T) = \\{e, (13)\\}$, $Q(U) = \\{e, (23)\\}$; check permutation parities (signs) of $1, 2, 3$ transpositions!",
+      "solution": "Each involution satisfies $x^{-1} = x$, so $Q(S) = \\{e, (12)\\}$, $Q(T) = \\{e, (13)\\}$, $Q(U) = \\{e, (23)\\}$. Using the sign homomorphism $\\operatorname{sgn} : S_3 \\to \\{\\pm 1\\}$: a product of $1$ or $3$ transpositions is odd ($\\operatorname{sgn} = -1 \\ne +1 = \\operatorname{sgn}(e)$) and cannot equal $e$! Specifically $(12)(13)(23) = (132)(23) = (13) \\ne e$. A product of $2$ distinct transpositions is a $3$-cycle: $(12)(13) = (132)$, $(12)(23) = (123)$, $(13)(23) = (132)$, none equal to $e$. Thus only $(e, e, e)$ gives $e$!"
+    },
+    {
+      "id": "69.6",
+      "part": 2,
+      "title": "Wedderburn rank of R[S_3] and tpp_capacity_polyhedron",
       "coq": [
         "P116q_MatrixMultOpenProblems.s3_tpp_2x2x2",
         "P116q_MatrixMultOpenProblems.tpp_capacity_polyhedron_feasible_iff"
       ],
-      "node": "N3",
-      "statement": "Check that no non-trivial quotient product $a b c = e$ exists with $a \\in \\{e, (12)\\}$, $b \\in \\{e, (13)\\}$, $c \\in \\{e, (23)\\}$ inside $S_3$, and check where $|S_3| = 6$ sits in `tpp_capacity_polyhedron`.",
-      "hint": "Compute $(12)(13)(23)$ in $S_3$ and compare with $2^2 = 4 \\le 6 \\le 8 = 2^3$.",
-      "solution": "Because $(12)$, $(13)$, $(23)$ are distinct involutions and $(12)(13) = (132)$, $(12)(23) = (123)$, $(13)(23) = (132)$? Specifically in `s3_mul`, none of the $2$-element products gives $e$, and $(12)(13)(23) = (13) \\ne e$. Hence $S_3$ embeds $2\\times 2$ matrix multiplication (`s3_tpp_2x2x2`) inside dimension $6 \\in [4, 8]$."
+      "node": "N4",
+      "statement": "Relate $|S_3| = 6$ to `tpp_capacity_polyhedron 4 6 8` ($n^2 \\le |G| \\le n^3$ at $n = 2$), compute the bilinear rank of multiplying inside $\\mathbb{R}[S_3] \\cong \\mathbb{R} \\oplus \\mathbb{R} \\oplus M_2(\\mathbb{R})$ using Strassen on the $M_2$ block, and explain `cohn_umans_conjecture_pinpoint`.",
+      "hint": "Notice $1^2 + 1^2 + 2^2 = 6 = |S_3|$; multiplying two elements of $\\mathbb{R} \\oplus \\mathbb{R} \\oplus M_2(\\mathbb{R})$ takes $1 + 1 + R(\\langle 2,2,2\\rangle)$ multiplications.",
+      "solution": "At $n = 2$, $|S_3| = 6$ strictly beats the abelian barrier $n^3 = 8$ while obeying the quotient lower bound $n^2 = 4$, witnessing `tpp_capacity_polyhedron_feasible_iff` on $[4, 8]$. Under Wedderburn decomposition $\\mathbb{R}[S_3] \\cong \\mathbb{R} \\oplus \\mathbb{R} \\oplus M_2(\\mathbb{R})$, convolution uses $1 + 1 + 7 = 9$ multiplications (demonstrating non-trivial compression $|G| = 6 < 8$), while `cohn_umans_conjecture_pinpoint` asks for $|G| \\le C k^{2+\\varepsilon}$ as $k \\to \\infty$ so $\\sum d_i^\\omega \\le |G|^{\\omega/2}$ forces $\\omega = 2$."
     }
   ]
 }

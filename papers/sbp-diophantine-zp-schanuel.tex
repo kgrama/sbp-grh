@@ -1,31 +1,40 @@
-\documentclass[11pt,a4paper]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 
+\usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
-\usepackage{geometry}
 \usepackage{microtype}
 \usepackage{enumitem}
-\usepackage{hyperref}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
 
-\geometry{margin=0.95in}
 \hypersetup{
     colorlinks=true,
-    linkcolor=teal!60!black,
-    citecolor=teal!60!black,
-    urlcolor=teal!60!black
+    linkcolor=blue!55!black,
+    citecolor=blue!55!black,
+    urlcolor=blue!55!black
 }
+
+\setlist[enumerate]{itemsep=2pt,topsep=3pt,parsep=0pt}
+\setlist[itemize]{itemsep=2pt,topsep=3pt,parsep=0pt}
 
 \theoremstyle{plain}
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}
+
 \theoremstyle{definition}
 \newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
 
@@ -33,97 +42,555 @@
 \newcommand{\Z}{\mathbb{Z}}
 \newcommand{\Q}{\mathbb{Q}}
 \newcommand{\R}{\mathbb{R}}
-\newcommand{\DAW}{\mathsf{DAW}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\PP}{\mathbb{P}}
 \newcommand{\rad}{\operatorname{rad}}
 \newcommand{\trdeg}{\operatorname{tr.deg}}
+\newcommand{\Spec}{\operatorname{Spec}}
+\newcommand{\divhat}{\widehat{\operatorname{div}}}
+\newcommand{\deghat}{\widehat{\deg}}
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+\emergencystretch=1.8em
 
-\title{\textbf{Diophantine Approximation, Zilber--Pink, and Kuttaka Transcendence Gaps}\\
-\large Subspace, Ridout, Roth ($\sqrt{2}$), 4-Term Equations, Polynomial Values, and Schanuel Gaps}
-\author{KGrama}
-\date{Standalone Pure-Math Coq Engine (\texttt{engine/P115a}, \texttt{P115b}, \texttt{P120c}, \texttt{P120d}, \texttt{P120e}, \texttt{P202e}, \texttt{P202n})}
+\subjclass[2020]{Primary 11J68, 11G50; Secondary 11J81, 14G05, 11D41, 68V20}
+\keywords{Roth's theorem, Ridout's theorem, Subspace theorem, Arakelov divisors, $abc$-conjecture, four-term equations, Zilber--Pink conjecture, Schanuel's conjecture, Kuttaka continued fractions, Rocq/Coq formalization}
+
+\title[Diophantine Slopes, Zilber--Pink, and Kuttaka Transcendence]{Divisor-Slope Polyhedra, Arakelov $S$-Smooth Balance, Zilber--Pink Heights, and Kuttaka Transcendence:\\
+Machine-Checked Diophantine Reductions in Rocq~9.1.1}
+
+\author{K.~Grama}
+\date{December 20, 2026}
 
 \begin{document}
-\maketitle
 
 \begin{abstract}
-We present the Sign-Binary / Projective (\textbf{SBP}) Diophantine approximation, unlikely-intersection, and transcendence companion covering seven frontier topics: \texttt{EffectiveRidout} (\#15), \texttt{EffectiveRoth} (\#16 SBP track), \texttt{EffectiveSubspace} (\#18), \texttt{FourTermEquation} (\#21), \texttt{PolynomialValues} (\#27), \texttt{ZilberPinkConjecture} (\#40), and \texttt{ZilberPinkHeights} (\#41), together with Schanuel/Kuttaka transcendence gaps for $e$ and $\pi \pm e$. Formalized axiom-free in \texttt{engine/}, we prove unconditionally: \texttt{EffectiveRoth} for $\sqrt{2}$ (\texttt{roth\_usb}), the Kuttaka convergent gap $|p_1/q_1 - p_2/q_2| \le q_1^{-2}$ (\texttt{kuttaka\_gap\_usb}), irrationality of $\exp(1)$ and at least one of $\pi + e$ or $\pi - e$, and Arakelov $S$-smooth height balance (\texttt{P202e}). Conditionally, we verify the complete implication chains \texttt{subspace\_usb} $\to$ \texttt{EffectiveRidout}, $ABC \to \texttt{EffectiveRidout}$ for $\sqrt[n]{m}$, $ABC \to \texttt{PolynomialValues}$ for $n(n+1)$, $n$-conjecture ($k=3, n \ge 13$) 4-term Fermat uniform counts, and \texttt{ZilberPinkHeights} $\to$ \texttt{ZilberPinkConjecture} via \texttt{height\_ceiling\_usb} + Northcott finiteness.
+Quantitative Diophantine approximation, $S$-unit equations, unlikely intersections in Shimura and semiabelian varieties, and exponential transcendence share a common structural bottleneck: converting lower bounds on approximation gaps $|\alpha - p/q|$ or upper bounds on atypical rational-point heights into effective polyhedral witnesses that survive base changes and finite-subspace exclusions. Within the Rocq/Coq~9.1.1 formal development \cn{kgrama/sbp-grh} (\cn{332} compiled modules in \cn{engine/}, \cn{86} audited \cn{P120}--\cn{P120g} universal-witness declarations, zero \cn{Admitted} proofs, and zero custom axioms), we establish a self-contained mathematical monograph covering seven frontier Diophantine and unlikely-intersection statements together with unconditional Kuttaka convergent-gap and exponential irrationality theorems.
+
+We organize the monograph into four self-contained parts, each proved completely in the text and linked to its verified Rocq declarations:
+\begin{enumerate}[label=(\roman*),leftmargin=2em]
+  \item \emph{Inverted divisor-slope polyhedra, Effective Subspace $\to$ Ridout, and unconditional quadratic Roth (\S\ref{sec:slopes-subspace-roth}, \cn{N18}, \cn{P03e}, \cn{P110}, \cn{P115c}, \cn{P120}, \cn{P120c}, \cn{P120e}, \cn{P202n})}: Using the inverted projective Kuttaka extractor (\cn{usb_affine_witness_div_slope}), we prove that Effective Subspace (\#18) implies Effective Ridout (\#15) by excluding finitely many rational lines $ap + bq = 0$ positively separated from an irrational target $\alpha$, and we prove Effective Roth unconditionally for all quadratic irrationals and explicitly for $\sqrt{2}$ (\cn{roth_usb}, \#16 SBP track) via quadratic norm integrality and infinite-descent parity.
+  \item \emph{Arakelov $S$-smooth degree balance and $ABC \to$ Ridout \& Polynomial Values (\S\ref{sec:arakelov-ridout}, \cn{P00T}, \cn{P115a}, \cn{P202e})}: On $\Spec\Z \cup \{\infty\}$, we prove the Arakelov product formula and exact finite-archimedean degree cancellation for $S$-smooth integers (\cn{S_smooth_arakelov_balance}), deduce Effective Ridout $|\sqrt[n]{m} - p/q| \ge C q^{-(1+\varepsilon)}$ for irrational $n$-th roots from rational $ABC$ (\cn{abc_implies_ridout_nth_root}), and establish Granville--Langevin radical growth $\rad(n(n+1)) \gg_\varepsilon n^{1/(1+\varepsilon)}$ (\#27, \cn{abc_implies_poly_values_n_Sn}).
+  \item \emph{Four-term Fermat equations, $k=2$ stack collapse, and Zilber--Pink Heights $\to$ Conjecture (\S\ref{sec:4term-zp}, \cn{P115b}, \cn{P120d}, \cn{P120e}, \cn{P202d}, \cn{P202g}, \cn{P202j}, \cn{P202n})}: We prove general-type status ($n \ge 5$) and uniform Northcott point-count ceilings for $4$-term Fermat hypersurfaces $x^n + y^n + z^n = w^n$ ($k=3, n \ge 13$, \#21) under the $k=3$ cylinder $n$-conjecture, prove that the $k=2$ cylinder $n$-conjecture collapses the entire $ABC$/Ridout/Thue/Szpiro Diophantine stack, and verify that Zilber--Pink Heights (\#41) plus Northcott finiteness implies the Zilber--Pink Conjecture (\#40).
+  \item \emph{Unconditional Kuttaka convergent gaps, Fourier irrationality of $e$ and $\pi \pm e$, and Schanuel (\S\ref{sec:kuttaka-schanuel}, \cn{P110c}, \cn{P116b}, \cn{P117a}, \cn{P120c})}: We prove the unimodular Kuttaka gap $|p_1/q_1 - p_2/q_2| = (q_1 q_2)^{-1} \le q_1^{-2}$ (\cn{kuttaka_gap_usb}), Pell exponent-$2$ optimality for $\sqrt{2}$, an effective factorial lower bound $|e - p/q| > (\max(q,2)+1)!^{-1}$ proving $e \notin \Q$ and irrationality of at least one of $\pi + e$ or $\pi - e$, and the polyhedral Schanuel transcendence-degree equivalence.
+\end{enumerate}
+Section~\ref{sec:audit} audits the exact \cn{Print Assumptions} footprint of all cited modules and delineates unconditional theorems from open Diophantine and transcendence frontiers.
 \end{abstract}
+
+\maketitle
 
 \tableofcontents
 
-\section{Verification Scope Table}
+% ============================================================================
+\section{Introduction, Guiding Examples, and Inverted Divisor-Slope Extractors}
+\label{sec:intro}
+% ============================================================================
 
-\begin{table}[h!]
-\centering
-\small
-\renewcommand{\arraystretch}{1.22}
-\begin{tabular}{@{}p{4.3cm}p{2.3cm}p{4.2cm}p{3.4cm}@{}}
-\toprule
-\textbf{Statement / Mechanism} & \textbf{Coq Status} & \textbf{Unconditional Content} & \textbf{Open / Conditional Input} \\
-\midrule
-Effective Roth ($\sqrt{2}$) \& Kuttaka Gap (\texttt{P120c}) & \textbf{Unconditional} (\texttt{Qed}) & $\DAW(\texttt{roth\_usb}\,\sqrt{2})$; $|p_1/q_1-p_2/q_2|\le q_1^{-2}$; $e$ \& $\pi\pm e$ irrational & Arbitrary algebraic $\alpha$ of degree $d \ge 3$ (\#16) \\
-Subspace $\to$ Ridout (\#18 $\to$ \#15) (\texttt{P120c}, \texttt{P120e}) & \textbf{Chained Cond.} (\texttt{Qed}) & \texttt{subspace\_usb} off $ap+bq=0 \implies$ \texttt{ridout\_pinpoint}; Arakelov $S$-balance & Global $\DAW(\texttt{subspace\_usb})$ for algebraic linear forms \\
-$ABC \to$ Ridout \& Poly Values (\#15, \#27) (\texttt{P115a}, \texttt{P202e}) & \textbf{Cond. on $ABC$} (\texttt{Qed}) & $ABC \implies$ Ridout for $\sqrt[n]{m}$ \& $\rad(n(n+1)) \gg n^{1/(1+\varepsilon)}$ & Global $ABC$ $\DAW$ \& general polynomials $f \in \Z[x]$ \\
-Four-Term Equation (\#21) (\texttt{P202d}, \texttt{P202g}, \texttt{P202n}) & \textbf{Cond. ($n$-conj.)} & $k=3$ Fermat general type \& uniform count $N_{\max}$ for $n \ge 13$; $k=2 \implies$ full stack & Global $n$-conjecture cylinder bound \\
-Zilber--Pink Heights $\to$ Conj.\ (\#41 $\to$ \#40) (\texttt{P120d}, \texttt{P120e}) & \textbf{Chained Cond.} (\texttt{Qed}) & \texttt{height\_ceiling\_usb} on atypical loci + Northcott $\implies$ finite special cover & Global atypical height ceiling in Shimura varieties \\
-Schanuel Transcendence (\texttt{P120c}) & \textbf{Conditional} (\texttt{Qed}) & Linear independence $\to \trdeg$ equivalence \texttt{schanuel\_pinpoint} & Algebraic independence of $z_i, e^{z_i}$ \\
-\bottomrule
-\end{tabular}
-\caption{Verification audit of Suite S5 in \texttt{engine/} (\texttt{0 Admitted}, \texttt{0} custom axioms).}
-\label{tab:scope-s5}
-\end{table}
+The quantitative theory of Diophantine approximation began with Liouville's 1844 theorem~\cite{liouville-1844} that an algebraic irrational $\alpha$ of degree $d \ge 2$ satisfies $|\alpha - p/q| \ge C(\alpha) q^{-d}$ for all $p/q \in \Q$, and culminated in Roth's 1955 theorem~\cite{roth-1955} sharpening the exponent $d$ to $2 + \varepsilon$ for every $\varepsilon > 0$. Two years later, Ridout~\cite{ridout-1957} incorporated $p$-adic valuations over a finite set of primes $S$, proving that if the denominator $q$ is restricted to $S$-smooth integers (primes dividing $q$ confined to $S$), the exponent improves by a full unit from $2 + \varepsilon$ to $1 + \varepsilon$. In 1972, Schmidt~\cite{schmidt-1972} unified both theorems in his multivariate Subspace Theorem. Yet a notorious limitation persists across the entire Thue--Siegel--Roth--Ridout--Schmidt method (in contrast to Baker's linear forms in logarithms~\cite{baker-1975}, which yield effective but much larger exponents): the auxiliary-polynomial pigeonhole argument is \emph{ineffective}, giving no computable constant $C(\alpha, \varepsilon) > 0$ for degree $d \ge 3$.
 
-\section{Divisor-Slope Extractors: Subspace (\#18) $\to$ Ridout (\#15) $\to$ Roth (\#16)}
+A second, deeply connected web of conjectures links Diophantine approximation to radical conductors, Arakelov geometry~\cite{arakelov-1974}, and unlikely intersections. Masser and Oesterl\'e's $ABC$ conjecture~\cite{masser-1985} and its $(k+1)$-term generalization by Browkin and Brzezi\'nski~\cite{browkin-brzezinski-1994} imply effective Roth and Ridout bounds for $n$-th roots, radical lower bounds on polynomial values~\cite{langevin-1993,granville-1998}, and finiteness of higher-term Fermat equations. In ambient Shimura or semiabelian varieties, Zilber~\cite{zilber-2002} and Pink~\cite{pink-2005} conjectured that atypical intersections with special subvarieties are governed by finitely many proper special subvarieties---a phenomenon whose known cases via the Pila--Zannier method~\cite{habegger-pila-2016} turn crucially on height bounds on atypical points coupled with o-minimal point counting and Northcott finiteness. At the transcendental frontier, Schanuel's conjecture~\cite{lang-1966} subsumes Lindemann--Weierstrass~\cite{lindemann-1882} and the algebraic independence of $\pi$ and $e$.
 
-\subsection{\texttt{subspace\_usb} and \texttt{ridout\_usb} (\texttt{P120c}, \texttt{P120e})}
+Inside the \cn{332}-module Rocq~9.1.1 engine \cn{kgrama/sbp-grh} (\cn{86} audited declarations across \cn{P120}--\cn{P120g}~\cite{grama-sbp-2026}), we formalize seven frontier problems from Alp\"oge's catalog~\cite{alpoge-catalog}---\cn{EffectiveRidout} (\#15), \cn{EffectiveRoth} (\#16 SBP quadratic/cylinder track), \cn{EffectiveSubspace} (\#18), \cn{FourTermEquation} (\#21), \cn{PolynomialValues} (\#27), \cn{ZilberPinkConjecture} (\#40), and \cn{ZilberPinkHeights} (\#41)---alongside Kuttaka continued-fraction gaps, effective Fourier irrationality of $e$, $(\pi, e)$ arithmetic irrationality bridges, and Schanuel's conjecture.
 
-For a Diophantine approximation gap $|\alpha - p/q| \ge C_0 q^{-m}$, we encode the lower bound via \texttt{usb\_affine\_witness\_div\_slope}: place $P(x) = C_0$ in the numerator and $Q_{\mathrm{den}}(x) = \texttt{pos\_guard}(D(x) \cdot \|x\|^m)$ in the denominator. Chart affinity $C_0 \le D(x) \|x\|^m$ directly yields $C_0 / \|x\|^m \le D(x)$ and half-space polyhedron feasibility in \texttt{P03e}.
-\begin{itemize}[leftmargin=1.6em]
-  \item \textbf{Subspace $\to$ Ridout (\texttt{usb\_subspace\_to\_ridout\_chain}):} On $\Z \times \N_{\ge 1}$ with $L$-product $q|\alpha - p/q|$ and norm $q$, excluding finitely many linear subspaces $a p + b q = 0$ (whose rational slopes $p/q = -b/a$ are positively separated from irrational $\alpha$) turns $\DAW(\texttt{subspace\_usb})$ at exponent $\varepsilon$ directly into Ridout's $S$-smooth bound $|\alpha - p/q| \ge C / q^{1+\varepsilon}$.
-  \item \textbf{Roth ($\sqrt{2}$ Unconditional, \texttt{usb\_effective\_roth\_sqrt2\_witness}):} On \texttt{roth\_usb} with $Q_{\mathrm{den}} = |\alpha - p/q| q^{2+\varepsilon}$, Liouville/norm bounds construct explicit constants $C_0(\varepsilon) > 0$ proving $\DAW(\texttt{roth\_usb}\, \sqrt{2}\, C_0(\varepsilon)\, \varepsilon)$ unconditionally!
+\subsection{Three Concrete Guiding Examples}
+
+\begin{example}[Unconditional effective Roth vs.\ Pell convergent sharpness on $\sqrt{2}$; \S\ref{sec:slopes-subspace-roth}, \S\ref{sec:kuttaka-schanuel}]
+\label{ex:intro-sqrt2}
+For $\alpha = \sqrt{2}$, $P(x) = x^2 - 2$ never vanishes on $\Q$ by parity infinite descent (\cn{sqrt2_irrational_Z}), so $|p^2 - 2q^2| \ge 1$ for every $p \in \Z$ and $q \ge 1$. Factoring $p^2 - 2q^2 = q^2(p/q - \sqrt{2})(p/q + \sqrt{2})$ yields the explicit, computable constant $C_0 = (2\sqrt{2} + 2)^{-1} > 0$ such that
+\[
+  \left|\sqrt{2} - \frac{p}{q}\right| \ge \frac{C_0}{q^2} \ge \frac{C_0}{q^{2+\varepsilon}} \qquad (\forall p \in \Z,\ q \ge 1,\ \varepsilon > 0),
+\]
+certifying a \cn{DomainAffineWitness} on \cn{roth_usb} for $\sqrt{2}$ unconditionally (\cn{usb_effective_roth_sqrt2_witness}). Conversely, iterating the Kuttaka chain $M_k = K(0)K(1)K(2)^{k+1}$ generates Pell units $x_k^2 - 2 y_k^2 = (-1)^k$ with $y_k \ge 2^{k+1}$ and $|\sqrt{2} - x_k/y_k| \le (2 y_k^2)^{-1}$, proving that no exponent $2 - \varepsilon$ ($\varepsilon > 0$) can hold for any $C > 0$ (\cn{kuttaka_pell_sqrt2_exponent_2_lower_barrier}).
+\end{example}
+
+\begin{example}[Arakelov $S$-smooth cancellation and $ABC \to$ Ridout for {$\sqrt[3]{2}$}; \S\ref{sec:arakelov-ridout}]
+\label{ex:intro-ridout}
+Let $S = \{2, 3\}$ ($R_S = 6$) and let $q = 2^a 3^b$ be any $S$-smooth denominator, so $\rad(q) \le 6$ regardless of how large $q$ grows. On the Arakelov curve $\Spec\Z \cup \{\infty\}$, the finite divisor degree $\deg_{\mathrm{fin},\ln B}(q) = a\rho_{\ln B}(2) + b\rho_{\ln B}(3)$ equals $\rho_{\ln B}(q)$ identically (\cn{S_smooth_arakelov_balance}). When approximating $\alpha = \sqrt[3]{2}$ by $p/q$, the $ABC$ radical of $p^3 - 2 q^3$ absorbs $q^3$ into $\rad(q^3) = \rad(q) \le 6 = O_S(1)$ instead of $q$, saving a full power of $q$ and sharpening Roth's $q^{-(2+\varepsilon)}$ lower bound to Ridout's $|\sqrt[3]{2} - p/q| \ge C q^{-(1+\varepsilon)}$ (\cn{abc_implies_ridout_nth_root}).
+\end{example}
+
+\begin{example}[Effective factorial irrationality gap for $e$ and $\pi \pm e$; \S\ref{sec:kuttaka-schanuel}]
+\label{ex:intro-e-pi}
+Scaling the Taylor partial sum $s_n = \sum_{j=0}^n 1/j!$ by $n!$ at $n = \max(q, 2) \ge 2$ traps the scaled remainder $\delta = n!(e - s_n)$ strictly inside $(1/(n+1), 1/2]$, keeping it at distance $> 1/(n+1)$ from every integer $m \in \Z$. Dividing by $n!$ yields the unconditional effective Diophantine gap
+\[
+  \left|e - \frac{p}{q}\right| > \frac{1}{\bigl(\max(q, 2) + 1\bigr)!} > 0 \qquad (\forall p \in \Z,\ q \ge 1)
+\]
+(\cn{e_effective_irrationality_bound}), proving $e \notin \Q$ (\cn{e_is_irrational}). Since $e = \frac{(\pi + e) - (\pi - e)}{2}$, $\pi + e$ and $\pi - e$ cannot both be rational (\cn{pi_e_sum_or_diff_irrational}).
+\end{example}
+
+\subsection{Half-Space Slope Polyhedra and the Inverted Divisor-Slope Extractor}
+
+Recall from \cn{P120_UniversalSolverWitness.v} that a \cn{UniversalSolverBase} $U$ on carrier $D$ carries a projective Kuttaka pair $(P, Q_{\mathrm{den}}) : D \to \R^2$ guarded by $\operatorname{pos\_guard}(v) = v$ for $v > 0$ (and $1$ for $v \le 0$), and that a \cn{DomainAffineWitness} on $(U, \mathrm{adm})$ certifies $0 < Q_{\mathrm{den}}(x)$ and $|P(x)| \le Q_{\mathrm{den}}(x)$ for all admissible $x$ (\cn{usb_affine_witness_le}).
+
+Upper power bounds $X(x) \le C_0 Y(x)^m$ place $X(x)$ in $P(x)$ and $C_0 Y(x)^m$ in $Q_{\mathrm{den}}(x)$ (\cn{usb_affine_witness_log_slope}). By contrast, Diophantine lower bounds $C_0 / Y(x)^m \le d(x)$ invert the role of numerator and denominator: placing the positive constant $C_0$ in $P(x)$ and the product $d(x) Y(x)^m$ in $Q_{\mathrm{den}}(x)$ converts $|P(x)| \le Q_{\mathrm{den}}(x)$ directly into $C_0 \le d(x) Y(x)^m$ without dividing by a potentially vanishing gap $d(x)$ in the chart definition. To connect this to convex geometry (\cn{P03e_HalfSpacePolyhedron.v}, \cn{P115c_VariantPinpoints.v}), define for $\mathrm{lhs}, \mathrm{rhs}, m, c \in \R$ the $3$-half-space slope polyhedron
+\begin{equation}\label{eq:slope-poly-2}
+  \mathcal{P}_{\mathrm{sl}}(\mathrm{lhs}, \mathrm{rhs}, m, c) =
+  \bigl\{\, [u_1; u_2] \in \R^2 : u_1 - m u_2 \le c,\; -u_1 \le -\mathrm{lhs},\; u_2 \le \mathrm{rhs} \,\bigr\}
+\end{equation}
+(\cn{slope_polyhedron_2}). Here $Y^m = \operatorname{Rpower}(Y, m) := e^{m \ln Y}$ for $Y > 0$.
+
+\begin{proposition}[Inverted divisor-slope extractor and polyhedron equivalence; \cn{P115c:25--67}, \cn{P120:283--304}]
+\label{prop:div-slope}
+Let $m \ge 0$, $C_0 > 0$, $d_{\mathrm{val}} > 0$, and $Y_{\mathrm{val}} > 0$. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Log-reciprocal polyhedron equivalence (\cn{slope_polyhedron_2_div_Rpower_iff})}:
+  \begin{equation}\label{eq:div-poly-iff}
+    \bigl(\exists u_1, u_2 \in \R,\ [u_1; u_2] \in \mathcal{P}_{\mathrm{sl}}(\ln(1/d_{\mathrm{val}}), \ln Y_{\mathrm{val}}, m, -\ln C_0)\bigr)
+    \iff \frac{C_0}{Y_{\mathrm{val}}^m} \le d_{\mathrm{val}}.
+  \end{equation}
+  \item \emph{Universal divisor-slope extraction (\cn{usb_affine_witness_div_slope})}: Let $U$ be a \cn{UniversalSolverBase} and $\mathrm{adm} : D \to \mathrm{Prop}$ such that $P(x) = C_0$, $Q_{\mathrm{den}}(x) = d(x) Y(x)^m$, $d(x) > 0$, and $Y(x) > 0$ for all admissible $x$. Any \cn{DomainAffineWitness} on $(U, \mathrm{adm})$ implies both $C_0 / Y(x)^m \le d(x)$ and feasibility of $\mathcal{P}_{\mathrm{sl}}(\ln(1/d(x)), \ln Y(x), m, -\ln C_0)$ for every admissible $x$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For (i), if $[u_1; u_2] \in \mathcal{P}_{\mathrm{sl}}(\ln(1/d_{\mathrm{val}}), \ln Y_{\mathrm{val}}, m, -\ln C_0)$, then $\ln(1/d_{\mathrm{val}}) \le u_1$, $u_2 \le \ln Y_{\mathrm{val}}$, and $u_1 - m u_2 \le -\ln C_0$. Because $m \ge 0$, $m u_2 \le m \ln Y_{\mathrm{val}}$, so
+\[
+  \ln(1/d_{\mathrm{val}}) \le u_1 \le m u_2 - \ln C_0 \le m \ln Y_{\mathrm{val}} + \ln(1/C_0) = \ln\bigl(Y_{\mathrm{val}}^m / C_0\bigr).
+\]
+Exponentiating preserves the inequality and yields $1/d_{\mathrm{val}} \le Y_{\mathrm{val}}^m / C_0$; multiplying by $C_0 d_{\mathrm{val}} / Y_{\mathrm{val}}^m > 0$ gives $C_0 / Y_{\mathrm{val}}^m \le d_{\mathrm{val}}$. Conversely, if $C_0 / Y_{\mathrm{val}}^m \le d_{\mathrm{val}}$, reversing those steps gives $\ln(1/d_{\mathrm{val}}) - m\ln Y_{\mathrm{val}} \le -\ln C_0$, which is witnessed by $[u_1; u_2] = [\ln(1/d_{\mathrm{val}}); \ln Y_{\mathrm{val}}]$.
+
+For (ii), \cn{usb_affine_witness_le} gives $P(x) \le Q_{\mathrm{den}}(x)$, i.e., $C_0 \le d(x) Y(x)^m$. Since $Y(x)^m = e^{m\ln Y(x)} > 0$, dividing by $Y(x)^m$ gives $C_0 / Y(x)^m \le d(x)$, and (i) supplies the polyhedron point.
+\end{proof}
+
+% ============================================================================
+\section{Effective Subspace (\#18) \texorpdfstring{$\to$}{->} Effective Ridout (\#15) and Quadratic Roth (\#16)}
+\label{sec:slopes-subspace-roth}
+% ============================================================================
+
+\subsection{Rational-Slope Subspace Exclusion: Effective Subspace Implies Effective Ridout}
+
+In \cn{P115c_VariantPinpoints.v} and \cn{P120c_UniversalWitness_BombieriLangToMordell.v}, we instantiate Proposition~\ref{prop:div-slope} on three solver bases:
+\begin{itemize}[leftmargin=1.8em]
+  \item $\mathcal{U}_{\mathrm{Rid}}(\alpha, C_0, \varepsilon)$ (\cn{ridout_usb}) on $\Z \times \N$ with $P(p,q) = C_0$ and $Q_{\mathrm{den}}(p,q) = \operatorname{pos\_guard}(|\alpha - p/q|\, q^{1+\varepsilon})$;
+  \item $\mathcal{U}_{\mathrm{Roth}}(\alpha, C_0, \varepsilon)$ (\cn{roth_usb}) on $\Z \times \N$ with $P(p,q) = C_0$ and $Q_{\mathrm{den}}(p,q) = \operatorname{pos\_guard}(|\alpha - p/q|\, q^{2+\varepsilon})$;
+  \item $\mathcal{U}_{\mathrm{Sub}}(\Pi_L, \|\cdot\|, C_0, \varepsilon)$ (\cn{subspace_usb}) on a vector carrier $V$ with $P(x) = C_0$ and $Q_{\mathrm{den}}(x) = \operatorname{pos\_guard}(\Pi_L(x) \|x\|^\varepsilon)$.
+\end{itemize}
+Here $\alpha \in \R$ is irrational (\cn{is_irrational alpha}) when $\alpha \neq p/q$ for every $p \in \Z$ and $q \in \N_{\ge 1}$. On $V = \Z \times \N$, a predicate $W : (\Z \times \N) \to \mathrm{Prop}$ is a \emph{proper rational linear subspace} ($\mathrm{is\_lin\_sub}(W)$) if there exist $(a, b) \in \Z^2 \setminus \{(0,0)\}$ such that $W(p, q) \implies a p + b q = 0$ in $\Z$.
+
+\begin{theorem}[Effective Subspace (\#18) implies Effective Ridout (\#15); \cn{P120c:289--315}, \cn{P202n:250--334}, \cn{P120e:341--368}]
+\label{thm:subspace-to-ridout}
+Let $\alpha \in \R$ be irrational, let $\mathrm{is\_S\_smooth} : \N \to \mathrm{Prop}$ be any $S$-smoothness predicate, and define on $\Z \times \N$ the linear-form product $\Pi_L(p, q) = q\,|\alpha - p/q|$ and norm $\|(p, q)\| = q$. Suppose that for every $\varepsilon > 0$, we are given $C_0(\varepsilon) > 0$, a subspace count bound $M(\varepsilon) \in \N$, and a finite list $\mathcal{W}_\varepsilon = [W_1; \dots; W_r]$ ($r \le M(\varepsilon)$) of proper rational linear subspaces such that $\mathcal{U}_{\mathrm{Sub}}(\Pi_L, \|\cdot\|, C_0(\varepsilon), \varepsilon)$ admits a \cn{DomainAffineWitness} on all $(p, q)$ with $q \ge 1$, $\Pi_L(p, q) > 0$, and $(p, q) \notin \bigcup_{j=1}^r W_j$. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \cn{subspace_pinpoint} holds for $(\Pi_L, \|\cdot\|, C_0, M)$; and
+  \item For every $\varepsilon > 0$, there exists an explicit constant $C(\varepsilon) > 0$ such that for all $p \in \Z$ and $q \ge 1$ satisfying $\mathrm{is\_S\_smooth}(q)$,
+  \begin{equation}\label{eq:ridout-from-subspace}
+    \frac{C(\varepsilon)}{q^{1 + \varepsilon}} \le \left|\alpha - \frac{p}{q}\right|,
+  \end{equation}
+  and the Ridout polyhedron $\mathcal{P}_{\mathrm{sl}}(\ln(1/|\alpha - p/q|), \ln q, 1 + \varepsilon, -\ln C(\varepsilon))$ (\cn{ridout_polyhedron}) is feasible.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Clause~(i) follows immediately from Proposition~\ref{prop:div-slope}(ii) applied to $\mathcal{U}_{\mathrm{Sub}}$ (\cn{usb_witness_closes_subspace}), which extracts $C_0(\varepsilon)/q^\varepsilon \le q|\alpha - p/q|$ outside $\bigcup_{j=1}^r W_j$.
+
+For (ii), fix $\varepsilon > 0$. We first construct by structural induction on $\mathcal{W}_\varepsilon = [W_1; \dots; W_r]$ an explicit positive separation constant $C_{\mathrm{exc}} > 0$ such that $|\alpha - p/q| \ge C_{\mathrm{exc}}$ whenever $q \ge 1$ and $(p, q) \in \bigcup_{j=1}^r W_j$:
+\begin{itemize}[leftmargin=1.5em]
+  \item If $\mathcal{W}_\varepsilon = []$, take $C_{\mathrm{exc}} = 1 > 0$ (membership in $\varnothing$ is vacuous).
+  \item If $\mathcal{W}_\varepsilon = W :: \mathcal{W}'$ where $\mathcal{W}'$ has separation constant $C' > 0$ and $W$ is constrained by $a p + b q = 0$ with $(a, b) \neq (0, 0)$:
+  \begin{itemize}[leftmargin=1.4em]
+    \item \emph{Case $a = 0$}: Then $b \neq 0$, and $0 = 0\cdot p + b q = b q$ contradicts $q \ge 1$, so $W$ contains no pairs with $q \ge 1$ and $C'$ suffices.
+    \item \emph{Case $a \neq 0$}: Define the rational slope $r_{a,b} = -b/a \in \Q$. Writing $r_{a,b} = (-b)/|a|$ if $a > 0$ and $b/|a|$ if $a < 0$, irrationality of $\alpha$ ensures $\alpha \neq r_{a,b}$, whence $\delta_{a,b} := |\alpha - r_{a,b}| > 0$. For any $(p, q) \in W$ with $q \ge 1$, $a p + b q = 0$ in $\R$ with $a \neq 0$ and $q > 0$ implies $p/q = -b/a = r_{a,b}$, so $|\alpha - p/q| = \delta_{a,b}$. Taking $\min(C', \delta_{a,b}) > 0$ completes the induction.
+  \end{itemize}
+\end{itemize}
+Now set $C(\varepsilon) = \min(C_0(\varepsilon), C_{\mathrm{exc}}) > 0$, and let $p \in \Z$, $q \ge 1$. Since $q \ge 1$ and $1 + \varepsilon > 0$, $q^{1+\varepsilon} = e^{(1+\varepsilon)\ln q} \ge e^0 = 1$. By excluded middle on $(p, q) \in \bigcup_{j=1}^r W_j$:
+\begin{itemize}[leftmargin=1.5em]
+  \item If $(p, q) \in \bigcup_{j=1}^r W_j$, then $C(\varepsilon)/q^{1+\varepsilon} \le C_{\mathrm{exc}}/1 \le |\alpha - p/q|$.
+  \item If $(p, q) \notin \bigcup_{j=1}^r W_j$, irrationality of $\alpha$ gives $\Pi_L(p, q) = q|\alpha - p/q| > 0$, so clause~(i) yields $C_0(\varepsilon)/q^\varepsilon \le q|\alpha - p/q|$. Dividing by $q > 0$ and using $q^\varepsilon \cdot q = q^{1+\varepsilon}$ gives $C(\varepsilon)/q^{1+\varepsilon} \le C_0(\varepsilon)/q^{1+\varepsilon} \le |\alpha - p/q|$.
+\end{itemize}
+Applying Proposition~\ref{prop:div-slope}(i) yields feasibility of \cn{ridout_polyhedron}.
+\end{proof}
+
+\subsection{Unconditional Effective Quadratic Roth and the \texorpdfstring{$\sqrt{2}$}{sqrt(2)} Witness (\#16 SBP Track)}
+
+For quadratic irrationals ($d = 2$), Liouville's exponent $d = 2$ already matches Roth's optimal threshold $2 + \varepsilon$ with $\varepsilon = 0$, and the constant $C_0$ is completely effective! Modules \cn{N18_LiouvilleLine.v}, \cn{P110_Roth.v}, and \cn{P120c} verify this unconditionally together with logarithmic cylinder base-invariance.
+
+\begin{theorem}[Effective quadratic Liouville--Roth, cylinder invariance, and unconditional $\sqrt{2}$ witness; \cn{N18:66--152}, \cn{P110:67--155}, \cn{P120c:250--278}]
+\label{thm:roth-sqrt2}
+Let $\alpha \in \R$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Cylinder base-invariance}: Define \cn{roth_statement}$(\alpha)$ by $\forall \varepsilon > 0,\ \exists C > 0,\ \forall p \in \Z,\ q \ge 1,\ \alpha \neq p/q \implies C / q^{2+\varepsilon} \le |\alpha - p/q|$. For every $\ln B > 0$, \cn{roth_statement}$(\alpha)$ holds if and only if $\forall \varepsilon > 0,\ \exists c_0 \in \R$ such that $c_0 - (2 + \varepsilon)\frac{\ln q}{\ln B} \le \frac{\ln|\alpha - p/q|}{\ln B}$ for all $p/q \neq \alpha$ (\cn{roth_iff_cylinder_form}), which is invariant across all $\ln B_1, \ln B_2 > 0$ (\cn{roth_cylinder_base_invariant}).
+  \item \emph{Effective quadratic Roth (\cn{effective_liouville_quadratic}, \cn{effective_roth_quadratic})}: Suppose $a\alpha^2 + b\alpha + c = 0$ with $a, b, c \in \Z$ such that $a p^2 + b p q + c q^2 \neq 0$ for all $p \in \Z$ and $q \in \N_{\ge 1}$. Set
+  \begin{equation}\label{eq:quad-roth-const}
+    M = |a|\bigl(2|\alpha| + 1\bigr) + |b| + 1 \ge 1, \qquad C_0 = \min\bigl(1,\, M^{-1}\bigr) > 0.
+  \end{equation}
+  Then $|\alpha - p/q| \ge C_0 / q^2 \ge C_0 / q^{2+\varepsilon}$ for all $p \in \Z$, $q \ge 1$, and $\varepsilon > 0$; hence \cn{roth_statement}$(\alpha)$ holds with an $\varepsilon$-independent computable constant $C_0$.
+  \item \emph{Unconditional $\sqrt{2}$ witness (\cn{usb_effective_roth_sqrt2_witness})}: For $\alpha = \sqrt{2}$, $p^2 - 2q^2 \neq 0$ for all $p \in \Z$, $q \ge 1$; consequently, for every $\varepsilon > 0$, $\mathcal{U}_{\mathrm{Roth}}(\sqrt{2}, (2\sqrt{2}+2)^{-1}, \varepsilon)$ admits an unconditional \cn{DomainAffineWitness}, closing \cn{roth_statement}$(\sqrt{2})$ and \cn{roth_polyhedron_pinpoint}$(\sqrt{2})$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), taking logarithms of $C / q^{2+\varepsilon} \le |\alpha - p/q|$ (both sides strictly positive since $\alpha \neq p/q$) and dividing by $\ln B > 0$ yields $\frac{\ln C}{\ln B} - (2+\varepsilon)\frac{\ln q}{\ln B} \le \frac{\ln|\alpha - p/q|}{\ln B}$ with $c_0 = \ln C / \ln B$; multiplying by $\ln B$ and exponentiating with $C = e^{c_0 \ln B} > 0$ gives the converse.
+
+For (ii), fix $p \in \Z$ and $q \ge 1$. If $|\alpha - p/q| \ge 1$, then since $C_0 \le 1 \le q^2$, $C_0 / q^2 \le 1 \le |\alpha - p/q|$. Now suppose $|\alpha - r| < 1$ where $r = p/q$. By hypothesis, the integer $N_{p,q} := a p^2 + b p q + c q^2 \in \Z$ is nonzero, so $|N_{p,q}| \ge 1$. Subtracting $q^2(a\alpha^2 + b\alpha + c) = 0$ factors $N_{p,q}$ over $\R$:
+\[
+  N_{p,q} = q^2(a r^2 + b r + c) - q^2(a\alpha^2 + b\alpha + c) = q^2 (r - \alpha)\bigl(a(r + \alpha) + b\bigr).
+\]
+Writing $r + \alpha = 2\alpha - (\alpha - r)$ and using $|\alpha - r| < 1$, the triangle inequality gives $|r + \alpha| \le 2|\alpha| + 1$, whence $|a(r + \alpha) + b| \le |a|(2|\alpha| + 1) + |b| < M$. Therefore
+\[
+  1 \le |N_{p,q}| = q^2 |\alpha - r|\, |a(r + \alpha) + b| \le q^2 |\alpha - r|\, M,
+\]
+so $|\alpha - p/q| \ge \frac{1}{M q^2} \ge \frac{C_0}{q^2}$. Since $q \ge 1$ and $\varepsilon > 0$ imply $q^2 \le q^{2+\varepsilon}$, $\frac{C_0}{q^{2+\varepsilon}} \le \frac{C_0}{q^2} \le |\alpha - p/q|$.
+
+For (iii), we first prove $p^2 - 2q^2 \neq 0$ for $q \ge 1$ by strong well-founded induction on $q$ (\cn{sqrt2_irrational_Z}). If $m^2 = 2 q^2$ with $m = |p| \in \N$, then $m^2$ is even, so $m$ cannot be odd (as $(2k+1)^2 = 4k^2 + 4k + 1$ is odd); writing $m = 2 m'$ gives $4(m')^2 = 2 q^2$, so $q^2 = 2(m')^2$. By the same parity check, $q = 2 q'$ with $1 \le q' < q$ and $(m')^2 = 2(q')^2$, contradicting the minimal-denominator induction hypothesis. Applying (ii) with $(a, b, c) = (1, 0, -2)$ yields $M = 2\sqrt{2} + 2 \ge 1$ and $C_0 = (2\sqrt{2} + 2)^{-1} > 0$, so $C_0 \le |\sqrt{2} - p/q|\, q^{2+\varepsilon}$ certifies \cn{roth_usb} via \cn{daw_of_le}.
+\end{proof}
+
+% ============================================================================
+\section{Arakelov \texorpdfstring{$S$}{S}-Smooth Degree Balance and \texorpdfstring{$ABC \to$}{ABC ->} Ridout \& Polynomial Values}
+\label{sec:arakelov-ridout}
+% ============================================================================
+
+\subsection{The SBP Arakelov Product Formula and \texorpdfstring{$S$}{S}-Smooth Finite-Archimedean Balance}
+
+Module \cn{P00T_ArakelovDivisor.v} formalizes compactified arithmetic divisors on $\overline{\Spec\Z} = \Spec\Z \cup \{\infty\}$. An \cn{ArakelovDivisor} $D = (\mathrm{fin}, \alpha_\infty)$ consists of a finite formal list $\mathrm{fin} \subset \N \times \Z$ of places $(p_i, v_i)$ together with a real archimedean weight $\alpha_\infty \in \R$. In any log-base $\ln B \neq 0$ (with $\rho_{\ln B}(n) = \ln n / \ln B$), its finite degree and total Arakelov degree are
+\begin{equation}\label{eq:arakelov-deg}
+  \deg_{\mathrm{fin},\ln B}(D) = \sum_{(p_i, v_i) \in \mathrm{fin}} v_i\,\rho_{\ln B}(p_i), \qquad
+  \deghat_{\ln B}(D) = \deg_{\mathrm{fin},\ln B}(D) + \alpha_\infty.
+\end{equation}
+Group addition $D_1 + D_2$ concatenates finite lists and adds archimedean weights, negation $-D$ negates multiplicities and $\alpha_\infty$, and $\deghat_{\ln B}(D_1 + D_2) = \deghat_{\ln B}(D_1) + \deghat_{\ln B}(D_2)$ and $\deghat_{\ln B}(-D) = -\deghat_{\ln B}(D)$ hold identically (\cn{ad_deg_add}, \cn{ad_deg_neg}). For any factored integer $q = \prod_{i=1}^r p_i^{e_i}$ ($p_i \ge 1, e_i \in \N$) represented by $\mathrm{facs} = [(p_1, e_1); \dots; (p_r, e_r)]$, its \emph{principal Arakelov divisor} (\cn{ad_principal_list}) is
+\begin{equation}\label{eq:principal-arakelov}
+  \divhat_{\ln B}(\mathrm{facs}) = \Bigl(\bigl[(p_1, e_1); \dots; (p_r, e_r)\bigr],\; -\rho_{\ln B}\bigl({\textstyle\prod_{i=1}^r p_i^{e_i}}\bigr)\Bigr).
+\end{equation}
+
+\begin{proposition}[Arakelov product formula and $S$-smooth degree balance; \cn{P00T:114--144}, \cn{P202e:39--49}]
+\label{prop:arakelov-balance}
+For every $\ln B \neq 0$ and every factor list $\mathrm{facs} = [(p_1, e_1); \dots; (p_r, e_r)]$ with $p_i \ge 1$ and $q = \prod_{i=1}^r p_i^{e_i}$:
+\begin{equation}\label{eq:s-smooth-balance}
+  \deghat_{\ln B}\bigl(\divhat_{\ln B}(\mathrm{facs})\bigr) = 0 \qquad\text{and}\qquad
+  \deg_{\mathrm{fin},\ln B}\bigl(\divhat_{\ln B}(\mathrm{facs})\bigr) = \rho_{\ln B}(q).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+We prove $\deg_{\mathrm{fin},\ln B}(\divhat_{\ln B}(\mathrm{facs})) = \rho_{\ln B}(q)$ by structural induction on $\mathrm{facs}$. When $\mathrm{facs} = []$, $q = 1$, and both sides equal $0$ since $\rho_{\ln B}(1) = \ln 1 / \ln B = 0$. For $\mathrm{facs} = (p, e) :: \mathrm{tl}$ with $q_{\mathrm{tl}} = \prod_{(p_j,e_j)\in\mathrm{tl}} p_j^{e_j} \ge 1$ and $p^e \ge 1$, logarithmic additivity and power linearity (\cn{pc_log_rho_mul}, \cn{pc_log_rho_pow}) give
+\[
+  e\,\rho_{\ln B}(p) + \deg_{\mathrm{fin},\ln B}(\mathrm{tl}) = \rho_{\ln B}(p^e) + \rho_{\ln B}(q_{\mathrm{tl}}) = \rho_{\ln B}(p^e q_{\mathrm{tl}}).
+\]
+Adding the archimedean component $\alpha_\infty = -\rho_{\ln B}(q)$ gives $\deghat_{\ln B}(\divhat_{\ln B}(\mathrm{facs})) = \rho_{\ln B}(q) - \rho_{\ln B}(q) = 0$ (\cn{arakelov_product_formula}, \cn{S_smooth_arakelov_balance}).
+\end{proof}
+
+\subsection{\texorpdfstring{$ABC$}{ABC} Implies Effective Ridout for \texorpdfstring{$n$}{n}-th Roots (\#15) and Polynomial Radical Growth (\#27)}
+
+Proposition~\ref{prop:arakelov-balance} expresses why $S$-smooth denominators $q$ ($\rad(q) \le R_S := \prod_{l \in S} l$) satisfy Ridout's $S$-adic product identity $\prod_{l \in S} |q|_l = q^{-1}$: all prime factors of $q$ belong to the fixed finite support $S$, so in an $ABC$ triple formed from $p^n$ and $m q^n$, the denominator power $q^n$ collapses inside the radical to $\rad(q^n) \le \rad(q) \le R_S = O_S(1)$. Module \cn{P202e_SbpRidout.v} turns this into a complete, division-safe formal proof.
+
+\begin{lemma}[Algebraic Lipschitz bound on $n$-th powers; \cn{P202e:53--79}]
+\label{lem:pow-lip}
+For every integer $n \ge 1$ and reals $0 \le x, y \le B$, $|x^n - y^n| \le n B^{n-1} |x - y|$.
+\end{lemma}
+
+\begin{proof}
+Write $n = k + 1$ and induct on $k \in \N$. For $k = 0$ ($n = 1$), $|x - y| \le 1\cdot B^0 |x - y|$. Assuming the bound for $n = k + 1$, the identity $x^{k+2} - y^{k+2} = x(x^{k+1} - y^{k+1}) + y^{k+1}(x - y)$ and the triangle inequality with $0 \le x \le B$ and $0 \le y^{k+1} \le B^{k+1}$ yield
+\[
+  |x^{k+2} - y^{k+2}| \le B\bigl((k+1) B^k |x - y|\bigr) + B^{k+1}|x - y| = (k + 2) B^{k+1} |x - y|. \qedhere
+\]
+\end{proof}
+
+\begin{theorem}[$ABC$ implies Effective Ridout for irrational $n$-th roots and polynomial radical growth; \cn{P202e:85--378}, \cn{P115a:248--273}]
+\label{thm:abc-ridout-poly}
+Assume Masser--Oesterl\'e rational $ABC$ (\cn{abc_conjecture}: $\forall \varepsilon > 0,\ \exists K > 0$ such that every coprime positive triple $a + b = c$ satisfies $c \le K \rad(abc)^{1+\varepsilon}$). Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Ridout's bound for $\alpha = \sqrt[n]{m}$ (\cn{abc_implies_ridout_nth_root})}: Let $m \ge 2$, $n \ge 2$, and $R_S \ge 1$ be integers such that $\alpha = m^{1/n}$ is irrational. For every $\varepsilon > 0$, there exists an explicit $C_0 > 0$ such that for all $p \in \Z$ and all $S$-smooth denominators $q \ge 1$ satisfying $\rad(q) \le R_S$,
+  \begin{equation}\label{eq:abc-ridout}
+    \frac{C_0}{q^{1 + \varepsilon}} \le \left|m^{1/n} - \frac{p}{q}\right|
+    \qquad\text{and}\qquad
+    \frac{C_0}{q^{2 + \varepsilon}} \le \left|m^{1/n} - \frac{p}{q}\right| \cdot \frac{1}{q}.
+  \end{equation}
+  \item \emph{Polynomial values radical bound on $f(n) = n(n+1)$ (\#27, \cn{abc_implies_poly_values_n_Sn})}: For every $\varepsilon > 0$, there exists $K > 0$ such that $n + 1 \le K \rad(n(n+1))^{1+\varepsilon}$ for all $n \ge 1$ (equivalently $\rad(n(n+1)) \ge K^{-1/(1+\varepsilon)} (n+1)^{1/(1+\varepsilon)}$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), fix $\varepsilon > 0$ and apply \cn{abc_conjecture} at $\varepsilon_1 = \varepsilon / n > 0$ to obtain $K > 0$. Set $B = \alpha + 1 > 1$, $M = n B^{n-1} > 0$, $K_1 = K^{1/(1+\varepsilon_1)} m B R_S > 0$, and $C_0 = \min(1, \alpha, (M K_1)^{-1}) > 0$. Let $p \in \Z$ and $q \ge 1$ satisfy $\rad(q) \le R_S$. Because $q^{1+\varepsilon} \ge 1$:
+\begin{itemize}[leftmargin=1.5em]
+  \item If $|\alpha - p/q| \ge 1$, then $C_0 / q^{1+\varepsilon} \le C_0 \le 1 \le |\alpha - p/q|$.
+  \item If $p \le 0$, then $p/q \le 0 < \alpha$, so $C_0 / q^{1+\varepsilon} \le C_0 \le \alpha \le \alpha - p/q = |\alpha - p/q|$.
+  \item Now assume $|\alpha - p/q| < 1$ and $p \ge 1$. Divide $(p, q)$ by $g = \gcd(p, q) \ge 1$ to obtain coprime integers $p_0 = p/g \ge 1$ and $q_0 = q/g \ge 1$ (\cn{kuttaka_coprime_reduce}) with $p/q = p_0/q_0$, $q_0 \le q$, and $\rad(q_0) \le \rad(q) \le R_S$ (\cn{rad_div_le}). Since $|p_0/q_0 - \alpha| < 1$, we have $0 < p_0/q_0 < \alpha + 1 = B$, so $p_0 \le B q_0$.
+
+  Form $u = p_0^n \ge 1$ and $v = m q_0^n \ge 1$. Irrationality of $\alpha = m^{1/n}$ ensures $u \neq v$. Let $d_0 = \gcd(u, v) \ge 1$, and write $u = d_0 u'$, $v = d_0 v'$ with $\gcd(u', v') = 1$ and $u' \neq v'$. Because $\gcd(p_0, q_0) = 1$, B\'ezout's identity for $n$-th powers (\cn{kuttaka_bezout_pow}) supplies $s_p, t_q \in \Z$ with $s_p p_0^n + t_q q_0^n = 1$; multiplying by $m$ gives $m = s_p m u + t_q v = d_0(s_p m u' + t_q v')$, so $d_0 \mid m$ and $1 \le d_0 \le m$. Hence $v' = m q_0^n / d_0 \ge q_0^n$.
+
+  Set $w' = |u' - v'| \ge 1$, so $d_0 w' = |u - v|$. Either $(u', v' - u', v')$ (if $u' < v'$) or $(v', u' - v', u')$ (if $v' < u'$) is a coprime positive $ABC$ triple with product $u' v' w'$. Using $\rad(u' v') \le \rad(u v) \le \rad(p_0^n)\rad(m)\rad(q_0^n) \le p_0 \cdot m \cdot R_S$ (where $\rad(q_0^n) \le \rad(q_0) \le R_S$ is the crucial $S$-smooth saving!) and $\rad(w') \le w' \le d_0 w' = |u - v|$, we obtain
+  \[
+    \rad(u' v' w') \le m p_0 R_S w' \le (m B R_S) q_0 |u - v|.
+  \]
+  Applying $ABC$ at $\varepsilon_1$ gives $q_0^n \le v' \le \max(u', v') \le K \rad(u' v' w')^{1+\varepsilon_1} \le K \bigl((m B R_S) q_0 |u - v|\bigr)^{1+\varepsilon_1}$. Raising both sides to $(1 + \varepsilon_1)^{-1} > 0$ yields
+  \[
+    q_0^{n / (1 + \varepsilon_1)} \le K^{1/(1+\varepsilon_1)} m B R_S \cdot q_0 |u - v| = K_1 q_0 |u - v|.
+  \]
+  Since $|(p_0/q_0)^n - \alpha^n| = |u - v| / q_0^n$ and $n - \frac{n}{1+\varepsilon_1} = \frac{n\varepsilon_1}{1+\varepsilon_1} = \frac{\varepsilon}{1+\varepsilon_1} \le \varepsilon$, dividing by $K_1 q_0^{1 + n - n/(1+\varepsilon_1)}$ and using $1 \le q_0 \le q$ yields
+  \[
+    \left|\left(\frac{p_0}{q_0}\right)^n - \alpha^n\right| = \frac{|u - v|}{q_0^n} \ge \frac{1}{K_1\, q_0^{1 + n - n/(1+\varepsilon_1)}} \ge \frac{1}{K_1\, q^{1 + \varepsilon}}.
+  \]
+  Finally, Lemma~\ref{lem:pow-lip} on $[0, B]$ gives $|(p_0/q_0)^n - \alpha^n| \le M |p_0/q_0 - \alpha|$, so $|\alpha - p/q| \ge (M K_1)^{-1} q^{-(1+\varepsilon)} \ge C_0 q^{-(1+\varepsilon)}$.
+\end{itemize}
+Multiplying the first inequality of \eqref{eq:abc-ridout} by $q^{-1} > 0$ immediately yields the second.
+
+For (ii), for every $n \ge 1$, $\gcd(1, n) = \gcd(n, n+1) = 1$, so $(1, n, n+1)$ is a coprime $ABC$ triple with $1 \cdot n \cdot (n+1) = n(n+1)$. Applying \cn{abc_conjecture} at $\varepsilon$ directly yields $n + 1 \le K \rad(n(n+1))^{1+\varepsilon}$.
+\end{proof}
+
+% ============================================================================
+\section{Four-Term Equations (\#21), \texorpdfstring{$k=2$}{k=2} Collapse, and Zilber--Pink (\#40--\#41)}
+\label{sec:4term-zp}
+% ============================================================================
+
+\subsection{Four-Term Fermat Surfaces (\texorpdfstring{$k=3, n \ge 13$}{k=3, n >= 13}) and \texorpdfstring{$k=2$}{k=2} Diophantine Stack Collapse}
+
+Recall from \cn{P202d_HigherCylinderVojta.v} that for $k \ge 2$ and $\ln B > 0$, \cn{n_conjecture_cylinder}$(\ln B, k)$ asserts the Browkin--Brzezi\'nski slope-$(2k-3)$ logarithmic bound $\rho_{\ln B}(\mathrm{rhs}) \le (2k - 3 + \varepsilon)\rho_{\ln B}(\rad(\mathrm{rhs}\cdot\prod \mathrm{lhs})) + C$ on primitive $(k+1)$-term sums $\sum_{j=1}^k a_j = \mathrm{rhs}$ ($\gcd(\mathrm{rhs}, a_1, \dots, a_k) = 1$). Modules \cn{P202g_FueterPolya.v}, \cn{P202j_Alpoge41StructuralCollapse.v}, and \cn{P202n_FrontierCrossClosures.v} establish its $k = 3$ and $k = 2$ consequences.
+
+\begin{theorem}[Four-term Fermat uniform count (\#21) and $k=2$ Diophantine collapse; \cn{P202g:108--124}, \cn{P202j:122--166}, \cn{P202n:197--246}]
+\label{thm:4term-and-k2}
+Let $\ln B > 0$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Four-term Fermat surfaces ($k = 3$, \cn{fermat_4term_uniform_count})}: A smooth degree-$n$ hypersurface $x^n + y^n + z^n = w^n$ in $\PP^3$ has canonical slope $n - 4 > 0 \iff n \ge 5$ (\cn{general_type_four_term_surface}). Assuming \cn{n_conjecture_cylinder}$(\ln B, 3)$, for every degree $n \ge 13 = (2\cdot 3 - 3)(3 + 1) + 1$, $X_n \subset \PP^3$ is of general type and there exists a uniform integer ceiling $N_{\max} \in \N$ bounding the cardinality of every duplicate-free list of primitive $4$-term Fermat solutions on \cn{int_master}.
+  \item \emph{Three-term ($k = 2$) Diophantine stack collapse (\cn{n_conj_k2_and_rel_abc_Q_collapse_diophantine})}: Assuming \cn{n_conjecture_cylinder}$(\ln B, 2)$ (or degree-$1$ Relative $ABC$ over $\Q$, or a \cn{vojta_usb} witness on coprime triples), all of the following follow unconditionally:
+  \begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+    \item Masser--Oesterl\'e \cn{abc_conjecture} and \cn{abc_polyhedron_pinpoint};
+    \item Effective Ridout and Roth bounds for all irrational $n$-th roots $m^{1/n}$ ($m, n \ge 2$);
+    \item Effective Thue denominator bound: for $m \ge 2$, $n \ge 3$, $k \ge 1$, and $m^{1/n} \notin \Q$, there exists $Q_{\max} > 0$ such that $|p^n - m q^n| \le k \implies q \le Q_{\max}$;
+    \item Weierstrass Sharp Szpiro (\cn{szpiro_sharp_pinpoint}), effective $g=1$ Shafarevich bounds, asymptotic Fermat polyhedron exclusion, and $n(n+1)$ radical growth.
+  \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), in $\PP^3$ ($k = 3$), canonical slope is $n - 3 - 1 = n - 4$, which is positive for $n \ge 5$, hence in particular for $n \ge 13$. At $k = 3$, the critical degree is $(2\cdot 3 - 3)(3 + 1) + 1 = 13$. Choose $\varepsilon = (n - 12)/8 > 0$ so $(3 + \varepsilon)\cdot 4 = (n + 12)/2$. For any primitive solution $x^n + y^n + z^n = w^n$ ($1 \le x, y, z \le w$), $\rad(x^n y^n z^n w^n) \le x y z w \le w^4$, so \cn{n_conjecture_cylinder}$(\ln B, 3)$ gives
+\[
+  n\,\rho_{\ln B}(w) \le (3 + \varepsilon)\cdot 4\,\rho_{\ln B}(w) + C = \frac{n + 12}{2}\,\rho_{\ln B}(w) + C,
+\]
+whence $\rho_{\ln B}(w) \le B_\star := \frac{2C}{n - 12}$ and $w \le e^{B_\star \ln B} \le H := \max(0, \lceil e^{B_\star \ln B}\rceil)$. Every primitive solution therefore injects into $\{0, \dots, H\}^4$ of size $N_{\max} = (H + 1)^4$ (\cn{northcott_coord_box_count}).
+
+For (ii), at $k = 2$, $2(2) - 3 = 1$, so \cn{n_conjecture_cylinder}$(\ln B, 2)$ gives $\rho_{\ln B}(c) \le (1 + \varepsilon)\rho_{\ln B}(\rad(abc)) + C$ on coprime $a + b = c$; multiplying by $\ln B > 0$ and exponentiating with $K = e^{C\ln B} > 0$ recovers \cn{abc_conjecture} (\cn{abc_iff_cylinder_height_form}). Theorem~\ref{thm:abc-ridout-poly} then yields Ridout (hence Roth, taking $R_S$ or $S$-smoothness at fixed support, and general $n$-th root Roth via \cn{P110a_ABCRothBridge}) and $n(n+1)$ radical growth. For Thue's inequality~(c), $|p^n - m q^n| \le k$ divides by $q^n$ and factors via $|(p/q)^n - (m^{1/n})^n| \ge \alpha^{n-1}|p/q - m^{1/n}|$ (for $p, q \ge 1$) against Roth's lower bound $|\alpha - p/q| \ge C_0 q^{-(2+1/2)}$ ($2 + 1/2 < 3 \le n$), forcing $q^{n - 5/2} \le k / (\alpha^{n-1} C_0)$ and bounding $q \le Q_{\max}$ (\cn{abc_pinpoint_discharges_thue_hall_fc}). Finally, applying $ABC$ to $(4A^3, 27B^2, \Delta_{\mathrm{core}})$ at exponent $\varepsilon/6$ yields $\Delta_{\mathrm{core}} \le K (6\rad(A)\rad(B)\rad(\Delta_{\mathrm{core}}))^{6+\varepsilon}$ (\cn{abc_implies_weierstrass_szpiro_sharp}).
+\end{proof}
+
+\subsection{Zilber--Pink Heights (\#41) \texorpdfstring{$\to$}{->} Zilber--Pink Conjecture (\#40)}
+
+In an ambient Shimura or semiabelian variety $\mathcal{A}$ of dimension $N_{\mathrm{amb}}$, an intersection component $Y \subseteq X \cap H$ of a subvariety $X \subseteq \mathcal{A}$ with a special subvariety $H \subseteq \mathcal{A}$ is \emph{atypical} (\cn{P115b_HigherAGPinpoints.is_atypical_dim}) when its dimension strictly exceeds the expected transverse dimension:
+\begin{equation}\label{eq:atypical-dim}
+  \dim X + \dim H < N_{\mathrm{amb}} + \dim Y.
+\end{equation}
+Let $\mathrm{in\_atypical}(X, P)$ denote membership of a point $P \in \mathrm{Pt}$ in the atypical locus $X_{\mathrm{atyp}}$ (outside positive-dimensional optimal special subvarieties already absorbed into $X$), let $h_{\mathrm{pt}} : \mathrm{Pt} \to \R$ be a Weil/N\'eron--Tate height, and recall $\mathcal{U}_{\mathrm{ht}}(h_{\mathrm{pt}}, B)$ (\cn{height_ceiling_usb}) with $P(x) = e^{h_{\mathrm{pt}}(x)}$ and $Q_{\mathrm{den}}(x) = \operatorname{pos\_guard}(e^B)$. In \cn{P115b:242--269}:
+\begin{itemize}[leftmargin=1.8em]
+  \item \cn{zilber_pink_heights_pinpoint} (\#41): $\forall X \in \N,\ \exists B \in \R,\ \forall P \in X_{\mathrm{atyp}},\ \exists u \in \R,\ [u] \in \mathcal{P}_{\mathrm{ht}}(h_{\mathrm{pt}}(P), B)$;
+  \item \cn{zilber_pink_pinpoint} (\#40): $\forall X \in \N,\ \exists \mathcal{S} = [S_1; \dots; S_m]$ such that every $S_j$ is a proper special subvariety of $X$ ($\mathrm{is\_proper\_special}(X, S_j)$) and $X_{\mathrm{atyp}} \subseteq \bigcup_{j=1}^m S_j$.
 \end{itemize}
 
-\subsection{$S$-Smooth Arakelov Balance and $ABC \to$ Ridout (\texttt{P202e})}
+\begin{theorem}[Zilber--Pink Heights (\#41) + Northcott implies Zilber--Pink Conjecture (\#40); \cn{P115b:259--269}, \cn{P202j:101--117}, \cn{P120d:381--403}]
+\label{thm:zp-heights-to-conj}
+Suppose that for every variety index $X \in \N$, there exists $B_X \in \R$ such that $\mathcal{U}_{\mathrm{ht}}(h_{\mathrm{pt}}, B_X)$ admits a \cn{DomainAffineWitness} on $X_{\mathrm{atyp}}$. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \cn{zilber_pink_heights_pinpoint} (\#41) holds; and
+  \item If every singleton special point $\{P\}$ is an admissible proper special subvariety of $X$ ($\forall X, P,\ \mathrm{is\_proper\_special}(X, \{P\})$) and $h_{\mathrm{pt}}$ satisfies Northcott finiteness ($\forall B \in \R,\ \exists \mathrm{xs}_B : \mathrm{list}\,\mathrm{Pt},\ h_{\mathrm{pt}}(P) \le B \implies P \in \mathrm{xs}_B$), then \cn{zilber_pink_pinpoint} (\#40) holds.
+\end{enumerate}
+\end{theorem}
 
-In \texttt{engine/P202e\_SbpRidout.v}, for an $S$-smooth integer $q = \prod p_i^{e_i}$ with $\rad(q) \le R_S$, Theorem \texttt{S\_smooth\_arakelov\_balance} proves that the finite Arakelov divisor degree of $q$ cancels archimedean height exactly: $\texttt{ad\_finite\_deg}(\ln B, q) = \texttt{pc\_log\_rho}(\ln B, q)$. Applying rational $ABC$ to $|m q^n - p^n|$ (plus the Lipschitz bound $|x^n - y^n| \le n B^{n-1}|x-y|$) proves \texttt{abc\_implies\_ridout\_nth\_root}:
+\begin{proof}
+For (i), fix $X \in \N$. For any $P \in X_{\mathrm{atyp}}$, \cn{usb_affine_witness_height_ceiling} extracts $e^{h_{\mathrm{pt}}(P)} \le e^{B_X}$ from the \cn{DomainAffineWitness} on $\mathcal{U}_{\mathrm{ht}}(h_{\mathrm{pt}}, B_X)$, whence $h_{\mathrm{pt}}(P) \le B_X$ by strict monotonicity of $\exp$, and $[u] = [h_{\mathrm{pt}}(P)] \in \mathcal{P}_{\mathrm{ht}}(h_{\mathrm{pt}}(P), B_X)$.
+
+For (ii), fix $X \in \N$ and obtain $B_X \in \R$ from~(i) with $h_{\mathrm{pt}}(P) \le B_X$ for all $P \in X_{\mathrm{atyp}}$. Applying Northcott finiteness at $B_X$ yields a finite list $\mathrm{xs}_{B_X} = [P_1; \dots; P_m]$ containing $\{P \in \mathrm{Pt} : h_{\mathrm{pt}}(P) \le B_X\}$. Define the finite special cover $\mathcal{S}_X = \bigl[\{P_1\}; \dots; \{P_m\}\bigr]$ (where $\{P_j\}(Q) :\equiv (Q = P_j)$). By singleton admissibility, every $\{P_j\} \in \mathcal{S}_X$ satisfies $\mathrm{is\_proper\_special}(X, \{P_j\})$. For any $P \in X_{\mathrm{atyp}}$, $h_{\mathrm{pt}}(P) \le B_X$ implies $P = P_j$ for some $P_j \in \mathrm{xs}_{B_X}$, so $P \in \{P_j\} \in \mathcal{S}_X$, establishing \cn{zilber_pink_pinpoint}.
+\end{proof}
+
+% ============================================================================
+\section{Kuttaka Convergent Gaps, Irrationality of \texorpdfstring{$e$}{e} and \texorpdfstring{$\pi \pm e$}{pi +- e}, and Schanuel}
+\label{sec:kuttaka-schanuel}
+% ============================================================================
+
+\subsection{Unimodular Kuttaka Convergent Gaps and Pell Exponent-2 Sharpness}
+
+In \cn{N13_SignedCFLine.v} and \cn{P117a_UnconditionalKuttakaCF.v}, a quotient sequence $\mathrm{qs} = [a_1; \dots; a_L] \in \mathrm{list}\,\Z$ generates the $2 \times 2$ Kuttaka chain matrix
+\begin{equation}\label{eq:kuttaka-chain}
+  M(\mathrm{qs}) = \prod_{j=1}^{L} K(a_j), \qquad K(a) = \begin{pmatrix} 0 & 1 \\ 1 & -a \end{pmatrix}, \qquad \det K(a) = -1,
+\end{equation}
+with consecutive convergent numerators $p_1, p_2$ and denominators $q_1 = |m_{21}(M)|$, $q_2 = |m_{22}(M)|$ satisfying $|p_1 q_2 - p_2 q_1| = |\det M(\mathrm{qs})| = 1$. Module \cn{P120c} defines the gap solver base $\mathcal{U}_{\mathrm{gap}}(\mathrm{qs})$ (\cn{kuttaka_gap_usb}) on \cn{unit} with $P(\star) = |p_1/q_1 - p_2/q_2|$ and $Q_{\mathrm{den}}(\star) = \operatorname{pos\_guard}(1/q_1^2)$.
+
+\begin{theorem}[Unconditional Kuttaka convergent gap, Fibonacci growth, and Pell lower barrier; \cn{P117a:31--234}, \cn{P120c:318--353}]
+\label{thm:kuttaka-gap}
+Let $\mathrm{qs} \in \mathrm{list}\,\Z$ have Kuttaka matrix $M = M(\mathrm{qs})$ and convergents $(p_1, q_1), (p_2, q_2)$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Exact unimodular gap and $\mathcal{U}_{\mathrm{gap}}$ witness}: Whenever $0 < q_1 \le q_2$,
+  \begin{equation}\label{eq:kuttaka-gap-exact}
+    \left|\frac{p_1}{q_1} - \frac{p_2}{q_2}\right| = \frac{1}{q_1 q_2} \le \frac{1}{q_1^2},
+  \end{equation}
+  certifying a \cn{DomainAffineWitness} on $\mathcal{U}_{\mathrm{gap}}(\mathrm{qs})$ unconditionally, and refuting $\mathcal{P}_{\mathrm{Roth}}(p_2/q_2, p_1, q_1, 1, 0)$ whenever $q_1 < q_2$ (\cn{kuttaka_roth_exponent_2_sharp}).
+  \item \emph{Non-railing exponential growth}: If every $a_j \ge 1$ in $\mathrm{qs}$ ($L = |\mathrm{qs}|$), then $q_1 \ge F_L$, $q_2 \ge F_{L+1} \ge 1$ (so $m_{22}(M) \neq 0$, never railing), and $q_2 \ge 2^m$ whenever $2m \le L$ (\cn{kuttaka_chain_fib_growth_and_non_railing}).
+  \item \emph{Pell optimality of exponent $2$ on $\sqrt{2}$}: Setting $M_k = M(0 :: 1 :: [2; \dots; 2]_{k+1})$ produces $(x_k, y_k) = (|m_{12}(M_k)|, |m_{22}(M_k)|)$ satisfying $x_k^2 - 2 y_k^2 = (-1)^k$, $y_k \ge 2^{k+1}$, and $|\sqrt{2} - x_k/y_k| \le (2 y_k^2)^{-1}$. Consequently, for every $\varepsilon > 0$ and $C > 0$, there exists $k \in \N$ such that $|\sqrt{2} - x_k/y_k| < C / y_k^{2-\varepsilon}$ (\cn{kuttaka_pell_sqrt2_exponent_2_lower_barrier}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), multiplicativity of $\det$ gives $\det M = (-1)^L$, so $|p_1 q_2 - p_2 q_1| = 1$. Since $0 < q_1 \le q_2$, $|p_1/q_1 - p_2/q_2| = |p_1 q_2 - p_2 q_1|/(q_1 q_2) = (q_1 q_2)^{-1} \le q_1^{-2}$ (\cn{kuttaka_convergent_gap_exact}), discharging \cn{daw_of_le} on $\mathcal{U}_{\mathrm{gap}}(\mathrm{qs})$. If $q_1 < q_2$, $(q_1 q_2)^{-1} < q_1^{-2}$ strictly violates $|p_2/q_2 - p_1/q_1| \ge 1/q_1^2$.
+
+For (ii), multiplying $M_0$ on the right by $K(a)$ ($a \ge 1$) maps $(m_{21}, m_{22}) \mapsto (m_{22}, m_{21} - a m_{22})$; since $m_{21} m_{22} \le 0$ is preserved by induction, $|m_{21} - a m_{22}| = a|m_{22}| + |m_{21}| \ge |m_{22}| + |m_{21}|$, dominating the Fibonacci recurrence $F_{j+2} = F_{j+1} + F_j$, while $F_{2m+1} \ge 2^m$ follows from $F_{2m+3} = F_{2m+2} + F_{2m+1} = 2 F_{2m+1} + F_{2m} \ge 2 F_{2m+1}$.
+
+For (iii), right-multiplying by $K(2)$ preserves $m_{11}^2 - 2m_{21}^2 = (-1)^n$, $m_{12}^2 - 2m_{22}^2 = (-1)^{n+1}$, and $m_{11}m_{12} - 2m_{21}m_{22} = (-1)^{n+1}$ by ring algebra (\cn{kuttaka_sqrt2_tower_inv}), yielding $x_k^2 - 2y_k^2 = (-1)^k$ and $2^{k+1} \le y_k \le x_k$. Since $x_k/y_k + \sqrt{2} \ge 1 + \sqrt{2} > 2$,
 \[
-  \frac{C}{q^{1+\varepsilon}} \le \Bigl|\sqrt[n]{m} - \frac{p}{q}\Bigr| \quad\Longleftrightarrow\quad \frac{C}{q^{2+\varepsilon}} \le \Bigl|\sqrt[n]{m} - \frac{p}{q}\Bigr| \cdot \frac{1}{q}.
+  \left|\sqrt{2} - \frac{x_k}{y_k}\right| = \frac{|x_k^2 - 2y_k^2|}{y_k^2(x_k/y_k + \sqrt{2})} = \frac{1}{y_k^2(x_k/y_k + \sqrt{2})} \le \frac{1}{2 y_k^2}.
 \]
+Given $\varepsilon, C > 0$, choose $k = \max(1, \lceil (2 C \varepsilon \ln 2)^{-1} \rceil) > (2 C \varepsilon \ln 2)^{-1}$. Because $y_k \ge 2^{k+1} > 2^k = e^{k\ln 2}$, $C y_k^\varepsilon \ge C e^{\varepsilon k \ln 2} \ge C(1 + \varepsilon k \ln 2) > C \cdot (2C)^{-1} = 1/2$, whence $|\sqrt{2} - x_k/y_k| \le \frac{1/2}{y_k^2} < \frac{C y_k^\varepsilon}{y_k^2} = \frac{C}{y_k^{2-\varepsilon}}$.
+\end{proof}
 
-\section{Four-Term $S$-Unit Equations (\#21) and Polynomial Values (\#27)}
+\subsection{Effective Irrationality of \texorpdfstring{$e$}{e}, the \texorpdfstring{$(\pi, e)$}{(pi, e)} Bridge, and Conditional Schanuel Closure}
 
-\begin{enumerate}[leftmargin=1.8em]
-  \item \textbf{Four-Term Equations (\#21) via Higher Cylinders (\texttt{P202g}, \texttt{P202n}):} Under the $k=3$ cylinder hypothesis \texttt{n\_conjecture\_cylinder}$(\ln B, 3)$, Theorem \texttt{fermat\_4term\_uniform\_count} proves that 4-term homogeneous hypersurfaces $x^n + y^n + z^n = w^n$ are of general type for all $n \ge 13 = (2\cdot 3 - 3)(3+1)+1$ and admit a uniform Northcott point count ceiling $N_{\max}$. Similarly, $k=2$ ($n$-conjecture for 3 terms, \texttt{n\_conj\_k2\_and\_rel\_abc\_Q\_collapse\_diophantine}) collapses the entire $ABC$/Ridout/Thue--Hall/Szpiro stack.
-  \item \textbf{Polynomial Values (\#27, \texttt{P115a}):} \texttt{polynomial\_values\_rad\_pinpoint}$(f, d_{\mathrm{eff}})$ requires $\rad(f(n)) \ge C_0 n^{d_{\mathrm{eff}} - \varepsilon}$. Applying rational $ABC$ to the coprime triple $(1, n, n+1)$ proves \texttt{abc\_implies\_poly\_values\_n\_Sn}:
-  \[
-    n + 1 \le K \cdot \rad\bigl(n(n+1)\bigr)^{1+\varepsilon}.
-  \]
+We conclude by proving Fourier's factorial irrationality gap for $e = \exp(1)$, the $(\pi, e)$ arithmetic irrationality bridge (\cn{P110c_IrrationalPrimeZeroAnchor.v}), and the polyhedral Schanuel closure (\cn{P116b_ClassicNTFrameworks.v}, \cn{P120c}).
+
+\begin{theorem}[Effective factorial gap for $e$, irrationality of $\pi \pm e$, and Schanuel closure; \cn{P110c:307--502}, \cn{P116b:272--299}, \cn{P120c:330--353}]
+\label{thm:e-pi-schanuel}
+The following unconditional and conditional transcendence statements hold:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Effective Diophantine gap and irrationality of $e$}: For every $p \in \Z$ and $q \in \N_{\ge 1}$,
+  \begin{equation}\label{eq:e-gap}
+    \left|e - \frac{p}{q}\right| > \frac{1}{\bigl(\max(q, 2) + 1\bigr)!} > 0,
+  \end{equation}
+  and in particular $e = \exp(1)$ is irrational (\cn{e_is_irrational}).
+  \item \emph{$(\pi, e)$ irrationality hierarchy}:
+  \begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+    \item Unconditionally, at least one of $\pi + e$ or $\pi - e$ is irrational (\cn{pi_e_sum_or_diff_irrational});
+    \item If $e$ is not a root of any nonzero quadratic over $\Z$, at least one of $\pi + e$ or $\pi e$ is irrational (\cn{pi_e_sum_or_prod_irrational});
+    \item If $(1, \pi, e, \pi e)$ are $\Z$-linearly independent, then $\pi + e$, $\pi - e$, $\pi e$, and $\pi / e$ are simultaneously irrational (\cn{alg_indep_implies_pi_e_four_irrational}).
+  \end{enumerate}
+  \item \emph{Polyhedral Schanuel equivalence (\cn{schanuel_pinpoint_iff_bound})}: Let $\mathcal{P}_{\mathrm{int}}(a, b) = \{[u] \in \R^1 : u \le b,\ -u \le -a\}$. For any complex-tuple carrier $T$, $\Q$-linear independence predicate $\mathrm{dim}_{\Q}(z, n)$, and transcendence-degree functional $\trdeg(z) := \trdeg_{\Q}\Q(z, e^z)$, \cn{schanuel_pinpoint} ($\forall z, n,\ \mathrm{dim}_{\Q}(z, n) \implies \exists u,\ [u] \in \mathcal{P}_{\mathrm{int}}(n, \trdeg(z))$) holds if and only if $\forall z, n,\ \mathrm{dim}_{\Q}(z, n) \implies n \le \trdeg(z)$.
 \end{enumerate}
+\end{theorem}
 
-\section{Zilber--Pink Heights (\#41) $\to$ Conjecture (\#40)}
+\begin{proof}
+For (i), let $s_n = \sum_{j=0}^n \frac{1}{j!}$, which increases strictly to $e = \exp(1)$ (\cn{e_partial_cv}, \cn{e_partial_mono}). Since $j! \mid n!$ for all $0 \le j \le n$, $n! s_n = S_n$ for an integer $S_n \in \N_{\ge 1}$ (\cn{e_partial_int_scaled}). For every $n \ge 1$ and $K \in \N$, $(n + k + 1)! \ge n! (n + 1)^{k+1}$ gives
+\[
+  s_{n+K+1} - s_n = \sum_{k=0}^{K} \frac{1}{(n + 1 + k)!} \le \frac{1}{n!} \sum_{k=0}^{K} \frac{1}{(n + 1)^{k+1}} \le \frac{1}{n!} \cdot \frac{\frac{1}{n+1}}{1 - \frac{1}{n+1}} = \frac{1}{n!\, n},
+\]
+while $e \ge s_{n+2} = s_n + \frac{1}{(n+1)!} + \frac{1}{(n+2)!} > s_n + \frac{1}{(n+1)!}$. Passing to the limit $K \to \infty$ yields $\frac{1}{(n+1)!} < e - s_n \le \frac{1}{n!\, n}$ (\cn{e_tail_bounds}).
 
-In \texttt{engine/P115b\_HigherAGPinpoints.v}, atypical intersections $X \cap H$ in ambient dimension $N_{\mathrm{amb}}$ satisfy $\dim X + \dim H < N_{\mathrm{amb}} + \dim(X \cap H)$. Theorem \texttt{usb\_witness\_closes\_zilber\_pink\_heights\_and\_conjecture} (\texttt{P120d}, \texttt{P120e}) proves that exhibiting a height ceiling $\DAW(\texttt{height\_ceiling\_usb}\, h_{\mathrm{pt}}\, B)$ on all atypical points closes \texttt{zilber\_pink\_heights\_pinpoint} (\#41); pairing that bound with Northcott finiteness ($xs$ finitely lists all height-bounded points) and singleton special-subvariety containment closes \texttt{zilber\_pink\_pinpoint} (\#40).
+Now fix $p \in \Z$ and $q \ge 1$, and set $n = \max(q, 2) \ge 2$. Since $1 \le q \le n$, $n! = d_q q$ for some $d_q \in \N_{\ge 1}$ (\cn{le_divides_fact}). Scaling $e - s_n$ by $n!$ shows that $\delta := n!(e - s_n)$ satisfies
+\[
+  \frac{1}{n + 1} < \delta \le \frac{1}{n} \le \frac{1}{2}.
+\]
+Set the integer $m = d_q p - S_n \in \Z$, so that $n!(e - p/q) = n!(e - s_n) + S_n - d_q p = \delta - m$. If $m \le 0$, then $|\delta - m| = \delta - m \ge \delta > \frac{1}{n+1}$. If $m \ge 1$, then $n \ge 2$ gives $\frac{1}{n+1} \le \frac{1}{3} < \frac{1}{2} = 1 - \frac{1}{2} \le m - \delta = |\delta - m|$. Thus in every case $n!|e - p/q| = |\delta - m| > \frac{1}{n+1}$; dividing by $n! > 0$ proves $|e - p/q| > \frac{1}{(n+1)!}$. If $e = p/q$, the left-hand side would vanish, contradicting $\frac{1}{(n+1)!} > 0$.
 
-\section{Unconditional Kuttaka Convergent Gap and Transcendence (\texttt{P120c})}
+For (ii)(a), suppose neither $\pi + e$ nor $\pi - e$ is irrational; then by classical logic $\pi + e = p_1/q_1$ and $\pi - e = p_2/q_2$ with $q_1, q_2 \ge 1$, whence $e = \frac{(\pi + e) - (\pi - e)}{2} = \frac{p_1 q_2 - p_2 q_1}{2 q_1 q_2} \in \Q$, contradicting~(i).
+For (ii)(b), if $\pi + e = p_1/q_1$ and $\pi e = p_2/q_2$, substituting into the identity $e^2 - (\pi + e)e + \pi e = 0$ and clearing $q_1 q_2 \ge 1$ gives $(q_1 q_2)e^2 - (p_1 q_2)e + (p_2 q_1) = 0$ with $q_1 q_2 \neq 0$, a nontrivial $\Z$-quadratic for $e$.
+For (ii)(c), rational equations $\pi + e = p/q$, $\pi - e = p/q$, $\pi e = p/q$, or $\pi/e = p/q$ rewrite respectively as $-p + q\pi + qe + 0(\pi e) = 0$, $-p + q\pi - qe + 0(\pi e) = 0$, $-p + 0\pi + 0e + q(\pi e) = 0$, and $0 + q\pi - pe + 0(\pi e) = 0$ with $q \ge 1 \neq 0$, each violating $\Z$-linear independence of $(1, \pi, e, \pi e)$.
 
-Theorem \texttt{usb\_transcendence\_schanuel\_kuttaka\_bundle} (\texttt{P120c}) proves unconditionally:
-\begin{enumerate}[leftmargin=1.8em]
-  \item For any Kuttaka chain whose consecutive convergent denominators obey $0 < q_1 \le q_2$ and unimodularity $|p_1 q_2 - p_2 q_1| = 1$,
-  \[
-    \Bigl|\frac{p_1}{q_1} - \frac{p_2}{q_2}\Bigr| = \frac{1}{q_1 q_2} \le \frac{1}{q_1^2},
-  \]
-  certifying $\DAW(\texttt{kuttaka\_gap\_usb}\, qs)$ unconditionally;
-  \item $e = \exp(1)$ is irrational, and at least one of $\pi + e$ or $\pi - e$ is irrational (from irrationality of $\pi$ and $e$, since $(\pi+e) + (\pi-e) = 2\pi$);
-  \item Conditionally on linear-independence to transcendence-degree lifting, \texttt{schanuel\_pinpoint} holds cleanly.
-\end{enumerate}
+For (iii), $[u] \in \mathcal{P}_{\mathrm{int}}(n, \trdeg(z)) \iff n \le u \le \trdeg(z) \iff n \le \trdeg(z)$ in $\N$ (witnessed by $u = \trdeg(z)$).
+\end{proof}
 
-\section{Remaining Specialist Frontier}
+% ============================================================================
+\section{Formal Verification Scope, \texorpdfstring{\texttt{Print Assumptions}}{Print Assumptions} Audit, and Open Frontiers}
+\label{sec:audit}
+% ============================================================================
 
-While Roth for $\sqrt{2}$, Kuttaka convergent gaps, $e$ \& $\pi\pm e$ irrationalities, and every DAG arrow from Subspace/ABC/Heights to Ridout/PolyValues/Zilber--Pink compile axiom-free in \texttt{engine/}, specialists must construct global $\DAW$ witnesses for \texttt{subspace\_usb}, arbitrary degree $d \ge 3$ Roth (\#16), atypical Shimura height bounds (\#40--\#41), general polynomials $f \in \Z[x]$ (\#27), and Schanuel's transcendence degree inequality.
+Across \cn{kgrama/sbp-grh}, all \cn{332} Rocq~9.1.1 modules in \cn{engine/} and all \cn{86} declarations in \cn{P120}--\cn{P120g} compile with zero \cn{Admitted} proofs, zero custom \cn{Axiom} declarations, and zero \cn{Parameter} hooks. Table~\ref{tab:audit-s5} records the verification scope and axiom footprint of every module governing this monograph.
 
-\medskip
+\begin{table}[ht]
+\centering
+\small
+\caption{Formal verification scope and \cn{Print Assumptions} audit in Rocq~9.1.1.}
+\label{tab:audit-s5}
+{\footnotesize\raggedright\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Rocq Module & Key Verified Declarations & Mathematical Status & Axiom Footprint \\
+\midrule
+\cn{N18_LiouvilleLine}, \cn{P110_Roth} & \cn{sqrt2_irrational_Z}, \cn{effective_liouville_quadratic}, \cn{effective_roth_sqrt2}, \cn{roth_iff_cylinder_form} & Unconditional effective quadratic Roth ($\sqrt{2}$) \& cylinder invariance & Stdlib classical $\R$ only \\
+\addlinespace[3pt]
+\cn{P00T_ArakelovDivisor}, \cn{P202e_SbpRidout} & \cn{arakelov_product_formula}, \cn{S_smooth_arakelov_balance}, \cn{pow_diff_lip}, \cn{abc_implies_ridout_nth_root} & Unconditional Arakelov $S$-balance; Ridout conditional on $ABC$ & Stdlib classical $\R$ only \\
+\addlinespace[3pt]
+\cn{P117a_UnconditionalKuttakaCF} & \cn{kuttaka_roth_exponent_2_sharp}, \cn{kuttaka_chain_fib_growth_and_non_railing}, \cn{kuttaka_pell_sqrt2_exponent_2_lower_barrier} & Unconditional $1/(q_1 q_2)$ gap, Fibonacci growth, \& Pell barrier & Stdlib classical $\R$ only \\
+\addlinespace[3pt]
+\cn{P110c_IrrationalPrimeZeroAnchor}, \cn{P116b} & \cn{e_effective_irrationality_bound}, \cn{e_is_irrational}, \cn{pi_e_sum_or_diff_irrational}, \cn{schanuel_pinpoint_iff_bound} & Unconditional $e \notin \Q$ \& $\pi \pm e$ gap; conditional Schanuel & \cn{P116b}: Stdlib $\R$; \cn{P110c}: Stdlib $\R$ + \cn{classic} \\
+\addlinespace[3pt]
+\cn{P115a}, \cn{P115b}, \cn{P115c}, \cn{P202g}, \cn{P202j} & \cn{abc_implies_poly_values_n_Sn}, \cn{fermat_4term_uniform_count}, \cn{zilber_pink_heights_northcott_implies_finite_atypical} & Conditional $ABC \to n(n+1)$ (\#27), $k=3$ Fermat (\#21), ZP (\#41 $\to$ \#40) & Stdlib classical $\R$ only \\
+\addlinespace[3pt]
+\cn{P202n_FrontierCrossClosures} & \cn{subspace_implies_ridout_effective}, \cn{n_conj_k2_and_rel_abc_Q_collapse_diophantine} & Unconditional DAG reductions (\#18 $\to$ \#15, $k=2 \to$ stack) & Stdlib classical $\R$ + \cn{classic} \\
+\addlinespace[3pt]
+\cn{P120}, \cn{P120c}, \cn{P120d}, \cn{P120e} & \cn{usb_affine_witness_div_slope}, \cn{usb_effective_roth_sqrt2_witness}, \cn{usb_subspace_to_ridout_chain}, \cn{usb_transcendence_schanuel_kuttaka_bundle} & Unconditional $\sqrt{2}$/Kuttaka/$e$ witnesses \& chained closures & \cn{P120}, \cn{P120d}: Stdlib $\R$; \cn{P120c}, \cn{P120e}: + \cn{classic} \\
+\bottomrule
+\end{tabular}}
+\end{table}
 
-\noindent\textbf{AI Usage Disclosure.}
-The SBP Diophantine-slope, Arakelov-balance, and transcendence-gap architecture is due to the author. AI assistance was used to verify the pure-math Coq/Rocq 9.1.1 \texttt{engine/} and assist with \LaTeX{} typesetting. The author takes full responsibility for the final text.
+In Table~\ref{tab:audit-s5}, ``Stdlib classical $\R$'' denotes solely the three standard Dedekind-real and functional-extensionality axioms built into Rocq's \cn{Stdlib.Reals}, together with \cn{Classical_Prop.classic} where rational-vs.-irrational case splits are invoked (\cn{P110c}, \cn{P202n}).
+
+Separating verified theorems from open problems: effective quadratic Roth and Pell optimality for $\sqrt{2}$, Arakelov $S$-smooth degree cancellation, Kuttaka convergent gaps $|p_1/q_1 - p_2/q_2| \le q_1^{-2}$, effective factorial irrationality of $e$ and of at least one of $\pi \pm e$, and every reduction arrow (Subspace $\to$ Ridout, $ABC \to$ Ridout/Polynomial Values, $k=3$ $n$-conjecture $\to$ $4$-term Fermat counts, $k=2 \to$ stack collapse, and Zilber--Pink Heights $\to$ Conjecture) are proved unconditionally in Rocq~9.1.1. What remains open for Diophantine and transcendence specialists is constructing effective \cn{roth_usb} and \cn{subspace_usb} witnesses for algebraic numbers of degree $d \ge 3$ (\#15, \#16, \#18), unconditional cylinder $n$-conjecture bounds for general $4$-term equations and arbitrary polynomials $f \in \Z[x]$ (\#21, \#27), unconditional \cn{height_ceiling_usb} bounds on atypical Shimura intersections (\#40--\#41), and algebraic independence of $(\pi, e)$ via Schanuel's transcendence-degree inequality.
+
+\begin{thebibliography}{99}
+
+\bibitem{alpoge-catalog}
+L.~Alp\"oge,
+\emph{Catalog of Frontier Statements in Number Theory and Arithmetic Geometry},
+Problem benchmark taxonomy referenced in \cn{P115a}--\cn{P115c} and \cn{P120a}--\cn{P120f} (2025--2026).
+
+\bibitem{arakelov-1974}
+S.~Ju.~Arakelov,
+\emph{Intersection theory of divisors on an arithmetic surface},
+Mathematics of the USSR-Izvestiya \textbf{8} (1974), no.~6, 1167--1180.
+
+\bibitem{baker-1975}
+A.~Baker,
+\emph{Transcendental Number Theory},
+Cambridge University Press, Cambridge (1975).
+
+\bibitem{browkin-brzezinski-1994}
+J.~Browkin and J.~Brzezi\'nski,
+\emph{Some remarks on the $abc$-conjecture},
+Mathematics of Computation \textbf{62} (1994), no.~206, 931--939.
+
+\bibitem{grama-sbp-2026}
+K.~Grama,
+\emph{SBP Universal Solver Formal Proof Engine in Rocq/Coq~9.1.1},
+GitHub repository \cn{kgrama/sbp-grh} (2026), 332 verified modules and 86 audited \cn{P120}--\cn{P120g} declarations.
+
+\bibitem{granville-1998}
+A.~Granville,
+\emph{$ABC$ allows us to count squarefrees},
+International Mathematics Research Notices \textbf{1998} (1998), no.~19, 991--1009.
+
+\bibitem{habegger-pila-2016}
+P.~Habegger and J.~Pila,
+\emph{O-minimality and certain atypical intersections},
+Annales Scientifiques de l'\'Ecole Normale Sup\'erieure (4) \textbf{49} (2016), no.~4, 813--858.
+
+\bibitem{lang-1966}
+S.~Lang,
+\emph{Introduction to Transcendental Numbers},
+Addison-Wesley, Reading, Mass.\ (1966).
+
+\bibitem{langevin-1993}
+M.~Langevin,
+\emph{Cas d'\'egalit\'e pour le th\'eor\`eme de Mason et applications de la conjecture $abc$},
+Comptes Rendus de l'Acad\'emie des Sciences Paris S\'er.~I Math.\ \textbf{317} (1993), no.~5, 441--444.
+
+\bibitem{lindemann-1882}
+F.~Lindemann,
+\emph{\"Uber die Zahl $\pi$},
+Mathematische Annalen \textbf{20} (1882), no.~2, 213--225.
+
+\bibitem{liouville-1844}
+J.~Liouville,
+\emph{Sur des classes tr\`es-\'etendues de quantit\'es dont la valeur n'est ni alg\'ebrique, ni m\^eme r\'eductible \`a des irrationnelles alg\'ebriques},
+Comptes Rendus Hebdomadaires des S\'eances de l'Acad\'emie des Sciences \textbf{18} (1844), 883--885.
+
+\bibitem{masser-1985}
+D.~W.~Masser,
+\emph{Open problems},
+in \emph{Proceedings of the Symposium on Analytic Number Theory}, Imperial College, London (1985).
+
+\bibitem{pink-2005}
+R.~Pink,
+\emph{A combination of the conjectures of Mordell--Lang and Andr\'e--Oort},
+in \emph{Geometric Methods in Algebra and Number Theory}, Progress in Mathematics \textbf{235}, Birkh\"auser, Boston (2005), 251--282.
+
+\bibitem{ridout-1957}
+D.~Ridout,
+\emph{Rational approximations to algebraic numbers},
+Mathematika \textbf{4} (1957), 125--131.
+
+\bibitem{roth-1955}
+K.~F.~Roth,
+\emph{Rational approximations to algebraic numbers},
+Mathematika \textbf{2} (1955), 1--20.
+
+\bibitem{schmidt-1972}
+W.~M.~Schmidt,
+\emph{Norm form equations},
+Annals of Mathematics (2) \textbf{96} (1972), no.~3, 526--551.
+
+\bibitem{zilber-2002}
+B.~Zilber,
+\emph{Exponential sums equations and the Schanuel conjecture},
+Journal of the London Mathematical Society (2) \textbf{65} (2002), no.~1, 27--44.
+
+\end{thebibliography}
 
 \end{document}

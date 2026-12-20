@@ -1,93 +1,218 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Skolem \& Combinatorics, FueterPolyaExplicit}
+\title[FueterPolyaExplicit]{Explicit Fueter-Polya four-term relation\\[4pt]{\normalsize\normalfont Statement Card \#23 \textperiodcentered{} Skolem \& Combinatorics \textperiodcentered{} Stated only}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Explicit Fueter-Polya four-term relation}\\[2pt]
-{\small Card \#23 \textperiodcentered{} Skolem \& Combinatorics \textperiodcentered{} Stated only}
+\begin{abstract}
+\texttt{P202g\_\allowbreak{}FueterPolya} defines \texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term} on integer master states ($x^n+3y^n = u^n+3v^n$), and \texttt{P203\_\allowbreak{}ExplicitCardClosures} proves six explicit structural theorems about its solutions: diagonal existence (\texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}diag}), swap symmetry (\texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}symm}), mod-$3$ congruence (\texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}mod3}), uniqueness of $y$ given $x=u$ (\texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}unique\_\allowbreak{}y}), uniqueness of $x$ given $y=v$ (\texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}unique\_\allowbreak{}x}), and the exact $n=1$ linear characterization (\texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}n1\_\allowbreak{}linear}). Stated only: the relation \texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term} ($x^n+3y^n=u^n+3v^n$) is defined at P202g\_\allowbreak{}FueterPolya.v:99-101, but no Coq predicate states that it has no nontrivial solutions, and no theorem concludes such a statement for any $n$. \texttt{P203\_\allowbreak{}ExplicitCardClosures} (lines 319-405) proves structural facts about its solutions: the diagonal family, swap symmetry, the mod-$3$ congruence, $x=u \Rightarrow y=v$ and $y=v \Rightarrow x=u$ for $n\ge1$, and the $n=1$ linear form, for which nontrivial solutions exist. \texttt{fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count} (P202g:106) concerns $x^n+y^n+z^n=w^n$ and assumes \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}cylinder}.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 In Fueter and Polya's classification of polynomial pairing functions $\mathbb{N}^2 \to \mathbb{N}$ (1923), excluding higher-degree polynomial bijections reduces to showing Diophantine four-term equations lack nontrivial solutions. On integer master states, the engine defines the weighted four-term relation $x^n + 3y^n = u^n + 3v^n$ (\texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term}). For $n=1$ this is a linear equation $x+3y = u+3v$; for $n \ge 1$, all solutions satisfy congruence $x^n \equiv u^n \pmod 3$, symmetry $(x,y)\leftrightarrow(u,v)$, and equality $x=u \iff y=v$.
-\paragraph{Literature.} Fueter and Polya (1923, Vierteljschr. Naturforsch. Ges. Zurich 68:380-386) reduced polynomial pairing classifications to Diophantine four-term equations; here the engine isolates $x^n+3y^n=u^n+3v^n$ on integer master states.
-\section*{What the Coq engine proves}
-\texttt{P202g\_\allowbreak{}FueterPolya} defines \texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term} on integer master states ($x^n+3y^n = u^n+3v^n$), and \texttt{P203\_\allowbreak{}ExplicitCardClosures} proves six explicit structural theorems about its solutions: diagonal existence (\texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}diag}), swap symmetry (\texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}symm}), mod-$3$ congruence (\texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}mod3}), uniqueness of $y$ given $x=u$ (\texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}unique\_\allowbreak{}y}), uniqueness of $x$ given $y=v$ (\texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}unique\_\allowbreak{}x}), and the exact $n=1$ linear characterization (\texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}n1\_\allowbreak{}linear}).
 
-Stated only: the relation \texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term} ($x^n+3y^n=u^n+3v^n$) is defined at P202g\_\allowbreak{}FueterPolya.v:99-101, but no Coq predicate states that it has no nontrivial solutions, and no theorem concludes such a statement for any $n$. \texttt{P203\_\allowbreak{}ExplicitCardClosures} (lines 319-405) proves structural facts about its solutions: the diagonal family, swap symmetry, the mod-$3$ congruence, $x=u \Rightarrow y=v$ and $y=v \Rightarrow x=u$ for $n\ge1$, and the $n=1$ linear form, for which nontrivial solutions exist. \texttt{fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count} (P202g:106) concerns $x^n+y^n+z^n=w^n$ and assumes \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}cylinder}.
-\paragraph{Deciding Coq declaration.} \texttt{P202g\_\allowbreak{}FueterPolya.im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:101; no axioms).
-\paragraph{Difference from the classical statement.} The proved theorems in \texttt{P203\_\allowbreak{}ExplicitCardClosures} establish the mod-$3$ obstruction, diagonal/symmetry family, slice uniqueness ($x=u \implies y=v$), and $n=1$ linearity for $x^n+3y^n=u^n+3v^n$, rather than a full finiteness classification of nontrivial solutions for arbitrary $n \ge 3$. Meanwhile \texttt{fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count} assumes \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}cylinder lnB 3}.
-\paragraph{Scope for specialist expansion.} Areas: arithmetic geometry, Coq formalization.
-\begin{itemize}
-\item (a) Extend the structural results of \texttt{P203\_\allowbreak{}ExplicitCardClosures} on $x^n+3y^n=u^n+3v^n$ to a finiteness/nontrivial-solution theorem for $n \ge 5$.
-\item (b) Discharge the \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}cylinder lnB 3} hypothesis of \texttt{fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count} (P202d\_\allowbreak{}HigherCylinderVojta.v:121-128).
+\begin{remark}[Bibliographic and Historical Context]
+Fueter and Polya (1923, Vierteljschr. Naturforsch. Ges. Zurich 68:380-386) reduced polynomial pairing classifications to Diophantine four-term equations; here the engine isolates $x^n+3y^n=u^n+3v^n$ on integer master states.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P202g_FueterPolya.im_fueter_polya_4term} (\cn{engine/P202g_FueterPolya.v}, line~101; assumption footprint: \emph{no axioms}). The verified dependency closure spans 16 machine-checked declaration(s) across \cn{P202g_FueterPolya.v}, \cn{P202d_HigherCylinderVojta.v}, \cn{P00S_ProjCylinder.v}, \cn{P02d_IntegerMaster.v}, \cn{P02_MasterCylinder.v}, \cn{P203_ExplicitCardClosures.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+The proved theorems in \texttt{P203\_\allowbreak{}ExplicitCardClosures} establish the mod-$3$ obstruction, diagonal/symmetry family, slice uniqueness ($x=u \implies y=v$), and $n=1$ linearity for $x^n+3y^n=u^n+3v^n$, rather than a full finiteness classification of nontrivial solutions for arbitrary $n \ge 3$. Meanwhile \texttt{fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count} assumes \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}cylinder lnB 3}.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{arithmetic geometry, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item (a) Extend the structural results of \texttt{P203\_\allowbreak{}ExplicitCardClosures} on $x^n+3y^n=u^n+3v^n$ to a finiteness/nontrivial-solution theorem for $n \ge 5$.
+  \item (b) Discharge the \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}cylinder lnB 3} hypothesis of \texttt{fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count} (P202d\_\allowbreak{}HigherCylinderVojta.v:121-128).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P202g\_\allowbreak{}FueterPolya.v}, \texttt{P202d\_\allowbreak{}HigherCylinderVojta.v}, \texttt{P00S\_\allowbreak{}ProjCylinder.v}, \texttt{P02d\_\allowbreak{}IntegerMaster.v}, \texttt{P02\_\allowbreak{}MasterCylinder.v}, \texttt{P203\_\allowbreak{}ExplicitCardClosures.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N1 Four-term relation on master states.} \texttt{P202g\_\allowbreak{}FueterPolya.im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:101; no axioms). Uses: N2.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#23.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P202g_FueterPolya.im_fueter_polya_4term} & \cn{engine/P202g_FueterPolya.v}:101 & no axioms \\
+\addlinespace[2pt]
+N2 & \cn{P02d_IntegerMaster.im_euler_pow} & \cn{engine/P02d_IntegerMaster.v}:152 & no axioms \\
+\addlinespace[2pt]
+N3 & \cn{P02_MasterCylinder.dc_euler_pow} & \cn{engine/P02_MasterCylinder.v}:582 & no axioms \\
+\addlinespace[2pt]
+N4 & \cn{P00S_ProjCylinder.canonical_slope} & \cn{engine/P00S_ProjCylinder.v}:214 & no axioms \\
+\addlinespace[2pt]
+N5 & \cn{P00S_ProjCylinder.is_general_type_hypersurface} & \cn{engine/P00S_ProjCylinder.v}:217 & no axioms \\
+\addlinespace[2pt]
+N6 & \cn{P00S_ProjCylinder.general_type_iff_deg_ge} & \cn{engine/P00S_ProjCylinder.v}:220 & no axioms \\
+\addlinespace[2pt]
+N7 & \cn{P202d_HigherCylinderVojta.general_type_four_term_surface} & \cn{engine/P202d_HigherCylinderVojta.v}:96 & no axioms \\
+\addlinespace[2pt]
+N8 & \cn{P202d_HigherCylinderVojta.n_conjecture_cylinder} & \cn{engine/P202d_HigherCylinderVojta.v}:123 & stdlib axioms only \\
+\addlinespace[2pt]
+N9 & \cn{P202d_HigherCylinderVojta.n_conjecture_implies_fermat_hyp_uniform_count} & \cn{engine/P202d_HigherCylinderVojta.v}:278 & stdlib axioms only \\
+\addlinespace[2pt]
+N10 & \cn{P202g_FueterPolya.fermat_4term_uniform_count} & \cn{engine/P202g_FueterPolya.v}:108 & stdlib axioms only \\
+\addlinespace[2pt]
+N11 & \cn{P203_ExplicitCardClosures.im_fueter_polya_4term_diag} & \cn{engine/P203_ExplicitCardClosures.v}:327 & no axioms \\
+\addlinespace[2pt]
+N12 & \cn{P203_ExplicitCardClosures.im_fueter_polya_4term_symm} & \cn{engine/P203_ExplicitCardClosures.v}:333 & no axioms \\
+\addlinespace[2pt]
+N13 & \cn{P203_ExplicitCardClosures.im_fueter_polya_4term_mod3} & \cn{engine/P203_ExplicitCardClosures.v}:340 & no axioms \\
+\addlinespace[2pt]
+N14 & \cn{P203_ExplicitCardClosures.im_fueter_polya_4term_unique_y} & \cn{engine/P203_ExplicitCardClosures.v}:357 & no axioms \\
+\addlinespace[2pt]
+N15 & \cn{P203_ExplicitCardClosures.im_fueter_polya_4term_unique_x} & \cn{engine/P203_ExplicitCardClosures.v}:374 & no axioms \\
+\addlinespace[2pt]
+N16 & \cn{P203_ExplicitCardClosures.im_fueter_polya_4term_n1_linear} & \cn{engine/P203_ExplicitCardClosures.v}:391 & no axioms \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N1. Four-term relation on master states} (\cn{P202g_FueterPolya.im_fueter_polya_4term}, \cn{engine/P202g_FueterPolya.v}:101).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 A \texttt{Prop} on a natural $n$ (a parameter) and four integer master states $x,y,u,v$: $\mathrm{im\_n}(\mathrm{im\_euler\_pow}\,n\,x)+3\,\mathrm{im\_n}(\mathrm{im\_euler\_pow}\,n\,y)=\mathrm{im\_n}(\mathrm{im\_euler\_pow}\,n\,u)+3\,\mathrm{im\_n}(\mathrm{im\_euler\_pow}\,n\,v)$. This is a definition, not a theorem. By N2 and N3, $\mathrm{im\_n}(\mathrm{im\_euler\_pow}\,n\,x)=(\mathrm{im\_n}\,x)^n$.
+
 \begin{lstlisting}
 Definition im_fueter_polya_4term (n : nat) (mx my mu mv : int_master) : Prop :=
   im_n (im_euler_pow n mx) + 3 * im_n (im_euler_pow n my) =
   im_n (im_euler_pow n mu) + 3 * im_n (im_euler_pow n mv).
 \end{lstlisting}
-\textbf{N2 Power on integer master states.} \texttt{P02d\_\allowbreak{}IntegerMaster.im\_\allowbreak{}euler\_\allowbreak{}pow} (\texttt{engine/P02d\_\allowbreak{}IntegerMaster.v}:152; no axioms). Uses: N3.
+\medskip
+
+\noindent\textbf{N2. Power on integer master states} (\cn{P02d_IntegerMaster.im_euler_pow}, \cn{engine/P02d_IntegerMaster.v}:152).\\
+{\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The power map on integer master states: it replaces the cylinder by \texttt{dc\_\allowbreak{}euler\_\allowbreak{}pow k} applied to it and keeps \texttt{im\_\allowbreak{}mode} unchanged.
+
 \begin{lstlisting}
 Definition im_euler_pow (k : nat) (m : int_master) : int_master :=
   mk_int_master (dc_euler_pow k (im_cyl m)) (im_mode m).
 \end{lstlisting}
-\textbf{N3 Discrete power on the master cylinder.} \texttt{P02\_\allowbreak{}MasterCylinder.dc\_\allowbreak{}euler\_\allowbreak{}pow} (\texttt{engine/P02\_\allowbreak{}MasterCylinder.v}:582; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N3. Discrete power on the master cylinder} (\cn{P02_MasterCylinder.dc_euler_pow}, \cn{engine/P02_MasterCylinder.v}:582).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 On a discrete cylinder, \texttt{dc\_\allowbreak{}euler\_\allowbreak{}pow k d} keeps \texttt{dc\_\allowbreak{}W}, \texttt{dc\_\allowbreak{}w} and \texttt{dc\_\allowbreak{}p}, and replaces \texttt{dc\_\allowbreak{}n} by $\mathrm{dc\_n}(d)^k$.
+
 \begin{lstlisting}
 Definition dc_euler_pow (k : nat) (d : discrete_cyl) : discrete_cyl :=
   mk_discrete_cyl (dc_W d) (dc_w d) (dc_n d ^ k)%nat (dc_p d).
 \end{lstlisting}
-\subsection*{2. Hypersurface degree}
-\textbf{N4 Canonical slope of a hypersurface.} \texttt{P00S\_\allowbreak{}ProjCylinder.canonical\_\allowbreak{}slope} (\texttt{engine/P00S\_\allowbreak{}ProjCylinder.v}:214; no axioms). Uses: none.
+\medskip
+
+\subsection{Hypersurface degree}
+
+\noindent\textbf{N4. Canonical slope of a hypersurface} (\cn{P00S_ProjCylinder.canonical_slope}, \cn{engine/P00S_ProjCylinder.v}:214).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For naturals $d$ and $k$ the integer $d-k-1$.
+
 \begin{lstlisting}
 Definition canonical_slope (d k : nat) : Z :=
   (Z.of_nat d - Z.of_nat k - 1)%Z.
 \end{lstlisting}
-\textbf{N5 General type condition.} \texttt{P00S\_\allowbreak{}ProjCylinder.is\_\allowbreak{}general\_\allowbreak{}type\_\allowbreak{}hypersurface} (\texttt{engine/P00S\_\allowbreak{}ProjCylinder.v}:217; no axioms). Uses: N4.
+\medskip
+
+\noindent\textbf{N5. General type condition} (\cn{P00S_ProjCylinder.is_general_type_hypersurface}, \cn{engine/P00S_ProjCylinder.v}:217).\\
+{\small\emph{Prerequisites:} N4 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The predicate $0<d-k-1$ on the degree $d$ and dimension parameter $k$.
+
 \begin{lstlisting}
 Definition is_general_type_hypersurface (d k : nat) : Prop :=
   (0 < canonical_slope d k)%Z.
 \end{lstlisting}
-\textbf{N6 General type as a degree bound.} \texttt{P00S\_\allowbreak{}ProjCylinder.general\_\allowbreak{}type\_\allowbreak{}iff\_\allowbreak{}deg\_\allowbreak{}ge} (\texttt{engine/P00S\_\allowbreak{}ProjCylinder.v}:220; no axioms). Uses: N4, N5.
+\medskip
+
+\noindent\textbf{N6. General type as a degree bound} (\cn{P00S_ProjCylinder.general_type_iff_deg_ge}, \cn{engine/P00S_ProjCylinder.v}:220).\\
+{\small\emph{Prerequisites:} N4, N5 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For all naturals $d,k$: $0<d-k-1$ holds iff $k+2\le d$.
+
 \begin{lstlisting}
 Theorem general_type_iff_deg_ge : forall d k,
   is_general_type_hypersurface d k <-> (k + 2 <= d)%nat.
 \end{lstlisting}
-\textbf{N7 Four-term surface is of general type.} \texttt{P202d\_\allowbreak{}HigherCylinderVojta.general\_\allowbreak{}type\_\allowbreak{}four\_\allowbreak{}term\_\allowbreak{}surface} (\texttt{engine/P202d\_\allowbreak{}HigherCylinderVojta.v}:96; no axioms). Uses: N6.
+\medskip
+
+\noindent\textbf{N7. Four-term surface is of general type} (\cn{P202d_HigherCylinderVojta.general_type_four_term_surface}, \cn{engine/P202d_HigherCylinderVojta.v}:96).\\
+{\small\emph{Prerequisites:} N6 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For every natural $d$: the predicate of N5 at $k=3$ holds iff $5\le d$.
+
 \begin{lstlisting}
 Corollary general_type_four_term_surface : forall d,
   is_general_type_hypersurface d 3 <-> (5 <= d)%nat.
 \end{lstlisting}
-\subsection*{3. Conditional count}
-\textbf{N8 Cylinder conjecture (hypothesis).} \texttt{P202d\_\allowbreak{}HigherCylinderVojta.n\_\allowbreak{}conjecture\_\allowbreak{}cylinder} (\texttt{engine/P202d\_\allowbreak{}HigherCylinderVojta.v}:123; stdlib axioms only). Uses: none.
+\medskip
+
+\subsection{Conditional count}
+
+\noindent\textbf{N8. Cylinder conjecture (hypothesis)} (\cn{P202d_HigherCylinderVojta.n_conjecture_cylinder}, \cn{engine/P202d_HigherCylinderVojta.v}:123).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For $\ln B$ and $k$: for each $\varepsilon>0$ there is $C$ with $\mathrm{pc\_log\_rho}(\mathrm{rhs})\le(2k-3+\varepsilon)\,\mathrm{pc\_log\_rho}(\mathrm{rad}(\mathrm{rhs}\cdot\prod\mathrm{lhs}))+C$ for every list \texttt{lhs} of length $k$ and every \texttt{rhs} with \texttt{is\_\allowbreak{}primitive\_\allowbreak{}sum\_\allowbreak{}rel lhs rhs}. This is a \texttt{Prop} used as a hypothesis of the conditional theorems; the engine does not prove it.
+
 \begin{lstlisting}
 Definition n_conjecture_cylinder (lnB : R) (k : nat) : Prop :=
   forall eps : R, 0 < eps ->
@@ -98,9 +223,13 @@ Definition n_conjecture_cylinder (lnB : R) (k : nat) : Prop :=
         pc_log_rho lnB rhs <=
           (INR (2 * k - 3) + eps) * pc_log_rho lnB (rad (rhs * list_prod_nat lhs)%nat) + C.
 \end{lstlisting}
-\textbf{N9 Uniform count from the cylinder conjecture.} \texttt{P202d\_\allowbreak{}HigherCylinderVojta.n\_\allowbreak{}conjecture\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}hyp\_\allowbreak{}uniform\_\allowbreak{}count} (\texttt{engine/P202d\_\allowbreak{}HigherCylinderVojta.v}:278; stdlib axioms only). Uses: N8.
+\medskip
+
+\noindent\textbf{N9. Uniform count from the cylinder conjecture} (\cn{P202d_HigherCylinderVojta.n_conjecture_implies_fermat_hyp_uniform_count}, \cn{engine/P202d_HigherCylinderVojta.v}:278).\\
+{\small\emph{Prerequisites:} N8 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 If $0<\ln B$, $2\le k$, $(2k-3)(k+1)+1\le d$ and \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}cylinder lnB k} holds, then there is $N_{\max}$ such that every list \texttt{pts} of pairs \texttt{(lhs, rhs)} with pairwise distinct \texttt{im\_\allowbreak{}n} images, where \texttt{length lhs} $=k$ and \texttt{is\_\allowbreak{}primitive\_\allowbreak{}fermat\_\allowbreak{}hyp d lhs rhs}, has length at most $N_{\max}$. It concerns $x^n+y^n+z^n=w^n$ when $k=3$, $d=n$.
+
 \begin{lstlisting}
 Corollary n_conjecture_implies_fermat_hyp_uniform_count : forall lnB d k,
   0 < lnB ->
@@ -114,9 +243,13 @@ Corollary n_conjecture_implies_fermat_hyp_uniform_count : forall lnB d k,
         length lhs = k /\ is_primitive_fermat_hyp d lhs rhs) ->
       (length pts <= Nmax)%nat.
 \end{lstlisting}
-\textbf{N10 Uniform count for the Fermat-type four-term equation.} \texttt{P202g\_\allowbreak{}FueterPolya.fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:108; stdlib axioms only). Uses: N7, N9.
+\medskip
+
+\noindent\textbf{N10. Uniform count for the Fermat-type four-term equation} (\cn{P202g_FueterPolya.fermat_4term_uniform_count}, \cn{engine/P202g_FueterPolya.v}:108).\\
+{\small\emph{Prerequisites:} N7, N9 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For $0<\ln B$ and $13\le n$, if \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}cylinder lnB 3} then \texttt{is\_\allowbreak{}general\_\allowbreak{}type\_\allowbreak{}hypersurface n 3} holds and there is $N_{\max}$ bounding the length of every \texttt{pts} as in N9 with $k=3$ and $d=n$. The statement does not mention the relation of N1.
+
 \begin{lstlisting}
 Theorem fermat_4term_uniform_count : forall (lnB : R) (n : nat),
   (0 < lnB)%R ->
@@ -130,32 +263,48 @@ Theorem fermat_4term_uniform_count : forall (lnB : R) (n : nat),
         length lhs = 3 /\ is_primitive_fermat_hyp n lhs rhs) ->
       length pts <= Nmax.
 \end{lstlisting}
-\textbf{N11 Diagonal solutions exist for all n.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}diag} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:327; no axioms). Uses: N1.
+\medskip
+
+\noindent\textbf{N11. Diagonal solutions exist for all n} (\cn{P203_ExplicitCardClosures.im_fueter_polya_4term_diag}, \cn{engine/P203_ExplicitCardClosures.v}:327).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For every exponent $n$ and states $m_x,m_y$, the diagonal tuple $(m_x,m_y,m_x,m_y)$ satisfies \texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term}.
+
 \begin{lstlisting}
 Theorem im_fueter_polya_4term_diag : forall n mx my,
   im_fueter_polya_4term n mx my mx my.
 \end{lstlisting}
-\textbf{N12 Swap symmetry of four-term solutions.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}symm} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:333; no axioms). Uses: N1.
+\medskip
+
+\noindent\textbf{N12. Swap symmetry of four-term solutions} (\cn{P203_ExplicitCardClosures.im_fueter_polya_4term_symm}, \cn{engine/P203_ExplicitCardClosures.v}:333).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Exchanging $(m_x,m_y)$ with $(m_u,m_v)$ preserves \texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term}.
+
 \begin{lstlisting}
 Theorem im_fueter_polya_4term_symm : forall n mx my mu mv,
   im_fueter_polya_4term n mx my mu mv ->
   im_fueter_polya_4term n mu mv mx my.
 \end{lstlisting}
-\textbf{N13 Mod-3 congruence on powers.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}mod3} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:340; no axioms). Uses: N1, N2.
+\medskip
+
+\noindent\textbf{N13. Mod-3 congruence on powers} (\cn{P203_ExplicitCardClosures.im_fueter_polya_4term_mod3}, \cn{engine/P203_ExplicitCardClosures.v}:340).\\
+{\small\emph{Prerequisites:} N1, N2 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Every solution of \texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term} forces $x^n \equiv u^n \pmod 3$ because $3y^n$ and $3v^n$ vanish mod $3$.
+
 \begin{lstlisting}
 Theorem im_fueter_polya_4term_mod3 : forall n mx my mu mv,
   im_fueter_polya_4term n mx my mu mv ->
   ((im_n (im_euler_pow n mx)) mod 3 = (im_n (im_euler_pow n mu)) mod 3)%nat.
 \end{lstlisting}
-\textbf{N14 Slice uniqueness for y when x = u.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}unique\_\allowbreak{}y} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:357; no axioms). Uses: N1, N2.
+\medskip
+
+\noindent\textbf{N14. Slice uniqueness for y when x = u} (\cn{P203_ExplicitCardClosures.im_fueter_polya_4term_unique_y}, \cn{engine/P203_ExplicitCardClosures.v}:357).\\
+{\small\emph{Prerequisites:} N1, N2 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For $n \ge 1$, if \texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term} holds and \texttt{im\_\allowbreak{}n mx = im\_\allowbreak{}n mu}, strict monotonicity of $t \mapsto t^n$ forces \texttt{im\_\allowbreak{}n my = im\_\allowbreak{}n mv}.
+
 \begin{lstlisting}
 Theorem im_fueter_polya_4term_unique_y : forall n mx my mu mv,
   (1 <= n)%nat ->
@@ -163,9 +312,13 @@ Theorem im_fueter_polya_4term_unique_y : forall n mx my mu mv,
   P02d_IntegerMaster.im_n mx = P02d_IntegerMaster.im_n mu ->
   P02d_IntegerMaster.im_n my = P02d_IntegerMaster.im_n mv.
 \end{lstlisting}
-\textbf{N15 Slice uniqueness for x when y = v.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}unique\_\allowbreak{}x} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:374; no axioms). Uses: N1, N2.
+\medskip
+
+\noindent\textbf{N15. Slice uniqueness for x when y = v} (\cn{P203_ExplicitCardClosures.im_fueter_polya_4term_unique_x}, \cn{engine/P203_ExplicitCardClosures.v}:374).\\
+{\small\emph{Prerequisites:} N1, N2 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For $n \ge 1$, if \texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term} holds and \texttt{im\_\allowbreak{}n my = im\_\allowbreak{}n mv}, strict monotonicity of $t \mapsto t^n$ forces \texttt{im\_\allowbreak{}n mx = im\_\allowbreak{}n mu}.
+
 \begin{lstlisting}
 Theorem im_fueter_polya_4term_unique_x : forall n mx my mu mv,
   (1 <= n)%nat ->
@@ -173,97 +326,137 @@ Theorem im_fueter_polya_4term_unique_x : forall n mx my mu mv,
   P02d_IntegerMaster.im_n my = P02d_IntegerMaster.im_n mv ->
   P02d_IntegerMaster.im_n mx = P02d_IntegerMaster.im_n mu.
 \end{lstlisting}
-\textbf{N16 Linear characterization at n = 1.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}n1\_\allowbreak{}linear} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:391; no axioms). Uses: N1, N2.
+\medskip
+
+\noindent\textbf{N16. Linear characterization at n = 1} (\cn{P203_ExplicitCardClosures.im_fueter_polya_4term_n1_linear}, \cn{engine/P203_ExplicitCardClosures.v}:391).\\
+{\small\emph{Prerequisites:} N1, N2 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 At $n=1$, \texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term 1 mx my mu mv} is equivalent to the linear equation $x+3y = u+3v$.
+
 \begin{lstlisting}
 Theorem im_fueter_polya_4term_n1_linear : forall mx my mu mv,
   im_fueter_polya_4term 1%nat mx my mu mv <->
   (P02d_IntegerMaster.im_n mx + 3 * P02d_IntegerMaster.im_n my =
    P02d_IntegerMaster.im_n mu + 3 * P02d_IntegerMaster.im_n mv)%nat.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Definitions}
-\paragraph{1.1 Canonical slope for the four-term surface.} {\small (Coq: \texttt{P00S\_\allowbreak{}ProjCylinder.canonical\_\allowbreak{}slope}, \texttt{P00S\_\allowbreak{}ProjCylinder.is\_\allowbreak{}general\_\allowbreak{}type\_\allowbreak{}hypersurface})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Definitions}
+
+\begin{exercise}[1.1: Canonical slope for the four-term surface]
+{\small\emph{Verified Coq anchors:} \cn{P00S_ProjCylinder.canonical_slope}, \cn{P00S_ProjCylinder.is_general_type_hypersurface}.}\\[3pt]
 For the four-term hypersurface of degree $d$ in $k=3$ variables, show that the canonical slope is $d-4$, and hence that the hypersurface is of general type iff $d\ge 5$.
+\end{exercise}
 
-\emph{Hint.} Substitute $k=3$ into $d-k-1$.
+\noindent\emph{Hint.} Substitute $k=3$ into $d-k-1$.
 
-\emph{Solution.} The canonical slope is $d-k-1$. With $k=3$ this is $d-4$. The general type condition is $0<d-4$, that is $d\ge 5$ for integers $d$.
+\begin{proof}[Solution]
+The canonical slope is $d-k-1$. With $k=3$ this is $d-4$. The general type condition is $0<d-4$, that is $d\ge 5$ for integers $d$.
+\end{proof}
 
-\paragraph{1.2 Degree threshold equivalence.} {\small (Coq: \texttt{P00S\_\allowbreak{}ProjCylinder.general\_\allowbreak{}type\_\allowbreak{}iff\_\allowbreak{}deg\_\allowbreak{}ge}, \texttt{P00S\_\allowbreak{}ProjCylinder.is\_\allowbreak{}general\_\allowbreak{}type\_\allowbreak{}hypersurface})}
-
+\begin{exercise}[1.2: Degree threshold equivalence]
+{\small\emph{Verified Coq anchors:} \cn{P00S_ProjCylinder.general_type_iff_deg_ge}, \cn{P00S_ProjCylinder.is_general_type_hypersurface}.}\\[3pt]
 Show that $0<d-k-1$ holds iff $k+2\le d$, for integers $d,k$.
+\end{exercise}
 
-\emph{Hint.} Add $k+1$ to both sides.
+\noindent\emph{Hint.} Add $k+1$ to both sides.
 
-\emph{Solution.} $0<d-k-1$ is equivalent to $k+1<d$ by adding $k+1$. For integers this is equivalent to $k+2\le d$.
+\begin{proof}[Solution]
+$0<d-k-1$ is equivalent to $k+1<d$ by adding $k+1$. For integers this is equivalent to $k+2\le d$.
+\end{proof}
 
-\subsection*{Part 2. General type}
-\paragraph{2.1 Four-term surface degree.} {\small (Coq: \texttt{P202d\_\allowbreak{}HigherCylinderVojta.general\_\allowbreak{}type\_\allowbreak{}four\_\allowbreak{}term\_\allowbreak{}surface}, \texttt{P00S\_\allowbreak{}ProjCylinder.general\_\allowbreak{}type\_\allowbreak{}iff\_\allowbreak{}deg\_\allowbreak{}ge})}
+\subsection{Part 2: General type}
 
+\begin{exercise}[2.1: Four-term surface degree]
+{\small\emph{Verified Coq anchors:} \cn{P202d_HigherCylinderVojta.general_type_four_term_surface}, \cn{P00S_ProjCylinder.general_type_iff_deg_ge}.}\\[3pt]
 Show that a degree-$d$ hypersurface in $k=3$ variables is of general type iff $d\ge 5$.
+\end{exercise}
 
-\emph{Hint.} Apply Exercise 1.2 with $k=3$.
+\noindent\emph{Hint.} Apply Exercise 1.2 with $k=3$.
 
-\emph{Solution.} With $k=3$ the condition $k+2\le d$ reads $5\le d$. By Exercise 1.2 this is the general type condition.
+\begin{proof}[Solution]
+With $k=3$ the condition $k+2\le d$ reads $5\le d$. By Exercise 1.2 this is the general type condition.
+\end{proof}
 
-\paragraph{2.2 Power threshold for the Fermat-type count.} {\small (Coq: \texttt{P202g\_\allowbreak{}FueterPolya.fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count}, \texttt{P202d\_\allowbreak{}HigherCylinderVojta.n\_\allowbreak{}conjecture\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}hyp\_\allowbreak{}uniform\_\allowbreak{}count})}
-
+\begin{exercise}[2.2: Power threshold for the Fermat-type count]
+{\small\emph{Verified Coq anchors:} \cn{P202g_FueterPolya.fermat_4term_uniform_count}, \cn{P202d_HigherCylinderVojta.n_conjecture_implies_fermat_hyp_uniform_count}.}\\[3pt]
 Show that the threshold $n\ge 13$ in \texttt{fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count} equals $(2k-3)(k+1)+1$ at $k=3$, the threshold hypothesis of \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}hyp\_\allowbreak{}uniform\_\allowbreak{}count}.
+\end{exercise}
 
-\emph{Hint.} Compute $(2\cdot 3-3)(3+1)+1$.
+\noindent\emph{Hint.} Compute $(2\cdot 3-3)(3+1)+1$.
 
-\emph{Solution.} $(2\cdot 3-3)(3+1)+1=3\cdot 4+1=13$. The theorem \texttt{fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count} states $13\le n$ directly, and its proof applies \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}hyp\_\allowbreak{}uniform\_\allowbreak{}count} with $k=3$, whose hypothesis is $(2k-3)(k+1)+1\le d$. This is a numerical check, not a statement about the four-term relation.
+\begin{proof}[Solution]
+$(2\cdot 3-3)(3+1)+1=3\cdot 4+1=13$. The theorem \texttt{fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count} states $13\le n$ directly, and its proof applies \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}hyp\_\allowbreak{}uniform\_\allowbreak{}count} with $k=3$, whose hypothesis is $(2k-3)(k+1)+1\le d$. This is a numerical check, not a statement about the four-term relation.
+\end{proof}
 
-\paragraph{2.3 Quartic boundary case.} {\small (Coq: \texttt{P202d\_\allowbreak{}HigherCylinderVojta.general\_\allowbreak{}type\_\allowbreak{}four\_\allowbreak{}term\_\allowbreak{}surface}, \texttt{P00S\_\allowbreak{}ProjCylinder.is\_\allowbreak{}general\_\allowbreak{}type\_\allowbreak{}hypersurface})}
-
+\begin{exercise}[2.3: Quartic boundary case]
+{\small\emph{Verified Coq anchors:} \cn{P202d_HigherCylinderVojta.general_type_four_term_surface}, \cn{P00S_ProjCylinder.is_general_type_hypersurface}.}\\[3pt]
 Show that the degree-4 hypersurface in $k=3$ variables is not of general type.
+\end{exercise}
 
-\emph{Hint.} Compute the canonical slope at $d=4$.
+\noindent\emph{Hint.} Compute the canonical slope at $d=4$.
 
-\emph{Solution.} The canonical slope is $d-4$, which is $0$ at $d=4$. General type requires a positive slope, so the degree-4 case fails the condition. This matches the equivalence $5\le d$ of Exercise 2.1.
+\begin{proof}[Solution]
+The canonical slope is $d-4$, which is $0$ at $d=4$. General type requires a positive slope, so the degree-4 case fails the condition. This matches the equivalence $5\le d$ of Exercise 2.1.
+\end{proof}
 
-\subsection*{Part 3. Conditional count}
-\paragraph{3.1 Conditional nature of the count.} {\small (Coq: \texttt{P202d\_\allowbreak{}HigherCylinderVojta.n\_\allowbreak{}conjecture\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}hyp\_\allowbreak{}uniform\_\allowbreak{}count}, \texttt{P202d\_\allowbreak{}HigherCylinderVojta.n\_\allowbreak{}conjecture\_\allowbreak{}cylinder})}
+\subsection{Part 3: Conditional count}
 
+\begin{exercise}[3.1: Conditional nature of the count]
+{\small\emph{Verified Coq anchors:} \cn{P202d_HigherCylinderVojta.n_conjecture_implies_fermat_hyp_uniform_count}, \cn{P202d_HigherCylinderVojta.n_conjecture_cylinder}.}\\[3pt]
 Explain why \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}hyp\_\allowbreak{}uniform\_\allowbreak{}count} gives a uniform bound only under the hypothesis \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}cylinder}.
+\end{exercise}
 
-\emph{Hint.} Identify the hypothesis that the theorem takes as an argument.
+\noindent\emph{Hint.} Identify the hypothesis that the theorem takes as an argument.
 
-\emph{Solution.} The theorem takes a proof of \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}cylinder lnB k} as a premise, and its conclusion is the existence of a uniform bound $N_{\max}$. Without a proof of the cylinder statement, the theorem yields no bound. The engine does not prove the cylinder statement.
+\begin{proof}[Solution]
+The theorem takes a proof of \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}cylinder lnB k} as a premise, and its conclusion is the existence of a uniform bound $N_{\max}$. Without a proof of the cylinder statement, the theorem yields no bound. The engine does not prove the cylinder statement.
+\end{proof}
 
-\paragraph{3.2 The four-term relation is not the Fermat-type relation.} {\small (Coq: \texttt{P202g\_\allowbreak{}FueterPolya.im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term}, \texttt{P202g\_\allowbreak{}FueterPolya.fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count})}
-
+\begin{exercise}[3.2: The four-term relation is not the Fermat-type relation]
+{\small\emph{Verified Coq anchors:} \cn{P202g_FueterPolya.im_fueter_polya_4term}, \cn{P202g_FueterPolya.fermat_4term_uniform_count}.}\\[3pt]
 Compare the coefficients in \texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term} with the coefficients in the Fermat-type relation of \texttt{fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count}, which is the relation \texttt{is\_\allowbreak{}primitive\_\allowbreak{}sum\_\allowbreak{}rel} applied to the $n$-th powers. Show that they differ.
+\end{exercise}
 
-\emph{Hint.} Read off the coefficient on each power in the two relations.
+\noindent\emph{Hint.} Read off the coefficient on each power in the two relations.
 
-\emph{Solution.} \texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term} has coefficient $1$ on $\mathrm{im\_n}(x^n)$ and $3$ on $\mathrm{im\_n}(y^n)$, and similarly $1$ and $3$ on the right side. The Fermat-type relation has the form $\sum_i x_i^n = w^n$, where \texttt{is\_\allowbreak{}primitive\_\allowbreak{}sum\_\allowbreak{}rel} requires the list sum to equal the right-hand value with coefficient $1$ on each power. Since the coefficient $3$ does not occur there, the two relations are different, and Exercise 3.1 says nothing directly about N1.
+\begin{proof}[Solution]
+\texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term} has coefficient $1$ on $\mathrm{im\_n}(x^n)$ and $3$ on $\mathrm{im\_n}(y^n)$, and similarly $1$ and $3$ on the right side. The Fermat-type relation has the form $\sum_i x_i^n = w^n$, where \texttt{is\_\allowbreak{}primitive\_\allowbreak{}sum\_\allowbreak{}rel} requires the list sum to equal the right-hand value with coefficient $1$ on each power. Since the coefficient $3$ does not occur there, the two relations are different, and Exercise 3.1 says nothing directly about N1.
+\end{proof}
 
-\paragraph{3.3 The power on master states.} {\small (Coq: \texttt{P02d\_\allowbreak{}IntegerMaster.im\_\allowbreak{}euler\_\allowbreak{}pow}, \texttt{P02\_\allowbreak{}MasterCylinder.dc\_\allowbreak{}euler\_\allowbreak{}pow})}
-
+\begin{exercise}[3.3: The power on master states]
+{\small\emph{Verified Coq anchors:} \cn{P02d_IntegerMaster.im_euler_pow}, \cn{P02_MasterCylinder.dc_euler_pow}.}\\[3pt]
 Show that $\mathrm{im\_n}(\mathrm{im\_euler\_pow}\,k\,m)=(\mathrm{im\_n}\,m)^k$ for every integer master state $m$ and every natural $k$.
+\end{exercise}
 
-\emph{Hint.} Unfold \texttt{im\_\allowbreak{}euler\_\allowbreak{}pow}, \texttt{im\_\allowbreak{}n} and \texttt{dc\_\allowbreak{}euler\_\allowbreak{}pow}. This holds by definition; the lemma \texttt{im\_\allowbreak{}euler\_\allowbreak{}pow\_\allowbreak{}val} (P203\_\allowbreak{}ExplicitCardClosures.v:349) states it.
+\noindent\emph{Hint.} Unfold \texttt{im\_\allowbreak{}euler\_\allowbreak{}pow}, \texttt{im\_\allowbreak{}n} and \texttt{dc\_\allowbreak{}euler\_\allowbreak{}pow}. This holds by definition; the lemma \texttt{im\_\allowbreak{}euler\_\allowbreak{}pow\_\allowbreak{}val} (P203\_\allowbreak{}ExplicitCardClosures.v:349) states it.
 
-\emph{Solution.} \texttt{im\_\allowbreak{}euler\_\allowbreak{}pow k m} has cylinder \texttt{dc\_\allowbreak{}euler\_\allowbreak{}pow k (im\_\allowbreak{}cyl m)}, so its \texttt{im\_\allowbreak{}n} is \texttt{dc\_\allowbreak{}n} of that cylinder. By the definition of \texttt{dc\_\allowbreak{}euler\_\allowbreak{}pow}, this is \texttt{Nat.pow (dc\_\allowbreak{}n (im\_\allowbreak{}cyl m)) k}. And \texttt{im\_\allowbreak{}n m} is \texttt{dc\_\allowbreak{}n (im\_\allowbreak{}cyl m)}. Hence both sides equal $(\mathrm{im\_n}\,m)^k$.
+\begin{proof}[Solution]
+\texttt{im\_\allowbreak{}euler\_\allowbreak{}pow k m} has cylinder \texttt{dc\_\allowbreak{}euler\_\allowbreak{}pow k (im\_\allowbreak{}cyl m)}, so its \texttt{im\_\allowbreak{}n} is \texttt{dc\_\allowbreak{}n} of that cylinder. By the definition of \texttt{dc\_\allowbreak{}euler\_\allowbreak{}pow}, this is \texttt{Nat.pow (dc\_\allowbreak{}n (im\_\allowbreak{}cyl m)) k}. And \texttt{im\_\allowbreak{}n m} is \texttt{dc\_\allowbreak{}n (im\_\allowbreak{}cyl m)}. Hence both sides equal $(\mathrm{im\_n}\,m)^k$.
+\end{proof}
 
-\paragraph{3.4 Mod-3 congruence invariant.} {\small (Coq: \texttt{P203\_\allowbreak{}ExplicitCardClosures.im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}mod3}, \texttt{P202g\_\allowbreak{}FueterPolya.im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term})}
-
+\begin{exercise}[3.4: Mod-3 congruence invariant]
+{\small\emph{Verified Coq anchors:} \cn{P203_ExplicitCardClosures.im_fueter_polya_4term_mod3}, \cn{P202g_FueterPolya.im_fueter_polya_4term}.}\\[3pt]
 Prove from \texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term} that $x^n \bmod 3 = u^n \bmod 3$ for every $n$ and every solution $(x,y,u,v)$.
+\end{exercise}
 
-\emph{Hint.} Rewrite $a + 3b$ modulo $3$ using \texttt{Nat.Div0.mod\_\allowbreak{}add}.
+\noindent\emph{Hint.} Rewrite $a + 3b$ modulo $3$ using \texttt{Nat.Div0.mod\_\allowbreak{}add}.
 
-\emph{Solution.} From $x^n + 3y^n = u^n + 3v^n$, reducing both sides modulo $3$ drops the multiples of $3$ and leaves $x^n \equiv u^n \pmod 3$.
+\begin{proof}[Solution]
+From $x^n + 3y^n = u^n + 3v^n$, reducing both sides modulo $3$ drops the multiples of $3$ and leaves $x^n \equiv u^n \pmod 3$.
+\end{proof}
 
-\paragraph{3.5 Uniqueness along x = u.} {\small (Coq: \texttt{P203\_\allowbreak{}ExplicitCardClosures.im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}unique\_\allowbreak{}y}, \texttt{P203\_\allowbreak{}ExplicitCardClosures.im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term\_\allowbreak{}n1\_\allowbreak{}linear})}
-
+\begin{exercise}[3.5: Uniqueness along x = u]
+{\small\emph{Verified Coq anchors:} \cn{P203_ExplicitCardClosures.im_fueter_polya_4term_unique_y}, \cn{P203_ExplicitCardClosures.im_fueter_polya_4term_n1_linear}.}\\[3pt]
 Assume $n \ge 1$, \texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term n mx my mu mv}, and \texttt{im\_\allowbreak{}n mx = im\_\allowbreak{}n mu}. Deduce \texttt{im\_\allowbreak{}n my = im\_\allowbreak{}n mv}.
+\end{exercise}
 
-\emph{Hint.} Cancel $x^n = u^n$ and factor $3$ to get $y^n = v^n$, then apply strict monotonicity of $t \mapsto t^n$ for $n \ge 1$.
+\noindent\emph{Hint.} Cancel $x^n = u^n$ and factor $3$ to get $y^n = v^n$, then apply strict monotonicity of $t \mapsto t^n$ for $n \ge 1$.
 
-\emph{Solution.} Cancelling $(x^n = u^n)$ gives $3y^n = 3v^n$, so $y^n = v^n$. By trichotomy and strict monotonicity of $t \mapsto t^n$ ($n \ge 1$), $y = v$.
+\begin{proof}[Solution]
+Cancelling $(x^n = u^n)$ gives $3y^n = 3v^n$, so $y^n = v^n$. By trichotomy and strict monotonicity of $t \mapsto t^n$ ($n \ge 1$), $y = v$.
+\end{proof}
 
 \end{document}

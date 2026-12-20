@@ -144,7 +144,7 @@
       "node": "N1",
       "statement": "Show that `serre_uniformity_pinpoint` holds for any `is_non_cm` if `rho_surj E p` is true for all $E,p$.",
       "hint": "Take $P_0=0$.",
-      "solution": "Take $P_0=0$. Then for all $E,p$ the required conclusion `rho_surj E p` holds by assumption."
+      "solution": "Unfolding `serre_uniformity_pinpoint is_non_cm rho_surj` requires exhibiting a prime ceiling $P_0 \\in \\mathbb{N}$ such that for all $E, p \\in \\mathbb{N}$, `is_non_cm E -> Z.prime (Z.of_nat p) -> (P0 < p)%nat -> rho_surj E p`. Choosing the existential witness $P_0 = 0$, for any $E, p$ satisfying the three premises, the universal assumption `forall E p, rho_surj E p` immediately yields `rho_surj E p`."
     },
     {
       "id": "1.2",
@@ -156,7 +156,7 @@
       "node": "N1",
       "statement": "Assume `serre_uniformity_pinpoint is_non_cm rho_surj` holds with the constant $P_0$. Let $P_1\\ge P_0$. Show that it holds with $P_1$.",
       "hint": "If $P_1<p$ then $P_0<p$.",
-      "solution": "Let $E$ satisfy `is_non_cm E`, let $p$ be prime and $P_1<p$. Then $P_0\\le P_1<p$, so the hypothesis with $P_0$ gives `rho_surj E p`."
+      "solution": "Suppose $P_0$ witnesses `serre_uniformity_pinpoint is_non_cm rho_surj`, and let $P_1 \\ge P_0$. To verify that $P_1$ also witnesses the pinpoint (`serre_uniformity_monotone`), fix arbitrary $E, p \\in \\mathbb{N}$ satisfying `is_non_cm E`, `Z.prime (Z.of_nat p)`, and $(P_1 < p)\\%\\mathrm{nat}$. By transitivity of `<=` and `<` on $\\mathbb{N}$, $P_0 \\le P_1 < p$ implies $(P_0 < p)\\%\\mathrm{nat}$, so applying the $P_0$-bound concludes `rho_surj E p`."
     },
     {
       "id": "3.1",
@@ -180,7 +180,7 @@
       "node": "N1",
       "statement": "Show that `serre_uniformity_pinpoint` holds for the `is_non_cm` predicate that is false everywhere, for every `rho_surj`.",
       "hint": "The hypothesis `is_non_cm E` is never satisfied.",
-      "solution": "Take $P_0=0$. For every $E$ the hypothesis `is_non_cm E` is `False`, so the implication holds vacuously for every $E,p$."
+      "solution": "Let `is_non_cm := fun _ : nat => False`, and instantiate the existential ceiling in `serre_uniformity_pinpoint` with $P_0 = 0$. Given any $E, p \\in \\mathbb{N}$, the implication `is_non_cm E -> Z.prime (Z.of_nat p) -> (0 < p)%nat -> rho_surj E p` introduces a proof of `is_non_cm E = False`. Destructing `False` (`exfalso`) discharges `rho_surj E p` vacuously for every relation `rho_surj`."
     },
     {
       "id": "2.1",
@@ -193,7 +193,7 @@
       "node": "N3",
       "statement": "Compute $4A^3 + 27B^2$ for `E11_short` in `P203_ExplicitCardClosures` and verify that `wc_disc E11_short` equals $-496$ (`E11_short_disc_neg496`).",
       "hint": "Evaluate `wc_disc E11_short = (-16) * (4 * (wc_A E11_short)^3 + 27 * (wc_B E11_short)^2)`.",
-      "solution": "With $A=1$ and $B=1$ the core is $4+27=31$. So `wc_disc E11_short` is $-16\\cdot 31=-496$, checked by `reflexivity` in `E11_short_disc_neg496`."
+      "solution": "In `P203_ExplicitCardClosures`, `E11_short` is defined as `mk_weierstrass_q 1 1 _` over $\\mathbb{Z}$, so `wc_A E11_short = 1` and `wc_B E11_short = 1`. Evaluating the discriminant core gives $4 \\cdot (1 \\cdot 1 \\cdot 1) + 27 \\cdot (1 \\cdot 1) = 4 + 27 = 31 \\ne 0$. Unfolding `wc_disc E11_short` multiplies this core by $-16$, yielding $(-16) \\cdot 31 = -496$, which Rocq verifies by `reflexivity`."
     },
     {
       "id": "2.2",
@@ -205,7 +205,7 @@
       "node": "N4",
       "statement": "Prove that scaling $(A,B) \\mapsto (u^4 A, u^6 B)$ scales the discriminant core by $u^{12}$ and satisfies the cross-multiplied invariance `wc_j_num(E') * wc_j_den(E) = wc_j_num(E) * wc_j_den(E')`.",
       "hint": "Factor $u^{12} = (u^4)^3 = (u^6)^2$ in numerator and denominator.",
-      "solution": "Both $(u^4 A)^3$ and $4(u^4 A)^3 + 27(u^6 B)^2$ scale by $u^{12} \\ne 0$, so cross-multiplying leaves `wc_j_num(E') * wc_j_den(E) = wc_j_num(E) * wc_j_den(E')`."
+      "solution": "Let $E' = \\mathrm{wc\\_scale}\\,u\\,H_u\\,E$, so $A' = u^4 A$ and $B' = u^6 B$. Using `zpow4_cube_eq_zpow6_sq` ($(u^4)^3 = (u^6)^2 = u^{12}$), the numerator transforms as $\\mathrm{wc\\_j\\_num}(E') = 1728 \\cdot 4(u^4 A)^3 = u^{12}\\,\\mathrm{wc\\_j\\_num}(E)$, and the denominator transforms as $\\mathrm{wc\\_j\\_den}(E') = 4(u^4 A)^3 + 27(u^6 B)^2 = u^{12}(4A^3 + 27B^2) = u^{12}\\,\\mathrm{wc\\_j\\_den}(E)$. Cross-multiplying gives $u^{12}\\,\\mathrm{wc\\_j\\_num}(E)\\,\\mathrm{wc\\_j\\_den}(E)$ on both sides."
     },
     {
       "id": "3.2",
@@ -218,7 +218,7 @@
       "node": "N8",
       "statement": "Show that `lower_unipotent_mat2` ($a=1,b=0,c=1,d=1$) lies in `in_GL2_mod p` for all $p \\ge 2$ but not in `in_borel_mod p`.",
       "hint": "The determinant is $1$, and the lower-left entry is $1 \\not\\equiv 0 \\pmod p$ for $p \\ge 2$.",
-      "solution": "Its determinant is $1\\cdot 1 - 0\\cdot 1 = 1 \\not\\equiv 0 \\pmod p$, while its lower-left entry $c=1$ satisfies $1 \\bmod p = 1 \\ne 0$ whenever $p \\ge 2$."
+      "solution": "For $U = \\mathrm{lower\\_unipotent\\_mat2} = \\mathrm{mk\\_mat2z}\\,1\\,0\\,1\\,1$, unfolding `mat2_det U` gives $1 \\cdot 1 - 0 \\cdot 1 = 1$. By `Z.gcd_1_l`, $\\gcd(1, p) = 1$ for every integer $p$, proving `in_GL2_mod p U`. Conversely, `in_borel_mod p U` requires `m21 U mod p = 0`; since `m21 U = 1` and $2 \\le p$, `Z.mod_1_l` gives $1 \\bmod p = 1 \\ne 0$, proving `~ in_borel_mod p U`."
     },
     {
       "id": "3.3",

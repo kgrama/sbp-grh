@@ -128,18 +128,34 @@ def mech_facts(cards):
 
 
 def build_pdfs(slugs):
-    """Compile all card .tex files with texlive in docker (user 1000), twice each."""
-    script = " ; ".join(
-        f"(pdflatex -interaction=nonstopmode -halt-on-error {s}.tex >/dev/null && "
-        f"pdflatex -interaction=nonstopmode -halt-on-error {s}.tex >/dev/null || echo PDFFAIL {s})"
-        for s in slugs)
-    cmd = ["docker", "run", "--rm", "--user", "1000:1000", "-v", f"{OUT}:/w", "-w", "/w",
-           "texlive/texlive", "sh", "-c", script]
-    p = subprocess.run(cmd, capture_output=True, text=True)
-    fails = [ln.split()[1] for ln in p.stdout.split("\n") if ln.startswith("PDFFAIL")]
+    """Compile all card .tex files twice each with pdflatex (native parallel if installed, else Docker)."""
+    import concurrent.futures
+    import shutil
+    if shutil.which("pdflatex"):
+        def _one(s):
+            for _ in range(2):
+                r = subprocess.run(
+                    ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{s}.tex"],
+                    cwd=OUT, capture_output=True, text=True,
+                )
+                if r.returncode != 0:
+                    return s
+            return None
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            res = list(pool.map(_one, slugs))
+        fails = [s for s in res if s is not None]
+    else:
+        script = " ; ".join(
+            f"(pdflatex -interaction=nonstopmode -halt-on-error {s}.tex >/dev/null && "
+            f"pdflatex -interaction=nonstopmode -halt-on-error {s}.tex >/dev/null || echo PDFFAIL {s})"
+            for s in slugs)
+        cmd = ["docker", "run", "--rm", "--user", "1000:1000", "-v", f"{OUT}:/w", "-w", "/w",
+               "texlive/texlive", "sh", "-c", script]
+        p = subprocess.run(cmd, capture_output=True, text=True)
+        fails = [ln.split()[1] for ln in p.stdout.split("\n") if ln.startswith("PDFFAIL")]
     for ext in ("aux", "out", "toc"):
         for f in OUT.glob(f"*.{ext}"):
-            f.unlink()
+            f.unlink(missing_ok=True)
     for s in slugs:
         if s not in fails:
             (OUT / f"{s}.log").unlink(missing_ok=True)

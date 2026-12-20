@@ -1,113 +1,242 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Mordell \& Faltings, UniformMordellCountSharp}
+\title[UniformMordellCountSharp]{Sharp uniform Mordell count: exponential bound in the rank\\[4pt]{\normalsize\normalfont Statement Card \#38 \textperiodcentered{} Mordell \& Faltings \textperiodcentered{} Conditional in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Sharp uniform Mordell count: exponential bound in the rank}\\[2pt]
-{\small Card \#38 \textperiodcentered{} Mordell \& Faltings \textperiodcentered{} Conditional in Coq}
+\begin{abstract}
+\texttt{P115c\_\allowbreak{}VariantPinpoints} equates \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint} with the exponential bound $\mathrm{pt\_count}(C) \le c_{\mathrm{base}}^{1+\mathrm{rk}(C)}$ and derives the non-sharp uniform count (\texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}implies\_\allowbreak{}uniform}). \texttt{P203\_\allowbreak{}ExplicitCardClosures} proves \texttt{cone\_\allowbreak{}packing\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}mordell\_\allowbreak{}sharp}, closing \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint} from small/large cone-packing bounds $c_1^{1+r} + c_2^{1+r}$ with $c_{\mathrm{base}} = 2(c_1 + c_2)$. Conditional: \texttt{cone\_\allowbreak{}packing\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}mordell\_\allowbreak{}sharp} (P203\_\allowbreak{}ExplicitCardClosures) closes \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint} from exponential small-point and large-point bounds (Vojta/Dimitrov-Gao-Habegger cone packing), while those exponential height-splitting inputs remain premises.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 Let $g \ge 2$. The sharp uniform form of the Mordell count asks for a constant $c(g) \ge 1$ such that every smooth projective curve $C$ of genus $g$ over a number field $K$ with at least one $K$-point satisfies $\#C(K) \le c(g)^{\,1 + \mathrm{rk}\,C}$, where $\mathrm{rk}\,C$ is the Mordell-Weil rank. The bound is exponential in the rank. This is the field-free form: $c(g)$ depends on $g$ alone. The proved uniform bounds (Dimitrov-Gao-Habegger 2021; Kühne 2021) have the shape $c(g,[K:\mathbb{Q}])^{1+\mathrm{rk}\,J(K)}$, whose constant also depends on $[K:\mathbb{Q}]$, so this sharp form is not among the proved results.
-\paragraph{Literature.} Dimitrov-Gao-Habegger (2021) and Kuhne (2021) proved uniform bounds depending on $g$ and $[K:\mathbb{Q}]$; the field-free sharp bound $c(g)^{1+\mathrm{rk}\,J(K)}$ independent of $[K:\mathbb{Q}]$ remains open.
-\section*{What the Coq engine proves}
-\texttt{P115c\_\allowbreak{}VariantPinpoints} equates \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint} with the exponential bound $\mathrm{pt\_count}(C) \le c_{\mathrm{base}}^{1+\mathrm{rk}(C)}$ and derives the non-sharp uniform count (\texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}implies\_\allowbreak{}uniform}). \texttt{P203\_\allowbreak{}ExplicitCardClosures} proves \texttt{cone\_\allowbreak{}packing\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}mordell\_\allowbreak{}sharp}, closing \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint} from small/large cone-packing bounds $c_1^{1+r} + c_2^{1+r}$ with $c_{\mathrm{base}} = 2(c_1 + c_2)$.
 
-Conditional: \texttt{cone\_\allowbreak{}packing\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}mordell\_\allowbreak{}sharp} (P203\_\allowbreak{}ExplicitCardClosures) closes \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint} from exponential small-point and large-point bounds (Vojta/Dimitrov-Gao-Habegger cone packing), while those exponential height-splitting inputs remain premises.
-\paragraph{Deciding Coq declaration.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.cone\_\allowbreak{}packing\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}mordell\_\allowbreak{}sharp} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:662; stdlib axioms only).
-\paragraph{Difference from the classical statement.} The predicate is about abstract functions on the curve index, with no field, curve or point set. Its exponent $1 + \mathrm{rk}\,C$ is a natural-number rank, given as a function. Nothing in the engine links \texttt{pt\_\allowbreak{}count} to rational points.
-\paragraph{Scope for specialist expansion.} Areas: arithmetic geometry, Coq formalization.
-\begin{itemize}
-\item (a) Replace the abstract functions \texttt{genus}, \texttt{rk}, and \texttt{pt\_\allowbreak{}count} by smooth projective curves over number fields and Mordell-Weil ranks.
-\item (b) Discharge the field-free small-point and large-point exponential cone-packing bounds in \texttt{cone\_\allowbreak{}packing\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}mordell\_\allowbreak{}sharp} (P203\_\allowbreak{}ExplicitCardClosures.v:660-669).
+\begin{remark}[Bibliographic and Historical Context]
+Dimitrov-Gao-Habegger (2021) and Kuhne (2021) proved uniform bounds depending on $g$ and $[K:\mathbb{Q}]$; the field-free sharp bound $c(g)^{1+\mathrm{rk}\,J(K)}$ independent of $[K:\mathbb{Q}]$ remains open.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P203_ExplicitCardClosures.cone_packing_implies_uniform_mordell_sharp} (\cn{engine/P203_ExplicitCardClosures.v}, line~662; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 12 machine-checked declaration(s) across \cn{P115c_VariantPinpoints.v}, \cn{P115b_HigherAGPinpoints.v}, \cn{P03e_HalfSpacePolyhedron.v}, \cn{P120e_UniversalWitness_ChainedClosures.v}, \cn{P203_ExplicitCardClosures.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+The predicate is about abstract functions on the curve index, with no field, curve or point set. Its exponent $1 + \mathrm{rk}\,C$ is a natural-number rank, given as a function. Nothing in the engine links \texttt{pt\_\allowbreak{}count} to rational points.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{arithmetic geometry, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item (a) Replace the abstract functions \texttt{genus}, \texttt{rk}, and \texttt{pt\_\allowbreak{}count} by smooth projective curves over number fields and Mordell-Weil ranks.
+  \item (b) Discharge the field-free small-point and large-point exponential cone-packing bounds in \texttt{cone\_\allowbreak{}packing\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}mordell\_\allowbreak{}sharp} (P203\_\allowbreak{}ExplicitCardClosures.v:660-669).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P115c\_\allowbreak{}VariantPinpoints.v}, \texttt{P115b\_\allowbreak{}HigherAGPinpoints.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}, \texttt{P203\_\allowbreak{}ExplicitCardClosures.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N1 Half-space polyhedron membership.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:66; stdlib axioms only). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#38.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P03e_HalfSpacePolyhedron.in_polyhedron} & \cn{engine/P03e_HalfSpacePolyhedron.v}:66 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P115c_VariantPinpoints.slope_polyhedron_2} & \cn{engine/P115c_VariantPinpoints.v}:20 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P115c_VariantPinpoints.slope_polyhedron_2_feasible_iff} & \cn{engine/P115c_VariantPinpoints.v}:25 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P115c_VariantPinpoints.ln_nonneg_of_ge_1} & \cn{engine/P115c_VariantPinpoints.v}:32 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P115c_VariantPinpoints.uniform_mordell_count_sharp_polyhedron} & \cn{engine/P115c_VariantPinpoints.v}:230 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P115c_VariantPinpoints.uniform_mordell_count_sharp_pinpoint} & \cn{engine/P115c_VariantPinpoints.v}:232 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P115c_VariantPinpoints.uniform_mordell_count_sharp_pinpoint_iff} & \cn{engine/P115c_VariantPinpoints.v}:235 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{P115c_VariantPinpoints.rpower_le_mono_exp} & \cn{engine/P115c_VariantPinpoints.v}:68 & stdlib axioms only \\
+\addlinespace[2pt]
+N9 & \cn{P115c_VariantPinpoints.uniform_mordell_count_pinpoint} & \cn{engine/P115c_VariantPinpoints.v}:249 & stdlib axioms only \\
+\addlinespace[2pt]
+N10 & \cn{P115c_VariantPinpoints.uniform_mordell_sharp_implies_uniform} & \cn{engine/P115c_VariantPinpoints.v}:275 & stdlib axioms only \\
+\addlinespace[2pt]
+N11 & \cn{P120e_UniversalWitness_ChainedClosures.usb_mordell_uniform_and_zp_chains} & \cn{engine/P120e_UniversalWitness_ChainedClosures.v}:370 & stdlib axioms only \\
+\addlinespace[2pt]
+N12 & \cn{P203_ExplicitCardClosures.cone_packing_implies_uniform_mordell_sharp} & \cn{engine/P203_ExplicitCardClosures.v}:662 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N1. Half-space polyhedron membership} (\cn{P03e_HalfSpacePolyhedron.in_polyhedron}, \cn{engine/P03e_HalfSpacePolyhedron.v}:66).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 A vector lies in \texttt{in\_\allowbreak{}polyhedron} of a list of half-spaces if and only if each half-space inequality $a \cdot x \le r$ in the list holds.
+
 \begin{lstlisting}
 Definition in_polyhedron (Hs : list HalfSpace) (x : list R) : Prop :=
   Forall (fun H => in_halfspace H x) Hs.
 \end{lstlisting}
-\textbf{N2 Three-constraint slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:20; stdlib axioms only). Uses: N1.
+\medskip
+
+\noindent\textbf{N2. Three-constraint slope polyhedron} (\cn{P115c_VariantPinpoints.slope_polyhedron_2}, \cn{engine/P115c_VariantPinpoints.v}:20).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 For \texttt{lhs}, \texttt{rhs}, \texttt{slope} and \texttt{offset}, the list of three half-spaces $u_1 - s\,u_2 \le o$, $-u_1 \le -\ell$ and $u_2 \le r$.
+
 \begin{lstlisting}
 Definition slope_polyhedron_2 (lhs rhs slope offset : R) : list HalfSpace :=
   [ mk_halfspace [1; - slope] offset; mk_halfspace [- 1; 0] (- lhs); mk_halfspace [0; 1] rhs ].
 \end{lstlisting}
-\textbf{N5 Sharp count slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:230; stdlib axioms only). Uses: N2.
+\medskip
+
+\noindent\textbf{N5. Sharp count slope polyhedron} (\cn{P115c_VariantPinpoints.uniform_mordell_count_sharp_polyhedron}, \cn{engine/P115c_VariantPinpoints.v}:230).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For natural numbers \texttt{cnt} and \texttt{rk} and a real $c$, the slope polyhedron with lhs $\ln \mathrm{cnt}$, slope $\ln c$, rhs $1 + \mathrm{rk}$ and offset $0$.
+
 \begin{lstlisting}
 Definition uniform_mordell_count_sharp_polyhedron (cnt rk : nat) (c_base : R) : list HalfSpace :=
   slope_polyhedron_2 (ln (INR cnt)) (1 + INR rk) (ln c_base) 0.
 \end{lstlisting}
-\textbf{N6 Sharp uniform count pinpoint predicate.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:232; stdlib axioms only). Uses: N5.
+\medskip
+
+\noindent\textbf{N6. Sharp uniform count pinpoint predicate} (\cn{P115c_VariantPinpoints.uniform_mordell_count_sharp_pinpoint}, \cn{engine/P115c_VariantPinpoints.v}:232).\\
+{\small\emph{Prerequisites:} N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For every $g \ge 2$ there is $c_{\mathrm{base}} \ge 1$ such that for every $C$ of genus $g$ with at least one point there is a feasible point of the sharp count slope polyhedron.
+
 \begin{lstlisting}
 Definition uniform_mordell_count_sharp_pinpoint (genus rk pt_count : nat -> nat) : Prop :=
   forall g : nat, (2 <= g)%nat -> exists c_base : R, 1 <= c_base /\ forall C : nat, genus C = g -> (1 <= pt_count C)%nat ->
     exists u_N u_r, in_polyhedron (uniform_mordell_count_sharp_polyhedron (pt_count C) (rk C) c_base) [u_N; u_r].
 \end{lstlisting}
-\textbf{N9 Uniform count pinpoint predicate.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:249; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N9. Uniform count pinpoint predicate} (\cn{P115c_VariantPinpoints.uniform_mordell_count_pinpoint}, \cn{engine/P115c_VariantPinpoints.v}:249).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 For every $g \ge 2$ and $R$ there is $B$ with a feasible point of the polyhedron for $\#C \le B$ for every $C$ of genus $g$ and rank at most $R$.
+
 \begin{lstlisting}
 Definition uniform_mordell_count_pinpoint (genus rk pt_count : nat -> nat) : Prop :=
   forall g Rmax : nat, (2 <= g)%nat -> exists B : nat, forall C : nat, genus C = g -> (rk C <= Rmax)%nat ->
     exists u, in_polyhedron (uniform_mordell_count_polyhedron (pt_count C) B) [u].
 \end{lstlisting}
-\subsection*{2. Core lemmas}
-\textbf{N3 Slope polyhedron feasibility.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:25; stdlib axioms only). Uses: N2.
+\medskip
+
+\subsection{Core lemmas}
+
+\noindent\textbf{N3. Slope polyhedron feasibility} (\cn{P115c_VariantPinpoints.slope_polyhedron_2_feasible_iff}, \cn{engine/P115c_VariantPinpoints.v}:25).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 For slope $s \ge 0$, the slope polyhedron has a feasible point if and only if $\mathrm{lhs} \le s\,\mathrm{rhs} + \mathrm{offset}$.
+
 \begin{lstlisting}
 Lemma slope_polyhedron_2_feasible_iff : forall lhs rhs slope offset : R, 0 <= slope ->
   (exists u_1 u_2, in_polyhedron (slope_polyhedron_2 lhs rhs slope offset) [u_1; u_2]) <-> lhs <= slope * rhs + offset.
 \end{lstlisting}
-\textbf{N4 Logarithm of a number at least 1.} \texttt{P115c\_\allowbreak{}VariantPinpoints.ln\_\allowbreak{}nonneg\_\allowbreak{}of\_\allowbreak{}ge\_\allowbreak{}1} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:32; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N4. Logarithm of a number at least 1} (\cn{P115c_VariantPinpoints.ln_nonneg_of_ge_1}, \cn{engine/P115c_VariantPinpoints.v}:32).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 If $x \ge 1$ then $\ln x \ge 0$.
+
 \begin{lstlisting}
 Lemma ln_nonneg_of_ge_1 : forall x : R, 1 <= x -> 0 <= ln x.
 \end{lstlisting}
-\textbf{N7 Sharp pinpoint is the exponential bound.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:235; stdlib axioms only). Uses: N3, N4, N5, N6.
+\medskip
+
+\noindent\textbf{N7. Sharp pinpoint is the exponential bound} (\cn{P115c_VariantPinpoints.uniform_mordell_count_sharp_pinpoint_iff}, \cn{engine/P115c_VariantPinpoints.v}:235).\\
+{\small\emph{Prerequisites:} N3, N4, N5, N6 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The sharp pinpoint holds if and only if for each $g \ge 2$ there is $c_{\mathrm{base}} \ge 1$ with $\mathrm{pt\_count}(C) \le c_{\mathrm{base}}^{\,1+\mathrm{rk}(C)}$ for every $C$ of genus $g$ with at least one point.
+
 \begin{lstlisting}
 Theorem uniform_mordell_count_sharp_pinpoint_iff : forall genus rk pt_count, uniform_mordell_count_sharp_pinpoint genus rk pt_count <->
   (forall g : nat, (2 <= g)%nat -> exists c_base : R, 1 <= c_base /\ forall C : nat, genus C = g -> (1 <= pt_count C)%nat -> INR (pt_count C) <= Rpower c_base (1 + INR (rk C))).
 \end{lstlisting}
-\textbf{N8 Real power is monotone in the exponent.} \texttt{P115c\_\allowbreak{}VariantPinpoints.rpower\_\allowbreak{}le\_\allowbreak{}mono\_\allowbreak{}exp} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:68; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N8. Real power is monotone in the exponent} (\cn{P115c_VariantPinpoints.rpower_le_mono_exp}, \cn{engine/P115c_VariantPinpoints.v}:68).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For $b \ge 1$ and $x \le y$ one has $b^x \le b^y$, where \texttt{Rpower} is the real power.
+
 \begin{lstlisting}
 Lemma rpower_le_mono_exp : forall b x y : R, 1 <= b -> x <= y -> Rpower b x <= Rpower b y.
 \end{lstlisting}
-\subsection*{3. Main results}
-\textbf{N10 Sharp count implies uniform count.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}implies\_\allowbreak{}uniform} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:275; stdlib axioms only). Uses: N6, N8, N9, N7.
+\medskip
+
+\subsection{Main results}
+
+\noindent\textbf{N10. Sharp count implies uniform count} (\cn{P115c_VariantPinpoints.uniform_mordell_sharp_implies_uniform}, \cn{engine/P115c_VariantPinpoints.v}:275).\\
+{\small\emph{Prerequisites:} N6, N8, N9, N7 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The sharp uniform count pinpoint implies the uniform count pinpoint, with the bound $B = \max(1, \lfloor c_{\mathrm{base}}^{\,1+R} \rfloor + 1)$.
+
 \begin{lstlisting}
 Theorem uniform_mordell_sharp_implies_uniform : forall genus rk pt_count,
   uniform_mordell_count_sharp_pinpoint genus rk pt_count -> uniform_mordell_count_pinpoint genus rk pt_count.
 \end{lstlisting}
-\textbf{N11 Second conjunct of the chained closure.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}mordell\_\allowbreak{}uniform\_\allowbreak{}and\_\allowbreak{}zp\_\allowbreak{}chains} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:370; stdlib axioms only). Uses: N8, N10.
+\medskip
+
+\noindent\textbf{N11. Second conjunct of the chained closure} (\cn{P120e_UniversalWitness_ChainedClosures.usb_mordell_uniform_and_zp_chains}, \cn{engine/P120e_UniversalWitness_ChainedClosures.v}:370).\\
+{\small\emph{Prerequisites:} N8, N10 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The sharp pinpoint is an argument of the second conjunct. Under the genus identity for $\deg C \ge 4$ it gives the uniform count pinpoint and \texttt{mordell\_\allowbreak{}plane\_\allowbreak{}curves\_\allowbreak{}pinpoint}.
+
 \begin{lstlisting}
 Theorem usb_mordell_uniform_and_zp_chains :
   (forall {Pt : Type} (genus : nat -> nat) (on_C : nat -> Pt -> Prop)
@@ -135,9 +264,13 @@ Theorem usb_mordell_uniform_and_zp_chains :
       (forall B : R, exists xs : list Pt, forall P : Pt, h_pt P <= B -> In P xs) ->
       zilber_pink_pinpoint in_atypical is_proper_special)).
 \end{lstlisting}
-\textbf{N12 Cone packing closes sharp uniform Mordell pinpoint.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.cone\_\allowbreak{}packing\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}mordell\_\allowbreak{}sharp} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:662; stdlib axioms only). Uses: N6, N7, N8.
+\medskip
+
+\noindent\textbf{N12. Cone packing closes sharp uniform Mordell pinpoint} (\cn{P203_ExplicitCardClosures.cone_packing_implies_uniform_mordell_sharp}, \cn{engine/P203_ExplicitCardClosures.v}:662).\\
+{\small\emph{Prerequisites:} N6, N7, N8 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Given $\mathrm{pt\_count}(C) \le \mathrm{small}(C) + \mathrm{large}(C)$ and, for each $g \ge 2$, constants $c_1, c_2 \ge 1$ bounding small and large counts by $c_1^{1+r}$ and $c_2^{1+r}$ per genus, concludes \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint} and \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}pinpoint}, with $c_{\mathrm{base}} = 2(c_1+c_2)$.
+
 \begin{lstlisting}
 Theorem cone_packing_implies_uniform_mordell_sharp :
   forall (genus rk pt_count small_pts large_pts : nat -> nat),
@@ -150,80 +283,113 @@ Theorem cone_packing_implies_uniform_mordell_sharp :
   uniform_mordell_count_sharp_pinpoint genus rk pt_count /\
   uniform_mordell_count_pinpoint genus rk pt_count.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Polyhedron and feasibility}
-\paragraph{1.1 Feasibility of the sharp polyhedron.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}polyhedron}, \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff}, \texttt{P115c\_\allowbreak{}VariantPinpoints.ln\_\allowbreak{}nonneg\_\allowbreak{}of\_\allowbreak{}ge\_\allowbreak{}1})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Polyhedron and feasibility}
+
+\begin{exercise}[1.1: Feasibility of the sharp polyhedron]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.uniform_mordell_count_sharp_polyhedron}, \cn{P115c_VariantPinpoints.slope_polyhedron_2_feasible_iff}, \cn{P115c_VariantPinpoints.ln_nonneg_of_ge_1}.}\\[3pt]
 Let \texttt{cnt} and \texttt{rk} be natural numbers with \texttt{cnt} at least 1, and let $c \ge 1$ be real. Show that the sharp count slope polyhedron is feasible if and only if $\mathrm{cnt} \le c^{\,1+\mathrm{rk}}$.
+\end{exercise}
 
-\emph{Hint.} Use \texttt{slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff} with slope $\ln c \ge 0$, then use $\ln(c^s) = s \ln c$ and that $\ln$ is strictly increasing.
+\noindent\emph{Hint.} Use \texttt{slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff} with slope $\ln c \ge 0$, then use $\ln(c^s) = s \ln c$ and that $\ln$ is strictly increasing.
 
-\emph{Solution.} Since $c \ge 1$, $\ln c \ge 0$ by \texttt{ln\_\allowbreak{}nonneg\_\allowbreak{}of\_\allowbreak{}ge\_\allowbreak{}1}. Applying \texttt{slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff} with lhs $\ln \mathrm{cnt}$, rhs $1 + \mathrm{rk}$, slope $\ln c$ and offset $0$, feasibility is equivalent to $\ln \mathrm{cnt} \le \ln c\cdot(1+\mathrm{rk}) + 0$. The right side is $\ln(c^{1+\mathrm{rk}})$. Since $\mathrm{cnt} > 0$ and $c^{1+\mathrm{rk}} > 0$, and $\ln$ is strictly increasing, $\ln \mathrm{cnt} \le \ln(c^{1+\mathrm{rk}})$ holds if and only if $\mathrm{cnt} \le c^{1+\mathrm{rk}}$. The logarithm identity is handled inside \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint\_\allowbreak{}iff}, not in a separate lemma.
+\begin{proof}[Solution]
+Since $c \ge 1$, $\ln c \ge 0$ by \texttt{ln\_\allowbreak{}nonneg\_\allowbreak{}of\_\allowbreak{}ge\_\allowbreak{}1}. Applying \texttt{slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff} with lhs $\ln \mathrm{cnt}$, rhs $1 + \mathrm{rk}$, slope $\ln c$ and offset $0$, feasibility is equivalent to $\ln \mathrm{cnt} \le \ln c\cdot(1+\mathrm{rk}) + 0$. The right side is $\ln(c^{1+\mathrm{rk}})$. Since $\mathrm{cnt} > 0$ and $c^{1+\mathrm{rk}} > 0$, and $\ln$ is strictly increasing, $\ln \mathrm{cnt} \le \ln(c^{1+\mathrm{rk}})$ holds if and only if $\mathrm{cnt} \le c^{1+\mathrm{rk}}$. The logarithm identity is handled inside \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint\_\allowbreak{}iff}, not in a separate lemma.
+\end{proof}
 
-\paragraph{1.2 Slope polyhedron constraints.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron})}
-
+\begin{exercise}[1.2: Slope polyhedron constraints]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.slope_polyhedron_2}, \cn{P03e_HalfSpacePolyhedron.in_polyhedron}.}\\[3pt]
 Let $\mathrm{lhs}, \mathrm{rhs}, s, o$ be real numbers. Show that a vector $[u_1; u_2]$ lies in \texttt{in\_\allowbreak{}polyhedron (slope\_\allowbreak{}polyhedron\_\allowbreak{}2 lhs rhs s o)} if and only if $u_1 - s\,u_2 \le o$, $-u_1 \le -\mathrm{lhs}$ and $u_2 \le \mathrm{rhs}$.
+\end{exercise}
 
-\emph{Hint.} The membership test requires each of the three half-spaces to hold.
+\noindent\emph{Hint.} The membership test requires each of the three half-spaces to hold.
 
-\emph{Solution.} The list \texttt{slope\_\allowbreak{}polyhedron\_\allowbreak{}2 lhs rhs s o} consists of the half-spaces with normals $(1, -s)$, $(-1, 0)$ and $(0, 1)$, and right-hand sides $o$, $-\mathrm{lhs}$ and $\mathrm{rhs}$. By the definition of \texttt{in\_\allowbreak{}polyhedron} the vector $[u_1; u_2]$ lies in the polyhedron if and only if each inequality $a \cdot u \le r$ holds. Computing the dot products gives $u_1 - s\,u_2 \le o$, $-u_1 \le -\mathrm{lhs}$ and $u_2 \le \mathrm{rhs}$. No separate Coq lemma states this membership characterisation; the feasibility lemma \texttt{slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff} works from the same three half-spaces.
+\begin{proof}[Solution]
+The list \texttt{slope\_\allowbreak{}polyhedron\_\allowbreak{}2 lhs rhs s o} consists of the half-spaces with normals $(1, -s)$, $(-1, 0)$ and $(0, 1)$, and right-hand sides $o$, $-\mathrm{lhs}$ and $\mathrm{rhs}$. By the definition of \texttt{in\_\allowbreak{}polyhedron} the vector $[u_1; u_2]$ lies in the polyhedron if and only if each inequality $a \cdot u \le r$ holds. Computing the dot products gives $u_1 - s\,u_2 \le o$, $-u_1 \le -\mathrm{lhs}$ and $u_2 \le \mathrm{rhs}$. No separate Coq lemma states this membership characterisation; the feasibility lemma \texttt{slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff} works from the same three half-spaces.
+\end{proof}
 
-\paragraph{1.3 Logarithm of a number at least 1.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.ln\_\allowbreak{}nonneg\_\allowbreak{}of\_\allowbreak{}ge\_\allowbreak{}1})}
-
+\begin{exercise}[1.3: Logarithm of a number at least 1]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.ln_nonneg_of_ge_1}.}\\[3pt]
 Show that if $x \ge 1$ then $\ln x \ge 0$.
+\end{exercise}
 
-\emph{Hint.} Split into $x = 1$ and $x > 1$, and use that $\ln$ is strictly increasing.
+\noindent\emph{Hint.} Split into $x = 1$ and $x > 1$, and use that $\ln$ is strictly increasing.
 
-\emph{Solution.} If $x = 1$ then $\ln x = \ln 1 = 0$. If $x > 1$ then $\ln x > \ln 1 = 0$, because $\ln$ is strictly increasing on positive reals. In both cases $\ln x \ge 0$. The Coq proof has the same two cases, using \texttt{ln\_\allowbreak{}1} and \texttt{ln\_\allowbreak{}increasing}.
+\begin{proof}[Solution]
+If $x = 1$ then $\ln x = \ln 1 = 0$. If $x > 1$ then $\ln x > \ln 1 = 0$, because $\ln$ is strictly increasing on positive reals. In both cases $\ln x \ge 0$. The Coq proof has the same two cases, using \texttt{ln\_\allowbreak{}1} and \texttt{ln\_\allowbreak{}increasing}.
+\end{proof}
 
-\subsection*{Part 2. Exponential bound and its consequences}
-\paragraph{1.4 Sharp pinpoint as the exponential bound.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint\_\allowbreak{}iff})}
+\subsection{Part 2: Exponential bound and its consequences}
 
+\begin{exercise}[1.4: Sharp pinpoint as the exponential bound]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.uniform_mordell_count_sharp_pinpoint_iff}.}\\[3pt]
 Show that \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint genus rk pt\_\allowbreak{}count} holds if and only if for every $g \ge 2$ there is $c \ge 1$ with $\mathrm{pt\_count}(C) \le c^{\,1+\mathrm{rk}(C)}$ for every $C$ of genus $g$ with $\mathrm{pt\_count}(C) \ge 1$.
+\end{exercise}
 
-\emph{Hint.} Apply exercise 1.1 under the quantifiers, using the same $c$ and the same $C$.
+\noindent\emph{Hint.} Apply exercise 1.1 under the quantifiers, using the same $c$ and the same $C$.
 
-\emph{Solution.} For each $g \ge 2$ and each $C$ of genus $g$ with $\mathrm{pt\_count}(C) \ge 1$, the predicate asks for feasibility of the sharp polyhedron for $(\mathrm{pt\_count}(C), \mathrm{rk}(C), c)$. Exercise 1.1 identifies this feasibility with $\mathrm{pt\_count}(C) \le c^{1+\mathrm{rk}(C)}$. The quantifiers over $g$, $c$ and $C$ match on both sides, so the equivalence holds. The Coq iff states this.
+\begin{proof}[Solution]
+For each $g \ge 2$ and each $C$ of genus $g$ with $\mathrm{pt\_count}(C) \ge 1$, the predicate asks for feasibility of the sharp polyhedron for $(\mathrm{pt\_count}(C), \mathrm{rk}(C), c)$. Exercise 1.1 identifies this feasibility with $\mathrm{pt\_count}(C) \le c^{1+\mathrm{rk}(C)}$. The quantifiers over $g$, $c$ and $C$ match on both sides, so the equivalence holds. The Coq iff states this.
+\end{proof}
 
-\paragraph{1.5 Power is monotone in the exponent.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.rpower\_\allowbreak{}le\_\allowbreak{}mono\_\allowbreak{}exp})}
-
+\begin{exercise}[1.5: Power is monotone in the exponent]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.rpower_le_mono_exp}.}\\[3pt]
 Let $b \ge 1$ and $x \le y$ be real numbers. Show that $b^x \le b^y$.
+\end{exercise}
 
-\emph{Hint.} Use $\ln b \ge 0$ and exponentiate $x \ln b \le y \ln b$.
+\noindent\emph{Hint.} Use $\ln b \ge 0$ and exponentiate $x \ln b \le y \ln b$.
 
-\emph{Solution.} From exercise 1.3, $\ln b \ge 0$. Then $x \ln b \le y \ln b$, and since $\exp$ is increasing, $b^x = \exp(x\ln b) \le \exp(y\ln b) = b^y$. The Coq proof (P115c\_\allowbreak{}VariantPinpoints.v:68-69) uses $(y-x)\ln b\ge 0$ from \texttt{Rmult\_\allowbreak{}le\_\allowbreak{}pos} and then \texttt{exp\_\allowbreak{}increasing}, not a separate step $x\ln b\le y\ln b$.
+\begin{proof}[Solution]
+From exercise 1.3, $\ln b \ge 0$. Then $x \ln b \le y \ln b$, and since $\exp$ is increasing, $b^x = \exp(x\ln b) \le \exp(y\ln b) = b^y$. The Coq proof (P115c\_\allowbreak{}VariantPinpoints.v:68-69) uses $(y-x)\ln b\ge 0$ from \texttt{Rmult\_\allowbreak{}le\_\allowbreak{}pos} and then \texttt{exp\_\allowbreak{}increasing}, not a separate step $x\ln b\le y\ln b$.
+\end{proof}
 
-\paragraph{1.6 Sharp hypothesis with rank zero.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint\_\allowbreak{}iff})}
-
+\begin{exercise}[1.6: Sharp hypothesis with rank zero]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.uniform_mordell_count_sharp_pinpoint_iff}.}\\[3pt]
 Assume the sharp pinpoint. Let $g \ge 2$ and let $C$ have genus $g$, rank $0$ and at least one point. Show that $\mathrm{pt\_count}(C) \le c$ for the constant $c \ge 1$ of the hypothesis at $g$.
+\end{exercise}
 
-\emph{Hint.} Substitute rank $0$ into the exponent.
+\noindent\emph{Hint.} Substitute rank $0$ into the exponent.
 
-\emph{Solution.} By exercise 1.4 the hypothesis gives $c \ge 1$ with $\mathrm{pt\_count}(C) \le c^{1+\mathrm{rk}(C)}$. Here $\mathrm{rk}(C) = 0$, so the exponent is $1$ and $c^1 = c$. Hence $\mathrm{pt\_count}(C) \le c$.
+\begin{proof}[Solution]
+By exercise 1.4 the hypothesis gives $c \ge 1$ with $\mathrm{pt\_count}(C) \le c^{1+\mathrm{rk}(C)}$. Here $\mathrm{rk}(C) = 0$, so the exponent is $1$ and $c^1 = c$. Hence $\mathrm{pt\_count}(C) \le c$.
+\end{proof}
 
-\paragraph{1.7 Sharp implies uniform.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}implies\_\allowbreak{}uniform})}
-
+\begin{exercise}[1.7: Sharp implies uniform]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.uniform_mordell_sharp_implies_uniform}.}\\[3pt]
 Assume the sharp uniform count pinpoint. Show that for every $g \ge 2$ and every $R$ there is a natural number $B$ with $\mathrm{pt\_count}(C) \le B$ for all $C$ of genus $g$ and rank at most $R$.
+\end{exercise}
 
-\emph{Hint.} Take $M = c^{1+R}$ and $B = \max(1, \lfloor M \rfloor + 1)$. Use exercise 1.5 with $1 + \mathrm{rk}(C) \le 1 + R$.
+\noindent\emph{Hint.} Take $M = c^{1+R}$ and $B = \max(1, \lfloor M \rfloor + 1)$. Use exercise 1.5 with $1 + \mathrm{rk}(C) \le 1 + R$.
 
-\emph{Solution.} Fix $g \ge 2$ and $R$, and take $c \ge 1$ from the hypothesis. Let $M = c^{1+R}$ and $B = \max(1, \lfloor M \rfloor + 1)$. If $\mathrm{pt\_count}(C) = 0$ the bound is trivial because $B \ge 1$. Otherwise $\mathrm{pt\_count}(C) \le c^{1+\mathrm{rk}(C)} \le c^{1+R} = M$ by exercise 1.5, and $M < \lfloor M \rfloor + 1 \le B$. The Coq proof is the same argument with \texttt{archimed} giving $M < \mathrm{up}(M)$.
+\begin{proof}[Solution]
+Fix $g \ge 2$ and $R$, and take $c \ge 1$ from the hypothesis. Let $M = c^{1+R}$ and $B = \max(1, \lfloor M \rfloor + 1)$. If $\mathrm{pt\_count}(C) = 0$ the bound is trivial because $B \ge 1$. Otherwise $\mathrm{pt\_count}(C) \le c^{1+\mathrm{rk}(C)} \le c^{1+R} = M$ by exercise 1.5, and $M < \lfloor M \rfloor + 1 \le B$. The Coq proof is the same argument with \texttt{archimed} giving $M < \mathrm{up}(M)$.
+\end{proof}
 
-\subsection*{Part 3. Use as a hypothesis}
-\paragraph{1.8 Use as a hypothesis in the chained closure.} {\small (Coq: \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}mordell\_\allowbreak{}uniform\_\allowbreak{}and\_\allowbreak{}zp\_\allowbreak{}chains})}
+\subsection{Part 3: Use as a hypothesis}
 
+\begin{exercise}[1.8: Use as a hypothesis in the chained closure]
+{\small\emph{Verified Coq anchors:} \cn{P120e_UniversalWitness_ChainedClosures.usb_mordell_uniform_and_zp_chains}.}\\[3pt]
 Assume the sharp uniform count pinpoint and the genus identity $\mathrm{genus}(C) = \mathrm{plane\_curve\_genus}(\deg C)$ for $\deg C \ge 4$. Show that \texttt{mordell\_\allowbreak{}plane\_\allowbreak{}curves\_\allowbreak{}pinpoint deg rk pt\_\allowbreak{}count} holds.
+\end{exercise}
 
-\emph{Hint.} Use exercise 1.7 to get the uniform count pinpoint, then apply the plane-curve implication.
+\noindent\emph{Hint.} Use exercise 1.7 to get the uniform count pinpoint, then apply the plane-curve implication.
 
-\emph{Solution.} Exercise 1.7 gives \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}pinpoint genus rk pt\_\allowbreak{}count}. The second conjunct of \texttt{usb\_\allowbreak{}mordell\_\allowbreak{}uniform\_\allowbreak{}and\_\allowbreak{}zp\_\allowbreak{}chains} applies \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}implies\_\allowbreak{}plane\_\allowbreak{}curves} to this and to the genus identity, which gives \texttt{mordell\_\allowbreak{}plane\_\allowbreak{}curves\_\allowbreak{}pinpoint deg rk pt\_\allowbreak{}count}. The sharp hypothesis appears only as an argument of the theorem, so the conclusion is conditional on it.
+\begin{proof}[Solution]
+Exercise 1.7 gives \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}pinpoint genus rk pt\_\allowbreak{}count}. The second conjunct of \texttt{usb\_\allowbreak{}mordell\_\allowbreak{}uniform\_\allowbreak{}and\_\allowbreak{}zp\_\allowbreak{}chains} applies \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}implies\_\allowbreak{}plane\_\allowbreak{}curves} to this and to the genus identity, which gives \texttt{mordell\_\allowbreak{}plane\_\allowbreak{}curves\_\allowbreak{}pinpoint deg rk pt\_\allowbreak{}count}. The sharp hypothesis appears only as an argument of the theorem, so the conclusion is conditional on it.
+\end{proof}
 
-\paragraph{3.1 Combining small-point and large-point cone bounds.} {\small (Coq: \texttt{P203\_\allowbreak{}ExplicitCardClosures.cone\_\allowbreak{}packing\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}mordell\_\allowbreak{}sharp}, \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint\_\allowbreak{}iff})}
-
+\begin{exercise}[3.1: Combining small-point and large-point cone bounds]
+{\small\emph{Verified Coq anchors:} \cn{P203_ExplicitCardClosures.cone_packing_implies_uniform_mordell_sharp}, \cn{P115c_VariantPinpoints.uniform_mordell_count_sharp_pinpoint_iff}.}\\[3pt]
 Verify that if $\mathrm{small}(C) \le c_1^{1+r}$ and $\mathrm{large}(C) \le c_2^{1+r}$ with $c_1,c_2 \ge 1$, then setting $c_{\mathrm{base}} = 2(c_1+c_2)$ gives $\mathrm{small}(C) + \mathrm{large}(C) \le c_{\mathrm{base}}^{1+r}$.
+\end{exercise}
 
-\emph{Hint.} Use $c_1 \le c_1+c_2$ and $c_2 \le c_1+c_2$, then $(2S)^{1+r} = 2^{1+r} S^{1+r} \ge 2 S^{1+r}$ since $1+r \ge 1$.
+\noindent\emph{Hint.} Use $c_1 \le c_1+c_2$ and $c_2 \le c_1+c_2$, then $(2S)^{1+r} = 2^{1+r} S^{1+r} \ge 2 S^{1+r}$ since $1+r \ge 1$.
 
-\emph{Solution.} Let $S = c_1+c_2 \ge 1$. Since $1+r \ge 0$, $c_1^{1+r} \le S^{1+r}$ and $c_2^{1+r} \le S^{1+r}$. Hence $\mathrm{small} + \mathrm{large} \le 2 S^{1+r} \le 2^{1+r} S^{1+r} = (2S)^{1+r} = c_{\mathrm{base}}^{1+r}$.
+\begin{proof}[Solution]
+Let $S = c_1+c_2 \ge 1$. Since $1+r \ge 0$, $c_1^{1+r} \le S^{1+r}$ and $c_2^{1+r} \le S^{1+r}$. Hence $\mathrm{small} + \mathrm{large} \le 2 S^{1+r} \le 2^{1+r} S^{1+r} = (2S)^{1+r} = c_{\mathrm{base}}^{1+r}$.
+\end{proof}
 
 \end{document}

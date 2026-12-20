@@ -7,7 +7,7 @@
   "classical_statement": "The border rank $\\underline{R}(T)$ of a bilinear map or $3$-tensor $T$ is the smallest integer $r$ such that $T$ lies in the Zariski (or Euclidean) closure of tensors of rank at most $r$. Bini, Capovani, Romani, and Lotti (1979) discovered that border rank can be strictly smaller than exact tensor rank — starting with $2\\times 2$ upper-triangular Toeplitz multiplication $(a_0 b_0,\\; a_0 b_1 + a_1 b_0)$, which has border rank $2$ despite exact rank $3$. Whether Strassen's border-rank exponent $\\underline{\\omega}$ equals $\\omega$ is structural to all fast matrix multiplication upper bounds since Schonhage (1981).",
   "coq_summary": "Module `P116q_MatrixMultOpenProblems` formalizes $2\\times 2$ upper-triangular Toeplitz bilinear multiplication `toeplitz2_eval`, exact bilinear rank `toeplitz2_rank_le`, and Euclidean approximation rank `toeplitz2_border_rank_le`. It unconditionally proves `toeplitz2_border_rank_le_2` using $P_1 = (a_0 + \\varepsilon a_1)(b_0 + \\varepsilon b_1)$ and $P_2 = a_0 b_0$, proves `toeplitz2_exact_rank_le_3` by a $3$-term sum, and proves `toeplitz2_exact_rank_gt_2` (`~ toeplitz2_rank_le 2`) by $2\\times 2$ slice-determinant algebra, certifying the separation `toeplitz2_gap_witnessed` and `border_rank_polyhedron_feasible_iff` ($\\underline{R} \\le R$).",
   "status": "special-case",
-  "status_note": "Strict separation (border rank 2 < exact rank 3) proved: `toeplitz2_border_rank_le_2`, `toeplitz2_exact_rank_le_3`, and `toeplitz2_exact_rank_gt_2` (P116q_MatrixMultOpenProblems.v:595-679) establish unconditionally that $\\underline{R}(T) \\le 2 < 3 = R(T)$ for $2\\times 2$ upper-triangular Toeplitz multiplication. General tensor-rank separation gaps (e.g., Bini's $\\underline{R}(\\langle 3,2,2\\rangle) \\le 10$ vs $11$ and exact border rank of $\\langle 3,3,3\\rangle$) remain open.",
+  "status_note": "Strict separation (border rank 2 < exact rank 3) proved: `toeplitz2_border_rank_le_2`, `toeplitz2_exact_rank_le_3`, and `toeplitz2_exact_rank_gt_2` (P116q_MatrixMultOpenProblems.v:597-682) establish unconditionally that $\\underline{R}(T) \\le 2 < 3 = R(T)$ for $2\\times 2$ upper-triangular Toeplitz multiplication. General tensor-rank separation gaps (e.g., Bini's $\\underline{R}(\\langle 3,2,2\\rangle) \\le 10$ vs $11$ and exact border rank of $\\langle 3,3,3\\rangle$) remain open.",
   "gap": "Schonhage's theorem $\\underline{\\omega} = \\omega$ (showing that border-rank algorithms $\\underline{R}(T) \\le r$ recover the same asymptotic exponent via polynomial-degree error clearing and Kronecker powers) and the exact border rank of $\\langle 3,3,3\\rangle$ (currently bracketed in $[14, 20]$) are not formalized.",
   "literature": "Bini, Capovani, Romani, and Lotti, Inform. Process. Lett. 8 (1979), 234-235; Schonhage, SIAM J. Comput. 10 (1981), 434-455; Landsberg, Geometry and Complexity Theory (2017). Attributions not web-checked.",
   "expansion": {
@@ -63,35 +63,84 @@
   ],
   "main_node": "N2",
   "parts": [
-    "Why exact rank of 2x2 Toeplitz exceeds 2",
-    "Why border rank 2 suffices as eps -> 0"
+    "Exact rank 3 of 2x2 upper-triangular Toeplitz multiplication",
+    "Cramer-determinant impossibility of exact rank 2",
+    "Border-rank 2 secant degeneration and asymptotic clearing"
   ],
   "exercises": [
     {
       "id": "68.1",
       "part": 0,
-      "title": "Determinant obstruction against exact rank 2",
+      "title": "Isomorphism with truncated polynomial multiplication mod X^2",
       "coq": [
-        "P116q_MatrixMultOpenProblems.toeplitz2_exact_rank_gt_2",
         "P116q_MatrixMultOpenProblems.toeplitz2_exact_rank_le_3"
       ],
-      "node": "N2",
-      "statement": "Explain how `toeplitz2_exact_rank_gt_2` proves no two rank-1 terms can span both $M_1 = \\begin{pmatrix}1 & 0\\\\ 0 & 0\\end{pmatrix}$ and $M_2 = \\begin{pmatrix}0 & 1\\\\ 1 & 0\\end{pmatrix}$.",
-      "hint": "Every matrix $c M_1 + d M_2 = \\begin{pmatrix}c & d\\\\ d & 0\\end{pmatrix}$ has determinant $-d^2$.",
-      "solution": "In any rank-$2$ expression $w_1 R_1 + w_2 R_2$, the matrices $R_1, R_2$ have rank $\\le 1$ (`x_k q_k - y_k z_k = 0`) and must linearly span both $M_1$ and $M_2$ via the $2\\times 2$ weight matrix $W$. Inverting $W$ expresses $y_k, z_k, q_k$ by Cramer's rule and forces $q_k = 0$ and $y_k z_k = (\\pm w_{j0}/D)^2 = 0$, which makes $w_{10} = w_{20} = 0$, contradicting the $1$-entry of $M_1$."
+      "node": "N1",
+      "statement": "Show that `toeplitz2_eval a0 a1 b0 b1 = (a0 * b0, a0 * b1 + a1 * b0)` computes both the product of $2 \\times 2$ upper-triangular Toeplitz matrices and multiplication in $\\mathbb{R}[X]/(X^2)$, and verify the 3-term scheme in `toeplitz2_exact_rank_le_3`.",
+      "hint": "Multiply $\\begin{pmatrix}a_0 & a_1\\\\ 0 & a_0\\end{pmatrix}\\begin{pmatrix}b_0 & b_1\\\\ 0 & b_0\\end{pmatrix}$ and compare with $(a_0 + a_1 X)(b_0 + b_1 X) \\bmod X^2$.",
+      "solution": "Multiplying $\\begin{pmatrix}a_0 & a_1\\\\ 0 & a_0\\end{pmatrix}\\begin{pmatrix}b_0 & b_1\\\\ 0 & b_0\\end{pmatrix}$ produces $\\begin{pmatrix}a_0 b_0 & a_0 b_1 + a_1 b_0\\\\ 0 & a_0 b_0\\end{pmatrix}$, identical to $(a_0 + a_1 X)(b_0 + b_1 X) = a_0 b_0 + (a_0 b_1 + a_1 b_0)X \\pmod{X^2}$. In `toeplitz2_exact_rank_le_3`, the three terms `mk_t2_term 1 0 1 0 1 0`, `mk_t2_term 1 0 0 1 0 1`, `mk_t2_term 0 1 1 0 0 1` evaluate $a_0 b_0$, $a_0 b_1$, and $a_1 b_0$."
     },
     {
       "id": "68.2",
+      "part": 0,
+      "title": "Why Karatsuba's 3-to-2 trick fails on R[X]/(X^2) at eps = 0",
+      "coq": [
+        "P116q_MatrixMultOpenProblems.toeplitz2_exact_rank_le_3",
+        "P116q_MatrixMultOpenProblems.toeplitz2_exact_rank_gt_2"
+      ],
+      "node": "N1",
+      "statement": "Karatsuba computes $(a_0 b_0,\\; a_0 b_1 + a_1 b_0,\\; a_1 b_1)$ in $3$ products using $(a_0 + a_1)(b_0 + b_1) - a_0 b_0 - a_1 b_1$. Explain why dropping the output $a_1 b_1$ does not give a $2$-product exact algorithm for `toeplitz2_eval`.",
+      "hint": "Notice $(a_0 + a_1)(b_0 + b_1) - a_0 b_0 = a_0 b_1 + a_1 b_0 + a_1 b_1$ still contains the unwanted quadratic contamination $a_1 b_1$.",
+      "solution": "In Karatsuba's identity, $(a_0 + a_1)(b_0 + b_1) - a_0 b_0 = a_0 b_1 + a_1 b_0 + a_1 b_1$. Even though `toeplitz2_eval` does not need to output $a_1 b_1$, subtracting $a_1 b_1$ from the middle coefficient still requires knowing $a_1 b_1$! Any attempt to scale $a_1, b_1$ by $\\lambda \\ne 0$ leaves $\\lambda a_1 b_1 \\ne 0$, and setting $\\lambda = 0$ destroys $a_0 b_1 + a_1 b_0$, matching `toeplitz2_exact_rank_gt_2`."
+    },
+    {
+      "id": "68.3",
       "part": 1,
-      "title": "Degenerating secants in the Bini eps-approximation",
+      "title": "Rank-1 slice determinants in toeplitz2_exact_rank_gt_2",
+      "coq": [
+        "P116q_MatrixMultOpenProblems.toeplitz2_exact_rank_gt_2"
+      ],
+      "node": "N2",
+      "statement": "For each `Toeplitz2Term` $t_k = (u_{k0}, u_{k1}, v_{k0}, v_{k1}, w_{k0}, w_{k1})$, define $x_k = u_{k0}v_{k0}$, $y_k = u_{k0}v_{k1}$, $z_k = u_{k1}v_{k0}$, $q_k = u_{k1}v_{k1}$. Verify `Hdet`: $x_k q_k - y_k z_k = 0$, and derive the seven linear equations extracted by evaluating on $(a_0, a_1), (b_0, b_1) \\in \\{(1,0), (0,1)\\}$.",
+      "hint": "Check that $\\begin{pmatrix}x_k & y_k\\\\ z_k & q_k\\end{pmatrix} = \\begin{pmatrix}u_{k0}\\\\ u_{k1}\\end{pmatrix}\\begin{pmatrix}v_{k0} & v_{k1}\\end{pmatrix}$ is an outer product of rank $\\le 1$.",
+      "solution": "Expanding $x_k q_k - y_k z_k = (u_{k0}v_{k0})(u_{k1}v_{k1}) - (u_{k0}v_{k1})(u_{k1}v_{k0}) = 0$ reflects that each bilinear product $p_k$ has rank-$1$ matrix $R_k = u_k v_k^T$. Evaluating `sum_t2_terms [t1; t2]` on basis pairs gives $w_{10} R_1 + w_{20} R_2 = \\begin{pmatrix}1 & 0\\\\ 0 & 0\\end{pmatrix}$ (`Hx, Hy, Hz, Hq`) and $w_{11} R_1 + w_{21} R_2 = \\begin{pmatrix}0 & 1\\\\ 1 & 0\\end{pmatrix}$ (`Hy', Hz', Hq'`), omitting only $w_{11}x_1 + w_{21}x_2 = 0$."
+    },
+    {
+      "id": "68.4",
+      "part": 1,
+      "title": "Division-free Cramer elimination refuting rank 2",
+      "coq": [
+        "P116q_MatrixMultOpenProblems.toeplitz2_exact_rank_gt_2"
+      ],
+      "node": "N2",
+      "statement": "Set $D = w_{10} w_{21} - w_{20} w_{11}$. Follow lines 651-674 of `P116q_MatrixMultOpenProblems.v` to show $D^2(x_1 q_1 - y_1 z_1) = 0$ and $D^2(x_2 q_2 - y_2 z_2) = 0$ force $w_{20} = 0$ and $w_{10} = 0$ without ever case-splitting on $D = 0$, contradicting $w_{10}x_1 + w_{20}x_2 = 1$.",
+      "hint": "Use `Hcram` to evaluate $D y_1 = -w_{20}$, $D z_1 = -w_{20}$, $D q_1 = 0$, and substitute into $x_1 D(D q_1) - (D y_1)(D z_1) = 0$.",
+      "solution": "From $w_{10} a_1 + w_{20} a_2 = c_1$ and $w_{11} a_1 + w_{21} a_2 = c_2$, Cramer's identity `Hcram` gives $D a_1 = w_{21} c_1 - w_{20} c_2$ and $D a_2 = w_{10} c_2 - w_{11} c_1$ unconditionally (even if $D = 0$). Applying `Hcram` to $(c_1, c_2) = (0, 1)$ for $y, z$ and $(0, 0)$ for $q$ gives $D y_1 = D z_1 = -w_{20}$, $D q_1 = 0$, and $D y_2 = D z_2 = w_{10}$, $D q_2 = 0$. Then $0 = D^2(x_1 q_1 - y_1 z_1) = -w_{20}^2$ and $0 = -w_{10}^2$, so $w_{10} = w_{20} = 0$, contradicting `Hx` ($0 = 1$)."
+    },
+    {
+      "id": "68.5",
+      "part": 2,
+      "title": "Tangent-vector limit in toeplitz2_border_rank_le_2",
+      "coq": [
+        "P116q_MatrixMultOpenProblems.toeplitz2_border_rank_le_2"
+      ],
+      "node": "N3",
+      "statement": "Verify the two-term witness in `toeplitz2_border_rank_le_2`: for every $\\varepsilon > 0$, evaluate `sum_t2_terms [mk_t2_term 1 eps 1 eps 0 (/ eps); mk_t2_term 1 0 1 0 1 (- / eps)] a0 a1 b0 b1` and identify the error polynomials $E_1, E_2$.",
+      "hint": "Expand $\\frac{1}{\\varepsilon}(a_0 + \\varepsilon a_1)(b_0 + \\varepsilon b_1) - \\frac{1}{\\varepsilon} a_0 b_0$ on the second output coordinate.",
+      "solution": "Let $P_1 = (a_0 + \\varepsilon a_1)(b_0 + \\varepsilon b_1)$ and $P_2 = a_0 b_0$. Output coordinate $0$ receives $0 \\cdot P_1 + 1 \\cdot P_2 = a_0 b_0$, giving exact zero error $E_1 \\equiv 0$. Output coordinate $1$ receives $\\varepsilon^{-1} P_1 - \\varepsilon^{-1} P_2 = \\varepsilon^{-1}(a_0 b_0 + \\varepsilon(a_0 b_1 + a_1 b_0) + \\varepsilon^2 a_1 b_1 - a_0 b_0) = a_0 b_1 + a_1 b_0 + \\varepsilon (a_1 b_1)$, witnessing `toeplitz2_border_rank_le 2` with $E_2(a_0,a_1,b_0,b_1) = a_1 b_1$."
+    },
+    {
+      "id": "68.6",
+      "part": 2,
+      "title": "Secant-to-tangent geometry and Schonhage polynomial interpolation",
       "coq": [
         "P116q_MatrixMultOpenProblems.toeplitz2_border_rank_le_2",
         "P116q_MatrixMultOpenProblems.toeplitz2_gap_witnessed"
       ],
-      "node": "N3",
-      "statement": "Compute $\\frac{1}{\\varepsilon}((a_0 + \\varepsilon a_1)(b_0 + \\varepsilon b_1) - a_0 b_0)$ and check why exact rank cannot drop without dividing by $\\varepsilon$.",
-      "hint": "Notice the weights $w_1 = \\varepsilon^{-1}$ and $w_2 = -\\varepsilon^{-1}$ diverge as $\\varepsilon \\to 0$.",
-      "solution": "With $P_1 = (a_0 + \\varepsilon a_1)(b_0 + \\varepsilon b_1)$ and $P_2 = a_0 b_0$, we get $(P_2, (P_1 - P_2)/\\varepsilon) = (a_0 b_0,\\; a_0 b_1 + a_1 b_0 + \\varepsilon a_1 b_1)$, showing the exact tensor lies on the limit of secant planes of rank-$2$ tensors even though no limit rank-$2$ decomposition exists at $\\varepsilon = 0$."
+      "node": "N4",
+      "statement": "Interpret `toeplitz2_gap_witnessed` geometrically on the secant variety $\\sigma_2$ of rank-$1$ tensors, and explain how evaluating an $\\varepsilon$-degree-$d$ border-rank-$r$ scheme at $d + 1$ distinct points $\\varepsilon_0, \\dots, \\varepsilon_d$ converts border rank $r$ into exact rank $\\le (d + 1) r$.",
+      "hint": "Write $T(\\varepsilon) = T_0 + \\varepsilon T_1 + \\dots + \\varepsilon^d T_d$ where each $T(\\varepsilon_j)$ has exact rank $\\le r$, and apply Lagrange interpolation at $\\varepsilon = 0$.",
+      "solution": "In tensor notation, $T(\\varepsilon) = e_0^{\\otimes 3} + \\varepsilon^{-1}((e_0 + \\varepsilon e_1)^{\\otimes 2} - e_0^{\\otimes 2}) \\otimes e_1$ converges as $\\varepsilon \\to 0$ to a tangent vector $e_0^{\\otimes 3} + (e_0 \\otimes e_1 + e_1 \\otimes e_0) \\otimes e_1$ on the boundary $\\sigma_2 \\setminus \\sigma_2^0$. Clearing $\\varepsilon^{-1}$ gives a $k$-fold Kronecker power of degree $d = O(k)$ in $\\varepsilon$; Lagrange interpolation at $d + 1$ points extracts $T_0^{\\otimes k}$ in exact rank $(d + 1)r^k$, preserving $\\omega = \\underline{\\omega}$."
     }
   ]
 }

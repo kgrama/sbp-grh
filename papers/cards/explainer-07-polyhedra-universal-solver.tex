@@ -1,42 +1,115 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, SBP Explainers, SbpPolyhedraUniversalSolver}
+\title[SbpPolyhedraUniversalSolver]{Half-Space Polyhedra, Fejer Relaxation, and the Universal Solver Bridge\\[4pt]{\normalsize\normalfont SBP Explainer E07 \textperiodcentered{} SBP Explainers \textperiodcentered{} Proved in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Half-Space Polyhedra, Fejer Relaxation, and the Universal Solver Bridge}\\[2pt]
-{\small SBP Explainer E07 \textperiodcentered{} SBP Explainers \textperiodcentered{} Proved in Coq}
+\begin{abstract}
+Modules \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron}, \texttt{P03e1\_\allowbreak{}PolyhedronFejerRelax}, \texttt{P120\_\allowbreak{}UniversalSolverWitness}, and \texttt{N32\_\allowbreak{}TwoReadingsSolversLine} prove: convexity of arbitrary $n$-dimensional halfspace polyhedra (\texttt{polyhedron\_\allowbreak{}convex}), sound Fourier-Motzkin / Farkas nonnegative combination elimination (\texttt{halfspace\_\allowbreak{}nonneg\_\allowbreak{}comb}), exact feasibility characterization of the 4-halfspace GRH cylinder polytope (\texttt{grh\_\allowbreak{}polyhedron\_\allowbreak{}4\_\allowbreak{}feasible\_\allowbreak{}iff}), blind Fejer-monotonicity of orthogonal halfspace projections (\texttt{proj\_\allowbreak{}halfspace\_\allowbreak{}fejer\_\allowbreak{}monotone}), geometric defect decay and universal convergence (\texttt{polyhedron\_\allowbreak{}relax\_\allowbreak{}and\_\allowbreak{}fejer\_\allowbreak{}universal}), the unified \texttt{P120} 4-component solver bundle joining a number line, cylinder, mirrored pair, and Kuttaka rebase (\texttt{usb\_\allowbreak{}mirrored\_\allowbreak{}pair\_\allowbreak{}and\_\allowbreak{}cylinder\_\allowbreak{}core}), and the conditional affine witness master theorem (\texttt{usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le}). Proved unconditionally in Coq: \texttt{polyhedron\_\allowbreak{}convex} (P03e\_\allowbreak{}HalfSpacePolyhedron.v:113), \texttt{polyhedron\_\allowbreak{}relax\_\allowbreak{}and\_\allowbreak{}fejer\_\allowbreak{}universal} (P03e1\_\allowbreak{}PolyhedronFejerRelax.v:331), and the P120 framework theorems \texttt{usb\_\allowbreak{}mirrored\_\allowbreak{}pair\_\allowbreak{}and\_\allowbreak{}cylinder\_\allowbreak{}core} / \texttt{usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} (P120\_\allowbreak{}UniversalSolverWitness.v:154, 244) are audited clean across all 86 declarations.
+\end{abstract}
 
-\section*{Concept and architecture}
+\maketitle
+
+\section{Architecture and Mathematical Formulation}
+
 How does the SBP engine pass from geometric number lines and cylinders (\texttt{P00}--\texttt{P02}) to the 69 conjecture cards and the \texttt{P120}--\texttt{P120g} Universal Solver witnesses? Every arithmetic, analytic, or matrix inequality (ABC, Vojta, GRH 4-halfspace polytope, Elliott-Halberstam, BSD leading term, Laderman $3\times 3$ rank) is encoded as a convex **Half-Space Polyhedron** (\texttt{P03e}: $a_i \cdot x \le b_i$), iteratively contracted by blind **Fejer-monotone projection** (\texttt{P03e1}), and interfaced with two-readings affine bounds via \texttt{DomainAffineWitness} (\texttt{P120}).
-\section*{What the Coq engine proves}
-Modules \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron}, \texttt{P03e1\_\allowbreak{}PolyhedronFejerRelax}, \texttt{P120\_\allowbreak{}UniversalSolverWitness}, and \texttt{N32\_\allowbreak{}TwoReadingsSolversLine} prove: convexity of arbitrary $n$-dimensional halfspace polyhedra (\texttt{polyhedron\_\allowbreak{}convex}), sound Fourier-Motzkin / Farkas nonnegative combination elimination (\texttt{halfspace\_\allowbreak{}nonneg\_\allowbreak{}comb}), exact feasibility characterization of the 4-halfspace GRH cylinder polytope (\texttt{grh\_\allowbreak{}polyhedron\_\allowbreak{}4\_\allowbreak{}feasible\_\allowbreak{}iff}), blind Fejer-monotonicity of orthogonal halfspace projections (\texttt{proj\_\allowbreak{}halfspace\_\allowbreak{}fejer\_\allowbreak{}monotone}), geometric defect decay and universal convergence (\texttt{polyhedron\_\allowbreak{}relax\_\allowbreak{}and\_\allowbreak{}fejer\_\allowbreak{}universal}), the unified \texttt{P120} 4-component solver bundle joining a number line, cylinder, mirrored pair, and Kuttaka rebase (\texttt{usb\_\allowbreak{}mirrored\_\allowbreak{}pair\_\allowbreak{}and\_\allowbreak{}cylinder\_\allowbreak{}core}), and the conditional affine witness master theorem (\texttt{usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le}).
 
-Proved unconditionally in Coq: \texttt{polyhedron\_\allowbreak{}convex} (P03e\_\allowbreak{}HalfSpacePolyhedron.v:113), \texttt{polyhedron\_\allowbreak{}relax\_\allowbreak{}and\_\allowbreak{}fejer\_\allowbreak{}universal} (P03e1\_\allowbreak{}PolyhedronFejerRelax.v:331), and the P120 framework theorems \texttt{usb\_\allowbreak{}mirrored\_\allowbreak{}pair\_\allowbreak{}and\_\allowbreak{}cylinder\_\allowbreak{}core} / \texttt{usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} (P120\_\allowbreak{}UniversalSolverWitness.v:154, 244) are audited clean across all 86 declarations.
-\subsection*{Step-by-step architecture guide}
+\subsection{Step-by-Step Architectural Specification}
+
 \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron} defines a linear halfspace \texttt{mk\_\allowbreak{}halfspace a rhs} (\texttt{rdot a x \textless{}= rhs}) and a polyhedron \texttt{in\_\allowbreak{}polyhedron Hs x := Forall (fun H =\textgreater{} in\_\allowbreak{}halfspace H x) Hs}. Convex combinations preserve satisfaction (\texttt{polyhedron\_\allowbreak{}convex}), and nonnegative conic combinations \texttt{halfspace\_\allowbreak{}nonneg\_\allowbreak{}comb} implement Fourier-Motzkin variable elimination, proving for example that the 4-halfspace GRH polytope is feasible iff the target cylinder strip bound holds (\texttt{grh\_\allowbreak{}polyhedron\_\allowbreak{}4\_\allowbreak{}feasible\_\allowbreak{}iff}).
 
 \texttt{P03e1\_\allowbreak{}PolyhedronFejerRelax} adds algorithmic contraction without needing an analytic objective gradient: projecting any outside vector $x$ onto a violated halfspace monotonically decreases $\|x - x^*\|^2$ to every feasible target $x^*$ (\texttt{proj\_\allowbreak{}halfspace\_\allowbreak{}fejer\_\allowbreak{}monotone}), and damped relaxation decays halfspace defects geometrically at rate $(1 - c)^k$ (\texttt{polyhedron\_\allowbreak{}relax\_\allowbreak{}and\_\allowbreak{}fejer\_\allowbreak{}universal}).
 
 \texttt{P120\_\allowbreak{}UniversalSolverWitness} packages the four-component engine (\texttt{NumberLine}, \texttt{Cylinder}, \texttt{N32} mirrored pair, \texttt{kuttaka\_\allowbreak{}rebase}) into \texttt{usb\_\allowbreak{}mirrored\_\allowbreak{}pair\_\allowbreak{}and\_\allowbreak{}cylinder\_\allowbreak{}core} and defines \texttt{DomainAffineWitness}: whenever a problem provides a positive denominator $Q_{\mathrm{den}}$ and affine bound $|P x| \le |Q_{\mathrm{den}} x|$, \texttt{usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} immediately extracts the logarithmic slope, height ceiling, enstrophy confinement, or zero-free critical-strip consequence.
 
-\paragraph{Deciding Coq declaration.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}mirrored\_\allowbreak{}pair\_\allowbreak{}and\_\allowbreak{}cylinder\_\allowbreak{}core} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:156; stdlib axioms only).
-\paragraph{Scope and bridge to open problems.} Explainer overview card: explains the \texttt{P03e} + \texttt{P03e1} + \texttt{P120} abstraction shared by all conditional and unconditional statement cards (\texttt{\#01}--\texttt{\#69}).
-\paragraph{Coq modules.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{P03e1\_\allowbreak{}PolyhedronFejerRelax.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}, \texttt{N32\_\allowbreak{}TwoReadingsSolversLine.v}
-\section*{Dependency chain}
-\subsection*{1. Half-Space Polyhedra \& Elimination (P03e)}
-\textbf{N1 Convexity of half-space polyhedra.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.polyhedron\_\allowbreak{}convex} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:115; stdlib axioms only). Uses: none.
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P120_UniversalSolverWitness.usb_mirrored_pair_and_cylinder_core} (\cn{engine/P120_UniversalSolverWitness.v}, line~156; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 7 machine-checked declaration(s) across \cn{P03e_HalfSpacePolyhedron.v}, \cn{P03e1_PolyhedronFejerRelax.v}, \cn{P120_UniversalSolverWitness.v}, \cn{N32_TwoReadingsSolversLine.v}.
+
+\begin{remark}[Scope and Bridge to Open Problems]
+Explainer overview card: explains the \texttt{P03e} + \texttt{P03e1} + \texttt{P120} abstraction shared by all conditional and unconditional statement cards (\texttt{\#01}--\texttt{\#69}).
+\end{remark}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for SBP Explainer E07.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P03e_HalfSpacePolyhedron.polyhedron_convex} & \cn{engine/P03e_HalfSpacePolyhedron.v}:115 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P03e_HalfSpacePolyhedron.halfspace_nonneg_comb} & \cn{engine/P03e_HalfSpacePolyhedron.v}:142 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P03e_HalfSpacePolyhedron.grh_polyhedron_4_feasible_iff} & \cn{engine/P03e_HalfSpacePolyhedron.v}:182 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P03e1_PolyhedronFejerRelax.proj_halfspace_fejer_monotone} & \cn{engine/P03e1_PolyhedronFejerRelax.v}:279 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P03e1_PolyhedronFejerRelax.polyhedron_relax_and_fejer_universal} & \cn{engine/P03e1_PolyhedronFejerRelax.v}:333 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P120_UniversalSolverWitness.usb_mirrored_pair_and_cylinder_core} & \cn{engine/P120_UniversalSolverWitness.v}:156 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P120_UniversalSolverWitness.usb_affine_witness_le} & \cn{engine/P120_UniversalSolverWitness.v}:246 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Half-Space Polyhedra \& Elimination (P03e)}
+
+\noindent\textbf{N1. Convexity of half-space polyhedra} (\cn{P03e_HalfSpacePolyhedron.polyhedron_convex}, \cn{engine/P03e_HalfSpacePolyhedron.v}:115).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves that if $x, y \in \mathrm{in\_polyhedron}\, H$ and $0 \le t \le 1$, then $(1-t)x + t y$ also lies in the polyhedron.
+
 \begin{lstlisting}
 Theorem polyhedron_convex : forall Hs x y t,
   length x = length y ->
@@ -45,9 +118,13 @@ Theorem polyhedron_convex : forall Hs x y t,
   in_polyhedron Hs y ->
   in_polyhedron Hs (rvec_add (rvec_scale (1 - t) x) (rvec_scale t y)).
 \end{lstlisting}
-\textbf{N2 Nonnegative Fourier-Motzkin combination.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.halfspace\_\allowbreak{}nonneg\_\allowbreak{}comb} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:142; stdlib axioms only). Uses: N1.
+\medskip
+
+\noindent\textbf{N2. Nonnegative Fourier-Motzkin combination} (\cn{P03e_HalfSpacePolyhedron.halfspace_nonneg_comb}, \cn{engine/P03e_HalfSpacePolyhedron.v}:142).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves weighted combinations with $w_1, w_2 \ge 0$ yield valid implied halfspaces, isolating target inequalities systematically.
+
 \begin{lstlisting}
 Theorem halfspace_nonneg_comb : forall H1 H2 w1 w2 x,
   0 <= w1 -> 0 <= w2 ->
@@ -60,19 +137,28 @@ Theorem halfspace_nonneg_comb : forall H1 H2 w1 w2 x,
        (w1 * hs_rhs H1 + w2 * hs_rhs H2))
     x.
 \end{lstlisting}
-\textbf{N3 4-halfspace GRH polytope equivalence.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.grh\_\allowbreak{}polyhedron\_\allowbreak{}4\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:182; stdlib axioms only). Uses: N2.
+\medskip
+
+\noindent\textbf{N3. 4-halfspace GRH polytope equivalence} (\cn{P03e_HalfSpacePolyhedron.grh_polyhedron_4_feasible_iff}, \cn{engine/P03e_HalfSpacePolyhedron.v}:182).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves feasibility of the 4-halfspace GRH polytope is equivalent to the explicit strip inequality over log scales.
+
 \begin{lstlisting}
 Theorem grh_polyhedron_4_feasible_iff : forall B m diag rem,
   (exists h_main V_norm err_lo err_hi,
      in_polyhedron (grh_polyhedron_4 B m diag rem) [h_main; V_norm; err_lo; err_hi]) <->
   m * rem + diag <= B.
 \end{lstlisting}
-\subsection*{2. Fejer Monotonicity \& Defect Decay (P03e1)}
-\textbf{N4 Blind Fejer halfspace projection.} \texttt{P03e1\_\allowbreak{}PolyhedronFejerRelax.proj\_\allowbreak{}halfspace\_\allowbreak{}fejer\_\allowbreak{}monotone} (\texttt{engine/P03e1\_\allowbreak{}PolyhedronFejerRelax.v}:279; stdlib axioms only). Uses: N1.
+\medskip
+
+\subsection{Fejer Monotonicity \& Defect Decay (P03e1)}
+
+\noindent\textbf{N4. Blind Fejer halfspace projection} (\cn{P03e1_PolyhedronFejerRelax.proj_halfspace_fejer_monotone}, \cn{engine/P03e1_PolyhedronFejerRelax.v}:279).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves orthogonally projecting onto any halfspace \texttt{hs} contracts squared distance $\|\Pi_{\mathrm{hs}}(x) - x^*\|^2 \le \|x - x^*\|^2 - d^2 / \|a\|^2$ to every feasible $x^*$.
+
 \begin{lstlisting}
 Theorem proj_halfspace_fejer_monotone : forall hs x x_star,
   length (hs_normal hs) = length x ->
@@ -83,9 +169,13 @@ Theorem proj_halfspace_fejer_monotone : forall hs x x_star,
     rvec_norm2 (rvec_sub x x_star) -
     (hs_defect hs x * hs_defect hs x) / rdot (hs_normal hs) (hs_normal hs).
 \end{lstlisting}
-\textbf{N5 Universal relaxation \& convergence.} \texttt{P03e1\_\allowbreak{}PolyhedronFejerRelax.polyhedron\_\allowbreak{}relax\_\allowbreak{}and\_\allowbreak{}fejer\_\allowbreak{}universal} (\texttt{engine/P03e1\_\allowbreak{}PolyhedronFejerRelax.v}:333; stdlib axioms only). Uses: N4.
+\medskip
+
+\noindent\textbf{N5. Universal relaxation \& convergence} (\cn{P03e1_PolyhedronFejerRelax.polyhedron_relax_and_fejer_universal}, \cn{engine/P03e1_PolyhedronFejerRelax.v}:333).\\
+{\small\emph{Prerequisites:} N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Proves damped relaxation converges coordinatewise with geometric defect decay $(1 - c)^k$ for every feasible halfspace polyhedron.
+
 \begin{lstlisting}
 Theorem polyhedron_relax_and_fejer_universal :
   forall (H : list HalfSpace) (x_star : list R),
@@ -104,10 +194,15 @@ Theorem polyhedron_relax_and_fejer_universal :
        rvec_norm2 (rvec_sub x x_star) -
        (hs_defect hs x * hs_defect hs x) / rdot (hs_normal hs) (hs_normal hs)).
 \end{lstlisting}
-\subsection*{3. 4-Component Universal Solver (P120)}
-\textbf{N6 4-component Universal Solver core.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}mirrored\_\allowbreak{}pair\_\allowbreak{}and\_\allowbreak{}cylinder\_\allowbreak{}core} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:156; stdlib axioms only). Uses: N3.
+\medskip
+
+\subsection{4-Component Universal Solver (P120)}
+
+\noindent\textbf{N6. 4-component Universal Solver core} (\cn{P120_UniversalSolverWitness.usb_mirrored_pair_and_cylinder_core}, \cn{engine/P120_UniversalSolverWitness.v}:156).\\
+{\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Combines the SBP number line, polar/rebase cylinder, \texttt{N32} mirrored pair, and Kuttaka rebase into one verified core theorem.
+
 \begin{lstlisting}
 Theorem usb_mirrored_pair_and_cylinder_core :
   forall U : UniversalSolverBase,
@@ -135,9 +230,13 @@ Theorem usb_mirrored_pair_and_cylinder_core :
      Rabs (nl_solver_iter k c b x0 - nl_solver_exact c b) <=
        (/ 2) ^ k * Rabs (x0 - nl_solver_exact c b)).
 \end{lstlisting}
-\textbf{N7 DomainAffineWitness bridge.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:246; stdlib axioms only). Uses: N5, N6.
+\medskip
+
+\noindent\textbf{N7. DomainAffineWitness bridge} (\cn{P120_UniversalSolverWitness.usb_affine_witness_le}, \cn{engine/P120_UniversalSolverWitness.v}:246).\\
+{\small\emph{Prerequisites:} N5, N6 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Turns any \texttt{DomainAffineWitness} hypothesis ($Q_{\mathrm{den}} > 0$ and $|P x| \le |Q_{\mathrm{den}} x|$) into explicit height, slope, or strip bounds.
+
 \begin{lstlisting}
 Theorem usb_affine_witness_le :
   forall (U : UniversalSolverBase) (adm : usb_dom U -> Prop),
@@ -147,47 +246,67 @@ Theorem usb_affine_witness_le :
     usb_P U x <= usb_Q_den U x /\
     kuttaka_rebase_val (usb_P U x) (usb_Q_den U x) = usb_P U x / usb_Q_den U x.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Half-space polyhedra and Fejer projection mechanics}
-\paragraph{E07.1 Eliminating auxiliary variables via halfspace\_\allowbreak{}nonneg\_\allowbreak{}comb.} {\small (Coq: \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.polyhedron\_\allowbreak{}convex}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.halfspace\_\allowbreak{}nonneg\_\allowbreak{}comb}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.grh\_\allowbreak{}polyhedron\_\allowbreak{}4\_\allowbreak{}feasible\_\allowbreak{}iff})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Half-space polyhedra and Fejer projection mechanics}
+
+\begin{exercise}[E07.1: Eliminating auxiliary variables via halfspace\_\allowbreak{}nonneg\_\allowbreak{}comb]
+{\small\emph{Verified Coq anchors:} \cn{P03e_HalfSpacePolyhedron.polyhedron_convex}, \cn{P03e_HalfSpacePolyhedron.halfspace_nonneg_comb}, \cn{P03e_HalfSpacePolyhedron.grh_polyhedron_4_feasible_iff}.}\\[3pt]
 Explain how \texttt{halfspace\_\allowbreak{}nonneg\_\allowbreak{}comb} cancels intermediate coordinate pins inside \texttt{grh\_\allowbreak{}polyhedron\_\allowbreak{}4\_\allowbreak{}feasible\_\allowbreak{}iff} and similar log-polyhedra across the cards.
+\end{exercise}
 
-\emph{Hint.} Pair opposite-sign coefficients $[+1, \dots]$ and $[-1, \dots]$ with nonnegative multipliers.
+\noindent\emph{Hint.} Pair opposite-sign coefficients $[+1, \dots]$ and $[-1, \dots]$ with nonnegative multipliers.
 
-\emph{Solution.} Whenever $a_1 \cdot x \le b_1$, $a_2 \cdot x \le b_2$, and $w_1, w_2 \ge 0$, linearity of \texttt{rdot} ensures $(w_1 a_1 + w_2 a_2) \cdot x \le w_1 b_1 + w_2 b_2$ (\texttt{halfspace\_\allowbreak{}nonneg\_\allowbreak{}comb}). Choosing weights matching Fourier-Motzkin elimination projects auxiliary cylinder coordinates out cleanly (\texttt{grh\_\allowbreak{}polyhedron\_\allowbreak{}4\_\allowbreak{}feasible\_\allowbreak{}iff}).
+\begin{proof}[Solution]
+Whenever $a_1 \cdot x \le b_1$, $a_2 \cdot x \le b_2$, and $w_1, w_2 \ge 0$, linearity of \texttt{rdot} ensures $(w_1 a_1 + w_2 a_2) \cdot x \le w_1 b_1 + w_2 b_2$ (\texttt{halfspace\_\allowbreak{}nonneg\_\allowbreak{}comb}). Choosing weights matching Fourier-Motzkin elimination projects auxiliary cylinder coordinates out cleanly (\texttt{grh\_\allowbreak{}polyhedron\_\allowbreak{}4\_\allowbreak{}feasible\_\allowbreak{}iff}).
+\end{proof}
 
-\paragraph{E07.2 Pythagorean decrease under blind Fejer projection.} {\small (Coq: \texttt{P03e1\_\allowbreak{}PolyhedronFejerRelax.proj\_\allowbreak{}halfspace\_\allowbreak{}fejer\_\allowbreak{}monotone})}
-
+\begin{exercise}[E07.2: Pythagorean decrease under blind Fejer projection]
+{\small\emph{Verified Coq anchors:} \cn{P03e1_PolyhedronFejerRelax.proj_halfspace_fejer_monotone}.}\\[3pt]
 Check the geometric identity underlying \texttt{proj\_\allowbreak{}halfspace\_\allowbreak{}fejer\_\allowbreak{}monotone}: why does projecting onto $a \cdot y = b$ strictly shrink $\|x - x^*\|^2$ when $a \cdot x > b$ and $a \cdot x^* \le b$?
+\end{exercise}
 
-\emph{Hint.} Write $x - x^* = (x - \Pi x) + (\Pi x - x^*)$ and examine the cross-term $a \cdot (\Pi x - x^*)$.
+\noindent\emph{Hint.} Write $x - x^* = (x - \Pi x) + (\Pi x - x^*)$ and examine the cross-term $a \cdot (\Pi x - x^*)$.
 
-\emph{Solution.} Since $\Pi x = x - \frac{d}{\|a\|^2} a$ with defect $d = a\cdot x - b > 0$ satisfies $a \cdot \Pi x = b \ge a \cdot x^*$, expanding $\|x - x^*\|^2 = \|\Pi x - x^*\|^2 + 2 \frac{d}{\|a\|^2}(b - a\cdot x^*) + \frac{d^2}{\|a\|^2}$ proves $\|\Pi x - x^*\|^2 \le \|x - x^*\|^2 - d^2 / \|a\|^2$ (\texttt{proj\_\allowbreak{}halfspace\_\allowbreak{}fejer\_\allowbreak{}monotone}).
+\begin{proof}[Solution]
+Since $\Pi x = x - \frac{d}{\|a\|^2} a$ with defect $d = a\cdot x - b > 0$ satisfies $a \cdot \Pi x = b \ge a \cdot x^*$, expanding $\|x - x^*\|^2 = \|\Pi x - x^*\|^2 + 2 \frac{d}{\|a\|^2}(b - a\cdot x^*) + \frac{d^2}{\|a\|^2}$ proves $\|\Pi x - x^*\|^2 \le \|x - x^*\|^2 - d^2 / \|a\|^2$ (\texttt{proj\_\allowbreak{}halfspace\_\allowbreak{}fejer\_\allowbreak{}monotone}).
+\end{proof}
 
-\paragraph{E07.3 Geometric defect contraction in damped relaxation.} {\small (Coq: \texttt{P03e1\_\allowbreak{}PolyhedronFejerRelax.polyhedron\_\allowbreak{}relax\_\allowbreak{}and\_\allowbreak{}fejer\_\allowbreak{}universal})}
-
+\begin{exercise}[E07.3: Geometric defect contraction in damped relaxation]
+{\small\emph{Verified Coq anchors:} \cn{P03e1_PolyhedronFejerRelax.polyhedron_relax_and_fejer_universal}.}\\[3pt]
 Verify that iterating $x_{k+1} = (1 - c) x_k + c\, x^*$ ($0 < c < 1$) scales halfspace defect by $(1 - c)^k$.
+\end{exercise}
 
-\emph{Hint.} Compute $a \cdot ((1-c) x_k + c x^*) - b$ using $a \cdot x^* \le b$.
+\noindent\emph{Hint.} Compute $a \cdot ((1-c) x_k + c x^*) - b$ using $a \cdot x^* \le b$.
 
-\emph{Solution.} Because $a \cdot x^* - b \le 0$, linearity gives $a \cdot x_{k+1} - b = (1 - c)(a \cdot x_k - b) + c(a \cdot x^* - b) \le (1 - c)(a \cdot x_k - b)$, which inducts to $(1 - c)^k \mathrm{defect}(x_0)$ and proves coordinate convergence to $x^*$ (\texttt{polyhedron\_\allowbreak{}relax\_\allowbreak{}and\_\allowbreak{}fejer\_\allowbreak{}universal}).
+\begin{proof}[Solution]
+Because $a \cdot x^* - b \le 0$, linearity gives $a \cdot x_{k+1} - b = (1 - c)(a \cdot x_k - b) + c(a \cdot x^* - b) \le (1 - c)(a \cdot x_k - b)$, which inducts to $(1 - c)^k \mathrm{defect}(x_0)$ and proves coordinate convergence to $x^*$ (\texttt{polyhedron\_\allowbreak{}relax\_\allowbreak{}and\_\allowbreak{}fejer\_\allowbreak{}universal}).
+\end{proof}
 
-\subsection*{Part 2. Connecting cylinders to DomainAffineWitness in P120}
-\paragraph{E07.4 Inside the 4-component Universal Solver core.} {\small (Coq: \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}mirrored\_\allowbreak{}pair\_\allowbreak{}and\_\allowbreak{}cylinder\_\allowbreak{}core})}
+\subsection{Part 2: Connecting cylinders to DomainAffineWitness in P120}
 
+\begin{exercise}[E07.4: Inside the 4-component Universal Solver core]
+{\small\emph{Verified Coq anchors:} \cn{P120_UniversalSolverWitness.usb_mirrored_pair_and_cylinder_core}.}\\[3pt]
 Identify the four SBP components bundled in \texttt{usb\_\allowbreak{}mirrored\_\allowbreak{}pair\_\allowbreak{}and\_\allowbreak{}cylinder\_\allowbreak{}core} and how they connect \texttt{P00}--\texttt{P02} to \texttt{P120}.
+\end{exercise}
 
-\emph{Hint.} Look at the header summary of \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}: NumberLine, Cylinder, \texttt{N32} mirrored pair, Kuttaka rebase.
+\noindent\emph{Hint.} Look at the header summary of \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}: NumberLine, Cylinder, \texttt{N32} mirrored pair, Kuttaka rebase.
 
-\emph{Solution.} \texttt{usb\_\allowbreak{}mirrored\_\allowbreak{}pair\_\allowbreak{}and\_\allowbreak{}cylinder\_\allowbreak{}core} certifies in one theorem that the 1D number line, the 2D polar/rebase cylinder invariants, the \texttt{N32} mirrored solver pair (\texttt{(x, 1/x)} / two-readings), and Kuttaka discrete rebase arithmetic fit together coherently across arbitrary bases.
+\begin{proof}[Solution]
+\texttt{usb\_\allowbreak{}mirrored\_\allowbreak{}pair\_\allowbreak{}and\_\allowbreak{}cylinder\_\allowbreak{}core} certifies in one theorem that the 1D number line, the 2D polar/rebase cylinder invariants, the \texttt{N32} mirrored solver pair (\texttt{(x, 1/x)} / two-readings), and Kuttaka discrete rebase arithmetic fit together coherently across arbitrary bases.
+\end{proof}
 
-\paragraph{E07.5 How to read conditional DomainAffineWitness cards.} {\small (Coq: \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le})}
-
+\begin{exercise}[E07.5: How to read conditional DomainAffineWitness cards]
+{\small\emph{Verified Coq anchors:} \cn{P120_UniversalSolverWitness.usb_affine_witness_le}.}\\[3pt]
 Explain the exact logical contract of \texttt{DomainAffineWitness} in \texttt{usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} and why many conjecture cards (\texttt{\#01}--\texttt{\#54}) are marked \texttt{Conditional in Coq}.
+\end{exercise}
 
-\emph{Hint.} Remember \texttt{DomainAffineWitness} assumes $Q_{\mathrm{den}} > 0$ and $|P(x)| \le |Q_{\mathrm{den}}(x)|$ on the admissible set.
+\noindent\emph{Hint.} Remember \texttt{DomainAffineWitness} assumes $Q_{\mathrm{den}} > 0$ and $|P(x)| \le |Q_{\mathrm{den}}(x)|$ on the admissible set.
 
-\emph{Solution.} On any conditional card, Coq proves unconditionally that IF a \texttt{DomainAffineWitness} holds on the admissible height/spectral domain (\texttt{usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le}), THEN the classical target inequality (e.g., ABC, Roth, Vojta, or ERH strip bound) follows. Separating the unconditional cylinder engine from the conjectural inequality keeps every assumption transparent under \texttt{Print Assumptions}.
+\begin{proof}[Solution]
+On any conditional card, Coq proves unconditionally that IF a \texttt{DomainAffineWitness} holds on the admissible height/spectral domain (\texttt{usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le}), THEN the classical target inequality (e.g., ABC, Roth, Vojta, or ERH strip bound) follows. Separating the unconditional cylinder engine from the conjectural inequality keeps every assumption transparent under \texttt{Print Assumptions}.
+\end{proof}
 
 \end{document}

@@ -1,49 +1,134 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Diophantine Approximation, EffectiveSubspace}
+\title[EffectiveSubspace]{Effective Subspace bound for linear forms\\[4pt]{\normalsize\normalfont Statement Card \#18 \textperiodcentered{} Diophantine Approximation \textperiodcentered{} Conditional in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Effective Subspace bound for linear forms}\\[2pt]
-{\small Card \#18 \textperiodcentered{} Diophantine Approximation \textperiodcentered{} Conditional in Coq}
+\begin{abstract}
+The engine defines the polyhedron \texttt{subspace\_\allowbreak{}polyhedron} and the abstract pinpoint \texttt{subspace\_\allowbreak{}pinpoint}, and proves that the pinpoint is equivalent to the inequality form. The Ridout bound is derived from a Subspace pinpoint in \texttt{subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective}, and a witness family premise gives the pinpoint in \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace}. Both take the Subspace data as premises. Conditional: \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace} (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:287-313) takes a DomainAffineWitness family per $\varepsilon$ with a list of proper subspaces. \texttt{subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective} takes the subspace pinpoint as a premise.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 Schmidt's Subspace theorem: let $L_1,\dots,L_n$ be linear forms in $n$ variables with algebraic coefficients and linearly independent coefficient vectors, and let $\varepsilon>0$. The integer solutions $x\ne0$ of $\prod_i|L_i(x)|<|x|^{-\varepsilon}$ lie in finitely many proper rational subspaces. Equivalently, outside finitely many proper subspaces, $\prod_i|L_i(x)|\ge c/|x|^{\varepsilon}$ for some $c>0$. The effective version asks that $c$ and the list of subspaces be computable; this is open in general.
-\paragraph{Literature.} Schmidt (1972, Ann. of Math. 96:526-551) proved the Subspace Theorem and Schlickewei (1977) gave the $p$-adic form; effective bounds on exceptional subspaces and constants remain open.
-\section*{What the Coq engine proves}
-The engine defines the polyhedron \texttt{subspace\_\allowbreak{}polyhedron} and the abstract pinpoint \texttt{subspace\_\allowbreak{}pinpoint}, and proves that the pinpoint is equivalent to the inequality form. The Ridout bound is derived from a Subspace pinpoint in \texttt{subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective}, and a witness family premise gives the pinpoint in \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace}. Both take the Subspace data as premises.
 
-Conditional: \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace} (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:287-313) takes a DomainAffineWitness family per $\varepsilon$ with a list of proper subspaces. \texttt{subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective} takes the subspace pinpoint as a premise.
-\paragraph{Deciding Coq declaration.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:289; stdlib axioms only).
-\paragraph{Difference from the classical statement.} The Coq quantifies over an arbitrary type \texttt{Vec}, an arbitrary function \texttt{prod\_\allowbreak{}L}, an arbitrary norm \texttt{norm\_\allowbreak{}v} and an arbitrary predicate \texttt{is\_\allowbreak{}proper\_\allowbreak{}sub}. It does not state Schmidt's theorem for algebraic linear forms, and the list of exceptional subspaces is given only by existence with length at most \texttt{M\_\allowbreak{}of eps}.
-\paragraph{Scope for specialist expansion.} Areas: Diophantine approximation, Coq formalization.
-\begin{itemize}
-\item Instantiate \texttt{prod\_\allowbreak{}L} and \texttt{norm\_\allowbreak{}v} with linear forms with algebraic coefficients on $\mathbb{Z}^n$; \texttt{subspace\_\allowbreak{}pinpoint} takes them as arguments (P115c\_\allowbreak{}VariantPinpoints.v:134-138).
-\item Discharge the DomainAffineWitness premise of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace} (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:287-296).
-\item Prove an effective bound on the exceptional subspaces $M(\varepsilon)$ and constants $C_0(\varepsilon)$; the engine gives them only as existentials (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:290-293).
+\begin{remark}[Bibliographic and Historical Context]
+Schmidt (1972, Ann. of Math. 96:526-551) proved the Subspace Theorem and Schlickewei (1977) gave the $p$-adic form; effective bounds on exceptional subspaces and constants remain open.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P120c_UniversalWitness_BombieriLangToMordell.usb_witness_closes_subspace} (\cn{engine/P120c_UniversalWitness_BombieriLangToMordell.v}, line~289; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 9 machine-checked declaration(s) across \cn{P03e_HalfSpacePolyhedron.v}, \cn{P115c_VariantPinpoints.v}, \cn{P120c_UniversalWitness_BombieriLangToMordell.v}, \cn{P202n_FrontierCrossClosures.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+The Coq quantifies over an arbitrary type \texttt{Vec}, an arbitrary function \texttt{prod\_\allowbreak{}L}, an arbitrary norm \texttt{norm\_\allowbreak{}v} and an arbitrary predicate \texttt{is\_\allowbreak{}proper\_\allowbreak{}sub}. It does not state Schmidt's theorem for algebraic linear forms, and the list of exceptional subspaces is given only by existence with length at most \texttt{M\_\allowbreak{}of eps}.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{Diophantine approximation, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item Instantiate \texttt{prod\_\allowbreak{}L} and \texttt{norm\_\allowbreak{}v} with linear forms with algebraic coefficients on $\mathbb{Z}^n$; \texttt{subspace\_\allowbreak{}pinpoint} takes them as arguments (P115c\_\allowbreak{}VariantPinpoints.v:134-138).
+  \item Discharge the DomainAffineWitness premise of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace} (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:287-296).
+  \item Prove an effective bound on the exceptional subspaces $M(\varepsilon)$ and constants $C_0(\varepsilon)$; the engine gives them only as existentials (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:290-293).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{P115c\_\allowbreak{}VariantPinpoints.v}, \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}, \texttt{P202n\_\allowbreak{}FrontierCrossClosures.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N1 Subspace polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.subspace\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:134; stdlib axioms only). Uses: N4.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#18.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P115c_VariantPinpoints.subspace_polyhedron} & \cn{engine/P115c_VariantPinpoints.v}:134 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P115c_VariantPinpoints.subspace_pinpoint} & \cn{engine/P115c_VariantPinpoints.v}:136 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P115c_VariantPinpoints.subspace_pinpoint_iff} & \cn{engine/P115c_VariantPinpoints.v}:141 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P115c_VariantPinpoints.slope_polyhedron_2} & \cn{engine/P115c_VariantPinpoints.v}:20 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P115c_VariantPinpoints.slope_polyhedron_2_feasible_iff} & \cn{engine/P115c_VariantPinpoints.v}:25 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P202n_FrontierCrossClosures.subspace_implies_ridout_effective} & \cn{engine/P202n_FrontierCrossClosures.v}:250 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P120c_UniversalWitness_BombieriLangToMordell.usb_witness_closes_subspace} & \cn{engine/P120c_UniversalWitness_BombieriLangToMordell.v}:289 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{P115c_VariantPinpoints.ridout_polyhedron} & \cn{engine/P115c_VariantPinpoints.v}:118 & stdlib axioms only \\
+\addlinespace[2pt]
+N9 & \cn{P03e_HalfSpacePolyhedron.in_polyhedron} & \cn{engine/P03e_HalfSpacePolyhedron.v}:66 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N1. Subspace polyhedron} (\cn{P115c_VariantPinpoints.subspace_polyhedron}, \cn{engine/P115c_VariantPinpoints.v}:134).\\
+{\small\emph{Prerequisites:} N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The slope polyhedron with $L=\ln(1/P)$, $R=\ln N$, slope $\varepsilon$ and offset $-\ln C_0$, for $P=$\texttt{prod\_\allowbreak{}forms} and $N=$\texttt{norm\_\allowbreak{}x}.
+
 \begin{lstlisting}
 Definition subspace_polyhedron (prod_forms norm_x C0 eps : R) : list HalfSpace :=
   slope_polyhedron_2 (ln (/ prod_forms)) (ln norm_x) eps (- ln C0).
 \end{lstlisting}
-\textbf{N2 Subspace pinpoint.} \texttt{P115c\_\allowbreak{}VariantPinpoints.subspace\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:136; stdlib axioms only). Uses: N1.
+\medskip
+
+\noindent\textbf{N2. Subspace pinpoint} (\cn{P115c_VariantPinpoints.subspace_pinpoint}, \cn{engine/P115c_VariantPinpoints.v}:136).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For each $\varepsilon>0$ there is $C_0(\varepsilon)>0$ and a list of at most $M(\varepsilon)$ proper predicates such that the Subspace polyhedron is feasible at every nonzero $x$ with $\mathrm{prod}_L(x)>0$, $\mathrm{norm}(x)\ge1$, lying outside all of them. The forms and predicates are parameters.
+
 \begin{lstlisting}
 Definition subspace_pinpoint {Vec : Type} (is_nz : Vec -> Prop) (is_proper_sub : (Vec -> Prop) -> Prop)
   (prod_L norm_v : Vec -> R) (C0_of : R -> R) (M_of : R -> nat) : Prop :=
@@ -51,48 +136,74 @@ Definition subspace_pinpoint {Vec : Type} (is_nz : Vec -> Prop) (is_proper_sub :
     forall x : Vec, is_nz x -> 0 < prod_L x -> 1 <= norm_v x -> ~ Exists (fun W => W x) subs ->
       exists u_p u_n, in_polyhedron (subspace_polyhedron (prod_L x) (norm_v x) (C0_of eps) eps) [u_p; u_n].
 \end{lstlisting}
-\textbf{N4 Two-variable slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:20; stdlib axioms only). Uses: N9.
+\medskip
+
+\noindent\textbf{N4. Two-variable slope polyhedron} (\cn{P115c_VariantPinpoints.slope_polyhedron_2}, \cn{engine/P115c_VariantPinpoints.v}:20).\\
+{\small\emph{Prerequisites:} N9 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 Three half-spaces in $(u_1,u_2)$: $u_1-\lambda u_2\le c$, $u_1\ge L$ and $u_2\le R$.
+
 \begin{lstlisting}
 Definition slope_polyhedron_2 (lhs rhs slope offset : R) : list HalfSpace :=
   [ mk_halfspace [1; - slope] offset; mk_halfspace [- 1; 0] (- lhs); mk_halfspace [0; 1] rhs ].
 \end{lstlisting}
-\textbf{N8 Ridout polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.ridout\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:118; stdlib axioms only). Uses: N4.
+\medskip
+
+\noindent\textbf{N8. Ridout polyhedron} (\cn{P115c_VariantPinpoints.ridout_polyhedron}, \cn{engine/P115c_VariantPinpoints.v}:118).\\
+{\small\emph{Prerequisites:} N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The slope polyhedron with $L=\ln(1/|\alpha-p/q|)$, $R=\ln q$, slope $1+\varepsilon$ and offset $-\ln C_0$.
+
 \begin{lstlisting}
 Definition ridout_polyhedron (alpha : R) (p : Z) (q : nat) (C0 eps : R) : list HalfSpace :=
   slope_polyhedron_2 (ln (/ Rabs (alpha - IZR p / INR q))) (ln (INR q)) (1 + eps) (- ln C0).
 \end{lstlisting}
-\textbf{N9 Half-space polyhedron.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:66; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N9. Half-space polyhedron} (\cn{P03e_HalfSpacePolyhedron.in_polyhedron}, \cn{engine/P03e_HalfSpacePolyhedron.v}:66).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 A point $x$ lies in a list of half-spaces $\mathrm{rdot}(a,x)\le r$ when it satisfies every one of them.
+
 \begin{lstlisting}
 Definition in_polyhedron (Hs : list HalfSpace) (x : list R) : Prop :=
   Forall (fun H => in_halfspace H x) Hs.
 \end{lstlisting}
-\subsection*{2. Core lemmas}
-\textbf{N3 Subspace pinpoint equals the inequality.} \texttt{P115c\_\allowbreak{}VariantPinpoints.subspace\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:141; stdlib axioms only). Uses: N2, N1, N5.
+\medskip
+
+\subsection{Core lemmas}
+
+\noindent\textbf{N3. Subspace pinpoint equals the inequality} (\cn{P115c_VariantPinpoints.subspace_pinpoint_iff}, \cn{engine/P115c_VariantPinpoints.v}:141).\\
+{\small\emph{Prerequisites:} N2, N1, N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The pinpoint holds iff for each $\varepsilon>0$, $C_0(\varepsilon)>0$ and the inequality $C_0(\varepsilon)/\mathrm{norm}(x)^{\varepsilon}\le\mathrm{prod}_L(x)$ holds for every nonzero $x$ with $\mathrm{prod}_L(x)>0$ and $\mathrm{norm}(x)\ge1$ that lies outside that list of at most $M(\varepsilon)$ proper predicates.
+
 \begin{lstlisting}
 Theorem subspace_pinpoint_iff : forall {Vec : Type} (is_nz : Vec -> Prop) (is_proper_sub : (Vec -> Prop) -> Prop) prod_L norm_v C0_of M_of,
   subspace_pinpoint is_nz is_proper_sub prod_L norm_v C0_of M_of <->
   (forall eps : R, 0 < eps -> 0 < C0_of eps /\ exists subs : list (Vec -> Prop), Forall is_proper_sub subs /\ (length subs <= M_of eps)%nat /\
      forall x : Vec, is_nz x -> 0 < prod_L x -> 1 <= norm_v x -> ~ Exists (fun W => W x) subs -> C0_of eps / Rpower (norm_v x) eps <= prod_L x).
 \end{lstlisting}
-\textbf{N5 Feasibility of the slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:25; stdlib axioms only). Uses: N4, N9.
+\medskip
+
+\noindent\textbf{N5. Feasibility of the slope polyhedron} (\cn{P115c_VariantPinpoints.slope_polyhedron_2_feasible_iff}, \cn{engine/P115c_VariantPinpoints.v}:25).\\
+{\small\emph{Prerequisites:} N4, N9 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 For $\lambda\ge0$ the polyhedron has a point iff $L\le\lambda R+c$.
+
 \begin{lstlisting}
 Lemma slope_polyhedron_2_feasible_iff : forall lhs rhs slope offset : R, 0 <= slope ->
   (exists u_1 u_2, in_polyhedron (slope_polyhedron_2 lhs rhs slope offset) [u_1; u_2]) <-> lhs <= slope * rhs + offset.
 \end{lstlisting}
-\subsection*{3. Main results}
-\textbf{N6 Ridout bound from a Subspace pinpoint.} \texttt{P202n\_\allowbreak{}FrontierCrossClosures.subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective} (\texttt{engine/P202n\_\allowbreak{}FrontierCrossClosures.v}:250; stdlib axioms only). Uses: N2, N8.
+\medskip
+
+\subsection{Main results}
+
+\noindent\textbf{N6. Ridout bound from a Subspace pinpoint} (\cn{P202n_FrontierCrossClosures.subspace_implies_ridout_effective}, \cn{engine/P202n_FrontierCrossClosures.v}:250).\\
+{\small\emph{Prerequisites:} N2, N8 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Assuming $\alpha$ irrational and the Subspace pinpoint for the forms $q|\alpha-p/q|$ with norm $q$ on the lattice $\{(p,q): q\ge1\}$, the Ridout bound with exponent $1+\varepsilon$ holds, together with the feasibility of \texttt{ridout\_\allowbreak{}polyhedron}, for every $q$ with \texttt{is\_\allowbreak{}S\_\allowbreak{}smooth}. The Subspace pinpoint is a premise.
+
 \begin{lstlisting}
 Theorem subspace_implies_ridout_effective :
   forall (alpha : R) (is_S_smooth : nat -> Prop) (C0_of : R -> R) (M_of : R -> nat),
@@ -111,9 +222,13 @@ Theorem subspace_implies_ridout_effective :
           C / Rpower (INR q) (1 + eps) <= Rabs (alpha - IZR p / INR q) /\
           exists u_r u_q, in_polyhedron (ridout_polyhedron alpha p q C eps) [u_r; u_q].
 \end{lstlisting}
-\textbf{N7 Subspace witness closes the pinpoint.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:289; stdlib axioms only). Uses: N2, N1.
+\medskip
+
+\noindent\textbf{N7. Subspace witness closes the pinpoint} (\cn{P120c_UniversalWitness_BombieriLangToMordell.usb_witness_closes_subspace}, \cn{engine/P120c_UniversalWitness_BombieriLangToMordell.v}:289).\\
+{\small\emph{Prerequisites:} N2, N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 If for each $\varepsilon>0$ there are a constant $C_0>0$ and a list of at most $M(\varepsilon)$ proper predicates with a domain affine witness for the Subspace family on the points outside that list, then \texttt{subspace\_\allowbreak{}pinpoint} holds. The witness is a premise.
+
 \begin{lstlisting}
 Theorem usb_witness_closes_subspace :
   forall {Vec : Type} (is_nz : Vec -> Prop) (is_proper_sub : (Vec -> Prop) -> Prop)
@@ -126,72 +241,102 @@ Theorem usb_witness_closes_subspace :
          (fun x => is_nz x /\ 0 < prod_L x /\ 1 <= norm_v x /\ ~ Exists (fun W => W x) subs)) ->
   subspace_pinpoint is_nz is_proper_sub prod_L norm_v C0_of M_of.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Polyhedron feasibility}
-\paragraph{3.1 Feasibility of a two-variable slope polyhedron.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Polyhedron feasibility}
+
+\begin{exercise}[3.1: Feasibility of a two-variable slope polyhedron]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.slope_polyhedron_2_feasible_iff}.}\\[3pt]
 Let $\lambda\ge0$ and let $L$, $R$, $c$ be real. Show that there are real $u_1,u_2$ with $u_1-\lambda u_2\le c$, $u_1\ge L$ and $u_2\le R$ if and only if $L\le\lambda R+c$.
+\end{exercise}
 
-\emph{Hint.} Use $u_2\le R$ and $\lambda\ge0$ in one direction, and try $u_1=L$, $u_2=R$ in the other.
+\noindent\emph{Hint.} Use $u_2\le R$ and $\lambda\ge0$ in one direction, and try $u_1=L$, $u_2=R$ in the other.
 
-\emph{Solution.} (Only if.) From $u_1\ge L$ and $u_1\le c+\lambda u_2$ we get $L\le c+\lambda u_2$. Since $\lambda\ge0$ and $u_2\le R$, $\lambda u_2\le\lambda R$, so $L\le c+\lambda R$. (If.) Put $u_1=L$ and $u_2=R$. Then $u_1\ge L$ and $u_2\le R$ hold, and $u_1-\lambda u_2=L-\lambda R\le c$ by hypothesis.
+\begin{proof}[Solution]
+(Only if.) From $u_1\ge L$ and $u_1\le c+\lambda u_2$ we get $L\le c+\lambda u_2$. Since $\lambda\ge0$ and $u_2\le R$, $\lambda u_2\le\lambda R$, so $L\le c+\lambda R$. (If.) Put $u_1=L$ and $u_2=R$. Then $u_1\ge L$ and $u_2\le R$ hold, and $u_1-\lambda u_2=L-\lambda R\le c$ by hypothesis.
+\end{proof}
 
-\paragraph{3.2 Feasibility of the Subspace polyhedron.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.subspace\_\allowbreak{}polyhedron}, \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff})}
-
+\begin{exercise}[3.2: Feasibility of the Subspace polyhedron]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.subspace_polyhedron}, \cn{P115c_VariantPinpoints.slope_polyhedron_2_feasible_iff}.}\\[3pt]
 Let $P>0$, $N\ge1$, $C>0$ and $\varepsilon\ge0$ be real. Show that the polyhedron \texttt{subspace\_\allowbreak{}polyhedron} $(P,N,C,\varepsilon)$ has a point if and only if $C/N^{\varepsilon}\le P$.
+\end{exercise}
 
-\emph{Hint.} Rewrite the feasibility condition of Exercise 3.1 as $\ln(C/P)\le\ln(N^{\varepsilon})$.
+\noindent\emph{Hint.} Rewrite the feasibility condition of Exercise 3.1 as $\ln(C/P)\le\ln(N^{\varepsilon})$.
 
-\emph{Solution.} By definition the polyhedron is \texttt{slope\_\allowbreak{}polyhedron\_\allowbreak{}2} with $L=\ln(1/P)$, $R=\ln N$, $\lambda=\varepsilon\ge0$ and $c=-\ln C$. By Exercise 3.1 it has a point iff $\ln(1/P)\le\varepsilon\ln N-\ln C$. Rearranging, this is $\ln C-\ln P\le\varepsilon\ln N$, i.e. $\ln(C/P)\le\ln(N^{\varepsilon})$, since $\varepsilon\ln N=\ln(N^{\varepsilon})$. Both $C/P$ and $N^{\varepsilon}$ are positive and $\ln$ is strictly increasing, so this is $C/P\le N^{\varepsilon}$, i.e. $C/N^{\varepsilon}\le P$.
+\begin{proof}[Solution]
+By definition the polyhedron is \texttt{slope\_\allowbreak{}polyhedron\_\allowbreak{}2} with $L=\ln(1/P)$, $R=\ln N$, $\lambda=\varepsilon\ge0$ and $c=-\ln C$. By Exercise 3.1 it has a point iff $\ln(1/P)\le\varepsilon\ln N-\ln C$. Rearranging, this is $\ln C-\ln P\le\varepsilon\ln N$, i.e. $\ln(C/P)\le\ln(N^{\varepsilon})$, since $\varepsilon\ln N=\ln(N^{\varepsilon})$. Both $C/P$ and $N^{\varepsilon}$ are positive and $\ln$ is strictly increasing, so this is $C/P\le N^{\varepsilon}$, i.e. $C/N^{\varepsilon}\le P$.
+\end{proof}
 
-\subsection*{Part 2. Linear subspaces and exceptional sets}
-\paragraph{3.3 Lines through the origin in the lattice.} {\small (Coq: \texttt{P202n\_\allowbreak{}FrontierCrossClosures.subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective})}
+\subsection{Part 2: Linear subspaces and exceptional sets}
 
+\begin{exercise}[3.3: Lines through the origin in the lattice]
+{\small\emph{Verified Coq anchors:} \cn{P202n_FrontierCrossClosures.subspace_implies_ridout_effective}.}\\[3pt]
 Let $\alpha$ be irrational and let $a,b$ be integers with $(a,b)\ne(0,0)$. Let $W=\{(p,q)\in\mathbb{Z}\times\mathbb{Z}: ap+bq=0\}$. (i) If $a=0$, no $(p,q)\in W$ has $q\ge1$. (ii) If $a\ne0$, every $(p,q)\in W$ with $q\ge1$ satisfies $|\alpha-p/q|=|\alpha+b/a|>0$.
+\end{exercise}
 
-\emph{Hint.} In (ii) rewrite $ap=-bq$ as $p/q=-b/a$.
+\noindent\emph{Hint.} In (ii) rewrite $ap=-bq$ as $p/q=-b/a$.
 
-\emph{Solution.} (i) If $a=0$ then $b\ne0$, and $(p,q)\in W$ means $bq=0$. With $q\ge1$ this forces $b=0$, a contradiction. (ii) If $a\ne0$ and $(p,q)\in W$ with $q\ge1$, then $ap=-bq$, so $p/q=-b/a$ and $\alpha-p/q=\alpha+b/a$. This is nonzero because $\alpha$ is irrational and $-b/a$ is rational, so $|\alpha-p/q|=|\alpha+b/a|>0$.
+\begin{proof}[Solution]
+(i) If $a=0$ then $b\ne0$, and $(p,q)\in W$ means $bq=0$. With $q\ge1$ this forces $b=0$, a contradiction. (ii) If $a\ne0$ and $(p,q)\in W$ with $q\ge1$, then $ap=-bq$, so $p/q=-b/a$ and $\alpha-p/q=\alpha+b/a$. This is nonzero because $\alpha$ is irrational and $-b/a$ is rational, so $|\alpha-p/q|=|\alpha+b/a|>0$.
+\end{proof}
 
-\paragraph{3.6 A common positive lower bound for finitely many constants.} {\small (Coq: \texttt{P202n\_\allowbreak{}FrontierCrossClosures.subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective})}
-
+\begin{exercise}[3.6: A common positive lower bound for finitely many constants]
+{\small\emph{Verified Coq anchors:} \cn{P202n_FrontierCrossClosures.subspace_implies_ridout_effective}.}\\[3pt]
 Let $k\ge0$ and let $c_1,\dots,c_k>0$ be real. Show there is $C>0$ with $C\le c_i$ for all $i$.
+\end{exercise}
 
-\emph{Hint.} Induct on $k$ and take minima.
+\noindent\emph{Hint.} Induct on $k$ and take minima.
 
-\emph{Solution.} For $k=0$ take $C=1$. If $C'>0$ works for $c_1,\dots,c_k$, take $C=\min(C',c_{k+1})>0$; it is at most each $c_i$.
+\begin{proof}[Solution]
+For $k=0$ take $C=1$. If $C'>0$ works for $c_1,\dots,c_k$, take $C=\min(C',c_{k+1})>0$; it is at most each $c_i$.
+\end{proof}
 
-\paragraph{3.8 Rational lines miss an irrational.} {\small (Coq: \texttt{P202n\_\allowbreak{}FrontierCrossClosures.subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective})}
-
+\begin{exercise}[3.8: Rational lines miss an irrational]
+{\small\emph{Verified Coq anchors:} \cn{P202n_FrontierCrossClosures.subspace_implies_ridout_effective}.}\\[3pt]
 Let $\alpha$ be irrational and let $a\ne0$ and $b$ be integers. Show that $\alpha\ne-b/a$.
+\end{exercise}
 
-\emph{Hint.} A rational number is not irrational.
+\noindent\emph{Hint.} A rational number is not irrational.
 
-\emph{Solution.} If $\alpha=-b/a$ then $\alpha$ is a quotient of integers with $a\ne0$, hence rational. This contradicts the irrationality of $\alpha$.
+\begin{proof}[Solution]
+If $\alpha=-b/a$ then $\alpha$ is a quotient of integers with $a\ne0$, hence rational. This contradicts the irrationality of $\alpha$.
+\end{proof}
 
-\subsection*{Part 3. From the Subspace bound to the Ridout bound}
-\paragraph{3.4 Step from the Subspace bound to the Ridout bound.} {\small (Coq: \texttt{P202n\_\allowbreak{}FrontierCrossClosures.subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective})}
+\subsection{Part 3: From the Subspace bound to the Ridout bound}
 
+\begin{exercise}[3.4: Step from the Subspace bound to the Ridout bound]
+{\small\emph{Verified Coq anchors:} \cn{P202n_FrontierCrossClosures.subspace_implies_ridout_effective}.}\\[3pt]
 Let $C_0>0$, $\varepsilon>0$, let $q\ge1$ be an integer and let $d>0$. Suppose $C_0/q^{\varepsilon}\le q\,d$. Show that $C_0/q^{1+\varepsilon}\le d$.
+\end{exercise}
 
-\emph{Hint.} Write $q^{1+\varepsilon}=q^{\varepsilon}\cdot q$.
+\noindent\emph{Hint.} Write $q^{1+\varepsilon}=q^{\varepsilon}\cdot q$.
 
-\emph{Solution.} Since $q\ge1$, $q>0$ and $q^{1+\varepsilon}=q^{\varepsilon}\cdot q$. Hence $C_0/q^{1+\varepsilon}=(C_0/q^{\varepsilon})/q\le(q\,d)/q=d$.
+\begin{proof}[Solution]
+Since $q\ge1$, $q>0$ and $q^{1+\varepsilon}=q^{\varepsilon}\cdot q$. Hence $C_0/q^{1+\varepsilon}=(C_0/q^{\varepsilon})/q\le(q\,d)/q=d$.
+\end{proof}
 
-\paragraph{3.5 Monotonicity of the Subspace inequality in the exponent.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.subspace\_\allowbreak{}pinpoint\_\allowbreak{}iff})}
-
+\begin{exercise}[3.5: Monotonicity of the Subspace inequality in the exponent]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.subspace_pinpoint_iff}.}\\[3pt]
 Let $N\ge1$, $C>0$ and $0<\varepsilon\le\varepsilon'$. Show that $C/N^{\varepsilon'}\le C/N^{\varepsilon}$.
+\end{exercise}
 
-\emph{Hint.} Use $\ln N\ge0$.
+\noindent\emph{Hint.} Use $\ln N\ge0$.
 
-\emph{Solution.} Since $\ln N\ge0$ and $\varepsilon'\ge\varepsilon$, $\varepsilon'\ln N\ge\varepsilon\ln N$, so $N^{\varepsilon'}\ge N^{\varepsilon}>0$. Taking reciprocals and multiplying by $C>0$ gives $C/N^{\varepsilon'}\le C/N^{\varepsilon}$.
+\begin{proof}[Solution]
+Since $\ln N\ge0$ and $\varepsilon'\ge\varepsilon$, $\varepsilon'\ln N\ge\varepsilon\ln N$, so $N^{\varepsilon'}\ge N^{\varepsilon}>0$. Taking reciprocals and multiplying by $C>0$ gives $C/N^{\varepsilon'}\le C/N^{\varepsilon}$.
+\end{proof}
 
-\paragraph{3.7 The Subspace polyhedron for the Ridout forms.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.subspace\_\allowbreak{}polyhedron}, \texttt{P115c\_\allowbreak{}VariantPinpoints.subspace\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[3.7: The Subspace polyhedron for the Ridout forms]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.subspace_polyhedron}, \cn{P115c_VariantPinpoints.subspace_pinpoint}.}\\[3pt]
 Let $\alpha$ be real, $C_0>0$ and $\varepsilon\ge0$. For integers $p$ and $q\ge1$ with $\alpha\ne p/q$, put $P=q\,|\alpha-p/q|$ and $N=q$. Show that \texttt{subspace\_\allowbreak{}polyhedron} $(P,N,C_0,\varepsilon)$ has a point iff $C_0/q^{\varepsilon}\le q\,|\alpha-p/q|$.
+\end{exercise}
 
-\emph{Hint.} Check $P>0$ and $N\ge1$, then apply Exercise 3.2.
+\noindent\emph{Hint.} Check $P>0$ and $N\ge1$, then apply Exercise 3.2.
 
-\emph{Solution.} Since $\alpha\ne p/q$, $P=q|\alpha-p/q|>0$, and $N=q\ge1$. Exercise 3.2 with these values says the polyhedron has a point iff $C_0/q^{\varepsilon}\le q|\alpha-p/q|$.
+\begin{proof}[Solution]
+Since $\alpha\ne p/q$, $P=q|\alpha-p/q|>0$, and $N=q\ge1$. Exercise 3.2 with these values says the polyhedron has a point iff $C_0/q^{\varepsilon}\le q|\alpha-p/q|$.
+\end{proof}
 
 \end{document}

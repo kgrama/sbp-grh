@@ -1,31 +1,40 @@
-\documentclass[11pt,a4paper]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 
+\usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
-\usepackage{geometry}
 \usepackage{microtype}
 \usepackage{enumitem}
-\usepackage{hyperref}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
 
-\geometry{margin=0.95in}
 \hypersetup{
     colorlinks=true,
-    linkcolor=teal!60!black,
-    citecolor=teal!60!black,
-    urlcolor=teal!60!black
+    linkcolor=blue!55!black,
+    citecolor=blue!55!black,
+    urlcolor=blue!55!black
 }
+
+\setlist[enumerate]{itemsep=2pt,topsep=3pt,parsep=0pt}
+\setlist[itemize]{itemsep=2pt,topsep=3pt,parsep=0pt}
 
 \theoremstyle{plain}
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}
+
 \theoremstyle{definition}
 \newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
 
@@ -33,97 +42,535 @@
 \newcommand{\Z}{\mathbb{Z}}
 \newcommand{\Q}{\mathbb{Q}}
 \newcommand{\R}{\mathbb{R}}
-\newcommand{\DAW}{\mathsf{DAW}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+\emergencystretch=1.8em
 
-\title{\textbf{Unconditional Kuttaka Skolem Positivity, Cantor Pairing,}\\
-\large Geometric Erd\H{o}s--Szemer\'edi Sum--Product Dichotomy, and Prime-Gap Witnesses}
-\author{KGrama}
-\date{Standalone Pure-Math Coq Engine (\texttt{engine/P120d}, \texttt{P120e}, \texttt{P202f}, \texttt{P202g}, \texttt{P202h}, \texttt{P202n})}
+\subjclass[2020]{Primary 11B37, 11B30; Secondary 05A10, 11A41, 11N05, 68V20}
+\keywords{Skolem problem, Skolem--Mahler--Lech theorem, Kuttaka matrices, Fueter--P\'olya conjecture, Cantor pairing polynomial, Erd\H{o}s--Szemer\'edi sum--product problem, Mertens' theorem, prime gaps, arithmetic progressions, Rocq/Coq formalization}
+
+\title[Skolem Positivity, Cantor Pairing, and Sum--Product Dichotomy]{Unconditional Kuttaka Skolem Positivity, Cantor Quadratic Bijections, Geometric Erd\H{o}s--Szemer\'edi Dichotomy, and Prime-Gap Witnesses in Rocq~9.1.1}
+
+\author{K.~Grama}
+\date{December 20, 2026}
 
 \begin{document}
-\maketitle
 
 \begin{abstract}
-We present the Sign-Binary / Projective (\textbf{SBP}) discrete dynamics, pairing, and additive-combinatorial companion covering five Alp\"oge frontier statements: \texttt{ErdosSzemeredi} (\#19 SBP track), \texttt{FueterPolyaConjecture} (\#22), \texttt{FueterPolyaExplicit} (\#23), \texttt{SkolemPositivity} (\#31), and \texttt{SkolemProblem} (\#32), together with unconditional prime-reciprocal divergence, factorial prime gaps, and 2-AP existence. Unlike global analytic or $\overline{\Q}$-variety conjectures whose \texttt{DomainAffineWitness} remains conditional, the discrete SBP theorems proved here inside \texttt{engine/} are \emph{predominantly unconditional}: Rank-2 Kuttaka recurrence positivity ($q \ge 0, u_0, u_1 > 0 \implies u_n \ge 1$) plus exact mod-$p$ reversibility and periodicity via pigeonhole (\texttt{P202f}), full injectivity and surjectivity of Cantor's diagonal polynomial $\frac{1}{2}(x+y)(x+y+1)+y$ (\texttt{P202g}), the geometric-progression Erd\H{o}s--Szemer\'edi dichotomy $N^2 \le 2|A +_{\mathrm{ord}} A|$ on \texttt{erdos\_szemeredi\_usb} (\texttt{P202h}, \texttt{P120d}), and the analytic prime-gap bundle (\texttt{P120e} Part F). We precisely isolate the remaining higher-rank Skolem and degree-$2$ polynomial bijection uniqueness frontiers.
+Whereas global conjectures in analytic number theory and arithmetic algebraic geometry typically reduce to conditional height or connection bounds, discrete dynamical systems, polynomial pairing maps, log-cylinder sum--product configurations, and elementary prime-distribution witnesses admit completely unconditional, constructive proofs when formulated in compatible algebraic coordinates. Within the Rocq/Coq~9.1.1 proof engine \cn{kgrama/sbp-grh} (\cn{332} compiled modules in \cn{engine/}, \cn{86} audited \cn{P120}--\cn{P120g} universal-witness declarations, zero \cn{Admitted} proofs, and zero custom axioms), we present a self-contained mathematical monograph establishing unconditional machine-checked theorems across five discrete and combinatorial frontier areas together with an analytic-combinatorial prime-gap and arithmetic-progression bundle.
+
+Every result is proved step by step in the text and paired with exact verified declarations in \cn{engine/}:
+\begin{enumerate}[label=(\roman*),leftmargin=2em]
+  \item \emph{Rank-$2$ Kuttaka recurrences, Skolem positivity, and mod-$p$ pure periodicity (\S\ref{sec:skolem}, \cn{N13}, \cn{N17}, \cn{P202f}, \cn{P120d})}: Realizing $u_{n+2} = q u_{n+1} + u_n$ via the unimodular matrix $K(-q)$ of determinant $-1$, we prove unconditional Skolem positivity ($q \ge 0, u_0, u_1 > 0 \implies u_n \ge 1$ and $u_n \neq 0$ for all $n \in \N$, certifying \cn{skolem_pos_usb}, \#31--\#32), strict growth for $q \ge 1$, division-free mod-$p$ reversibility, and pure periodicity $1 \le T \le p^2$ via constructive finite pigeonhole (discrete Skolem--Mahler--Lech mod $p$, zero axioms).
+  \item \emph{Cantor's quadratic pairing bijection and the Fueter--P\'olya frontier (\S\ref{sec:cantor}, \cn{P202g}, \cn{P120d})}: Clearing division by $2$ via consecutive-integer parity, we prove both injectivity (by diagonal stratification $w = x + y$) and surjectivity (by inductive diagonal successor traversal) of $P_{\mathrm{Cantor}}(x,y) = \frac{1}{2}(x+y)(x+y+1) + y$ onto $\N$ (\#22--\#23, zero axioms), isolating the open transcendental uniqueness frontier.
+  \item \emph{Unconditional geometric-progression Erd\H{o}s--Szemer\'edi sum--product dichotomy (\S\ref{sec:sumprod}, \cn{P202h}, \cn{P115c}, \cn{P202n}, \cn{P120d})}: For any geometric progression $A = \{a r^j\}_{j=0}^{N-1}$ with $a \ge 1$, $r \ge 2$, and $N \ge 2$, we prove that $A \cdot A$ is covered by $2N - 1$ elements whereas ordered pairwise sums $a r^i + a r^j$ ($0 \le i \le j < N$) are strictly injective for \emph{all} $r \ge 2$ (including binary $r = 2$), yielding $|A +_{\mathrm{ord}} A| = N(N+1)/2 \ge N^2/2$ and certifying \cn{erdos_szemeredi_usb} at $C_0 = 1/2$ for every $\varepsilon \in (0, 2)$ (\#19 SBP track).
+  \item \emph{Unconditional Mertens divergence, factorial prime gaps, and $2$-term APs (\S\ref{sec:primes}, \cn{N15}, \cn{P202n}, \cn{P120e})}: We prove unboundedness of Mertens' weighted prime-power reciprocal sum $\sum_{d \le X} \Lambda(d)/d > \ln X - 1$, arbitrarily long composite runs $(K+2)! + 2, \dots, (K+2)! + K + 2$, and existence of infinitely many $2$-term arithmetic progressions in every reciprocal-divergent subset $A \subseteq \N$.
+\end{enumerate}
+Section~\ref{sec:audit} audits the \cn{Print Assumptions} footprint---highlighting that the discrete cores \cn{N17}, \cn{P202f}, \cn{P202g}, and \cn{P202h} depend on \emph{zero axioms of any kind}---and delineates the remaining higher-order Skolem, Fueter--P\'olya uniqueness, and general sum--product frontiers.
 \end{abstract}
+
+\maketitle
 
 \tableofcontents
 
-\section{Verification Scope Table}
+% ============================================================================
+\section{Introduction, Historical Context, and Four Guiding Examples}
+\label{sec:intro}
+% ============================================================================
 
-\begin{table}[h!]
-\centering
-\small
-\renewcommand{\arraystretch}{1.22}
-\begin{tabular}{@{}p{4.3cm}p{2.3cm}p{4.2cm}p{3.4cm}@{}}
-\toprule
-\textbf{Statement / Result} & \textbf{Coq Status} & \textbf{Unconditional Content} & \textbf{Open Specialist Frontier} \\
-\midrule
-Rank-2 Skolem Positivity \& Mod-$p$ Period (\texttt{P202f}, \texttt{P120d}) & \textbf{Unconditional} (\texttt{Qed}) & $\DAW(\texttt{skolem\_pos\_usb})$; $u_n \ge 1$ forever; exact mod-$p$ period $1 \le T \le p^2$ & Decidability of zero sets for linear recurrences of order $\ge 5$ \\
-Cantor Quadratic Bijection (\texttt{P202g}, \texttt{P120d}) & \textbf{Unconditional} (\texttt{Qed}) & Injectivity \& surjectivity of $\texttt{cantor\_pair}(x,y)$ onto $\N$ & Proving these two quadratic polynomials are the \emph{only} polynomial bijections $\N^2 \to \N$ \\
-Geometric Erd\H{o}s--Szemer\'edi (\#19 SBP) (\texttt{P202h}, \texttt{P120d}) & \textbf{Unconditional} (\texttt{Qed}) & $\DAW(\texttt{erdos\_szemeredi\_usb})$ at $C_0=\frac{1}{2}$ for all $\varepsilon \in (0,2)$ & Arbitrary finite sets $A \subset \Z$ near exponent $2-\varepsilon$ \\
-Mertens, Prime Gaps \& 2-AP (\texttt{P120e} Part F) & \textbf{Unconditional} (\texttt{Qed}) & Unbounded Mertens sum, arbitrary composite gaps $S+\{0,\dots,K\}$, 2-AP theorem & Full $k$-term Erd\H{o}s AP conjecture for $k \ge 3$ \\
-\bottomrule
-\end{tabular}
-\caption{Verification audit of Suite S6 in \texttt{engine/} (\texttt{0 Admitted}, \texttt{0} custom axioms).}
-\label{tab:scope-s6}
-\end{table}
+Discrete dynamics on integer lattices, polynomial bijections on $\N^2$, additive-multiplicative energy trade-offs, and arithmetic progressions in dense or reciprocal-divergent sets occupy a distinctive position in number theory: their foundational phenomena are purely finitary, yet their full generalizations lead rapidly to deep open problems.
 
-\section{Rank-2 Skolem Positivity \& Mod-$p$ Periodicity (\texttt{P202f}, \texttt{P120d})}
-
-Define the rank-2 Kuttaka transition $\texttt{kuttaka\_rec\_step}(q, (a,b)) := (b, q b + a)$ and trajectory $u_n = \texttt{kuttaka\_rec}(q, u_0, u_1, n)$. Notice this agrees identically with iterating the unimodular matrix $\texttt{kuttaka\_mat}(-q)$ of determinant $-1$.
-
-\begin{theorem}[Unconditional Rank-2 Skolem Witness — \texttt{kuttaka\_skolem\_positivity} \& \texttt{usb\_unconditional\_skolem\_and\_fueter\_polya}]
-For every $q \ge 0$ and integers $u_0, u_1 > 0$:
-\begin{enumerate}[leftmargin=1.8em]
-  \item Every term satisfies $u_n \ge 1$ ($u_n \ne 0$) for all $n \in \N$, and for $q \ge 1, u_0 \le u_1$ the sequence increases strictly;
-  \item Defining \texttt{skolem\_pos\_usb} with $P(n) = 1$ and $Q_{\mathrm{den}}(n) = \texttt{pos\_guard}(\operatorname{IZR}(u_n))$ gives $\DAW(\texttt{skolem\_pos\_usb}\, q\, u_0\, u_1)$ over all $n \in \N$ unconditionally;
-  \item Modulo any $p > 0$, $\texttt{kuttaka\_rec\_step\_mod}(p,q)$ admits an explicit integer inverse $\texttt{kuttaka\_rec\_step\_inv\_mod}(p,q)$ (zero division, using $\det = -1$), so by pigeonhole on $\{0,\dots,p-1\}^2$ the sequence modulo $p$ is purely periodic with period $1 \le T \le p^2$ (Skolem--Mahler--Lech mod $p$).
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+  \item \emph{Linear recurrence zero sets and Skolem's problem (\#31--\#32)}: By the Skolem--Mahler--Lech theorem~\cite{skolem-1934,mahler-1935,lech-1953}, the zero set $\mathcal{Z}(u) = \{n \in \N : u_n = 0\}$ of any linear recurrence sequence over a field of characteristic $0$ is a finite union of arithmetic progressions plus a finite preperiodic set, proved via $p$-adic analytic power series. Nevertheless, the $p$-adic compactness step is ineffective: deciding whether $\mathcal{Z}(u) = \varnothing$ (\emph{Skolem's Problem}, \#32) or whether $u_n \ge 0$ for all $n \in \N$ (\emph{Skolem Positivity}, \#31) is known to be decidable up to order $4$ via Baker's theorem on linear forms in logarithms~\cite{ouaknine-worrell-2012,ouaknine-worrell-2015}, and remains open at order $\ge 5$.
+  \item \emph{Polynomial bijections $\N^2 \to \N$ and the Fueter--P\'olya conjecture (\#22--\#23)}: Cantor~\cite{cantor-1878} observed that enumerating $\N^2$ along anti-diagonals $x + y = w$ defines a quadratic bijection $P_{\mathrm{Cantor}} : \N^2 \to \N$. In 1923, Fueter and P\'olya~\cite{fueter-polya-1923} proved via Lindemann's transcendence theorem for $e^\alpha$ that $P_{\mathrm{Cantor}}(x, y)$ and $P_{\mathrm{Cantor}}(y, x)$ are the \emph{only} quadratic polynomials mapping $\N^2$ bijectively onto $\N$, and conjectured that no polynomial bijection exists in degree $d \ge 3$ (see~\cite{lew-rosenberg-1978,vsemirnov-2001}).
+  \item \emph{The Erd\H{o}s--Szemer\'edi sum--product phenomenon (\#19)}: Erd\H{o}s and Szemer\'edi~\cite{erdos-szemeredi-1983} conjectured that for every $\varepsilon \in (0, 2)$, there exists $C_0(\varepsilon) > 0$ such that every finite set $A \subset \Z$ (or $\R$) of size $N = |A| \ge 2$ satisfies $\max(|A + A|, |A \cdot A|) \ge C_0(\varepsilon) N^{2-\varepsilon}$. Incidence-geometric and multiplicative-energy breakthroughs by Elekes~\cite{elekes-1997}, Bourgain, Katz, and Tao~\cite{bourgain-katz-tao-2004}, and Solymosi~\cite{solymosi-2009} pushed the unconditional general exponent past $5/4$ and $4/3$, while extremal sets with $|A \cdot A| = 2N - 1$---namely geometric progressions---saturate the full quadratic growth $|A + A| \asymp N^2$ unconditionally.
+  \item \emph{Reciprocal divergence, prime gaps, and arithmetic progressions}: Mertens' 1874 first theorem~\cite{mertens-1874} $\sum_{p \le X} (\ln p)/p = \ln X + O(1)$ implies divergence of $\sum_p 1/p$, motivating the Erd\H{o}s--Tur\'an conjecture~\cite{erdos-turan-1936} that every subset $A \subseteq \N_{\ge 1}$ with $\sum_{a \in A} 1/a = \infty$ contains $k$-term arithmetic progressions for all $k \ge 3$ (established for $k = 3$ by Bloom and Sisask~\cite{bloom-sisask-2020}, even though primes simultaneously exhibit arbitrarily long factorial composite gaps).
 \end{enumerate}
-\end{theorem}
 
-\section{Fueter--P\'olya Cantor Bijection (\texttt{P202g}, \texttt{P120d})}
+Within the Sign-Binary / Projective (\textbf{SBP}) formal repository \cn{kgrama/sbp-grh} (\cn{332} compiled Rocq~9.1.1 modules in \cn{engine/} and \cn{86} audited declarations in \cn{P120}--\cn{P120g}~\cite{grama-sbp-2026,alpoge-catalog}), all four discrete pillars above are formalized and proved \emph{unconditionally}, with the algebraic cores \cn{N17_SiegelPigeonholeLine.v}, \cn{P202f_KuttakaSkolem.v}, \cn{P202g_FueterPolya.v}, and \cn{P202h_ErdosSzemeredi.v} verified constructively under the empty global axiom context.
 
-Define Cantor's quadratic pairing polynomial on $\N \times \N$:
+\subsection{Four Concrete Guiding Examples}
+
+\begin{example}[Rank-$2$ Pell--Kuttaka positivity and mod-$3$ pure period $T = 8$; \S\ref{sec:skolem}]
+\label{ex:intro-skolem}
+Take $q = 2$ and $(u_0, u_1) = (1, 2)$ in $u_{n+2} = 2 u_{n+1} + u_n$, generating the Pell denominators $1, 2, 5, 12, 29, 70, 169, 408, 985, \dots$. Because $q \ge 1$ and $0 < u_0 \le u_1$, $u_n \ge 1$ is strictly positive for all $n \in \N$ and strictly increasing from $n \ge 1$ (\cn{kuttaka_skolem_positivity}, \cn{kuttaka_skolem_strict_inc}), certifying \cn{skolem_pos_usb} globally. Reducing modulo $p = 3$, the state pairs $(u_n \bmod 3, u_{n+1} \bmod 3)$ cycle purely periodically through $8$ states:
 \[
-  P_{\mathrm{Cantor}}(x, y) := \frac{(x+y)(x+y+1)}{2} + y.
+  (1,2) \to (2,2) \to (2,0) \to (0,2) \to (2,1) \to (1,1) \to (1,0) \to (0,1) \to (1,2),
 \]
-\begin{theorem}[\texttt{cantor\_pair\_injective} \& \texttt{cantor\_pair\_surjective}]
-$P_{\mathrm{Cantor}}$ (and its coordinate swap $(x,y) \mapsto P_{\mathrm{Cantor}}(y,x)$) is a bijection $\N^2 \to \N$ unconditionally.
+realizing pure period $T = 8 \le 3^2 = 9$ with zero preperiodic tail (\cn{kuttaka_skolem_mod_p_periodic}) because $\det K(-2) = -1$ makes every step invertible mod $3$ without division!
+\end{example}
+
+\begin{example}[Cantor diagonal stratification and successor walk; \S\ref{sec:cantor}]
+\label{ex:intro-cantor}
+Along anti-diagonals $w = x + y \in \{0, 1, 2, \dots\}$, $P_{\mathrm{Cantor}}(x, y) = \frac{1}{2}w(w+1) + y$ assigns consecutive blocks $[T_w, T_{w+1} - 1]$ where $T_w = w(w+1)/2$:
+\[
+  (0,0)\mapsto 0;\quad (1,0)\mapsto 1,\ (0,1)\mapsto 2;\quad (2,0)\mapsto 3,\ (1,1)\mapsto 4,\ (0,2)\mapsto 5.
+\]
+Doubling gives $2 P_{\mathrm{Cantor}}(x, y) = w(w+1) + 2y$; since $0 \le 2y \le 2w < 2(w+1) = (w+1)(w+2) - w(w+1)$, distinct diagonals never overlap, while the discrete successor $(x'+1, y) \mapsto (x', y+1)$ and $(0, y) \mapsto (y+1, 0)$ increments $P_{\mathrm{Cantor}}$ by $+1$ at every step (\cn{cantor_pair_injective}, \cn{cantor_pair_surjective}).
+\end{example}
+
+\begin{example}[Binary geometric progression $A = \{1, 2, 4, 8\}$ sum--product dichotomy; \S\ref{sec:sumprod}]
+\label{ex:intro-sumprod}
+Let $a = 1$, $r = 2$, and $N = 4$, so $A = \{1, 2, 4, 8\}$. On the multiplicative side, $A \cdot A = \{1, 2, 4, 8, 16, 32, 64\}$ has only $2N - 1 = 7$ elements. On the additive side, one might worry that binary carries $2^k + 2^k = 2^{k+1}$ cause sum collisions; however, $2^{k+1}$ is a \emph{single} power of $2$, whereas every sum with larger top exponent $j_2 \ge k + 1$ satisfies $2^{i_2} + 2^{j_2} \ge 1 + 2^{k+1} > 2^{k+1}$! Indeed, all $\binom{4+1}{2} = 10$ ordered sums $\{2, 3, 4, 5, 6, 8, 9, 10, 12, 16\}$ are strictly distinct (\cn{geo_prog_sum_injective}), giving $|A + A| = 10 \ge 4^2 / 2 = 8$ and certifying \cn{erdos_szemeredi_usb} at $C_0 = 1/2$ for all $\varepsilon \in (0, 2)$.
+\end{example}
+
+\begin{example}[Explicit composite run of length $5$ at $K = 4$; \S\ref{sec:primes}]
+\label{ex:intro-gaps}
+For $K = 4$, set $S = (4 + 2)! + 2 = 720 + 2 = 722$. For each $0 \le j \le 4$, $d = j + 2 \in \{2, 3, 4, 5, 6\}$ divides $6! = 720$, hence divides $720 + (j + 2) = 722 + j$ while satisfying $1 < d < 722 + j$, proving constructively that $722, 723, 724, 725, 726$ are five consecutive composite integers (\cn{prime_reciprocals_gaps_and_ap2_unconditional}).
+\end{example}
+
+% ============================================================================
+\section{Rank-2 Kuttaka Recurrences, Skolem Positivity (\#31--\#32), and Mod-\texorpdfstring{$p$}{p} Periodicity}
+\label{sec:skolem}
+% ============================================================================
+
+\subsection{Unimodular Matrix Realization and Unconditional Skolem Positivity over \texorpdfstring{$\Z$}{Z}}
+
+In \cn{P202f_KuttakaSkolem.v}, for any quotient parameter $q \in \Z$ and initial pair $(u_0, u_1) \in \Z^2$, define the rank-$2$ state transition and sequence trajectory by
+\begin{equation}\label{eq:kuttaka-rec}
+  \mathcal{T}_q(a, b) = (b,\; q b + a) \quad (\cn{kuttaka_rec_step}), \qquad
+  u_n = \pi_1\bigl(\mathcal{T}_q^n(u_0, u_1)\bigr) \quad (\cn{kuttaka_rec}),
+\end{equation}
+where $\mathcal{T}_q^n = \cn{Nat.iter}\ n\ \mathcal{T}_q$ and $\pi_1(a,b) = a$. Since $\mathcal{T}_q^{n+1}(u_0, u_1) = (u_{n+1}, q u_{n+1} + u_n)$, the sequence obeys the homogeneous second-order recurrence $u_{n+2} = q u_{n+1} + u_n$. Recall from \cn{N13_SignedCFLine.v} the signed Kuttaka matrix $K(c) = \begin{psmallmatrix} 0 & 1 \\ 1 & -c \end{psmallmatrix}$ (\cn{kuttaka_mat}) of determinant $\det K(c) = 0 - 1 = -1$ (\cn{kuttaka_mat_det}). At $c = -q$,
+\begin{equation}\label{eq:kuttaka-rec-mat}
+  K(-q) \begin{pmatrix} a \\ b \end{pmatrix}
+  = \begin{pmatrix} 0 & 1 \\ 1 & q \end{pmatrix} \begin{pmatrix} a \\ b \end{pmatrix}
+  = \begin{pmatrix} b \\ a + q b \end{pmatrix} = \mathcal{T}_q(a, b)
+  \qquad (\cn{kuttaka_rec_step_is_mat}).
+\end{equation}
+
+To embed Skolem positivity into the universal 4-piece SBP interface (\cn{P120_UniversalSolverWitness.v}), \cn{P120d_UniversalWitness_AlpogeRemaining.v} (lines~138--144) defines the solver base $\mathcal{U}_{\mathrm{Sk}}(q, u_0, u_1)$ (\cn{skolem_pos_usb}) on carrier $\N$ with numerator $P(n) = 1$ and guarded denominator $Q_{\mathrm{den}}(n) = \operatorname{pos\_guard}(\operatorname{IZR}(u_n))$. Recall that a \cn{DomainAffineWitness} on $(U, \mathrm{adm})$ certifies $0 < Q_{\mathrm{den}}(n)$ and $|P(n)| \le Q_{\mathrm{den}}(n)$ for all admissible $n$.
+
+\begin{theorem}[Unconditional rank-$2$ Skolem positivity, strict growth, and affine witness; \cn{P202f:51--82}, \cn{P120d:146--165}]
+\label{thm:skolem-pos}
+Let $q, u_0, u_1 \in \Z$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Positivity and empty zero set (\cn{kuttaka_skolem_positivity})}: If $q \ge 0$, $u_0 > 0$, and $u_1 > 0$, then for every $n \in \N$,
+  \begin{equation}\label{eq:skolem-pos}
+    u_n \ge 1 \qquad\text{and}\qquad u_n \neq 0,
+  \end{equation}
+  so the zero set $\mathcal{Z}(u) = \{n \in \N : u_n = 0\}$ is unconditionally empty.
+  \item \emph{Strict monotonicity (\cn{kuttaka_skolem_strict_inc})}: If $q \ge 1$ and $0 < u_0 \le u_1$, then $u_{n+1} < u_{n+2}$ for every $n \in \N$.
+  \item \emph{Universal solver witness (\cn{usb_unconditional_skolem_and_fueter_polya})}: Whenever $q \ge 0$ and $u_0, u_1 > 0$, $\mathcal{U}_{\mathrm{Sk}}(q, u_0, u_1)$ admits an unconditional global \cn{DomainAffineWitness} over all $n \in \N$.
+\end{enumerate}
 \end{theorem}
 
 \begin{proof}
-Doubling clears the division cleanly: $2 P_{\mathrm{Cantor}}(x,y) = w(w+1) + 2y$ where $w = x+y$. If $w_1 < w_2$, then $w_1 + 1 \le w_2 \implies (w_1+1)(w_1+2) \le w_2(w_2+1)$, whereas $2 y_1 \le 2 w_1 < (w_1+1)(w_1+2) - w_1(w_1+1) = 2(w_1+1)$. Thus $2 P(x_1, y_1) < 2 P(x_2, y_2)$, forcing $w_1 = w_2$ and hence $y_1 = y_2$ and $x_1 = x_2$. Surjectivity follows by induction on $n \in \N$: $(0,0) \mapsto 0$, and the diagonal successor $(0, y) \mapsto (y+1, 0)$ or $(x'+1, y) \mapsto (x', y+1)$ increments $P_{\mathrm{Cantor}}$ by exactly $1$.
+For (i), we prove by induction on $n \in \N$ the joint state invariant $(a_n, b_n) := \mathcal{T}_q^n(u_0, u_1) \in \Z_{>0} \times \Z_{>0}$ (\cn{kuttaka_rec_step_pos}). At $n = 0$, $(a_0, b_0) = (u_0, u_1)$ satisfies $a_0 > 0$ and $b_0 > 0$ by hypothesis. Assuming $a_n > 0$ and $b_n > 0$, we have $(a_{n+1}, b_{n+1}) = (b_n, q b_n + a_n)$. Here $a_{n+1} = b_n > 0$, and since $q \ge 0$ and $b_n > 0$ imply $q b_n \ge 0$, we obtain $b_{n+1} = q b_n + a_n \ge a_n > 0$. Because $u_n = a_n \in \Z$ satisfies $u_n > 0$, integrality gives $u_n \ge 1$ and $u_n \neq 0$.
+
+For (ii), when $q \ge 1$ and $0 < u_0 \le u_1$, the state $(a_n, b_n) = \mathcal{T}_q^n(u_0, u_1)$ satisfies $a_n \ge 1$ and $b_n \ge 1$ by~(i). Since $u_{n+1} = b_n$ and $u_{n+2} = q b_n + a_n$, $q \ge 1$ implies $q b_n \ge b_n$, whence $u_{n+2} = q b_n + a_n \ge b_n + 1 > b_n = u_{n+1}$.
+
+For (iii), for every $n \in \N$, $u_n \ge 1$ in $\Z$ maps under $\operatorname{IZR} : \Z \to \R$ to $1 \le \operatorname{IZR}(u_n)$, so $\operatorname{IZR}(u_n) > 0$ and $\operatorname{pos\_guard}(\operatorname{IZR}(u_n)) = \operatorname{IZR}(u_n)$. Thus $0 \le P(n) = 1 \le \operatorname{IZR}(u_n) = Q_{\mathrm{den}}(n)$, discharging \cn{daw_of_le} unconditionally.
 \end{proof}
 
-\section{Geometric Progression Erd\H{o}s--Szemer\'edi (\#19 SBP, \texttt{P202h}, \texttt{P120d})}
+\subsection{Constructive Pigeonhole, Division-Free Mod-\texorpdfstring{$p$}{p} Inversion, and Pure Periodicity}
 
-Consider $A = \{a r^j : 0 \le j < N\}$ with $a \ge 1, r \ge 2, N \ge 2$.
-\begin{itemize}[leftmargin=1.6em]
-  \item \textbf{Base-$r$ Sum Injectivity:} Every ordered pair $(i, j)$ with $0 \le i < j < N$ has sum $a(r^i + r^j)$, whose base-$r$ expansion determines $(i,j)$ uniquely (since $r \ge 2$), producing $\frac{N(N+1)}{2} \ge \frac{N^2}{2}$ distinct sums!
-  \item \textbf{Direct $\DAW$ Construction (\texttt{usb\_erdos\_szemeredi\_geo\_witness}):} On \texttt{erdos\_szemeredi\_usb} with $C_0 = 1/2$ and any $\varepsilon \in (0, 2)$, we have
+Unlike general linear recurrences $u_{n+k} = \sum_{j=0}^{k-1} c_j u_{n+j}$ whose companion matrix has determinant $(-1)^{k-1} c_0$ (acquiring $p$-adic poles and preperiodic tails whenever $p \mid c_0$), the Kuttaka recurrence has companion determinant $\det K(-q) = -1 \in (\Z/p\Z)^\times$ for \emph{every} modulus $p \ge 1$ (prime or composite!). Module \cn{P202f_KuttakaSkolem.v} combines this division-free invertibility with the constructive finite pigeonhole principle of \cn{N17_SiegelPigeonholeLine.v} to establish pure periodicity mod $p$.
+
+\begin{lemma}[Constructive finite pigeonhole principle; \cn{N17:33--75}]
+\label{lem:pigeonhole}
+Let $A, B$ be types with decidable equality, $f : A \to B$ any function, and $\mathrm{dom} : \mathrm{list}\,A$, $\mathrm{cod} : \mathrm{list}\,B$ finite lists such that $\mathrm{dom}$ is duplicate-free (\cn{NoDup dom}), $f(x) \in \mathrm{cod}$ for all $x \in \mathrm{dom}$, and $|\mathrm{cod}| < |\mathrm{dom}|$. Then there exist $x_1, x_2 \in \mathrm{dom}$ with $x_1 \neq x_2$ and $f(x_1) = f(x_2)$.
+\end{lemma}
+
+\begin{proof}
+We first prove by structural induction on \cn{NoDup dom} that either $\mathrm{dom}$ contains a collision $(x_1 \neq x_2, f(x_1) = f(x_2))$ or $\mathrm{map}\ f\ \mathrm{dom}$ is duplicate-free (\cn{list_inj_or_collision}). For $\mathrm{dom} = []$, $\mathrm{map}\ f\ [] = []$ is duplicate-free. For $\mathrm{dom} = x :: \mathrm{xs}$ with $x \notin \mathrm{xs}$: if $\mathrm{xs}$ already has a collision, we propagate it; otherwise $\mathrm{map}\ f\ \mathrm{xs}$ is duplicate-free, and decidability of membership $f(x) \in \mathrm{map}\ f\ \mathrm{xs}$ (\cn{in_dec}) either finds $y \in \mathrm{xs}$ with $f(y) = f(x)$ (and $x \neq y$ since $x \notin \mathrm{xs}$) or extends \cn{NoDup} to $f(x) :: \mathrm{map}\ f\ \mathrm{xs}$.
+
+Now if $\mathrm{map}\ f\ \mathrm{dom}$ were duplicate-free, inclusion $\mathrm{map}\ f\ \mathrm{dom} \subseteq \mathrm{cod}$ would force $|\mathrm{dom}| = |\mathrm{map}\ f\ \mathrm{dom}| \le |\mathrm{cod}|$ (\cn{NoDup_incl_length}), contradicting $|\mathrm{cod}| < |\mathrm{dom}|$. Hence the collision branch holds constructively.
+\end{proof}
+
+For any modulus $p \ge 1$ and $q \in \Z$, define the forward and inverse mod-$p$ transitions on $\Z^2$:
+\begin{equation}\label{eq:mod-p-step}
+  \mathcal{T}_{p,q}(a, b) = \bigl(b \bmod p,\; (q b + a) \bmod p\bigr), \qquad
+  \mathcal{T}_{p,q}^{-1}(c, d) = \bigl((d - q c) \bmod p,\; c \bmod p\bigr)
+\end{equation}
+(\cn{kuttaka_rec_step_mod}, \cn{kuttaka_rec_step_inv_mod}).
+
+\begin{theorem}[Division-free mod-$p$ reversibility and pure periodicity; \cn{P202f:94--274}]
+\label{thm:skolem-mod-p}
+Let $p \ge 1$ and $q, u_0, u_1 \in \Z$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Exact mod-$p$ roundtrip and iterate compatibility}: For all $a, b \in \Z$ and $n \in \N$,
+  \begin{equation}\label{eq:mod-roundtrip}
+    \mathcal{T}_{p,q}^{-1}\bigl(\mathcal{T}_{p,q}(a, b)\bigr) = (a \bmod p,\; b \bmod p)
+  \end{equation}
+  and $\mathcal{T}_{p,q}^n(u_0 \bmod p, u_1 \bmod p) = (u_n \bmod p, u_{n+1} \bmod p) \in \{0, \dots, p-1\}^2$.
+  \item \emph{Pure periodicity and periodic mod-$p$ zero set (\cn{kuttaka_skolem_mod_p_periodic})}: There exists an integer period $T \in \N$ satisfying $1 \le T \le p^2$ such that for every $n \in \N$,
+  \begin{equation}\label{eq:pure-periodic}
+    u_{n+T} \bmod p = u_n \bmod p
+    \qquad\text{and}\qquad
+    \bigl(u_{n+T} \equiv 0 \pmod p \iff u_n \equiv 0 \pmod p\bigr).
+  \end{equation}
+  In particular, for every \cn{int_master} state $m$ with modulus $p_m = \cn{im_p}(m) \ge 1$, the sentinel-free trajectory starting at $(1, \cn{im_signed}(m))$ under quotient $\cn{im_w}(m)$ is purely periodic mod $p_m$ with period $1 \le T \le p_m^2$ (\cn{im_kuttaka_skolem_periodic}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), modular congruence compatibility of subtraction and multiplication gives
+\[
+  \bigl(((q b + a) \bmod p) - q(b \bmod p)\bigr) \bmod p = (q b + a - q b) \bmod p = a \bmod p,
+\]
+and $(b \bmod p) \bmod p = b \bmod p$ (\cn{kuttaka_rec_mod_roundtrip}). Induction on $n$ gives $\mathcal{T}_{p,q}^n(u_0 \bmod p, u_1 \bmod p) = (u_n \bmod p, u_{n+1} \bmod p)$ (\cn{kuttaka_rec_iter_mod_compat}), whose coordinates lie in $[0, p-1]$ by Euclidean division (\cn{Z.mod_pos_bound}).
+
+For (ii), if two reduced states $s_1, s_2 \in \{0, \dots, p-1\}^2$ satisfy $\mathcal{T}_{p,q}(s_1) = \mathcal{T}_{p,q}(s_2)$, applying $\mathcal{T}_{p,q}^{-1}$ to both sides and using \eqref{eq:mod-roundtrip} with $a \bmod p = a$ on $[0, p-1]$ forces $s_1 = s_2$ (\cn{kuttaka_rec_mod_cancel_step}). By induction on $i \in \N$, backward cancellation holds without any preperiodic tail: $\mathcal{T}_{p,q}^i(s_0) = \mathcal{T}_{p,q}^{i+j}(s_0) \implies s_0 = \mathcal{T}_{p,q}^j(s_0)$ (\cn{kuttaka_rec_mod_cancel_iter}), where $s_0 = (u_0 \bmod p, u_1 \bmod p)$.
+
+Encode $\{0, \dots, p-1\}^2 \to \{0, \dots, p^2 - 1\}$ via $\gamma_p(a, b) = a p + b$ (\cn{pair_code}). Because $0 \le a, b < p$, $0 \le a p + b \le (p-1)p + (p-1) = p^2 - 1 < p^2$ (\cn{pair_code_bound}), and uniqueness of Euclidean quotient and remainder mod $p$ (\cn{Nat.div_unique}, \cn{Nat.mod_unique}) recovers $a = \lfloor \gamma_p(a,b)/p \rfloor$ and $b = \gamma_p(a,b) \bmod p$, proving $\gamma_p$ is injective on $\{0, \dots, p-1\}^2$ (\cn{pair_code_inj}).
+
+Apply Lemma~\ref{lem:pigeonhole} to $f(i) = \gamma_p(\mathcal{T}_{p,q}^i(s_0))$ with duplicate-free domain $\mathrm{dom} = [0; 1; \dots; p^2]$ of length $p^2 + 1$ and codomain $\mathrm{cod} = [0; 1; \dots; p^2 - 1]$ of length $p^2 < p^2 + 1$. We obtain $0 \le i_1 \neq i_2 \le p^2$ with $f(i_1) = f(i_2)$, hence $\mathcal{T}_{p,q}^{i_1}(s_0) = \mathcal{T}_{p,q}^{i_2}(s_0)$ by injectivity of $\gamma_p$. Without loss of generality $i_1 < i_2$; setting $T = i_2 - i_1$ gives $1 \le T \le p^2$ and $\mathcal{T}_{p,q}^{i_1}(s_0) = \mathcal{T}_{p,q}^{i_1 + T}(s_0)$, whence backward cancellation yields $s_0 = \mathcal{T}_{p,q}^T(s_0)$. Applying $\mathcal{T}_{p,q}^n$ to both sides gives $\mathcal{T}_{p,q}^{n+T}(s_0) = \mathcal{T}_{p,q}^n(\mathcal{T}_{p,q}^T(s_0)) = \mathcal{T}_{p,q}^n(s_0)$, whose first coordinate via~(i) is \eqref{eq:pure-periodic}.
+\end{proof}
+
+% ============================================================================
+\section{Cantor's Quadratic Pairing Bijection and the Fueter--P\'olya Frontier (\#22--\#23)}
+\label{sec:cantor}
+% ============================================================================
+
+In \cn{P202g_FueterPolya.v}, Cantor's quadratic pairing polynomial on $\N \times \N$ is defined in exact natural-number division arithmetic by
+\begin{equation}\label{eq:cantor-def}
+  P_{\mathrm{Cantor}}(x, y) := \left\lfloor \frac{(x + y)(x + y + 1)}{2} \right\rfloor + y \qquad (\cn{cantor_pair}).
+\end{equation}
+
+\begin{lemma}[Consecutive parity and exact division-clearing identity; \cn{P202g:32--48}]
+\label{lem:cantor-double}
+For every $k \in \N$, there exists $m \in \N$ with $k(k + 1) = 2m$ (\cn{mul_succ_even}). Consequently, for all $x, y \in \N$,
+\begin{equation}\label{eq:cantor-double}
+  2\, P_{\mathrm{Cantor}}(x, y) = (x + y)(x + y + 1) + 2 y \qquad (\cn{cantor_pair_double}).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For the parity claim, induct on $k$: at $k = 0$, $0 \cdot 1 = 2 \cdot 0$; if $k(k+1) = 2m$, then $(k+1)(k+2) = k(k+1) + 2(k+1) = 2(m + k + 1)$. Writing $(x+y)(x+y+1) = 2m$ gives $\lfloor (2m)/2 \rfloor = m$, so $2 P_{\mathrm{Cantor}}(x,y) = 2m + 2y = (x+y)(x+y+1) + 2y$.
+\end{proof}
+
+\begin{theorem}[Unconditional bijectivity of Cantor's quadratic polynomials; \cn{P202g:50--93}, \cn{P120d:146--165}]
+\label{thm:cantor-bijection}
+The polynomial map $P_{\mathrm{Cantor}} : \N \times \N \to \N$ (and symmetrically its coordinate transpose $\widetilde{P}_{\mathrm{Cantor}}(x, y) = P_{\mathrm{Cantor}}(y, x)$) is an exact bijection without axioms:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Injectivity (\cn{cantor_pair_injective})}: For all $x_1, y_1, x_2, y_2 \in \N$, $P_{\mathrm{Cantor}}(x_1, y_1) = P_{\mathrm{Cantor}}(x_2, y_2)$ implies $x_1 = x_2$ and $y_1 = y_2$.
+  \item \emph{Surjectivity (\cn{cantor_pair_surjective})}: For every $n \in \N$, there exist $x, y \in \N$ such that $P_{\mathrm{Cantor}}(x, y) = n$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), suppose $P_{\mathrm{Cantor}}(x_1, y_1) = P_{\mathrm{Cantor}}(x_2, y_2)$, and set the anti-diagonal weights $w_1 = x_1 + y_1$ and $w_2 = x_2 + y_2$. By Lemma~\ref{lem:cantor-double},
+\begin{equation}\label{eq:cantor-2eq}
+  w_1(w_1 + 1) + 2 y_1 = w_2(w_2 + 1) + 2 y_2.
+\end{equation}
+We claim $w_1 = w_2$ by trichotomy on $(w_1, w_2)$. If $w_1 < w_2$, then $w_1 + 1 \le w_2$, so monotonicity of $t \mapsto t(t+1)$ on $\N$ gives $(w_1 + 1)(w_1 + 2) \le w_2(w_2 + 1)$. Since $y_1 \le x_1 + y_1 = w_1$, we have
+\[
+  w_1(w_1 + 1) + 2 y_1 \le w_1^2 + 3 w_1 < w_1^2 + 3 w_1 + 2 = (w_1 + 1)(w_1 + 2) \le w_2(w_2 + 1) \le w_2(w_2 + 1) + 2 y_2,
+\]
+contradicting \eqref{eq:cantor-2eq}. Symmetrically, $w_2 < w_1$ yields $w_2(w_2 + 1) + 2 y_2 < w_1(w_1 + 1) + 2 y_1$, also impossible. Hence $w_1 = w_2$, so $w_1(w_1 + 1) = w_2(w_2 + 1)$, and cancelling this common term in \eqref{eq:cantor-2eq} gives $2 y_1 = 2 y_2$, whence $y_1 = y_2$ and $x_1 = w_1 - y_1 = w_2 - y_2 = x_2$.
+
+For (ii), we induct on $n \in \N$. At $n = 0$, $(x, y) = (0, 0)$ satisfies $P_{\mathrm{Cantor}}(0, 0) = 0$. For the inductive step, assume $P_{\mathrm{Cantor}}(x, y) = n$, so $2n = (x+y)(x+y+1) + 2y$ by \eqref{eq:cantor-double}. We distinguish two cases according to whether $(x, y)$ sits at the top end of its anti-diagonal:
+\begin{itemize}[leftmargin=1.5em]
+  \item \emph{Case $x = 0$}: Jump to the start $(y + 1, 0)$ of the next anti-diagonal $w' = y + 1$. By \eqref{eq:cantor-double},
   \[
-    \frac{1}{2} N^{2-\varepsilon} \le \frac{1}{2} N^2 \le |A +_{\mathrm{ord}} A| \le \max\bigl(|A +_{\mathrm{ord}} A|,\, |A \cdot A|\bigr),
+    2\, P_{\mathrm{Cantor}}(y + 1, 0) = (y + 1)(y + 2) + 0 = y^2 + 3y + 2 = \bigl(y(y + 1) + 2y\bigr) + 2 = 2n + 2,
   \]
-  discharging \texttt{daw\_of\_le} and \texttt{erdos\_szemeredi\_pinpoint} unconditionally. (Contrast with the general set-$A$ Solymosi $4/3$ bound proved classically in \texttt{papers/erdos-szemeredi.pdf}.)
+  so $P_{\mathrm{Cantor}}(y + 1, 0) = n + 1$.
+  \item \emph{Case $x = x' + 1 \ge 1$}: Step along the same anti-diagonal to $(x', y + 1)$, which preserves the diagonal sum $x' + (y + 1) = x + y$. By \eqref{eq:cantor-double},
+  \[
+    2\, P_{\mathrm{Cantor}}(x', y + 1) = (x + y)(x + y + 1) + 2(y + 1) = \bigl((x + y)(x + y + 1) + 2y\bigr) + 2 = 2n + 2,
+  \]
+  so $P_{\mathrm{Cantor}}(x', y + 1) = n + 1$.
 \end{itemize}
+In both cases $n + 1$ lies in the image of $P_{\mathrm{Cantor}}$. Pre-composing with the involution $(x, y) \mapsto (y, x)$ establishes bijectivity of $\widetilde{P}_{\mathrm{Cantor}}$ (\cn{cantor_swap_bijective}).
+\end{proof}
 
-\section{Mertens Divergence, Arbitrary Prime Gaps, and 2-AP Existence (\texttt{P120e})}
+\begin{remark}[The open Fueter--P\'olya uniqueness frontier and $4$-term cylinder reduction]
+\label{rem:fp-frontier}
+Theorem~\ref{thm:cantor-bijection} verifies the explicit polynomial bijections underlying \cn{FueterPolyaExplicit} (\#23) and \cn{FueterPolyaConjecture} (\#22) with zero axioms. Proving the \emph{uniqueness} half---that no polynomial $P \in \Q[x, y]$ of degree $d \ge 3$ (and no degree-$2$ polynomial other than $P_{\mathrm{Cantor}}, \widetilde{P}_{\mathrm{Cantor}}$) bijects $\N^2 \to \N$---is an analytic-transcendence problem: Fueter and P\'olya~\cite{fueter-polya-1923} showed in degree $2$ that any other quadratic bijection would force rational density constraints on $P(x,y) \le z$ whose asymptotic area involves an algebraic angle $\alpha$ with $e^{i\alpha}$ algebraic, violating Lindemann--Weierstrass~\cite{lew-rosenberg-1978}, while degree $d \ge 3$ remains open. In \cn{P202g:101--124}, we also formalize the Diophantine collision fiber $x^n + 3y^n = u^n + 3v^n$ (\cn{im_fueter_polya_4term}) as a $k = 3$ projective cylinder hypersurface, which is of general type for all $n \ge 5$ and has uniformly bounded primitive point count for $n \ge 13$ under \cn{n_conjecture_cylinder}$(\ln B, 3)$.
+\end{remark}
 
-Part F of \texttt{P120e.usb\_unconditional\_master\_chained\_closure} packages three classical analytic-combinatorial theorems verified with zero axioms:
-\begin{enumerate}[leftmargin=1.8em]
-  \item For every $M \in \R$, there exists $X \ge 1$ with $\texttt{mertens\_sum}(X) > M$;
-  \item For every $K \in \N$, there exists $S \ge 2$ such that $S, S+1, \dots, S+K$ are all composite (explicit factorial construction $S = (K+2)! + 2$);
-  \item Any subset $A \subseteq \N$ with divergent reciprocal sum $\sum_{n \in A} \frac{1}{n+1} = \infty$ contains infinitely many $2$-term arithmetic progressions ($a \ge B$, $d \ge 1$, $a, a+d \in A$).
+% ============================================================================
+\section{The Unconditional Geometric Erd\H{o}s--Szemer\'edi Sum--Product Dichotomy (\#19)}
+\label{sec:sumprod}
+% ============================================================================
+
+On the SBP logarithmic cylinder $\rho_{\ln r}(a r^k) = \rho_{\ln r}(a) + k$, an $N$-term geometric progression
+\begin{equation}\label{eq:geo-prog}
+  A_{a,r,N} = \bigl[\, a r^0;\; a r^1;\; \dots;\; a r^{N-1} \,\bigr] \qquad (a \ge 1,\ r \ge 2,\ N \ge 2)
+\end{equation}
+(\cn{P202h_ErdosSzemeredi.geo_prog}) becomes an arithmetic progression of log-coordinates. Multiplication collapses to linear exponent addition $i + j \in \{0, \dots, 2N - 2\}$, forcing additive pairs $a r^i + a r^j$ to curve maximally off the log-lattice and generate $\binom{N+1}{2}$ distinct sums.
+
+\begin{lemma}[Linear product cover and base-$r$ ordered-sum injectivity for all $r \ge 2$; \cn{P202h:30--110}]
+\label{lem:geo-sum-inj}
+Let $a \ge 1$, $r \ge 2$, and $N \in \N$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Linear product cover}: Define $C_{\mathrm{prod}}(a, r, N) = [a^2 r^0; a^2 r^1; \dots; a^2 r^{2N-2}]$ (\cn{geo_prod_cover}) of length $2N - 1$. Every pairwise product $x y$ with $x, y \in A_{a,r,N}$ belongs to $C_{\mathrm{prod}}(a, r, N)$ (\cn{geo_prog_prod_covered}).
+  \item \emph{Ordered-sum injectivity (\cn{geo_prog_sum_injective})}: For all indices $i_1 \le j_1$ and $i_2 \le j_2$ in $\N$,
+  \begin{equation}\label{eq:geo-sum-inj}
+    a r^{i_1} + a r^{j_1} = a r^{i_2} + a r^{j_2} \implies i_1 = i_2 \;\wedge\; j_1 = j_2.
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (i), any $x, y \in A_{a,r,N}$ have the form $x = a r^i$ and $y = a r^j$ with $0 \le i, j < N$; then $0 \le i + j < 2N - 1$ and $x y = a^2 r^{i+j} \in C_{\mathrm{prod}}(a, r, N)$.
+
+For (ii), cancelling $a \ge 1$ reduces $a r^{i_1} + a r^{j_1} = a r^{i_2} + a r^{j_2}$ to
+\begin{equation}\label{eq:pow-sum-eq}
+  r^{i_1} + r^{j_1} = r^{i_2} + r^{j_2}.
+\end{equation}
+We first prove $j_1 = j_2$. Suppose $j_1 < j_2$, so $j_1 + 1 \le j_2$. Because $i_1 \le j_1$ and $r \ge 2$, monotonicity of $k \mapsto r^k$ gives $r^{i_1} \le r^{j_1}$, so $r^{i_1} + r^{j_1} \le 2 r^{j_1}$ (\cn{pow_sum_lt_next}). Since $r \ge 2$, $2 r^{j_1} \le r \cdot r^{j_1} = r^{j_1 + 1} \le r^{j_2}$. On the other hand, $r^{i_2} \ge 1$ because $r \ge 2 > 0$, so
+\[
+  r^{i_1} + r^{j_1} \le 2 r^{j_1} \le r^{j_1 + 1} \le r^{j_2} < 1 + r^{j_2} \le r^{i_2} + r^{j_2},
+\]
+contradicting \eqref{eq:pow-sum-eq}! Symmetrically, $j_2 < j_1$ yields $r^{i_2} + r^{j_2} < r^{i_1} + r^{j_1}$, also impossible. Thus $j_1 = j_2$. Subtracting $r^{j_1} = r^{j_2}$ from \eqref{eq:pow-sum-eq} leaves $r^{i_1} = r^{i_2}$; since $k \mapsto r^k$ is strictly increasing for $r \ge 2$ (\cn{Nat.pow_lt_mono_r}), trichotomy forces $i_1 = i_2$.
+\end{proof}
+
+Define recursively the triangular index list $T_0 = []$, $T_{k+1} = T_k \,\mathbin{+\!\!+}\, [(0, k); (1, k); \dots; (k, k)]$ (\cn{tri_pairs}), and the ordered sum list $S_{\mathrm{ord}}(a, r, N) = \mathrm{map}\ ((i,j) \mapsto a r^i + a r^j)\ T_N$ (\cn{geo_ordered_sums}). In \cn{P115c:153--176} and \cn{P120d:34--43}, define the $3$-half-space Erd\H{o}s--Szemer\'edi polyhedron
+\begin{equation}\label{eq:es-poly}
+\begin{aligned}
+  \mathcal{P}_{\mathrm{ES}}(S_+, S_\times, N, C_0, \varepsilon)
+  = \bigl\{\, [u_N; u_M] \in \R^2 :\; &(2-\varepsilon)u_N - u_M \le -\ln C_0, \\
+  &-u_N \le -\ln N,\; u_M \le \ln\max(S_+, S_\times) \,\bigr\}
+\end{aligned}
+\end{equation}
+(\cn{erdos_szemeredi_polyhedron}), and the solver base $\mathcal{U}_{\mathrm{ES}}(S_+, S_\times, |\cdot|, C_0, \varepsilon)$ (\cn{erdos_szemeredi_usb}) with $P(A) = C_0 |A|^{2-\varepsilon}$ and $Q_{\mathrm{den}}(A) = \operatorname{pos\_guard}(\max(S_+(A), S_\times(A)))$.
+
+\begin{proposition}[Polyhedral equivalence for Erd\H{o}s--Szemer\'edi; \cn{P115c:155--176}]
+\label{prop:es-poly-iff}
+For all $N > 0$, $M_{\max} := \max(S_+, S_\times) > 0$, $C_0 > 0$, and $\varepsilon \le 2$,
+\begin{equation}\label{eq:es-poly-iff}
+  \bigl(\exists u_N, u_M \in \R,\ [u_N; u_M] \in \mathcal{P}_{\mathrm{ES}}(S_+, S_\times, N, C_0, \varepsilon)\bigr)
+  \iff C_0\, N^{2 - \varepsilon} \le \max(S_+, S_\times).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+If $[u_N; u_M] \in \mathcal{P}_{\mathrm{ES}}(S_+, S_\times, N, C_0, \varepsilon)$, then $\ln N \le u_N$, $u_M \le \ln M_{\max}$, and $(2-\varepsilon)u_N - u_M \le -\ln C_0$. Because $2 - \varepsilon \ge 0$, $(2-\varepsilon)\ln N \le (2-\varepsilon)u_N \le u_M - \ln C_0 \le \ln M_{\max} - \ln C_0$, so $(2-\varepsilon)\ln N + \ln C_0 \le \ln M_{\max}$. Exponentiating yields $C_0 N^{2-\varepsilon} = e^{\ln C_0 + (2-\varepsilon)\ln N} \le e^{\ln M_{\max}} = M_{\max}$. Conversely, if $C_0 N^{2-\varepsilon} \le M_{\max}$, taking $\ln$ gives $(2-\varepsilon)\ln N - \ln M_{\max} \le -\ln C_0$, so $[u_N; u_M] = [\ln N; \ln M_{\max}]$ satisfies all three half-spaces in \eqref{eq:es-poly}.
+\end{proof}
+
+\begin{theorem}[Unconditional geometric sum--product dichotomy and \cn{erdos_szemeredi_usb} witness; \cn{P202h:164--196}, \cn{P202n:353--382}, \cn{P120d:71--132}]
+\label{thm:geo-sumprod}
+For all integers $a \ge 1$, $r \ge 2$, and $N \in \N$:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Quadratic sumset vs.\ linear product cover (\cn{sbp_sum_product_dichotomy_geo})}: Every element of $S_{\mathrm{ord}}(a, r, N)$ has the form $x + y$ with $x, y \in A_{a,r,N}$, $S_{\mathrm{ord}}(a, r, N)$ is duplicate-free (\cn{NoDup}), and
+  \begin{equation}\label{eq:sumprod-counts}
+    2\,\bigl|S_{\mathrm{ord}}(a, r, N)\bigr| = N(N + 1), \qquad \bigl|C_{\mathrm{prod}}(a, r, N)\bigr| = 2N - 1.
+  \end{equation}
+  \item \emph{Unconditional universal solver witness at $C_0 = 1/2$ (\cn{usb_erdos_szemeredi_geo_witness})}: For every $\varepsilon \in (0, 2)$, $\mathcal{U}_{\mathrm{ES}}(|S_{\mathrm{ord}}|, |C_{\mathrm{prod}}|, |A_{a,r,N}|, 1/2, \varepsilon)$ admits an unconditional \cn{DomainAffineWitness} across all triples $(a, r, N)$ with $a \ge 1$, $r \ge 2$, and $N \ge 2$, discharging \cn{erdos_szemeredi_pinpoint}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), induction on $N$ shows that $T_N$ is duplicate-free (\cn{tri_pairs_NoDup}), satisfies $(i, j) \in T_N \iff i \le j < N$ (\cn{tri_pairs_spec}), and obeys $2|T_N| = N(N+1)$ since $2(|T_k| + k + 1) = k(k+1) + 2k + 2 = (k+1)(k+2)$ (\cn{tri_pairs_length}). Because $(i, j) \mapsto a r^i + a r^j$ is injective on $\{i \le j\}$ by Lemma~\ref{lem:geo-sum-inj}(ii), mapping $T_N$ preserves \cn{NoDup} and length, giving $2|S_{\mathrm{ord}}(a, r, N)| = N(N+1)$, while $(i, j) \in T_N \implies i, j < N$ ensures $a r^i, a r^j \in A_{a,r,N}$.
+
+For (ii), let $a \ge 1$, $r \ge 2$, $N \ge 2$, and $0 < \varepsilon < 2$. By~(i), $2|S_{\mathrm{ord}}(a,r,N)| = N^2 + N \ge N^2$, so $|S_{\mathrm{ord}}(a,r,N)| \ge N^2 / 2 > 0$. Since $N \ge 2 \ge 1$ and $2 - \varepsilon \le 2$, exponent monotonicity (\cn{rpower_le_mono_exp}) yields $N^{2-\varepsilon} \le N^2$. Therefore
+\[
+  0 \le \frac{1}{2} N^{2 - \varepsilon} \le \frac{1}{2} N^2 \le \bigl|S_{\mathrm{ord}}(a, r, N)\bigr| \le \max\Bigl(\bigl|S_{\mathrm{ord}}(a, r, N)\bigr|,\; \bigl|C_{\mathrm{prod}}(a, r, N)\bigr|\Bigr),
+\]
+with strictly positive right-hand side, certifying \cn{erdos_szemeredi_usb} via \cn{daw_of_le} and closing \cn{erdos_szemeredi_pinpoint} via Proposition~\ref{prop:es-poly-iff} (\cn{usb_witness_closes_erdos_szemeredi}).
+\end{proof}
+
+% ============================================================================
+\section{Unconditional Prime Witnesses: Mertens Divergence, Factorial Gaps, and 2-APs}
+\label{sec:primes}
+% ============================================================================
+
+Part~F of the master zero-hypothesis closure \cn{usb_unconditional_master_chained_closure} in \cn{P120e_UniversalWitness_ChainedClosures.v} (lines~738--744), proved in \cn{P202n_FrontierCrossClosures.v} (lines~384--450) on top of \cn{N15_VonMangoldtLine.v}, packages three classical analytic-combinatorial theorems verified without custom axioms: unbounded Mertens divergence, arbitrarily long prime-free intervals, and infinite $2$-term arithmetic progressions in reciprocal-divergent sets.
+
+In \cn{N15_VonMangoldtLine.v} (lines~865--979), for $X \in \N$, define the Chebyshev log-factorial sum $T(X) = \sum_{n=1}^X \ln n$, the Chebyshev summatory function $\psi(X) = \sum_{d=1}^X \Lambda(d)$, and Mertens' weighted prime-power reciprocal sum (\cn{mertens_sum}):
+\begin{equation}\label{eq:mertens-def}
+  \mathcal{M}(X) := \sum_{d=1}^{X} \frac{\Lambda(d)}{d},
+\end{equation}
+where $\Lambda(d) \ge 0$ is the von Mangoldt function ($\Lambda(p^k) = \ln p$ on prime powers $p^k$, and $0$ otherwise).
+
+\begin{proposition}[Mertens' first theorem with explicit constants; \cn{N15:905--979}]
+\label{prop:mertens-first}
+For every integer $X \ge 1$,
+\begin{equation}\label{eq:mertens-first}
+  \ln X - 1 \le \mathcal{M}(X) \le \ln X + 2\ln 2.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+First, we establish $X \ln X - X \le T(X) \le X \ln X$ for $X \ge 1$ (\cn{chebyshev_T_lower_XlnX}, \cn{chebyshev_T_upper_XlnX}). The upper bound holds termwise since $\ln n \le \ln X$ for $1 \le n \le X$. For the lower bound, induct on $X \ge 1$: at $X = 1$, $1\ln 1 - 1 = -1 \le 0 = T(1)$. Assuming $n\ln n - n \le T(n)$ for $n \ge 1$, note that $\ln(n+1) - \ln n = \ln(1 + 1/n) \le 1/n$ (from $1 + x \le e^x$ at $x = 1/n \ge 0$, \cn{ln_1_plus_le}), so $n(\ln(n+1) - \ln n) \le 1$. Hence
+\begin{align*}
+  (n + 1)\ln(n + 1) - (n + 1)
+  &= (n\ln n - n) + n\bigl(\ln(n+1) - \ln n\bigr) - 1 + \ln(n + 1) \\
+  &\le T(n) + \ln(n + 1) = T(n + 1).
+\end{align*}
+Second, unique factorization $\ln n = \sum_{d \mid n} \Lambda(d)$ rearranges $T(X) = \sum_{n=1}^X \sum_{d \mid n} \Lambda(d) = \sum_{d=1}^X \Lambda(d)\lfloor X/d \rfloor$ (\cn{chebyshev_T_eq_div_sum}), while binomial prime-power divisibility of $\binom{2m}{m} \le 4^m$ yields $\psi(X) \le (2\ln 2) X$ (\cn{chebyshev_psi_upper}).
+Third, for each $1 \le d \le X$, Euclidean division $X = d\lfloor X/d\rfloor + r$ ($0 \le r < d$) gives $\frac{X}{d} - 1 < \lfloor \frac{X}{d} \rfloor \le \frac{X}{d}$; multiplying by $\Lambda(d) \ge 0$ and summing over $1 \le d \le X$ yields the Chebyshev--Mertens sandwich (\cn{chebyshev_T_mertens_sandwich}):
+\[
+  X\,\mathcal{M}(X) - \psi(X) = \sum_{d=1}^{X} \left(\frac{X}{d} - 1\right)\Lambda(d) \le T(X) \le \sum_{d=1}^{X} \frac{X}{d}\,\Lambda(d) = X\,\mathcal{M}(X).
+\]
+Combining $X\ln X - X \le T(X) \le X\,\mathcal{M}(X)$ and dividing by $X > 0$ gives $\ln X - 1 \le \mathcal{M}(X)$, while $X\,\mathcal{M}(X) \le T(X) + \psi(X) \le X\ln X + (2\ln 2)X$ divided by $X > 0$ gives $\mathcal{M}(X) \le \ln X + 2\ln 2$.
+\end{proof}
+
+\begin{lemma}[Factorial divisibility; \cn{P202n:384--391}]
+\label{lem:fact-div}
+For all integers $1 \le d \le m$ in $\N$, $d \mid m!$ in $\Z$ (\cn{Zdivide_fact_le}).
+\end{lemma}
+
+\begin{proof}
+Induct on $m \ge 1$. Write $m = k + 1$. If $d = k + 1$, then $(k + 1)! = (k + 1)\cdot k!$ is divisible by $d$ with quotient $k!$. If $1 \le d \le k$, the induction hypothesis supplies $q \in \Z$ with $k! = d q$, whence $(k + 1)! = (k + 1) d q = d\bigl((k + 1)q\bigr)$.
+\end{proof}
+
+\begin{theorem}[Unbounded Mertens sum, arbitrary composite runs, and reciprocal-divergent 2-APs; \cn{P202n:393--449}, \cn{P120e:738--744}]
+\label{thm:prime-bundle}
+The following three statements hold unconditionally in Rocq~9.1.1:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Unbounded Mertens divergence}: For every real threshold $M \in \R$, there exists an integer cutoff $X \ge 1$ such that $\mathcal{M}(X) > M$.
+  \item \emph{Arbitrarily long prime gaps (composite runs)}: For every $K \in \N$, there exists an integer $S \ge 2$ (explicitly $S = (K + 2)! + 2$) such that $S + j$ is composite ($\neg\,\cn{Z.prime}(S + j)$) for every $0 \le j \le K$.
+  \item \emph{Infinitely many $2$-term APs in reciprocal-divergent sets}: Let $A : \N \to \mathrm{Prop}$ be any subset with indicator reciprocal weight $f_A : \N \to \R$ satisfying $f_A(n) = \frac{1}{n+1}$ when $n \in A$ and $f_A(n) = 0$ when $n \notin A$. If the partial sums $S_A(N) = \sum_{n=0}^{N-1} f_A(n)$ (\cn{Rsum_nat_fn}) are unbounded above ($\forall M \in \R,\ \exists N \in \N,\ S_A(N) > M$), then for every lower bound $B \in \N$, there exist $a \in \N$ and step $d \ge 1$ such that
+  \begin{equation}\label{eq:2ap}
+    a \ge B, \qquad d \ge 1, \qquad a \in A, \qquad a + d \in A.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), given $M \in \R$, apply the Archimedean property (\cn{archimed}) to $e^{M+2} > 0$ to obtain $\lceil e^{M+2} \rceil > e^{M+2}$, and set $X = \operatorname{Z.to\_nat}(\max(1, \lceil e^{M+2} \rceil)) \ge 1$. Then $X \ge \lceil e^{M+2} \rceil > e^{M+2} > 0$, so strict monotonicity of $\ln$ gives $\ln X > \ln(e^{M+2}) = M + 2$. Applying the lower bound of \eqref{eq:mertens-first} yields $\mathcal{M}(X) \ge \ln X - 1 > (M + 2) - 1 = M + 1 > M$.
+
+For (ii), fix $K \in \N$ and set $S = (K + 2)! + 2 \in \Z$. Since $K + 2 \ge 2$ and $K! \ge 1$, $(K + 2)! = (K+2)(K+1)K! \ge 2 \cdot 1 \cdot 1 = 2$, so $S \ge 4 \ge 2$. Let $0 \le j \le K$ and set $d = j + 2 \in \N$. Then $2 \le d \le K + 2$, so Lemma~\ref{lem:fact-div} gives $d \mid (K + 2)!$ in $\Z$. Since $d \mid d$ as well, $d$ divides $(K + 2)! + d = (K + 2)! + 2 + j = S + j$. Moreover, because $(K + 2)! \ge 2 > 0$, we have $1 < 2 \le d < (K + 2)! + d = S + j$. Thus $S + j$ possesses a strict proper divisor $1 < d < S + j$, refuting primality \cn{Z.prime}$(S + j)$ for all $0 \le j \le K$.
+
+For (iii), we first establish \emph{cofinality} of $A$ in $\N$: for every $C \in \N$, there exists $n \ge C$ with $n \in A$. Suppose toward a contradiction that for some $C \in \N$, no $n \ge C$ belongs to $A$. Then for every $k \ge C$, $k \notin A$ forces $f_A(k) = 0$, so by induction on $N \ge C$, the partial sums stabilize identically:
+\[
+  S_A(N) = \sum_{n=0}^{N-1} f_A(n) = S_A(C) \qquad (\forall N \ge C).
+\]
+Furthermore, for every $n \in \N$, excluded middle on $n \in A$ gives either $f_A(n) = \frac{1}{n+1} > 0$ or $f_A(n) = 0$, so $f_A(n) \ge 0$ termwise; hence $m_1 \le m_2 \implies S_A(m_1) \le S_A(m_2)$, and for all $N < C$ we also have $S_A(N) \le S_A(C)$. Consequently $S_A(N) \le S_A(C)$ for \emph{all} $N \in \N$, contradicting unboundedness $\exists N,\ S_A(N) > S_A(C) + 1$!
+
+Now given any lower cutoff $B \in \N$, apply cofinality at $C = B$ to obtain $a \ge B$ with $a \in A$. Apply cofinality a second time at $C = a + 1$ to obtain $b \ge a + 1$ with $b \in A$. Setting $d = b - a \ge 1$ gives $a + d = b \in A$, establishing \eqref{eq:2ap}.
+\end{proof}
+
+% ============================================================================
+\section{Formal Verification Scope, \texorpdfstring{\texttt{Print Assumptions}}{Print Assumptions} Audit, and Open Frontiers}
+\label{sec:audit}
+% ============================================================================
+
+Across \cn{kgrama/sbp-grh}, all \cn{332} Rocq~9.1.1 modules in \cn{engine/} and all \cn{86} universal-witness declarations in \cn{P120}--\cn{P120g} compile with zero \cn{Admitted} proofs, zero custom \cn{Axiom} declarations, and zero \cn{Parameter} hooks. Table~\ref{tab:audit-s6} records the exact verification scope and axiom footprint of every module governing this monograph.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Formal verification scope and \cn{Print Assumptions} audit in Rocq~9.1.1.}
+\label{tab:audit-s6}
+{\footnotesize\raggedright\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Rocq Module & Key Verified Declarations & Mathematical Status & Axiom Footprint \\
+\midrule
+\cn{N17_SiegelPigeonholeLine} & \cn{list_inj_or_collision}, \cn{pigeonhole_list}, \cn{siegel_lemma} & Unconditional constructive finite pigeonhole \& Siegel's lemma & Closed under global context (0 axioms) \\
+\addlinespace[3pt]
+\cn{P202f_KuttakaSkolem} & \cn{kuttaka_rec_step_is_mat}, \cn{kuttaka_skolem_positivity}, \cn{kuttaka_skolem_strict_inc}, \cn{kuttaka_skolem_mod_p_periodic} & Unconditional rank-2 Skolem positivity (\#31--\#32) \& mod-$p$ period $\le p^2$ & Closed under global context (0 axioms) \\
+\addlinespace[3pt]
+\cn{P202g_FueterPolya} (Part 1) & \cn{cantor_pair_double}, \cn{cantor_pair_injective}, \cn{cantor_pair_surjective}, \cn{cantor_swap_bijective} & Unconditional Cantor quadratic bijections $\N^2 \to \N$ (\#22--\#23) & Closed under global context (0 axioms) \\
+\addlinespace[3pt]
+\cn{P202h_ErdosSzemeredi} & \cn{geo_prog_prod_covered}, \cn{geo_prog_sum_injective}, \cn{sbp_sum_product_dichotomy_geo} & Unconditional geometric sum--product $|A+_{\mathrm{ord}}A| = N(N+1)/2$ ($r\ge 2$) & Closed under global context (0 axioms) \\
+\addlinespace[3pt]
+\cn{N15_VonMangoldtLine}, \cn{P115c_VariantPinpoints} & \cn{mertens_first_theorem}, \cn{erdos_szemeredi_pinpoint_iff} & Unconditional Mertens $\ln X - 1 \le \mathcal{M}(X) \le \ln X + 2\ln 2$ \& ES polyhedron & Stdlib classical $\R$ only \\
+\addlinespace[3pt]
+\cn{P120d_UniversalWitness_AlpogeRemaining} & \cn{usb_erdos_szemeredi_geo_witness}, \cn{usb_unconditional_skolem_and_fueter_polya} & Unconditional affine witnesses on \cn{skolem_pos_usb} \& \cn{erdos_szemeredi_usb} ($C_0=1/2$) & Stdlib classical $\R$ only \\
+\addlinespace[3pt]
+\cn{P202n_FrontierCrossClosures}, \cn{P120e} & \cn{erdos_szemeredi_geo_unconditional}, \cn{prime_reciprocals_gaps_and_ap2_unconditional}, \cn{usb_unconditional_master_chained_closure} & Unconditional Mertens divergence, $(K+2)!+2$ composite runs, \& $2$-APs & Stdlib classical $\R$ + \cn{classic} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Note a remarkable feature of Table~\ref{tab:audit-s6}: the four core discrete modules \cn{N17_SiegelPigeonholeLine}, \cn{P202f_KuttakaSkolem}, \cn{P202g_FueterPolya} (Part~1), and \cn{P202h_ErdosSzemeredi} are proved purely in constructive Peano and binary-integer arithmetic (\cn{Arith}, \cn{ZArith}, \cn{List}, \cn{Lia}) without importing \cn{Stdlib.Reals} or \cn{Classical}, so \cn{Print Assumptions} reports \cn{Closed under the global context} (literally zero axioms!). Real-number axioms from \cn{Stdlib.Reals} enter only when lifting these integer bounds into $\R$-valued \cn{UniversalSolverBase} witnesses (\cn{P120d}) and Mertens/harmonic partial sums (\cn{N15}, \cn{P202n}, \cn{P120e}).
+
+\subsection{Boundary Between Unconditional SBP Theorems and Open Frontiers}
+
+We close by summarizing the exact frontier remaining beyond our unconditional Rocq~9.1.1 theorems:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+  \item \emph{Higher-order Skolem decidability (\#31--\#32)}: While rank-$2$ non-negative Kuttaka recurrences are unconditionally positive over $\Z$ and purely periodic mod $p$ (Theorems~\ref{thm:skolem-pos}--\ref{thm:skolem-mod-p}), deciding $\mathcal{Z}(u) = \varnothing$ or $\forall n,\ u_n \ge 0$ for general integer linear recurrences of order $k \ge 5$ with multiple complex-conjugate dominant eigenvalues of equal modulus remains open~\cite{ouaknine-worrell-2015}.
+  \item \emph{Fueter--P\'olya polynomial bijection uniqueness (\#22--\#23)}: While Theorem~\ref{thm:cantor-bijection} proves constructively that $P_{\mathrm{Cantor}}(x,y)$ and $P_{\mathrm{Cantor}}(y,x)$ are quadratic bijections $\N^2 \to \N$, proving that \emph{no} polynomial of degree $d \ge 3$ (and no other polynomial in higher dimensions $\N^m \to \N$) is bijective remains a major open conjecture~\cite{fueter-polya-1923,vsemirnov-2001}.
+  \item \emph{Arbitrary-set Erd\H{o}s--Szemer\'edi (\#19) and $k \ge 3$ Erd\H{o}s APs}: While geometric progressions unconditionally satisfy $\max(|A+A|, |A\cdot A|) \ge \frac{1}{2}|A|^2 \ge \frac{1}{2}|A|^{2-\varepsilon}$ for all $\varepsilon \in (0, 2)$ (Theorem~\ref{thm:geo-sumprod}) and reciprocal-divergent sets unconditionally contain infinitely many $2$-term APs (Theorem~\ref{thm:prime-bundle}(iii)), closing the exponent gap from $4/3 + c$~\cite{solymosi-2009} to $2 - \varepsilon$ for arbitrary finite sets $A \subset \Z$ and proving the $k$-term Erd\H{o}s--Tur\'an AP conjecture for all $k \ge 4$ beyond $k = 3$~\cite{bloom-sisask-2020} remain open.
 \end{enumerate}
 
-\section{Remaining Specialist Frontier}
+\begin{thebibliography}{99}
 
-Coq proves unconditionally rank-2 Skolem positivity, Cantor bijection, geometric sum-product at exponent $2-\varepsilon$, Mertens/prime gaps, and 2-AP existence. What remains open for specialists is: (1) decidability of Skolem's problem (\#31--\#32) for linear recurrences of order $\ge 5$ with competing dominant roots, (2) proving uniqueness of the quadratic Fueter--P\'olya polynomials (\#22--\#23) via analytic Lindemann--Weierstrass / Runge methods on $P(x,y) = z$, and (3) closing general finite-set Erd\H{o}s--Szemer\'edi (\#19) from $4/3 + c$ to $2 - \varepsilon$.
+\bibitem{alpoge-catalog}
+L.~Alp\"oge,
+\emph{Catalog of Frontier Statements in Number Theory and Arithmetic Geometry},
+Problem benchmark taxonomy referenced in \cn{P115a}--\cn{P115c} and \cn{P120a}--\cn{P120f} (2025--2026).
 
-\medskip
+\bibitem{bloom-sisask-2020}
+T.~F.~Bloom and O.~Sisask,
+\emph{Breaking the logarithmic barrier in Roth's theorem on arithmetic progressions},
+arXiv:2007.03528 (2020).
 
-\noindent\textbf{AI Usage Disclosure.}
-The SBP recurrence, Cantor stratification, and geometric sum-product architectures are due to the author. AI assistance was used to verify the pure-math Coq/Rocq 9.1.1 \texttt{engine/} and assist with \LaTeX{} typesetting. The author takes full responsibility for the final text.
+\bibitem{bourgain-katz-tao-2004}
+J.~Bourgain, N.~Katz, and T.~Tao,
+\emph{A sum--product estimate in finite fields, and applications},
+Geometric and Functional Analysis \textbf{14} (2004), no.~1, 27--57.
+
+\bibitem{cantor-1878}
+G.~Cantor,
+\emph{Ein Beitrag zur Mannigfaltigkeitslehre},
+Journal f\"ur die reine und angewandte Mathematik \textbf{84} (1878), 242--258.
+
+\bibitem{elekes-1997}
+G.~Elekes,
+\emph{On the number of sums and products},
+Acta Arithmetica \textbf{81} (1997), no.~4, 365--367.
+
+\bibitem{erdos-szemeredi-1983}
+P.~Erd\H{o}s and E.~Szemer\'edi,
+\emph{On sums and products of integers},
+in \emph{Studies in Pure Mathematics: To the Memory of Paul Tur\'an}, Birkh\"auser, Basel (1983), 213--218.
+
+\bibitem{erdos-turan-1936}
+P.~Erd\H{o}s and P.~Tur\'an,
+\emph{On some sequences of integers},
+Journal of the London Mathematical Society \textbf{11} (1936), no.~4, 261--264.
+
+\bibitem{fueter-polya-1923}
+R.~Fueter and G.~P\'olya,
+\emph{Rationale Abz\"ahlung der Gitterpunkte},
+Vierteljahrsschrift der Naturforschenden Gesellschaft in Z\"urich \textbf{68} (1923), 380--386.
+
+\bibitem{grama-sbp-2026}
+K.~Grama,
+\emph{SBP Universal Solver Formal Proof Engine in Rocq/Coq~9.1.1},
+GitHub repository \cn{kgrama/sbp-grh} (2026), 332 verified modules and 86 audited \cn{P120}--\cn{P120g} declarations.
+
+\bibitem{lech-1953}
+C.~Lech,
+\emph{A note on recurring series},
+Arkiv f\"or Matematik \textbf{2} (1953), no.~5, 417--421.
+
+\bibitem{lew-rosenberg-1978}
+J.~S.~Lew and A.~L.~Rosenberg,
+\emph{Polynomial indexing of integer lattice-points, I: General concepts and quadratic polynomials},
+Journal of Number Theory \textbf{10} (1978), no.~2, 192--214.
+
+\bibitem{mahler-1935}
+K.~Mahler,
+\emph{Eine arithmetische Eigenschaft der Taylor-Koeffizienten rationaler Funktionen},
+Proceedings of the Koninklijke Nederlandse Akademie van Wetenschappen \textbf{38} (1935), 50--60.
+
+\bibitem{mertens-1874}
+F.~Mertens,
+\emph{Ein Beitrag zur analytischen Zahlentheorie},
+Journal f\"ur die reine und angewandte Mathematik \textbf{78} (1874), 46--62.
+
+\bibitem{ouaknine-worrell-2012}
+J.~Ouaknine and J.~Worrell,
+\emph{Decision problems for linear recurrence sequences},
+in \emph{Reachability Problems (RP 2012)}, Lecture Notes in Computer Science \textbf{7550}, Springer (2012), 21--28.
+
+\bibitem{ouaknine-worrell-2015}
+J.~Ouaknine and J.~Worrell,
+\emph{On Positivity and the Skolem Problem for linear recurrence sequences},
+Bulletin of the European Association for Theoretical Computer Science \textbf{115} (2015), 88--107.
+
+\bibitem{skolem-1934}
+T.~Skolem,
+\emph{Ein Verfahren zur Behandlung gewisser exponentialer Gleichungen und diophantischer Gleichungen},
+in \emph{Comptes Rendus du Huiti\`eme Congr\`es des Math\'ematiciens Scandinaves (Stockholm, 1934)}, Lund (1935), 163--188.
+
+\bibitem{solymosi-2009}
+J.~Solymosi,
+\emph{Bounding multiplicative energy by the sumset},
+Advances in Mathematics \textbf{222} (2009), no.~2, 409--418.
+
+\bibitem{vsemirnov-2001}
+M.~A.~Vsemirnov,
+\emph{Two elementary proofs of the Fueter--P\'olya theorem on pairing polynomials},
+St.~Petersburg Mathematical Journal \textbf{13} (2002), no.~5, 705--715.
+
+\end{thebibliography}
 
 \end{document}

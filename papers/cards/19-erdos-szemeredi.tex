@@ -1,64 +1,184 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Skolem \& Combinatorics, ErdosSzemeredi}
+\title[ErdosSzemeredi]{Erdos-Szemeredi sum-product\\[4pt]{\normalsize\normalfont Statement Card \#19 \textperiodcentered{} Skolem \& Combinatorics \textperiodcentered{} Special case in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Erdos-Szemeredi sum-product}\\[2pt]
-{\small Card \#19 \textperiodcentered{} Skolem \& Combinatorics \textperiodcentered{} Special case in Coq}
+\begin{abstract}
+\texttt{erdos\_\allowbreak{}szemeredi\_\allowbreak{}pinpoint} (P115c\_\allowbreak{}VariantPinpoints) is a definition over arbitrary size functions \texttt{sum\_\allowbreak{}sz}, \texttt{prod\_\allowbreak{}sz}, \texttt{card\_\allowbreak{}A} on an arbitrary type of sets. \texttt{erdos\_\allowbreak{}szemeredi\_\allowbreak{}geo\_\allowbreak{}unconditional} (P202n\_\allowbreak{}FrontierCrossClosures) proves it for geometric progressions $a r^k$ with $a\ge 1$, $r\ge 2$ and $N\ge 2$ terms, with $C_0=1/2$, where the three size functions are the list lengths of \texttt{geo\_\allowbreak{}ordered\_\allowbreak{}sums}, \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover} and \texttt{geo\_\allowbreak{}prog}. \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}erdos\_\allowbreak{}szemeredi} (P120d:43-49) derives the pinpoint from a \texttt{DomainAffineWitness} for each $\varepsilon$; that witness inequality is the pinpoint inequality itself, so this route is conditional. Moreover, \texttt{P204\_\allowbreak{}ClassicalHandSolved} formalizes the exact cardinality (\texttt{NoDup} + membership equivalence) theorems \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}NoDup}, \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}exact\_\allowbreak{}mem}, and \texttt{ap\_\allowbreak{}sumset\_\allowbreak{}exact\_\allowbreak{}NoDup}, together with the Cauchy-Schwarz lemma \texttt{cauchy\_\allowbreak{}schwarz\_\allowbreak{}list} and Elekes' $5/4$ sum-product inequality deduction \texttt{elekes\_\allowbreak{}five\_\allowbreak{}fourths\_\allowbreak{}from\_\allowbreak{}st} from \texttt{papers/erdos-szemeredi.pdf}. Special case: \texttt{erdos\_\allowbreak{}szemeredi\_\allowbreak{}geo\_\allowbreak{}unconditional} (P202n\_\allowbreak{}FrontierCrossClosures.v:351) gives \texttt{erdos\_\allowbreak{}szemeredi\_\allowbreak{}pinpoint} with no hypotheses, but only for geometric progressions with $a\ge 1$ and $r\ge 2$. The general pinpoint is conditional on the witness family of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}erdos\_\allowbreak{}szemeredi} (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:43-49). \texttt{P204\_\allowbreak{}ClassicalHandSolved} additionally proves \texttt{NoDup} product-set/sumset exactness for geometric and arithmetic progressions and Elekes' $5/4$ implication \texttt{elekes\_\allowbreak{}five\_\allowbreak{}fourths\_\allowbreak{}from\_\allowbreak{}st} from the hand-solved paper.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 For every $\varepsilon>0$ there is $C_\varepsilon>0$ such that every finite set $A$ of integers with $|A|\ge 2$ satisfies $\max(|A+A|,\,|A\cdot A|)\ge C_\varepsilon\,|A|^{2-\varepsilon}$. In words, a finite set of integers cannot have both a small sumset and a small product set. The conjecture is open.
-\paragraph{Literature.} Erdos and Szemeredi (1983, Studies in Pure Math., pp. 213-218) conjectured $\max(|A+A|,|A\cdot A|) \gg_\varepsilon |A|^{2-\varepsilon}$; Elekes (1997, Acta Arith. 81) proved exponent $5/4$ via Szemeredi-Trotter (1983); Solymosi (2009) reached $4/3$.
-\section*{What the Coq engine proves}
-\texttt{erdos\_\allowbreak{}szemeredi\_\allowbreak{}pinpoint} (P115c\_\allowbreak{}VariantPinpoints) is a definition over arbitrary size functions \texttt{sum\_\allowbreak{}sz}, \texttt{prod\_\allowbreak{}sz}, \texttt{card\_\allowbreak{}A} on an arbitrary type of sets. \texttt{erdos\_\allowbreak{}szemeredi\_\allowbreak{}geo\_\allowbreak{}unconditional} (P202n\_\allowbreak{}FrontierCrossClosures) proves it for geometric progressions $a r^k$ with $a\ge 1$, $r\ge 2$ and $N\ge 2$ terms, with $C_0=1/2$, where the three size functions are the list lengths of \texttt{geo\_\allowbreak{}ordered\_\allowbreak{}sums}, \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover} and \texttt{geo\_\allowbreak{}prog}. \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}erdos\_\allowbreak{}szemeredi} (P120d:43-49) derives the pinpoint from a \texttt{DomainAffineWitness} for each $\varepsilon$; that witness inequality is the pinpoint inequality itself, so this route is conditional. Moreover, \texttt{P204\_\allowbreak{}ClassicalHandSolved} formalizes the exact cardinality (\texttt{NoDup} + membership equivalence) theorems \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}NoDup}, \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}exact\_\allowbreak{}mem}, and \texttt{ap\_\allowbreak{}sumset\_\allowbreak{}exact\_\allowbreak{}NoDup}, together with the Cauchy-Schwarz lemma \texttt{cauchy\_\allowbreak{}schwarz\_\allowbreak{}list} and Elekes' $5/4$ sum-product inequality deduction \texttt{elekes\_\allowbreak{}five\_\allowbreak{}fourths\_\allowbreak{}from\_\allowbreak{}st} from \texttt{papers/erdos-szemeredi.pdf}.
 
-Special case: \texttt{erdos\_\allowbreak{}szemeredi\_\allowbreak{}geo\_\allowbreak{}unconditional} (P202n\_\allowbreak{}FrontierCrossClosures.v:351) gives \texttt{erdos\_\allowbreak{}szemeredi\_\allowbreak{}pinpoint} with no hypotheses, but only for geometric progressions with $a\ge 1$ and $r\ge 2$. The general pinpoint is conditional on the witness family of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}erdos\_\allowbreak{}szemeredi} (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:43-49). \texttt{P204\_\allowbreak{}ClassicalHandSolved} additionally proves \texttt{NoDup} product-set/sumset exactness for geometric and arithmetic progressions and Elekes' $5/4$ implication \texttt{elekes\_\allowbreak{}five\_\allowbreak{}fourths\_\allowbreak{}from\_\allowbreak{}st} from the hand-solved paper.
-\paragraph{Deciding Coq declaration.} \texttt{P202n\_\allowbreak{}FrontierCrossClosures.erdos\_\allowbreak{}szemeredi\_\allowbreak{}geo\_\allowbreak{}unconditional} (\texttt{engine/P202n\_\allowbreak{}FrontierCrossClosures.v}:353; stdlib axioms only).
-\paragraph{Hand-solved classical companion.} Erdos-Szemeredi Sum-Product Phenomenon (Elekes 5/4 \& Progressions) (\texttt{papers/erdos-szemeredi.pdf}).
-\paragraph{Difference from the classical statement.} The engine proves the sum-product pinpoint unconditionally for geometric progressions (\texttt{a \textgreater{}= 1, r \textgreater{}= 2}), where \texttt{P204\_\allowbreak{}ClassicalHandSolved} upgrades the product cover \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover} from a length upper bound to an exact \texttt{NoDup} enumeration of $A\cdot A$ (\texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}NoDup}, \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}exact\_\allowbreak{}mem}), alongside the AP sumset \texttt{NoDup} proof (\texttt{ap\_\allowbreak{}sumset\_\allowbreak{}exact\_\allowbreak{}NoDup}) and the real-inequality step of Elekes' $5/4$ bound \texttt{elekes\_\allowbreak{}five\_\allowbreak{}fourths\_\allowbreak{}from\_\allowbreak{}st}. The Szemeredi-Trotter incidence theorem itself is an assumption of \texttt{elekes\_\allowbreak{}five\_\allowbreak{}fourths\_\allowbreak{}from\_\allowbreak{}st}, and general finite sets remain open. Instantiation: geometric progressions ($a \ge 1, r \ge 2$) and AP sumsets.
-\paragraph{Scope for specialist expansion.} Areas: additive combinatorics, Coq formalization.
-\begin{itemize}
-\item Prove the sum-product pinpoint for arbitrary finite sets of integers; P202n\_\allowbreak{}FrontierCrossClosures.v:351-356 covers geometric progressions only.
-\item Discharge the DomainAffineWitness premise of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}erdos\_\allowbreak{}szemeredi} (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:43-49).
-\item (a) Formalize the point-line incidence theorem of Szemeredi-Trotter in Coq to discharge the incidence premise of \texttt{elekes\_\allowbreak{}five\_\allowbreak{}fourths\_\allowbreak{}from\_\allowbreak{}st} (P204\_\allowbreak{}ClassicalHandSolved).
+\begin{remark}[Bibliographic and Historical Context]
+Erdos and Szemeredi (1983, Studies in Pure Math., pp. 213-218) conjectured $\max(|A+A|,|A\cdot A|) \gg_\varepsilon |A|^{2-\varepsilon}$; Elekes (1997, Acta Arith. 81) proved exponent $5/4$ via Szemeredi-Trotter (1983); Solymosi (2009) reached $4/3$.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P202n_FrontierCrossClosures.erdos_szemeredi_geo_unconditional} (\cn{engine/P202n_FrontierCrossClosures.v}, line~353; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 21 machine-checked declaration(s) across \cn{P115c_VariantPinpoints.v}, \cn{P202h_ErdosSzemeredi.v}, \cn{P202n_FrontierCrossClosures.v}, \cn{P03e_HalfSpacePolyhedron.v}, \cn{P120d_UniversalWitness_AlpogeRemaining.v}, \cn{P204_ClassicalHandSolved.v}.
+
+\begin{remark}[Companion Monograph]
+Erdos-Szemeredi Sum-Product Phenomenon (Elekes 5/4 \& Progressions) (\cn{papers/erdos-szemeredi.pdf}).
+\end{remark}
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+The engine proves the sum-product pinpoint unconditionally for geometric progressions (\texttt{a \textgreater{}= 1, r \textgreater{}= 2}), where \texttt{P204\_\allowbreak{}ClassicalHandSolved} upgrades the product cover \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover} from a length upper bound to an exact \texttt{NoDup} enumeration of $A\cdot A$ (\texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}NoDup}, \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}exact\_\allowbreak{}mem}), alongside the AP sumset \texttt{NoDup} proof (\texttt{ap\_\allowbreak{}sumset\_\allowbreak{}exact\_\allowbreak{}NoDup}) and the real-inequality step of Elekes' $5/4$ bound \texttt{elekes\_\allowbreak{}five\_\allowbreak{}fourths\_\allowbreak{}from\_\allowbreak{}st}. The Szemeredi-Trotter incidence theorem itself is an assumption of \texttt{elekes\_\allowbreak{}five\_\allowbreak{}fourths\_\allowbreak{}from\_\allowbreak{}st}, and general finite sets remain open. Instantiation: geometric progressions ($a \ge 1, r \ge 2$) and AP sumsets.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{additive combinatorics, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item Prove the sum-product pinpoint for arbitrary finite sets of integers; P202n\_\allowbreak{}FrontierCrossClosures.v:351-356 covers geometric progressions only.
+  \item Discharge the DomainAffineWitness premise of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}erdos\_\allowbreak{}szemeredi} (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:43-49).
+  \item (a) Formalize the point-line incidence theorem of Szemeredi-Trotter in Coq to discharge the incidence premise of \texttt{elekes\_\allowbreak{}five\_\allowbreak{}fourths\_\allowbreak{}from\_\allowbreak{}st} (P204\_\allowbreak{}ClassicalHandSolved).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P115c\_\allowbreak{}VariantPinpoints.v}, \texttt{P202h\_\allowbreak{}ErdosSzemeredi.v}, \texttt{P202n\_\allowbreak{}FrontierCrossClosures.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}, \texttt{P204\_\allowbreak{}ClassicalHandSolved.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N1 Geometric progression.} \texttt{P202h\_\allowbreak{}ErdosSzemeredi.geo\_\allowbreak{}prog} (\texttt{engine/P202h\_\allowbreak{}ErdosSzemeredi.v}:26; no axioms). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#19.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P202h_ErdosSzemeredi.geo_prog} & \cn{engine/P202h_ErdosSzemeredi.v}:26 & no axioms \\
+\addlinespace[2pt]
+N2 & \cn{P202h_ErdosSzemeredi.geo_prod_cover} & \cn{engine/P202h_ErdosSzemeredi.v}:30 & no axioms \\
+\addlinespace[2pt]
+N3 & \cn{P202h_ErdosSzemeredi.geo_ordered_sums} & \cn{engine/P202h_ErdosSzemeredi.v}:156 & no axioms \\
+\addlinespace[2pt]
+N4 & \cn{P202h_ErdosSzemeredi.tri_pairs} & \cn{engine/P202h_ErdosSzemeredi.v}:113 & no axioms \\
+\addlinespace[2pt]
+N5 & \cn{P202h_ErdosSzemeredi.geo_prod_cover_length} & \cn{engine/P202h_ErdosSzemeredi.v}:33 & no axioms \\
+\addlinespace[2pt]
+N6 & \cn{P202h_ErdosSzemeredi.geo_prog_prod_covered} & \cn{engine/P202h_ErdosSzemeredi.v}:41 & no axioms \\
+\addlinespace[2pt]
+N7 & \cn{P202h_ErdosSzemeredi.pow_sum_lt_next} & \cn{engine/P202h_ErdosSzemeredi.v}:60 & no axioms \\
+\addlinespace[2pt]
+N8 & \cn{P202h_ErdosSzemeredi.geo_prog_sum_injective} & \cn{engine/P202h_ErdosSzemeredi.v}:79 & no axioms \\
+\addlinespace[2pt]
+N9 & \cn{P202h_ErdosSzemeredi.tri_pairs_length} & \cn{engine/P202h_ErdosSzemeredi.v}:119 & no axioms \\
+\addlinespace[2pt]
+N10 & \cn{P202h_ErdosSzemeredi.sbp_sum_product_dichotomy_geo} & \cn{engine/P202h_ErdosSzemeredi.v}:164 & no axioms \\
+\addlinespace[2pt]
+N11 & \cn{P202n_FrontierCrossClosures.erdos_szemeredi_geo_unconditional} & \cn{engine/P202n_FrontierCrossClosures.v}:353 & stdlib axioms only \\
+\addlinespace[2pt]
+N12 & \cn{P115c_VariantPinpoints.erdos_szemeredi_pinpoint} & \cn{engine/P115c_VariantPinpoints.v}:162 & stdlib axioms only \\
+\addlinespace[2pt]
+N13 & \cn{P115c_VariantPinpoints.erdos_szemeredi_pinpoint_iff} & \cn{engine/P115c_VariantPinpoints.v}:166 & stdlib axioms only \\
+\addlinespace[2pt]
+N14 & \cn{P115c_VariantPinpoints.erdos_szemeredi_polyhedron} & \cn{engine/P115c_VariantPinpoints.v}:153 & stdlib axioms only \\
+\addlinespace[2pt]
+N15 & \cn{P115c_VariantPinpoints.erdos_szemeredi_polyhedron_feasible_iff} & \cn{engine/P115c_VariantPinpoints.v}:155 & stdlib axioms only \\
+\addlinespace[2pt]
+N16 & \cn{P03e_HalfSpacePolyhedron.in_polyhedron} & \cn{engine/P03e_HalfSpacePolyhedron.v}:66 & stdlib axioms only \\
+\addlinespace[2pt]
+N17 & \cn{P204_ClassicalHandSolved.geo_prod_cover_NoDup} & \cn{engine/P204_ClassicalHandSolved.v}:53 & no axioms \\
+\addlinespace[2pt]
+N18 & \cn{P204_ClassicalHandSolved.geo_prod_cover_exact_mem} & \cn{engine/P204_ClassicalHandSolved.v}:72 & no axioms \\
+\addlinespace[2pt]
+N19 & \cn{P204_ClassicalHandSolved.ap_sumset_exact_NoDup} & \cn{engine/P204_ClassicalHandSolved.v}:98 & no axioms \\
+\addlinespace[2pt]
+N20 & \cn{P204_ClassicalHandSolved.cauchy_schwarz_list} & \cn{engine/P204_ClassicalHandSolved.v}:29 & stdlib axioms only \\
+\addlinespace[2pt]
+N21 & \cn{P204_ClassicalHandSolved.elekes_five_fourths_from_st} & \cn{engine/P204_ClassicalHandSolved.v}:144 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N1. Geometric progression} (\cn{P202h_ErdosSzemeredi.geo_prog}, \cn{engine/P202h_ErdosSzemeredi.v}:26).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The list $a r^0, a r^1, \dots, a r^{N-1}$ of the first $N$ terms of a geometric progression with first term $a$ and ratio $r$.
+
 \begin{lstlisting}
 Definition geo_prog (a r N : nat) : list nat :=
   map (fun k => a * r ^ k) (seq 0 N).
 \end{lstlisting}
-\textbf{N2 Covering list of products.} \texttt{P202h\_\allowbreak{}ErdosSzemeredi.geo\_\allowbreak{}prod\_\allowbreak{}cover} (\texttt{engine/P202h\_\allowbreak{}ErdosSzemeredi.v}:30; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N2. Covering list of products} (\cn{P202h_ErdosSzemeredi.geo_prod_cover}, \cn{engine/P202h_ErdosSzemeredi.v}:30).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The list of numbers $a^2 r^s$ for $0\le s\le 2N-2$. It has $2N-1$ entries.
+
 \begin{lstlisting}
 Definition geo_prod_cover (a r N : nat) : list nat :=
   map (fun s => a * a * r ^ s) (seq 0 (2 * N - 1)).
 \end{lstlisting}
-\textbf{N3 Ordered pairwise sums.} \texttt{P202h\_\allowbreak{}ErdosSzemeredi.geo\_\allowbreak{}ordered\_\allowbreak{}sums} (\texttt{engine/P202h\_\allowbreak{}ErdosSzemeredi.v}:156; no axioms). Uses: N4.
+\medskip
+
+\noindent\textbf{N3. Ordered pairwise sums} (\cn{P202h_ErdosSzemeredi.geo_ordered_sums}, \cn{engine/P202h_ErdosSzemeredi.v}:156).\\
+{\small\emph{Prerequisites:} N4 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The list of sums $a r^i + a r^j$ over the index pairs $(i,j)$ of \texttt{tri\_\allowbreak{}pairs N}, in that order.
+
 \begin{lstlisting}
 Definition geo_ordered_sums (a r N : nat) : list nat :=
   map (fun ij => a * r ^ fst ij + a * r ^ snd ij) (tri_pairs N).
 \end{lstlisting}
-\textbf{N4 Index pairs with i up to j.} \texttt{P202h\_\allowbreak{}ErdosSzemeredi.tri\_\allowbreak{}pairs} (\texttt{engine/P202h\_\allowbreak{}ErdosSzemeredi.v}:113; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N4. Index pairs with i up to j} (\cn{P202h_ErdosSzemeredi.tri_pairs}, \cn{engine/P202h_ErdosSzemeredi.v}:113).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The list of pairs $(i,j)$ with $0\le i\le j\le N-1$.
+
 \begin{lstlisting}
 Fixpoint tri_pairs (N : nat) : list (nat * nat) :=
   match N with
@@ -66,35 +186,52 @@ Fixpoint tri_pairs (N : nat) : list (nat * nat) :=
   | S k => tri_pairs k ++ map (fun i => (i, k)) (seq 0 (S k))
   end.
 \end{lstlisting}
-\subsection*{2. Core lemmas}
-\textbf{N5 Length of the covering list.} \texttt{P202h\_\allowbreak{}ErdosSzemeredi.geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}length} (\texttt{engine/P202h\_\allowbreak{}ErdosSzemeredi.v}:33; no axioms). Uses: N2.
+\medskip
+
+\subsection{Core lemmas}
+
+\noindent\textbf{N5. Length of the covering list} (\cn{P202h_ErdosSzemeredi.geo_prod_cover_length}, \cn{engine/P202h_ErdosSzemeredi.v}:33).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The covering list \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover} has $2N-1$ entries.
+
 \begin{lstlisting}
 Theorem geo_prod_cover_length : forall a r N,
   length (geo_prod_cover a r N) = 2 * N - 1.
 \end{lstlisting}
-\textbf{N6 Products of terms are covered.} \texttt{P202h\_\allowbreak{}ErdosSzemeredi.geo\_\allowbreak{}prog\_\allowbreak{}prod\_\allowbreak{}covered} (\texttt{engine/P202h\_\allowbreak{}ErdosSzemeredi.v}:41; no axioms). Uses: N1, N2.
+\medskip
+
+\noindent\textbf{N6. Products of terms are covered} (\cn{P202h_ErdosSzemeredi.geo_prog_prod_covered}, \cn{engine/P202h_ErdosSzemeredi.v}:41).\\
+{\small\emph{Prerequisites:} N1, N2 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Every product $xy$ of two terms of the progression is an entry of the covering list.
+
 \begin{lstlisting}
 Theorem geo_prog_prod_covered : forall a r N x y,
   In x (geo_prog a r N) ->
   In y (geo_prog a r N) ->
   In (x * y) (geo_prod_cover a r N).
 \end{lstlisting}
-\textbf{N7 Separation of two-term power sums.} \texttt{P202h\_\allowbreak{}ErdosSzemeredi.pow\_\allowbreak{}sum\_\allowbreak{}lt\_\allowbreak{}next} (\texttt{engine/P202h\_\allowbreak{}ErdosSzemeredi.v}:60; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N7. Separation of two-term power sums} (\cn{P202h_ErdosSzemeredi.pow_sum_lt_next}, \cn{engine/P202h_ErdosSzemeredi.v}:60).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For $r\ge 2$ and $i\le j$: $r^i+r^j\le 2r^j$. If moreover $i<j$, then $r^i+r^j<r^{j+1}$.
+
 \begin{lstlisting}
 Lemma pow_sum_lt_next : forall r i j,
   2 <= r -> i <= j ->
   r ^ i + r ^ j <= 2 * r ^ j /\
   (i < j -> r ^ i + r ^ j < r ^ (j + 1)).
 \end{lstlisting}
-\textbf{N8 Two-term sums determine their indices.} \texttt{P202h\_\allowbreak{}ErdosSzemeredi.geo\_\allowbreak{}prog\_\allowbreak{}sum\_\allowbreak{}injective} (\texttt{engine/P202h\_\allowbreak{}ErdosSzemeredi.v}:79; no axioms). Uses: N7.
+\medskip
+
+\noindent\textbf{N8. Two-term sums determine their indices} (\cn{P202h_ErdosSzemeredi.geo_prog_sum_injective}, \cn{engine/P202h_ErdosSzemeredi.v}:79).\\
+{\small\emph{Prerequisites:} N7 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For $a\ge 1$, $r\ge 2$, $i_1\le j_1$ and $i_2\le j_2$: if $ar^{i_1}+ar^{j_1}=ar^{i_2}+ar^{j_2}$ then $i_1=i_2$ and $j_1=j_2$.
+
 \begin{lstlisting}
 Theorem geo_prog_sum_injective : forall a r i1 j1 i2 j2,
   1 <= a -> 2 <= r ->
@@ -102,32 +239,48 @@ Theorem geo_prog_sum_injective : forall a r i1 j1 i2 j2,
   a * r ^ i1 + a * r ^ j1 = a * r ^ i2 + a * r ^ j2 ->
   i1 = i2 /\ j1 = j2.
 \end{lstlisting}
-\textbf{N9 Number of index pairs.} \texttt{P202h\_\allowbreak{}ErdosSzemeredi.tri\_\allowbreak{}pairs\_\allowbreak{}length} (\texttt{engine/P202h\_\allowbreak{}ErdosSzemeredi.v}:119; no axioms). Uses: N4.
+\medskip
+
+\noindent\textbf{N9. Number of index pairs} (\cn{P202h_ErdosSzemeredi.tri_pairs_length}, \cn{engine/P202h_ErdosSzemeredi.v}:119).\\
+{\small\emph{Prerequisites:} N4 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The list \texttt{tri\_\allowbreak{}pairs N} satisfies $2\cdot\mathrm{length}=N(N+1)$, that is, it has $N(N+1)/2$ entries.
+
 \begin{lstlisting}
 Lemma tri_pairs_length : forall N,
   2 * length (tri_pairs N) = N * (N + 1).
 \end{lstlisting}
-\textbf{N17 Product cover has NoDup and exact membership.} \texttt{P204\_\allowbreak{}ClassicalHandSolved.geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}NoDup} (\texttt{engine/P204\_\allowbreak{}ClassicalHandSolved.v}:53; no axioms). Uses: N2, N5.
+\medskip
+
+\noindent\textbf{N17. Product cover has NoDup and exact membership} (\cn{P204_ClassicalHandSolved.geo_prod_cover_NoDup}, \cn{engine/P204_ClassicalHandSolved.v}:53).\\
+{\small\emph{Prerequisites:} N2, N5 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 All $2N-1$ elements $a^2 r^s$ of \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover} are pairwise distinct (\texttt{NoDup}), so length equals exact cardinality $|A \cdot A|$.
+
 \begin{lstlisting}
 Theorem geo_prod_cover_NoDup : forall a r N,
   1 <= a -> 2 <= r ->
   NoDup (geo_prod_cover a r N).
 \end{lstlisting}
-\textbf{N18 Exact membership characterization of geo\_\allowbreak{}prod\_\allowbreak{}cover.} \texttt{P204\_\allowbreak{}ClassicalHandSolved.geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}exact\_\allowbreak{}mem} (\texttt{engine/P204\_\allowbreak{}ClassicalHandSolved.v}:72; no axioms). Uses: N1, N2, N6, N17.
+\medskip
+
+\noindent\textbf{N18. Exact membership characterization of geo\_\allowbreak{}prod\_\allowbreak{}cover} (\cn{P204_ClassicalHandSolved.geo_prod_cover_exact_mem}, \cn{engine/P204_ClassicalHandSolved.v}:72).\\
+{\small\emph{Prerequisites:} N1, N2, N6, N17 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Every element of \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover} is literally a product $x y$ of two elements $x,y \in A$ of \texttt{geo\_\allowbreak{}prog}, closing the cardinality equality.
+
 \begin{lstlisting}
 Theorem geo_prod_cover_exact_mem : forall a r N z,
   In z (geo_prod_cover a r N) ->
   exists x y, In x (geo_prog a r N) /\ In y (geo_prog a r N) /\ z = x * y.
 \end{lstlisting}
-\textbf{N19 AP sumset exact NoDup enumeration.} \texttt{P204\_\allowbreak{}ClassicalHandSolved.ap\_\allowbreak{}sumset\_\allowbreak{}exact\_\allowbreak{}NoDup} (\texttt{engine/P204\_\allowbreak{}ClassicalHandSolved.v}:98; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N19. AP sumset exact NoDup enumeration} (\cn{P204_ClassicalHandSolved.ap_sumset_exact_NoDup}, \cn{engine/P204_ClassicalHandSolved.v}:98).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For arithmetic progressions $a + k\delta$ ($\delta \ge 1$), \texttt{ap\_\allowbreak{}sum\_\allowbreak{}cover} has length $2N-1$, \texttt{NoDup}, and matches $A+A$ element-for-element.
+
 \begin{lstlisting}
 Theorem ap_sumset_exact_NoDup : forall a d N,
   1 <= d ->
@@ -137,10 +290,15 @@ Theorem ap_sumset_exact_NoDup : forall a d N,
   (forall z, In z (ap_sum_cover a d N) ->
      exists x y, In x (ap_prog a d N) /\ In y (ap_prog a d N) /\ z = x + y).
 \end{lstlisting}
-\subsection*{3. Main results}
-\textbf{N10 Sum-product dichotomy for progressions.} \texttt{P202h\_\allowbreak{}ErdosSzemeredi.sbp\_\allowbreak{}sum\_\allowbreak{}product\_\allowbreak{}dichotomy\_\allowbreak{}geo} (\texttt{engine/P202h\_\allowbreak{}ErdosSzemeredi.v}:164; no axioms). Uses: N1, N2, N3, N5, N8, N9.
+\medskip
+
+\subsection{Main results}
+
+\noindent\textbf{N10. Sum-product dichotomy for progressions} (\cn{P202h_ErdosSzemeredi.sbp_sum_product_dichotomy_geo}, \cn{engine/P202h_ErdosSzemeredi.v}:164).\\
+{\small\emph{Prerequisites:} N1, N2, N3, N5, N8, N9 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For $a\ge 1$ and $r\ge 2$: the covering list has $2N-1$ entries; the ordered sums are duplicate-free; $2\cdot\mathrm{length}=N(N+1)$ for the ordered sums; and each ordered sum is $x+y$ with $x,y$ terms of the progression.
+
 \begin{lstlisting}
 Theorem sbp_sum_product_dichotomy_geo : forall a r N,
   1 <= a -> 2 <= r ->
@@ -150,9 +308,13 @@ Theorem sbp_sum_product_dichotomy_geo : forall a r N,
   (forall s, In s (geo_ordered_sums a r N) ->
     exists x y, In x (geo_prog a r N) /\ In y (geo_prog a r N) /\ s = x + y).
 \end{lstlisting}
-\textbf{N11 Sum-product bound for progressions.} \texttt{P202n\_\allowbreak{}FrontierCrossClosures.erdos\_\allowbreak{}szemeredi\_\allowbreak{}geo\_\allowbreak{}unconditional} (\texttt{engine/P202n\_\allowbreak{}FrontierCrossClosures.v}:353; stdlib axioms only). Uses: N1, N2, N3, N10, N12, N13.
+\medskip
+
+\noindent\textbf{N11. Sum-product bound for progressions} (\cn{P202n_FrontierCrossClosures.erdos_szemeredi_geo_unconditional}, \cn{engine/P202n_FrontierCrossClosures.v}:353).\\
+{\small\emph{Prerequisites:} N1, N2, N3, N10, N12, N13 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For $a\ge 1$ and $r\ge 2$, the pinpoint of N12 holds with $C_0=1/2$ for the three size functions: sum is the length of \texttt{geo\_\allowbreak{}ordered\_\allowbreak{}sums}, product is the length of \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover}, and cardinality is the length of \texttt{geo\_\allowbreak{}prog} when $1\le a$, $2\le r$, $2\le N$, and $0$ otherwise.
+
 \begin{lstlisting}
 Theorem erdos_szemeredi_geo_unconditional :
   erdos_szemeredi_pinpoint
@@ -161,145 +323,211 @@ Theorem erdos_szemeredi_geo_unconditional :
     (fun '(a, r, N) =>
        if Nat.leb 1 a && Nat.leb 2 r && Nat.leb 2 N then length (geo_prog a r N) else 0%nat).
 \end{lstlisting}
-\textbf{N20 Cauchy-Schwarz on finite real lists.} \texttt{P204\_\allowbreak{}ClassicalHandSolved.cauchy\_\allowbreak{}schwarz\_\allowbreak{}list} (\texttt{engine/P204\_\allowbreak{}ClassicalHandSolved.v}:29; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N20. Cauchy-Schwarz on finite real lists} (\cn{P204_ClassicalHandSolved.cauchy_schwarz_list}, \cn{engine/P204_ClassicalHandSolved.v}:29).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 $(\sum x_i)^2 \le n \sum x_i^2$ proved inductively over real lists (used in incidence-counting energy steps).
+
 \begin{lstlisting}
 Theorem cauchy_schwarz_list : forall xs : list R,
   Rsum_l xs * Rsum_l xs <= INR (length xs) * Rsum_l (map (fun x => x * x) xs).
 \end{lstlisting}
-\textbf{N21 Elekes 5/4 exponent from Szemeredi-Trotter.} \texttt{P204\_\allowbreak{}ClassicalHandSolved.elekes\_\allowbreak{}five\_\allowbreak{}fourths\_\allowbreak{}from\_\allowbreak{}st} (\texttt{engine/P204\_\allowbreak{}ClassicalHandSolved.v}:144; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N21. Elekes 5/4 exponent from Szemeredi-Trotter} (\cn{P204_ClassicalHandSolved.elekes_five_fourths_from_st}, \cn{engine/P204_ClassicalHandSolved.v}:144).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 From the Szemeredi-Trotter incidence bound $|A|^3 \le C (|A+A|\,|A\cdot A|\,|A|^2)^{2/3}$, deduces $C^{-3/4} |A|^{5/4} \le \max(|A+A|, |A\cdot A|)$.
+
 \begin{lstlisting}
 Theorem elekes_five_fourths_from_st : forall A S P C : R,
   0 < A -> 0 < S -> 0 < P -> 0 < C ->
   A ^ 3 <= C * Rpower (S * P * (A * A)) (2 / 3) ->
   Rpower C (- (3 / 4)) * Rpower A (5 / 4) <= Rmax S P.
 \end{lstlisting}
-\subsection*{4. Pinpoint and polyhedron}
-\textbf{N12 Pinpoint for sum and product sizes.} \texttt{P115c\_\allowbreak{}VariantPinpoints.erdos\_\allowbreak{}szemeredi\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:162; stdlib axioms only). Uses: N14, N16.
+\medskip
+
+\subsection{Pinpoint and polyhedron}
+
+\noindent\textbf{N12. Pinpoint for sum and product sizes} (\cn{P115c_VariantPinpoints.erdos_szemeredi_pinpoint}, \cn{engine/P115c_VariantPinpoints.v}:162).\\
+{\small\emph{Prerequisites:} N14, N16 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For each $\varepsilon\in(0,2)$ there is $C_0>0$ such that every set $A$ with $|A|\ge 2$, $\mathrm{sum}(A)\ge 1$ and $\mathrm{prod}(A)\ge 1$ has a point of the polyhedron of N14 in the logarithmic coordinates. The three size functions are parameters of the definition.
+
 \begin{lstlisting}
 Definition erdos_szemeredi_pinpoint {SetT : Type} (sum_sz prod_sz card_A : SetT -> nat) : Prop :=
   forall eps : R, 0 < eps < 2 -> exists C0 : R, 0 < C0 /\
     forall A : SetT, (2 <= card_A A)%nat -> (1 <= sum_sz A)%nat -> (1 <= prod_sz A)%nat ->
       exists u_N u_M, in_polyhedron (erdos_szemeredi_polyhedron (INR (sum_sz A)) (INR (prod_sz A)) (INR (card_A A)) C0 eps) [u_N; u_M].
 \end{lstlisting}
-\textbf{N13 Pinpoint as a size inequality.} \texttt{P115c\_\allowbreak{}VariantPinpoints.erdos\_\allowbreak{}szemeredi\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:166; stdlib axioms only). Uses: N12, N15.
+\medskip
+
+\noindent\textbf{N13. Pinpoint as a size inequality} (\cn{P115c_VariantPinpoints.erdos_szemeredi_pinpoint_iff}, \cn{engine/P115c_VariantPinpoints.v}:166).\\
+{\small\emph{Prerequisites:} N12, N15 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The pinpoint holds iff for each $\varepsilon\in(0,2)$ there is $C_0>0$ with $C_0|A|^{2-\varepsilon}\le\max(\mathrm{sum}(A),\mathrm{prod}(A))$ for all $A$ with $|A|\ge 2$, $\mathrm{sum}(A)\ge 1$, $\mathrm{prod}(A)\ge 1$.
+
 \begin{lstlisting}
 Theorem erdos_szemeredi_pinpoint_iff : forall {SetT : Type} (sum_sz prod_sz card_A : SetT -> nat),
   erdos_szemeredi_pinpoint sum_sz prod_sz card_A <->
   (forall eps : R, 0 < eps < 2 -> exists C0 : R, 0 < C0 /\
      forall A : SetT, (2 <= card_A A)%nat -> (1 <= sum_sz A)%nat -> (1 <= prod_sz A)%nat -> C0 * Rpower (INR (card_A A)) (2 - eps) <= Rmax (INR (sum_sz A)) (INR (prod_sz A))).
 \end{lstlisting}
-\textbf{N14 Polyhedron for one set.} \texttt{P115c\_\allowbreak{}VariantPinpoints.erdos\_\allowbreak{}szemeredi\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:153; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N14. Polyhedron for one set} (\cn{P115c_VariantPinpoints.erdos_szemeredi_polyhedron}, \cn{engine/P115c_VariantPinpoints.v}:153).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Three half-spaces in $(u_N,u_M)$: $(2-\varepsilon)u_N-u_M\le-\ln C_0$, $\;-u_N\le-\ln N$ (that is $u_N\ge\ln N$), and $u_M\le\ln\max(\mathrm{sum},\mathrm{prod})$.
+
 \begin{lstlisting}
 Definition erdos_szemeredi_polyhedron (sum_sz prod_sz N C0 eps : R) : list HalfSpace :=
   [ mk_halfspace [2 - eps; - 1] (- ln C0); mk_halfspace [- 1; 0] (- ln N); mk_halfspace [0; 1] (ln (Rmax sum_sz prod_sz)) ].
 \end{lstlisting}
-\textbf{N15 Feasibility criterion.} \texttt{P115c\_\allowbreak{}VariantPinpoints.erdos\_\allowbreak{}szemeredi\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:155; stdlib axioms only). Uses: N14, N16.
+\medskip
+
+\noindent\textbf{N15. Feasibility criterion} (\cn{P115c_VariantPinpoints.erdos_szemeredi_polyhedron_feasible_iff}, \cn{engine/P115c_VariantPinpoints.v}:155).\\
+{\small\emph{Prerequisites:} N14, N16 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For $\varepsilon\le 2$ the polyhedron has a point iff $(2-\varepsilon)\ln N+\ln C_0\le\ln\max(\mathrm{sum},\mathrm{prod})$.
+
 \begin{lstlisting}
 Lemma erdos_szemeredi_polyhedron_feasible_iff : forall sum_sz prod_sz N C0 eps : R, eps <= 2 ->
   (exists u_N u_M, in_polyhedron (erdos_szemeredi_polyhedron sum_sz prod_sz N C0 eps) [u_N; u_M]) <-> (2 - eps) * ln N + ln C0 <= ln (Rmax sum_sz prod_sz).
 \end{lstlisting}
-\textbf{N16 Half-space membership.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:66; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N16. Half-space membership} (\cn{P03e_HalfSpacePolyhedron.in_polyhedron}, \cn{engine/P03e_HalfSpacePolyhedron.v}:66).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 A point lies in a polyhedron when every half-space inequality $\langle a,x\rangle\le b$ of the list holds.
+
 \begin{lstlisting}
 Definition in_polyhedron (Hs : list HalfSpace) (x : list R) : Prop :=
   Forall (fun H => in_halfspace H x) Hs.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Geometric progressions}
-\paragraph{1.1 Products of progression terms.} {\small (Coq: \texttt{P202h\_\allowbreak{}ErdosSzemeredi.geo\_\allowbreak{}prog}, \texttt{P202h\_\allowbreak{}ErdosSzemeredi.geo\_\allowbreak{}prod\_\allowbreak{}cover}, \texttt{P202h\_\allowbreak{}ErdosSzemeredi.geo\_\allowbreak{}prog\_\allowbreak{}prod\_\allowbreak{}covered})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Geometric progressions}
+
+\begin{exercise}[1.1: Products of progression terms]
+{\small\emph{Verified Coq anchors:} \cn{P202h_ErdosSzemeredi.geo_prog}, \cn{P202h_ErdosSzemeredi.geo_prod_cover}, \cn{P202h_ErdosSzemeredi.geo_prog_prod_covered}.}\\[3pt]
 Let $a\ge 1$, $r\ge 2$, $N\ge 1$. Let $x=ar^i$ and $y=ar^j$ with $0\le i,j\le N-1$. Show that $xy=a^2r^s$ for some $s$ with $0\le s\le 2N-2$.
+\end{exercise}
 
-\emph{Hint.} Take $s=i+j$ and use the law of exponents.
+\noindent\emph{Hint.} Take $s=i+j$ and use the law of exponents.
 
-\emph{Solution.} We have $xy=a^2r^{i+j}$. Put $s=i+j$. Since $0\le i,j\le N-1$, we get $0\le s\le 2N-2$. So $a^2r^s$ is an entry of the covering list, which has the entries $a\cdot a\cdot r^s$ for $s=0,\dots,2N-2$.
+\begin{proof}[Solution]
+We have $xy=a^2r^{i+j}$. Put $s=i+j$. Since $0\le i,j\le N-1$, we get $0\le s\le 2N-2$. So $a^2r^s$ is an entry of the covering list, which has the entries $a\cdot a\cdot r^s$ for $s=0,\dots,2N-2$.
+\end{proof}
 
-\paragraph{1.2 Size of the covering list.} {\small (Coq: \texttt{P202h\_\allowbreak{}ErdosSzemeredi.geo\_\allowbreak{}prod\_\allowbreak{}cover}, \texttt{P202h\_\allowbreak{}ErdosSzemeredi.geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}length})}
-
+\begin{exercise}[1.2: Size of the covering list]
+{\small\emph{Verified Coq anchors:} \cn{P202h_ErdosSzemeredi.geo_prod_cover}, \cn{P202h_ErdosSzemeredi.geo_prod_cover_length}.}\\[3pt]
 Let $a\ge 1$, $r\ge 2$ and $N\ge 1$. Show that the covering list has $2N-1$ entries.
+\end{exercise}
 
-\emph{Hint.} A map keeps the length of a list.
+\noindent\emph{Hint.} A map keeps the length of a list.
 
-\emph{Solution.} The covering list is the image of the list $0,1,\dots,2N-2$ under $s\mapsto a\cdot a\cdot r^s$. The map keeps the length, and the list $0,\dots,2N-2$ has $2N-1$ entries.
+\begin{proof}[Solution]
+The covering list is the image of the list $0,1,\dots,2N-2$ under $s\mapsto a\cdot a\cdot r^s$. The map keeps the length, and the list $0,\dots,2N-2$ has $2N-1$ entries.
+\end{proof}
 
-\subsection*{Part 2. Sum injectivity}
-\paragraph{2.1 Two-term sums determine their indices.} {\small (Coq: \texttt{P202h\_\allowbreak{}ErdosSzemeredi.geo\_\allowbreak{}prog\_\allowbreak{}sum\_\allowbreak{}injective}, \texttt{P202h\_\allowbreak{}ErdosSzemeredi.pow\_\allowbreak{}sum\_\allowbreak{}lt\_\allowbreak{}next})}
+\subsection{Part 2: Sum injectivity}
 
+\begin{exercise}[2.1: Two-term sums determine their indices]
+{\small\emph{Verified Coq anchors:} \cn{P202h_ErdosSzemeredi.geo_prog_sum_injective}, \cn{P202h_ErdosSzemeredi.pow_sum_lt_next}.}\\[3pt]
 Let $r\ge 2$ and let $i_1\le j_1$, $i_2\le j_2$ be natural numbers with $r^{i_1}+r^{j_1}=r^{i_2}+r^{j_2}$. Show that $i_1=i_2$ and $j_1=j_2$.
+\end{exercise}
 
-\emph{Hint.} Compare the larger powers first. Then use strict monotonicity of $t\mapsto r^t$.
+\noindent\emph{Hint.} Compare the larger powers first. Then use strict monotonicity of $t\mapsto r^t$.
 
-\emph{Solution.} First $j_1=j_2$. Suppose $j_1<j_2$. Since $i_1\le j_1$, we have $r^{i_1}\le r^{j_1}$, so the left side is at most $2r^{j_1}\le r\cdot r^{j_1}=r^{j_1+1}\le r^{j_2}$, using $r\ge 2$ and $j_1+1\le j_2$. The right side is $r^{i_2}+r^{j_2}>r^{j_2}$ because $r^{i_2}\ge 1$. This contradicts the equality. The case $j_2<j_1$ is symmetric. So $j_1=j_2$, hence $r^{i_1}=r^{i_2}$. Since $r\ge 2$, $t\mapsto r^t$ is strictly increasing, so $i_1=i_2$. This is the Coq theorem with $a=1$.
+\begin{proof}[Solution]
+First $j_1=j_2$. Suppose $j_1<j_2$. Since $i_1\le j_1$, we have $r^{i_1}\le r^{j_1}$, so the left side is at most $2r^{j_1}\le r\cdot r^{j_1}=r^{j_1+1}\le r^{j_2}$, using $r\ge 2$ and $j_1+1\le j_2$. The right side is $r^{i_2}+r^{j_2}>r^{j_2}$ because $r^{i_2}\ge 1$. This contradicts the equality. The case $j_2<j_1$ is symmetric. So $j_1=j_2$, hence $r^{i_1}=r^{i_2}$. Since $r\ge 2$, $t\mapsto r^t$ is strictly increasing, so $i_1=i_2$. This is the Coq theorem with $a=1$.
+\end{proof}
 
-\paragraph{2.2 Sums are sums of two progression terms.} {\small (Coq: \texttt{P202h\_\allowbreak{}ErdosSzemeredi.geo\_\allowbreak{}ordered\_\allowbreak{}sums}, \texttt{P202h\_\allowbreak{}ErdosSzemeredi.geo\_\allowbreak{}prog}, \texttt{P202h\_\allowbreak{}ErdosSzemeredi.sbp\_\allowbreak{}sum\_\allowbreak{}product\_\allowbreak{}dichotomy\_\allowbreak{}geo})}
-
+\begin{exercise}[2.2: Sums are sums of two progression terms]
+{\small\emph{Verified Coq anchors:} \cn{P202h_ErdosSzemeredi.geo_ordered_sums}, \cn{P202h_ErdosSzemeredi.geo_prog}, \cn{P202h_ErdosSzemeredi.sbp_sum_product_dichotomy_geo}.}\\[3pt]
 Let $a\ge 1$, $r\ge 2$, and let $s$ be an entry of the list of ordered sums for $(a,r,N)$. Show that $s=x+y$, where $x$ and $y$ are terms $ar^0,\dots,ar^{N-1}$ of the progression.
+\end{exercise}
 
-\emph{Hint.} Unfold the definition of the ordered sums.
+\noindent\emph{Hint.} Unfold the definition of the ordered sums.
 
-\emph{Solution.} By definition $s=ar^i+ar^j$ for some pair $0\le i\le j\le N-1$. Put $x=ar^i$ and $y=ar^j$. Both indices lie in $0,\dots,N-1$, so $x$ and $y$ are terms of the progression, and $s=x+y$. The fourth clause of \texttt{sbp\_\allowbreak{}sum\_\allowbreak{}product\_\allowbreak{}dichotomy\_\allowbreak{}geo} is proved this way.
+\begin{proof}[Solution]
+By definition $s=ar^i+ar^j$ for some pair $0\le i\le j\le N-1$. Put $x=ar^i$ and $y=ar^j$. Both indices lie in $0,\dots,N-1$, so $x$ and $y$ are terms of the progression, and $s=x+y$. The fourth clause of \texttt{sbp\_\allowbreak{}sum\_\allowbreak{}product\_\allowbreak{}dichotomy\_\allowbreak{}geo} is proved this way.
+\end{proof}
 
-\subsection*{Part 3. Counting}
-\paragraph{3.1 Counting index pairs.} {\small (Coq: \texttt{P202h\_\allowbreak{}ErdosSzemeredi.tri\_\allowbreak{}pairs}, \texttt{P202h\_\allowbreak{}ErdosSzemeredi.tri\_\allowbreak{}pairs\_\allowbreak{}length})}
+\subsection{Part 3: Counting}
 
+\begin{exercise}[3.1: Counting index pairs]
+{\small\emph{Verified Coq anchors:} \cn{P202h_ErdosSzemeredi.tri_pairs}, \cn{P202h_ErdosSzemeredi.tri_pairs_length}.}\\[3pt]
 Show that the list \texttt{tri\_\allowbreak{}pairs} $N$ of pairs $(i,j)$ with $0\le i\le j\le N-1$ has $N(N+1)/2$ entries.
+\end{exercise}
 
-\emph{Hint.} Group the pairs by the value of $j$.
+\noindent\emph{Hint.} Group the pairs by the value of $j$.
 
-\emph{Solution.} For fixed $j$ there are $j+1$ pairs, namely $i=0,\dots,j$. Summing over $j=0,\dots,N-1$ gives $1+2+\dots+N=N(N+1)/2$. The Coq lemma \texttt{tri\_\allowbreak{}pairs\_\allowbreak{}length} states $2\cdot\mathrm{length}=N(N+1)$.
+\begin{proof}[Solution]
+For fixed $j$ there are $j+1$ pairs, namely $i=0,\dots,j$. Summing over $j=0,\dots,N-1$ gives $1+2+\dots+N=N(N+1)/2$. The Coq lemma \texttt{tri\_\allowbreak{}pairs\_\allowbreak{}length} states $2\cdot\mathrm{length}=N(N+1)$.
+\end{proof}
 
-\paragraph{3.2 Distinct sums and their number.} {\small (Coq: \texttt{P202h\_\allowbreak{}ErdosSzemeredi.sbp\_\allowbreak{}sum\_\allowbreak{}product\_\allowbreak{}dichotomy\_\allowbreak{}geo}, \texttt{P202h\_\allowbreak{}ErdosSzemeredi.geo\_\allowbreak{}ordered\_\allowbreak{}sums}, \texttt{P202h\_\allowbreak{}ErdosSzemeredi.tri\_\allowbreak{}pairs\_\allowbreak{}length})}
-
+\begin{exercise}[3.2: Distinct sums and their number]
+{\small\emph{Verified Coq anchors:} \cn{P202h_ErdosSzemeredi.sbp_sum_product_dichotomy_geo}, \cn{P202h_ErdosSzemeredi.geo_ordered_sums}, \cn{P202h_ErdosSzemeredi.tri_pairs_length}.}\\[3pt]
 Let $a\ge 1$ and $r\ge 2$. Show that the list of ordered sums for $(a,r,N)$ has no repeated entries and has $N(N+1)/2$ entries.
+\end{exercise}
 
-\emph{Hint.} Use Exercise 2.1 for distinctness and Exercise 3.1 for the count.
+\noindent\emph{Hint.} Use Exercise 2.1 for distinctness and Exercise 3.1 for the count.
 
-\emph{Solution.} Two different index pairs $(i_1,j_1)\ne(i_2,j_2)$ give different sums: if $ar^{i_1}+ar^{j_1}=ar^{i_2}+ar^{j_2}$, dividing by $a\ge 1$ gives the equation of Exercise 2.1, which forces equal pairs. So the list has no repeats. It has one entry per index pair, and there are $N(N+1)/2$ pairs by Exercise 3.1.
+\begin{proof}[Solution]
+Two different index pairs $(i_1,j_1)\ne(i_2,j_2)$ give different sums: if $ar^{i_1}+ar^{j_1}=ar^{i_2}+ar^{j_2}$, dividing by $a\ge 1$ gives the equation of Exercise 2.1, which forces equal pairs. So the list has no repeats. It has one entry per index pair, and there are $N(N+1)/2$ pairs by Exercise 3.1.
+\end{proof}
 
-\subsection*{Part 4. Reduction to the pinpoint}
-\paragraph{4.1 Quadratic lower bound for progressions.} {\small (Coq: \texttt{P202n\_\allowbreak{}FrontierCrossClosures.erdos\_\allowbreak{}szemeredi\_\allowbreak{}geo\_\allowbreak{}unconditional}, \texttt{P202h\_\allowbreak{}ErdosSzemeredi.sbp\_\allowbreak{}sum\_\allowbreak{}product\_\allowbreak{}dichotomy\_\allowbreak{}geo}, \texttt{P202h\_\allowbreak{}ErdosSzemeredi.geo\_\allowbreak{}ordered\_\allowbreak{}sums}, \texttt{P202h\_\allowbreak{}ErdosSzemeredi.geo\_\allowbreak{}prod\_\allowbreak{}cover})}
+\subsection{Part 4: Reduction to the pinpoint}
 
+\begin{exercise}[4.1: Quadratic lower bound for progressions]
+{\small\emph{Verified Coq anchors:} \cn{P202n_FrontierCrossClosures.erdos_szemeredi_geo_unconditional}, \cn{P202h_ErdosSzemeredi.sbp_sum_product_dichotomy_geo}, \cn{P202h_ErdosSzemeredi.geo_ordered_sums}, \cn{P202h_ErdosSzemeredi.geo_prod_cover}.}\\[3pt]
 Let $a\ge 1$, $r\ge 2$, $N\ge 2$ and $0<\varepsilon<2$. Let $\ell_1$ be the length of the ordered sums and $\ell_2$ the length of the covering list. Show that $\tfrac12 N^{2-\varepsilon}\le\max(\ell_1,\ell_2)$.
+\end{exercise}
 
-\emph{Hint.} Compare $N^{2-\varepsilon}$ with $N^2$, and use $2\ell_1=N(N+1)$.
+\noindent\emph{Hint.} Compare $N^{2-\varepsilon}$ with $N^2$, and use $2\ell_1=N(N+1)$.
 
-\emph{Solution.} Since $N\ge 1$, $\ln N\ge 0$, and $2-\varepsilon\le 2$. So $N^{2-\varepsilon}=\exp((2-\varepsilon)\ln N)\le\exp(2\ln N)=N^2$. By the dichotomy, $2\ell_1=N(N+1)\ge N^2$, so $\ell_1\ge N^2/2$. Hence $\tfrac12 N^{2-\varepsilon}\le\tfrac12 N^2\le\ell_1\le\max(\ell_1,\ell_2)$. The Coq proof uses the same comparison with constant $C_0=1/2$.
+\begin{proof}[Solution]
+Since $N\ge 1$, $\ln N\ge 0$, and $2-\varepsilon\le 2$. So $N^{2-\varepsilon}=\exp((2-\varepsilon)\ln N)\le\exp(2\ln N)=N^2$. By the dichotomy, $2\ell_1=N(N+1)\ge N^2$, so $\ell_1\ge N^2/2$. Hence $\tfrac12 N^{2-\varepsilon}\le\tfrac12 N^2\le\ell_1\le\max(\ell_1,\ell_2)$. The Coq proof uses the same comparison with constant $C_0=1/2$.
+\end{proof}
 
-\paragraph{4.2 Polyhedron feasibility.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.erdos\_\allowbreak{}szemeredi\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}, \texttt{P115c\_\allowbreak{}VariantPinpoints.erdos\_\allowbreak{}szemeredi\_\allowbreak{}polyhedron}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron})}
-
+\begin{exercise}[4.2: Polyhedron feasibility]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.erdos_szemeredi_polyhedron_feasible_iff}, \cn{P115c_VariantPinpoints.erdos_szemeredi_polyhedron}, \cn{P03e_HalfSpacePolyhedron.in_polyhedron}.}\\[3pt]
 Let $N>0$, $C_0>0$, $0\le\varepsilon\le 2$, and $S,P>0$ real. Show that there are real $u_N,u_M$ with $(2-\varepsilon)u_N-u_M\le-\ln C_0$, $u_N\ge\ln N$ and $u_M\le\ln\max(S,P)$, if and only if $(2-\varepsilon)\ln N+\ln C_0\le\ln\max(S,P)$.
+\end{exercise}
 
-\emph{Hint.} For the forward direction use $u_N\ge\ln N$. For the backward direction take $u_N=\ln N$ and $u_M=\ln\max(S,P)$.
+\noindent\emph{Hint.} For the forward direction use $u_N\ge\ln N$. For the backward direction take $u_N=\ln N$ and $u_M=\ln\max(S,P)$.
 
-\emph{Solution.} Forward: since $2-\varepsilon\ge 0$ and $u_N\ge\ln N$, we get $(2-\varepsilon)\ln N\le(2-\varepsilon)u_N\le u_M-\ln C_0\le\ln\max(S,P)-\ln C_0$. Backward: take $u_N=\ln N$ and $u_M=\ln\max(S,P)$. The first inequality becomes $(2-\varepsilon)\ln N-\ln\max(S,P)\le-\ln C_0$, which is the hypothesis. The second holds with equality and the third with equality. The Coq lemma has the same two directions.
+\begin{proof}[Solution]
+Forward: since $2-\varepsilon\ge 0$ and $u_N\ge\ln N$, we get $(2-\varepsilon)\ln N\le(2-\varepsilon)u_N\le u_M-\ln C_0\le\ln\max(S,P)-\ln C_0$. Backward: take $u_N=\ln N$ and $u_M=\ln\max(S,P)$. The first inequality becomes $(2-\varepsilon)\ln N-\ln\max(S,P)\le-\ln C_0$, which is the hypothesis. The second holds with equality and the third with equality. The Coq lemma has the same two directions.
+\end{proof}
 
-\paragraph{4.3 Exact cardinality of the geometric product set.} {\small (Coq: \texttt{P204\_\allowbreak{}ClassicalHandSolved.geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}NoDup}, \texttt{P204\_\allowbreak{}ClassicalHandSolved.geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}exact\_\allowbreak{}mem})}
-
+\begin{exercise}[4.3: Exact cardinality of the geometric product set]
+{\small\emph{Verified Coq anchors:} \cn{P204_ClassicalHandSolved.geo_prod_cover_NoDup}, \cn{P204_ClassicalHandSolved.geo_prod_cover_exact_mem}.}\\[3pt]
 Explain how \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}NoDup} and \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}exact\_\allowbreak{}mem} close the gap between list length $2N-1$ and the set cardinality $|A \cdot A|$ for geometric progressions.
+\end{exercise}
 
-\emph{Hint.} Pair bidirectional set inclusion ($z \in A\cdot A \iff z \in \mathrm{cover}$) with strict monotonicity of $a^2 r^s$.
+\noindent\emph{Hint.} Pair bidirectional set inclusion ($z \in A\cdot A \iff z \in \mathrm{cover}$) with strict monotonicity of $a^2 r^s$.
 
-\emph{Solution.} Because \texttt{geo\_\allowbreak{}prog\_\allowbreak{}prod\_\allowbreak{}covered} gives $A\cdot A \subseteq \mathrm{cover}$, \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}exact\_\allowbreak{}mem} gives $\mathrm{cover} \subseteq A\cdot A$, and \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}NoDup} gives distinctness, the exact set cardinality is $2N-1$.
+\begin{proof}[Solution]
+Because \texttt{geo\_\allowbreak{}prog\_\allowbreak{}prod\_\allowbreak{}covered} gives $A\cdot A \subseteq \mathrm{cover}$, \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}exact\_\allowbreak{}mem} gives $\mathrm{cover} \subseteq A\cdot A$, and \texttt{geo\_\allowbreak{}prod\_\allowbreak{}cover\_\allowbreak{}NoDup} gives distinctness, the exact set cardinality is $2N-1$.
+\end{proof}
 
-\paragraph{4.4 Elekes 5/4 exponent extraction.} {\small (Coq: \texttt{P204\_\allowbreak{}ClassicalHandSolved.elekes\_\allowbreak{}five\_\allowbreak{}fourths\_\allowbreak{}from\_\allowbreak{}st})}
-
+\begin{exercise}[4.4: Elekes 5/4 exponent extraction]
+{\small\emph{Verified Coq anchors:} \cn{P204_ClassicalHandSolved.elekes_five_fourths_from_st}.}\\[3pt]
 Derive $C^{-3/4} A^{5/4} \le \max(S,P)$ from $A^3 \le C (S\,P\,A^2)^{2/3}$ (\texttt{papers/erdos-szemeredi.pdf}, Thm. 3.1).
+\end{exercise}
 
-\emph{Hint.} Divide by $A^{4/3}$ to get $A^{5/3} \le C (SP)^{2/3} \le C (\max(S,P))^{4/3}$, then take the $3/4$ power.
+\noindent\emph{Hint.} Divide by $A^{4/3}$ to get $A^{5/3} \le C (SP)^{2/3} \le C (\max(S,P))^{4/3}$, then take the $3/4$ power.
 
-\emph{Solution.} Using $SP \le M^2$ with $M = \max(S,P)$ gives $A^3 \le C M^{4/3} A^{4/3}$, hence $C^{-1} A^{5/3} \le M^{4/3}$. Taking logarithms/powers with exponent $3/4$ yields $C^{-3/4} A^{5/4} \le M$.
+\begin{proof}[Solution]
+Using $SP \le M^2$ with $M = \max(S,P)$ gives $A^3 \le C M^{4/3} A^{4/3}$, hence $C^{-1} A^{5/3} \le M^{4/3}$. Taking logarithms/powers with exponent $3/4$ yields $C^{-3/4} A^{5/4} \le M$.
+\end{proof}
 
 \end{document}

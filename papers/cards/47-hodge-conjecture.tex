@@ -1,48 +1,131 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Geometry, HodgeConjecture}
+\title[HodgeConjecture]{Hodge conjecture and Betti-rank saturation polyhedron\\[4pt]{\normalsize\normalfont Statement Card \#47 \textperiodcentered{} Geometry \textperiodcentered{} Conditional in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Hodge conjecture and Betti-rank saturation polyhedron}\\[2pt]
-{\small Card \#47 \textperiodcentered{} Geometry \textperiodcentered{} Conditional in Coq}
+\begin{abstract}
+Module \texttt{P116a\_\allowbreak{}MillenniumFrameworks} defines the abstract pinpoint \texttt{hodge\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} (quantifying over smooth projective predicates \texttt{is\_\allowbreak{}smooth\_\allowbreak{}proj} and rational-Hodge vs algebraic-cycle predicates \texttt{is\_\allowbreak{}rational\_\allowbreak{}hodge}, \texttt{is\_\allowbreak{}alg\_\allowbreak{}cycle} on an abstract \texttt{HClass} type). Alongside it, the module formulates the rank-level Betti polyhedron \texttt{hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron r\_\allowbreak{}alg r\_\allowbreak{}hodge b\_\allowbreak{}2p} inside \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron}, proves \texttt{hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} ($\exists [u_{\mathrm{alg}}; u_{\mathrm{hodge}}; u_{b}] \in \text{polyhedron} \iff r_{\mathrm{alg}} = r_{\mathrm{hodge}} \land r_{\mathrm{hodge}} \le b_{2p}$), proves \texttt{hodge\_\allowbreak{}betti\_\allowbreak{}saturation\_\allowbreak{}iff}, and proves \texttt{hodge\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}betti\_\allowbreak{}saturation} from \texttt{P87ad2\_\allowbreak{}PolyhedronRelaxFejer.polyhedron\_\allowbreak{}ricci\_\allowbreak{}contracted}. Conditional: \texttt{hodge\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}betti\_\allowbreak{}saturation} (P116a\_\allowbreak{}MillenniumFrameworks.v:402-412) discharges rank-level saturation $r_{\mathrm{alg}} = r_{\mathrm{hodge}} \land r_{\mathrm{hodge}} \le b_{2p}$ from the \texttt{P87ad2.polyhedron\_\allowbreak{}ricci\_\allowbreak{}contracted} hypothesis via \texttt{ricci\_\allowbreak{}flow\_\allowbreak{}pinches\_\allowbreak{}polyhedron}. \texttt{hodge\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} (P116a\_\allowbreak{}MillenniumFrameworks.v:378-383) is an abstract \texttt{Prop} over abstract predicates, and no theorem establishes \texttt{hodge\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} for actual projective varieties.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 On a smooth projective complex algebraic manifold $X$, every rational Hodge cohomology class $\alpha \in H^{2p}(X, \mathbb{Q}) \cap H^{p,p}(X)$ is a rational linear combination of fundamental classes $[Z]$ of complex algebraic subvarieties $Z \subset X$ of codimension $p$. Equivalently, the algebraic cycle subspace $H^{2p}_{\mathrm{alg}}(X, \mathbb{Q})$ equals the Hodge subspace $H^{p,p}(X, \mathbb{Q})$. This is the Hodge conjecture (1950, a Millennium Prize Problem); it is open.
-\paragraph{Literature.} Hodge, Proc. ICM Cambridge (1950), Vol. I, 182-192; Lefschetz (1924) for $p = 1$; Atiyah and Hirzebruch (1962) showing failure over $\mathbb{Z}$ with torsion classes; Deligne (1982) for absolute Hodge cycles on abelian varieties; Voisin, Hodge Theory and Complex Algebraic Geometry I-II (Cambridge, 2002-2003). Attributions not web-checked.
-\section*{What the Coq engine proves}
-Module \texttt{P116a\_\allowbreak{}MillenniumFrameworks} defines the abstract pinpoint \texttt{hodge\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} (quantifying over smooth projective predicates \texttt{is\_\allowbreak{}smooth\_\allowbreak{}proj} and rational-Hodge vs algebraic-cycle predicates \texttt{is\_\allowbreak{}rational\_\allowbreak{}hodge}, \texttt{is\_\allowbreak{}alg\_\allowbreak{}cycle} on an abstract \texttt{HClass} type). Alongside it, the module formulates the rank-level Betti polyhedron \texttt{hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron r\_\allowbreak{}alg r\_\allowbreak{}hodge b\_\allowbreak{}2p} inside \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron}, proves \texttt{hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} ($\exists [u_{\mathrm{alg}}; u_{\mathrm{hodge}}; u_{b}] \in \text{polyhedron} \iff r_{\mathrm{alg}} = r_{\mathrm{hodge}} \land r_{\mathrm{hodge}} \le b_{2p}$), proves \texttt{hodge\_\allowbreak{}betti\_\allowbreak{}saturation\_\allowbreak{}iff}, and proves \texttt{hodge\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}betti\_\allowbreak{}saturation} from \texttt{P87ad2\_\allowbreak{}PolyhedronRelaxFejer.polyhedron\_\allowbreak{}ricci\_\allowbreak{}contracted}.
 
-Conditional: \texttt{hodge\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}betti\_\allowbreak{}saturation} (P116a\_\allowbreak{}MillenniumFrameworks.v:402-412) discharges rank-level saturation $r_{\mathrm{alg}} = r_{\mathrm{hodge}} \land r_{\mathrm{hodge}} \le b_{2p}$ from the \texttt{P87ad2.polyhedron\_\allowbreak{}ricci\_\allowbreak{}contracted} hypothesis via \texttt{ricci\_\allowbreak{}flow\_\allowbreak{}pinches\_\allowbreak{}polyhedron}. \texttt{hodge\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} (P116a\_\allowbreak{}MillenniumFrameworks.v:378-383) is an abstract \texttt{Prop} over abstract predicates, and no theorem establishes \texttt{hodge\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} for actual projective varieties.
-\paragraph{Deciding Coq declaration.} \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}betti\_\allowbreak{}saturation} (\texttt{engine/P116a\_\allowbreak{}MillenniumFrameworks.v}:404; stdlib axioms only).
-\paragraph{Difference from the classical statement.} Two substantial gaps separate the formalization from the classical Hodge conjecture: first, \texttt{hodge\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} abstracts smooth projective manifolds and Hodge/cycle classes into uninterpreted predicates (\texttt{nat -\textgreater{} nat -\textgreater{} HClass -\textgreater{} Prop}) with no sheaf/de Rham/Dolbeault cohomology construction; second, \texttt{hodge\_\allowbreak{}betti\_\allowbreak{}saturation\_\allowbreak{}pinpoint} only encodes the dimension identity $r_{\mathrm{alg}} = r_{\mathrm{hodge}} \le b_{2p}$ (\texttt{hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron}), and \texttt{hodge\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}betti\_\allowbreak{}saturation} assumes \texttt{polyhedron\_\allowbreak{}ricci\_\allowbreak{}contracted} as a hypothesis.
-\paragraph{Scope for specialist expansion.} Areas: algebraic geometry, Hodge theory, Coq formalization.
-\begin{itemize}
-\item Prove the Lefschetz $(1,1)$ theorem in Coq for the codimension-$1$ slice ($p=1$): holomorphic line bundles realize every class in $H^{1,1}(X, \mathbb{Z})$.
-\item Model explicit cohomology rings on concrete Grassmannians, projective spaces, and K3 surfaces to replace the abstract \texttt{HClass} parameter in \texttt{hodge\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} (\texttt{P116a\_\allowbreak{}MillenniumFrameworks.v:379}).
+\begin{remark}[Bibliographic and Historical Context]
+Hodge, Proc. ICM Cambridge (1950), Vol. I, 182-192; Lefschetz (1924) for $p = 1$; Atiyah and Hirzebruch (1962) showing failure over $\mathbb{Z}$ with torsion classes; Deligne (1982) for absolute Hodge cycles on abelian varieties; Voisin, Hodge Theory and Complex Algebraic Geometry I-II (Cambridge, 2002-2003). Attributions not web-checked.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P116a_MillenniumFrameworks.hodge_poincare_sub_discharges_betti_saturation} (\cn{engine/P116a_MillenniumFrameworks.v}, line~404; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 8 machine-checked declaration(s) across \cn{P116a_MillenniumFrameworks.v}, \cn{P03e_HalfSpacePolyhedron.v}, \cn{P87ad2_PolyhedronRelaxFejer.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+Two substantial gaps separate the formalization from the classical Hodge conjecture: first, \texttt{hodge\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} abstracts smooth projective manifolds and Hodge/cycle classes into uninterpreted predicates (\texttt{nat -\textgreater{} nat -\textgreater{} HClass -\textgreater{} Prop}) with no sheaf/de Rham/Dolbeault cohomology construction; second, \texttt{hodge\_\allowbreak{}betti\_\allowbreak{}saturation\_\allowbreak{}pinpoint} only encodes the dimension identity $r_{\mathrm{alg}} = r_{\mathrm{hodge}} \le b_{2p}$ (\texttt{hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron}), and \texttt{hodge\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}betti\_\allowbreak{}saturation} assumes \texttt{polyhedron\_\allowbreak{}ricci\_\allowbreak{}contracted} as a hypothesis.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{algebraic geometry, Hodge theory, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item Prove the Lefschetz $(1,1)$ theorem in Coq for the codimension-$1$ slice ($p=1$): holomorphic line bundles realize every class in $H^{1,1}(X, \mathbb{Z})$.
+  \item Model explicit cohomology rings on concrete Grassmannians, projective spaces, and K3 surfaces to replace the abstract \texttt{HClass} parameter in \texttt{hodge\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} (\texttt{P116a\_\allowbreak{}MillenniumFrameworks.v:379}).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P116a\_\allowbreak{}MillenniumFrameworks.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{P87ad2\_\allowbreak{}PolyhedronRelaxFejer.v}
-\section*{Dependency chain}
-\subsection*{1. Abstract Statement}
-\textbf{N1 Half-space and polyhedron carrier.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:66; stdlib axioms only). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#47.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P03e_HalfSpacePolyhedron.in_polyhedron} & \cn{engine/P03e_HalfSpacePolyhedron.v}:66 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P116a_MillenniumFrameworks.hodge_conjecture_pinpoint} & \cn{engine/P116a_MillenniumFrameworks.v}:380 & no axioms \\
+\addlinespace[2pt]
+N3 & \cn{P116a_MillenniumFrameworks.hodge_betti_polyhedron} & \cn{engine/P116a_MillenniumFrameworks.v}:361 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P116a_MillenniumFrameworks.hodge_betti_polyhedron_feasible_iff} & \cn{engine/P116a_MillenniumFrameworks.v}:367 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P116a_MillenniumFrameworks.hodge_betti_saturation_pinpoint} & \cn{engine/P116a_MillenniumFrameworks.v}:386 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P116a_MillenniumFrameworks.hodge_betti_saturation_iff} & \cn{engine/P116a_MillenniumFrameworks.v}:393 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P87ad2_PolyhedronRelaxFejer.ricci_flow_pinches_polyhedron} & \cn{engine/P87ad2_PolyhedronRelaxFejer.v}:155 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{P116a_MillenniumFrameworks.hodge_poincare_sub_discharges_betti_saturation} & \cn{engine/P116a_MillenniumFrameworks.v}:404 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Abstract Statement}
+
+\noindent\textbf{N1. Half-space and polyhedron carrier} (\cn{P03e_HalfSpacePolyhedron.in_polyhedron}, \cn{engine/P03e_HalfSpacePolyhedron.v}:66).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 \texttt{in\_\allowbreak{}polyhedron Hs x} enforces \texttt{rdot (hs\_\allowbreak{}normal H) x \textless{}= hs\_\allowbreak{}rhs H} across every \texttt{HalfSpace} in \texttt{Hs}.
+
 \begin{lstlisting}
 Definition in_polyhedron (Hs : list HalfSpace) (x : list R) : Prop :=
   Forall (fun H => in_halfspace H x) Hs.
 \end{lstlisting}
-\textbf{N2 Hodge conjecture pinpoint.} \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} (\texttt{engine/P116a\_\allowbreak{}MillenniumFrameworks.v}:380; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N2. Hodge conjecture pinpoint} (\cn{P116a_MillenniumFrameworks.hodge_conjecture_pinpoint}, \cn{engine/P116a_MillenniumFrameworks.v}:380).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Abstract predicate asserting that for every smooth projective $X$, every rational Hodge class $\alpha$ is an algebraic cycle class.
+
 \begin{lstlisting}
 Definition hodge_conjecture_pinpoint
   {HClass : Type} (is_smooth_proj : nat -> Prop)
@@ -50,10 +133,15 @@ Definition hodge_conjecture_pinpoint
   forall (X p : nat) (alpha : HClass),
     is_smooth_proj X -> is_rational_hodge X p alpha -> is_alg_cycle X p alpha.
 \end{lstlisting}
-\subsection*{2. Betti Saturation Polyhedron}
-\textbf{N3 Hodge Betti polyhedron.} \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron} (\texttt{engine/P116a\_\allowbreak{}MillenniumFrameworks.v}:361; stdlib axioms only). Uses: N1.
+\medskip
+
+\subsection{Betti Saturation Polyhedron}
+
+\noindent\textbf{N3. Hodge Betti polyhedron} (\cn{P116a_MillenniumFrameworks.hodge_betti_polyhedron}, \cn{engine/P116a_MillenniumFrameworks.v}:361).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 Five half-spaces in $\mathbb{R}^3$ clamping $u_{\mathrm{hodge}} = r_{\mathrm{hodge}}$, forcing $r_{\mathrm{alg}} = u_{\mathrm{hodge}}$ (\texttt{u\_\allowbreak{}alg = r\_\allowbreak{}alg}), and constraining $r_{\mathrm{hodge}} \le b_{2p}$.
+
 \begin{lstlisting}
 Definition hodge_betti_polyhedron (r_alg r_hodge b_2p : R) : list HalfSpace :=
   [ mk_halfspace [1; -1; 0] 0; mk_halfspace [-1; 1; 0] 0; mk_halfspace [0; 1; -1] 0;
@@ -61,9 +149,13 @@ Definition hodge_betti_polyhedron (r_alg r_hodge b_2p : R) : list HalfSpace :=
     mk_halfspace [0; -1; 0] (- r_hodge); mk_halfspace [0; 1; 0] r_hodge;
     mk_halfspace [0; 0; 1] b_2p ].
 \end{lstlisting}
-\textbf{N4 Betti polyhedron feasibility iff.} \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116a\_\allowbreak{}MillenniumFrameworks.v}:367; stdlib axioms only). Uses: N3.
+\medskip
+
+\noindent\textbf{N4. Betti polyhedron feasibility iff} (\cn{P116a_MillenniumFrameworks.hodge_betti_polyhedron_feasible_iff}, \cn{engine/P116a_MillenniumFrameworks.v}:367).\\
+{\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves that \texttt{(exists u\_\allowbreak{}alg u\_\allowbreak{}hodge u\_\allowbreak{}betti, in\_\allowbreak{}polyhedron (hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron r\_\allowbreak{}alg r\_\allowbreak{}hodge b\_\allowbreak{}2p) ...)} holds iff \texttt{r\_\allowbreak{}alg = r\_\allowbreak{}hodge /\textbackslash{} r\_\allowbreak{}hodge \textless{}= b\_\allowbreak{}2p}.
+
 \begin{lstlisting}
 Theorem hodge_betti_polyhedron_feasible_iff :
   forall r_alg r_hodge b_2p : R,
@@ -71,9 +163,13 @@ Theorem hodge_betti_polyhedron_feasible_iff :
      in_polyhedron (hodge_betti_polyhedron r_alg r_hodge b_2p) [u_alg; u_hodge; u_betti]) <->
   (r_alg = r_hodge /\ r_hodge <= b_2p).
 \end{lstlisting}
-\textbf{N5 Hodge Betti saturation pinpoint.} \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}betti\_\allowbreak{}saturation\_\allowbreak{}pinpoint} (\texttt{engine/P116a\_\allowbreak{}MillenniumFrameworks.v}:386; stdlib axioms only). Uses: N3.
+\medskip
+
+\noindent\textbf{N5. Hodge Betti saturation pinpoint} (\cn{P116a_MillenniumFrameworks.hodge_betti_saturation_pinpoint}, \cn{engine/P116a_MillenniumFrameworks.v}:386).\\
+{\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 Quantifies feasibility of \texttt{hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron (r\_\allowbreak{}alg X p) (r\_\allowbreak{}hodge X p) (b\_\allowbreak{}2p X p)} over all smooth projective $X$ and codimensions $p$.
+
 \begin{lstlisting}
 Definition hodge_betti_saturation_pinpoint
   (is_smooth_proj : nat -> Prop) (r_alg r_hodge b_2p : nat -> nat -> R) : Prop :=
@@ -82,28 +178,41 @@ Definition hodge_betti_saturation_pinpoint
       in_polyhedron (hodge_betti_polyhedron (r_alg X p) (r_hodge X p) (b_2p X p))
                     [u_alg; u_hodge; u_betti].
 \end{lstlisting}
-\textbf{N6 Saturation iff rank identity.} \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}betti\_\allowbreak{}saturation\_\allowbreak{}iff} (\texttt{engine/P116a\_\allowbreak{}MillenniumFrameworks.v}:393; stdlib axioms only). Uses: N4, N5.
+\medskip
+
+\noindent\textbf{N6. Saturation iff rank identity} (\cn{P116a_MillenniumFrameworks.hodge_betti_saturation_iff}, \cn{engine/P116a_MillenniumFrameworks.v}:393).\\
+{\small\emph{Prerequisites:} N4, N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Equivalence between \texttt{hodge\_\allowbreak{}betti\_\allowbreak{}saturation\_\allowbreak{}pinpoint} and \texttt{forall X p, is\_\allowbreak{}smooth\_\allowbreak{}proj X -\textgreater{} r\_\allowbreak{}alg X p = r\_\allowbreak{}hodge X p /\textbackslash{} r\_\allowbreak{}hodge X p \textless{}= b\_\allowbreak{}2p X p}.
+
 \begin{lstlisting}
 Theorem hodge_betti_saturation_iff :
   forall is_smooth_proj r_alg r_hodge b_2p,
   hodge_betti_saturation_pinpoint is_smooth_proj r_alg r_hodge b_2p <->
   (forall X p : nat, is_smooth_proj X -> r_alg X p = r_hodge X p /\ r_hodge X p <= b_2p X p).
 \end{lstlisting}
-\subsection*{3. Ricci Pinch Discharge}
-\textbf{N7 Polyhedron Ricci-flow contraction.} \texttt{P87ad2\_\allowbreak{}PolyhedronRelaxFejer.ricci\_\allowbreak{}flow\_\allowbreak{}pinches\_\allowbreak{}polyhedron} (\texttt{engine/P87ad2\_\allowbreak{}PolyhedronRelaxFejer.v}:155; stdlib axioms only). Uses: N1.
+\medskip
+
+\subsection{Ricci Pinch Discharge}
+
+\noindent\textbf{N7. Polyhedron Ricci-flow contraction} (\cn{P87ad2_PolyhedronRelaxFejer.ricci_flow_pinches_polyhedron}, \cn{engine/P87ad2_PolyhedronRelaxFejer.v}:155).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Extracts \texttt{in\_\allowbreak{}polyhedron H pt} from any \texttt{polyhedron\_\allowbreak{}ricci\_\allowbreak{}contracted c R0 H pt} hypothesis.
+
 \begin{lstlisting}
 Theorem ricci_flow_pinches_polyhedron :
   forall c R0 H pt,
   polyhedron_ricci_contracted c R0 H pt ->
   in_polyhedron H pt.
 \end{lstlisting}
-\textbf{N8 Ricci pinch discharges Betti saturation.} \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}betti\_\allowbreak{}saturation} (\texttt{engine/P116a\_\allowbreak{}MillenniumFrameworks.v}:404; stdlib axioms only). Uses: N4, N7.
+\medskip
+
+\noindent\textbf{N8. Ricci pinch discharges Betti saturation} (\cn{P116a_MillenniumFrameworks.hodge_poincare_sub_discharges_betti_saturation}, \cn{engine/P116a_MillenniumFrameworks.v}:404).\\
+{\small\emph{Prerequisites:} N4, N7 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Deciding conditional theorem: assuming \texttt{polyhedron\_\allowbreak{}ricci\_\allowbreak{}contracted} for \texttt{hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron}, concludes \texttt{r\_\allowbreak{}alg = r\_\allowbreak{}hodge /\textbackslash{} r\_\allowbreak{}hodge \textless{}= b\_\allowbreak{}2p}.
+
 \begin{lstlisting}
 Theorem hodge_poincare_sub_discharges_betti_saturation :
   forall r_alg r_hodge b_2p c R0 u_alg u_hodge u_betti : R,
@@ -111,71 +220,100 @@ Theorem hodge_poincare_sub_discharges_betti_saturation :
     (hodge_betti_polyhedron r_alg r_hodge b_2p) [u_alg; u_hodge; u_betti] ->
   r_alg = r_hodge /\ r_hodge <= b_2p.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Hodge classes and rank saturation}
-\paragraph{47.1 Unpacking the Hodge Betti polyhedron.} {\small (Coq: \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron}, \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Hodge classes and rank saturation}
+
+\begin{exercise}[47.1: Unpacking the Hodge Betti polyhedron]
+{\small\emph{Verified Coq anchors:} \cn{P116a_MillenniumFrameworks.hodge_betti_polyhedron}, \cn{P116a_MillenniumFrameworks.hodge_betti_polyhedron_feasible_iff}.}\\[3pt]
 Write down the linear inequalities defining \texttt{hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron r\_\allowbreak{}alg r\_\allowbreak{}hodge b\_\allowbreak{}2p} on $[u_{\mathrm{alg}}; u_{\mathrm{hodge}}; u_{\mathrm{betti}}]$ and verify feasibility iff $r_{\mathrm{alg}} = r_{\mathrm{hodge}} \le b_{2p}$.
+\end{exercise}
 
-\emph{Hint.} Look at how \texttt{- u\_\allowbreak{}hodge \textless{}= - r\_\allowbreak{}hodge} and \texttt{u\_\allowbreak{}hodge \textless{}= r\_\allowbreak{}hodge} pin $u_{\mathrm{hodge}}$.
+\noindent\emph{Hint.} Look at how \texttt{- u\_\allowbreak{}hodge \textless{}= - r\_\allowbreak{}hodge} and \texttt{u\_\allowbreak{}hodge \textless{}= r\_\allowbreak{}hodge} pin $u_{\mathrm{hodge}}$.
 
-\emph{Solution.} The half-spaces enforce $-u_{\mathrm{hodge}} \le -r_{\mathrm{hodge}}$ and $u_{\mathrm{hodge}} \le r_{\mathrm{hodge}}$ (giving $u_{\mathrm{hodge}} = r_{\mathrm{hodge}}$), together with $r_{\mathrm{alg}} \le r_{\mathrm{hodge}} \le b_{2p}$ and equality $u_{\mathrm{alg}} = r_{\mathrm{alg}} = r_{\mathrm{hodge}}$ (\texttt{hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}).
+\begin{proof}[Solution]
+The half-spaces enforce $-u_{\mathrm{hodge}} \le -r_{\mathrm{hodge}}$ and $u_{\mathrm{hodge}} \le r_{\mathrm{hodge}}$ (giving $u_{\mathrm{hodge}} = r_{\mathrm{hodge}}$), together with $r_{\mathrm{alg}} \le r_{\mathrm{hodge}} \le b_{2p}$ and equality $u_{\mathrm{alg}} = r_{\mathrm{alg}} = r_{\mathrm{hodge}}$ (\texttt{hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}).
+\end{proof}
 
-\paragraph{47.2 Why rank saturation is weaker than cycle algebraicity.} {\small (Coq: \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}conjecture\_\allowbreak{}pinpoint}, \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}betti\_\allowbreak{}saturation\_\allowbreak{}iff})}
-
+\begin{exercise}[47.2: Why rank saturation is weaker than cycle algebraicity]
+{\small\emph{Verified Coq anchors:} \cn{P116a_MillenniumFrameworks.hodge_conjecture_pinpoint}, \cn{P116a_MillenniumFrameworks.hodge_betti_saturation_iff}.}\\[3pt]
 Assuming the algebraic cycle space $H^{2p}_{\mathrm{alg}}(X, \mathbb{Q})$ is always a subspace of $H^{p,p}(X, \mathbb{Q})$, prove that class-wise equality (\texttt{hodge\_\allowbreak{}conjecture\_\allowbreak{}pinpoint}) implies rank equality (\texttt{r\_\allowbreak{}alg = r\_\allowbreak{}hodge}), and explain what extra hypothesis reverses this.
+\end{exercise}
 
-\emph{Hint.} Two finite-dimensional vector spaces with $V \subseteq W$ satisfy $V = W$ iff $\dim V = \dim W$.
+\noindent\emph{Hint.} Two finite-dimensional vector spaces with $V \subseteq W$ satisfy $V = W$ iff $\dim V = \dim W$.
 
-\emph{Solution.} Since $H^{2p}_{\mathrm{alg}}(X, \mathbb{Q}) \subseteq H^{p,p}(X, \mathbb{Q}) \subseteq H^{2p}(X, \mathbb{Q})$ are finite-dimensional $\mathbb{Q}$-vector spaces on a compact manifold $X$, class inclusion automatically holds from top geometry; thus $r_{\mathrm{alg}} = r_{\mathrm{hodge}}$ implies $H^{2p}_{\mathrm{alg}} = H^{p,p}$, provided \texttt{r\_\allowbreak{}alg} and \texttt{r\_\allowbreak{}hodge} genuinely denote the $\mathbb{Q}$-dimensions of those subspaces.
+\begin{proof}[Solution]
+Since $H^{2p}_{\mathrm{alg}}(X, \mathbb{Q}) \subseteq H^{p,p}(X, \mathbb{Q}) \subseteq H^{2p}(X, \mathbb{Q})$ are finite-dimensional $\mathbb{Q}$-vector spaces on a compact manifold $X$, class inclusion automatically holds from top geometry; thus $r_{\mathrm{alg}} = r_{\mathrm{hodge}}$ implies $H^{2p}_{\mathrm{alg}} = H^{p,p}$, provided \texttt{r\_\allowbreak{}alg} and \texttt{r\_\allowbreak{}hodge} genuinely denote the $\mathbb{Q}$-dimensions of those subspaces.
+\end{proof}
 
-\paragraph{47.3 Pointwise Ricci contraction discharge.} {\small (Coq: \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}betti\_\allowbreak{}saturation}, \texttt{P87ad2\_\allowbreak{}PolyhedronRelaxFejer.ricci\_\allowbreak{}flow\_\allowbreak{}pinches\_\allowbreak{}polyhedron})}
-
+\begin{exercise}[47.3: Pointwise Ricci contraction discharge]
+{\small\emph{Verified Coq anchors:} \cn{P116a_MillenniumFrameworks.hodge_poincare_sub_discharges_betti_saturation}, \cn{P87ad2_PolyhedronRelaxFejer.ricci_flow_pinches_polyhedron}.}\\[3pt]
 Trace how \texttt{hodge\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}betti\_\allowbreak{}saturation} combines \texttt{ricci\_\allowbreak{}flow\_\allowbreak{}pinches\_\allowbreak{}polyhedron} and \texttt{hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} to obtain $r_{\mathrm{alg}} = r_{\mathrm{hodge}} \le b_{2p}$.
+\end{exercise}
 
-\emph{Hint.} \texttt{ricci\_\allowbreak{}flow\_\allowbreak{}pinches\_\allowbreak{}polyhedron} turns contraction into \texttt{in\_\allowbreak{}polyhedron}.
+\noindent\emph{Hint.} \texttt{ricci\_\allowbreak{}flow\_\allowbreak{}pinches\_\allowbreak{}polyhedron} turns contraction into \texttt{in\_\allowbreak{}polyhedron}.
 
-\emph{Solution.} Given \texttt{polyhedron\_\allowbreak{}ricci\_\allowbreak{}contracted c R0 (hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron r\_\allowbreak{}alg r\_\allowbreak{}hodge b\_\allowbreak{}2p) [u\_\allowbreak{}alg; u\_\allowbreak{}hodge; u\_\allowbreak{}betti]}, \texttt{ricci\_\allowbreak{}flow\_\allowbreak{}pinches\_\allowbreak{}polyhedron} produces \texttt{in\_\allowbreak{}polyhedron ... [u\_\allowbreak{}alg; u\_\allowbreak{}hodge; u\_\allowbreak{}betti]}. Quantifying \texttt{(u\_\allowbreak{}alg, u\_\allowbreak{}hodge, u\_\allowbreak{}betti)} and applying \texttt{hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} yields \texttt{r\_\allowbreak{}alg = r\_\allowbreak{}hodge /\textbackslash{} r\_\allowbreak{}hodge \textless{}= b\_\allowbreak{}2p}.
+\begin{proof}[Solution]
+Given \texttt{polyhedron\_\allowbreak{}ricci\_\allowbreak{}contracted c R0 (hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron r\_\allowbreak{}alg r\_\allowbreak{}hodge b\_\allowbreak{}2p) [u\_\allowbreak{}alg; u\_\allowbreak{}hodge; u\_\allowbreak{}betti]}, \texttt{ricci\_\allowbreak{}flow\_\allowbreak{}pinches\_\allowbreak{}polyhedron} produces \texttt{in\_\allowbreak{}polyhedron ... [u\_\allowbreak{}alg; u\_\allowbreak{}hodge; u\_\allowbreak{}betti]}. Quantifying \texttt{(u\_\allowbreak{}alg, u\_\allowbreak{}hodge, u\_\allowbreak{}betti)} and applying \texttt{hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} yields \texttt{r\_\allowbreak{}alg = r\_\allowbreak{}hodge /\textbackslash{} r\_\allowbreak{}hodge \textless{}= b\_\allowbreak{}2p}.
+\end{proof}
 
-\paragraph{47.4 Hodge numbers and middle Betti bound.} {\small (Coq: \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}betti\_\allowbreak{}saturation\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[47.4: Hodge numbers and middle Betti bound]
+{\small\emph{Verified Coq anchors:} \cn{P116a_MillenniumFrameworks.hodge_betti_saturation_pinpoint}.}\\[3pt]
 By Hodge decomposition $H^{2p}(X, \mathbb{C}) = \bigoplus_{a+b=2p} H^{a,b}(X)$, verify the inequality $r_{\mathrm{hodge}} \le b_{2p}$ for a smooth projective manifold $X$.
+\end{exercise}
 
-\emph{Hint.} Every rational class in $H^{p,p}(X) \cap H^{2p}(X, \mathbb{Q})$ has $\mathbb{C}$-linearly independent image inside $H^{2p}(X, \mathbb{C})$.
+\noindent\emph{Hint.} Every rational class in $H^{p,p}(X) \cap H^{2p}(X, \mathbb{Q})$ has $\mathbb{C}$-linearly independent image inside $H^{2p}(X, \mathbb{C})$.
 
-\emph{Solution.} Since $H^{p,p}(X) \cap H^{2p}(X, \mathbb{Q})$ embeds $\mathbb{Q}$-linearly into $H^{2p}(X, \mathbb{Q})$ (whose dimension is the Betti number $b_{2p} = \sum_{a+b=2p} h^{a,b}$), we always have $r_{\mathrm{hodge}}(X, p) \le h^{p,p}(X) \le b_{2p}(X)$.
+\begin{proof}[Solution]
+Since $H^{p,p}(X) \cap H^{2p}(X, \mathbb{Q})$ embeds $\mathbb{Q}$-linearly into $H^{2p}(X, \mathbb{Q})$ (whose dimension is the Betti number $b_{2p} = \sum_{a+b=2p} h^{a,b}$), we always have $r_{\mathrm{hodge}}(X, p) \le h^{p,p}(X) \le b_{2p}(X)$.
+\end{proof}
 
-\subsection*{Part 2. Classical Hodge theory context}
-\paragraph{47.5 The Lefschetz (1, 1) theorem (codimension p = 1).} {\small (Coq: \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}conjecture\_\allowbreak{}pinpoint})}
+\subsection{Part 2: Classical Hodge theory context}
 
+\begin{exercise}[47.5: The Lefschetz (1, 1) theorem (codimension p = 1)]
+{\small\emph{Verified Coq anchors:} \cn{P116a_MillenniumFrameworks.hodge_conjecture_pinpoint}.}\\[3pt]
 State the Lefschetz $(1,1)$ theorem via the exponential sheaf sequence $0 \to \mathbb{Z} \to \mathcal{O}_X \to \mathcal{O}_X^* \to 0$ and explain why $p = 1$ (and $p = \dim X - 1$ by Hard Lefschetz) holds.
+\end{exercise}
 
-\emph{Hint.} Look at the connecting map $H^1(X, \mathcal{O}_X^*) \to H^2(X, \mathbb{Z}) \to H^2(X, \mathcal{O}_X) = H^{0,2}(X)$.
+\noindent\emph{Hint.} Look at the connecting map $H^1(X, \mathcal{O}_X^*) \to H^2(X, \mathbb{Z}) \to H^2(X, \mathcal{O}_X) = H^{0,2}(X)$.
 
-\emph{Solution.} From the exact sequence on cohomology, $H^1(X, \mathcal{O}_X^*) = \mathrm{Pic}(X)$ surjects onto $\ker(H^2(X, \mathbb{Z}) \to H^{0,2}(X)) = H^2(X, \mathbb{Z}) \cap H^{1,1}(X)$. Every holomorphic line bundle on a projective manifold corresponds to a divisor class, settling $p = 1$ over $\mathbb{Z}$ and hence over $\mathbb{Q}$.
+\begin{proof}[Solution]
+From the exact sequence on cohomology, $H^1(X, \mathcal{O}_X^*) = \mathrm{Pic}(X)$ surjects onto $\ker(H^2(X, \mathbb{Z}) \to H^{0,2}(X)) = H^2(X, \mathbb{Z}) \cap H^{1,1}(X)$. Every holomorphic line bundle on a projective manifold corresponds to a divisor class, settling $p = 1$ over $\mathbb{Z}$ and hence over $\mathbb{Q}$.
+\end{proof}
 
-\paragraph{47.6 Failure of the integral Hodge conjecture.} {\small (Coq: \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}conjecture\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[47.6: Failure of the integral Hodge conjecture]
+{\small\emph{Verified Coq anchors:} \cn{P116a_MillenniumFrameworks.hodge_conjecture_pinpoint}.}\\[3pt]
 Why must rational coefficients ($\mathbb{Q}$ rather than $\mathbb{Z}$) be used in \texttt{is\_\allowbreak{}rational\_\allowbreak{}hodge}?
+\end{exercise}
 
-\emph{Hint.} Consider Atiyah-Hirzebruch's observation using Steenrod operations on topological torsion classes.
+\noindent\emph{Hint.} Consider Atiyah-Hirzebruch's observation using Steenrod operations on topological torsion classes.
 
-\emph{Solution.} Atiyah and Hirzebruch constructed smooth projective varieties carrying torsion classes in $H^{2p}(X, \mathbb{Z})$ (automatically $(p,p)$-classes since torsion vanishes in $H^*(X, \mathbb{C})$) that fail to vanish under certain Steenrod operations compatible with algebraic cycles. Thus integral Hodge fails in general, whereas clearing denominators with $\mathbb{Q}$ kills torsion.
+\begin{proof}[Solution]
+Atiyah and Hirzebruch constructed smooth projective varieties carrying torsion classes in $H^{2p}(X, \mathbb{Z})$ (automatically $(p,p)$-classes since torsion vanishes in $H^*(X, \mathbb{C})$) that fail to vanish under certain Steenrod operations compatible with algebraic cycles. Thus integral Hodge fails in general, whereas clearing denominators with $\mathbb{Q}$ kills torsion.
+\end{proof}
 
-\paragraph{47.7 Compute r\_\allowbreak{}hodge and b\_\allowbreak{}2p on complex projective space CP\textasciicircum{}n.} {\small (Coq: \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}betti\_\allowbreak{}saturation\_\allowbreak{}iff})}
-
+\begin{exercise}[47.7: Compute r\_\allowbreak{}hodge and b\_\allowbreak{}2p on complex projective space CP\textasciicircum{}n]
+{\small\emph{Verified Coq anchors:} \cn{P116a_MillenniumFrameworks.hodge_betti_saturation_iff}.}\\[3pt]
 For $X = \mathbb{C}P^n$ and $0 \le p \le n$, compute $b_{2p}$, $r_{\mathrm{hodge}}$, and $r_{\mathrm{alg}}$, confirming \texttt{r\_\allowbreak{}alg = r\_\allowbreak{}hodge = b\_\allowbreak{}2p = 1}.
+\end{exercise}
 
-\emph{Hint.} $H^*(\mathbb{C}P^n, \mathbb{Q}) = \mathbb{Q}[h]/(h^{n+1})$ where $h$ is the hyperplane class in $H^{1,1}$.
+\noindent\emph{Hint.} $H^*(\mathbb{C}P^n, \mathbb{Q}) = \mathbb{Q}[h]/(h^{n+1})$ where $h$ is the hyperplane class in $H^{1,1}$.
 
-\emph{Solution.} For $X = \mathbb{C}P^n$, $H^{2p}(X, \mathbb{Q})$ is $1$-dimensional spanned by $h^p$, which is represented by a linear subspace $\mathbb{C}P^{n-p} \subset \mathbb{C}P^n$. Thus $r_{\mathrm{alg}} = r_{\mathrm{hodge}} = b_{2p} = 1$ for every $0 \le p \le n$.
+\begin{proof}[Solution]
+For $X = \mathbb{C}P^n$, $H^{2p}(X, \mathbb{Q})$ is $1$-dimensional spanned by $h^p$, which is represented by a linear subspace $\mathbb{C}P^{n-p} \subset \mathbb{C}P^n$. Thus $r_{\mathrm{alg}} = r_{\mathrm{hodge}} = b_{2p} = 1$ for every $0 \le p \le n$.
+\end{proof}
 
-\paragraph{47.8 Zero Hodge gap vs full open surface.} {\small (Coq: \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}betti\_\allowbreak{}saturation}, \texttt{P116a\_\allowbreak{}MillenniumFrameworks.hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron})}
-
+\begin{exercise}[47.8: Zero Hodge gap vs full open surface]
+{\small\emph{Verified Coq anchors:} \cn{P116a_MillenniumFrameworks.hodge_poincare_sub_discharges_betti_saturation}, \cn{P116a_MillenniumFrameworks.hodge_betti_polyhedron}.}\\[3pt]
 Identify exactly what remains unproved by Coq even after \texttt{hodge\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}betti\_\allowbreak{}saturation} fires.
+\end{exercise}
 
-\emph{Hint.} Check both the hypothesis (\texttt{polyhedron\_\allowbreak{}ricci\_\allowbreak{}contracted}) and the model (\texttt{is\_\allowbreak{}smooth\_\allowbreak{}proj}, \texttt{HClass}).
+\noindent\emph{Hint.} Check both the hypothesis (\texttt{polyhedron\_\allowbreak{}ricci\_\allowbreak{}contracted}) and the model (\texttt{is\_\allowbreak{}smooth\_\allowbreak{}proj}, \texttt{HClass}).
 
-\emph{Solution.} First, \texttt{hodge\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}betti\_\allowbreak{}saturation} assumes \texttt{polyhedron\_\allowbreak{}ricci\_\allowbreak{}contracted}, which itself presupposes feasibility of \texttt{hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron}. Second, neither \texttt{r\_\allowbreak{}alg}, \texttt{r\_\allowbreak{}hodge}, nor \texttt{HClass} is bound to de Rham/Dolbeault cohomology or Chow groups of actual projective manifolds.
+\begin{proof}[Solution]
+First, \texttt{hodge\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}betti\_\allowbreak{}saturation} assumes \texttt{polyhedron\_\allowbreak{}ricci\_\allowbreak{}contracted}, which itself presupposes feasibility of \texttt{hodge\_\allowbreak{}betti\_\allowbreak{}polyhedron}. Second, neither \texttt{r\_\allowbreak{}alg}, \texttt{r\_\allowbreak{}hodge}, nor \texttt{HClass} is bound to de Rham/Dolbeault cohomology or Chow groups of actual projective manifolds.
+\end{proof}
 
 \end{document}

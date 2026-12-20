@@ -9,7 +9,7 @@
   "status": "special-case",
   "status_note": "Special cases and Euclid direction proved: `euclid_even_perfect` (P116o_ClassicalIntegerOpenProblems.v:175-259) proves Euclid's theorem in full generality using explicit divisor enumeration (`divisors_of`) and permutation equivalence, alongside `even_perfect_6_and_28` and `prime_not_perfect`. The non-existence conjecture `no_odd_perfect_conjecture` remains open.",
   "gap": "Euler's converse characterizing all even perfect numbers, Euler's touchstone structure $p^{4k+1} m^2$ for odd perfect candidates, and computational lower bounds ($n > 10^{1500}$, Ochem-Rao 2012) are not formalized; `no_odd_perfect_conjecture` is open.",
-  "literature": "Euclid, Elements Book IX Prop. 36; Euler, Posthumous Opera 1849; Touchard (1953); Nielsen, Math. Comp. (2015); Ochem and Rao, Math. Comp. 81 (2012). Attributions not web-checked.",
+  "literature": "Euclid, Elements, Book IX, Prop. 36; L. Euler, Commentationes Arithmeticae Collectae II (1849), 514-516; J. Touchard, Scripta Math. 19 (1953), 35-39; P. Ochem and M. Rao, Math. Comp. 81 (2012), 1869-1877; P. P. Nielsen, Math. Comp. 84 (2015), 2549-2567.",
   "expansion": {
     "scope": true,
     "areas": ["elementary number theory", "multiplicative functions", "perfect numbers"],
@@ -73,35 +73,86 @@
   ],
   "main_node": "N4",
   "parts": [
-    "Divisor enumeration for primes and Euclid numbers",
-    "Odd perfect gap and abundancy polyhedron"
+    "Divisor sums, small even witnesses, and prime exclusion",
+    "Euclid's even perfect theorem via divisor-list permutation",
+    "Abundancy ratio polyhedron and odd-perfect scope gap"
   ],
   "exercises": [
     {
       "id": "56.1",
       "part": 0,
-      "title": "Constructing all divisors of 2^(k-1) q",
+      "title": "Small even witnesses 6 and 28 and deficiency of odd prime squares",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.no_odd_perfect_conjecture"
+      ],
+      "node": "N1",
+      "statement": "Verify `is_perfect 6` and `is_perfect 28` by summing `divisors 6` and `divisors 28`, and prove that no square $p^2$ of an odd prime $p \\ge 3$ satisfies `is_perfect (p * p)`.",
+      "hint": "Sum $[1, 2, 3, 6]$ and $[1, 2, 4, 7, 14, 28]$; for odd prime $p \\ge 3$, compare $\\sigma(p^2) = 1 + p + p^2$ with $2p^2$.",
+      "solution": "For $n = 6$, `divisors 6 = [1; 2; 3; 6]` has sum $1 + 2 + 3 + 6 = 12 = 2 \\cdot 6$; for $n = 28$, `divisors 28 = [1; 2; 4; 7; 14; 28]` has sum $1 + 2 + 4 + 7 + 14 + 28 = 56 = 2 \\cdot 28$, proving `even_perfect_6_and_28`. For an odd prime $p \\ge 3$, the positive divisors of $p^2$ are $1, p, p^2$, so $\\sigma(p^2) = 1 + p + p^2$. Subtracting gives $2p^2 - (1 + p + p^2) = p(p - 1) - 1 \\ge 3 \\cdot 2 - 1 = 5 > 0$, so every odd prime square is strictly deficient."
+    },
+    {
+      "id": "56.2",
+      "part": 0,
+      "title": "Divisor-list permutation for primes and prime_not_perfect",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.sigma_prime_eq",
+        "P116o_ClassicalIntegerOpenProblems.prime_not_perfect"
+      ],
+      "node": "N3",
+      "statement": "Explain how `sigma_prime_eq` establishes `Permutation (divisors p) [1; p]` for any `Z.prime (Z.of_nat p)` without duplicate counting, and deduce `prime_not_perfect`.",
+      "hint": "Check `NoDup [1; p]` using $p \\ge 2$, verify `in_divisors_iff`, and solve $p + 1 = 2p$.",
+      "solution": "By `Z.prime_ge_2`, any prime satisfies $p \\ge 2$, so $1 \\ne p$ and `[1; p]` is `NoDup`. Because `divisors p` is also `NoDup` (`divisors_NoDup`) and any divisor $d \\mid p$ satisfies $1 \\le d \\le p$ with no proper divisor in $(1, p)$, `NoDup_Permutation` gives `Permutation (divisors p) [1; p]`. Invariance of `fold_right Nat.add 0` under `Permutation` yields `sigma_sum p = p + 1`. If `is_perfect p` held, then $p + 1 = 2p$, forcing $p = 1$, which contradicts $p \\ge 2$."
+    },
+    {
+      "id": "56.3",
+      "part": 1,
+      "title": "Disjoint divisor decomposition in Euclid's even perfect theorem",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.euclid_even_perfect"
+      ],
+      "node": "N4",
+      "statement": "Let $k \\ge 1$ and assume $q = 2^{k+1} - 1$ is prime. Prove that $l_1 = [2^j : 0 \\le j \\le k]$ and $l_2 = [2^j q : 0 \\le j \\le k]$ are duplicate-free, disjoint, and form a permutation of `divisors (2^k * q)`.",
+      "hint": "Use injectivity of $j \\mapsto 2^j$, oddness/primality of $q \\ge 3$ (`~ Nat.divide q (2^j)`), and Gauss's lemma `Nat.gauss` when $q \\nmid d$.",
+      "solution": "Strict monotonicity of $j \\mapsto 2^j$ makes both $l_1$ and $l_2$ duplicate-free. Since $k \\ge 1$, $q = 2^{k+1} - 1 \\ge 3$ is an odd prime, so $q \\nmid 2^j$ and $l_1 \\cap l_2 = \\emptyset$, making `l1 ++ l2` duplicate-free. Conversely, if $d \\mid 2^k q$, either $q \\mid d$ — so $d = c q$ with $c \\mid 2^k$, giving $c = 2^j$ (`d in l2`) — or $q \\nmid d$, in which case primality of $q$ implies $\\gcd(d, q) = 1$, so `Nat.gauss` yields $d \\mid 2^k$ and $d = 2^j$ (`d in l1`)."
+    },
+    {
+      "id": "56.4",
+      "part": 1,
+      "title": "Geometric divisor summation and generation of 496 and 8128",
       "coq": [
         "P116o_ClassicalIntegerOpenProblems.euclid_even_perfect",
         "P116o_ClassicalIntegerOpenProblems.sigma_prime_eq"
       ],
       "node": "N4",
-      "statement": "Show that every divisor of $n = 2^{k-1} q$ with $q = 2^k - 1$ prime has the unique form $2^i$ or $2^i q$ ($0 \\le i < k$), and sum them to prove $\\sigma(n) = 2n$.",
-      "hint": "Pair up $\\sum_{i=0}^{k-1} 2^i + q \\sum_{i=0}^{k-1} 2^i = (1+q)(2^k - 1)$.",
-      "solution": "In `euclid_even_perfect`, `NoDup` holds on `[2^i | i < k] ++ [2^i * q | i < k]` since $q$ is odd and prime, and any divisor $d \\mid 2^{k-1} q$ is either coprime to $q$ (hence $2^i$) or divisible by $q$ (hence $2^i q$). By `NoDup_Permutation`, `sigma_sum n = (1 + q) * (2^k - 1) = 2^k * q = 2n`."
+      "statement": "Complete the summation step of `euclid_even_perfect` from `Permutation (divisors (2^k * q)) (l1 ++ l2)`, and instantiate the theorem at $k = 4$ and $k = 6$ to produce the third and fourth even perfect numbers.",
+      "hint": "Use `pow2_seq_sum` ($\\sum_{j=0}^k 2^j = 2^{k+1} - 1 = q$) on both $l_1$ and $l_2$, and check $q = 31$ and $q = 127$.",
+      "solution": "By `nat_sum_perm` and `nat_sum_app`, $\\sigma(2^k q) = \\sum l_1 + \\sum l_2$. By `pow2_seq_sum`, $\\sum_{j=0}^k 2^j = 2^{k+1} - 1 = q$, while factoring $q$ out of $l_2$ gives $\\sum_{j=0}^k 2^j q = q \\cdot q = q^2$. Adding yields $\\sigma(2^k q) = q + q^2 = q(q + 1) = q \\cdot 2^{k+1} = 2(2^k q)$. At $k = 4$, $q = 2^5 - 1 = 31$ is prime, giving $2^4 \\cdot 31 = 496$; at $k = 6$, $q = 2^7 - 1 = 127$ is prime, giving $2^6 \\cdot 127 = 8128$."
     },
     {
-      "id": "56.2",
-      "part": 1,
-      "title": "Prime exclusion and abundancy criterion",
+      "id": "56.5",
+      "part": 2,
+      "title": "Abundancy balance hyperplane in perfect_ratio_polyhedron",
       "coq": [
-        "P116o_ClassicalIntegerOpenProblems.prime_not_perfect",
         "P116o_ClassicalIntegerOpenProblems.perfect_ratio_polyhedron_feasible_iff"
       ],
-      "node": "N3",
-      "statement": "Use `sigma_prime_eq` to rule out all primes $p$ as perfect numbers, and interpret `perfect_ratio_polyhedron s n` for $s = \\sigma(n)$.",
-      "hint": "Since $p \\ge 2$, $p + 1 < 2p$.",
-      "solution": "Any prime satisfies $\\sigma(p) = p + 1 < 2p$ for $p \\ge 2$, so no prime is perfect (`prime_not_perfect`). More generally, `perfect_ratio_polyhedron s n` pins $s = 2n$ in `P03e`, leaving open whether any odd $n$ realizes $\\sigma(n) = 2n$."
+      "node": "N5",
+      "statement": "Unpack the six halfspaces of `perfect_ratio_polyhedron s n` on `[us; un]` and prove `perfect_ratio_polyhedron_feasible_iff`: feasibility holds if and only if $s = 2n$.",
+      "hint": "Combine the coordinate pins $-u_s \\le -s$, $u_s \\le s$, $-u_n \\le -n$, $u_n \\le n$ with $u_s - 2u_n \\le 0$ and $-u_s + 2u_n \\le 0$.",
+      "solution": "Evaluating `in_halfspace` across the six `HalfSpace` entries gives: (1-2) $-u_s \\le -s$ and $u_s \\le s$, forcing $u_s = s$; (3-4) $-u_n \\le -n$ and $u_n \\le n$, forcing $u_n = n$; and (5-6) $u_s - 2 u_n \\le 0$ and $-u_s + 2 u_n \\le 0$, forcing $u_s = 2 u_n$. Substituting $u_s = s$ and $u_n = n$ yields $s = 2n$, and conversely $(u_s, u_n) = (2n, n)$ satisfies all six linear inequalities when $s = 2n$."
+    },
+    {
+      "id": "56.6",
+      "part": 2,
+      "title": "Euler's 2-adic parity constraint on odd perfect candidates and scope audit",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.no_odd_perfect_conjecture",
+        "P116o_ClassicalIntegerOpenProblems.perfect_ratio_polyhedron_feasible_iff",
+        "P116o_ClassicalIntegerOpenProblems.sigma_prime_eq"
+      ],
+      "node": "N2",
+      "statement": "Assuming multiplicativity of $\\sigma$, prove mathematically why $\\sigma(n) = 2n$ for odd $n = \\prod_{i=1}^r p_i^{e_i}$ forces $p_1 \\equiv e_1 \\equiv 1 \\pmod 4$ for a unique prime factor and $2 \\mid e_i$ for all $i \\ge 2$, and state what `P116o` proves versus leaves open.",
+      "hint": "Count powers of $2$ in $2n$ (which has $v_2(2n) = 1$ since $n$ is odd) and evaluate $\\sigma(p^e) = 1 + p + \\dots + p^e \\equiv e + 1 \\pmod 2$.",
+      "solution": "If $n$ is odd and $\\sigma(n) = 2n$, then $v_2(\\sigma(n)) = v_2(2n) = 1$, so $\\prod_{i=1}^r \\sigma(p_i^{e_i}) \\equiv 2 \\pmod 4$. For any odd prime $p$, $\\sigma(p^e) = \\sum_{j=0}^e p^j \\equiv e + 1 \\pmod 2$, so exactly one exponent $e_1$ can be odd (and all other $e_i$ are even). Moreover, $v_2(\\sigma(p_1^{e_1})) = 1$ forbids $4 \\mid \\sigma(p_1^{e_1}) = (1 + p_1) \\sum_{m=0}^{(e_1-1)/2} p_1^{2m}$, forcing $p_1 \\equiv 1 \\pmod 4$ and $(e_1 + 1)/2$ odd, i.e., $e_1 \\equiv 1 \\pmod 4$. `P116o` proves `euclid_even_perfect` and `prime_not_perfect`, while `no_odd_perfect_conjecture` remains open."
     }
   ]
 }

@@ -1,41 +1,122 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Bombieri-Lang \& Vojta, UniformBombieriLang}
+\title[UniformBombieriLang]{Uniform Bombieri-Lang\\[4pt]{\normalsize\normalfont Statement Card \#36 \textperiodcentered{} Bombieri-Lang \& Vojta \textperiodcentered{} Conditional in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Uniform Bombieri-Lang}\\[2pt]
-{\small Card \#36 \textperiodcentered{} Bombieri-Lang \& Vojta \textperiodcentered{} Conditional in Coq}
+\begin{abstract}
+\texttt{P115b\_\allowbreak{}HigherAGPinpoints} proves \texttt{uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}implies\_\allowbreak{}conjecture}, and \texttt{P203\_\allowbreak{}ExplicitCardClosures} proves \texttt{uniform\_\allowbreak{}height\_\allowbreak{}and\_\allowbreak{}northcott\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}bl}, deriving \texttt{uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} from a uniform height ceiling $B_0$ (outside a proper locus \texttt{in\_\allowbreak{}Z}) combined with a finite Northcott ball of length at most $N_0$. Conditional: \texttt{uniform\_\allowbreak{}height\_\allowbreak{}and\_\allowbreak{}northcott\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}bl} (P203\_\allowbreak{}ExplicitCardClosures) derives \texttt{uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} from a uniform height bound $B_0$ and a uniform Northcott cardinality bound $N_0$, and \texttt{uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}implies\_\allowbreak{}conjecture} chains this to \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint}.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 The form used here: one bound $N$ serves a whole family of varieties of general type, and for each $X$ in the family there is a proper closed subset $Z \subset X$ such that at most $N$ rational points of $X$ lie outside $Z$. The literature asks $N$ to depend only on invariants of the family, such as the dimension and the degree of the number field. For curves of genus at least 2 the uniform form is the Caporaso-Harris-Mazur conjecture, which bounds the number of $K$-points in terms of the genus and the degree of $K$. The card records no such dependence.
-\paragraph{Literature.} Caporaso, Harris, and Mazur (1997, J. AMS 10:1-35) showed that the Bombieri-Lang conjecture implies a uniform bound $N(g,K)$ on $\#C(K)$ for curves of genus $g \ge 2$ over $K$.
-\section*{What the Coq engine proves}
-\texttt{P115b\_\allowbreak{}HigherAGPinpoints} proves \texttt{uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}implies\_\allowbreak{}conjecture}, and \texttt{P203\_\allowbreak{}ExplicitCardClosures} proves \texttt{uniform\_\allowbreak{}height\_\allowbreak{}and\_\allowbreak{}northcott\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}bl}, deriving \texttt{uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} from a uniform height ceiling $B_0$ (outside a proper locus \texttt{in\_\allowbreak{}Z}) combined with a finite Northcott ball of length at most $N_0$.
 
-Conditional: \texttt{uniform\_\allowbreak{}height\_\allowbreak{}and\_\allowbreak{}northcott\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}bl} (P203\_\allowbreak{}ExplicitCardClosures) derives \texttt{uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} from a uniform height bound $B_0$ and a uniform Northcott cardinality bound $N_0$, and \texttt{uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}implies\_\allowbreak{}conjecture} chains this to \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint}.
-\paragraph{Deciding Coq declaration.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.uniform\_\allowbreak{}height\_\allowbreak{}and\_\allowbreak{}northcott\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}bl} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:623; stdlib axioms only).
-\paragraph{Difference from the classical statement.} The engine uses one bound $N_0$ for all general-type $X$, with no dimension, degree or number-field parameter. The predicates and point type are abstract, so the statement is not about varieties over number fields.
-\paragraph{Scope for specialist expansion.} Areas: arithmetic geometry, Coq formalization.
-\begin{itemize}
-\item (a) Parameterize \texttt{uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} and \texttt{uniform\_\allowbreak{}height\_\allowbreak{}and\_\allowbreak{}northcott\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}bl} by dimension, degree, and number field invariants of varieties of general type.
-\item (b) Discharge the uniform height ceiling $B_0$ and uniform Northcott ball hypothesis of \texttt{uniform\_\allowbreak{}height\_\allowbreak{}and\_\allowbreak{}northcott\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}bl} (P203\_\allowbreak{}ExplicitCardClosures.v:625-632).
+\begin{remark}[Bibliographic and Historical Context]
+Caporaso, Harris, and Mazur (1997, J. AMS 10:1-35) showed that the Bombieri-Lang conjecture implies a uniform bound $N(g,K)$ on $\#C(K)$ for curves of genus $g \ge 2$ over $K$.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P203_ExplicitCardClosures.uniform_height_and_northcott_implies_uniform_bl} (\cn{engine/P203_ExplicitCardClosures.v}, line~623; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 9 machine-checked declaration(s) across \cn{P115b_HigherAGPinpoints.v}, \cn{P03e_HalfSpacePolyhedron.v}, \cn{P203_ExplicitCardClosures.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+The engine uses one bound $N_0$ for all general-type $X$, with no dimension, degree or number-field parameter. The predicates and point type are abstract, so the statement is not about varieties over number fields.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{arithmetic geometry, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item (a) Parameterize \texttt{uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} and \texttt{uniform\_\allowbreak{}height\_\allowbreak{}and\_\allowbreak{}northcott\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}bl} by dimension, degree, and number field invariants of varieties of general type.
+  \item (b) Discharge the uniform height ceiling $B_0$ and uniform Northcott ball hypothesis of \texttt{uniform\_\allowbreak{}height\_\allowbreak{}and\_\allowbreak{}northcott\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}bl} (P203\_\allowbreak{}ExplicitCardClosures.v:625-632).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{P203\_\allowbreak{}ExplicitCardClosures.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N1 Uniform pinpoint with bound N0.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:152; no axioms). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#36.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P115b_HigherAGPinpoints.uniform_bombieri_lang_pinpoint} & \cn{engine/P115b_HigherAGPinpoints.v}:152 & no axioms \\
+\addlinespace[2pt]
+N2 & \cn{P115b_HigherAGPinpoints.bombieri_lang_pinpoint} & \cn{engine/P115b_HigherAGPinpoints.v}:81 & no axioms \\
+\addlinespace[2pt]
+N3 & \cn{P115b_HigherAGPinpoints.uniform_bombieri_lang_implies_conjecture} & \cn{engine/P115b_HigherAGPinpoints.v}:163 & no axioms \\
+\addlinespace[2pt]
+N4 & \cn{P115b_HigherAGPinpoints.bombieri_lang_heights_pinpoint} & \cn{engine/P115b_HigherAGPinpoints.v}:111 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P115b_HigherAGPinpoints.bombieri_lang_heights_implies_conjecture} & \cn{engine/P115b_HigherAGPinpoints.v}:122 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P115b_HigherAGPinpoints.height_ceiling_polyhedron_feasible_iff} & \cn{engine/P115b_HigherAGPinpoints.v}:94 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P115b_HigherAGPinpoints.height_ceiling_polyhedron} & \cn{engine/P115b_HigherAGPinpoints.v}:90 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{P03e_HalfSpacePolyhedron.in_polyhedron} & \cn{engine/P03e_HalfSpacePolyhedron.v}:66 & stdlib axioms only \\
+\addlinespace[2pt]
+N9 & \cn{P203_ExplicitCardClosures.uniform_height_and_northcott_implies_uniform_bl} & \cn{engine/P203_ExplicitCardClosures.v}:623 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N1. Uniform pinpoint with bound N0} (\cn{P115b_HigherAGPinpoints.uniform_bombieri_lang_pinpoint}, \cn{engine/P115b_HigherAGPinpoints.v}:152).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 There is one bound $N_0$ such that each general-type $X$ has a proper \texttt{in\_\allowbreak{}Z} leaving at most $N_0$ listed points of $X$ outside it.
+
 \begin{lstlisting}
 Definition uniform_bombieri_lang_pinpoint
   {Pt : Type} (is_gt : nat -> Prop) (on_X : nat -> Pt -> Prop)
@@ -47,9 +128,13 @@ Definition uniform_bombieri_lang_pinpoint
         (length exc <= N0)%nat /\
         forall P : Pt, on_X X P -> ~ in_Z P -> In P exc.
 \end{lstlisting}
-\textbf{N2 Bombieri-Lang pinpoint.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:81; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N2. Bombieri-Lang pinpoint} (\cn{P115b_HigherAGPinpoints.bombieri_lang_pinpoint}, \cn{engine/P115b_HigherAGPinpoints.v}:81).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For each general-type $X$ there are a set \texttt{in\_\allowbreak{}Z} with \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z} and a finite list \texttt{exc} covering every point of $X$ outside \texttt{in\_\allowbreak{}Z}.
+
 \begin{lstlisting}
 Definition bombieri_lang_pinpoint
   {Pt : Type} (is_general_type : nat -> Prop) (on_X : nat -> Pt -> Prop)
@@ -59,9 +144,13 @@ Definition bombieri_lang_pinpoint
       is_proper_locus X in_Z /\
       forall P : Pt, on_X X P -> ~ in_Z P -> In P exc.
 \end{lstlisting}
-\textbf{N4 Heights pinpoint.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:111; stdlib axioms only). Uses: N7, N8.
+\medskip
+
+\noindent\textbf{N4. Heights pinpoint} (\cn{P115b_HigherAGPinpoints.bombieri_lang_heights_pinpoint}, \cn{engine/P115b_HigherAGPinpoints.v}:111).\\
+{\small\emph{Prerequisites:} N7, N8 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 Height-ceiling form: for each general-type $X$ there are a proper \texttt{in\_\allowbreak{}Z} and a bound $B$ such that each $P$ of $X$ outside \texttt{in\_\allowbreak{}Z} has a real $u$ with \texttt{in\_\allowbreak{}polyhedron} of \texttt{height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron} $(h(P))$ $B$ and $[u]$. By \texttt{height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} this is $h(P) \le B$. Shown for comparison.
+
 \begin{lstlisting}
 Definition bombieri_lang_heights_pinpoint
   {Pt : Type} (is_general_type : nat -> Prop) (on_X : nat -> Pt -> Prop)
@@ -72,33 +161,51 @@ Definition bombieri_lang_heights_pinpoint
       forall P : Pt, on_X X P -> ~ in_Z P ->
         exists u, in_polyhedron (height_ceiling_polyhedron (h_pt P) B) [u].
 \end{lstlisting}
-\textbf{N7 Height ceiling polyhedron.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:90; stdlib axioms only). Uses: N8.
+\medskip
+
+\noindent\textbf{N7. Height ceiling polyhedron} (\cn{P115b_HigherAGPinpoints.height_ceiling_polyhedron}, \cn{engine/P115b_HigherAGPinpoints.v}:90).\\
+{\small\emph{Prerequisites:} N8 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 The two half-spaces with data $h$ and $B$: $u \le B$ and $-u \le -h$.
+
 \begin{lstlisting}
 Definition height_ceiling_polyhedron (hP B : R) : list HalfSpace :=
   [ mk_halfspace [1] B;
     mk_halfspace [- 1] (- hP) ].
 \end{lstlisting}
-\textbf{N8 Polyhedron membership.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:66; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N8. Polyhedron membership} (\cn{P03e_HalfSpacePolyhedron.in_polyhedron}, \cn{engine/P03e_HalfSpacePolyhedron.v}:66).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 A point lies in a polyhedron when it satisfies every half-space in the list.
+
 \begin{lstlisting}
 Definition in_polyhedron (Hs : list HalfSpace) (x : list R) : Prop :=
   Forall (fun H => in_halfspace H x) Hs.
 \end{lstlisting}
-\subsection*{2. Core lemmas}
-\textbf{N6 Height ceiling feasibility.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:94; stdlib axioms only). Uses: N7, N8.
+\medskip
+
+\subsection{Core lemmas}
+
+\noindent\textbf{N6. Height ceiling feasibility} (\cn{P115b_HigherAGPinpoints.height_ceiling_polyhedron_feasible_iff}, \cn{engine/P115b_HigherAGPinpoints.v}:94).\\
+{\small\emph{Prerequisites:} N7, N8 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 The half-spaces $u \le B$ and $h \le u$ have a common solution $u$ if and only if $h \le B$.
+
 \begin{lstlisting}
 Theorem height_ceiling_polyhedron_feasible_iff : forall hP B : R,
   (exists u, in_polyhedron (height_ceiling_polyhedron hP B) [u]) <-> hP <= B.
 \end{lstlisting}
-\subsection*{3. Main results}
-\textbf{N3 Uniform bound implies conjecture.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}implies\_\allowbreak{}conjecture} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:163; no axioms). Uses: N1, N2.
+\medskip
+
+\subsection{Main results}
+
+\noindent\textbf{N3. Uniform bound implies conjecture} (\cn{P115b_HigherAGPinpoints.uniform_bombieri_lang_implies_conjecture}, \cn{engine/P115b_HigherAGPinpoints.v}:163).\\
+{\small\emph{Prerequisites:} N1, N2 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The length bound is dropped, and the same \texttt{in\_\allowbreak{}Z} and \texttt{exc} give the conjecture pinpoint.
+
 \begin{lstlisting}
 Theorem uniform_bombieri_lang_implies_conjecture :
   forall {Pt : Type} (is_gt : nat -> Prop) (on_X : nat -> Pt -> Prop)
@@ -106,9 +213,13 @@ Theorem uniform_bombieri_lang_implies_conjecture :
   uniform_bombieri_lang_pinpoint is_gt on_X is_proper ->
   bombieri_lang_pinpoint is_gt on_X is_proper.
 \end{lstlisting}
-\textbf{N5 Heights and Northcott give conjecture.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}implies\_\allowbreak{}conjecture} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:122; stdlib axioms only). Uses: N4, N6.
+\medskip
+
+\noindent\textbf{N5. Heights and Northcott give conjecture} (\cn{P115b_HigherAGPinpoints.bombieri_lang_heights_implies_conjecture}, \cn{engine/P115b_HigherAGPinpoints.v}:122).\\
+{\small\emph{Prerequisites:} N4, N6 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Northcott-type hypothesis: for every $B$ there is a finite list \texttt{xs} containing every $P$ with $h(P) \le B$. Under it the heights pinpoint implies \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint}. Shown for comparison.
+
 \begin{lstlisting}
 Theorem bombieri_lang_heights_implies_conjecture :
   forall {Pt : Type} (is_gt : nat -> Prop) (on_X : nat -> Pt -> Prop)
@@ -117,9 +228,13 @@ Theorem bombieri_lang_heights_implies_conjecture :
   bombieri_lang_heights_pinpoint is_gt on_X is_proper h_pt ->
   bombieri_lang_pinpoint is_gt on_X is_proper.
 \end{lstlisting}
-\textbf{N9 Uniform height and Northcott close uniform BL.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.uniform\_\allowbreak{}height\_\allowbreak{}and\_\allowbreak{}northcott\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}bl} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:623; stdlib axioms only). Uses: N1, N2, N3.
+\medskip
+
+\noindent\textbf{N9. Uniform height and Northcott close uniform BL} (\cn{P203_ExplicitCardClosures.uniform_height_and_northcott_implies_uniform_bl}, \cn{engine/P203_ExplicitCardClosures.v}:623).\\
+{\small\emph{Prerequisites:} N1, N2, N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 Given a uniform height ceiling $B_0$ off \texttt{in\_\allowbreak{}Z} and a finite Northcott ball of length $\le N_0$ covering $h(P) \le B_0$, concludes \texttt{uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} and \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint}.
+
 \begin{lstlisting}
 Theorem uniform_height_and_northcott_implies_uniform_bl :
   forall {Pt : Type}
@@ -136,80 +251,113 @@ Theorem uniform_height_and_northcott_implies_uniform_bl :
   uniform_bombieri_lang_pinpoint is_gt on_X is_proper /\
   bombieri_lang_pinpoint is_gt on_X is_proper.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Consequences of a uniform bound}
-\paragraph{1.1 Vacuous case.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Consequences of a uniform bound}
+
+\begin{exercise}[1.1: Vacuous case]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.uniform_bombieri_lang_pinpoint}.}\\[3pt]
 Suppose that for every $X$ the predicate \texttt{is\_\allowbreak{}gt} $X$ is false. Show that the uniform pinpoint holds for every \texttt{is\_\allowbreak{}proper} and \texttt{on\_\allowbreak{}X}.
+\end{exercise}
 
-\emph{Hint.} Any bound works, for example $N_0 = 0$.
+\noindent\emph{Hint.} Any bound works, for example $N_0 = 0$.
 
-\emph{Solution.} Take $N_0 = 0$. The pinpoint quantifies over $X$ with \texttt{is\_\allowbreak{}gt} $X$, and each such hypothesis is false. So the required statement holds vacuously for every $X$.
+\begin{proof}[Solution]
+Take $N_0 = 0$. The pinpoint quantifies over $X$ with \texttt{is\_\allowbreak{}gt} $X$, and each such hypothesis is false. So the required statement holds vacuously for every $X$.
+\end{proof}
 
-\paragraph{1.2 A larger bound still works.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[1.2: A larger bound still works]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.uniform_bombieri_lang_pinpoint}.}\\[3pt]
 Suppose that for a fixed $N_0$ and every $X$ with \texttt{is\_\allowbreak{}gt} $X$ there are \texttt{in\_\allowbreak{}Z} with \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z} and a list \texttt{exc} of length at most $N_0$ covering every point of $X$ outside \texttt{in\_\allowbreak{}Z}. Show that the same holds with any $N_1 \ge N_0$ in place of $N_0$.
+\end{exercise}
 
-\emph{Hint.} Length at most $N_0$ implies length at most $N_1$.
+\noindent\emph{Hint.} Length at most $N_0$ implies length at most $N_1$.
 
-\emph{Solution.} The same \texttt{in\_\allowbreak{}Z} and \texttt{exc} work. The length of \texttt{exc} is at most $N_0 \le N_1$, and the properness and covering conditions do not involve $N_0$. So the statement holds for $N_1$.
+\begin{proof}[Solution]
+The same \texttt{in\_\allowbreak{}Z} and \texttt{exc} work. The length of \texttt{exc} is at most $N_0 \le N_1$, and the properness and covering conditions do not involve $N_0$. So the statement holds for $N_1$.
+\end{proof}
 
-\paragraph{1.3 Bound zero forces all points into Z.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[1.3: Bound zero forces all points into Z]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.uniform_bombieri_lang_pinpoint}.}\\[3pt]
 Suppose that for every $X$ with \texttt{is\_\allowbreak{}gt} $X$ there are \texttt{in\_\allowbreak{}Z} with \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z} and a list \texttt{exc} of length $0$ covering every point of $X$ outside \texttt{in\_\allowbreak{}Z}. Show that every point $P$ of $X$ lies in \texttt{in\_\allowbreak{}Z}.
+\end{exercise}
 
-\emph{Hint.} A list of length $0$ is empty.
+\noindent\emph{Hint.} A list of length $0$ is empty.
 
-\emph{Solution.} The list \texttt{exc} has length $0$, so it is empty. If $P$ were a point of $X$ outside \texttt{in\_\allowbreak{}Z}, then $P$ would lie in the empty list, which is impossible. Hence every point of $X$ lies in \texttt{in\_\allowbreak{}Z}.
+\begin{proof}[Solution]
+The list \texttt{exc} has length $0$, so it is empty. If $P$ were a point of $X$ outside \texttt{in\_\allowbreak{}Z}, then $P$ would lie in the empty list, which is impossible. Hence every point of $X$ lies in \texttt{in\_\allowbreak{}Z}.
+\end{proof}
 
-\paragraph{1.4 Counting distinct points outside Z.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[1.4: Counting distinct points outside Z]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.uniform_bombieri_lang_pinpoint}.}\\[3pt]
 Assume \texttt{Pt} has decidable equality. Suppose for some $N_0$ and a general-type $X$ there are \texttt{in\_\allowbreak{}Z} with \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z} and a list \texttt{exc} of length at most $N_0$ covering every point of $X$ outside \texttt{in\_\allowbreak{}Z}. Show that there is a list of pairwise distinct points of length at most $N_0$ containing all points of $X$ outside \texttt{in\_\allowbreak{}Z}.
+\end{exercise}
 
-\emph{Hint.} Remove duplicates from \texttt{exc}.
+\noindent\emph{Hint.} Remove duplicates from \texttt{exc}.
 
-\emph{Solution.} Let \texttt{exc\textquotesingle{}} be the list \texttt{exc} with duplicates removed, which is pairwise distinct. It contains the same elements as \texttt{exc}, and a list with duplicates removed is no longer than the original. Hence the length of \texttt{exc\textquotesingle{}} is at most $N_0$, and \texttt{exc\textquotesingle{}} contains every point of $X$ outside \texttt{in\_\allowbreak{}Z}.
+\begin{proof}[Solution]
+Let \texttt{exc\textquotesingle{}} be the list \texttt{exc} with duplicates removed, which is pairwise distinct. It contains the same elements as \texttt{exc}, and a list with duplicates removed is no longer than the original. Hence the length of \texttt{exc\textquotesingle{}} is at most $N_0$, and \texttt{exc\textquotesingle{}} contains every point of $X$ outside \texttt{in\_\allowbreak{}Z}.
+\end{proof}
 
-\subsection*{Part 2. Monotonicity}
-\paragraph{2.1 Monotonicity in the properness predicate.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint})}
+\subsection{Part 2: Monotonicity}
 
+\begin{exercise}[2.1: Monotonicity in the properness predicate]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.uniform_bombieri_lang_pinpoint}.}\\[3pt]
 Let \texttt{is\_\allowbreak{}proper} and \texttt{is\_\allowbreak{}proper\textquotesingle{}} be two predicates with: \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z} implies \texttt{is\_\allowbreak{}proper\textquotesingle{}} $X$ \texttt{in\_\allowbreak{}Z} for all $X$ and \texttt{in\_\allowbreak{}Z}. Show that if the uniform pinpoint holds for \texttt{is\_\allowbreak{}proper}, then it holds for \texttt{is\_\allowbreak{}proper\textquotesingle{}}.
+\end{exercise}
 
-\emph{Hint.} The same bound and the same set work.
+\noindent\emph{Hint.} The same bound and the same set work.
 
-\emph{Solution.} Take the bound $N_0$ and, for each $X$ with \texttt{is\_\allowbreak{}gt} $X$, the set \texttt{in\_\allowbreak{}Z} and list \texttt{exc} given by the hypothesis for \texttt{is\_\allowbreak{}proper}. Then \texttt{is\_\allowbreak{}proper\textquotesingle{}} $X$ \texttt{in\_\allowbreak{}Z} holds by the stated implication. The length and covering conditions are unchanged. So the uniform pinpoint holds for \texttt{is\_\allowbreak{}proper\textquotesingle{}}.
+\begin{proof}[Solution]
+Take the bound $N_0$ and, for each $X$ with \texttt{is\_\allowbreak{}gt} $X$, the set \texttt{in\_\allowbreak{}Z} and list \texttt{exc} given by the hypothesis for \texttt{is\_\allowbreak{}proper}. Then \texttt{is\_\allowbreak{}proper\textquotesingle{}} $X$ \texttt{in\_\allowbreak{}Z} holds by the stated implication. The length and covering conditions are unchanged. So the uniform pinpoint holds for \texttt{is\_\allowbreak{}proper\textquotesingle{}}.
+\end{proof}
 
-\paragraph{2.2 Monotonicity in the general-type predicate.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[2.2: Monotonicity in the general-type predicate]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.uniform_bombieri_lang_pinpoint}.}\\[3pt]
 Let \texttt{is\_\allowbreak{}gt1} and \texttt{is\_\allowbreak{}gt2} be predicates on the index $X$ with \texttt{is\_\allowbreak{}gt2} $X$ implying \texttt{is\_\allowbreak{}gt1} $X$ for all $X$. Show that if the uniform pinpoint holds for \texttt{is\_\allowbreak{}gt1}, then it holds for \texttt{is\_\allowbreak{}gt2}.
+\end{exercise}
 
-\emph{Hint.} Restrict the hypothesis to the smaller family.
+\noindent\emph{Hint.} Restrict the hypothesis to the smaller family.
 
-\emph{Solution.} Use the same bound $N_0$. Fix $X$ with \texttt{is\_\allowbreak{}gt2} $X$. Then \texttt{is\_\allowbreak{}gt1} $X$ also holds, so the hypothesis for \texttt{is\_\allowbreak{}gt1} gives \texttt{in\_\allowbreak{}Z} and \texttt{exc} with the required properties. Hence the uniform pinpoint holds for \texttt{is\_\allowbreak{}gt2}.
+\begin{proof}[Solution]
+Use the same bound $N_0$. Fix $X$ with \texttt{is\_\allowbreak{}gt2} $X$. Then \texttt{is\_\allowbreak{}gt1} $X$ also holds, so the hypothesis for \texttt{is\_\allowbreak{}gt1} gives \texttt{in\_\allowbreak{}Z} and \texttt{exc} with the required properties. Hence the uniform pinpoint holds for \texttt{is\_\allowbreak{}gt2}.
+\end{proof}
 
-\paragraph{2.3 Empty dependence on the point set.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[2.3: Empty dependence on the point set]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.uniform_bombieri_lang_pinpoint}.}\\[3pt]
 Assume that \texttt{on\_\allowbreak{}X} $X$ $P$ is false for all $X$ and $P$, and that \texttt{is\_\allowbreak{}proper} $X$ $Z_0$ holds for $Z_0$ the empty predicate and every $X$ with \texttt{is\_\allowbreak{}gt} $X$. Show that the uniform pinpoint holds.
+\end{exercise}
 
-\emph{Hint.} Take $N_0 = 0$ and the empty list.
+\noindent\emph{Hint.} Take $N_0 = 0$ and the empty list.
 
-\emph{Solution.} Take $N_0 = 0$. For $X$ with \texttt{is\_\allowbreak{}gt} $X$, take \texttt{in\_\allowbreak{}Z} to be the empty predicate and \texttt{exc} the empty list. Then \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z} holds by assumption, the length is $0 \le 0$, and the covering condition holds because \texttt{on\_\allowbreak{}X} $X$ $P$ is false for every $P$.
+\begin{proof}[Solution]
+Take $N_0 = 0$. For $X$ with \texttt{is\_\allowbreak{}gt} $X$, take \texttt{in\_\allowbreak{}Z} to be the empty predicate and \texttt{exc} the empty list. Then \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z} holds by assumption, the length is $0 \le 0$, and the covering condition holds because \texttt{on\_\allowbreak{}X} $X$ $P$ is false for every $P$.
+\end{proof}
 
-\subsection*{Part 3. Reduction to the conjecture}
-\paragraph{3.1 Uniform bound implies the conjecture.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}implies\_\allowbreak{}conjecture}, \texttt{P115b\_\allowbreak{}HigherAGPinpoints.uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint}, \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint})}
+\subsection{Part 3: Reduction to the conjecture}
 
+\begin{exercise}[3.1: Uniform bound implies the conjecture]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.uniform_bombieri_lang_implies_conjecture}, \cn{P115b_HigherAGPinpoints.uniform_bombieri_lang_pinpoint}, \cn{P115b_HigherAGPinpoints.bombieri_lang_pinpoint}.}\\[3pt]
 Assume the uniform pinpoint holds for \texttt{is\_\allowbreak{}gt}, \texttt{on\_\allowbreak{}X} and \texttt{is\_\allowbreak{}proper}. Show that the Bombieri-Lang pinpoint holds for the same data.
+\end{exercise}
 
-\emph{Hint.} Forget the length bound.
+\noindent\emph{Hint.} Forget the length bound.
 
-\emph{Solution.} Fix $X$ with \texttt{is\_\allowbreak{}gt} $X$. The uniform pinpoint gives \texttt{in\_\allowbreak{}Z}, \texttt{exc}, \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z}, a length bound and the covering property. Keep \texttt{in\_\allowbreak{}Z} and \texttt{exc} and drop the length bound. The Bombieri-Lang pinpoint asks only for properness and covering, so it holds.
+\begin{proof}[Solution]
+Fix $X$ with \texttt{is\_\allowbreak{}gt} $X$. The uniform pinpoint gives \texttt{in\_\allowbreak{}Z}, \texttt{exc}, \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z}, a length bound and the covering property. Keep \texttt{in\_\allowbreak{}Z} and \texttt{exc} and drop the length bound. The Bombieri-Lang pinpoint asks only for properness and covering, so it holds.
+\end{proof}
 
-\paragraph{3.2 Deriving uniform Bombieri-Lang from uniform height + Northcott.} {\small (Coq: \texttt{P203\_\allowbreak{}ExplicitCardClosures.uniform\_\allowbreak{}height\_\allowbreak{}and\_\allowbreak{}northcott\_\allowbreak{}implies\_\allowbreak{}uniform\_\allowbreak{}bl}, \texttt{P115b\_\allowbreak{}HigherAGPinpoints.uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[3.2: Deriving uniform Bombieri-Lang from uniform height + Northcott]
+{\small\emph{Verified Coq anchors:} \cn{P203_ExplicitCardClosures.uniform_height_and_northcott_implies_uniform_bl}, \cn{P115b_HigherAGPinpoints.uniform_bombieri_lang_pinpoint}.}\\[3pt]
 Assume that for each $X$ with \texttt{is\_\allowbreak{}gt} $X$ there are a proper \texttt{in\_\allowbreak{}Z} with \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z} and $h(P) \le B_0$ for every $P$ of $X$ outside \texttt{in\_\allowbreak{}Z}, where $B_0$ does not depend on $X$. Assume also a finite list \texttt{ball} of length at most $N_0$ containing every $P$ with $h(P) \le B_0$. Explain why \texttt{uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} holds.
+\end{exercise}
 
-\emph{Hint.} Reuse the same finite list \texttt{ball} for every $X$ as \texttt{exc}.
+\noindent\emph{Hint.} Reuse the same finite list \texttt{ball} for every $X$ as \texttt{exc}.
 
-\emph{Solution.} Every $P$ on $X$ outside \texttt{in\_\allowbreak{}Z} satisfies $h(P) \le B_0$ and therefore belongs to \texttt{ball}, which has length at most $N_0$ independent of $X$.
+\begin{proof}[Solution]
+Every $P$ on $X$ outside \texttt{in\_\allowbreak{}Z} satisfies $h(P) \le B_0$ and therefore belongs to \texttt{ball}, which has length at most $N_0$ independent of $X$.
+\end{proof}
 
 \end{document}

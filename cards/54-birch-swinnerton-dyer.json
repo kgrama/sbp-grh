@@ -9,7 +9,7 @@
   "status": "conditional",
   "status_note": "Conditional framework plus unconditional Selmer ceiling: `bsd_selmer_rank_ceiling` (P116a_MillenniumFrameworks.v:38-56) proves unconditionally that an $m$-Selmer cocycle embedding yields `r_alg <= length active_gens`, and `bsd_leading_term_mul_iff` equates feasibility of the log leading-term polyhedron with $L^* \\cdot |\\mathrm{tors}|^2 = \\Omega \\cdot \\mathrm{Reg} \\cdot |\\mathrm{III}| \\cdot \\mathrm{tam}$. The full rank identity `bsd_rank_pinpoint` and finiteness of $\\mathrm{III}$ remain open.",
   "gap": "Analytic continuation of $L(E, s)$ via modularity (Wiles et al.) and Gross-Zagier / Kolyvagin Euler systems for analytic ranks $0, 1$ are not yet formalized in `engine/`, and the rank $r \\ge 2$ BSD conjecture remains open.",
-  "literature": "Birch and Swinnerton-Dyer, J. Reine Angew. Math. 212 (1963) and 218 (1965); Coates and Wiles, Invent. Math. 39 (1977); Gross and Zagier, Invent. Math. 84 (1986); Kolyvagin (1990); Wiles, Ann. of Math. 141 (1995). Attributions not web-checked.",
+  "literature": "B. J. Birch and H. P. F. Swinnerton-Dyer, J. Reine Angew. Math. 212 (1963), 7-25 and 218 (1965), 79-108; J. Coates and A. Wiles, Invent. Math. 39 (1977), 223-251; B. H. Gross and D. B. Zagier, Invent. Math. 84 (1986), 225-320; V. A. Kolyvagin, The Grothendieck Festschrift II (Birkhauser, 1990), 435-483; A. Wiles, Ann. of Math. (2) 141 (1995), 443-551.",
   "expansion": {
     "scope": true,
     "areas": ["arithmetic geometry", "elliptic curves", "L-functions"],
@@ -81,35 +81,86 @@
   ],
   "main_node": "N2",
   "parts": [
-    "Mordell-Weil rank ceiling via Selmer cylinders",
-    "BSD leading-term polyhedron and Euler-Kuttaka bridge"
+    "Rank pinpoint and unconditional Selmer-cylinder ceiling",
+    "Logarithmic leading-term polyhedron and multiplicative BSD law",
+    "Ricci contraction and Euler-Ramanujan Kuttaka transfer bridge"
   ],
   "exercises": [
     {
       "id": "54.1",
       "part": 0,
-      "title": "Counting m-Selmer cocycles to bound Mordell-Weil rank",
+      "title": "Rank equality pinpoint versus descent upper bounds",
       "coq": [
-        "P116a_MillenniumFrameworks.bsd_selmer_rank_ceiling",
-        "P116a_MillenniumFrameworks.bsd_rank_pinpoint"
+        "P116a_MillenniumFrameworks.bsd_rank_pinpoint",
+        "P116a_MillenniumFrameworks.bsd_selmer_rank_ceiling"
       ],
-      "node": "N2",
-      "statement": "Explain how `bsd_selmer_rank_ceiling` derives `r_alg <= length active_gens` from `m^r_alg <= length cs` and `selmer_cylinder_active_count_bound`.",
-      "hint": "Use monotonicity of $k \\mapsto m^k$ for $m \\ge 2$ (`Nat.pow_le_mono_r_iff`).",
-      "solution": "`P00V_SelmerCylinder` proves `length cs <= m^(length active_gens)` because distinct cocycles map injectively to evaluation vectors on `active_gens`. Combining `m^r_alg <= length cs <= m^(length active_gens)` with $m \\ge 2$ yields `r_alg <= length active_gens` via `Nat.pow_le_mono_r_iff`."
+      "node": "N1",
+      "statement": "Inspect `bsd_rank_pinpoint is_ec ord_L_at_1 r_alg` and compare what it asserts against what `bsd_selmer_rank_ceiling` proves unconditionally. Which half of the BSD rank conjecture is untouched by $m$-Selmer descent?",
+      "hint": "Compare the exact equality $\\operatorname{ord}_{s=1} L(E, s) = r_{\\mathrm{alg}}(E)$ with the purely algebraic inequality $r_{\\mathrm{alg}}(E) \\le |\\mathrm{active\\_gens}|$.",
+      "solution": "`bsd_rank_pinpoint` asserts `forall E, is_ec E -> ord_L_at_1 E = r_alg E` over abstract index predicates and rank maps. By contrast, `bsd_selmer_rank_ceiling` proves unconditionally that if $(E(\\mathbb{Q})/m E(\\mathbb{Q}))$ injects into a `NoDup` family `cs` of $m$-Selmer cocycles (`m ^ r_alg <= length cs`), then `r_alg <= length active_gens`. Cohomological $m$-descent bounds the algebraic Mordell-Weil rank from above (up to $\\mathrm{III}[m]$), whereas the analytic vanishing order `ord_L_at_1` and its link to $r_{\\mathrm{alg}}$ remain unconstructed in `P116a`."
     },
     {
       "id": "54.2",
+      "part": 0,
+      "title": "Role of m >= 2 in m-Selmer cocycle rank counting",
+      "coq": [
+        "P116a_MillenniumFrameworks.bsd_selmer_rank_ceiling"
+      ],
+      "node": "N2",
+      "statement": "Prove how `bsd_selmer_rank_ceiling` deduces `r_alg <= length active_gens` from `m^r_alg <= length cs` when `2 <= Z.to_nat m`, and construct a counterexample showing the implication fails at $m = 1$.",
+      "hint": "Chain `selmer_cylinder_active_count_bound` with `Nat.pow_le_mono_r_iff`, and test $m = 1$ with `active_gens = []`, `r_alg = 5`.",
+      "solution": "From `selmer_cylinder_active_count_bound`, distinct evaluation vectors `cocycle_vec m active_gens c` lie in an $m$-element residue box per generator, giving `length cs <= m^(length active_gens)`. Chaining with the descent embedding `m^r_alg <= length cs` yields `m^r_alg <= m^(length active_gens)`. Because `2 <= Z.to_nat m` makes $k \\mapsto m^k$ strictly increasing (`Nat.pow_le_mono_r_iff`), we obtain `r_alg <= length active_gens`. At $m = 1$, $1^{r_{\\mathrm{alg}}} = 1 \\le 1^0 = 1$ holds for any $r_{\\mathrm{alg}}$, so $r_{\\mathrm{alg}}$ cannot be bounded."
+    },
+    {
+      "id": "54.3",
       "part": 1,
-      "title": "Equivalence between log halfspaces and the BSD leading-term formula",
+      "title": "Zero-dimensional singleton geometry of bsd_leading_term_polyhedron",
+      "coq": [
+        "P116a_MillenniumFrameworks.bsd_leading_term_polyhedron"
+      ],
+      "node": "N3",
+      "statement": "Unpack the eight halfspaces of `bsd_leading_term_polyhedron L_star Omega Reg Sha tam tors` on `[u_L; u_num; u_tor]` and prove that its feasible set is either empty or a single point in $\\mathbb{R}^3$.",
+      "hint": "Pair opposite normals `[1; 0; 0]` with `[-1; 0; 0]`, `[0; 1; 0]` with `[0; -1; 0]`, `[0; 0; 1]` with `[0; 0; -1]`, and `[1; -1; 2]` with `[-1; 1; -2]`.",
+      "solution": "Halfspaces 3-4 force $u_L \\le \\ln L^*$ and $-u_L \\le -\\ln L^*$, pinning $u_L = \\ln L^*$. Halfspaces 5-6 similarly pin $u_{\\mathrm{num}} = \\ln\\Omega + \\ln R + \\ln\\mathrm{Sha} + \\ln\\mathrm{tam}$, and halfspaces 7-8 pin $u_{\\mathrm{tor}} = \\ln\\mathrm{tors}$. Thus at most one vector $(u_L, u_{\\mathrm{num}}, u_{\\mathrm{tor}}) \\in \\mathbb{R}^3$ can satisfy halfspaces 3-8. Halfspaces 1-2 then impose $u_L - u_{\\mathrm{num}} + 2 u_{\\mathrm{tor}} = 0$, so the polyhedron is that unique singleton iff $\\ln L^* = \\ln\\Omega + \\ln R + \\ln\\mathrm{Sha} + \\ln\\mathrm{tam} - 2\\ln\\mathrm{tors}$, and empty otherwise."
+    },
+    {
+      "id": "54.4",
+      "part": 1,
+      "title": "Equivalence between log halfspaces and the multiplicative BSD formula",
       "coq": [
         "P116a_MillenniumFrameworks.bsd_leading_term_mul_iff",
-        "P116a_MillenniumFrameworks.bsd_euler_ramanujan_kuttaka_leading_term"
+        "P116a_MillenniumFrameworks.bsd_leading_term_polyhedron"
       ],
       "node": "N4",
-      "statement": "Verify that the two-sided halfspace pair `[1; -1; 2]` and `[-1; 1; -2]` in `bsd_leading_term_polyhedron` recovers $L^* \\cdot \\mathrm{tors}^2 = \\Omega \\cdot \\mathrm{Reg} \\cdot \\mathrm{Sha} \\cdot \\mathrm{tam}$.",
-      "hint": "Exponentiate $\\ln L^* + 2\\ln T = \\ln\\Omega + \\ln R + \\ln\\mathrm{III} + \\ln\\mathrm{tam}$ using `exp_plus` and `exp_ln`.",
-      "solution": "The eight halfspaces pin $u_L = \\ln L^*$, $u_{\\mathrm{num}} = \\ln(\\Omega R \\mathrm{III} \\mathrm{tam})$, $u_{\\mathrm{tor}} = \\ln T$, and force $u_L - u_{\\mathrm{num}} + 2 u_{\\mathrm{tor}} = 0$. When all invariants are positive, applying $\\exp$ gives $L^* T^2 = \\Omega R \\mathrm{III} \\mathrm{tam}$."
+      "statement": "Prove `bsd_leading_term_mul_iff`: assuming $L^*, \\Omega, R, \\mathrm{Sha}, \\mathrm{tam}, \\mathrm{tors} > 0$, show that feasibility of `bsd_leading_term_polyhedron` is equivalent to $L^* \\cdot \\mathrm{tors}^2 = \\Omega \\cdot R \\cdot \\mathrm{Sha} \\cdot \\mathrm{tam}$.",
+      "hint": "Rewrite $2 \\ln\\mathrm{tors} = \\ln\\mathrm{tors} + \\ln\\mathrm{tors}$, apply `exp_plus` and `exp_ln` forward, and apply `ln_mult` backward.",
+      "solution": "By `bsd_leading_term_polyhedron_feasible_iff`, feasibility holds iff $\\ln L^* + 2\\ln\\mathrm{tors} = \\ln\\Omega + \\ln R + \\ln\\mathrm{Sha} + \\ln\\mathrm{tam}$. Forward, applying $\\exp$ to both sides and expanding $\\exp(\\ln L^* + \\ln\\mathrm{tors} + \\ln\\mathrm{tors})$ and $\\exp(\\ln\\Omega + \\ln R + \\ln\\mathrm{Sha} + \\ln\\mathrm{tam})$ via `exp_plus` and `exp_ln` (valid since all six quantities are $> 0$) gives $L^* \\cdot (\\mathrm{tors} \\cdot \\mathrm{tors}) = \\Omega \\cdot R \\cdot \\mathrm{Sha} \\cdot \\mathrm{tam}$. Backward, taking $\\ln$ of the positive product equality and applying `ln_mult` repeatedly recovers the logarithmic equation."
+    },
+    {
+      "id": "54.5",
+      "part": 2,
+      "title": "Ricci contraction discharge of the BSD leading-term formula",
+      "coq": [
+        "P116a_MillenniumFrameworks.bsd_poincare_sub_discharges_leading_term",
+        "P116a_MillenniumFrameworks.bsd_leading_term_mul_iff"
+      ],
+      "node": "N5",
+      "statement": "Trace how `bsd_poincare_sub_discharges_leading_term` derives $L^* \\cdot \\mathrm{tors}^2 = \\Omega \\cdot R \\cdot \\mathrm{Sha} \\cdot \\mathrm{tam}$ from a Ricci-contracted point `[u_L; u_num; u_tor]`.",
+      "hint": "Combine `ricci_flow_pinches_polyhedron` on `bsd_leading_term_polyhedron` with the forward direction of `bsd_leading_term_mul_iff`.",
+      "solution": "When `[u_L; u_num; u_tor]` satisfies `polyhedron_ricci_contracted c R0 (bsd_leading_term_polyhedron ...) [u_L; u_num; u_tor]`, `ricci_flow_pinches_polyhedron` forces every halfspace defect of the 8-halfspace polyhedron to be $\\le 0$, placing `[u_L; u_num; u_tor]` inside `in_polyhedron`. Supplying `u_L, u_num, u_tor` as the existential witnesses to `proj1 (bsd_leading_term_mul_iff ...)` under the six strict positivity hypotheses immediately yields $L^* \\cdot (\\mathrm{tors} \\cdot \\mathrm{tors}) = \\Omega \\cdot R \\cdot \\mathrm{Sha} \\cdot \\mathrm{tam}$."
+    },
+    {
+      "id": "54.6",
+      "part": 2,
+      "title": "Non-railing Ramanujan Euler-Wallis chain for finite Euler products",
+      "coq": [
+        "P116a_MillenniumFrameworks.bsd_euler_ramanujan_kuttaka_leading_term",
+        "P116a_MillenniumFrameworks.bsd_poincare_sub_discharges_leading_term"
+      ],
+      "node": "N6",
+      "statement": "In `bsd_euler_ramanujan_kuttaka_leading_term`, let $L_{\\log} = \\mathrm{log\\_euler\\_partial}(\\mathrm{primes\\_up\\_to}\\, P, \\sigma)$ for $P \\ge 2$ and $\\sigma > 0$, and $L^* = \\exp(L_{\\log})$. Explain why all three conjuncts hold and why this models a finite Euler truncation rather than $L^*(E, 1)$.",
+      "hint": "Check `log_euler_partial_pos_ge_2` (prime $2$ is included when $P \\ge 2$), `het_exp_cf_never_rails`, and `exp_pos`.",
+      "solution": "Because $P \\ge 2$, `primes_up_to P` contains at least the prime $2$, so `log_euler_partial_pos_ge_2` proves $0 < L_{\\log}$ for $\\sigma > 0$. Positivity of $L_{\\log}$ ensures via `ew_chain_cols_exact` and `het_exp_cf_never_rails` that the $k$-th convergent denominator `rm22 (ew_chain (ram_exp_a L_log) ram_exp_b k)` of Ramanujan's $\\exp$ continued fraction is non-zero, while `exp_pos` discharges $0 < L^*$ automatically in `bsd_poincare_sub_discharges_leading_term`. Here $L_{\\log}$ is the truncated Riemann zeta log-Euler sum at real $\\sigma > 0$, not the Hasse-Weil $L$-series of an elliptic curve at $s = 1$."
     }
   ]
 }

@@ -1,61 +1,168 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, ABC \& Szpiro, AbcInequalityFields}
+\title[AbcInequalityFields]{ABC inequality over number fields\\[4pt]{\normalsize\normalfont Statement Card \#01 \textperiodcentered{} ABC \& Szpiro \textperiodcentered{} Special case in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries ABC inequality over number fields}\\[2pt]
-{\small Card \#01 \textperiodcentered{} ABC \& Szpiro \textperiodcentered{} Special case in Coq}
+\begin{abstract}
+The shtuka closure \texttt{usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} proves \texttt{abc\_\allowbreak{}fields\_\allowbreak{}pinpoint} with predicate True and heights given by the shtuka weighted loss, from arbitrary \texttt{AbsoluteShtuka} families and $0<\ln B$. The general field pinpoint is reached only from a DomainAffineWitness family over all $K$ and $\varepsilon$ (\texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}fields}). No number field is formalized. Special case: \texttt{usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v:490-544, part 1; node N15) gives \texttt{abc\_\allowbreak{}fields\_\allowbreak{}pinpoint} with predicate True and heights $H_K$ equal to the shtuka loss, assuming only $0<\ln B$. The general pinpoint is conditional on the DomainAffineWitness family of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}fields} (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:37-47; node N12).
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 Let K be a number field with ring of integers O\_\allowbreak{}K. For every $\varepsilon > 0$ there is a constant $C(K,\varepsilon)$ such that every triple of coprime nonzero elements a, b, c of O\_\allowbreak{}K with a + b = c satisfies $H(a:b:c) \le C(K,\varepsilon)\, N(\mathrm{rad}(abc))^{1+\varepsilon}$, where H is the height of the point (a:b:c) and N(rad(abc)) is the norm of the product of the prime ideals dividing abc. This is the ABC conjecture over number fields. It is open for every K.
-\paragraph{Literature.} Masser (1985) and Oesterle (1988) formulated the rational $abc$ conjecture; Vojta (1987, Lecture Notes in Math. 1239) extended it to number fields $K$ using logarithmic heights and $\mathrm{rad}_K(abc)$.
-\section*{What the Coq engine proves}
-The shtuka closure \texttt{usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} proves \texttt{abc\_\allowbreak{}fields\_\allowbreak{}pinpoint} with predicate True and heights given by the shtuka weighted loss, from arbitrary \texttt{AbsoluteShtuka} families and $0<\ln B$. The general field pinpoint is reached only from a DomainAffineWitness family over all $K$ and $\varepsilon$ (\texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}fields}). No number field is formalized.
 
-Special case: \texttt{usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v:490-544, part 1; node N15) gives \texttt{abc\_\allowbreak{}fields\_\allowbreak{}pinpoint} with predicate True and heights $H_K$ equal to the shtuka loss, assuming only $0<\ln B$. The general pinpoint is conditional on the DomainAffineWitness family of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}fields} (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:37-47; node N12).
-\paragraph{Deciding Coq declaration.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:492; stdlib axioms only).
-\paragraph{Difference from the classical statement.} The Coq data are arbitrary functions of a natural number K and an index t, and \texttt{is\_\allowbreak{}triple} is an arbitrary predicate. There is no ring of integers, no height and no norm of a radical, so no number field is formalized. The witness condition $H \le C_0 R^{1+\varepsilon}$ is the pinpoint inequality itself, so the closure restates it. Instantiation: $H_K$ is the shtuka weighted loss and \texttt{is\_\allowbreak{}triple} is True.
-\paragraph{Scope for specialist expansion.} Areas: arithmetic geometry, Coq formalization.
-\begin{itemize}
-\item (a) Add the ring of integers, the height and the norm of rad(abc) over a number field K, so that abc\_\allowbreak{}fields\_\allowbreak{}pinpoint (P115c\_\allowbreak{}VariantPinpoints.v:76) is no longer over abstract H\_\allowbreak{}K and R\_\allowbreak{}K.
-\item (b) Discharge the per-(K, eps) DomainAffineWitness family hypothesis of usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}fields (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:37-42).
+\begin{remark}[Bibliographic and Historical Context]
+Masser (1985) and Oesterle (1988) formulated the rational $abc$ conjecture; Vojta (1987, Lecture Notes in Math. 1239) extended it to number fields $K$ using logarithmic heights and $\mathrm{rad}_K(abc)$.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P120e_UniversalWitness_ChainedClosures.usb_absolute_shtuka_unconditional_chained_closure} (\cn{engine/P120e_UniversalWitness_ChainedClosures.v}, line~492; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 16 machine-checked declaration(s) across \cn{P03e_HalfSpacePolyhedron.v}, \cn{P115c_VariantPinpoints.v}, \cn{P120_UniversalSolverWitness.v}, \cn{P120a_UniversalWitness_AbcAndArtin.v}, \cn{P202j_Alpoge41StructuralCollapse.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+The Coq data are arbitrary functions of a natural number K and an index t, and \texttt{is\_\allowbreak{}triple} is an arbitrary predicate. There is no ring of integers, no height and no norm of a radical, so no number field is formalized. The witness condition $H \le C_0 R^{1+\varepsilon}$ is the pinpoint inequality itself, so the closure restates it. Instantiation: $H_K$ is the shtuka weighted loss and \texttt{is\_\allowbreak{}triple} is True.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{arithmetic geometry, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item (a) Add the ring of integers, the height and the norm of rad(abc) over a number field K, so that abc\_\allowbreak{}fields\_\allowbreak{}pinpoint (P115c\_\allowbreak{}VariantPinpoints.v:76) is no longer over abstract H\_\allowbreak{}K and R\_\allowbreak{}K.
+  \item (b) Discharge the per-(K, eps) DomainAffineWitness family hypothesis of usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}fields (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:37-42).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{P115c\_\allowbreak{}VariantPinpoints.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}, \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}, \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N1 Polyhedron membership.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:66; stdlib axioms only). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#01.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P03e_HalfSpacePolyhedron.in_polyhedron} & \cn{engine/P03e_HalfSpacePolyhedron.v}:66 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P115c_VariantPinpoints.slope_polyhedron_2} & \cn{engine/P115c_VariantPinpoints.v}:20 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P115c_VariantPinpoints.abc_fields_polyhedron} & \cn{engine/P115c_VariantPinpoints.v}:77 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P115c_VariantPinpoints.log_slope_bound_iff_Rpower} & \cn{engine/P115c_VariantPinpoints.v}:34 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P115c_VariantPinpoints.slope_polyhedron_2_Rpower_iff} & \cn{engine/P115c_VariantPinpoints.v}:53 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P115c_VariantPinpoints.abc_fields_pinpoint} & \cn{engine/P115c_VariantPinpoints.v}:78 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P115c_VariantPinpoints.abc_fields_pinpoint_iff} & \cn{engine/P115c_VariantPinpoints.v}:81 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{P120_UniversalSolverWitness.DomainAffineWitness} & \cn{engine/P120_UniversalSolverWitness.v}:89 & stdlib axioms only \\
+\addlinespace[2pt]
+N9 & \cn{P120_UniversalSolverWitness.usb_affine_witness_le} & \cn{engine/P120_UniversalSolverWitness.v}:246 & stdlib axioms only \\
+\addlinespace[2pt]
+N10 & \cn{P120_UniversalSolverWitness.pos_guard_eq} & \cn{engine/P120_UniversalSolverWitness.v}:119 & stdlib axioms only \\
+\addlinespace[2pt]
+N11 & \cn{P120a_UniversalWitness_AbcAndArtin.abc_fields_usb} & \cn{engine/P120a_UniversalWitness_AbcAndArtin.v}:30 & stdlib axioms only \\
+\addlinespace[2pt]
+N12 & \cn{P120a_UniversalWitness_AbcAndArtin.usb_witness_closes_abc_fields} & \cn{engine/P120a_UniversalWitness_AbcAndArtin.v}:39 & stdlib axioms only \\
+\addlinespace[2pt]
+N13 & \cn{P115c_VariantPinpoints.abc_relative_pinpoint} & \cn{engine/P115c_VariantPinpoints.v}:101 & stdlib axioms only \\
+\addlinespace[2pt]
+N14 & \cn{P202j_Alpoge41StructuralCollapse.abc_relative_implies_abc_fields_at_field} & \cn{engine/P202j_Alpoge41StructuralCollapse.v}:48 & stdlib axioms only \\
+\addlinespace[2pt]
+N15 & \cn{P120e_UniversalWitness_ChainedClosures.usb_absolute_shtuka_unconditional_chained_closure} & \cn{engine/P120e_UniversalWitness_ChainedClosures.v}:492 & stdlib axioms only \\
+\addlinespace[2pt]
+N16 & \cn{P115c_VariantPinpoints.abc_relative_pinpoint_iff} & \cn{engine/P115c_VariantPinpoints.v}:105 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N1. Polyhedron membership} (\cn{P03e_HalfSpacePolyhedron.in_polyhedron}, \cn{engine/P03e_HalfSpacePolyhedron.v}:66).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 A point x lies in the polyhedron when every half-space satisfies $\mathrm{rdot}(\mathrm{normal}, x) \le \mathrm{rhs}$.
+
 \begin{lstlisting}
 Definition in_polyhedron (Hs : list HalfSpace) (x : list R) : Prop :=
   Forall (fun H => in_halfspace H x) Hs.
 \end{lstlisting}
-\textbf{N2 Two-variable slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:20; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N2. Two-variable slope polyhedron} (\cn{P115c_VariantPinpoints.slope_polyhedron_2}, \cn{engine/P115c_VariantPinpoints.v}:20).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 Three half-spaces: $u_1 - s\,u_2 \le o$, $u_1 \ge l$ and $u_2 \le r$, where $l$, $r$, $s$ and $o$ are the lhs, rhs, slope and offset.
+
 \begin{lstlisting}
 Definition slope_polyhedron_2 (lhs rhs slope offset : R) : list HalfSpace :=
   [ mk_halfspace [1; - slope] offset; mk_halfspace [- 1; 0] (- lhs); mk_halfspace [0; 1] rhs ].
 \end{lstlisting}
-\textbf{N3 Field polyhedron at (H, R, C0, eps).} \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}fields\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:77; stdlib axioms only). Uses: N2.
+\medskip
+
+\noindent\textbf{N3. Field polyhedron at (H, R, C0, eps)} (\cn{P115c_VariantPinpoints.abc_fields_polyhedron}, \cn{engine/P115c_VariantPinpoints.v}:77).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The slope polyhedron with lhs $\ln H$, rhs $\ln R$, slope $1+\varepsilon$ and offset $\ln C_0$.
+
 \begin{lstlisting}
 Definition abc_fields_polyhedron (H_K R_K C0 eps : R) : list HalfSpace := slope_polyhedron_2 (ln H_K) (ln R_K) (1 + eps) (ln C0).
 \end{lstlisting}
-\textbf{N8 Domain affine witness record.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:89; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N8. Domain affine witness record} (\cn{P120_UniversalSolverWitness.DomainAffineWitness}, \cn{engine/P120_UniversalSolverWitness.v}:89).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 On the admissible set the denominator is positive and $|P| \le |Q|$ holds, the test of \texttt{kuttaka\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}affine}. Since $Q > 0$ this is $|P| \le Q$.
+
 \begin{lstlisting}
 Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) : Prop := mk_daw {
   daw_Q_pos : forall x : usb_dom U, adm x -> 0 < usb_Q_den U x;
@@ -63,40 +170,61 @@ Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) :
     kuttaka_rebase_is_affine (usb_P U x) (usb_Q_den U x) = true
 }.
 \end{lstlisting}
-\subsection*{2. Core lemmas}
-\textbf{N4 Log form of a power bound.} \texttt{P115c\_\allowbreak{}VariantPinpoints.log\_\allowbreak{}slope\_\allowbreak{}bound\_\allowbreak{}iff\_\allowbreak{}Rpower} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:34; stdlib axioms only). Uses: none.
+\medskip
+
+\subsection{Core lemmas}
+
+\noindent\textbf{N4. Log form of a power bound} (\cn{P115c_VariantPinpoints.log_slope_bound_iff_Rpower}, \cn{engine/P115c_VariantPinpoints.v}:34).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For $X, Y, C_0 > 0$ and real $m$: $\ln X \le m\ln Y + \ln C_0$ holds if and only if $X \le C_0 Y^m$.
+
 \begin{lstlisting}
 Lemma log_slope_bound_iff_Rpower : forall X Y m C0 : R, 0 < X -> 0 < Y -> 0 < C0 ->
   (ln X <= m * ln Y + ln C0 <-> X <= C0 * Rpower Y m).
 \end{lstlisting}
-\textbf{N5 Polyhedron point as a power bound.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}Rpower\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:53; stdlib axioms only). Uses: N1, N2, N4.
+\medskip
+
+\noindent\textbf{N5. Polyhedron point as a power bound} (\cn{P115c_VariantPinpoints.slope_polyhedron_2_Rpower_iff}, \cn{engine/P115c_VariantPinpoints.v}:53).\\
+{\small\emph{Prerequisites:} N1, N2, N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For $m \ge 0$ and $X, Y, C_0 > 0$, the slope polyhedron with lhs $\ln X$ and rhs $\ln Y$ has a point if and only if $X \le C_0 Y^m$.
+
 \begin{lstlisting}
 Lemma slope_polyhedron_2_Rpower_iff : forall X Y m C0 : R, 0 <= m -> 0 < X -> 0 < Y -> 0 < C0 ->
   (exists u_1 u_2, in_polyhedron (slope_polyhedron_2 (ln X) (ln Y) m (ln C0)) [u_1; u_2]) <-> X <= C0 * Rpower Y m.
 \end{lstlisting}
-\textbf{N6 Field pinpoint predicate.} \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}fields\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:78; stdlib axioms only). Uses: N1, N3.
+\medskip
+
+\noindent\textbf{N6. Field pinpoint predicate} (\cn{P115c_VariantPinpoints.abc_fields_pinpoint}, \cn{engine/P115c_VariantPinpoints.v}:78).\\
+{\small\emph{Prerequisites:} N1, N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For every K and $\varepsilon > 0$ there is $C_0 > 0$ such that every t with is\_\allowbreak{}triple K t, $H(K,t) > 0$ and $R(K,t) \ge 1$ has a point in the field polyhedron.
+
 \begin{lstlisting}
 Definition abc_fields_pinpoint (is_triple : nat -> nat -> Prop) (H_K R_K : nat -> nat -> R) : Prop :=
   forall (K : nat) (eps : R), 0 < eps -> exists C0 : R, 0 < C0 /\
     forall t : nat, is_triple K t -> 0 < H_K K t -> 1 <= R_K K t -> exists u_h u_r, in_polyhedron (abc_fields_polyhedron (H_K K t) (R_K K t) C0 eps) [u_h; u_r].
 \end{lstlisting}
-\textbf{N7 Pinpoint as a power inequality.} \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}fields\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:81; stdlib axioms only). Uses: N5, N6.
+\medskip
+
+\noindent\textbf{N7. Pinpoint as a power inequality} (\cn{P115c_VariantPinpoints.abc_fields_pinpoint_iff}, \cn{engine/P115c_VariantPinpoints.v}:81).\\
+{\small\emph{Prerequisites:} N5, N6 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The field pinpoint is equivalent to: for every K and $\varepsilon > 0$ there is $C_0 > 0$ with $H(K,t) \le C_0\, R(K,t)^{1+\varepsilon}$ for all admissible t.
+
 \begin{lstlisting}
 Theorem abc_fields_pinpoint_iff : forall is_triple H_K R_K, abc_fields_pinpoint is_triple H_K R_K <->
   (forall (K : nat) (eps : R), 0 < eps -> exists C0 : R, 0 < C0 /\
      forall t : nat, is_triple K t -> 0 < H_K K t -> 1 <= R_K K t -> H_K K t <= C0 * Rpower (R_K K t) (1 + eps)).
 \end{lstlisting}
-\textbf{N9 Witness gives the bound P at most Q.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:246; stdlib axioms only). Uses: N8.
+\medskip
+
+\noindent\textbf{N9. Witness gives the bound P at most Q} (\cn{P120_UniversalSolverWitness.usb_affine_witness_le}, \cn{engine/P120_UniversalSolverWitness.v}:246).\\
+{\small\emph{Prerequisites:} N8 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 At each admissible point a DomainAffineWitness gives $|P| \le Q$, $P \le Q$, and the rebase value $P/Q$.
+
 \begin{lstlisting}
 Theorem usb_affine_witness_le :
   forall (U : UniversalSolverBase) (adm : usb_dom U -> Prop),
@@ -106,15 +234,23 @@ Theorem usb_affine_witness_le :
     usb_P U x <= usb_Q_den U x /\
     kuttaka_rebase_val (usb_P U x) (usb_Q_den U x) = usb_P U x / usb_Q_den U x.
 \end{lstlisting}
-\textbf{N10 pos\_\allowbreak{}guard on a positive value.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard\_\allowbreak{}eq} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:119; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N10. pos\_\allowbreak{}guard on a positive value} (\cn{P120_UniversalSolverWitness.pos_guard_eq}, \cn{engine/P120_UniversalSolverWitness.v}:119).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 If $v > 0$ then pos\_\allowbreak{}guard v equals v. (pos\_\allowbreak{}guard returns v when $0 < v$ and 1 otherwise.)
+
 \begin{lstlisting}
 Lemma pos_guard_eq : forall v : R, 0 < v -> pos_guard v = v.
 \end{lstlisting}
-\textbf{N11 Witness solver for the field family.} \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.abc\_\allowbreak{}fields\_\allowbreak{}usb} (\texttt{engine/P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}:30; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N11. Witness solver for the field family} (\cn{P120a_UniversalWitness_AbcAndArtin.abc_fields_usb}, \cn{engine/P120a_UniversalWitness_AbcAndArtin.v}:30).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The solver with numerator $H(K,t)$ and denominator pos\_\allowbreak{}guard of $C_0\, R(K,t)^{1+\varepsilon}$.
+
 \begin{lstlisting}
 Definition abc_fields_usb
   (K : nat) (H_K R_K : nat -> nat -> R) (C0 eps : R) : UniversalSolverBase :=
@@ -125,27 +261,40 @@ Definition abc_fields_usb
     (fun t => pos_guard (C0 * Rpower (R_K K t) (1 + eps)))
     (pos_guard_nondeg nat (fun t => H_K K t) (fun t => C0 * Rpower (R_K K t) (1 + eps))).
 \end{lstlisting}
-\textbf{N13 Relative pinpoint.} \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}relative\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:101; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N13. Relative pinpoint} (\cn{P115c_VariantPinpoints.abc_relative_pinpoint}, \cn{engine/P115c_VariantPinpoints.v}:101).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For each degree $d \ge 1$ and $\varepsilon > 0$ there is $C_0 > 0$ such that each admissible (K,t) with $\deg K = d$ (is\_\allowbreak{}triple K t, $H > 0$, $R \ge 1$, $D \ge 1$) has a point in the relative polyhedron with discriminant $D(K)$.
+
 \begin{lstlisting}
 Definition abc_relative_pinpoint (deg : nat -> nat) (is_triple : nat -> nat -> Prop) (H_K R_K : nat -> nat -> R) (D_K : nat -> R) : Prop :=
   forall d : nat, (1 <= d)%nat -> forall eps : R, 0 < eps -> exists C0 : R, 0 < C0 /\
     forall K t : nat, deg K = d -> is_triple K t -> 0 < H_K K t -> 1 <= R_K K t -> 1 <= D_K K ->
       exists u_h u_r u_d, in_polyhedron (abc_relative_polyhedron (H_K K t) (R_K K t) (D_K K) C0 eps) [u_h; u_r; u_d].
 \end{lstlisting}
-\textbf{N16 Relative pinpoint as a power inequality.} \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}relative\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:105; stdlib axioms only). Uses: N13.
+\medskip
+
+\noindent\textbf{N16. Relative pinpoint as a power inequality} (\cn{P115c_VariantPinpoints.abc_relative_pinpoint_iff}, \cn{engine/P115c_VariantPinpoints.v}:105).\\
+{\small\emph{Prerequisites:} N13 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The relative pinpoint is equivalent to: for each $d \ge 1$ and $\varepsilon > 0$ there is $C_0 > 0$ with $H(K,t) \le C_0 (R(K,t)\,D(K))^{1+\varepsilon}$ whenever $\deg K = d$ and the admissible conditions hold.
+
 \begin{lstlisting}
 Theorem abc_relative_pinpoint_iff : forall deg is_triple H_K R_K D_K, abc_relative_pinpoint deg is_triple H_K R_K D_K <->
   (forall d : nat, (1 <= d)%nat -> forall eps : R, 0 < eps -> exists C0 : R, 0 < C0 /\
      forall K t : nat, deg K = d -> is_triple K t -> 0 < H_K K t -> 1 <= R_K K t -> 1 <= D_K K -> H_K K t <= C0 * Rpower (R_K K t * D_K K) (1 + eps)).
 \end{lstlisting}
-\subsection*{3. Main results}
-\textbf{N12 Witnesses close the field pinpoint.} \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}fields} (\texttt{engine/P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}:39; stdlib axioms only). Uses: N6, N7, N8, N10, N11.
+\medskip
+
+\subsection{Main results}
+
+\noindent\textbf{N12. Witnesses close the field pinpoint} (\cn{P120a_UniversalWitness_AbcAndArtin.usb_witness_closes_abc_fields}, \cn{engine/P120a_UniversalWitness_AbcAndArtin.v}:39).\\
+{\small\emph{Prerequisites:} N6, N7, N8, N10, N11 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 If for each K and $\varepsilon > 0$ some $C_0 > 0$ makes the field family a DomainAffineWitness, then the field pinpoint holds and the power bound holds.
+
 \begin{lstlisting}
 Theorem usb_witness_closes_abc_fields :
   forall (is_triple : nat -> nat -> Prop) (H_K R_K : nat -> nat -> R),
@@ -159,9 +308,13 @@ Theorem usb_witness_closes_abc_fields :
        forall t : nat, is_triple K t -> 0 < H_K K t -> 1 <= R_K K t ->
          H_K K t <= C0 * Rpower (R_K K t) (1 + eps)).
 \end{lstlisting}
-\textbf{N14 Relative pinpoint restricted to one field.} \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.abc\_\allowbreak{}relative\_\allowbreak{}implies\_\allowbreak{}abc\_\allowbreak{}fields\_\allowbreak{}at\_\allowbreak{}field} (\texttt{engine/P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}:48; stdlib axioms only). Uses: N3, N5, N13, N16.
+\medskip
+
+\noindent\textbf{N14. Relative pinpoint restricted to one field} (\cn{P202j_Alpoge41StructuralCollapse.abc_relative_implies_abc_fields_at_field}, \cn{engine/P202j_Alpoge41StructuralCollapse.v}:48).\\
+{\small\emph{Prerequisites:} N3, N5, N13, N16 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 If the relative pinpoint holds, then for a fixed K with $\deg K \ge 1$ and $D(K) \ge 1$ the field polyhedron has a point for each admissible t, with a constant depending on $\varepsilon$.
+
 \begin{lstlisting}
 Theorem abc_relative_implies_abc_fields_at_field :
   forall (deg : nat -> nat) (is_triple : nat -> nat -> Prop)
@@ -176,9 +329,13 @@ Theorem abc_relative_implies_abc_fields_at_field :
         exists u_h u_r,
           in_polyhedron (abc_fields_polyhedron (H_K K t) (R_K K t) C0 eps) [u_h; u_r].
 \end{lstlisting}
-\textbf{N15 Unconditional closure for shtuka families.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:492; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N15. Unconditional closure for shtuka families} (\cn{P120e_UniversalWitness_ChainedClosures.usb_absolute_shtuka_unconditional_chained_closure}, \cn{engine/P120e_UniversalWitness_ChainedClosures.v}:492).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For arbitrary families of absolute shtuka data and $0<\ln B$, part 1 of the closure gives the field pinpoint with predicate True and heights $H_K$ equal to the shtuka weighted loss.
+
 \begin{lstlisting}
 Theorem usb_absolute_shtuka_unconditional_chained_closure :
   forall (deg : nat -> nat) (is_ec : nat -> Prop)
@@ -212,72 +369,102 @@ Theorem usb_absolute_shtuka_unconditional_chained_closure :
     ((forall eps : R, 0 < eps ->
   (* ... truncated ... *)
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Polyhedron and the power criterion}
-\paragraph{1.1 Feasibility of the field polyhedron.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}fields\_\allowbreak{}polyhedron}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Polyhedron and the power criterion}
+
+\begin{exercise}[1.1: Feasibility of the field polyhedron]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.abc_fields_polyhedron}, \cn{P03e_HalfSpacePolyhedron.in_polyhedron}.}\\[3pt]
 Let $H, R, C_0 > 0$ and $\varepsilon > 0$. Consider the set of pairs $(u_1,u_2)$ with $u_1 - (1+\varepsilon)u_2 \le \ln C_0$, $u_1 \ge \ln H$ and $u_2 \le \ln R$. Show that this set is nonempty if and only if $\ln H \le (1+\varepsilon)\ln R + \ln C_0$.
+\end{exercise}
 
-\emph{Hint.} Eliminate $u_1$ between its lower and upper bounds, and use $1+\varepsilon > 0$ to bound $(1+\varepsilon)u_2$ from above.
+\noindent\emph{Hint.} Eliminate $u_1$ between its lower and upper bounds, and use $1+\varepsilon > 0$ to bound $(1+\varepsilon)u_2$ from above.
 
-\emph{Solution.} Forward. Let $(u_1,u_2)$ lie in the set. Then $\ln H \le u_1$ and $u_1 \le \ln C_0 + (1+\varepsilon)u_2$. Since $u_2 \le \ln R$ and $1+\varepsilon > 0$, we have $(1+\varepsilon)u_2 \le (1+\varepsilon)\ln R$. Chaining gives $\ln H \le \ln C_0 + (1+\varepsilon)\ln R$. Backward. Take $u_1 = \ln H$ and $u_2 = \ln R$. Then $u_1 \ge \ln H$ and $u_2 \le \ln R$ hold with equality, and $u_1 - (1+\varepsilon)u_2 = \ln H - (1+\varepsilon)\ln R \le \ln C_0$ is the hypothesis rearranged.
+\begin{proof}[Solution]
+Forward. Let $(u_1,u_2)$ lie in the set. Then $\ln H \le u_1$ and $u_1 \le \ln C_0 + (1+\varepsilon)u_2$. Since $u_2 \le \ln R$ and $1+\varepsilon > 0$, we have $(1+\varepsilon)u_2 \le (1+\varepsilon)\ln R$. Chaining gives $\ln H \le \ln C_0 + (1+\varepsilon)\ln R$. Backward. Take $u_1 = \ln H$ and $u_2 = \ln R$. Then $u_1 \ge \ln H$ and $u_2 \le \ln R$ hold with equality, and $u_1 - (1+\varepsilon)u_2 = \ln H - (1+\varepsilon)\ln R \le \ln C_0$ is the hypothesis rearranged.
+\end{proof}
 
-\paragraph{1.2 Power bound in logarithmic form.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.log\_\allowbreak{}slope\_\allowbreak{}bound\_\allowbreak{}iff\_\allowbreak{}Rpower})}
-
+\begin{exercise}[1.2: Power bound in logarithmic form]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.log_slope_bound_iff_Rpower}.}\\[3pt]
 Let $X, Y, C_0 > 0$ and $m \in \mathbb{R}$, and write $Y^m = \exp(m\ln Y)$. Show that $\ln X \le m\ln Y + \ln C_0$ holds if and only if $X \le C_0 Y^m$.
+\end{exercise}
 
-\emph{Hint.} Compute $\ln(C_0 Y^m)$ and use that $\ln$ is strictly increasing on positive reals.
+\noindent\emph{Hint.} Compute $\ln(C_0 Y^m)$ and use that $\ln$ is strictly increasing on positive reals.
 
-\emph{Solution.} By definition $Y^m = \exp(m\ln Y) > 0$. Using $\ln(ab) = \ln a + \ln b$ for $a, b > 0$ and $\ln(\exp x) = x$, we get $\ln(C_0Y^m) = \ln C_0 + m\ln Y$. Since $\ln$ is strictly increasing on $(0,\infty)$, for $X > 0$ and $t > 0$ we have $X \le t$ if and only if $\ln X \le \ln t$. Taking $t = C_0Y^m$ gives the equivalence. The argument does not use the sign of $m$.
+\begin{proof}[Solution]
+By definition $Y^m = \exp(m\ln Y) > 0$. Using $\ln(ab) = \ln a + \ln b$ for $a, b > 0$ and $\ln(\exp x) = x$, we get $\ln(C_0Y^m) = \ln C_0 + m\ln Y$. Since $\ln$ is strictly increasing on $(0,\infty)$, for $X > 0$ and $t > 0$ we have $X \le t$ if and only if $\ln X \le \ln t$. Taking $t = C_0Y^m$ gives the equivalence. The argument does not use the sign of $m$.
+\end{proof}
 
-\paragraph{1.5 pos\_\allowbreak{}guard leaves positive values unchanged.} {\small (Coq: \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard\_\allowbreak{}eq})}
-
+\begin{exercise}[1.5: pos\_\allowbreak{}guard leaves positive values unchanged]
+{\small\emph{Verified Coq anchors:} \cn{P120_UniversalSolverWitness.pos_guard_eq}.}\\[3pt]
 Let $v > 0$ be real. Show that pos\_\allowbreak{}guard v = v, where pos\_\allowbreak{}guard v is defined by a test of the sign of v: it returns v when $0 < v$ and returns 1 otherwise.
+\end{exercise}
 
-\emph{Hint.} Unfold the definition and case on the sign test.
+\noindent\emph{Hint.} Unfold the definition and case on the sign test.
 
-\emph{Solution.} The definition is the test Rlt\_\allowbreak{}le\_\allowbreak{}dec 0 v. Because $v > 0$, the test takes the branch for $0 < v$, and the value returned is v. Hence pos\_\allowbreak{}guard v = v.
+\begin{proof}[Solution]
+The definition is the test Rlt\_\allowbreak{}le\_\allowbreak{}dec 0 v. Because $v > 0$, the test takes the branch for $0 < v$, and the value returned is v. Hence pos\_\allowbreak{}guard v = v.
+\end{proof}
 
-\subsection*{Part 2. Pinpoint and witnesses}
-\paragraph{1.3 Field pinpoint as a power inequality.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}fields\_\allowbreak{}pinpoint\_\allowbreak{}iff}, \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}Rpower\_\allowbreak{}iff})}
+\subsection{Part 2: Pinpoint and witnesses}
 
+\begin{exercise}[1.3: Field pinpoint as a power inequality]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.abc_fields_pinpoint_iff}, \cn{P115c_VariantPinpoints.slope_polyhedron_2_Rpower_iff}.}\\[3pt]
 Show that the field pinpoint for given data holds if and only if for every K and every $\varepsilon > 0$ there is $C_0 > 0$ such that for every t with is\_\allowbreak{}triple K t, $H(K,t) > 0$ and $R(K,t) \ge 1$ one has $H(K,t) \le C_0\, R(K,t)^{1+\varepsilon}$.
+\end{exercise}
 
-\emph{Hint.} For each fixed t apply the power criterion with $m = 1+\varepsilon$, and keep the quantifier order.
+\noindent\emph{Hint.} For each fixed t apply the power criterion with $m = 1+\varepsilon$, and keep the quantifier order.
 
-\emph{Solution.} Fix K, $\varepsilon > 0$ and t with is\_\allowbreak{}triple K t, $H > 0$ and $R \ge 1$. Then $H$ and $R$ are positive, $m = 1+\varepsilon \ge 0$, and any $C_0 > 0$ is given. By the slope-polyhedron power criterion, the field polyhedron has a point if and only if $H \le C_0 R^{1+\varepsilon}$. The pinpoint quantifies over K, then $\varepsilon$, then a constant $C_0$, then t, and the power form quantifies in the same order with the same $C_0$. So the two statements agree pointwise, and their equivalence follows.
+\begin{proof}[Solution]
+Fix K, $\varepsilon > 0$ and t with is\_\allowbreak{}triple K t, $H > 0$ and $R \ge 1$. Then $H$ and $R$ are positive, $m = 1+\varepsilon \ge 0$, and any $C_0 > 0$ is given. By the slope-polyhedron power criterion, the field polyhedron has a point if and only if $H \le C_0 R^{1+\varepsilon}$. The pinpoint quantifies over K, then $\varepsilon$, then a constant $C_0$, then t, and the power form quantifies in the same order with the same $C_0$. So the two statements agree pointwise, and their equivalence follows.
+\end{proof}
 
-\paragraph{1.4 Witness bound for the field family.} {\small (Coq: \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard\_\allowbreak{}eq}, \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.abc\_\allowbreak{}fields\_\allowbreak{}usb})}
-
+\begin{exercise}[1.4: Witness bound for the field family]
+{\small\emph{Verified Coq anchors:} \cn{P120_UniversalSolverWitness.usb_affine_witness_le}, \cn{P120_UniversalSolverWitness.pos_guard_eq}, \cn{P120a_UniversalWitness_AbcAndArtin.abc_fields_usb}.}\\[3pt]
 Let $C_0, \varepsilon > 0$ and assume DomainAffineWitness holds for abc\_\allowbreak{}fields\_\allowbreak{}usb K H R C0 eps on the admissible set of t with is\_\allowbreak{}triple K t, $H > 0$ and $R \ge 1$. Show that $H(K,t) \le C_0\, R(K,t)^{1+\varepsilon}$ for every admissible t.
+\end{exercise}
 
-\emph{Hint.} The denominator of abc\_\allowbreak{}fields\_\allowbreak{}usb is pos\_\allowbreak{}guard applied to $C_0 R^{1+\varepsilon}$, which is positive.
+\noindent\emph{Hint.} The denominator of abc\_\allowbreak{}fields\_\allowbreak{}usb is pos\_\allowbreak{}guard applied to $C_0 R^{1+\varepsilon}$, which is positive.
 
-\emph{Solution.} By usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le, at each admissible t we have $P \le Q$, where $P = H(K,t)$ and $Q$ is the denominator. By the definition of abc\_\allowbreak{}fields\_\allowbreak{}usb, $Q = \mathrm{pos\_guard}(C_0 R(K,t)^{1+\varepsilon})$. Since $R \ge 1 > 0$ we have $R^{1+\varepsilon} = \exp((1+\varepsilon)\ln R) > 0$, and $C_0 > 0$, so $C_0 R^{1+\varepsilon} > 0$. By pos\_\allowbreak{}guard\_\allowbreak{}eq, $Q = C_0 R^{1+\varepsilon}$. Substituting into $P \le Q$ gives the bound.
+\begin{proof}[Solution]
+By usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le, at each admissible t we have $P \le Q$, where $P = H(K,t)$ and $Q$ is the denominator. By the definition of abc\_\allowbreak{}fields\_\allowbreak{}usb, $Q = \mathrm{pos\_guard}(C_0 R(K,t)^{1+\varepsilon})$. Since $R \ge 1 > 0$ we have $R^{1+\varepsilon} = \exp((1+\varepsilon)\ln R) > 0$, and $C_0 > 0$, so $C_0 R^{1+\varepsilon} > 0$. By pos\_\allowbreak{}guard\_\allowbreak{}eq, $Q = C_0 R^{1+\varepsilon}$. Substituting into $P \le Q$ gives the bound.
+\end{proof}
 
-\subsection*{Part 3. Relative reduction and monotonicity}
-\paragraph{1.6 Relative pinpoint gives the field polyhedron point.} {\small (Coq: \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.abc\_\allowbreak{}relative\_\allowbreak{}implies\_\allowbreak{}abc\_\allowbreak{}fields\_\allowbreak{}at\_\allowbreak{}field}, \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}relative\_\allowbreak{}pinpoint}, \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}relative\_\allowbreak{}pinpoint\_\allowbreak{}iff})}
+\subsection{Part 3: Relative reduction and monotonicity}
 
+\begin{exercise}[1.6: Relative pinpoint gives the field polyhedron point]
+{\small\emph{Verified Coq anchors:} \cn{P202j_Alpoge41StructuralCollapse.abc_relative_implies_abc_fields_at_field}, \cn{P115c_VariantPinpoints.abc_relative_pinpoint}, \cn{P115c_VariantPinpoints.abc_relative_pinpoint_iff}.}\\[3pt]
 Assume abc\_\allowbreak{}relative\_\allowbreak{}pinpoint holds, with $1 \le \deg K$ and $1 \le D(K)$ for a fixed K. Let $\varepsilon > 0$. Show that there is $C_0 > 0$ such that for every t with is\_\allowbreak{}triple K t, $H(K,t) > 0$ and $R(K,t) \ge 1$, the field polyhedron abc\_\allowbreak{}fields\_\allowbreak{}polyhedron $(H(K,t), R(K,t), C_0, \varepsilon)$ has a point.
+\end{exercise}
 
-\emph{Hint.} Take the power form of the relative pinpoint at $d = \deg K$, then absorb $D(K)^{1+\varepsilon}$ into the constant and use the power criterion.
+\noindent\emph{Hint.} Take the power form of the relative pinpoint at $d = \deg K$, then absorb $D(K)^{1+\varepsilon}$ into the constant and use the power criterion.
 
-\emph{Solution.} Apply the power form of the relative pinpoint at $d = \deg K \ge 1$ and $\varepsilon$. It gives $C_0 > 0$ with $H \le C_0 (R D)^{1+\varepsilon}$ for every admissible t, where $D = D(K) \ge 1$. Put $C_0' = C_0 D^{1+\varepsilon} > 0$. Since $R, D > 0$, $(RD)^{1+\varepsilon} = \exp((1+\varepsilon)(\ln R + \ln D)) = R^{1+\varepsilon} D^{1+\varepsilon}$, so $H \le C_0' R^{1+\varepsilon}$. By slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}Rpower\_\allowbreak{}iff, with $X = H > 0$, $Y = R > 0$, $m = 1+\varepsilon \ge 0$ and constant $C_0' > 0$, the field polyhedron has a point.
+\begin{proof}[Solution]
+Apply the power form of the relative pinpoint at $d = \deg K \ge 1$ and $\varepsilon$. It gives $C_0 > 0$ with $H \le C_0 (R D)^{1+\varepsilon}$ for every admissible t, where $D = D(K) \ge 1$. Put $C_0' = C_0 D^{1+\varepsilon} > 0$. Since $R, D > 0$, $(RD)^{1+\varepsilon} = \exp((1+\varepsilon)(\ln R + \ln D)) = R^{1+\varepsilon} D^{1+\varepsilon}$, so $H \le C_0' R^{1+\varepsilon}$. By slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}Rpower\_\allowbreak{}iff, with $X = H > 0$, $Y = R > 0$, $m = 1+\varepsilon \ge 0$ and constant $C_0' > 0$, the field polyhedron has a point.
+\end{proof}
 
-\paragraph{1.7 Second conjunct from the first.} {\small (Coq: \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}fields}, \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}fields\_\allowbreak{}pinpoint\_\allowbreak{}iff})}
-
+\begin{exercise}[1.7: Second conjunct from the first]
+{\small\emph{Verified Coq anchors:} \cn{P120a_UniversalWitness_AbcAndArtin.usb_witness_closes_abc_fields}, \cn{P115c_VariantPinpoints.abc_fields_pinpoint_iff}.}\\[3pt]
 Assume the field pinpoint holds. Show that for each K and $\varepsilon > 0$ there is $C_0 > 0$ with $H(K,t) \le C_0 R(K,t)^{1+\varepsilon}$ for every t with is\_\allowbreak{}triple K t, $H > 0$ and $R \ge 1$.
+\end{exercise}
 
-\emph{Hint.} Apply the forward direction of the iff.
+\noindent\emph{Hint.} Apply the forward direction of the iff.
 
-\emph{Solution.} The forward direction of abc\_\allowbreak{}fields\_\allowbreak{}pinpoint\_\allowbreak{}iff takes the field pinpoint and returns, for each K and $\varepsilon > 0$, a constant $C_0 > 0$ such that every admissible t satisfies $H \le C_0 R^{1+\varepsilon}$. This is the required statement, so the second conjunct of usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}fields follows from the pinpoint (the first conjunct) through that iff.
+\begin{proof}[Solution]
+The forward direction of abc\_\allowbreak{}fields\_\allowbreak{}pinpoint\_\allowbreak{}iff takes the field pinpoint and returns, for each K and $\varepsilon > 0$, a constant $C_0 > 0$ such that every admissible t satisfies $H \le C_0 R^{1+\varepsilon}$. This is the required statement, so the second conjunct of usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}fields follows from the pinpoint (the first conjunct) through that iff.
+\end{proof}
 
-\paragraph{1.8 Field pinpoint from the unconditional closure.} {\small (Coq: \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure}, \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}fields\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[1.8: Field pinpoint from the unconditional closure]
+{\small\emph{Verified Coq anchors:} \cn{P120e_UniversalWitness_ChainedClosures.usb_absolute_shtuka_unconditional_chained_closure}, \cn{P115c_VariantPinpoints.abc_fields_pinpoint}.}\\[3pt]
 Let $0<\ln B$ and let fam1, fam2 be arbitrary families of AbsoluteShtuka. With $H_K(K,t)$ and $R_K(K,t)$ the shtuka expressions of the closure, state the field pinpoint that the closure gives with is\_\allowbreak{}triple the constant True, and list every hypothesis the closure uses.
+\end{exercise}
 
-\emph{Hint.} Read the first block of the conclusion and the premise of the closure.
+\noindent\emph{Hint.} Read the first block of the conclusion and the premise of the closure.
 
-\emph{Solution.} The closure has one premise, $0<\ln B$. Its first block contains abc\_\allowbreak{}fields\_\allowbreak{}pinpoint (fun \_\allowbreak{} \_\allowbreak{} =\textgreater{} True) H\_\allowbreak{}K R\_\allowbreak{}K, where the let-bindings give $H_K(K,t)=\exp(\text{shtuka\_weighted\_loss\_sum})$ and $R_K(K,t)=\mathrm{Rmax}(1,\exp(\cdots))$. This is the pinpoint abc\_\allowbreak{}fields\_\allowbreak{}pinpoint (N6) with is\_\allowbreak{}triple fixed to True and the heights fixed to the shtuka formulas. No other premise is used, so the closure gives a special case and not the general field pinpoint.
+\begin{proof}[Solution]
+The closure has one premise, $0<\ln B$. Its first block contains abc\_\allowbreak{}fields\_\allowbreak{}pinpoint (fun \_\allowbreak{} \_\allowbreak{} =\textgreater{} True) H\_\allowbreak{}K R\_\allowbreak{}K, where the let-bindings give $H_K(K,t)=\exp(\text{shtuka\_weighted\_loss\_sum})$ and $R_K(K,t)=\mathrm{Rmax}(1,\exp(\cdots))$. This is the pinpoint abc\_\allowbreak{}fields\_\allowbreak{}pinpoint (N6) with is\_\allowbreak{}triple fixed to True and the heights fixed to the shtuka formulas. No other premise is used, so the closure gives a special case and not the general field pinpoint.
+\end{proof}
 
 \end{document}

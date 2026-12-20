@@ -1,48 +1,127 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Classic Number Theory, SchanuelConjecture}
+\title[SchanuelConjecture]{Schanuel's conjecture on transcendence degree and pi, e independence\\[4pt]{\normalsize\normalfont Statement Card \#53 \textperiodcentered{} Classic Number Theory \textperiodcentered{} Conditional in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Schanuel's conjecture on transcendence degree and pi, e independence}\\[2pt]
-{\small Card \#53 \textperiodcentered{} Classic Number Theory \textperiodcentered{} Conditional in Coq}
+\begin{abstract}
+Module \texttt{P116b\_\allowbreak{}ClassicNTFrameworks} formalizes the transcendence-degree polyhedron \texttt{schanuel\_\allowbreak{}polyhedron n tr\_\allowbreak{}deg}, proves \texttt{schanuel\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{INR n \textless{}= INR tr\_\allowbreak{}deg}), defines \texttt{schanuel\_\allowbreak{}pinpoint} and proves \texttt{schanuel\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{n \textless{}= tr\_\allowbreak{}deg\_\allowbreak{}of zs}) together with \texttt{schanuel\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}bound}. Complementing this, \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor} proves unconditionally that $e$ is irrational (\texttt{e\_\allowbreak{}is\_\allowbreak{}irrational}), that at least one of $\pi+e, \pi-e$ and one of $\pi+e, \pi e$ is irrational (\texttt{pi\_\allowbreak{}e\_\allowbreak{}sum\_\allowbreak{}or\_\allowbreak{}diff\_\allowbreak{}irrational}, \texttt{pi\_\allowbreak{}e\_\allowbreak{}sum\_\allowbreak{}or\_\allowbreak{}prod\_\allowbreak{}irrational}), and that algebraic independence implies all four elementary combinations of $\pi$ and $e$ are irrational (\texttt{alg\_\allowbreak{}indep\_\allowbreak{}implies\_\allowbreak{}pi\_\allowbreak{}e\_\allowbreak{}four\_\allowbreak{}irrational}). Conditional framework plus unconditional special consequences: \texttt{schanuel\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (P116b\_\allowbreak{}ClassicNTFrameworks.v:284-297) and \texttt{alg\_\allowbreak{}indep\_\allowbreak{}implies\_\allowbreak{}pi\_\allowbreak{}e\_\allowbreak{}four\_\allowbreak{}irrational} (P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.v) formalize Schanuel's inequality and its \texttt{pi, e} transcendence corollary, while \texttt{e\_\allowbreak{}is\_\allowbreak{}irrational} and the disjunctive irrationality theorems for \texttt{pi + e} / \texttt{pi * e} are proved unconditionally.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 If $z_1, \dots, z_n \in \mathbb{C}$ are linearly independent over $\mathbb{Q}$, then the field extension $\mathbb{Q}(z_1, \dots, z_n, e^{z_1}, \dots, e^{z_n})$ has transcendence degree at least $n$ over $\mathbb{Q}$. Specializing to $z_1 = 1, z_2 = i\pi$ implies algebraic independence of $\pi$ and $e$, and hence irrationality of $\pi + e$, $\pi e$, and the four numbers $\pi+e, \pi-e, \pi e, \pi/e$.
-\paragraph{Literature.} Lang, Introduction to Transcendental Numbers (Addison-Wesley, 1966), Ch. 3; Baker, Transcendental Number Theory (1975); Waldschmidt, Diophantine Approximation on Linear Algebraic Groups (2000). Attributions not web-checked.
-\section*{What the Coq engine proves}
-Module \texttt{P116b\_\allowbreak{}ClassicNTFrameworks} formalizes the transcendence-degree polyhedron \texttt{schanuel\_\allowbreak{}polyhedron n tr\_\allowbreak{}deg}, proves \texttt{schanuel\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{INR n \textless{}= INR tr\_\allowbreak{}deg}), defines \texttt{schanuel\_\allowbreak{}pinpoint} and proves \texttt{schanuel\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{n \textless{}= tr\_\allowbreak{}deg\_\allowbreak{}of zs}) together with \texttt{schanuel\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}bound}. Complementing this, \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor} proves unconditionally that $e$ is irrational (\texttt{e\_\allowbreak{}is\_\allowbreak{}irrational}), that at least one of $\pi+e, \pi-e$ and one of $\pi+e, \pi e$ is irrational (\texttt{pi\_\allowbreak{}e\_\allowbreak{}sum\_\allowbreak{}or\_\allowbreak{}diff\_\allowbreak{}irrational}, \texttt{pi\_\allowbreak{}e\_\allowbreak{}sum\_\allowbreak{}or\_\allowbreak{}prod\_\allowbreak{}irrational}), and that algebraic independence implies all four elementary combinations of $\pi$ and $e$ are irrational (\texttt{alg\_\allowbreak{}indep\_\allowbreak{}implies\_\allowbreak{}pi\_\allowbreak{}e\_\allowbreak{}four\_\allowbreak{}irrational}).
 
-Conditional framework plus unconditional special consequences: \texttt{schanuel\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (P116b\_\allowbreak{}ClassicNTFrameworks.v:284-297) and \texttt{alg\_\allowbreak{}indep\_\allowbreak{}implies\_\allowbreak{}pi\_\allowbreak{}e\_\allowbreak{}four\_\allowbreak{}irrational} (P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.v) formalize Schanuel's inequality and its \texttt{pi, e} transcendence corollary, while \texttt{e\_\allowbreak{}is\_\allowbreak{}irrational} and the disjunctive irrationality theorems for \texttt{pi + e} / \texttt{pi * e} are proved unconditionally.
-\paragraph{Deciding Coq declaration.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.schanuel\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:286; stdlib axioms only).
-\paragraph{Difference from the classical statement.} Algebraic independence of $\pi$ and $e$ and the full inequality $\operatorname{tr.deg}_{\mathbb{Q}} \mathbb{Q}(z, e^z) \ge n$ (\texttt{schanuel\_\allowbreak{}pinpoint}) remain completely open in mathematics beyond Lindemann-Weierstrass and Baker-type linear forms in logarithms.
-\paragraph{Scope for specialist expansion.} Areas: transcendental number theory, exponential algebra, field extensions.
-\begin{itemize}
-\item Formalize the Lindemann-Weierstrass special case (\texttt{z\_\allowbreak{}1, ..., z\_\allowbreak{}n} algebraic and $\mathbb{Q}$-linearly independent implies $e^{z_1}, \dots, e^{z_n}$ algebraically independent).
-\item Formalize Ax's differential-field analogue (Ax-Schanuel theorem) via formal power series derivations.
+\begin{remark}[Bibliographic and Historical Context]
+S. Lang, Introduction to Transcendental Numbers (Addison-Wesley, 1966), Ch. III; A. Baker, Transcendental Number Theory (Cambridge Univ. Press, 1975); M. Waldschmidt, Diophantine Approximation on Linear Algebraic Groups (Springer, 2000).
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P116b_ClassicNTFrameworks.schanuel_pinpoint_iff_bound} (\cn{engine/P116b_ClassicNTFrameworks.v}, line~286; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 6 machine-checked declaration(s) across \cn{P116b_ClassicNTFrameworks.v}, \cn{P110c_IrrationalPrimeZeroAnchor.v}, \cn{P03e_HalfSpacePolyhedron.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+Algebraic independence of $\pi$ and $e$ and the full inequality $\operatorname{tr.deg}_{\mathbb{Q}} \mathbb{Q}(z, e^z) \ge n$ (\texttt{schanuel\_\allowbreak{}pinpoint}) remain completely open in mathematics beyond Lindemann-Weierstrass and Baker-type linear forms in logarithms.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{transcendental number theory, exponential algebra, field extensions}.
+\begin{itemize}[leftmargin=1.8em]
+  \item Formalize the Lindemann-Weierstrass special case (\texttt{z\_\allowbreak{}1, ..., z\_\allowbreak{}n} algebraic and $\mathbb{Q}$-linearly independent implies $e^{z_1}, \dots, e^{z_n}$ algebraically independent).
+  \item Formalize Ax's differential-field analogue (Ax-Schanuel theorem) via formal power series derivations.
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.v}, \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
-\section*{Dependency chain}
-\subsection*{1. Schanuel Transcendence Polyhedron}
-\textbf{N1 Schanuel polyhedron.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.schanuel\_\allowbreak{}polyhedron} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:272; stdlib axioms only). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#53.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P116b_ClassicNTFrameworks.schanuel_polyhedron} & \cn{engine/P116b_ClassicNTFrameworks.v}:272 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P116b_ClassicNTFrameworks.schanuel_pinpoint_iff_bound} & \cn{engine/P116b_ClassicNTFrameworks.v}:286 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P116b_ClassicNTFrameworks.schanuel_poincare_sub_discharges_bound} & \cn{engine/P116b_ClassicNTFrameworks.v}:365 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P110c_IrrationalPrimeZeroAnchor.e_is_irrational} & \cn{engine/P110c_IrrationalPrimeZeroAnchor.v}:378 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P110c_IrrationalPrimeZeroAnchor.pi_e_sum_or_prod_irrational} & \cn{engine/P110c_IrrationalPrimeZeroAnchor.v}:427 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P110c_IrrationalPrimeZeroAnchor.alg_indep_implies_pi_e_four_irrational} & \cn{engine/P110c_IrrationalPrimeZeroAnchor.v}:464 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Schanuel Transcendence Polyhedron}
+
+\noindent\textbf{N1. Schanuel polyhedron} (\cn{P116b_ClassicNTFrameworks.schanuel_polyhedron}, \cn{engine/P116b_ClassicNTFrameworks.v}:272).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 Specializes \texttt{interval\_\allowbreak{}polyhedron\_\allowbreak{}1d (INR n) (INR tr\_\allowbreak{}deg)} to capture the rank lower bound $n \le \operatorname{tr.deg}$.
+
 \begin{lstlisting}
 Definition schanuel_polyhedron (n tr_deg : nat) : list HalfSpace :=
   interval_polyhedron_1d (INR n) (INR tr_deg).
 \end{lstlisting}
-\textbf{N2 Schanuel bound equivalence.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.schanuel\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:286; stdlib axioms only). Uses: N1.
+\medskip
+
+\noindent\textbf{N2. Schanuel bound equivalence} (\cn{P116b_ClassicNTFrameworks.schanuel_pinpoint_iff_bound}, \cn{engine/P116b_ClassicNTFrameworks.v}:286).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves \texttt{schanuel\_\allowbreak{}pinpoint Tuple dim\_\allowbreak{}q\_\allowbreak{}lin\_\allowbreak{}indep tr\_\allowbreak{}deg\_\allowbreak{}of} is equivalent to \texttt{forall zs n, dim\_\allowbreak{}q\_\allowbreak{}lin\_\allowbreak{}indep zs n -\textgreater{} (n \textless{}= tr\_\allowbreak{}deg\_\allowbreak{}of zs)\%nat}.
+
 \begin{lstlisting}
 Theorem schanuel_pinpoint_iff_bound :
   forall (Tuple : Type) (dim_q_lin_indep : Tuple -> nat -> Prop) (tr_deg_of : Tuple -> nat),
@@ -50,56 +129,131 @@ Theorem schanuel_pinpoint_iff_bound :
   (forall (zs : Tuple) (n : nat),
      dim_q_lin_indep zs n -> (n <= tr_deg_of zs)%nat).
 \end{lstlisting}
-\textbf{N3 Ricci discharge for tr.deg.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.schanuel\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:365; stdlib axioms only). Uses: N1.
+\medskip
+
+\noindent\textbf{N3. Ricci discharge for tr.deg} (\cn{P116b_ClassicNTFrameworks.schanuel_poincare_sub_discharges_bound}, \cn{engine/P116b_ClassicNTFrameworks.v}:365).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Shows any Ricci contraction into \texttt{schanuel\_\allowbreak{}polyhedron n tr\_\allowbreak{}deg} discharges \texttt{(n \textless{}= tr\_\allowbreak{}deg)\%nat}.
+
 \begin{lstlisting}
 Theorem schanuel_poincare_sub_discharges_bound :
   forall (n tr_deg : nat) (c R0 u_td : R),
   polyhedron_ricci_contracted c R0 (schanuel_polyhedron n tr_deg) [u_td] ->
   (n <= tr_deg)%nat.
 \end{lstlisting}
-\subsection*{2. Unconditional e \& pi+e Results}
-\textbf{N4 Unconditional irrationality of e.} \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.e\_\allowbreak{}is\_\allowbreak{}irrational} (\texttt{engine/P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.v}:378; stdlib axioms only). Uses: none.
+\medskip
+
+\subsection{Unconditional e \& pi+e Results}
+
+\noindent\textbf{N4. Unconditional irrationality of e} (\cn{P110c_IrrationalPrimeZeroAnchor.e_is_irrational}, \cn{engine/P110c_IrrationalPrimeZeroAnchor.v}:378).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves Fourier's factorial-tail bound showing $e \notin \mathbb{Q}$ unconditionally in \texttt{P110c}.
+
 \begin{lstlisting}
 Theorem e_is_irrational : is_irrational (exp 1).
 \end{lstlisting}
-\textbf{N5 Disjunctive irrationality of pi+e, pi*e.} \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.pi\_\allowbreak{}e\_\allowbreak{}sum\_\allowbreak{}or\_\allowbreak{}prod\_\allowbreak{}irrational} (\texttt{engine/P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.v}:427; stdlib axioms only). Uses: N4.
+\medskip
+
+\noindent\textbf{N5. Disjunctive irrationality of pi+e, pi*e} (\cn{P110c_IrrationalPrimeZeroAnchor.pi_e_sum_or_prod_irrational}, \cn{engine/P110c_IrrationalPrimeZeroAnchor.v}:427).\\
+{\small\emph{Prerequisites:} N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Proves unconditionally that at least one of $\pi + e$ and $\pi \cdot e$ is irrational (\texttt{pi\_\allowbreak{}e\_\allowbreak{}sum\_\allowbreak{}or\_\allowbreak{}diff\_\allowbreak{}irrational} and \texttt{pi\_\allowbreak{}e\_\allowbreak{}sum\_\allowbreak{}or\_\allowbreak{}prod\_\allowbreak{}irrational}).
+
 \begin{lstlisting}
 Theorem pi_e_sum_or_prod_irrational :
   not_quadratic_over_Z (exp 1) ->
   is_irrational (PI + exp 1) \/ is_irrational (PI * exp 1).
 \end{lstlisting}
-\subsection*{3. Conditional Full pi-e Irrationality}
-\textbf{N6 Algebraic independence gives all 4.} \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.alg\_\allowbreak{}indep\_\allowbreak{}implies\_\allowbreak{}pi\_\allowbreak{}e\_\allowbreak{}four\_\allowbreak{}irrational} (\texttt{engine/P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.v}:464; stdlib axioms only). Uses: N2, N5.
+\medskip
+
+\subsection{Conditional Full pi-e Irrationality}
+
+\noindent\textbf{N6. Algebraic independence gives all 4} (\cn{P110c_IrrationalPrimeZeroAnchor.alg_indep_implies_pi_e_four_irrational}, \cn{engine/P110c_IrrationalPrimeZeroAnchor.v}:464).\\
+{\small\emph{Prerequisites:} N2, N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Conditional bridge showing algebraic independence of $\pi$ and $e$ forces $\pi+e, \pi-e, \pi e, \pi/e$ to all be irrational.
+
 \begin{lstlisting}
 Theorem alg_indep_implies_pi_e_four_irrational :
   alg_indep_linear_bilinear PI (exp 1) ->
   pi_e_four_irrational.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Schanuel transcendence polyhedron}
-\paragraph{53.1 Transcendence degree as a 1D interval constraint.} {\small (Coq: \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.schanuel\_\allowbreak{}polyhedron}, \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.schanuel\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound}, \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.schanuel\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}bound})}
+\medskip
 
-Explain how \texttt{schanuel\_\allowbreak{}polyhedron} converts \texttt{(n \textless{}= tr\_\allowbreak{}deg\_\allowbreak{}of zs)\%nat} into a feasible 1D halfspace polyhedron.
+\section{Guided Verification Exercises and Complete Solutions}
 
-\emph{Hint.} Compare \texttt{INR n \textless{}= INR tr\_\allowbreak{}deg} via \texttt{INR\_\allowbreak{}le} and \texttt{le\_\allowbreak{}INR}.
+\subsection{Part 1: Transcendence-degree polyhedron and Ricci contraction}
 
-\emph{Solution.} \texttt{schanuel\_\allowbreak{}polyhedron n tr\_\allowbreak{}deg} is \texttt{[u \textless{}= INR tr\_\allowbreak{}deg, INR n \textless{}= u]}. Its feasibility is \texttt{INR n \textless{}= INR tr\_\allowbreak{}deg}, which \texttt{INR\_\allowbreak{}le} and \texttt{le\_\allowbreak{}INR} equate directly with \texttt{(n \textless{}= tr\_\allowbreak{}deg)\%nat}.
+\begin{exercise}[53.1: Transcendence degree as a 1D real halfspace interval]
+{\small\emph{Verified Coq anchors:} \cn{P116b_ClassicNTFrameworks.schanuel_polyhedron}, \cn{P116b_ClassicNTFrameworks.schanuel_pinpoint_iff_bound}.}\\[3pt]
+Explain how \texttt{schanuel\_\allowbreak{}polyhedron n tr\_\allowbreak{}deg} embeds the discrete natural-number inequality \texttt{(n \textless{}= tr\_\allowbreak{}deg)\%nat} into \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron}, and describe the feasible region when $\operatorname{tr.deg} = n$.
+\end{exercise}
 
-\subsection*{Part 2. Unconditional vs Schanuel-conditional pi and e results}
-\paragraph{53.2 Why pi+e or pi*e must already be irrational.} {\small (Coq: \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.e\_\allowbreak{}is\_\allowbreak{}irrational}, \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.pi\_\allowbreak{}e\_\allowbreak{}sum\_\allowbreak{}or\_\allowbreak{}prod\_\allowbreak{}irrational}, \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.alg\_\allowbreak{}indep\_\allowbreak{}implies\_\allowbreak{}pi\_\allowbreak{}e\_\allowbreak{}four\_\allowbreak{}irrational})}
+\noindent\emph{Hint.} Unfold \texttt{schanuel\_\allowbreak{}polyhedron} to \texttt{interval\_\allowbreak{}polyhedron\_\allowbreak{}1d (INR n) (INR tr\_\allowbreak{}deg)} and apply \texttt{INR\_\allowbreak{}le} and \texttt{le\_\allowbreak{}INR}.
 
-Prove that at least one of $\pi + e$ and $\pi e$ is irrational without invoking Schanuel, and explain why knowing both individually requires algebraic independence of $\pi$ and $e$.
+\begin{proof}[Solution]
+\texttt{schanuel\_\allowbreak{}polyhedron n tr\_\allowbreak{}deg} is \texttt{interval\_\allowbreak{}polyhedron\_\allowbreak{}1d (INR n) (INR tr\_\allowbreak{}deg)}, imposing the two halfspaces $u_{\mathrm{td}} \le \mathrm{INR}(t)$ and $-u_{\mathrm{td}} \le -\mathrm{INR}(n)$ where $t = \mathrm{tr\_deg}$. Feasibility is equivalent to $\mathrm{INR}(n) \le \mathrm{INR}(t)$, which \texttt{INR\_\allowbreak{}le} and \texttt{le\_\allowbreak{}INR} equate directly with \texttt{(n \textless{}= t)\%nat}. At the sharp boundary $t = n$, the feasible interval $[\mathrm{INR}(n), \mathrm{INR}(n)]$ collapses to the unique point $u_{\mathrm{td}} = \mathrm{INR}(n)$.
+\end{proof}
 
-\emph{Hint.} Notice that $\pi$ and $e$ are roots of $X^2 - (\pi+e)X + \pi e = 0$.
+\begin{exercise}[53.2: Ricci-flow pinching for discrete transcendence rank]
+{\small\emph{Verified Coq anchors:} \cn{P116b_ClassicNTFrameworks.schanuel_poincare_sub_discharges_bound}, \cn{P116b_ClassicNTFrameworks.schanuel_polyhedron}.}\\[3pt]
+Show how \texttt{schanuel\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}bound} derives \texttt{(n \textless{}= tr\_\allowbreak{}deg)\%nat} from \texttt{polyhedron\_\allowbreak{}ricci\_\allowbreak{}contracted} without requiring any positivity or logarithm side-conditions on \texttt{n} or \texttt{tr\_\allowbreak{}deg}.
+\end{exercise}
 
-\emph{Solution.} If both $s = \pi + e$ and $p = \pi e$ were rational, then $e$ would satisfy the quadratic $X^2 - s X + p = 0$ over $\mathbb{Q}$, making $e$ algebraic and contradicting Lindemann's transcendence of $e$ (while \texttt{pi\_\allowbreak{}e\_\allowbreak{}sum\_\allowbreak{}or\_\allowbreak{}diff\_\allowbreak{}irrational} uses only \texttt{e\_\allowbreak{}is\_\allowbreak{}irrational} or \texttt{pi\_\allowbreak{}is\_\allowbreak{}irrational}? Specifically adding $(s) + (d) = 2\pi$ contradicts irrationality of $\pi$!). Eliminating quadratic/polynomial relations altogether requires algebraic independence of $\pi$ and $e$, which Schanuel's conjecture gives for $(z_1, z_2) = (1, i\pi)$.
+\noindent\emph{Hint.} Contrast \texttt{INR n \textless{}= INR tr\_\allowbreak{}deg} (which uses \texttt{INR\_\allowbreak{}le} directly) against \texttt{lehmer\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}bound} (which needs \texttt{exp\_\allowbreak{}ln}).
+
+\begin{proof}[Solution]
+Unlike \texttt{lehmer\_\allowbreak{}polyhedron}, which wraps its endpoints in \texttt{ln} and therefore requires $0 < M_0$ and $0 < M_P$ to invert via \texttt{exp\_\allowbreak{}ln}, \texttt{schanuel\_\allowbreak{}polyhedron} places the linear embeddings \texttt{INR n} and \texttt{INR tr\_\allowbreak{}deg} directly on $\mathbb{R}$. When \texttt{[u\_\allowbreak{}td]} satisfies \texttt{polyhedron\_\allowbreak{}ricci\_\allowbreak{}contracted}, \texttt{ricci\_\allowbreak{}flow\_\allowbreak{}pinches\_\allowbreak{}polyhedron} yields \texttt{in\_\allowbreak{}polyhedron (schanuel\_\allowbreak{}polyhedron n tr\_\allowbreak{}deg) [u\_\allowbreak{}td]}, so \texttt{schanuel\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} gives \texttt{INR n \textless{}= INR tr\_\allowbreak{}deg}, and \texttt{INR\_\allowbreak{}le} concludes \texttt{(n \textless{}= tr\_\allowbreak{}deg)\%nat} for all $n, \mathrm{tr\_deg} \in \mathbb{N}$ (including $0$).
+\end{proof}
+
+\subsection{Part 2: Unconditional irrationality of e and disjunctive pi-e theorems}
+
+\begin{exercise}[53.3: Fourier factorial-tail gap in the unconditional proof of e\_\allowbreak{}is\_\allowbreak{}irrational]
+{\small\emph{Verified Coq anchors:} \cn{P110c_IrrationalPrimeZeroAnchor.e_is_irrational}.}\\[3pt]
+In \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor}, given $p \in \mathbb{Z}$ and $q \ge 1$, set $n = \max(q, 2)$ and $\delta = n! (e - \sum_{j=0}^n 1/j!)$. Prove $1/(n+1) < \delta \le 1/2$ and deduce \texttt{e\_\allowbreak{}is\_\allowbreak{}irrational}.
+\end{exercise}
+
+\noindent\emph{Hint.} Compare the tail $\sum_{k \ge 1} n! / (n+k)!$ termwise with the geometric series $\sum_{k \ge 1} (n+1)^{-k} = 1/n$.
+
+\begin{proof}[Solution]
+Since $(n+k)! \ge n! (n+1)^k$ for $k \ge 1$, multiplying $e - e_n = \sum_{k=1}^\infty 1/(n+k)!$ by $n!$ gives strictly more than the first term $1/(n+1)$ and at most $\sum_{k=1}^\infty (n+1)^{-k} = 1/n \le 1/2$ (as $n \ge 2$). Because $q \le n$, $q \mid n!$ and $n! e_n \in \mathbb{Z}$, so $m = (n!/q)p - n! e_n \in \mathbb{Z}$ satisfies $n!(e - p/q) = \delta - m$. Since $\delta \in (1/(n+1), 1/2]$ cannot equal any integer $m$, $|\delta - m| > 1/(n+1)$, giving $|e - p/q| > 1/(n+1)! > 0$.
+\end{proof}
+
+\begin{exercise}[53.4: Quadratic elimination for pi + e and pi * e]
+{\small\emph{Verified Coq anchors:} \cn{P110c_IrrationalPrimeZeroAnchor.pi_e_sum_or_prod_irrational}, \cn{P110c_IrrationalPrimeZeroAnchor.e_is_irrational}.}\\[3pt]
+Compare the hypotheses of \texttt{pi\_\allowbreak{}e\_\allowbreak{}sum\_\allowbreak{}or\_\allowbreak{}diff\_\allowbreak{}irrational} and \texttt{pi\_\allowbreak{}e\_\allowbreak{}sum\_\allowbreak{}or\_\allowbreak{}prod\_\allowbreak{}irrational} in \texttt{P110c}: show how rationality of both $\pi + e$ and $\pi e$ constructs a non-trivial integer quadratic vanished by $e$.
+\end{exercise}
+
+\noindent\emph{Hint.} Substitute $\pi + e = p_1 / q_1$ and $\pi e = p_2 / q_2$ into $e^2 - (\pi + e)e + \pi e = 0$ and clear denominators by $q_1 q_2 \ge 1$.
+
+\begin{proof}[Solution]
+For $\pi \pm e$, subtracting $(\pi + e) - (\pi - e) = 2e$ shows that rationality of both forces $e \in \mathbb{Q}$, contradicting \texttt{e\_\allowbreak{}is\_\allowbreak{}irrational} with no extra hypothesis. For sum and product, $(e - e)(e - \pi) = e^2 - (\pi + e)e + \pi e = 0$. If $\pi + e = p_1/q_1$ and $\pi e = p_2/q_2$ with $q_1, q_2 \ge 1$, multiplying by $a = q_1 q_2 \ge 1$ gives $a e^2 + b e + c = 0$ with $(a, b, c) = (q_1 q_2, -p_1 q_2, p_2 q_1) \in \mathbb{Z}^3$ and $a \ne 0$, contradicting the explicit hypothesis \texttt{not\_\allowbreak{}quadratic\_\allowbreak{}over\_\allowbreak{}Z (exp 1)}.
+\end{proof}
+
+\subsection{Part 3: Conditional four-combination irrationality and Schanuel scope}
+
+\begin{exercise}[53.5: Bilinear independence witnesses for all four pi-e combinations]
+{\small\emph{Verified Coq anchors:} \cn{P110c_IrrationalPrimeZeroAnchor.alg_indep_implies_pi_e_four_irrational}.}\\[3pt]
+Exhibit the four non-zero integer coefficient vectors $(a_0, a_1, a_2, a_3) \in \mathbb{Z}^4$ used in \texttt{alg\_\allowbreak{}indep\_\allowbreak{}implies\_\allowbreak{}pi\_\allowbreak{}e\_\allowbreak{}four\_\allowbreak{}irrational} to prove irrationality of $\pi + e$, $\pi - e$, $\pi e$, and $\pi / e$ from \texttt{alg\_\allowbreak{}indep\_\allowbreak{}linear\_\allowbreak{}bilinear PI (exp 1)}.
+\end{exercise}
+
+\noindent\emph{Hint.} Write each putative equation $C(\pi, e) = p / q$ ($q \ge 1$) in the bilinear form $a_0 + a_1 \pi + a_2 e + a_3 (\pi e) = 0$.
+
+\begin{proof}[Solution]
+Assume a rational representation $p/q$ with $q \ge 1$ (so $q \ne 0$). Clearing denominators produces four instances of $a_0 + a_1 \pi + a_2 e + a_3 (\pi e) = 0$: (1) for $\pi + e = p/q$, $(-p, q, q, 0)$ with $a_1 = q \ne 0$; (2) for $\pi - e = p/q$, $(-p, q, -q, 0)$ with $a_1 = q \ne 0$; (3) for $\pi e = p/q$, $(-p, 0, 0, q)$ with $a_3 = q \ne 0$; and (4) for $\pi / e = p/q$, multiplying by $q e > 0$ gives $(0, q, -p, 0)$ with $a_1 = q \ne 0$. Each tuple contradicts \texttt{alg\_\allowbreak{}indep\_\allowbreak{}linear\_\allowbreak{}bilinear PI (exp 1)}.
+\end{proof}
+
+\begin{exercise}[53.6: Deriving algebraic independence of pi and e from Schanuel and auditing scope]
+{\small\emph{Verified Coq anchors:} \cn{P116b_ClassicNTFrameworks.schanuel_pinpoint_iff_bound}, \cn{P110c_IrrationalPrimeZeroAnchor.alg_indep_implies_pi_e_four_irrational}.}\\[3pt]
+Show mathematically how Schanuel's inequality for $(z_1, z_2) = (1, i\pi)$ implies \texttt{alg\_\allowbreak{}indep\_\allowbreak{}linear\_\allowbreak{}bilinear PI (exp 1)}, and identify what remains abstract in \texttt{schanuel\_\allowbreak{}pinpoint}.
+\end{exercise}
+
+\noindent\emph{Hint.} Check $\mathbb{Q}$-linear independence of $1$ and $i\pi$ (since $\pi \in \mathbb{R} \setminus \{0\}$ and $i \notin \mathbb{R}$), and examine the generators of $\mathbb{Q}(1, i\pi, e^1, e^{i\pi})$.
+
+\begin{proof}[Solution]
+If $q_1 \cdot 1 + q_2 (i\pi) = 0$ with $q_1, q_2 \in \mathbb{Q}$, taking real and imaginary parts forces $q_1 = 0$ and $q_2 \pi = 0$, hence $q_2 = 0$. Since $e^1 = e$ and $e^{i\pi} = -1$, Schanuel's conjecture predicts $\operatorname{tr.deg}_{\mathbb{Q}} \mathbb{Q}(i\pi, e) \ge 2$. Because $\mathbb{Q}(i\pi, e)$ sits inside the algebraic extension $\mathbb{Q}(\pi, e)(i)$ of $\mathbb{Q}(\pi, e)$, we obtain $\operatorname{tr.deg}_{\mathbb{Q}} \mathbb{Q}(\pi, e) = 2$, preventing any non-zero polynomial (in particular bilinear) relation. In \texttt{P116b}, \texttt{Tuple}, \texttt{dim\_\allowbreak{}q\_\allowbreak{}lin\_\allowbreak{}indep}, and \texttt{tr\_\allowbreak{}deg\_\allowbreak{}of} remain abstract parameters.
+\end{proof}
 
 \end{document}

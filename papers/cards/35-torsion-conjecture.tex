@@ -1,57 +1,160 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Heights \& Elliptic Curves, TorsionConjecture}
+\title[TorsionConjecture]{Uniform bound on torsion of elliptic curves\\[4pt]{\normalsize\normalfont Statement Card \#35 \textperiodcentered{} Heights \& Elliptic Curves \textperiodcentered{} Conditional in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Uniform bound on torsion of elliptic curves}\\[2pt]
-{\small Card \#35 \textperiodcentered{} Heights \& Elliptic Curves \textperiodcentered{} Conditional in Coq}
+\begin{abstract}
+\texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}torsion} proves \texttt{torsion\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} from a DomainAffineWitness family for each $d\ge 1$. No unconditional bound on tors\_\allowbreak{}order is proved. torsion\_\allowbreak{}bounded\_\allowbreak{}by\_\allowbreak{}selmer\_\allowbreak{}cylinder bounds Selmer cocycle counts only. Conditional: \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}torsion} (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:271-294) concludes \texttt{torsion\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} from a DomainAffineWitness family for each $d\ge 1$ (hypothesis at P120d:272-279). That family is equivalent to the bound, so the result is conditional on it. \texttt{torsion\_\allowbreak{}bounded\_\allowbreak{}by\_\allowbreak{}selmer\_\allowbreak{}cylinder} concerns cocycles, not torsion points.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 Uniform torsion bound (Merel's theorem, 1996): for every integer $d\ge 1$ there is a constant $B(d)$ such that every elliptic curve $E$ over every number field $K$ with $[K:\mathbb{Q}]=d$ has at most $B(d)$ torsion points in $E(K)$. The engine calls this statement the Torsion Conjecture.
-\paragraph{Literature.} Mazur (1977, Publ. Math. IHES 47) for $\mathbb{Q}$, Kamienny (1992) for quadratics, and Merel (1996, Invent. Math. 124:437-449) proved uniform boundedness $B(d)$ of torsion on elliptic curves over degree-$d$ number fields.
-\section*{What the Coq engine proves}
-\texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}torsion} proves \texttt{torsion\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} from a DomainAffineWitness family for each $d\ge 1$. No unconditional bound on tors\_\allowbreak{}order is proved. torsion\_\allowbreak{}bounded\_\allowbreak{}by\_\allowbreak{}selmer\_\allowbreak{}cylinder bounds Selmer cocycle counts only.
 
-Conditional: \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}torsion} (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:271-294) concludes \texttt{torsion\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} from a DomainAffineWitness family for each $d\ge 1$ (hypothesis at P120d:272-279). That family is equivalent to the bound, so the result is conditional on it. \texttt{torsion\_\allowbreak{}bounded\_\allowbreak{}by\_\allowbreak{}selmer\_\allowbreak{}cylinder} concerns cocycles, not torsion points.
-\paragraph{Deciding Coq declaration.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}torsion} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:273; stdlib axioms only).
-\paragraph{Difference from the classical statement.} \texttt{tors\_\allowbreak{}order} is an arbitrary function of two natural numbers. The engine has no number fields, no elliptic curves over them and no torsion groups. The proved bound counts reduced cocycle vectors with entries in $\mathbb{Z}/m$ on $r$ generators.
-\paragraph{Scope for specialist expansion.} Areas: arithmetic geometry, Coq formalization.
-\begin{itemize}
-\item Add number fields of degree d, elliptic curves over them and their torsion groups. The engine has only an abstract function tors\_\allowbreak{}order (P115a\_\allowbreak{}ArithmeticPinpoints.v:221-223).
-\item Discharge the per-degree DomainAffineWitness hypothesis of usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}torsion (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:271-279). By Exercise 3.2 this hypothesis is the uniform bound itself, so it is not a weaker target.
-\item No engine theorem concludes torsion\_\allowbreak{}conjecture\_\allowbreak{}pinpoint unconditionally; the only closure is conditional (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:271-294).
+\begin{remark}[Bibliographic and Historical Context]
+Mazur (1977, Publ. Math. IHES 47) for $\mathbb{Q}$, Kamienny (1992) for quadratics, and Merel (1996, Invent. Math. 124:437-449) proved uniform boundedness $B(d)$ of torsion on elliptic curves over degree-$d$ number fields.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P120d_UniversalWitness_AlpogeRemaining.usb_witness_closes_torsion} (\cn{engine/P120d_UniversalWitness_AlpogeRemaining.v}, line~273; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 16 machine-checked declaration(s) across \cn{P115a_ArithmeticPinpoints.v}, \cn{P120d_UniversalWitness_AlpogeRemaining.v}, \cn{P00V_SelmerCylinder.v}, \cn{N17_SiegelPigeonholeLine.v}, \cn{N19_ResidueModLine.v}, \cn{N20_AffineCocycleLine.v}, \cn{P116f_NDNavierStokesKuttakaCF.v}, \cn{P120_UniversalSolverWitness.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+\texttt{tors\_\allowbreak{}order} is an arbitrary function of two natural numbers. The engine has no number fields, no elliptic curves over them and no torsion groups. The proved bound counts reduced cocycle vectors with entries in $\mathbb{Z}/m$ on $r$ generators.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{arithmetic geometry, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item Add number fields of degree d, elliptic curves over them and their torsion groups. The engine has only an abstract function tors\_\allowbreak{}order (P115a\_\allowbreak{}ArithmeticPinpoints.v:221-223).
+  \item Discharge the per-degree DomainAffineWitness hypothesis of usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}torsion (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:271-279). By Exercise 3.2 this hypothesis is the uniform bound itself, so it is not a weaker target.
+  \item No engine theorem concludes torsion\_\allowbreak{}conjecture\_\allowbreak{}pinpoint unconditionally; the only closure is conditional (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:271-294).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.v}, \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}, \texttt{P00V\_\allowbreak{}SelmerCylinder.v}, \texttt{N17\_\allowbreak{}SiegelPigeonholeLine.v}, \texttt{N19\_\allowbreak{}ResidueModLine.v}, \texttt{N20\_\allowbreak{}AffineCocycleLine.v}, \texttt{P116f\_\allowbreak{}NDNavierStokesKuttakaCF.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N8 Selmer cylinder.} \texttt{P00V\_\allowbreak{}SelmerCylinder.in\_\allowbreak{}selmer\_\allowbreak{}cylinder} (\texttt{engine/P00V\_\allowbreak{}SelmerCylinder.v}:39; no axioms). Uses: N12.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#35.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P115a_ArithmeticPinpoints.torsion_conjecture_pinpoint} & \cn{engine/P115a_ArithmeticPinpoints.v}:223 & no axioms \\
+\addlinespace[2pt]
+N2 & \cn{P115a_ArithmeticPinpoints.torsion_bounded_by_selmer_cylinder} & \cn{engine/P115a_ArithmeticPinpoints.v}:230 & no axioms \\
+\addlinespace[2pt]
+N3 & \cn{P120d_UniversalWitness_AlpogeRemaining.usb_witness_closes_torsion} & \cn{engine/P120d_UniversalWitness_AlpogeRemaining.v}:273 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P120d_UniversalWitness_AlpogeRemaining.torsion_usb} & \cn{engine/P120d_UniversalWitness_AlpogeRemaining.v}:244 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P120d_UniversalWitness_AlpogeRemaining.usb_torsion_selmer_unconditional_witness} & \cn{engine/P120d_UniversalWitness_AlpogeRemaining.v}:252 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P00V_SelmerCylinder.selmer_cylinder_active_count_bound} & \cn{engine/P00V_SelmerCylinder.v}:141 & no axioms \\
+\addlinespace[2pt]
+N7 & \cn{P00V_SelmerCylinder.selmer_cylinder_count_bound} & \cn{engine/P00V_SelmerCylinder.v}:121 & no axioms \\
+\addlinespace[2pt]
+N8 & \cn{P00V_SelmerCylinder.in_selmer_cylinder} & \cn{engine/P00V_SelmerCylinder.v}:39 & no axioms \\
+\addlinespace[2pt]
+N9 & \cn{P00V_SelmerCylinder.cocycle_vec} & \cn{engine/P00V_SelmerCylinder.v}:91 & no axioms \\
+\addlinespace[2pt]
+N10 & \cn{N17_SiegelPigeonholeLine.cart_pow} & \cn{engine/N17_SiegelPigeonholeLine.v}:83 & no axioms \\
+\addlinespace[2pt]
+N11 & \cn{N17_SiegelPigeonholeLine.cart_pow_length} & \cn{engine/N17_SiegelPigeonholeLine.v}:113 & no axioms \\
+\addlinespace[2pt]
+N12 & \cn{N20_AffineCocycleLine.is_1_cocycle} & \cn{engine/N20_AffineCocycleLine.v}:85 & no axioms \\
+\addlinespace[2pt]
+N13 & \cn{P120_UniversalSolverWitness.DomainAffineWitness} & \cn{engine/P120_UniversalSolverWitness.v}:89 & stdlib axioms only \\
+\addlinespace[2pt]
+N14 & \cn{P120_UniversalSolverWitness.mk_std_usb} & \cn{engine/P120_UniversalSolverWitness.v}:80 & stdlib axioms only \\
+\addlinespace[2pt]
+N15 & \cn{P120_UniversalSolverWitness.pos_guard} & \cn{engine/P120_UniversalSolverWitness.v}:111 & stdlib axioms only \\
+\addlinespace[2pt]
+N16 & \cn{P116f_NDNavierStokesKuttakaCF.kuttaka_rebase_is_affine} & \cn{engine/P116f_NDNavierStokesKuttakaCF.v}:357 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N8. Selmer cylinder} (\cn{P00V_SelmerCylinder.in_selmer_cylinder}, \cn{engine/P00V_SelmerCylinder.v}:39).\\
+{\small\emph{Prerequisites:} N12 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 A function $c:G\to\mathbb{Z}$ is in the cylinder if it is a 1-cocycle mod $m$ and satisfies every local constraint in \texttt{locals}.
+
 \begin{lstlisting}
 Definition in_selmer_cylinder {G : Type} (m : Z) (mulG : G -> G -> G)
     (chi : G -> Z) (locals : list ((G -> Z) -> Prop)) (c : G -> Z) : Prop :=
   is_1_cocycle m mulG chi c /\ Forall (fun L => L c) locals.
 \end{lstlisting}
-\textbf{N9 Reduced cocycle vector.} \texttt{P00V\_\allowbreak{}SelmerCylinder.cocycle\_\allowbreak{}vec} (\texttt{engine/P00V\_\allowbreak{}SelmerCylinder.v}:91; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N9. Reduced cocycle vector} (\cn{P00V_SelmerCylinder.cocycle_vec}, \cn{engine/P00V_SelmerCylinder.v}:91).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The list of residues $c(g)\bmod m$ for $g$ in a generating list.
+
 \begin{lstlisting}
 Definition cocycle_vec {G : Type} (m : Z) (gens : list G) (c : G -> Z) : list Z :=
   map (fun g => res_red m (c g)) gens.
 \end{lstlisting}
-\textbf{N10 Cartesian power of a list.} \texttt{N17\_\allowbreak{}SiegelPigeonholeLine.cart\_\allowbreak{}pow} (\texttt{engine/N17\_\allowbreak{}SiegelPigeonholeLine.v}:83; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N10. Cartesian power of a list} (\cn{N17_SiegelPigeonholeLine.cart_pow}, \cn{engine/N17_SiegelPigeonholeLine.v}:83).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The list of all length-$N$ lists with entries in a given base list.
+
 \begin{lstlisting}
 Fixpoint cart_pow (base : list Z) (N : nat) : list (list Z) :=
   match N with
@@ -59,17 +162,25 @@ Fixpoint cart_pow (base : list Z) (N : nat) : list (list Z) :=
   | S N' => flat_map (fun v => map (cons v) (cart_pow base N')) base
   end.
 \end{lstlisting}
-\textbf{N12 Modular 1-cocycle.} \texttt{N20\_\allowbreak{}AffineCocycleLine.is\_\allowbreak{}1\_\allowbreak{}cocycle} (\texttt{engine/N20\_\allowbreak{}AffineCocycleLine.v}:85; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N12. Modular 1-cocycle} (\cn{N20_AffineCocycleLine.is_1_cocycle}, \cn{engine/N20_AffineCocycleLine.v}:85).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 $c(gh)\equiv c(g)+\chi(g)\,c(h)\pmod m$ for all $g,h$.
+
 \begin{lstlisting}
 Definition is_1_cocycle {G : Type} (m : Z) (mulG : G -> G -> G)
     (chi c : G -> Z) : Prop :=
   forall g h, res_eq m (c (mulG g h)) (c g + chi g * c h).
 \end{lstlisting}
-\textbf{N14 Standard solver base.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.mk\_\allowbreak{}std\_\allowbreak{}usb} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:80; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N14. Standard solver base} (\cn{P120_UniversalSolverWitness.mk_std_usb}, \cn{engine/P120_UniversalSolverWitness.v}:80).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 The solver base with numerator \texttt{P}, denominator \texttt{Q\_\allowbreak{}den} and a non-degeneracy proof argument, with the fixed parameters of the standard base.
+
 \begin{lstlisting}
 Definition mk_std_usb
   (Dom : Type) (cyl : Dom -> cyl_val) (P Q_den : Dom -> R)
@@ -80,10 +191,15 @@ Definition mk_std_usb
     (1 / 2) 0 1 1 1 1 1 1 ltac:(lra) ltac:(lra) ltac:(lra)
     P Q_den Hnd.
 \end{lstlisting}
-\subsection*{2. Core lemmas}
-\textbf{N4 Universal solver data for torsion.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.torsion\_\allowbreak{}usb} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:244; stdlib axioms only). Uses: N14, N15.
+\medskip
+
+\subsection{Core lemmas}
+
+\noindent\textbf{N4. Universal solver data for torsion} (\cn{P120d_UniversalWitness_AlpogeRemaining.torsion_usb}, \cn{engine/P120d_UniversalWitness_AlpogeRemaining.v}:244).\\
+{\small\emph{Prerequisites:} N14, N15 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 The solver base with numerator $\mathrm{INR}(k)$ and denominator $m^{r}$ (guarded to be positive) on the naturals.
+
 \begin{lstlisting}
 Definition torsion_usb (m_sel : Z) (r_gens : nat) : UniversalSolverBase :=
   mk_std_usb
@@ -93,9 +209,13 @@ Definition torsion_usb (m_sel : Z) (r_gens : nat) : UniversalSolverBase :=
     (fun _ => pos_guard (INR ((Z.to_nat m_sel) ^ r_gens)))
     (pos_guard_nondeg nat INR (fun _ => INR ((Z.to_nat m_sel) ^ r_gens))).
 \end{lstlisting}
-\textbf{N6 Active-generator count bound.} \texttt{P00V\_\allowbreak{}SelmerCylinder.selmer\_\allowbreak{}cylinder\_\allowbreak{}active\_\allowbreak{}count\_\allowbreak{}bound} (\texttt{engine/P00V\_\allowbreak{}SelmerCylinder.v}:141; no axioms). Uses: N7, N8, N9.
+\medskip
+
+\noindent\textbf{N6. Active-generator count bound} (\cn{P00V_SelmerCylinder.selmer_cylinder_active_count_bound}, \cn{engine/P00V_SelmerCylinder.v}:141).\\
+{\small\emph{Prerequisites:} N7, N8, N9 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For $m>0$: if the reduced vectors on \texttt{active\_\allowbreak{}gens} are distinct and all $c$ lie in the Selmer cylinder, then $\mathrm{length}\,cs\le m^{\mathrm{length}(\mathrm{active\_gens})}$. Its proof is \texttt{selmer\_\allowbreak{}cylinder\_\allowbreak{}count\_\allowbreak{}bound} (N7).
+
 \begin{lstlisting}
 Corollary selmer_cylinder_active_count_bound : forall {G : Type} m (mulG : G -> G -> G)
     (chi : G -> Z) locals (active_gens : list G) (cs : list (G -> Z)),
@@ -104,9 +224,13 @@ Corollary selmer_cylinder_active_count_bound : forall {G : Type} m (mulG : G -> 
   Forall (in_selmer_cylinder m mulG chi locals) cs ->
   (length cs <= (Z.to_nat m) ^ (length active_gens))%nat.
 \end{lstlisting}
-\textbf{N7 Selmer count bound on a generating list.} \texttt{P00V\_\allowbreak{}SelmerCylinder.selmer\_\allowbreak{}cylinder\_\allowbreak{}count\_\allowbreak{}bound} (\texttt{engine/P00V\_\allowbreak{}SelmerCylinder.v}:121; no axioms). Uses: N8, N9, N10, N11.
+\medskip
+
+\noindent\textbf{N7. Selmer count bound on a generating list} (\cn{P00V_SelmerCylinder.selmer_cylinder_count_bound}, \cn{engine/P00V_SelmerCylinder.v}:121).\\
+{\small\emph{Prerequisites:} N8, N9, N10, N11 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The same bound for an arbitrary generating list \texttt{gens}, proved by an inclusion into a Cartesian power of the residue box.
+
 \begin{lstlisting}
 Theorem selmer_cylinder_count_bound : forall {G : Type} m (mulG : G -> G -> G)
     (chi : G -> Z) locals (gens : list G) (cs : list (G -> Z)),
@@ -115,16 +239,24 @@ Theorem selmer_cylinder_count_bound : forall {G : Type} m (mulG : G -> G -> G)
   Forall (in_selmer_cylinder m mulG chi locals) cs ->
   (length cs <= (Z.to_nat m) ^ (length gens))%nat.
 \end{lstlisting}
-\textbf{N11 Length of the Cartesian power.} \texttt{N17\_\allowbreak{}SiegelPigeonholeLine.cart\_\allowbreak{}pow\_\allowbreak{}length} (\texttt{engine/N17\_\allowbreak{}SiegelPigeonholeLine.v}:113; no axioms). Uses: N10.
+\medskip
+
+\noindent\textbf{N11. Length of the Cartesian power} (\cn{N17_SiegelPigeonholeLine.cart_pow_length}, \cn{engine/N17_SiegelPigeonholeLine.v}:113).\\
+{\small\emph{Prerequisites:} N10 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 $\mathrm{length}(\mathrm{cart\_pow}\ \mathrm{base}\ N)=(\mathrm{length}\ \mathrm{base})^N$.
+
 \begin{lstlisting}
 Lemma cart_pow_length : forall base N,
   length (cart_pow base N) = (length base) ^ N.
 \end{lstlisting}
-\textbf{N13 Domain affine witness.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:89; stdlib axioms only). Uses: N16.
+\medskip
+
+\noindent\textbf{N13. Domain affine witness} (\cn{P120_UniversalSolverWitness.DomainAffineWitness}, \cn{engine/P120_UniversalSolverWitness.v}:89).\\
+{\small\emph{Prerequisites:} N16 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 A record with positivity of the denominator and the affinity predicate on the admissible domain.
+
 \begin{lstlisting}
 Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) : Prop := mk_daw {
   daw_Q_pos : forall x : usb_dom U, adm x -> 0 < usb_Q_den U x;
@@ -132,32 +264,49 @@ Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) :
     kuttaka_rebase_is_affine (usb_P U x) (usb_Q_den U x) = true
 }.
 \end{lstlisting}
-\textbf{N15 Guarded positive value.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:111; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N15. Guarded positive value} (\cn{P120_UniversalSolverWitness.pos_guard}, \cn{engine/P120_UniversalSolverWitness.v}:111).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Returns $v$ if $v>0$ and $1$ otherwise.
+
 \begin{lstlisting}
 Definition pos_guard (v : R) : R :=
   if Rlt_le_dec 0 v then v else 1.
 \end{lstlisting}
-\textbf{N16 Affinity predicate.} \texttt{P116f\_\allowbreak{}NDNavierStokesKuttakaCF.kuttaka\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}affine} (\texttt{engine/P116f\_\allowbreak{}NDNavierStokesKuttakaCF.v}:357; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N16. Affinity predicate} (\cn{P116f_NDNavierStokesKuttakaCF.kuttaka_rebase_is_affine}, \cn{engine/P116f_NDNavierStokesKuttakaCF.v}:357).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Returns \texttt{true} exactly when $|P|\le |Q|$.
+
 \begin{lstlisting}
 Definition kuttaka_rebase_is_affine (P Q : R) : bool :=
   if Rle_lt_dec (Rabs P) (Rabs Q) then true else false.
 \end{lstlisting}
-\subsection*{3. Main results}
-\textbf{N1 Torsion pinpoint.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.torsion\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:223; no axioms). Uses: none.
+\medskip
+
+\subsection{Main results}
+
+\noindent\textbf{N1. Torsion pinpoint} (\cn{P115a_ArithmeticPinpoints.torsion_conjecture_pinpoint}, \cn{engine/P115a_ArithmeticPinpoints.v}:223).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For every $d\ge 1$ there is $B$ with $\mathrm{tors\_order}(d,E)\le B$ for all $E$.
+
 \begin{lstlisting}
 Definition torsion_conjecture_pinpoint (tors_order : nat -> nat -> nat) : Prop :=
   forall d : nat, (1 <= d)%nat ->
     exists B : nat, forall E : nat, (tors_order d E <= B)%nat.
 \end{lstlisting}
-\textbf{N2 Selmer cylinder bounds the cocycle count.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.torsion\_\allowbreak{}bounded\_\allowbreak{}by\_\allowbreak{}selmer\_\allowbreak{}cylinder} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:230; no axioms). Uses: N6, N8, N9.
+\medskip
+
+\noindent\textbf{N2. Selmer cylinder bounds the cocycle count} (\cn{P115a_ArithmeticPinpoints.torsion_bounded_by_selmer_cylinder}, \cn{engine/P115a_ArithmeticPinpoints.v}:230).\\
+{\small\emph{Prerequisites:} N6, N8, N9 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For $m>0$, a \texttt{NoDup} list of Selmer cocycles (each in \texttt{in\_\allowbreak{}selmer\_\allowbreak{}cylinder}), reduced on the active generators, has length at most $m^{r}$ where $r$ is the number of active generators.
+
 \begin{lstlisting}
 Theorem torsion_bounded_by_selmer_cylinder :
   forall {G : Type} (m_sel : Z) (mulG : G -> G -> G) (chi : G -> Z)
@@ -167,9 +316,13 @@ Theorem torsion_bounded_by_selmer_cylinder :
   Forall (in_selmer_cylinder m_sel mulG chi locals) cs ->
   (length cs <= (Z.to_nat m_sel) ^ (length active_gens))%nat.
 \end{lstlisting}
-\textbf{N3 Closure from a per-degree witness.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}torsion} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:273; stdlib axioms only). Uses: N1, N13, N14, N15.
+\medskip
+
+\noindent\textbf{N3. Closure from a per-degree witness} (\cn{P120d_UniversalWitness_AlpogeRemaining.usb_witness_closes_torsion}, \cn{engine/P120d_UniversalWitness_AlpogeRemaining.v}:273).\\
+{\small\emph{Prerequisites:} N1, N13, N14, N15 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 If for each $d\ge 1$ a \texttt{DomainAffineWitness} (admissible set all naturals) for the bound $\mathrm{tors\_order}(d,\cdot)\le B$ exists, then the pinpoint holds. The hypothesis is equivalent to the bound itself, with $B=0$ read as $B=1$ (Exercise 3.2).
+
 \begin{lstlisting}
 Theorem usb_witness_closes_torsion :
   forall tors_order : nat -> nat -> nat,
@@ -182,9 +335,13 @@ Theorem usb_witness_closes_torsion :
          (fun _ => True)) ->
   torsion_conjecture_pinpoint tors_order.
 \end{lstlisting}
-\textbf{N5 Selmer witness with count bound.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}torsion\_\allowbreak{}selmer\_\allowbreak{}unconditional\_\allowbreak{}witness} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:252; stdlib axioms only). Uses: N2, N4, N8, N9, N13.
+\medskip
+
+\noindent\textbf{N5. Selmer witness with count bound} (\cn{P120d_UniversalWitness_AlpogeRemaining.usb_torsion_selmer_unconditional_witness}, \cn{engine/P120d_UniversalWitness_AlpogeRemaining.v}:252).\\
+{\small\emph{Prerequisites:} N2, N4, N8, N9, N13 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 The conjunction of a \texttt{DomainAffineWitness} for \texttt{torsion\_\allowbreak{}usb} on the single index $k=\mathrm{length}\,cs$ and the bound $\mathrm{length}\,cs\le m^{r}$, under the Selmer hypotheses.
+
 \begin{lstlisting}
 Theorem usb_torsion_selmer_unconditional_witness :
   forall {G : Type} (m_sel : Z) (mulG : G -> G -> G) (chi : G -> Z)
@@ -195,80 +352,113 @@ Theorem usb_torsion_selmer_unconditional_witness :
   DomainAffineWitness (torsion_usb m_sel (length active_gens)) (fun k => k = length cs) /\
   (length cs <= (Z.to_nat m_sel) ^ (length active_gens))%nat.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Pinpoint shape}
-\paragraph{1.1 Zero torsion satisfies the pinpoint.} {\small (Coq: \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.torsion\_\allowbreak{}conjecture\_\allowbreak{}pinpoint})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Pinpoint shape}
+
+\begin{exercise}[1.1: Zero torsion satisfies the pinpoint]
+{\small\emph{Verified Coq anchors:} \cn{P115a_ArithmeticPinpoints.torsion_conjecture_pinpoint}.}\\[3pt]
 Let $t(d,E)$ be a function with $t(d,E)=0$ for all natural numbers $d$ and $E$. Show that the pinpoint \texttt{torsion\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} holds for $t$.
+\end{exercise}
 
-\emph{Hint.} Take $B=0$ for every $d$.
+\noindent\emph{Hint.} Take $B=0$ for every $d$.
 
-\emph{Solution.} For each $d\ge 1$ take $B=0$. Then $t(d,E)=0\le B$ for all $E$, which is the required bound.
+\begin{proof}[Solution]
+Unfolding \texttt{torsion\_\allowbreak{}conjecture\_\allowbreak{}pinpoint t} requires proving that for every degree $d \in \mathbb{N}$ with $1 \le d$, there exists a uniform bound $B \in \mathbb{N}$ such that $t(d, E) \le B$ for every curve index $E \in \mathbb{N}$. Given $d \ge 1$, instantiate the existential witness with $B = 0$. For every $E \in \mathbb{N}$, the hypothesis $t(d, E) = 0$ rewrites the goal $t(d, E) \le 0$ to $0 \le 0$, which holds reflexively.
+\end{proof}
 
-\paragraph{1.2 A uniform table gives the pinpoint.} {\small (Coq: \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.torsion\_\allowbreak{}conjecture\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[1.2: A uniform table gives the pinpoint]
+{\small\emph{Verified Coq anchors:} \cn{P115a_ArithmeticPinpoints.torsion_conjecture_pinpoint}.}\\[3pt]
 Let $T$ be a function from natural numbers to natural numbers with $t(d,E)\le T(d)$ for all $d\ge 1$ and all $E$. Show that \texttt{torsion\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} holds for $t$.
+\end{exercise}
 
-\emph{Hint.} The bound $B$ may depend on $d$.
+\noindent\emph{Hint.} The bound $B$ may depend on $d$.
 
-\emph{Solution.} For $d\ge 1$ take $B=T(d)$. Then $t(d,E)\le T(d)=B$ for all $E$.
+\begin{proof}[Solution]
+In \texttt{torsion\_\allowbreak{}conjecture\_\allowbreak{}pinpoint t} (\texttt{forall d, 1 \textless{}= d -\textgreater{} exists B, forall E, t d E \textless{}= B}), the existential quantifier \texttt{exists B} lies inside the universal quantifier \texttt{forall d}, so the ceiling $B$ is permitted to depend on $d$ (so long as it is independent of $E$). Given any $d \ge 1$, choose $B = T(d) \in \mathbb{N}$; then for every $E \in \mathbb{N}$, the table hypothesis gives $t(d, E) \le T(d) = B$.
+\end{proof}
 
-\subsection*{Part 2. Selmer count}
-\paragraph{2.1 Selmer count with m equal to 3 and two generators.} {\small (Coq: \texttt{P00V\_\allowbreak{}SelmerCylinder.selmer\_\allowbreak{}cylinder\_\allowbreak{}active\_\allowbreak{}count\_\allowbreak{}bound})}
+\subsection{Part 2: Selmer count}
 
+\begin{exercise}[2.1: Selmer count with m equal to 3 and two generators]
+{\small\emph{Verified Coq anchors:} \cn{P00V_SelmerCylinder.selmer_cylinder_active_count_bound}.}\\[3pt]
 Let $m=3$, let \texttt{active\_\allowbreak{}gens} be a list of length $2$, and let \texttt{cs} be a list of functions with \texttt{NoDup (map (cocycle\_\allowbreak{}vec m active\_\allowbreak{}gens) cs)} and \texttt{Forall (in\_\allowbreak{}selmer\_\allowbreak{}cylinder m mulG chi locals) cs}. Show that $\mathrm{length}(cs)\le 9$.
+\end{exercise}
 
-\emph{Hint.} Compute $(\mathrm{Z.to\_nat}\ 3)^2$.
+\noindent\emph{Hint.} Compute $(\mathrm{Z.to\_nat}\ 3)^2$.
 
-\emph{Solution.} The hypothesis $0<m$ holds since $m=3$. The Coq bound gives $\mathrm{length}(cs)\le (\mathrm{Z.to\_nat}\ 3)^{\mathrm{length}(\mathrm{active\_gens})}=3^2=9$.
+\begin{proof}[Solution]
+Because $m = 3 > 0$ in $\mathbb{Z}$, each reduced coordinate vector \texttt{cocycle\_\allowbreak{}vec 3 active\_\allowbreak{}gens c} takes values in the $3$-element residue box \texttt{res\_\allowbreak{}box 3 = [0; 1; 2]}, hence lies in \texttt{cart\_\allowbreak{}pow (res\_\allowbreak{}box 3) 2} of length $3^2 = 9$. Applying \texttt{selmer\_\allowbreak{}cylinder\_\allowbreak{}active\_\allowbreak{}count\_\allowbreak{}bound} to the \texttt{NoDup} hypothesis and the \texttt{Forall (in\_\allowbreak{}selmer\_\allowbreak{}cylinder ...)} hypothesis yields $\mathrm{length}(cs) \le (\mathrm{Z.to\_nat}\,3)^{\mathrm{length}(\mathrm{active\_gens})} = 3^2 = 9$.
+\end{proof}
 
-\paragraph{2.2 Length of a Cartesian power.} {\small (Coq: \texttt{N17\_\allowbreak{}SiegelPigeonholeLine.cart\_\allowbreak{}pow\_\allowbreak{}length}, \texttt{N17\_\allowbreak{}SiegelPigeonholeLine.cart\_\allowbreak{}pow})}
-
+\begin{exercise}[2.2: Length of a Cartesian power]
+{\small\emph{Verified Coq anchors:} \cn{N17_SiegelPigeonholeLine.cart_pow_length}, \cn{N17_SiegelPigeonholeLine.cart_pow}.}\\[3pt]
 Show that for every list \texttt{base} and natural number $N$, $\mathrm{length}(\mathrm{cart\_pow}\ \mathrm{base}\ N)=(\mathrm{length}\ \mathrm{base})^N$.
+\end{exercise}
 
-\emph{Hint.} Induct on $N$. The step is a flat\_\allowbreak{}map over \texttt{base}.
+\noindent\emph{Hint.} Induct on $N$. The step is a flat\_\allowbreak{}map over \texttt{base}.
 
-\emph{Solution.} For $N=0$, cart\_\allowbreak{}pow is the list $[[]]$ of length $1=(\mathrm{length}\ \mathrm{base})^0$. For $N+1$, cart\_\allowbreak{}pow is the flat\_\allowbreak{}map over \texttt{base} of the lists $v::w$ with $w$ in cart\_\allowbreak{}pow base N. Each \texttt{v} contributes $\mathrm{length}(\mathrm{cart\_pow}\ \mathrm{base}\ N)=(\mathrm{length}\ \mathrm{base})^N$ lists, and there are $\mathrm{length}\ \mathrm{base}$ values of \texttt{v}. The total is $(\mathrm{length}\ \mathrm{base})^{N+1}$.
+\begin{proof}[Solution]
+For $N=0$, cart\_\allowbreak{}pow is the list $[[]]$ of length $1=(\mathrm{length}\ \mathrm{base})^0$. For $N+1$, cart\_\allowbreak{}pow is the flat\_\allowbreak{}map over \texttt{base} of the lists $v::w$ with $w$ in cart\_\allowbreak{}pow base N. Each \texttt{v} contributes $\mathrm{length}(\mathrm{cart\_pow}\ \mathrm{base}\ N)=(\mathrm{length}\ \mathrm{base})^N$ lists, and there are $\mathrm{length}\ \mathrm{base}$ values of \texttt{v}. The total is $(\mathrm{length}\ \mathrm{base})^{N+1}$.
+\end{proof}
 
-\paragraph{2.3 Cylinder with no local constraints.} {\small (Coq: \texttt{P00V\_\allowbreak{}SelmerCylinder.in\_\allowbreak{}selmer\_\allowbreak{}cylinder}, \texttt{N20\_\allowbreak{}AffineCocycleLine.is\_\allowbreak{}1\_\allowbreak{}cocycle})}
-
+\begin{exercise}[2.3: Cylinder with no local constraints]
+{\small\emph{Verified Coq anchors:} \cn{P00V_SelmerCylinder.in_selmer_cylinder}, \cn{N20_AffineCocycleLine.is_1_cocycle}.}\\[3pt]
 Show that $\mathrm{in\_selmer\_cylinder}\ m\ \mathrm{mulG}\ \chi\ []\ c$ holds if and only if $\mathrm{is\_1\_cocycle}\ m\ \mathrm{mulG}\ \chi\ c$ holds.
+\end{exercise}
 
-\emph{Hint.} The cylinder is a conjunction. The second part is a \texttt{Forall} over the empty list.
+\noindent\emph{Hint.} The cylinder is a conjunction. The second part is a \texttt{Forall} over the empty list.
 
-\emph{Solution.} By definition, the cylinder condition is the conjunction of is\_\allowbreak{}1\_\allowbreak{}cocycle and the \texttt{Forall} of the local predicates over the empty list. That \texttt{Forall} holds trivially. So the two conditions are equivalent.
+\begin{proof}[Solution]
+By definition, the cylinder condition is the conjunction of is\_\allowbreak{}1\_\allowbreak{}cocycle and the \texttt{Forall} of the local predicates over the empty list. That \texttt{Forall} holds trivially. So the two conditions are equivalent.
+\end{proof}
 
-\paragraph{2.4 Length of a reduced vector list.} {\small (Coq: \texttt{P00V\_\allowbreak{}SelmerCylinder.cocycle\_\allowbreak{}vec})}
-
+\begin{exercise}[2.4: Length of a reduced vector list]
+{\small\emph{Verified Coq anchors:} \cn{P00V_SelmerCylinder.cocycle_vec}.}\\[3pt]
 Let \texttt{cs} be a list of functions $G\to\mathbb{Z}$ and \texttt{gens} a list in $G$. Show that $\mathrm{length}(\mathrm{map}\ (\mathrm{cocycle\_vec}\ m\ \mathrm{gens})\ cs)=\mathrm{length}(cs)$.
+\end{exercise}
 
-\emph{Hint.} cocycle\_\allowbreak{}vec is a map.
+\noindent\emph{Hint.} cocycle\_\allowbreak{}vec is a map.
 
-\emph{Solution.} cocycle\_\allowbreak{}vec m gens is \texttt{map} of a function, and \texttt{length} of a \texttt{map} equals the length of the list being mapped, here \texttt{cs}.
+\begin{proof}[Solution]
+Fix $m$ and \texttt{gens}, and put $F := \mathrm{cocycle\_vec}\,m\,\mathrm{gens} : (G \to \mathbb{Z}) \to \mathrm{list}\,\mathbb{Z}$, which sends each $c$ to \texttt{map (fun g =\textgreater{} res\_\allowbreak{}red m (c g)) gens}. By induction on \texttt{cs} (Rocq's \texttt{length\_\allowbreak{}map}): for \texttt{cs = []}, \texttt{map F [] = []} has length $0 = \mathrm{length}([])$; for \texttt{cs = c :: cs\textquotesingle{}}, \texttt{map F (c :: cs\textquotesingle{}) = F c :: map F cs\textquotesingle{}} has length $1 + \mathrm{length}(\mathrm{map}\,F\,cs') = 1 + \mathrm{length}(cs') = \mathrm{length}(c :: cs')$.
+\end{proof}
 
-\subsection*{Part 3. Witness form}
-\paragraph{3.1 Affinity for the torsion denominator.} {\small (Coq: \texttt{P116f\_\allowbreak{}NDNavierStokesKuttakaCF.kuttaka\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}affine}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard})}
+\subsection{Part 3: Witness form}
 
+\begin{exercise}[3.1: Affinity for the torsion denominator]
+{\small\emph{Verified Coq anchors:} \cn{P116f_NDNavierStokesKuttakaCF.kuttaka_rebase_is_affine}, \cn{P120_UniversalSolverWitness.pos_guard}.}\\[3pt]
 Let $B\ge 1$ and $t$ be natural numbers. Show that $\mathrm{kuttaka\_rebase\_is\_affine}(\mathrm{INR}\ t,\ \mathrm{pos\_guard}(\mathrm{INR}\ B))=\mathrm{true}$ if and only if $t\le B$.
+\end{exercise}
 
-\emph{Hint.} pos\_\allowbreak{}guard of a positive number is that number. Compare absolute values.
+\noindent\emph{Hint.} pos\_\allowbreak{}guard of a positive number is that number. Compare absolute values.
 
-\emph{Solution.} Since $B\ge 1$, $\mathrm{INR}\ B>0$, so pos\_\allowbreak{}guard returns $\mathrm{INR}\ B$. Both arguments are nonnegative, so their absolute values are themselves. kuttaka\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}affine returns \texttt{true} exactly when $|\mathrm{INR}\ t|\le|\mathrm{INR}\ B|$, i.e. $\mathrm{INR}\ t\le \mathrm{INR}\ B$, i.e. $t\le B$.
+\begin{proof}[Solution]
+Since $B\ge 1$, $\mathrm{INR}\ B>0$, so pos\_\allowbreak{}guard returns $\mathrm{INR}\ B$. Both arguments are nonnegative, so their absolute values are themselves. kuttaka\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}affine returns \texttt{true} exactly when $|\mathrm{INR}\ t|\le|\mathrm{INR}\ B|$, i.e. $\mathrm{INR}\ t\le \mathrm{INR}\ B$, i.e. $t\le B$.
+\end{proof}
 
-\paragraph{3.2 Witness hypothesis is the uniform bound.} {\small (Coq: \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}torsion}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness})}
-
+\begin{exercise}[3.2: Witness hypothesis is the uniform bound]
+{\small\emph{Verified Coq anchors:} \cn{P120d_UniversalWitness_AlpogeRemaining.usb_witness_closes_torsion}, \cn{P120_UniversalSolverWitness.DomainAffineWitness}.}\\[3pt]
 Let $t(d,E)$ be natural numbers. Show that for every $d\ge 1$ there is $B$ with a \texttt{DomainAffineWitness} (admissible set all naturals $E$) for the numerator $\mathrm{INR}\,t(d,E)$ and denominator $\mathrm{pos\_guard}(\mathrm{INR}\,B)$ if and only if for every $d\ge 1$ there is $B\ge 1$ with $t(d,E)\le B$ for all $E$.
+\end{exercise}
 
-\emph{Hint.} Use Exercise 3.1 for each $E$. If $B=0$, the denominator is $1$, so replace $B$ by $1$.
+\noindent\emph{Hint.} Use Exercise 3.1 for each $E$. If $B=0$, the denominator is $1$, so replace $B$ by $1$.
 
-\emph{Solution.} The positivity field of the witness holds automatically, because pos\_\allowbreak{}guard is positive. The affinity field, by Exercise 3.1 for $B\ge 1$, says $t(d,E)\le B$ for all $E$. Conversely, if $t(d,E)\le B$ for all $E$ with $B\ge 1$, Exercise 3.1 gives the affinity for every $E$. If $B=0$ in a witness, the denominator is $1$, so the affinity says $t(d,E)\le 1$ for all $E$; then the same statement holds with $B$ replaced by $1$. Hence the two conditions are equivalent.
+\begin{proof}[Solution]
+The positivity field of the witness holds automatically, because pos\_\allowbreak{}guard is positive. The affinity field, by Exercise 3.1 for $B\ge 1$, says $t(d,E)\le B$ for all $E$. Conversely, if $t(d,E)\le B$ for all $E$ with $B\ge 1$, Exercise 3.1 gives the affinity for every $E$. If $B=0$ in a witness, the denominator is $1$, so the affinity says $t(d,E)\le 1$ for all $E$; then the same statement holds with $B$ replaced by $1$. Hence the two conditions are equivalent.
+\end{proof}
 
-\paragraph{3.3 Selmer witness yields the count bound.} {\small (Coq: \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}torsion\_\allowbreak{}selmer\_\allowbreak{}unconditional\_\allowbreak{}witness})}
-
+\begin{exercise}[3.3: Selmer witness yields the count bound]
+{\small\emph{Verified Coq anchors:} \cn{P120d_UniversalWitness_AlpogeRemaining.usb_torsion_selmer_unconditional_witness}.}\\[3pt]
 Under the hypotheses of \texttt{usb\_\allowbreak{}torsion\_\allowbreak{}selmer\_\allowbreak{}unconditional\_\allowbreak{}witness}, show that $\mathrm{length}(cs)\le (\mathrm{Z.to\_nat}\ m)^{\mathrm{length}(\mathrm{active\_gens})}$.
+\end{exercise}
 
-\emph{Hint.} The statement is a conjunction. Take its second component.
+\noindent\emph{Hint.} The statement is a conjunction. Take its second component.
 
-\emph{Solution.} The theorem concludes with the conjunction of a DomainAffineWitness for torsion\_\allowbreak{}usb and the inequality $\mathrm{length}(cs)\le (\mathrm{Z.to\_nat}\ m)^{\mathrm{length}(\mathrm{active\_gens})}$. The second component is the required inequality.
+\begin{proof}[Solution]
+The theorem concludes with the conjunction of a DomainAffineWitness for torsion\_\allowbreak{}usb and the inequality $\mathrm{length}(cs)\le (\mathrm{Z.to\_nat}\ m)^{\mathrm{length}(\mathrm{active\_gens})}$. The second component is the required inequality.
+\end{proof}
 
 \end{document}

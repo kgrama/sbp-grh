@@ -1,42 +1,130 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Zeta \& L-Functions, ArtinHolomorphy}
+\title[ArtinHolomorphy]{Artin L-function holomorphy\\[4pt]{\normalsize\normalfont Statement Card \#04 \textperiodcentered{} Zeta \& L-Functions \textperiodcentered{} Special case in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Artin L-function holomorphy}\\[2pt]
-{\small Card \#04 \textperiodcentered{} Zeta \& L-Functions \textperiodcentered{} Special case in Coq}
+\begin{abstract}
+\texttt{cyl\_\allowbreak{}dirichlet\_\allowbreak{}artin\_\allowbreak{}concrete\_\allowbreak{}l\_\allowbreak{}witness} proves \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint} with no hypothesis, but only for the pole-order map that is constantly 0 (\texttt{dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord}). The general pinpoint is reached only from a DomainAffineWitness family for \texttt{artin\_\allowbreak{}usb} (\texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}artin\_\allowbreak{}and\_\allowbreak{}dedekind}). In addition, \texttt{brauer\_\allowbreak{}monomial\_\allowbreak{}holomorphy} (P204\_\allowbreak{}ClassicalHandSolved, formalizing the conic step in \texttt{papers/dedekind-artin.pdf}) proves \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint} for any nonnegative integer weighted sum of factors, given that each factor already satisfies \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint}. Special case: \texttt{cyl\_\allowbreak{}dirichlet\_\allowbreak{}artin\_\allowbreak{}concrete\_\allowbreak{}l\_\allowbreak{}witness} (P120f\_\allowbreak{}ConcreteCylinderCarriers.v:545-552, part (a)) gives \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint} with no hypothesis, but only for the pole-order map \texttt{dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord} that is constantly 0 (P120f:542-543). The general pinpoint is conditional on the DomainAffineWitness for \texttt{artin\_\allowbreak{}usb} in \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}artin\_\allowbreak{}and\_\allowbreak{}dedekind} (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:267-285).
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 Let $K/\mathbb{Q}$ be a finite Galois extension with Galois group $G$, and let $\rho$ be a nontrivial irreducible representation of $G$. The Artin L-function $L(s,\rho)$ extends to an entire function of $s$. This is Artin's conjecture, open in general.
-\paragraph{Literature.} Artin (1923, Abh. Math. Sem. Univ. Hamburg 3; 1930) conjectured entireness of $L(s,\rho)$ for nontrivial irreducible Galois representations; Brauer (1947, Ann. of Math. 48) proved meromorphic continuation via induced 1D characters.
-\section*{What the Coq engine proves}
-\texttt{cyl\_\allowbreak{}dirichlet\_\allowbreak{}artin\_\allowbreak{}concrete\_\allowbreak{}l\_\allowbreak{}witness} proves \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint} with no hypothesis, but only for the pole-order map that is constantly 0 (\texttt{dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord}). The general pinpoint is reached only from a DomainAffineWitness family for \texttt{artin\_\allowbreak{}usb} (\texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}artin\_\allowbreak{}and\_\allowbreak{}dedekind}). In addition, \texttt{brauer\_\allowbreak{}monomial\_\allowbreak{}holomorphy} (P204\_\allowbreak{}ClassicalHandSolved, formalizing the conic step in \texttt{papers/dedekind-artin.pdf}) proves \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint} for any nonnegative integer weighted sum of factors, given that each factor already satisfies \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint}.
 
-Special case: \texttt{cyl\_\allowbreak{}dirichlet\_\allowbreak{}artin\_\allowbreak{}concrete\_\allowbreak{}l\_\allowbreak{}witness} (P120f\_\allowbreak{}ConcreteCylinderCarriers.v:545-552, part (a)) gives \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint} with no hypothesis, but only for the pole-order map \texttt{dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord} that is constantly 0 (P120f:542-543). The general pinpoint is conditional on the DomainAffineWitness for \texttt{artin\_\allowbreak{}usb} in \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}artin\_\allowbreak{}and\_\allowbreak{}dedekind} (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:267-285).
-\paragraph{Deciding Coq declaration.} \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.cyl\_\allowbreak{}dirichlet\_\allowbreak{}artin\_\allowbreak{}concrete\_\allowbreak{}l\_\allowbreak{}witness} (\texttt{engine/P120f\_\allowbreak{}ConcreteCylinderCarriers.v}:547; stdlib axioms only).
-\paragraph{Hand-solved classical companion.} Dedekind-Artin Zeta and L-Function Holomorphy (Aramata-Brauer) (\texttt{papers/dedekind-artin.pdf}).
-\paragraph{Difference from the classical statement.} No Artin representation, Galois group, Frobenius element or L-function appears in the Coq. The pinpoint concerns an arbitrary map from $\mathbb{R}\times\mathbb{R}$ to $\mathbb{N}$. The only concrete instance, \texttt{dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord}, is identically $0$, so the pinpoint it satisfies says nothing about any L-function. Instantiation: pole order constantly 0 for every $s$.
-\paragraph{Scope for specialist expansion.} Areas: analytic number theory, Coq formalization.
-\begin{itemize}
-\item (a) Define Artin representations of a finite Galois extension of Q and their L-functions, so that artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint (P115a\_\allowbreak{}ArithmeticPinpoints.v:31-32) is stated for an L-function instead of an arbitrary map pole\_\allowbreak{}ord.
-\item (b) Discharge the DomainAffineWitness hypothesis for artin\_\allowbreak{}usb in usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}artin\_\allowbreak{}and\_\allowbreak{}dedekind (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:267-273) for a pole-order map that is not identically 0 (the only concrete instance, dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord, is 0 at P120f\_\allowbreak{}ConcreteCylinderCarriers.v:542-543).
+\begin{remark}[Bibliographic and Historical Context]
+Artin (1923, Abh. Math. Sem. Univ. Hamburg 3; 1930) conjectured entireness of $L(s,\rho)$ for nontrivial irreducible Galois representations; Brauer (1947, Ann. of Math. 48) proved meromorphic continuation via induced 1D characters.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P120f_ConcreteCylinderCarriers.cyl_dirichlet_artin_concrete_l_witness} (\cn{engine/P120f_ConcreteCylinderCarriers.v}, line~547; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 11 machine-checked declaration(s) across \cn{P115a_ArithmeticPinpoints.v}, \cn{P120_UniversalSolverWitness.v}, \cn{P120a_UniversalWitness_AbcAndArtin.v}, \cn{P120f_ConcreteCylinderCarriers.v}, \cn{P204_ClassicalHandSolved.v}.
+
+\begin{remark}[Companion Monograph]
+Dedekind-Artin Zeta and L-Function Holomorphy (Aramata-Brauer) (\cn{papers/dedekind-artin.pdf}).
+\end{remark}
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+No Artin representation, Galois group, Frobenius element or L-function appears in the Coq. The pinpoint concerns an arbitrary map from $\mathbb{R}\times\mathbb{R}$ to $\mathbb{N}$. The only concrete instance, \texttt{dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord}, is identically $0$, so the pinpoint it satisfies says nothing about any L-function. Instantiation: pole order constantly 0 for every $s$.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{analytic number theory, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item (a) Define Artin representations of a finite Galois extension of Q and their L-functions, so that artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint (P115a\_\allowbreak{}ArithmeticPinpoints.v:31-32) is stated for an L-function instead of an arbitrary map pole\_\allowbreak{}ord.
+  \item (b) Discharge the DomainAffineWitness hypothesis for artin\_\allowbreak{}usb in usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}artin\_\allowbreak{}and\_\allowbreak{}dedekind (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:267-273) for a pole-order map that is not identically 0 (the only concrete instance, dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord, is 0 at P120f\_\allowbreak{}ConcreteCylinderCarriers.v:542-543).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}, \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}, \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.v}, \texttt{P204\_\allowbreak{}ClassicalHandSolved.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N1 Domain affine witness record.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:89; stdlib axioms only). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#04.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P120_UniversalSolverWitness.DomainAffineWitness} & \cn{engine/P120_UniversalSolverWitness.v}:89 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P120_UniversalSolverWitness.mk_std_usb} & \cn{engine/P120_UniversalSolverWitness.v}:80 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P120a_UniversalWitness_AbcAndArtin.artin_usb} & \cn{engine/P120a_UniversalWitness_AbcAndArtin.v}:261 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P115a_ArithmeticPinpoints.artin_holomorphy_pinpoint} & \cn{engine/P115a_ArithmeticPinpoints.v}:33 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P120_UniversalSolverWitness.usb_affine_witness_le} & \cn{engine/P120_UniversalSolverWitness.v}:246 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P120_UniversalSolverWitness.usb_affine_witness_nat_zero} & \cn{engine/P120_UniversalSolverWitness.v}:373 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P120_UniversalSolverWitness.daw_of_le} & \cn{engine/P120_UniversalSolverWitness.v}:95 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{P120f_ConcreteCylinderCarriers.dirichlet_partial_pole_ord} & \cn{engine/P120f_ConcreteCylinderCarriers.v}:544 & no axioms \\
+\addlinespace[2pt]
+N9 & \cn{P120a_UniversalWitness_AbcAndArtin.usb_witness_closes_artin_and_dedekind} & \cn{engine/P120a_UniversalWitness_AbcAndArtin.v}:269 & stdlib axioms only \\
+\addlinespace[2pt]
+N10 & \cn{P120f_ConcreteCylinderCarriers.cyl_dirichlet_artin_concrete_l_witness} & \cn{engine/P120f_ConcreteCylinderCarriers.v}:547 & stdlib axioms only \\
+\addlinespace[2pt]
+N11 & \cn{P204_ClassicalHandSolved.brauer_monomial_holomorphy} & \cn{engine/P204_ClassicalHandSolved.v}:311 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N1. Domain affine witness record} (\cn{P120_UniversalSolverWitness.DomainAffineWitness}, \cn{engine/P120_UniversalSolverWitness.v}:89).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 A proposition on a solver base $U$ and a predicate \texttt{adm}. The denominator $Q$ is positive at admissible points, and the affine test \texttt{kuttaka\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}affine} returns true there.
+
 \begin{lstlisting}
 Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) : Prop := mk_daw {
   daw_Q_pos : forall x : usb_dom U, adm x -> 0 < usb_Q_den U x;
@@ -44,9 +132,13 @@ Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) :
     kuttaka_rebase_is_affine (usb_P U x) (usb_Q_den U x) = true
 }.
 \end{lstlisting}
-\textbf{N2 Standard solver base constructor.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.mk\_\allowbreak{}std\_\allowbreak{}usb} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:80; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N2. Standard solver base constructor} (\cn{P120_UniversalSolverWitness.mk_std_usb}, \cn{engine/P120_UniversalSolverWitness.v}:80).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Builds a solver base from a domain, a cylinder map, and numerator and denominator maps $P$ and $Q$. The caller supplies the nondegeneracy proof.
+
 \begin{lstlisting}
 Definition mk_std_usb
   (Dom : Type) (cyl : Dom -> cyl_val) (P Q_den : Dom -> R)
@@ -57,9 +149,13 @@ Definition mk_std_usb
     (1 / 2) 0 1 1 1 1 1 1 ltac:(lra) ltac:(lra) ltac:(lra)
     P Q_den Hnd.
 \end{lstlisting}
-\textbf{N3 Artin solver base.} \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.artin\_\allowbreak{}usb} (\texttt{engine/P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}:261; stdlib axioms only). Uses: N2.
+\medskip
+
+\noindent\textbf{N3. Artin solver base} (\cn{P120a_UniversalWitness_AbcAndArtin.artin_usb}, \cn{engine/P120a_UniversalWitness_AbcAndArtin.v}:261).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Domain $\mathbb{R}\times\mathbb{R}$ with numerator $P(s)=\mathrm{INR}(\mathrm{pole\_ord}(s))$ and constant denominator $Q=1/2$.
+
 \begin{lstlisting}
 Definition artin_usb (pole_ord : (R * R) -> nat) : UniversalSolverBase :=
   mk_std_usb
@@ -69,24 +165,37 @@ Definition artin_usb (pole_ord : (R * R) -> nat) : UniversalSolverBase :=
     (fun _ => 1 / 2)
     (fun _ H => ltac:(destruct H; lra)).
 \end{lstlisting}
-\textbf{N4 Holomorphy pinpoint.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:33; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N4. Holomorphy pinpoint} (\cn{P115a_ArithmeticPinpoints.artin_holomorphy_pinpoint}, \cn{engine/P115a_ArithmeticPinpoints.v}:33).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 For a map \texttt{pole\_\allowbreak{}ord} from the plane to the naturals, every point $s\ne(1,0)$ has pole order $0$.
+
 \begin{lstlisting}
 Definition artin_holomorphy_pinpoint (pole_ord : (R * R) -> nat) : Prop :=
   forall s : R * R, s <> (1, 0) -> pole_ord s = 0%nat.
 \end{lstlisting}
-\textbf{N8 Zero pole order for Dirichlet partial sums.} \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord} (\texttt{engine/P120f\_\allowbreak{}ConcreteCylinderCarriers.v}:544; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N8. Zero pole order for Dirichlet partial sums} (\cn{P120f_ConcreteCylinderCarriers.dirichlet_partial_pole_ord}, \cn{engine/P120f_ConcreteCylinderCarriers.v}:544).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The constant function $s\mapsto 0$. The arguments \texttt{chi} and \texttt{N} are ignored.
+
 \begin{lstlisting}
 Definition dirichlet_partial_pole_ord (chi : nat -> cyl_val) (N : nat) : (R * R) -> nat :=
   fun _ => 0%nat.
 \end{lstlisting}
-\subsection*{2. Core lemmas}
-\textbf{N5 Witness gives the affine bound.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:246; stdlib axioms only). Uses: N1.
+\medskip
+
+\subsection{Core lemmas}
+
+\noindent\textbf{N5. Witness gives the affine bound} (\cn{P120_UniversalSolverWitness.usb_affine_witness_le}, \cn{engine/P120_UniversalSolverWitness.v}:246).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 At admissible points $|P|\le Q$ and $P\le Q$, and the rebase value \texttt{kuttaka\_\allowbreak{}rebase\_\allowbreak{}val} equals $P/Q$.
+
 \begin{lstlisting}
 Theorem usb_affine_witness_le :
   forall (U : UniversalSolverBase) (adm : usb_dom U -> Prop),
@@ -96,9 +205,13 @@ Theorem usb_affine_witness_le :
     usb_P U x <= usb_Q_den U x /\
     kuttaka_rebase_val (usb_P U x) (usb_Q_den U x) = usb_P U x / usb_Q_den U x.
 \end{lstlisting}
-\textbf{N6 Integer numerator bounded by one half forces zero.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}nat\_\allowbreak{}zero} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:373; stdlib axioms only). Uses: N1, N5.
+\medskip
+
+\noindent\textbf{N6. Integer numerator bounded by one half forces zero} (\cn{P120_UniversalSolverWitness.usb_affine_witness_nat_zero}, \cn{engine/P120_UniversalSolverWitness.v}:373).\\
+{\small\emph{Prerequisites:} N1, N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 If $P(x)=\mathrm{INR}(f(x))$ and $Q(x)=1/2$ for admissible $x$, a witness forces $f(x)=0$.
+
 \begin{lstlisting}
 Theorem usb_affine_witness_nat_zero :
   forall (U : UniversalSolverBase) (adm : usb_dom U -> Prop) (f : usb_dom U -> nat),
@@ -106,19 +219,28 @@ Theorem usb_affine_witness_nat_zero :
   DomainAffineWitness U adm ->
   forall x : usb_dom U, adm x -> f x = 0%nat.
 \end{lstlisting}
-\textbf{N7 Bounds give a witness.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.daw\_\allowbreak{}of\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:95; stdlib axioms only). Uses: N1.
+\medskip
+
+\noindent\textbf{N7. Bounds give a witness} (\cn{P120_UniversalSolverWitness.daw_of_le}, \cn{engine/P120_UniversalSolverWitness.v}:95).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 If $0\le P\le Q$ and $0<Q$ at admissible points, then a DomainAffineWitness holds.
+
 \begin{lstlisting}
 Lemma daw_of_le :
   forall (U : UniversalSolverBase) (adm : usb_dom U -> Prop),
   (forall x, adm x -> 0 <= usb_P U x /\ 0 < usb_Q_den U x /\ usb_P U x <= usb_Q_den U x) ->
   DomainAffineWitness U adm.
 \end{lstlisting}
-\subsection*{3. Main results}
-\textbf{N9 Artin and Dedekind closure theorem.} \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}artin\_\allowbreak{}and\_\allowbreak{}dedekind} (\texttt{engine/P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}:269; stdlib axioms only). Uses: N3, N4, N6.
+\medskip
+
+\subsection{Main results}
+
+\noindent\textbf{N9. Artin and Dedekind closure theorem} (\cn{P120a_UniversalWitness_AbcAndArtin.usb_witness_closes_artin_and_dedekind}, \cn{engine/P120a_UniversalWitness_AbcAndArtin.v}:269).\\
+{\small\emph{Prerequisites:} N3, N4, N6 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 First conjunct: a witness for \texttt{artin\_\allowbreak{}usb} on $s\ne(1,0)$ gives \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint} for the same map. The second conjunct is the Dedekind statement of card 10.
+
 \begin{lstlisting}
 Theorem usb_witness_closes_artin_and_dedekind :
   (forall pole_ord : (R * R) -> nat,
@@ -128,9 +250,13 @@ Theorem usb_witness_closes_artin_and_dedekind :
      Forall (fun f => DomainAffineWitness (artin_usb f) (fun s => s <> (1, 0))) factors ->
      dedekind_conjecture_pinpoint factors).
 \end{lstlisting}
-\textbf{N10 Concrete Dirichlet Artin witness.} \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.cyl\_\allowbreak{}dirichlet\_\allowbreak{}artin\_\allowbreak{}concrete\_\allowbreak{}l\_\allowbreak{}witness} (\texttt{engine/P120f\_\allowbreak{}ConcreteCylinderCarriers.v}:547; stdlib axioms only). Uses: N3, N7, N8, N9.
+\medskip
+
+\noindent\textbf{N10. Concrete Dirichlet Artin witness} (\cn{P120f_ConcreteCylinderCarriers.cyl_dirichlet_artin_concrete_l_witness}, \cn{engine/P120f_ConcreteCylinderCarriers.v}:547).\\
+{\small\emph{Prerequisites:} N3, N7, N8, N9 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Part (a), first conjunct: for every cylinder character \texttt{chi} and cutoff $N$, the witness for \texttt{artin\_\allowbreak{}usb (dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord chi N)} holds and the pinpoint follows.
+
 \begin{lstlisting}
 Theorem cyl_dirichlet_artin_concrete_l_witness :
   (* (a) Entire Dirichlet polynomial cylinder characters give unconditional artin_usb & dedekind witnesses *)
@@ -164,89 +290,126 @@ Theorem cyl_dirichlet_artin_concrete_l_witness :
          (forall s L, in_critical_strip s ->
   (* ... truncated ... *)
 \end{lstlisting}
-\textbf{N11 Brauer conic holomorphy (hand-solved paper).} \texttt{P204\_\allowbreak{}ClassicalHandSolved.brauer\_\allowbreak{}monomial\_\allowbreak{}holomorphy} (\texttt{engine/P204\_\allowbreak{}ClassicalHandSolved.v}:311; stdlib axioms only). Uses: N4.
+\medskip
+
+\noindent\textbf{N11. Brauer conic holomorphy (hand-solved paper)} (\cn{P204_ClassicalHandSolved.brauer_monomial_holomorphy}, \cn{engine/P204_ClassicalHandSolved.v}:311).\\
+{\small\emph{Prerequisites:} N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 Formalizes the conic combination step from \texttt{papers/dedekind-artin.pdf}: a nonnegative weighted sum (natural-number weights) of factors each satisfying \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint} satisfies it.
+
 \begin{lstlisting}
 Theorem brauer_monomial_holomorphy :
   forall ws : list (nat * ((R * R) -> nat)),
   Forall (fun wf => artin_holomorphy_pinpoint (snd wf)) ws ->
   artin_holomorphy_pinpoint (sum_weighted_nat ws).
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Pinpoint and definitions}
-\paragraph{1.1 Pinpoint on two test functions.} {\small (Coq: \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Pinpoint and definitions}
+
+\begin{exercise}[1.1: Pinpoint on two test functions]
+{\small\emph{Verified Coq anchors:} \cn{P115a_ArithmeticPinpoints.artin_holomorphy_pinpoint}.}\\[3pt]
 Let $f_0(s)=0$ for all $s$, and let $f_1(s)=1$ if $s=(2,0)$ and $f_1(s)=0$ otherwise. Both map $\mathbb{R}\times\mathbb{R}$ to $\mathbb{N}$. Decide, with reasons, which of $f_0$ and $f_1$ satisfy \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint}.
+\end{exercise}
 
-\emph{Hint.} The pinpoint only constrains points $s\ne(1,0)$, so test the point $(2,0)$.
+\noindent\emph{Hint.} The pinpoint only constrains points $s\ne(1,0)$, so test the point $(2,0)$.
 
-\emph{Solution.} $f_0$ vanishes everywhere, so it satisfies the pinpoint. For $f_1$, the point $s=(2,0)$ differs from $(1,0)$ and $f_1(2,0)=1\ne0$, so the pinpoint fails for $f_1$. The definition puts no condition at $s=(1,0)$.
+\begin{proof}[Solution]
+$f_0$ vanishes everywhere, so it satisfies the pinpoint. For $f_1$, the point $s=(2,0)$ differs from $(1,0)$ and $f_1(2,0)=1\ne0$, so the pinpoint fails for $f_1$. The definition puts no condition at $s=(1,0)$.
+\end{proof}
 
-\paragraph{1.2 Dirichlet pole orders vanish.} {\small (Coq: \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord}, \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[1.2: Dirichlet pole orders vanish]
+{\small\emph{Verified Coq anchors:} \cn{P120f_ConcreteCylinderCarriers.dirichlet_partial_pole_ord}, \cn{P115a_ArithmeticPinpoints.artin_holomorphy_pinpoint}.}\\[3pt]
 Show that for every map \texttt{chi} from $\mathbb{N}$ to cylinder values and every $N\in\mathbb{N}$, the function \texttt{dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord chi N} satisfies \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint}.
+\end{exercise}
 
-\emph{Hint.} Unfold both definitions; the first is a constant function.
+\noindent\emph{Hint.} Unfold both definitions; the first is a constant function.
 
-\emph{Solution.} By definition \texttt{dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord chi N} is the function $s\mapsto0$, since its arguments are ignored. For every $s\ne(1,0)$ its value is $0$, which is the required condition. So the pinpoint holds for every \texttt{chi} and every $N$.
+\begin{proof}[Solution]
+By definition \texttt{dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord chi N} is the function $s\mapsto0$, since its arguments are ignored. For every $s\ne(1,0)$ its value is $0$, which is the required condition. So the pinpoint holds for every \texttt{chi} and every $N$.
+\end{proof}
 
-\subsection*{Part 2. Witness extraction}
-\paragraph{2.1 Bound on the rebase ratio.} {\small (Coq: \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le})}
+\subsection{Part 2: Witness extraction}
 
+\begin{exercise}[2.1: Bound on the rebase ratio]
+{\small\emph{Verified Coq anchors:} \cn{P120_UniversalSolverWitness.usb_affine_witness_le}.}\\[3pt]
 Let $P,Q$ be real numbers with $Q>0$ and $|P|\le Q$. Show that $P/Q$ lies in $[-1,1]$. This is the bound on the rebase value given by \texttt{usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le}.
+\end{exercise}
 
-\emph{Hint.} Divide the two-sided bound $-Q\le P\le Q$ by $Q$.
+\noindent\emph{Hint.} Divide the two-sided bound $-Q\le P\le Q$ by $Q$.
 
-\emph{Solution.} From $|P|\le Q$ we get $-Q\le P\le Q$. Since $Q>0$, dividing by $Q$ preserves both inequalities, so $-1\le P/Q\le1$.
+\begin{proof}[Solution]
+From $|P|\le Q$ we get $-Q\le P\le Q$. Since $Q>0$, dividing by $Q$ preserves both inequalities, so $-1\le P/Q\le1$.
+\end{proof}
 
-\paragraph{2.2 Integer numerator forces zero.} {\small (Coq: \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}nat\_\allowbreak{}zero}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le})}
-
+\begin{exercise}[2.2: Integer numerator forces zero]
+{\small\emph{Verified Coq anchors:} \cn{P120_UniversalSolverWitness.usb_affine_witness_nat_zero}, \cn{P120_UniversalSolverWitness.usb_affine_witness_le}.}\\[3pt]
 Let $U$ be a solver base with predicate \texttt{adm}, and let $f$ map the domain to $\mathbb{N}$. Assume that for every admissible $x$ we have $P(x)=\mathrm{INR}(f(x))$ and $Q(x)=1/2$. Given a \texttt{DomainAffineWitness U adm}, prove that $f(x)=0$ for every admissible $x$.
+\end{exercise}
 
-\emph{Hint.} Bound $\mathrm{INR}(f(x))$ by $1/2$ and use $\mathrm{INR}(m+1)=\mathrm{INR}(m)+1$.
+\noindent\emph{Hint.} Bound $\mathrm{INR}(f(x))$ by $1/2$ and use $\mathrm{INR}(m+1)=\mathrm{INR}(m)+1$.
 
-\emph{Solution.} Fix an admissible $x$ and set $n=f(x)$. The witness gives $P\le Q$, which reads $\mathrm{INR}(n)\le 1/2$. If $n\ge1$, write $n=m+1$; then $\mathrm{INR}(n)=\mathrm{INR}(m)+1\ge1$ because $\mathrm{INR}(m)\ge0$. This contradicts $\mathrm{INR}(n)\le1/2$, so $n=0$.
+\begin{proof}[Solution]
+Fix an admissible $x$ and set $n=f(x)$. The witness gives $P\le Q$, which reads $\mathrm{INR}(n)\le 1/2$. If $n\ge1$, write $n=m+1$; then $\mathrm{INR}(n)=\mathrm{INR}(m)+1\ge1$ because $\mathrm{INR}(m)\ge0$. This contradicts $\mathrm{INR}(n)\le1/2$, so $n=0$.
+\end{proof}
 
-\paragraph{2.3 The witness gives the pinpoint.} {\small (Coq: \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}nat\_\allowbreak{}zero}, \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint}, \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.artin\_\allowbreak{}usb})}
-
+\begin{exercise}[2.3: The witness gives the pinpoint]
+{\small\emph{Verified Coq anchors:} \cn{P120_UniversalSolverWitness.usb_affine_witness_nat_zero}, \cn{P115a_ArithmeticPinpoints.artin_holomorphy_pinpoint}, \cn{P120a_UniversalWitness_AbcAndArtin.artin_usb}.}\\[3pt]
 Let $f$ map $\mathbb{R}\times\mathbb{R}$ to $\mathbb{N}$ and assume \texttt{DomainAffineWitness (artin\_\allowbreak{}usb f) (fun s =\textgreater{} s \textless{}\textgreater{} (1,0))}. Show that \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint f} holds.
+\end{exercise}
 
-\emph{Hint.} Apply exercise 2.2 to the base \texttt{artin\_\allowbreak{}usb f} with the admissible set $s\ne(1,0)$.
+\noindent\emph{Hint.} Apply exercise 2.2 to the base \texttt{artin\_\allowbreak{}usb f} with the admissible set $s\ne(1,0)$.
 
-\emph{Solution.} By the definition of \texttt{artin\_\allowbreak{}usb}, $P(s)=\mathrm{INR}(f(s))$ and $Q(s)=1/2$ for every $s$. Exercise 2.2 applies with $U=$\texttt{artin\_\allowbreak{}usb f} and admissible set $\{s\ne(1,0)\}$, so $f(s)=0$ for every $s\ne(1,0)$. That is \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint f}.
+\begin{proof}[Solution]
+By the definition of \texttt{artin\_\allowbreak{}usb}, $P(s)=\mathrm{INR}(f(s))$ and $Q(s)=1/2$ for every $s$. Exercise 2.2 applies with $U=$\texttt{artin\_\allowbreak{}usb f} and admissible set $\{s\ne(1,0)\}$, so $f(s)=0$ for every $s\ne(1,0)$. That is \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint f}.
+\end{proof}
 
-\subsection*{Part 3. Concrete instance}
-\paragraph{3.1 Witness for the zero pole order.} {\small (Coq: \texttt{P120\_\allowbreak{}UniversalSolverWitness.daw\_\allowbreak{}of\_\allowbreak{}le}, \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.artin\_\allowbreak{}usb}, \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord})}
+\subsection{Part 3: Concrete instance}
 
+\begin{exercise}[3.1: Witness for the zero pole order]
+{\small\emph{Verified Coq anchors:} \cn{P120_UniversalSolverWitness.daw_of_le}, \cn{P120a_UniversalWitness_AbcAndArtin.artin_usb}, \cn{P120f_ConcreteCylinderCarriers.dirichlet_partial_pole_ord}.}\\[3pt]
 Let \texttt{chi} map $\mathbb{N}$ to cylinder values and let $N\in\mathbb{N}$. Show that \texttt{DomainAffineWitness (artin\_\allowbreak{}usb (dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord chi N)) (fun s =\textgreater{} s \textless{}\textgreater{} (1,0))} holds.
+\end{exercise}
 
-\emph{Hint.} Check $0\le P\le Q$ and $0<Q$ with $P=0$ and $Q=1/2$, then apply \texttt{daw\_\allowbreak{}of\_\allowbreak{}le}.
+\noindent\emph{Hint.} Check $0\le P\le Q$ and $0<Q$ with $P=0$ and $Q=1/2$, then apply \texttt{daw\_\allowbreak{}of\_\allowbreak{}le}.
 
-\emph{Solution.} For every $s$, $P(s)=\mathrm{INR}(0)=0$ and $Q(s)=1/2$. So $0\le P(s)\le Q(s)$ and $0<Q(s)$ for all $s$, in particular for all admissible $s$. The lemma \texttt{daw\_\allowbreak{}of\_\allowbreak{}le} turns these bounds into a DomainAffineWitness.
+\begin{proof}[Solution]
+For every $s$, $P(s)=\mathrm{INR}(0)=0$ and $Q(s)=1/2$. So $0\le P(s)\le Q(s)$ and $0<Q(s)$ for all $s$, in particular for all admissible $s$. The lemma \texttt{daw\_\allowbreak{}of\_\allowbreak{}le} turns these bounds into a DomainAffineWitness.
+\end{proof}
 
-\paragraph{3.2 Deduce the pinpoint from the witness.} {\small (Coq: \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}artin\_\allowbreak{}and\_\allowbreak{}dedekind}, \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.cyl\_\allowbreak{}dirichlet\_\allowbreak{}artin\_\allowbreak{}concrete\_\allowbreak{}l\_\allowbreak{}witness})}
-
+\begin{exercise}[3.2: Deduce the pinpoint from the witness]
+{\small\emph{Verified Coq anchors:} \cn{P120a_UniversalWitness_AbcAndArtin.usb_witness_closes_artin_and_dedekind}, \cn{P120f_ConcreteCylinderCarriers.cyl_dirichlet_artin_concrete_l_witness}.}\\[3pt]
 Using exercise 3.1 and the first conjunct of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}artin\_\allowbreak{}and\_\allowbreak{}dedekind}, deduce \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint (dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord chi N)}.
+\end{exercise}
 
-\emph{Hint.} Apply the first conjunct to the pole-order function $f=$\texttt{dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord chi N}.
+\noindent\emph{Hint.} Apply the first conjunct to the pole-order function $f=$\texttt{dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord chi N}.
 
-\emph{Solution.} The first conjunct says that a witness for \texttt{artin\_\allowbreak{}usb f} on $s\ne(1,0)$ yields \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint f}. Take $f=$\texttt{dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord chi N} and use the witness from exercise 3.1.
+\begin{proof}[Solution]
+The first conjunct says that a witness for \texttt{artin\_\allowbreak{}usb f} on $s\ne(1,0)$ yields \texttt{artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint f}. Take $f=$\texttt{dirichlet\_\allowbreak{}partial\_\allowbreak{}pole\_\allowbreak{}ord chi N} and use the witness from exercise 3.1.
+\end{proof}
 
-\paragraph{3.3 The Artin base is well formed.} {\small (Coq: \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.artin\_\allowbreak{}usb}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.mk\_\allowbreak{}std\_\allowbreak{}usb})}
-
+\begin{exercise}[3.3: The Artin base is well formed]
+{\small\emph{Verified Coq anchors:} \cn{P120a_UniversalWitness_AbcAndArtin.artin_usb}, \cn{P120_UniversalSolverWitness.mk_std_usb}.}\\[3pt]
 Show that for every \texttt{pole\_\allowbreak{}ord} the base \texttt{artin\_\allowbreak{}usb pole\_\allowbreak{}ord} satisfies the nondegeneracy field of \texttt{mk\_\allowbreak{}std\_\allowbreak{}usb}: the equalities $P(s)=0$ and $Q(s)=0$ never hold together.
+\end{exercise}
 
-\emph{Hint.} Look at the denominator $Q(s)$.
+\noindent\emph{Hint.} Look at the denominator $Q(s)$.
 
-\emph{Solution.} In \texttt{artin\_\allowbreak{}usb} the denominator is the constant $1/2$. So $Q(s)=1/2\ne0$ for every $s$, and the conjunction $P(s)=0 \wedge Q(s)=0$ is false. This is the required field.
+\begin{proof}[Solution]
+In \texttt{artin\_\allowbreak{}usb} the denominator is the constant $1/2$. So $Q(s)=1/2\ne0$ for every $s$, and the conjunction $P(s)=0 \wedge Q(s)=0$ is false. This is the required field.
+\end{proof}
 
-\paragraph{3.4 Conic positivity of Brauer virtual characters.} {\small (Coq: \texttt{P204\_\allowbreak{}ClassicalHandSolved.brauer\_\allowbreak{}monomial\_\allowbreak{}holomorphy}, \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.artin\_\allowbreak{}holomorphy\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[3.4: Conic positivity of Brauer virtual characters]
+{\small\emph{Verified Coq anchors:} \cn{P204_ClassicalHandSolved.brauer_monomial_holomorphy}, \cn{P115a_ArithmeticPinpoints.artin_holomorphy_pinpoint}.}\\[3pt]
 Explain why \texttt{brauer\_\allowbreak{}monomial\_\allowbreak{}holomorphy} requires nonnegative weights in \texttt{sum\_\allowbreak{}weighted\_\allowbreak{}nat} whereas Brauer's general induction theorem uses integer (signed) virtual combinations.
+\end{exercise}
 
-\emph{Hint.} Compare the type of the weights in sum\_\allowbreak{}weighted\_\allowbreak{}nat with the integer coefficients of a virtual character.
+\noindent\emph{Hint.} Compare the type of the weights in sum\_\allowbreak{}weighted\_\allowbreak{}nat with the integer coefficients of a virtual character.
 
-\emph{Solution.} \texttt{sum\_\allowbreak{}weighted\_\allowbreak{}nat} takes weights in $\mathbb{N}$, so the lemma says nothing about negative weights. Its proof uses only that each factor vanishes at $s\ne(1,0)$ by hypothesis; then every weighted term and the sum vanish. Brauer's induction theorem uses signed integer virtual combinations, whose factors are not individually holomorphic, so this lemma does not cover that case.
+\begin{proof}[Solution]
+\texttt{sum\_\allowbreak{}weighted\_\allowbreak{}nat} takes weights in $\mathbb{N}$, so the lemma says nothing about negative weights. Its proof uses only that each factor vanishes at $s\ne(1,0)$ by hypothesis; then every weighted term and the sum vanish. Brauer's induction theorem uses signed integer virtual combinations, whose factors are not individually holomorphic, so this lemma does not cover that case.
+\end{proof}
 
 \end{document}

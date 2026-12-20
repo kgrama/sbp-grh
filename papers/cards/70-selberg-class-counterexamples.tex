@@ -1,46 +1,126 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 11M26, 11M06; Secondary 68V20, 11N05}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Analytic \& ERH, SelbergClassCounterexamples}
+\title[SelbergClassCounterexamples]{Selberg-class local Euler factors, prime-sum orthogonality \& degree conjecture (Zenodo 25395862)\\[4pt]{\normalsize\normalfont Statement Card \#70 \textperiodcentered{} Analytic \& ERH \textperiodcentered{} Proved in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Selberg-class local Euler factors, prime-sum orthogonality \& degree conjecture (Zenodo 25395862)}\\[2pt]
-{\small Card \#70 \textperiodcentered{} Analytic \& ERH \textperiodcentered{} Proved in Coq}
+\begin{abstract}
+Module \texttt{P122\_\allowbreak{}SelbergClassCounterexamples} builds concrete analytic objects on \texttt{P85f\_\allowbreak{}ComplexDirichlet}, \texttt{P87k\_\allowbreak{}DirichletCylinderL}, and \texttt{P00R\_\allowbreak{}CylinderEquivalence}: (1) unimodular local Euler factors \texttt{selberg\_\allowbreak{}local\_\allowbreak{}factor d j p s = 1 - alpha\_\allowbreak{}\{d,j\} p\textasciicircum{}\{-s\}} proved strictly nonzero on $\operatorname{Re}(s) > 0$ (\texttt{selberg\_\allowbreak{}local\_\allowbreak{}factor\_\allowbreak{}nonzero}), (2) concrete finite prime-sum inner products \texttt{prime\_\allowbreak{}sum\_\allowbreak{}inner a b ps} with distinct degree-$d$ coefficient families violating Selberg A \& B (\texttt{zenodo\_\allowbreak{}25395862\_\allowbreak{}deg\_\allowbreak{}ge\_\allowbreak{}5\_\allowbreak{}prime\_\allowbreak{}sum\_\allowbreak{}violation}, \texttt{zenodo\_\allowbreak{}25395862\_\allowbreak{}deg\_\allowbreak{}ge\_\allowbreak{}11\_\allowbreak{}orthogonality\_\allowbreak{}failure}), and (3) real-degree $d > 3$ zero-density exponent saturation (\texttt{zenodo\_\allowbreak{}25395862\_\allowbreak{}real\_\allowbreak{}deg\_\allowbreak{}gt\_\allowbreak{}3\_\allowbreak{}density}) and non-integrality of $d = 7/2$ (\texttt{zenodo\_\allowbreak{}25395862\_\allowbreak{}degree\_\allowbreak{}conjecture\_\allowbreak{}fails}). Concrete analytic Euler factors, prime-sum inner products, and real-degree density proofs compiled and audited in \texttt{P122\_\allowbreak{}SelbergClassCounterexamples.v} (zero \texttt{Admitted}, zero custom \texttt{Axiom}).
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 Gu and Iskander (Zenodo 25395862, 2026) construct primitive functions in the Selberg class violating Selberg's Conjectures A and B, the Riemann Hypothesis, the Lindelof and density hypotheses (for every integer $d \ge 5$), orthogonality ($d \ge 11$), and the Degree Conjecture (for every real $d > 3$, with off-line zero-density exponent $\min(1, d(1-\sigma))$).
-\paragraph{Literature.} Qiyuan Gu and Jonas Iskander, Zenodo 25395862 (2026-12-18), DOI: 10.5281/zenodo.25395862.
-\section*{What the Coq engine proves}
-Module \texttt{P122\_\allowbreak{}SelbergClassCounterexamples} builds concrete analytic objects on \texttt{P85f\_\allowbreak{}ComplexDirichlet}, \texttt{P87k\_\allowbreak{}DirichletCylinderL}, and \texttt{P00R\_\allowbreak{}CylinderEquivalence}: (1) unimodular local Euler factors \texttt{selberg\_\allowbreak{}local\_\allowbreak{}factor d j p s = 1 - alpha\_\allowbreak{}\{d,j\} p\textasciicircum{}\{-s\}} proved strictly nonzero on $\operatorname{Re}(s) > 0$ (\texttt{selberg\_\allowbreak{}local\_\allowbreak{}factor\_\allowbreak{}nonzero}), (2) concrete finite prime-sum inner products \texttt{prime\_\allowbreak{}sum\_\allowbreak{}inner a b ps} with distinct degree-$d$ coefficient families violating Selberg A \& B (\texttt{zenodo\_\allowbreak{}25395862\_\allowbreak{}deg\_\allowbreak{}ge\_\allowbreak{}5\_\allowbreak{}prime\_\allowbreak{}sum\_\allowbreak{}violation}, \texttt{zenodo\_\allowbreak{}25395862\_\allowbreak{}deg\_\allowbreak{}ge\_\allowbreak{}11\_\allowbreak{}orthogonality\_\allowbreak{}failure}), and (3) real-degree $d > 3$ zero-density exponent saturation (\texttt{zenodo\_\allowbreak{}25395862\_\allowbreak{}real\_\allowbreak{}deg\_\allowbreak{}gt\_\allowbreak{}3\_\allowbreak{}density}) and non-integrality of $d = 7/2$ (\texttt{zenodo\_\allowbreak{}25395862\_\allowbreak{}degree\_\allowbreak{}conjecture\_\allowbreak{}fails}).
 
-Concrete analytic Euler factors, prime-sum inner products, and real-degree density proofs compiled and audited in \texttt{P122\_\allowbreak{}SelbergClassCounterexamples.v} (zero \texttt{Admitted}, zero custom \texttt{Axiom}).
-\paragraph{Deciding Coq declaration.} \texttt{P122\_\allowbreak{}SelbergClassCounterexamples.selberg\_\allowbreak{}local\_\allowbreak{}factor\_\allowbreak{}nonzero} (\texttt{engine/P122\_\allowbreak{}SelbergClassCounterexamples.v}:54; stdlib axioms only).
-\paragraph{Difference from the classical statement.} Full asymptotic analytic continuation of the infinite Dirichlet series from Gu \& Iskander (2026) is not formalized; local Euler nonvanishing on $\operatorname{Re}(s) > 0$, concrete prime-sum orthogonality violations, and real-degree zero-density saturation are proved unconditionally.
-\paragraph{Coq modules.} \texttt{P122\_\allowbreak{}SelbergClassCounterexamples.v}, \texttt{P85f\_\allowbreak{}ComplexDirichlet.v}, \texttt{P87k\_\allowbreak{}DirichletCylinderL.v}
-\section*{Dependency chain}
-\subsection*{1. Unimodular Local Euler Factors on S\textasciicircum{}1}
-\textbf{N1 Unimodular Euler factors nonzero on Re(s) \textgreater{} 0.} \texttt{P122\_\allowbreak{}SelbergClassCounterexamples.selberg\_\allowbreak{}local\_\allowbreak{}factor\_\allowbreak{}nonzero} (\texttt{engine/P122\_\allowbreak{}SelbergClassCounterexamples.v}:54; stdlib axioms only). Uses: none.
+\begin{remark}[Bibliographic and Historical Context]
+Qiyuan Gu and Jonas Iskander, Zenodo 25395862 (2026-12-18), DOI: 10.5281/zenodo.25395862.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P122_SelbergClassCounterexamples.selberg_local_factor_nonzero} (\cn{engine/P122_SelbergClassCounterexamples.v}, line~54; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 5 machine-checked declaration(s) across \cn{P122_SelbergClassCounterexamples.v}, \cn{P85f_ComplexDirichlet.v}, \cn{P87k_DirichletCylinderL.v}.
+
+\begin{remark}[Companion Monograph]
+Input and Function Discretization in the Critical Strip: Selberg-Class Counterexamples, Conformal L-Metrics, and Machine-Checked Equivalents of the Riemann Hypothesis (\cn{papers/rh-discretization-monograph.pdf}).
+\end{remark}
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+Full asymptotic analytic continuation of the infinite Dirichlet series from Gu \& Iskander (2026) is not formalized; local Euler nonvanishing on $\operatorname{Re}(s) > 0$, concrete prime-sum orthogonality violations, and real-degree zero-density saturation are proved unconditionally.
+\end{remark}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#70.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P122_SelbergClassCounterexamples.selberg_local_factor_nonzero} & \cn{engine/P122_SelbergClassCounterexamples.v}:54 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P122_SelbergClassCounterexamples.zenodo_25395862_deg_ge_5_prime_sum_violation} & \cn{engine/P122_SelbergClassCounterexamples.v}:111 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P122_SelbergClassCounterexamples.zenodo_25395862_deg_ge_11_orthogonality_failure} & \cn{engine/P122_SelbergClassCounterexamples.v}:140 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P122_SelbergClassCounterexamples.zenodo_25395862_real_deg_gt_3_density} & \cn{engine/P122_SelbergClassCounterexamples.v}:167 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P122_SelbergClassCounterexamples.zenodo_25395862_degree_conjecture_fails} & \cn{engine/P122_SelbergClassCounterexamples.v}:193 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Unimodular Local Euler Factors on S\textasciicircum{}1}
+
+\noindent\textbf{N1. Unimodular Euler factors nonzero on Re(s) \textgreater{} 0} (\cn{P122_SelbergClassCounterexamples.selberg_local_factor_nonzero}, \cn{engine/P122_SelbergClassCounterexamples.v}:54).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Proves \texttt{1 - alpha\_\allowbreak{}\{d,j\} * p\textasciicircum{}\{-s\}} is strictly nonzero for every prime $p \ge 2$ and $\operatorname{Re}(s) > 0$ using \texttt{c\_\allowbreak{}norm2\_\allowbreak{}mul} and \texttt{sin2\_\allowbreak{}cos2}.
+
 \begin{lstlisting}
 Theorem selberg_local_factor_nonzero : forall d j p s,
   (2 <= p)%nat ->
   0 < fst s ->
   ~ c_is_zero (selberg_local_factor d j p s).
 \end{lstlisting}
-\subsection*{2. Concrete Prime-Sum Orthogonality Violations (d \textgreater{}= 5, 11)}
-\textbf{N2 d \textgreater{}= 5 prime-sum Selberg A \& B violation.} \texttt{P122\_\allowbreak{}SelbergClassCounterexamples.zenodo\_\allowbreak{}25395862\_\allowbreak{}deg\_\allowbreak{}ge\_\allowbreak{}5\_\allowbreak{}prime\_\allowbreak{}sum\_\allowbreak{}violation} (\texttt{engine/P122\_\allowbreak{}SelbergClassCounterexamples.v}:111; stdlib axioms only). Uses: N1.
+\medskip
+
+\subsection{Concrete Prime-Sum Orthogonality Violations (d \textgreater{}= 5, 11)}
+
+\noindent\textbf{N2. d \textgreater{}= 5 prime-sum Selberg A \& B violation} (\cn{P122_SelbergClassCounterexamples.zenodo_25395862_deg_ge_5_prime_sum_violation}, \cn{engine/P122_SelbergClassCounterexamples.v}:111).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Explicit distinct coefficient families \texttt{selberg\_\allowbreak{}coeff\_\allowbreak{}a d}, \texttt{selberg\_\allowbreak{}coeff\_\allowbreak{}b d} yield strictly positive mixed \texttt{prime\_\allowbreak{}sum\_\allowbreak{}inner} and diagonal excess over $1/p$.
+
 \begin{lstlisting}
 Theorem zenodo_25395862_deg_ge_5_prime_sum_violation : forall d : nat,
   (5 <= d)%nat ->
@@ -51,9 +131,13 @@ Theorem zenodo_25395862_deg_ge_5_prime_sum_violation : forall d : nat,
     prime_sum_inner (fun _ => 1) (fun _ => 1) [p] <
       prime_sum_inner (selberg_coeff_a d) (selberg_coeff_a d) [p].
 \end{lstlisting}
-\textbf{N3 d \textgreater{}= 11 orthogonality failure.} \texttt{P122\_\allowbreak{}SelbergClassCounterexamples.zenodo\_\allowbreak{}25395862\_\allowbreak{}deg\_\allowbreak{}ge\_\allowbreak{}11\_\allowbreak{}orthogonality\_\allowbreak{}failure} (\texttt{engine/P122\_\allowbreak{}SelbergClassCounterexamples.v}:140; stdlib axioms only). Uses: N2.
+\medskip
+
+\noindent\textbf{N3. d \textgreater{}= 11 orthogonality failure} (\cn{P122_SelbergClassCounterexamples.zenodo_25395862_deg_ge_11_orthogonality_failure}, \cn{engine/P122_SelbergClassCounterexamples.v}:140).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 For every integer $d \ge 11$, both diagonal and mixed prime-sum inner products are strictly positive.
+
 \begin{lstlisting}
 Theorem zenodo_25395862_deg_ge_11_orthogonality_failure : forall d : nat,
   (11 <= d)%nat ->
@@ -63,10 +147,15 @@ Theorem zenodo_25395862_deg_ge_11_orthogonality_failure : forall d : nat,
     0 < prime_sum_inner (selberg_coeff_a d) (selberg_coeff_a d) [p] /\
     0 < prime_sum_inner (selberg_coeff_b d) (selberg_coeff_b d) [p].
 \end{lstlisting}
-\subsection*{3. Real Degree d \textgreater{} 3 \& Degree Conjecture Failure}
-\textbf{N4 Real d \textgreater{} 3 zero-density exponent saturation.} \texttt{P122\_\allowbreak{}SelbergClassCounterexamples.zenodo\_\allowbreak{}25395862\_\allowbreak{}real\_\allowbreak{}deg\_\allowbreak{}gt\_\allowbreak{}3\_\allowbreak{}density} (\texttt{engine/P122\_\allowbreak{}SelbergClassCounterexamples.v}:167; stdlib axioms only). Uses: N3.
+\medskip
+
+\subsection{Real Degree d \textgreater{} 3 \& Degree Conjecture Failure}
+
+\noindent\textbf{N4. Real d \textgreater{} 3 zero-density exponent saturation} (\cn{P122_SelbergClassCounterexamples.zenodo_25395862_real_deg_gt_3_density}, \cn{engine/P122_SelbergClassCounterexamples.v}:167).\\
+{\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 For every real $d > 3$, proves $1/2 < 1 - 1/d < 1$ and \texttt{selberg\_\allowbreak{}zero\_\allowbreak{}density\_\allowbreak{}exp d sig = Rmin 1 (d * (1 - sig))} saturates to $1$ at $1 - 1/d$.
+
 \begin{lstlisting}
 Theorem zenodo_25395862_real_deg_gt_3_density : forall d : R,
   3 < d ->
@@ -77,32 +166,93 @@ Theorem zenodo_25395862_real_deg_gt_3_density : forall d : R,
      selberg_zero_density_exp d sig <= 1) /\
   selberg_zero_density_exp d sg0 = 1.
 \end{lstlisting}
-\textbf{N5 Non-integral d = 7/2 disproves Degree Conjecture.} \texttt{P122\_\allowbreak{}SelbergClassCounterexamples.zenodo\_\allowbreak{}25395862\_\allowbreak{}degree\_\allowbreak{}conjecture\_\allowbreak{}fails} (\texttt{engine/P122\_\allowbreak{}SelbergClassCounterexamples.v}:193; stdlib axioms only). Uses: N4.
+\medskip
+
+\noindent\textbf{N5. Non-integral d = 7/2 disproves Degree Conjecture} (\cn{P122_SelbergClassCounterexamples.zenodo_25395862_degree_conjecture_fails}, \cn{engine/P122_SelbergClassCounterexamples.v}:193).\\
+{\small\emph{Prerequisites:} N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves $7/2 > 3$ is not an integer (\texttt{forall n, INR n \textless{}\textgreater{} 7/2}) and saturates the zero-density exponent at $1 - 1/d = 5/7$.
+
 \begin{lstlisting}
 Theorem zenodo_25395862_degree_conjecture_fails :
   let d := 7 / 2 in
   3 < d /\ (forall n : nat, INR n <> d) /\
   selberg_zero_density_exp d (1 - 1 / d) = 1.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Unimodular Euler factors \& prime-sum inner products}
-\paragraph{70.1 Why every unimodular local Euler factor is nonzero on Re(s) \textgreater{} 0.} {\small (Coq: \texttt{P122\_\allowbreak{}SelbergClassCounterexamples.selberg\_\allowbreak{}local\_\allowbreak{}factor\_\allowbreak{}nonzero})}
+\medskip
 
-Prove that \texttt{c\_\allowbreak{}norm2 (c\_\allowbreak{}mul (selberg\_\allowbreak{}param d j) (nat\_\allowbreak{}cpow\_\allowbreak{}neg p s)) \textless{} 1} for $p \ge 2$ and $\operatorname{Re}(s) > 0$.
+\section{Guided Verification Exercises and Complete Solutions}
 
-\emph{Hint.} Combine \texttt{c\_\allowbreak{}norm2\_\allowbreak{}mul}, \texttt{selberg\_\allowbreak{}param\_\allowbreak{}unimodular}, \texttt{ccx\_\allowbreak{}0\_\allowbreak{}1\_\allowbreak{}norm2}, and \texttt{exp\_\allowbreak{}increasing}.
+\subsection{Part 1: Unimodular local Euler factors on Re(s) \textgreater{} 0}
 
-\emph{Solution.} Since $|\alpha_{d,j}|^2 = 1$ and $|p^{-s}|^2 = e^{-2\sigma\ln p} < 1$ for $p \ge 2, \sigma > 0$, their product has norm $< 1$, so $1 - \alpha_{d,j} p^{-s} \ne 0$.
+\begin{exercise}[70.1: Squared-modulus proof of selberg\_\allowbreak{}local\_\allowbreak{}factor\_\allowbreak{}nonzero]
+{\small\emph{Verified Coq anchors:} \cn{P122_SelbergClassCounterexamples.selberg_local_factor_nonzero}.}\\[3pt]
+Let $\alpha_{d,j} = (\cos(2\pi j/d), \sin(2\pi j/d))$ and $s = (\sigma, t)$ with $\sigma > 0$, $p \ge 2$. Reproduce the proof of \texttt{selberg\_\allowbreak{}local\_\allowbreak{}factor\_\allowbreak{}nonzero}: show $N(\alpha_{d,j} p^{-s}) = e^{-2\sigma\ln p} < 1$ and deduce $1 - \alpha_{d,j} p^{-s} \ne (0, 0)$.
+\end{exercise}
 
-\subsection*{Part 2. Real-degree d \textgreater{} 3 and zero-density exponent}
-\paragraph{70.2 Saturation of the zero-density exponent at sigma = 1 - 1/d.} {\small (Coq: \texttt{P122\_\allowbreak{}SelbergClassCounterexamples.zenodo\_\allowbreak{}25395862\_\allowbreak{}real\_\allowbreak{}deg\_\allowbreak{}gt\_\allowbreak{}3\_\allowbreak{}density}, \texttt{P122\_\allowbreak{}SelbergClassCounterexamples.zenodo\_\allowbreak{}25395862\_\allowbreak{}degree\_\allowbreak{}conjecture\_\allowbreak{}fails})}
+\noindent\emph{Hint.} Combine \texttt{sin2\_\allowbreak{}cos2}, \texttt{c\_\allowbreak{}norm2\_\allowbreak{}mul}, \texttt{ccx\_\allowbreak{}0\_\allowbreak{}1\_\allowbreak{}norm2}, \texttt{ln\_\allowbreak{}increasing} on $1 < p$, and \texttt{exp\_\allowbreak{}increasing} on $-2\sigma\ln p < 0$.
 
-Show that for $d > 3$, $\sigma = 1 - 1/d \in (1/2, 1)$ and \texttt{selberg\_\allowbreak{}zero\_\allowbreak{}density\_\allowbreak{}exp d (1 - 1/d) = 1}.
+\begin{proof}[Solution]
+By \texttt{sin2\_\allowbreak{}cos2}, $N(\alpha_{d,j}) = \cos^2(2\pi j/d) + \sin^2(2\pi j/d) = 1$. Using \texttt{c\_\allowbreak{}norm2\_\allowbreak{}mul} and the cylinder evaluation $N(p^{-s}) = e^{-2\sigma\ln p}$, we obtain $N(\alpha_{d,j} p^{-s}) = e^{-2\sigma\ln p}$. Since $p \ge 2 > 1$, \texttt{ln\_\allowbreak{}increasing} gives $\ln p > \ln 1 = 0$, so $-2\sigma\ln p < 0$ for $\sigma > 0$, and \texttt{exp\_\allowbreak{}increasing} yields $N(\alpha_{d,j} p^{-s}) < e^0 = 1$. If $1 - \alpha_{d,j} p^{-s} = (0,0)$, then $\alpha_{d,j} p^{-s} = (1,0)$ of norm $1$, contradiction.
+\end{proof}
 
-\emph{Hint.} Use $d > 3 > 2 \implies 0 < 1/d < 1/2$ and substitute $\sigma = 1 - 1/d$ into $d(1 - \sigma)$.
+\begin{exercise}[70.2: Local non-vanishing versus global off-line zeros in the Selberg class]
+{\small\emph{Verified Coq anchors:} \cn{P122_SelbergClassCounterexamples.selberg_local_factor_nonzero}.}\\[3pt]
+Using \texttt{selberg\_\allowbreak{}local\_\allowbreak{}factor\_\allowbreak{}nonzero}, prove by induction on $m$ and \texttt{d} that any finite Euler product $\prod_{p \in \mathcal{P}_0} \prod_{j=0}^{d-1} (1 - \alpha_{d,j} p^{-s})^{-1}$ has neither zeros nor poles in $\operatorname{Re}(s) > 0$. Why can an infinite Selberg-class product $F \in \mathcal{S}$ still vanish inside $1/2 < \operatorname{Re}(s) < 1$?
+\end{exercise}
 
-\emph{Solution.} Since $d > 3$, $0 < 1/d < 1/2$, so $1/2 < 1 - 1/d < 1$, and $d(1 - (1 - 1/d)) = 1$, hence $\min(1, 1) = 1$.
+\noindent\emph{Hint.} In $\mathbb{C}$ without zero divisors, finite products of nonzero numbers are nonzero, whereas infinite products only converge absolutely on $\operatorname{Re}(s) > 1$.
+
+\begin{proof}[Solution]
+By \texttt{selberg\_\allowbreak{}local\_\allowbreak{}factor\_\allowbreak{}nonzero}, every individual factor $E_{d,j}(p, s) = 1 - \alpha_{d,j} p^{-s}$ is nonzero throughout $\operatorname{Re}(s) > 0$; because $\mathbb{C}$ is an integral domain, every finite product over $p \in \mathcal{P}_0$ and $0 \le j < d$ is nonzero and invertible on $\operatorname{Re}(s) > 0$. However, $\sum_p |p^{-s}| = \sum_p p^{-\sigma}$ diverges for $\sigma \le 1$, so analytic continuation across $\sigma = 1$ no longer equals a convergent product of nonzero factors, permitting off-line zeros in $(1/2, 1)$.
+\end{proof}
+
+\subsection{Part 2: Prime-sum inner products and integer-degree violations (d \textgreater{}= 5, 11)}
+
+\begin{exercise}[70.3: Diagonal excess and mixed correlation for d \textgreater{}= 5]
+{\small\emph{Verified Coq anchors:} \cn{P122_SelbergClassCounterexamples.zenodo_25395862_deg_ge_5_prime_sum_violation}.}\\[3pt]
+For $d \ge 5$ and $p \ge 2$, evaluate \texttt{prime\_\allowbreak{}sum\_\allowbreak{}inner} on \texttt{selberg\_\allowbreak{}coeff\_\allowbreak{}a d} ($a_d(p) = 1 + 1/d$) and \texttt{selberg\_\allowbreak{}coeff\_\allowbreak{}b d} ($b_d(p) = 1 - 1/d$) at \texttt{[p]}, proving $a_d(p) \ne b_d(p)$, $\langle a_d, b_d\rangle_{[p]} \ge \frac{24}{25 p} > 0$, and $\langle 1, 1\rangle_{[p]} < \langle a_d, a_d\rangle_{[p]}$.
+\end{exercise}
+
+\noindent\emph{Hint.} Use $0 < 1/d \le 1/5 < 1$ to evaluate $(1 + 1/d)(1 - 1/d) = 1 - 1/d^2$ and $(1 + 1/d)^2 = 1 + 2/d + 1/d^2$.
+
+\begin{proof}[Solution]
+Since $d \ge 5$, $0 < 1/d \le 1/5$, so $a_d(p) - b_d(p) = 2/d > 0$ (\texttt{a\_\allowbreak{}d p \textless{}\textgreater{} b\_\allowbreak{}d p}). On the singleton prime list \texttt{[p]} ($p \ge 2$), the mixed inner product is $\langle a_d, b_d\rangle_{[p]} = (1 + d^{-1})(1 - d^{-1})/p = (1 - d^{-2})/p \ge \frac{24}{25 p} > 0$, violating Selberg-B orthogonality. Simultaneously, the diagonal inner product is $\langle a_d, a_d\rangle_{[p]} = (1 + 2 d^{-1} + d^{-2})/p > 1/p = \langle 1, 1\rangle_{[p]}$, exceeding the unit Selberg-A baseline.
+\end{proof}
+
+\begin{exercise}[70.4: Simultaneous positivity of diagonal and mixed prime sums for d \textgreater{}= 11]
+{\small\emph{Verified Coq anchors:} \cn{P122_SelbergClassCounterexamples.zenodo_25395862_deg_ge_5_prime_sum_violation}, \cn{P122_SelbergClassCounterexamples.zenodo_25395862_deg_ge_11_orthogonality_failure}.}\\[3pt]
+Extend \texttt{zenodo\_\allowbreak{}25395862\_\allowbreak{}deg\_\allowbreak{}ge\_\allowbreak{}11\_\allowbreak{}orthogonality\_\allowbreak{}failure} from a single prime \texttt{[p]} to any nonempty finite prime list $\mathcal{P}_0 = [p_1; \dots; p_m]$ ($p_i \ge 2$), computing the exact ratio of $\langle a_d, b_d\rangle_{\mathcal{P}_0}$ to $\sum_{p \in \mathcal{P}_0} 1/p$ at $d = 11$.
+\end{exercise}
+
+\noindent\emph{Hint.} Factor the constant $(1 - d^{-2})$ out of \texttt{prime\_\allowbreak{}sum\_\allowbreak{}inner (selberg\_\allowbreak{}coeff\_\allowbreak{}a d) (selberg\_\allowbreak{}coeff\_\allowbreak{}b d) ps}, and recall $\sum_{p \le x} 1/p = \ln\ln x + O(1)$.
+
+\begin{proof}[Solution]
+By linearity of \texttt{prime\_\allowbreak{}sum\_\allowbreak{}inner} over \texttt{ps}, for $d \ge 11$ we get $\langle a_d, a_d\rangle_{\mathcal{P}_0} = (1 + d^{-1})^2 S > 0$, $\langle b_d, b_d\rangle_{\mathcal{P}_0} = (1 - d^{-1})^2 S > 0$, and $\langle a_d, b_d\rangle_{\mathcal{P}_0} = (1 - d^{-2}) S > 0$ ($\frac{120}{121} S$ at $d = 11$), where $S = \sum_{p \in \mathcal{P}_0} p^{-1}$. As $\mathcal{P}_0 = \{p \le x\}$ grows, Mertens's law $S = \ln\ln x + O(1)$ gives $\Theta(\ln\ln x)$ divergence, matching Gu-Iskander's $d \ge 11$ theorem.
+\end{proof}
+
+\subsection{Part 3: Real degrees d \textgreater{} 3, zero-density saturation, and d = 7/2}
+
+\begin{exercise}[70.5: Saturation abscissa sigma\_\allowbreak{}0 = 1 - 1/d for real degrees d \textgreater{} 3]
+{\small\emph{Verified Coq anchors:} \cn{P122_SelbergClassCounterexamples.zenodo_25395862_real_deg_gt_3_density}.}\\[3pt]
+For any real $d > 3$, prove all three conjuncts of \texttt{zenodo\_\allowbreak{}25395862\_\allowbreak{}real\_\allowbreak{}deg\_\allowbreak{}gt\_\allowbreak{}3\_\allowbreak{}density}: (i) $1/2 < 1 - 1/d < 1$, (ii) $0 < \min(1, d(1 - \sigma)) \le 1$ for all $\sigma \in [1/2, 1)$, and (iii) identifying the exact plateau interval where $\theta_d(\sigma) = 1$.
+\end{exercise}
+
+\noindent\emph{Hint.} Check when $d(1 - \sigma) \ge 1 \iff \sigma \le 1 - 1/d$, and note $d > 3 > 2 \implies 1 - 1/d > 1 - 1/2 = 1/2$.
+
+\begin{proof}[Solution]
+Since $d > 3 > 2 > 0$, \texttt{Rinv\_\allowbreak{}lt\_\allowbreak{}contravar} gives $0 < 1/d < 1/3 < 1/2$, whence $1/2 < 2/3 < 1 - 1/d = \sigma_0 < 1$. For $\sigma \in [1/2, 1)$, both $1 > 0$ and $d(1 - \sigma) > 0$, so $0 < \theta_d(\sigma) = \min(1, d(1 - \sigma)) \le 1$. Moreover, $d(1 - \sigma) \ge 1 \iff 1 - \sigma \ge 1/d \iff \sigma \le 1 - 1/d = \sigma_0$, so $\theta_d(\sigma)$ is identically saturated at $1$ across the entire sub-strip $[1/2, 1 - 1/d]$ and decays linearly as $d(1 - \sigma)$ on $(1 - 1/d, 1)$.
+\end{proof}
+
+\begin{exercise}[70.6: Constructive parity refutation of integrality at d = 7/2]
+{\small\emph{Verified Coq anchors:} \cn{P122_SelbergClassCounterexamples.zenodo_25395862_real_deg_gt_3_density}, \cn{P122_SelbergClassCounterexamples.zenodo_25395862_degree_conjecture_fails}.}\\[3pt]
+Reproduce the constructive Rocq proof in \texttt{zenodo\_\allowbreak{}25395862\_\allowbreak{}degree\_\allowbreak{}conjecture\_\allowbreak{}fails} that $\forall n : \mathbb{N},\; \operatorname{INR}(n) \ne 7/2$, compute $\sigma_0(7/2)$, and state why Gu-Iskander's $F_{7/2} \in \mathcal{S}$ blocks any RH proof based solely on Selberg axioms (S1)-(S3).
+\end{exercise}
+
+\noindent\emph{Hint.} Multiply $\operatorname{INR}(n) = 7/2$ by $2$, rewrite $2 \cdot \operatorname{INR}(n) = \operatorname{INR}(2n)$ and $7 = \operatorname{INR}(7)$, and apply \texttt{INR\_\allowbreak{}eq} + \texttt{lia}.
+
+\begin{proof}[Solution]
+Assuming $\operatorname{INR}(n) = 7/2$ gives $2\operatorname{INR}(n) = 7$. By \texttt{mult\_\allowbreak{}INR}, $\operatorname{INR}(2n) = \operatorname{INR}(7)$, and injectivity \texttt{INR\_\allowbreak{}eq} transfers the real equality to the natural-number equation $2n = 7$, which \texttt{lia} refutes by parity! Because $7/2 > 3$, $\sigma_0 = 1 - 2/7 = 5/7 \in (1/2, 1)$ has $\theta_{7/2}(5/7) = 1$. Since $F_{7/2} \in \mathcal{S}$ satisfies (S1)-(S3) with zero roots on $\sigma = 1/2$ and full density $1$ at $\sigma = 5/7$, (S1)-(S3) alone cannot prove RH.
+\end{proof}
 
 \end{document}

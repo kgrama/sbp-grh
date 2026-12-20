@@ -1,91 +1,239 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 53B20, 68Q17; Secondary 68V20, 15A69}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Tensor Geometry, MatrixMult3x3Rank}
+\title[MatrixMult3x3Rank]{Exact rank of 3x3 matrix multiplication (19 \textless{}= R \textless{}= 23)\\[4pt]{\normalsize\normalfont Statement Card \#66 \textperiodcentered{} Tensor Geometry \textperiodcentered{} Special case in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Exact rank of 3x3 matrix multiplication (19 \textless{}= R \textless{}= 23)}\\[2pt]
-{\small Card \#66 \textperiodcentered{} Tensor Geometry \textperiodcentered{} Special case in Coq}
+\begin{abstract}
+Module \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems} formalizes Julian Laderman's 1976 $23$-product algorithm (\texttt{laderman\_\allowbreak{}U}, \texttt{laderman\_\allowbreak{}V}, \texttt{laderman\_\allowbreak{}W}, \texttt{laderman\_\allowbreak{}alg}), verifies its exact bilinear identity on all $9$ entries of $A B$ (\texttt{laderman\_\allowbreak{}3x3\_\allowbreak{}valid}, \texttt{mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}le\_\allowbreak{}23}), combines this with \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}rank\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}n2} to prove \texttt{mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}bounds} ($9 \le R(\langle 3,3,3\rangle) \le 23$), and models the remaining open gap $19 \le r \le 23$ via \texttt{mm\_\allowbreak{}3x3\_\allowbreak{}exact\_\allowbreak{}rank\_\allowbreak{}open\_\allowbreak{}range} and \texttt{mm\_\allowbreak{}3x3\_\allowbreak{}rank\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}. Laderman 23-product algorithm verified: \texttt{laderman\_\allowbreak{}3x3\_\allowbreak{}valid} (P116q\_\allowbreak{}MatrixMultOpenProblems.v:165-172) proves unconditionally that \texttt{laderman\_\allowbreak{}alg} multiplies arbitrary $3\times 3$ matrices over $\mathbb{R}$ in $23$ bilinear multiplications, and \texttt{mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}bounds} establishes $9 \le r \le 23$. Whether $R(\langle 3,3,3\rangle) < 23$ remains open.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 While Strassen settled $R(\langle 2,2,2\rangle) = 7$ in 1969, the exact bilinear tensor rank $R(\langle 3,3,3\rangle)$ of $3 \times 3$ matrix multiplication remains unknown after half a century. Laderman (1976) gave an explicit $23$-product algorithm over $\mathbb{Z}$, while Blaser (2003) proved a lower bound of $19$ over every field, leaving the exact rank $R(\langle 3,3,3\rangle) \in \{19, 20, 21, 22, 23\}$ open.
-\paragraph{Literature.} Laderman, Bull. Amer. Math. Soc. 82 (1976), 126-128; Blaser, J. Complexity 19 (2003), 43-60; Fawzi et al., Nature 610 (2022) (mod-2 23-product schemes; rank 49 for 4x4 over F\_\allowbreak{}2). Attributions not web-checked.
-\section*{What the Coq engine proves}
-Module \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems} formalizes Julian Laderman's 1976 $23$-product algorithm (\texttt{laderman\_\allowbreak{}U}, \texttt{laderman\_\allowbreak{}V}, \texttt{laderman\_\allowbreak{}W}, \texttt{laderman\_\allowbreak{}alg}), verifies its exact bilinear identity on all $9$ entries of $A B$ (\texttt{laderman\_\allowbreak{}3x3\_\allowbreak{}valid}, \texttt{mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}le\_\allowbreak{}23}), combines this with \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}rank\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}n2} to prove \texttt{mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}bounds} ($9 \le R(\langle 3,3,3\rangle) \le 23$), and models the remaining open gap $19 \le r \le 23$ via \texttt{mm\_\allowbreak{}3x3\_\allowbreak{}exact\_\allowbreak{}rank\_\allowbreak{}open\_\allowbreak{}range} and \texttt{mm\_\allowbreak{}3x3\_\allowbreak{}rank\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}.
 
-Laderman 23-product algorithm verified: \texttt{laderman\_\allowbreak{}3x3\_\allowbreak{}valid} (P116q\_\allowbreak{}MatrixMultOpenProblems.v:163-170) proves unconditionally that \texttt{laderman\_\allowbreak{}alg} multiplies arbitrary $3\times 3$ matrices over $\mathbb{R}$ in $23$ bilinear multiplications, and \texttt{mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}bounds} establishes $9 \le r \le 23$. Whether $R(\langle 3,3,3\rangle) < 23$ remains open.
-\paragraph{Deciding Coq declaration.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.laderman\_\allowbreak{}3x3\_\allowbreak{}valid} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:165; stdlib axioms only).
-\paragraph{Difference from the classical statement.} Blaser's algebraic substitution lower bound $R(\langle 3,3,3\rangle) \ge 19$ ($2n^2 + n - 2$ / rank-of-matrix-spaces method) is not yet proved inside Coq (only the Gaussian $n^2 = 9$ lower bound is inherited from \texttt{P116n}), and resolving whether a $19$, $20$, $21$, or $22$-product scheme exists is open.
-\paragraph{Scope for specialist expansion.} Areas: algebraic complexity, tensor rank, exact algorithms.
-\begin{itemize}
-\item Formalize Blaser's substitution-method lower bound $R(\langle 3,3,3\rangle) \ge 19$ by projecting rank-1 tensors off a chosen matrix slice.
-\item Compare \texttt{laderman\_\allowbreak{}alg} with Strassen's $2\times 2$ rank $7$ in \texttt{P116n} and evaluate Kronecker exponents $3^k \mapsto 23^k$ ($\log_3 23 \approx 2.854$).
+\begin{remark}[Bibliographic and Historical Context]
+Laderman, Bull. Amer. Math. Soc. 82 (1976), 126-128; Blaser, J. Complexity 19 (2003), 43-60; Fawzi et al., Nature 610 (2022) (mod-2 23-product schemes; rank 49 for 4x4 over F\_\allowbreak{}2). Attributions not web-checked.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P116q_MatrixMultOpenProblems.laderman_3x3_valid} (\cn{engine/P116q_MatrixMultOpenProblems.v}, line~165; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 5 machine-checked declaration(s) across \cn{P116q_MatrixMultOpenProblems.v}, \cn{P116n_MatrixMultiplication.v}, \cn{P03e_HalfSpacePolyhedron.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+Blaser's algebraic substitution lower bound $R(\langle 3,3,3\rangle) \ge 19$ ($2n^2 + n - 2$ / rank-of-matrix-spaces method) is not yet proved inside Coq (only the Gaussian $n^2 = 9$ lower bound is inherited from \texttt{P116n}), and resolving whether a $19$, $20$, $21$, or $22$-product scheme exists is open.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{algebraic complexity, tensor rank, exact algorithms}.
+\begin{itemize}[leftmargin=1.8em]
+  \item Formalize Blaser's substitution-method lower bound $R(\langle 3,3,3\rangle) \ge 19$ by projecting rank-1 tensors off a chosen matrix slice.
+  \item Compare \texttt{laderman\_\allowbreak{}alg} with Strassen's $2\times 2$ rank $7$ in \texttt{P116n} and evaluate Kronecker exponents $3^k \mapsto 23^k$ ($\log_3 23 \approx 2.854$).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.v}, \texttt{P116n\_\allowbreak{}MatrixMultiplication.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
-\section*{Dependency chain}
-\subsection*{1. Laderman 23-Product Construction}
-\textbf{N1 Laderman 23-product algorithm valid.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.laderman\_\allowbreak{}3x3\_\allowbreak{}valid} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:165; stdlib axioms only). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#66.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P116q_MatrixMultOpenProblems.laderman_3x3_valid} & \cn{engine/P116q_MatrixMultOpenProblems.v}:165 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P116q_MatrixMultOpenProblems.mm_rank_3x3_le_23} & \cn{engine/P116q_MatrixMultOpenProblems.v}:174 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P116n_MatrixMultiplication.mm_rank_lower_bound_n2} & \cn{engine/P116n_MatrixMultiplication.v}:746 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P116q_MatrixMultOpenProblems.mm_rank_3x3_bounds} & \cn{engine/P116q_MatrixMultOpenProblems.v}:177 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P116q_MatrixMultOpenProblems.mm_3x3_rank_polyhedron_feasible_iff} & \cn{engine/P116q_MatrixMultOpenProblems.v}:216 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Laderman 23-Product Construction}
+
+\noindent\textbf{N1. Laderman 23-product algorithm valid} (\cn{P116q_MatrixMultOpenProblems.laderman_3x3_valid}, \cn{engine/P116q_MatrixMultOpenProblems.v}:165).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Verifies by entry-by-entry \texttt{ring} identity that \texttt{laderman\_\allowbreak{}alg} using $23$ linear forms computes $3\times 3$ \texttt{mat\_\allowbreak{}mul A B} exactly for all real matrices.
+
 \begin{lstlisting}
 Theorem laderman_3x3_valid : bilinear_mm_valid 3%nat 23%nat laderman_alg.
 \end{lstlisting}
-\subsection*{2. Lower/Upper Rank Bounds}
-\textbf{N2 3x3 rank upper bound \textless{}= 23.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}le\_\allowbreak{}23} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:174; stdlib axioms only). Uses: N1.
+\medskip
+
+\subsection{Lower/Upper Rank Bounds}
+
+\noindent\textbf{N2. 3x3 rank upper bound \textless{}= 23} (\cn{P116q_MatrixMultOpenProblems.mm_rank_3x3_le_23}, \cn{engine/P116q_MatrixMultOpenProblems.v}:174).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Witnesses \texttt{mm\_\allowbreak{}rank\_\allowbreak{}le 3 23} directly from \texttt{laderman\_\allowbreak{}3x3\_\allowbreak{}valid}.
+
 \begin{lstlisting}
 Theorem mm_rank_3x3_le_23 : mm_rank_le 3%nat 23%nat.
 \end{lstlisting}
-\textbf{N3 Gaussian n\textasciicircum{}2 \textgreater{}= 9 lower bound.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}rank\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}n2} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:746; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N3. Gaussian n\textasciicircum{}2 \textgreater{}= 9 lower bound} (\cn{P116n_MatrixMultiplication.mm_rank_lower_bound_n2}, \cn{engine/P116n_MatrixMultiplication.v}:746).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Elimination lower bound from \texttt{P116n} proving every valid $n\times n$ algorithm satisfies $n^2 \le r$.
+
 \begin{lstlisting}
 Theorem mm_rank_lower_bound_n2 : forall n r : nat,
   (1 <= n)%nat -> mm_rank_le n r -> (n * n <= r)%nat.
 \end{lstlisting}
-\textbf{N4 Combined 3x3 bounds 9 \textless{}= r \textless{}= 23.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}bounds} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:177; stdlib axioms only). Uses: N2, N3.
+\medskip
+
+\noindent\textbf{N4. Combined 3x3 bounds 9 \textless{}= r \textless{}= 23} (\cn{P116q_MatrixMultOpenProblems.mm_rank_3x3_bounds}, \cn{engine/P116q_MatrixMultOpenProblems.v}:177).\\
+{\small\emph{Prerequisites:} N2, N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Pairs \texttt{mm\_\allowbreak{}rank\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}n2 3} with \texttt{mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}le\_\allowbreak{}23} into a single certified bracket on $R(\langle 3,3,3\rangle)$.
+
 \begin{lstlisting}
 Theorem mm_rank_3x3_bounds :
   (forall r : nat, mm_rank_le 3%nat r -> (9 <= r)%nat) /\ mm_rank_le 3%nat 23%nat.
 \end{lstlisting}
-\subsection*{3. P03e Open-Range Polyhedron [19..23]}
-\textbf{N5 Open rank window [19..23] polyhedron.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.mm\_\allowbreak{}3x3\_\allowbreak{}rank\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:216; stdlib axioms only). Uses: N4.
+\medskip
+
+\subsection{P03e Open-Range Polyhedron [19..23]}
+
+\noindent\textbf{N5. Open rank window [19..23] polyhedron} (\cn{P116q_MatrixMultOpenProblems.mm_3x3_rank_polyhedron_feasible_iff}, \cn{engine/P116q_MatrixMultOpenProblems.v}:216).\\
+{\small\emph{Prerequisites:} N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Models the best known range \texttt{19 \textless{}= r \textless{}= 23} (\texttt{mm\_\allowbreak{}3x3\_\allowbreak{}exact\_\allowbreak{}rank\_\allowbreak{}open\_\allowbreak{}range}) in \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron}.
+
 \begin{lstlisting}
 Theorem mm_3x3_rank_polyhedron_feasible_iff : forall r : R,
   (exists u : R, in_polyhedron (mm_3x3_rank_polyhedron r) [u]) <->
   (19 <= r /\ r <= 23).
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Laderman's 23-product 3x3 identity}
-\paragraph{66.1 Inspecting diagonal vs off-diagonal products in Laderman's 23 terms.} {\small (Coq: \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.laderman\_\allowbreak{}3x3\_\allowbreak{}valid}, \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}le\_\allowbreak{}23})}
+\medskip
 
-Check how \texttt{laderman\_\allowbreak{}W} combines products $m_{5}, m_{13}, m_{18}$ ($t = 5, 13, 18$ in 0-indexed \texttt{laderman\_\allowbreak{}alg}) to produce $C_{00} = A_{00}B_{00} + A_{01}B_{10} + A_{02}B_{20}$.
+\section{Guided Verification Exercises and Complete Solutions}
 
-\emph{Hint.} Notice $m_5 = A_{00} B_{00}$, $m_{13} = A_{02} B_{20}$, and $m_{18} = A_{01} B_{10}$.
+\subsection{Part 1: Structure and cancellation in Laderman's 23-product scheme}
 
-\emph{Solution.} In \texttt{laderman\_\allowbreak{}alg}, only \texttt{t = 5, 13, 18} have nonzero \texttt{laderman\_\allowbreak{}W t 0 0}: \texttt{laderman\_\allowbreak{}U 5 0 0 * laderman\_\allowbreak{}V 5 0 0 = A00*B00}, \texttt{t=13} computes \texttt{A02*B20}, and \texttt{t=18} computes \texttt{A01*B10}. Summing all 23 terms collapses $C_{00}$ directly to $A_{00}B_{00} + A_{01}B_{10} + A_{02}B_{20}$.
+\begin{exercise}[66.1: Reconstructing C\_\allowbreak{}\{00\} and C\_\allowbreak{}\{22\} from Laderman's 23 bilinear products]
+{\small\emph{Verified Coq anchors:} \cn{P116q_MatrixMultOpenProblems.laderman_3x3_valid}.}\\[3pt]
+Inspect \texttt{laderman\_\allowbreak{}W} in \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems}: identify the exact subset of product indices $t \in \{0, \dots, 22\}$ with \texttt{laderman\_\allowbreak{}W t 0 0 = 1}, evaluate $m_t = U_t(A) V_t(B)$ on those indices, and verify $C_{00} = A_{00}B_{00} + A_{01}B_{10} + A_{02}B_{20}$.
+\end{exercise}
 
-\subsection*{Part 2. Rank bracket and the open [19..23] gap}
-\paragraph{66.2 Why 23 beats schoolbook 27 and why the [19..23] window remains open.} {\small (Coq: \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}bounds}, \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.mm\_\allowbreak{}3x3\_\allowbreak{}rank\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}, \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}rank\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}n2})}
+\noindent\emph{Hint.} Scan \texttt{laderman\_\allowbreak{}W} for \texttt{0\%nat, 0\%nat =\textgreater{} 1}: only \texttt{t = 5}, \texttt{t = 13}, and \texttt{t = 18} appear.
 
-Compare the Kronecker exponent $\ln 23 / \ln 3$ with $\ln 7 / \ln 2$ and schoolbook $3$, and describe the open window \texttt{mm\_\allowbreak{}3x3\_\allowbreak{}rank\_\allowbreak{}polyhedron}.
+\begin{proof}[Solution]
+In \texttt{laderman\_\allowbreak{}W}, entry \texttt{(0, 0)} has weight \texttt{1} strictly at \texttt{t = 5}, \texttt{t = 13}, and \texttt{t = 18}, and \texttt{0} on the remaining 20 products. Checking \texttt{laderman\_\allowbreak{}U} and \texttt{laderman\_\allowbreak{}V} gives $m_5 = A_{00} B_{00}$, $m_{13} = A_{02} B_{20}$, and $m_{18} = A_{01} B_{10}$. Summing these three pure monomials recovers $C_{00} = A_{00}B_{00} + A_{01}B_{10} + A_{02}B_{20}$ directly, while mixed cancellations occur on off-corner entries like $C_{01}$ and $C_{10}$.
+\end{proof}
 
-\emph{Hint.} Note $23 < 27 = 3^3$, while $23^2 = 529 > 343 = 7^3$? Check $23^{\ln 2}$ vs $7^{\ln 3}$.
+\begin{exercise}[66.2: Cross-term cancellation in Laderman's off-diagonal entry C\_\allowbreak{}\{01\}]
+{\small\emph{Verified Coq anchors:} \cn{P116q_MatrixMultOpenProblems.laderman_3x3_valid}, \cn{P116q_MatrixMultOpenProblems.mm_rank_3x3_le_23}.}\\[3pt]
+Verify the non-trivial cancellation in $C_{01}$: show that \texttt{laderman\_\allowbreak{}W t 0 1 = 1} holds for the seven indices $t \in \{0, 3, 4, 5, 11, 13, 14\}$, and prove that $m_0 + m_3 + m_4 + m_5 + m_{11} + m_{13} + m_{14} = A_{00}B_{01} + A_{01}B_{11} + A_{02}B_{21}$.
+\end{exercise}
 
-\emph{Solution.} Laderman's 23-product scheme beats schoolbook $3^3 = 27$, giving $\omega \le \ln 23 / \ln 3 \approx 2.854$ (still larger than Strassen's $\ln 7 / \ln 2 \approx 2.8074$). Finding a $21$-product $3\times 3$ scheme would yield $\ln 21 / \ln 3 \approx 2.771 < \log_2 7$, which remains open in \texttt{[19..23]}.
+\noindent\emph{Hint.} Group $(m_0 + m_3 + m_4 + m_5)$ and $(m_{11} + m_{13} + m_{14})$ separately using \texttt{laderman\_\allowbreak{}U} and \texttt{laderman\_\allowbreak{}V}.
+
+\begin{proof}[Solution]
+We compute $m_{11} + m_{13} + m_{14} = (-A_{02}+A_{21}+A_{22})(B_{11}+B_{20}-B_{21}) + A_{02}B_{20} + (A_{21}+A_{22})(-B_{20}+B_{21}) = -A_{02}B_{11} + A_{02}B_{21} + (A_{21}+A_{22})B_{11}$. Meanwhile $m_0 + m_3 + m_4 + m_5 = (A_{00}+A_{01}+A_{02}-A_{10}-A_{11}-A_{21}-A_{22})B_{11} + (-A_{00}+A_{10}+A_{11})(B_{00}-B_{01}+B_{11}) + (A_{10}+A_{11})(-B_{00}+B_{01}) + A_{00}B_{00} = A_{00}B_{01} + (A_{01}+A_{02}-A_{21}-A_{22})B_{11}$. Adding cancels $(A_{02}-A_{21}-A_{22})B_{11}$!
+\end{proof}
+
+\subsection{Part 2: Dimension lower bounds and certified rank brackets}
+
+\begin{exercise}[66.3: Integer coefficients and base-ring portability of Laderman's tensor]
+{\small\emph{Verified Coq anchors:} \cn{P116q_MatrixMultOpenProblems.laderman_3x3_valid}, \cn{P116q_MatrixMultOpenProblems.mm_rank_3x3_le_23}.}\\[3pt]
+Observe that every coefficient of \texttt{laderman\_\allowbreak{}U}, \texttt{laderman\_\allowbreak{}V}, and \texttt{laderman\_\allowbreak{}W} lies in $\{-1, 0, +1\}$, and \texttt{laderman\_\allowbreak{}3x3\_\allowbreak{}valid} closes by \texttt{ring} without division. What does this imply about $R_{\mathbb{F}}(\langle 3,3,3\rangle)$ over arbitrary commutative rings and finite fields $\mathbb{F}_p$?
+\end{exercise}
+
+\noindent\emph{Hint.} Every polynomial identity proved purely from commutative ring axioms with coefficients in $\{-1, 0, 1\}$ factors through the initial ring homomorphism $\mathbb{Z} \to R$.
+
+\begin{proof}[Solution]
+Because \texttt{laderman\_\allowbreak{}U}, \texttt{laderman\_\allowbreak{}V}, \texttt{laderman\_\allowbreak{}W} use only $\{-1, 0, 1\}$ (no fractions $1/2$) and \texttt{laderman\_\allowbreak{}3x3\_\allowbreak{}valid} is an identity in $\mathbb{Z}[A_{pq}, B_{qr}]$, applying the unique unital ring homomorphism $\mathbb{Z} \to R$ transfers the 23-product decomposition to EVERY commutative ring $R$, including $\mathbb{F}_2$! Thus $R_{\mathbb{F}}(\langle 3,3,3\rangle) \le 23$ holds in every characteristic without division singularities.
+\end{proof}
+
+\begin{exercise}[66.4: Gaussian elimination lower bound n\textasciicircum{}2 \textless{}= r at n = 3]
+{\small\emph{Verified Coq anchors:} \cn{P116n_MatrixMultiplication.mm_rank_lower_bound_n2}, \cn{P116q_MatrixMultOpenProblems.mm_rank_3x3_bounds}.}\\[3pt]
+Explain how \texttt{mm\_\allowbreak{}rank\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}n2} proves $9 \le r$ for every valid $3 \times 3$ bilinear algorithm \texttt{mm\_\allowbreak{}rank\_\allowbreak{}le 3 r}, and why the $9$-dimensional input space of $A$ immediately rules out $r \le 8$.
+\end{exercise}
+
+\noindent\emph{Hint.} View the $r$ linear forms $A \mapsto U_t(A)$ ($t = 0, \dots, r-1$) as a linear map $\mathbb{R}^{3 \times 3} \to \mathbb{R}^r$; if $r < 9$, it has a nonzero kernel matrix $A \ne 0$.
+
+\begin{proof}[Solution]
+If $r < 9$, the linear map $\Phi : \mathbb{R}^{3 \times 3} \to \mathbb{R}^r$ sending $A$ to $(U_0(A), \dots, U_{r-1}(A))$ maps a $9$-dimensional space to an $r$-dimensional space, so by linear dependence (\texttt{lin\_\allowbreak{}dep\_\allowbreak{}gt\_\allowbreak{}dim}) there exists a nonzero matrix $A \ne 0$ with $U_t(A) = 0$ for all $t < r$. Then \texttt{bilinear\_\allowbreak{}eval} outputs the zero matrix for $A B$ for every $B$, contradicting $(A I_3)_{i_0 j_0} = A_{i_0 j_0} \ne 0$. Pairing with \texttt{mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}le\_\allowbreak{}23} gives \texttt{mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}bounds} ($9 \le r \le 23$).
+\end{proof}
+
+\subsection{Part 3: Kronecker exponent threshold and the open [19..23] window}
+
+\begin{exercise}[66.5: Comparing Strassen's 2x2 exponent with 3x3 rank thresholds]
+{\small\emph{Verified Coq anchors:} \cn{P116q_MatrixMultOpenProblems.mm_rank_3x3_le_23}, \cn{P116q_MatrixMultOpenProblems.mm_3x3_rank_polyhedron_feasible_iff}.}\\[3pt]
+Recursive Kronecker block multiplication of a rank-$r$ algorithm for $\langle 3,3,3\rangle$ yields matrix multiplication in $O(N^{\log_3 r})$ operations. Determine the largest integer $r \in [19, 23]$ for which $\log_3 r < \log_2 7$ (beating Strassen recursively!).
+\end{exercise}
+
+\noindent\emph{Hint.} Use $3^5 = 243 < 256 = 2^8$ (so $5 \log_2 3 < 8$) and compare $21^5$ against $7^8$, while checking $22^2 = 484 > 3^{2\log_2 7}$.
+
+\begin{proof}[Solution]
+We compare $\log_3 r$ with $\log_2 7 \approx 2.80735$. At $r = 23$, $\log_3 23 \approx 2.8540 > \log_2 7$, and at $r = 22$, $22^2 = 484 > 476.33 \approx 3^{2\log_2 7}$, so $\log_3 22 \approx 2.8136 > \log_2 7$. At $r = 21$, $3^5 = 243 < 256 = 2^8$ implies $5 \log_2 3 < 8$, while $21^5 = 4{,}084{,}101 < 5{,}764{,}801 = 7^8$ implies $5 \log_2 21 < 8 \log_2 7$; combining these gives $\log_3 21 < \frac{8}{5}\log_2 7 \cdot \frac{5}{8} = \log_2 7$ ($\log_3 21 \approx 2.7712$). Thus $r = 21$ is the exact integer threshold.
+\end{proof}
+
+\begin{exercise}[66.6: Substitution lower bounds and mm\_\allowbreak{}3x3\_\allowbreak{}rank\_\allowbreak{}polyhedron]
+{\small\emph{Verified Coq anchors:} \cn{P116q_MatrixMultOpenProblems.mm_rank_3x3_bounds}, \cn{P116q_MatrixMultOpenProblems.mm_3x3_rank_polyhedron_feasible_iff}.}\\[3pt]
+Verify \texttt{mm\_\allowbreak{}3x3\_\allowbreak{}rank\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} ($19 \le r \le 23$ via \texttt{bounded\_\allowbreak{}val\_\allowbreak{}polyhedron 19 23 r}), and explain intuitively how the Alder-Strassen / Blaser substitution method improves the naive $n^2 = 9$ lower bound toward $2n^2 - 1 = 17$ and $19$.
+\end{exercise}
+
+\noindent\emph{Hint.} Each time we constrain $A$ to annihilate one active linear form $U_{t_0}(A) = 0$ (or $B$ to annihilate $V_{t_0}(B) = 0$), at least one rank-1 product drops out while $\dim A$ drops by at most $1$.
+
+\begin{proof}[Solution]
+In \texttt{mm\_\allowbreak{}3x3\_\allowbreak{}rank\_\allowbreak{}polyhedron}, the four 1D half-spaces \texttt{u \textless{}= 23}, \texttt{-u \textless{}= -19}, \texttt{u \textless{}= r}, \texttt{-u \textless{}= -r} admit witness \texttt{u = r} iff $19 \le r \le 23$. Algebraically, setting $8$ independent entries/hyperplanes in $A$ to kill $8$ products leaves a nonzero matrix $A_0$, and $B \mapsto A_0 B$ still has rank $\ge 3$ (even $9$ when choosing a rank-$3$ matrix $A_0$, killing $8$ forms in $U$ and then $9$ in $V$ for $17$); Blaser's slice commutator analysis sharpens this to $19$.
+\end{proof}
 
 \end{document}

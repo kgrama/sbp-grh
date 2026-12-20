@@ -1,55 +1,158 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, ABC \& Szpiro, AbcInequalityRelative}
+\title[AbcInequalityRelative]{Relative ABC inequality (fixed degree)\\[4pt]{\normalsize\normalfont Statement Card \#03 \textperiodcentered{} ABC \& Szpiro \textperiodcentered{} Special case in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Relative ABC inequality (fixed degree)}\\[2pt]
-{\small Card \#03 \textperiodcentered{} ABC \& Szpiro \textperiodcentered{} Special case in Coq}
+\begin{abstract}
+The shtuka closure \texttt{usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} proves \texttt{abc\_\allowbreak{}relative\_\allowbreak{}pinpoint} with predicate True and heights given by the shtuka weighted loss, from arbitrary shtuka families. The general statement is reached only from a DomainAffineWitness family per degree and $\varepsilon$ (\texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}relative\_\allowbreak{}and\_\allowbreak{}fields}). Special case: \texttt{usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v:490-544, part 1; node N15) gives \texttt{abc\_\allowbreak{}relative\_\allowbreak{}pinpoint} with predicate True, constant discriminant $D_K=1$ and heights $H_K$ equal to the shtuka loss, assuming only $0<\ln B$. The general pinpoint is conditional on the DomainAffineWitness family of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}relative\_\allowbreak{}and\_\allowbreak{}fields} (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:217-253; node N11).
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 For every degree d $\ge$ 1 and $\varepsilon > 0$ there is a constant C(d,$\varepsilon$) such that for every number field K of degree d and every triple a, b, c of coprime elements of the ring of integers of K with a + b = c, the height H(a:b:c) is at most $C(d,\varepsilon)\,(R_K D_K)^{1+\varepsilon}$, where $R_K$ is the norm of the radical of abc and $D_K$ is the absolute discriminant of K. This is the relative form of ABC with a fixed degree. It is open.
-\paragraph{Literature.} Vojta (1987, Lecture Notes in Math. 1239; 1998) relative/uniform $abc$ conjecture over number fields of degree $d$, scaling the radical term by $|D_K|^{1+\varepsilon}$.
-\section*{What the Coq engine proves}
-The shtuka closure \texttt{usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} proves \texttt{abc\_\allowbreak{}relative\_\allowbreak{}pinpoint} with predicate True and heights given by the shtuka weighted loss, from arbitrary shtuka families. The general statement is reached only from a DomainAffineWitness family per degree and $\varepsilon$ (\texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}relative\_\allowbreak{}and\_\allowbreak{}fields}).
 
-Special case: \texttt{usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v:490-544, part 1; node N15) gives \texttt{abc\_\allowbreak{}relative\_\allowbreak{}pinpoint} with predicate True, constant discriminant $D_K=1$ and heights $H_K$ equal to the shtuka loss, assuming only $0<\ln B$. The general pinpoint is conditional on the DomainAffineWitness family of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}relative\_\allowbreak{}and\_\allowbreak{}fields} (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:217-253; node N11).
-\paragraph{Deciding Coq declaration.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:492; stdlib axioms only).
-\paragraph{Difference from the classical statement.} The data $H_K$, $R_K$, $D_K$, the predicate is\_\allowbreak{}triple and the degree function are arbitrary functions and predicates on natural numbers. The Coq contains no number fields, heights or discriminants. The witness condition $H \le C_0 (RD)^{1+\varepsilon}$ is the pinpoint inequality itself, so the closure restates it. The degree-one collapse instantiates is\_\allowbreak{}triple as the constant True and $D$ as the constant 1.
-\paragraph{Scope for specialist expansion.} Areas: arithmetic geometry, Coq formalization.
-\begin{itemize}
-\item (a) Add number fields with degree d, absolute discriminant D\_\allowbreak{}K and the norm of the radical, so that usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}relative\_\allowbreak{}and\_\allowbreak{}fields (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:217-223) is no longer over abstract deg, is\_\allowbreak{}triple and D\_\allowbreak{}K.
-\item (b) Discharge the per-degree DomainAffineWitness family hypothesis of usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}relative\_\allowbreak{}and\_\allowbreak{}fields (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:220-223).
+\begin{remark}[Bibliographic and Historical Context]
+Vojta (1987, Lecture Notes in Math. 1239; 1998) relative/uniform $abc$ conjecture over number fields of degree $d$, scaling the radical term by $|D_K|^{1+\varepsilon}$.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P120e_UniversalWitness_ChainedClosures.usb_absolute_shtuka_unconditional_chained_closure} (\cn{engine/P120e_UniversalWitness_ChainedClosures.v}, line~492; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 16 machine-checked declaration(s) across \cn{P115c_VariantPinpoints.v}, \cn{P120_UniversalSolverWitness.v}, \cn{P120a_UniversalWitness_AbcAndArtin.v}, \cn{P202j_Alpoge41StructuralCollapse.v}, \cn{P202n_FrontierCrossClosures.v}, \cn{P109_ABC.v}, \cn{P03e_HalfSpacePolyhedron.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+The data $H_K$, $R_K$, $D_K$, the predicate is\_\allowbreak{}triple and the degree function are arbitrary functions and predicates on natural numbers. The Coq contains no number fields, heights or discriminants. The witness condition $H \le C_0 (RD)^{1+\varepsilon}$ is the pinpoint inequality itself, so the closure restates it. The degree-one collapse instantiates is\_\allowbreak{}triple as the constant True and $D$ as the constant 1.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{arithmetic geometry, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item (a) Add number fields with degree d, absolute discriminant D\_\allowbreak{}K and the norm of the radical, so that usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}relative\_\allowbreak{}and\_\allowbreak{}fields (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:217-223) is no longer over abstract deg, is\_\allowbreak{}triple and D\_\allowbreak{}K.
+  \item (b) Discharge the per-degree DomainAffineWitness family hypothesis of usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}relative\_\allowbreak{}and\_\allowbreak{}fields (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:220-223).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P115c\_\allowbreak{}VariantPinpoints.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}, \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}, \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}, \texttt{P202n\_\allowbreak{}FrontierCrossClosures.v}, \texttt{P109\_\allowbreak{}ABC.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N1 Relative polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}relative\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:90; stdlib axioms only). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#03.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P115c_VariantPinpoints.abc_relative_polyhedron} & \cn{engine/P115c_VariantPinpoints.v}:90 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P115c_VariantPinpoints.abc_relative_polyhedron_feasible_iff} & \cn{engine/P115c_VariantPinpoints.v}:92 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P115c_VariantPinpoints.log_slope_bound_iff_Rpower} & \cn{engine/P115c_VariantPinpoints.v}:34 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P115c_VariantPinpoints.abc_relative_pinpoint} & \cn{engine/P115c_VariantPinpoints.v}:101 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P115c_VariantPinpoints.abc_relative_pinpoint_iff} & \cn{engine/P115c_VariantPinpoints.v}:105 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P115c_VariantPinpoints.vojta_pinpoint} & \cn{engine/P115c_VariantPinpoints.v}:297 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P202n_FrontierCrossClosures.vojta_implies_abc_relative} & \cn{engine/P202n_FrontierCrossClosures.v}:175 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{P120_UniversalSolverWitness.DomainAffineWitness} & \cn{engine/P120_UniversalSolverWitness.v}:89 & stdlib axioms only \\
+\addlinespace[2pt]
+N9 & \cn{P120_UniversalSolverWitness.usb_affine_witness_le} & \cn{engine/P120_UniversalSolverWitness.v}:246 & stdlib axioms only \\
+\addlinespace[2pt]
+N10 & \cn{P120a_UniversalWitness_AbcAndArtin.abc_relative_usb} & \cn{engine/P120a_UniversalWitness_AbcAndArtin.v}:208 & stdlib axioms only \\
+\addlinespace[2pt]
+N11 & \cn{P120a_UniversalWitness_AbcAndArtin.usb_witness_closes_abc_relative_and_fields} & \cn{engine/P120a_UniversalWitness_AbcAndArtin.v}:219 & stdlib axioms only \\
+\addlinespace[2pt]
+N12 & \cn{P202n_FrontierCrossClosures.n_conj_k2_and_rel_abc_Q_collapse_diophantine} & \cn{engine/P202n_FrontierCrossClosures.v}:197 & stdlib axioms only \\
+\addlinespace[2pt]
+N13 & \cn{P109_ABC.abc_conjecture} & \cn{engine/P109_ABC.v}:505 & stdlib axioms only \\
+\addlinespace[2pt]
+N14 & \cn{P202j_Alpoge41StructuralCollapse.abc_relative_implies_abc_fields_at_field} & \cn{engine/P202j_Alpoge41StructuralCollapse.v}:48 & stdlib axioms only \\
+\addlinespace[2pt]
+N15 & \cn{P120e_UniversalWitness_ChainedClosures.usb_absolute_shtuka_unconditional_chained_closure} & \cn{engine/P120e_UniversalWitness_ChainedClosures.v}:492 & stdlib axioms only \\
+\addlinespace[2pt]
+N16 & \cn{P120_UniversalSolverWitness.usb_affine_witness_log_slope} & \cn{engine/P120_UniversalSolverWitness.v}:264 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N1. Relative polyhedron} (\cn{P115c_VariantPinpoints.abc_relative_polyhedron}, \cn{engine/P115c_VariantPinpoints.v}:90).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Four half-spaces: $u_h - (1+\varepsilon)(u_r+u_d) \le \ln C_0$, $u_h \ge \ln H$, $u_r \le \ln R$ and $u_d \le \ln D$.
+
 \begin{lstlisting}
 Definition abc_relative_polyhedron (H_K R_K D_K C0 eps : R) : list HalfSpace :=
   [ mk_halfspace [1; - (1 + eps); - (1 + eps)] (ln C0); mk_halfspace [- 1; 0; 0] (- ln H_K); mk_halfspace [0; 1; 0] (ln R_K); mk_halfspace [0; 0; 1] (ln D_K) ].
 \end{lstlisting}
-\textbf{N6 Vojta pinpoint.} \texttt{P115c\_\allowbreak{}VariantPinpoints.vojta\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:297; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N6. Vojta pinpoint} (\cn{P115c_VariantPinpoints.vojta_pinpoint}, \cn{engine/P115c_VariantPinpoints.v}:297).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 For every $\varepsilon > 0$ there is $C_0$ such that every P on X outside Z has a point of the slope polyhedron with lhs $h(P)$, rhs $N(P)$, slope $1+\varepsilon$ and offset $C_0$. This is equivalent to $h(P) \le (1+\varepsilon)N(P) + C_0$.
+
 \begin{lstlisting}
 Definition vojta_pinpoint {Pt : Type} (on_X in_Z : Pt -> Prop) (h_can N_ram : Pt -> R) : Prop :=
   forall eps : R, 0 < eps -> exists C0 : R, forall P : Pt, on_X P -> ~ in_Z P -> exists u_h u_N, in_polyhedron (vojta_polyhedron (h_can P) (N_ram P) C0 eps) [u_h; u_N].
 \end{lstlisting}
-\textbf{N8 Domain affine witness record.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:89; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N8. Domain affine witness record} (\cn{P120_UniversalSolverWitness.DomainAffineWitness}, \cn{engine/P120_UniversalSolverWitness.v}:89).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 On the admissible set the denominator is positive and $|P| \le |Q|$ holds, the test of \texttt{kuttaka\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}affine}. Since $Q > 0$ this is $|P| \le Q$.
+
 \begin{lstlisting}
 Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) : Prop := mk_daw {
   daw_Q_pos : forall x : usb_dom U, adm x -> 0 < usb_Q_den U x;
@@ -57,9 +160,13 @@ Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) :
     kuttaka_rebase_is_affine (usb_P U x) (usb_Q_den U x) = true
 }.
 \end{lstlisting}
-\textbf{N13 ABC conjecture over Q.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture} (\texttt{engine/P109\_\allowbreak{}ABC.v}:505; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N13. ABC conjecture over Q} (\cn{P109_ABC.abc_conjecture}, \cn{engine/P109_ABC.v}:505).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For every $\varepsilon > 0$ there is $K > 0$ with $c \le K\,\mathrm{rad}(abc)^{1+\varepsilon}$ for every coprime triple of positive integers with $a + b = c$.
+
 \begin{lstlisting}
 Definition abc_conjecture : Prop :=
   forall eps : R, 0 < eps ->
@@ -67,41 +174,62 @@ Definition abc_conjecture : Prop :=
       forall a b c : nat, abc_triple a b c ->
         INR c <= K * Rpower (INR (rad (a * b * c)%nat)) (1 + eps).
 \end{lstlisting}
-\subsection*{2. Core lemmas}
-\textbf{N2 Feasibility of the relative polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}relative\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:92; stdlib axioms only). Uses: N1.
+\medskip
+
+\subsection{Core lemmas}
+
+\noindent\textbf{N2. Feasibility of the relative polyhedron} (\cn{P115c_VariantPinpoints.abc_relative_polyhedron_feasible_iff}, \cn{engine/P115c_VariantPinpoints.v}:92).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For $\varepsilon \ge -1$ the relative polyhedron has a point if and only if $\ln H \le (1+\varepsilon)(\ln R + \ln D) + \ln C_0$.
+
 \begin{lstlisting}
 Lemma abc_relative_polyhedron_feasible_iff : forall H_K R_K D_K C0 eps : R, - 1 <= eps ->
   (exists u_h u_r u_d, in_polyhedron (abc_relative_polyhedron H_K R_K D_K C0 eps) [u_h; u_r; u_d]) <-> ln H_K <= (1 + eps) * (ln R_K + ln D_K) + ln C0.
 \end{lstlisting}
-\textbf{N3 Log form of a power bound.} \texttt{P115c\_\allowbreak{}VariantPinpoints.log\_\allowbreak{}slope\_\allowbreak{}bound\_\allowbreak{}iff\_\allowbreak{}Rpower} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:34; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N3. Log form of a power bound} (\cn{P115c_VariantPinpoints.log_slope_bound_iff_Rpower}, \cn{engine/P115c_VariantPinpoints.v}:34).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For $X, Y, C_0 > 0$ and real $m$: $\ln X \le m\ln Y + \ln C_0$ if and only if $X \le C_0 Y^m$.
+
 \begin{lstlisting}
 Lemma log_slope_bound_iff_Rpower : forall X Y m C0 : R, 0 < X -> 0 < Y -> 0 < C0 ->
   (ln X <= m * ln Y + ln C0 <-> X <= C0 * Rpower Y m).
 \end{lstlisting}
-\textbf{N4 Relative pinpoint.} \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}relative\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:101; stdlib axioms only). Uses: N1.
+\medskip
+
+\noindent\textbf{N4. Relative pinpoint} (\cn{P115c_VariantPinpoints.abc_relative_pinpoint}, \cn{engine/P115c_VariantPinpoints.v}:101).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For each $d \ge 1$ and $\varepsilon > 0$ there is $C_0 > 0$ such that each admissible (K,t) with $\deg K = d$ (is\_\allowbreak{}triple K t, $H > 0$, $R \ge 1$, $D \ge 1$) has a point in the relative polyhedron with $D = D(K)$.
+
 \begin{lstlisting}
 Definition abc_relative_pinpoint (deg : nat -> nat) (is_triple : nat -> nat -> Prop) (H_K R_K : nat -> nat -> R) (D_K : nat -> R) : Prop :=
   forall d : nat, (1 <= d)%nat -> forall eps : R, 0 < eps -> exists C0 : R, 0 < C0 /\
     forall K t : nat, deg K = d -> is_triple K t -> 0 < H_K K t -> 1 <= R_K K t -> 1 <= D_K K ->
       exists u_h u_r u_d, in_polyhedron (abc_relative_polyhedron (H_K K t) (R_K K t) (D_K K) C0 eps) [u_h; u_r; u_d].
 \end{lstlisting}
-\textbf{N5 Relative pinpoint as a power inequality.} \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}relative\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:105; stdlib axioms only). Uses: N2, N3, N4.
+\medskip
+
+\noindent\textbf{N5. Relative pinpoint as a power inequality} (\cn{P115c_VariantPinpoints.abc_relative_pinpoint_iff}, \cn{engine/P115c_VariantPinpoints.v}:105).\\
+{\small\emph{Prerequisites:} N2, N3, N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The relative pinpoint is equivalent to: for each $d \ge 1$ and $\varepsilon > 0$ there is $C_0 > 0$ with $H(K,t) \le C_0 (R(K,t)\,D(K))^{1+\varepsilon}$ whenever $\deg K = d$ and the admissible conditions hold.
+
 \begin{lstlisting}
 Theorem abc_relative_pinpoint_iff : forall deg is_triple H_K R_K D_K, abc_relative_pinpoint deg is_triple H_K R_K D_K <->
   (forall d : nat, (1 <= d)%nat -> forall eps : R, 0 < eps -> exists C0 : R, 0 < C0 /\
      forall K t : nat, deg K = d -> is_triple K t -> 0 < H_K K t -> 1 <= R_K K t -> 1 <= D_K K -> H_K K t <= C0 * Rpower (R_K K t * D_K K) (1 + eps)).
 \end{lstlisting}
-\textbf{N9 Witness gives the bound P at most Q.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:246; stdlib axioms only). Uses: N8.
+\medskip
+
+\noindent\textbf{N9. Witness gives the bound P at most Q} (\cn{P120_UniversalSolverWitness.usb_affine_witness_le}, \cn{engine/P120_UniversalSolverWitness.v}:246).\\
+{\small\emph{Prerequisites:} N8 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 At each admissible point a DomainAffineWitness gives $|P| \le Q$, $P \le Q$, and the rebase value $P/Q$.
+
 \begin{lstlisting}
 Theorem usb_affine_witness_le :
   forall (U : UniversalSolverBase) (adm : usb_dom U -> Prop),
@@ -111,9 +239,13 @@ Theorem usb_affine_witness_le :
     usb_P U x <= usb_Q_den U x /\
     kuttaka_rebase_val (usb_P U x) (usb_Q_den U x) = usb_P U x / usb_Q_den U x.
 \end{lstlisting}
-\textbf{N10 Witness solver for the relative family.} \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.abc\_\allowbreak{}relative\_\allowbreak{}usb} (\texttt{engine/P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}:208; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N10. Witness solver for the relative family} (\cn{P120a_UniversalWitness_AbcAndArtin.abc_relative_usb}, \cn{engine/P120a_UniversalWitness_AbcAndArtin.v}:208).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The solver with numerator $H(K,t)$ and denominator pos\_\allowbreak{}guard of $C_0 (R(K,t)\,D(K))^{1+\varepsilon}$.
+
 \begin{lstlisting}
 Definition abc_relative_usb
   (H_K R_K : nat -> nat -> R) (D_K : nat -> R) (C0 eps : R) : UniversalSolverBase :=
@@ -126,9 +258,13 @@ Definition abc_relative_usb
        (fun '(K, t) => H_K K t)
        (fun '(K, t) => C0 * Rpower (R_K K t * D_K K) (1 + eps))).
 \end{lstlisting}
-\textbf{N16 Witness gives the power bound and a polyhedron point.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}log\_\allowbreak{}slope} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:264; stdlib axioms only). Uses: N8.
+\medskip
+
+\noindent\textbf{N16. Witness gives the power bound and a polyhedron point} (\cn{P120_UniversalSolverWitness.usb_affine_witness_log_slope}, \cn{engine/P120_UniversalSolverWitness.v}:264).\\
+{\small\emph{Prerequisites:} N8 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For $m \ge 0$ and $C_0 > 0$, if the numerator is $X$ and the denominator is $C_0 Y^m$ with $X, Y > 0$ on the admissible set, a DomainAffineWitness gives $X \le C_0 Y^m$ and a point of the slope polyhedron with lhs $\ln X$, rhs $\ln Y$, slope $m$ and offset $\ln C_0$.
+
 \begin{lstlisting}
 Theorem usb_affine_witness_log_slope :
   forall (U : UniversalSolverBase) (adm : usb_dom U -> Prop)
@@ -140,10 +276,15 @@ Theorem usb_affine_witness_log_slope :
     X x <= C0 * Rpower (Y x) m /\
     exists u1 u2, in_polyhedron (slope_polyhedron_2 (ln (X x)) (ln (Y x)) m (ln C0)) [u1; u2].
 \end{lstlisting}
-\subsection*{3. Main results}
-\textbf{N7 Vojta implies relative ABC.} \texttt{P202n\_\allowbreak{}FrontierCrossClosures.vojta\_\allowbreak{}implies\_\allowbreak{}abc\_\allowbreak{}relative} (\texttt{engine/P202n\_\allowbreak{}FrontierCrossClosures.v}:175; stdlib axioms only). Uses: N4, N6.
+\medskip
+
+\subsection{Main results}
+
+\noindent\textbf{N7. Vojta implies relative ABC} (\cn{P202n_FrontierCrossClosures.vojta_implies_abc_relative}, \cn{engine/P202n_FrontierCrossClosures.v}:175).\\
+{\small\emph{Prerequisites:} N4, N6 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The Vojta pinpoint on admissible (K,t) (is\_\allowbreak{}triple, $H > 0$, $R \ge 1$, $D \ge 1$, with the empty excluded set), with $h = \ln H$ and $N = \ln(RD)$, implies the relative pinpoint.
+
 \begin{lstlisting}
 Theorem vojta_implies_abc_relative :
   forall (deg : nat -> nat) (is_triple : nat -> nat -> Prop)
@@ -155,9 +296,13 @@ Theorem vojta_implies_abc_relative :
       (fun '(K, t) => ln (R_K K t * D_K K)) ->
     abc_relative_pinpoint deg is_triple H_K R_K D_K.
 \end{lstlisting}
-\textbf{N11 Witnesses close the relative pinpoint.} \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}relative\_\allowbreak{}and\_\allowbreak{}fields} (\texttt{engine/P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}:219; stdlib axioms only). Uses: N4, N5, N8, N10, N14, N16.
+\medskip
+
+\noindent\textbf{N11. Witnesses close the relative pinpoint} (\cn{P120a_UniversalWitness_AbcAndArtin.usb_witness_closes_abc_relative_and_fields}, \cn{engine/P120a_UniversalWitness_AbcAndArtin.v}:219).\\
+{\small\emph{Prerequisites:} N4, N5, N8, N10, N14, N16 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 If for each degree d and $\varepsilon > 0$ some $C_0 > 0$ makes the relative family a DomainAffineWitness, then the relative pinpoint holds, and for each K with $\deg K \ge 1$ and $D(K) \ge 1$ the field polyhedron has a point for each admissible t.
+
 \begin{lstlisting}
 Theorem usb_witness_closes_abc_relative_and_fields :
   forall (deg : nat -> nat) (is_triple : nat -> nat -> Prop)
@@ -173,9 +318,13 @@ Theorem usb_witness_closes_abc_relative_and_fields :
          forall t : nat, is_triple K t -> 0 < H_K K t -> 1 <= R_K K t ->
            exists u_h u_r, in_polyhedron (abc_fields_polyhedron (H_K K t) (R_K K t) C0 eps) [u_h; u_r]).
 \end{lstlisting}
-\textbf{N12 Relative ABC with degree one gives ABC.} \texttt{P202n\_\allowbreak{}FrontierCrossClosures.n\_\allowbreak{}conj\_\allowbreak{}k2\_\allowbreak{}and\_\allowbreak{}rel\_\allowbreak{}abc\_\allowbreak{}Q\_\allowbreak{}collapse\_\allowbreak{}diophantine} (\texttt{engine/P202n\_\allowbreak{}FrontierCrossClosures.v}:197; stdlib axioms only). Uses: N4, N5, N13.
+\medskip
+
+\noindent\textbf{N12. Relative ABC with degree one gives ABC} (\cn{P202n_FrontierCrossClosures.n_conj_k2_and_rel_abc_Q_collapse_diophantine}, \cn{engine/P202n_FrontierCrossClosures.v}:197).\\
+{\small\emph{Prerequisites:} N4, N5, N13 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Under an encoding (for each coprime triple (a,b,c) some t has $H(1,t) = c$ and $R(1,t) = \mathrm{rad}(abc)$), a relative pinpoint with constant degree 1, is\_\allowbreak{}triple constantly true and $D = 1$ implies abc\_\allowbreak{}conjecture and abc\_\allowbreak{}polyhedron\_\allowbreak{}pinpoint.
+
 \begin{lstlisting}
 Theorem n_conj_k2_and_rel_abc_Q_collapse_diophantine :
   (forall (lnB : R), 0 < lnB -> n_conjecture_cylinder lnB 2 ->
@@ -202,9 +351,13 @@ Theorem n_conj_k2_and_rel_abc_Q_collapse_diophantine :
      abc_relative_pinpoint (fun _ => 1%nat) (fun _ _ => True) H_K R_K (fun _ => 1) ->
      abc_conjecture /\ abc_polyhedron_pinpoint).
 \end{lstlisting}
-\textbf{N14 Relative pinpoint restricted to one field.} \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.abc\_\allowbreak{}relative\_\allowbreak{}implies\_\allowbreak{}abc\_\allowbreak{}fields\_\allowbreak{}at\_\allowbreak{}field} (\texttt{engine/P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}:48; stdlib axioms only). Uses: N4, N5.
+\medskip
+
+\noindent\textbf{N14. Relative pinpoint restricted to one field} (\cn{P202j_Alpoge41StructuralCollapse.abc_relative_implies_abc_fields_at_field}, \cn{engine/P202j_Alpoge41StructuralCollapse.v}:48).\\
+{\small\emph{Prerequisites:} N4, N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 If the relative pinpoint holds, then for a fixed K with $\deg K \ge 1$ and $D(K) \ge 1$ the field polyhedron has a point for each admissible t, with a constant depending on $\varepsilon$.
+
 \begin{lstlisting}
 Theorem abc_relative_implies_abc_fields_at_field :
   forall (deg : nat -> nat) (is_triple : nat -> nat -> Prop)
@@ -219,9 +372,13 @@ Theorem abc_relative_implies_abc_fields_at_field :
         exists u_h u_r,
           in_polyhedron (abc_fields_polyhedron (H_K K t) (R_K K t) C0 eps) [u_h; u_r].
 \end{lstlisting}
-\textbf{N15 Unconditional relative closure for shtuka families.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:492; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N15. Unconditional relative closure for shtuka families} (\cn{P120e_UniversalWitness_ChainedClosures.usb_absolute_shtuka_unconditional_chained_closure}, \cn{engine/P120e_UniversalWitness_ChainedClosures.v}:492).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For arbitrary shtuka families and $0<\ln B$, part 1 of the closure gives the relative pinpoint with predicate True, $D_K=1$ and heights $H_K$ equal to the shtuka weighted loss.
+
 \begin{lstlisting}
 Theorem usb_absolute_shtuka_unconditional_chained_closure :
   forall (deg : nat -> nat) (is_ec : nat -> Prop)
@@ -255,72 +412,102 @@ Theorem usb_absolute_shtuka_unconditional_chained_closure :
     ((forall eps : R, 0 < eps ->
   (* ... truncated ... *)
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Polyhedron and power criteria}
-\paragraph{3.1 Feasibility of the relative polyhedron.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}relative\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}, \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}relative\_\allowbreak{}polyhedron})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Polyhedron and power criteria}
+
+\begin{exercise}[3.1: Feasibility of the relative polyhedron]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.abc_relative_polyhedron_feasible_iff}, \cn{P115c_VariantPinpoints.abc_relative_polyhedron}.}\\[3pt]
 Let $H, R, D, C_0 > 0$ and $\varepsilon \ge -1$. The set of triples $(u_h,u_r,u_d)$ with $u_h - (1+\varepsilon)(u_r+u_d) \le \ln C_0$, $u_h \ge \ln H$, $u_r \le \ln R$ and $u_d \le \ln D$ is nonempty if and only if $\ln H \le (1+\varepsilon)(\ln R + \ln D) + \ln C_0$.
+\end{exercise}
 
-\emph{Hint.} Bound $u_r + u_d$ from above, using $1+\varepsilon \ge 0$.
+\noindent\emph{Hint.} Bound $u_r + u_d$ from above, using $1+\varepsilon \ge 0$.
 
-\emph{Solution.} Forward. Let $(u_h,u_r,u_d)$ be in the set. Then $\ln H \le u_h \le \ln C_0 + (1+\varepsilon)(u_r+u_d)$. Since $u_r \le \ln R$, $u_d \le \ln D$ and $1+\varepsilon \ge 0$, we get $(1+\varepsilon)(u_r+u_d) \le (1+\varepsilon)(\ln R+\ln D)$. Chaining gives the inequality. Backward. Take $u_h = \ln H$, $u_r = \ln R$ and $u_d = \ln D$. The three constraints $u_h \ge \ln H$, $u_r \le \ln R$ and $u_d \le \ln D$ hold with equality, and the first constraint becomes $\ln H - (1+\varepsilon)(\ln R + \ln D) \le \ln C_0$, which is the hypothesis.
+\begin{proof}[Solution]
+Forward. Let $(u_h,u_r,u_d)$ be in the set. Then $\ln H \le u_h \le \ln C_0 + (1+\varepsilon)(u_r+u_d)$. Since $u_r \le \ln R$, $u_d \le \ln D$ and $1+\varepsilon \ge 0$, we get $(1+\varepsilon)(u_r+u_d) \le (1+\varepsilon)(\ln R+\ln D)$. Chaining gives the inequality. Backward. Take $u_h = \ln H$, $u_r = \ln R$ and $u_d = \ln D$. The three constraints $u_h \ge \ln H$, $u_r \le \ln R$ and $u_d \le \ln D$ hold with equality, and the first constraint becomes $\ln H - (1+\varepsilon)(\ln R + \ln D) \le \ln C_0$, which is the hypothesis.
+\end{proof}
 
-\paragraph{3.8 Relative polyhedron with discriminant one.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}relative\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}, \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}relative\_\allowbreak{}polyhedron})}
-
+\begin{exercise}[3.8: Relative polyhedron with discriminant one]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.abc_relative_polyhedron_feasible_iff}, \cn{P115c_VariantPinpoints.abc_relative_polyhedron}.}\\[3pt]
 Let $H, R, C_0 > 0$ and $\varepsilon \ge -1$. Show that the relative polyhedron with $D = 1$ has a point if and only if $\ln H \le (1+\varepsilon)\ln R + \ln C_0$.
+\end{exercise}
 
-\emph{Hint.} Substitute $D = 1$ into exercise 3.1 and use $\ln 1 = 0$.
+\noindent\emph{Hint.} Substitute $D = 1$ into exercise 3.1 and use $\ln 1 = 0$.
 
-\emph{Solution.} Exercise 3.1 with $D = 1$ gives the criterion $\ln H \le (1+\varepsilon)(\ln R + \ln 1) + \ln C_0$. Since $\ln 1 = 0$, this is $\ln H \le (1+\varepsilon)\ln R + \ln C_0$.
+\begin{proof}[Solution]
+Exercise 3.1 with $D = 1$ gives the criterion $\ln H \le (1+\varepsilon)(\ln R + \ln 1) + \ln C_0$. Since $\ln 1 = 0$, this is $\ln H \le (1+\varepsilon)\ln R + \ln C_0$.
+\end{proof}
 
-\subsection*{Part 2. Pinpoint and rebasing}
-\paragraph{3.2 Relative pinpoint as a power inequality.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}relative\_\allowbreak{}pinpoint\_\allowbreak{}iff}, \texttt{P115c\_\allowbreak{}VariantPinpoints.log\_\allowbreak{}slope\_\allowbreak{}bound\_\allowbreak{}iff\_\allowbreak{}Rpower})}
+\subsection{Part 2: Pinpoint and rebasing}
 
+\begin{exercise}[3.2: Relative pinpoint as a power inequality]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.abc_relative_pinpoint_iff}, \cn{P115c_VariantPinpoints.log_slope_bound_iff_Rpower}.}\\[3pt]
 Show that the relative pinpoint holds if and only if for every $d \ge 1$ and $\varepsilon > 0$ there is $C_0 > 0$ such that for every K and t with $\deg K = d$, is\_\allowbreak{}triple K t, $H > 0$, $R \ge 1$ and $D \ge 1$ one has $H \le C_0 (RD)^{1+\varepsilon}$, where $H = H(K,t)$, $R = R(K,t)$ and $D = D(K)$.
+\end{exercise}
 
-\emph{Hint.} Use $\ln(RD) = \ln R + \ln D$, then the feasibility criterion of the previous exercise, then the logarithmic power criterion with $m = 1+\varepsilon$.
+\noindent\emph{Hint.} Use $\ln(RD) = \ln R + \ln D$, then the feasibility criterion of the previous exercise, then the logarithmic power criterion with $m = 1+\varepsilon$.
 
-\emph{Solution.} Fix d, $\varepsilon > 0$, K and t as in the statement. Since $R, D \ge 1$ are positive, $\ln(RD) = \ln R + \ln D$. By the feasibility criterion (exercise 3.1, which applies because $\varepsilon \ge -1$), the relative polyhedron with constant $C_0$ has a point if and only if $\ln H \le (1+\varepsilon)\ln(RD) + \ln C_0$. Applying the logarithmic power criterion with $X = H$, $Y = RD$, $m = 1+\varepsilon \ge 0$ and the constant $C_0 > 0$, this holds if and only if $H \le C_0(RD)^{1+\varepsilon}$. Both the pinpoint and the power form quantify over d, then $\varepsilon$, then $C_0$, then (K,t), with the same $C_0$, so they are equivalent.
+\begin{proof}[Solution]
+Fix d, $\varepsilon > 0$, K and t as in the statement. Since $R, D \ge 1$ are positive, $\ln(RD) = \ln R + \ln D$. By the feasibility criterion (exercise 3.1, which applies because $\varepsilon \ge -1$), the relative polyhedron with constant $C_0$ has a point if and only if $\ln H \le (1+\varepsilon)\ln(RD) + \ln C_0$. Applying the logarithmic power criterion with $X = H$, $Y = RD$, $m = 1+\varepsilon \ge 0$ and the constant $C_0 > 0$, this holds if and only if $H \le C_0(RD)^{1+\varepsilon}$. Both the pinpoint and the power form quantify over d, then $\varepsilon$, then $C_0$, then (K,t), with the same $C_0$, so they are equivalent.
+\end{proof}
 
-\paragraph{3.3 Relative bound for one field.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}relative\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[3.3: Relative bound for one field]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.abc_relative_pinpoint}.}\\[3pt]
 Assume the relative pinpoint holds. Fix K with $\deg K = d \ge 1$ and $D(K) \ge 1$, and fix $\varepsilon > 0$. Show that there is $C_0 > 0$ such that every t with is\_\allowbreak{}triple K t, $H > 0$ and $R \ge 1$ satisfies $H \le C_0 (R\,D(K))^{1+\varepsilon}$.
+\end{exercise}
 
-\emph{Hint.} Instantiate the pinpoint at $d = \deg K$, then convert to the power form with exercise 3.2.
+\noindent\emph{Hint.} Instantiate the pinpoint at $d = \deg K$, then convert to the power form with exercise 3.2.
 
-\emph{Solution.} Apply the pinpoint with $d = \deg K \ge 1$ and $\varepsilon$. It gives $C_0 > 0$ such that for every admissible (K,t) with $\deg K = d$ the point lies in the relative polyhedron. Fixing K and restricting to t with is\_\allowbreak{}triple K t, $H > 0$ and $R \ge 1$, the equivalence of exercise 3.2 converts this into $H \le C_0(RD)^{1+\varepsilon}$ with the same $C_0$.
+\begin{proof}[Solution]
+Apply the pinpoint with $d = \deg K \ge 1$ and $\varepsilon$. It gives $C_0 > 0$ such that for every admissible (K,t) with $\deg K = d$ the point lies in the relative polyhedron. Fixing K and restricting to t with is\_\allowbreak{}triple K t, $H > 0$ and $R \ge 1$, the equivalence of exercise 3.2 converts this into $H \le C_0(RD)^{1+\varepsilon}$ with the same $C_0$.
+\end{proof}
 
-\subsection*{Part 3. Witnesses, Vojta and the degree-one case}
-\paragraph{3.4 Witness bound for the relative family.} {\small (Coq: \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le}, \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.abc\_\allowbreak{}relative\_\allowbreak{}usb})}
+\subsection{Part 3: Witnesses, Vojta and the degree-one case}
 
+\begin{exercise}[3.4: Witness bound for the relative family]
+{\small\emph{Verified Coq anchors:} \cn{P120_UniversalSolverWitness.usb_affine_witness_le}, \cn{P120a_UniversalWitness_AbcAndArtin.abc_relative_usb}.}\\[3pt]
 Let $C_0, \varepsilon > 0$ and assume DomainAffineWitness holds for abc\_\allowbreak{}relative\_\allowbreak{}usb H R D C0 eps on the admissible pairs (K,t) with $\deg K = d$, is\_\allowbreak{}triple K t, $H > 0$, $R \ge 1$ and $D \ge 1$. Show that $H(K,t) \le C_0 (R(K,t)\,D(K))^{1+\varepsilon}$ for every admissible pair.
+\end{exercise}
 
-\emph{Hint.} The denominator is the positive number $C_0(RD)^{1+\varepsilon}$, which pos\_\allowbreak{}guard returns unchanged.
+\noindent\emph{Hint.} The denominator is the positive number $C_0(RD)^{1+\varepsilon}$, which pos\_\allowbreak{}guard returns unchanged.
 
-\emph{Solution.} By usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le, at each admissible pair $P \le Q$, where $P = H(K,t)$ and Q is the denominator. By the definition of abc\_\allowbreak{}relative\_\allowbreak{}usb, $Q$ is pos\_\allowbreak{}guard applied to $C_0 (RD)^{1+\varepsilon}$. Since $R, D \ge 1 > 0$, we have $(RD)^{1+\varepsilon} > 0$, and $C_0 > 0$, so this number is positive. pos\_\allowbreak{}guard returns a positive number unchanged, so $Q = C_0(RD)^{1+\varepsilon}$, which gives the bound.
+\begin{proof}[Solution]
+By usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le, at each admissible pair $P \le Q$, where $P = H(K,t)$ and Q is the denominator. By the definition of abc\_\allowbreak{}relative\_\allowbreak{}usb, $Q$ is pos\_\allowbreak{}guard applied to $C_0 (RD)^{1+\varepsilon}$. Since $R, D \ge 1 > 0$, we have $(RD)^{1+\varepsilon} > 0$, and $C_0 > 0$, so this number is positive. pos\_\allowbreak{}guard returns a positive number unchanged, so $Q = C_0(RD)^{1+\varepsilon}$, which gives the bound.
+\end{proof}
 
-\paragraph{3.5 Vojta bound gives the relative pinpoint.} {\small (Coq: \texttt{P202n\_\allowbreak{}FrontierCrossClosures.vojta\_\allowbreak{}implies\_\allowbreak{}abc\_\allowbreak{}relative}, \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}relative\_\allowbreak{}pinpoint\_\allowbreak{}iff})}
-
+\begin{exercise}[3.5: Vojta bound gives the relative pinpoint]
+{\small\emph{Verified Coq anchors:} \cn{P202n_FrontierCrossClosures.vojta_implies_abc_relative}, \cn{P115c_VariantPinpoints.abc_relative_pinpoint_iff}.}\\[3pt]
 Assume that for every $\varepsilon > 0$ there is $C_0$ such that every admissible pair (K,t) (is\_\allowbreak{}triple K t, $H > 0$, $R \ge 1$, $D \ge 1$) satisfies $\ln H \le (1+\varepsilon)\ln(RD) + C_0$. Show that the relative pinpoint holds.
+\end{exercise}
 
-\emph{Hint.} Set the new constant to $\exp(C_0)$, use $\ln(\exp C_0) = C_0$, and apply the logarithmic power criterion.
+\noindent\emph{Hint.} Set the new constant to $\exp(C_0)$, use $\ln(\exp C_0) = C_0$, and apply the logarithmic power criterion.
 
-\emph{Solution.} Fix $\varepsilon > 0$ and take $C_0$ from the hypothesis. Put $C_0' = \exp(C_0) > 0$. For an admissible pair, $H > 0$ and $RD > 0$, and the hypothesis is $\ln H \le (1+\varepsilon)\ln(RD) + \ln C_0'$ because $\ln(\exp C_0) = C_0$. The logarithmic power criterion with $X = H$, $Y = RD$, $m = 1+\varepsilon \ge 0$ turns this into $H \le C_0'(RD)^{1+\varepsilon}$. This is the power form of the relative pinpoint at each $d \ge 1$ and $\varepsilon > 0$, and abc\_\allowbreak{}relative\_\allowbreak{}pinpoint\_\allowbreak{}iff gives the pinpoint.
+\begin{proof}[Solution]
+Fix $\varepsilon > 0$ and take $C_0$ from the hypothesis. Put $C_0' = \exp(C_0) > 0$. For an admissible pair, $H > 0$ and $RD > 0$, and the hypothesis is $\ln H \le (1+\varepsilon)\ln(RD) + \ln C_0'$ because $\ln(\exp C_0) = C_0$. The logarithmic power criterion with $X = H$, $Y = RD$, $m = 1+\varepsilon \ge 0$ turns this into $H \le C_0'(RD)^{1+\varepsilon}$. This is the power form of the relative pinpoint at each $d \ge 1$ and $\varepsilon > 0$, and abc\_\allowbreak{}relative\_\allowbreak{}pinpoint\_\allowbreak{}iff gives the pinpoint.
+\end{proof}
 
-\paragraph{3.6 Degree one with D = 1 gives ABC.} {\small (Coq: \texttt{P202n\_\allowbreak{}FrontierCrossClosures.n\_\allowbreak{}conj\_\allowbreak{}k2\_\allowbreak{}and\_\allowbreak{}rel\_\allowbreak{}abc\_\allowbreak{}Q\_\allowbreak{}collapse\_\allowbreak{}diophantine}, \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}relative\_\allowbreak{}pinpoint}, \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture})}
-
+\begin{exercise}[3.6: Degree one with D = 1 gives ABC]
+{\small\emph{Verified Coq anchors:} \cn{P202n_FrontierCrossClosures.n_conj_k2_and_rel_abc_Q_collapse_diophantine}, \cn{P115c_VariantPinpoints.abc_relative_pinpoint}, \cn{P109_ABC.abc_conjecture}.}\\[3pt]
 Let H\_\allowbreak{}K and R\_\allowbreak{}K be functions of two natural numbers. Assume the encoding: for each coprime triple of positive integers (a,b,c) with $a+b = c$ there is t with $H(1,t) = c$ and $R(1,t) = \mathrm{rad}(abc)$. Assume also that the relative pinpoint holds with $\deg = 1$, is\_\allowbreak{}triple always true and $D = 1$. Show that abc\_\allowbreak{}conjecture holds.
+\end{exercise}
 
-\emph{Hint.} Apply the relative pinpoint at degree one with $\varepsilon$ and choose the t given by the encoding.
+\noindent\emph{Hint.} Apply the relative pinpoint at degree one with $\varepsilon$ and choose the t given by the encoding.
 
-\emph{Solution.} Let $\varepsilon > 0$. The pinpoint at $d = 1$ gives $C_0 > 0$ such that every admissible pair with $\deg 1 = 1$ lies in the relative polyhedron, and by exercise 3.2 this means $H(1,t) \le C_0(R(1,t)\cdot 1)^{1+\varepsilon}$ for each admissible t. Given a coprime triple (a,b,c) with $a+b=c$, take t from the encoding. Then $H(1,t) = c > 0$, $R(1,t) = \mathrm{rad}(abc) \ge 1$, and $D = 1 \ge 1$, so the bound gives $c \le C_0\,\mathrm{rad}(abc)^{1+\varepsilon}$. This is the abc\_\allowbreak{}conjecture bound with constant $K = C_0 > 0$.
+\begin{proof}[Solution]
+Let $\varepsilon > 0$. The pinpoint at $d = 1$ gives $C_0 > 0$ such that every admissible pair with $\deg 1 = 1$ lies in the relative polyhedron, and by exercise 3.2 this means $H(1,t) \le C_0(R(1,t)\cdot 1)^{1+\varepsilon}$ for each admissible t. Given a coprime triple (a,b,c) with $a+b=c$, take t from the encoding. Then $H(1,t) = c > 0$, $R(1,t) = \mathrm{rad}(abc) \ge 1$, and $D = 1 \ge 1$, so the bound gives $c \le C_0\,\mathrm{rad}(abc)^{1+\varepsilon}$. This is the abc\_\allowbreak{}conjecture bound with constant $K = C_0 > 0$.
+\end{proof}
 
-\paragraph{3.7 Relative pinpoint from the unconditional closure.} {\small (Coq: \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure}, \texttt{P115c\_\allowbreak{}VariantPinpoints.abc\_\allowbreak{}relative\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[3.7: Relative pinpoint from the unconditional closure]
+{\small\emph{Verified Coq anchors:} \cn{P120e_UniversalWitness_ChainedClosures.usb_absolute_shtuka_unconditional_chained_closure}, \cn{P115c_VariantPinpoints.abc_relative_pinpoint}.}\\[3pt]
 Let $0<\ln B$ and let fam2 be an arbitrary family of AbsoluteShtuka. With $H_K$ and $R_K$ the shtuka expressions of the closure and $D_K=1$, state the relative pinpoint that the closure gives with is\_\allowbreak{}triple the constant True, and list every hypothesis the closure uses.
+\end{exercise}
 
-\emph{Hint.} Read the first block of the conclusion, where the let-binding sets D\_\allowbreak{}K to the constant 1.
+\noindent\emph{Hint.} Read the first block of the conclusion, where the let-binding sets D\_\allowbreak{}K to the constant 1.
 
-\emph{Solution.} The closure has one premise, $0<\ln B$. Its first block contains abc\_\allowbreak{}relative\_\allowbreak{}pinpoint deg (fun \_\allowbreak{} \_\allowbreak{} =\textgreater{} True) H\_\allowbreak{}K R\_\allowbreak{}K D\_\allowbreak{}K with D\_\allowbreak{}K = fun \_\allowbreak{} =\textgreater{} 1. This is the pinpoint abc\_\allowbreak{}relative\_\allowbreak{}pinpoint (N4) with predicate True and constant discriminant 1, for an arbitrary degree function deg. No other premise is used.
+\begin{proof}[Solution]
+The closure has one premise, $0<\ln B$. Its first block contains abc\_\allowbreak{}relative\_\allowbreak{}pinpoint deg (fun \_\allowbreak{} \_\allowbreak{} =\textgreater{} True) H\_\allowbreak{}K R\_\allowbreak{}K D\_\allowbreak{}K with D\_\allowbreak{}K = fun \_\allowbreak{} =\textgreater{} 1. This is the pinpoint abc\_\allowbreak{}relative\_\allowbreak{}pinpoint (N4) with predicate True and constant discriminant 1, for an arbitrary degree function deg. No other premise is used.
+\end{proof}
 
 \end{document}

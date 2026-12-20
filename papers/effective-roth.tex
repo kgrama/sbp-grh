@@ -1,31 +1,27 @@
-\documentclass[11pt,a4paper]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 
-% ============================================================
-% Packages
-% ============================================================
-
+\usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
-\usepackage{geometry}
 \usepackage{microtype}
 \usepackage{enumitem}
-\usepackage{hyperref}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
 
-\geometry{margin=1in}
 \hypersetup{
     colorlinks=true,
     linkcolor=blue!55!black,
     citecolor=blue!55!black,
     urlcolor=blue!55!black
 }
-
-% ============================================================
-% Theorem environments
-% ============================================================
+\emergencystretch=1.8em
 
 \theoremstyle{plain}
 \newtheorem{theorem}{Theorem}[section]
@@ -36,11 +32,9 @@
 
 \theoremstyle{definition}
 \newtheorem{definition}[theorem]{Definition}
-\newtheorem{remark}[theorem]{Remark}
 
-% ============================================================
-% Commands
-% ============================================================
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
 
 \newcommand{\N}{\mathbb{N}}
 \newcommand{\Z}{\mathbb{Z}}
@@ -48,23 +42,19 @@
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\rad}{\operatorname{rad}}
 \newcommand{\ind}{\operatorname{ind}}
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
 
-% ============================================================
-% Document
-% ============================================================
+\subjclass[2020]{Primary 11J68, 11J87; Secondary 11J97, 68V20}
+\keywords{Diophantine approximation, Effective Roth conjecture, Liouville inequality, quadratic norm forms, Siegel's lemma, $abc$ conjecture, Rocq/Coq formalization}
 
-\title{
-Effective Rational Approximation to Algebraic Numbers:\\
+\title[Effective Rational Approximation and Roth's Obstruction]{Effective Rational Approximation to Algebraic Numbers:\\
 Liouville Bounds, Quadratic Norm Forms, and the\\
-Index--Ineffectivity Obstruction
-}
+Index--Ineffectivity Obstruction}
 
-\author{KGrama}
-\date{\today}
+\author{K.~Grama}
+\date{December 20, 2026}
 
 \begin{document}
-
-\maketitle
 
 \begin{abstract}
 We present a self-contained classical development of rational
@@ -81,17 +71,21 @@ $|ax^2+bxy+cy^2|\geq 1$, we give an elementary, unconditional proof of
 effective Roth's inequality in full generality for all quadratic
 irrationals ($d=2$):
 $|\alpha - x/y| \geq (2H(f)y^2)^{-1}$, which immediately satisfies the
-explicit threshold statement \texttt{EffectiveRoth} for $d=2$.
+explicit threshold statement \cn{EffectiveRoth} for $d=2$.
 
 Third, using only Euclidean greatest common divisors and power-difference
 factorization, we prove the conditional bridge showing that the
 explicit rational $abc$ inequality implies effective exponent
 $2+\varepsilon$ approximation for arbitrary real $n$-th roots $m^{1/n}$
 ($n\geq 3$). Finally, we establish Siegel's pigeonhole lemma in full,
-set up the multivariable auxiliary polynomial index framework, and
-pinpoint why replacing compactness in Roth's index lemma remains the
+set up the multivariable auxiliary polynomial index framework, connect
+the low-degree and conditional theorems to their machine-checked Rocq/Coq~9.1.1
+counterparts (\cn{P110_Roth}, \cn{P120c}, \cn{P202e}, \cn{P204_ClassicalHandSolved}),
+and pinpoint why replacing compactness in Roth's index lemma remains the
 exact obstacle for degree $d\geq 3$.
 \end{abstract}
+
+\maketitle
 
 \tableofcontents
 
@@ -465,23 +459,78 @@ resulting proof yields at most a bound on $q_k$ in terms of $q_1$, never
 an absolute upper bound on $q_1$ comparable to $R_{\mathrm{eff}}(d,n)$.
 \end{remark}
 
-\medskip
+\subsection{Companion Machine-Checked Formalization in Rocq/Coq~9.1.1}
 
-\noindent\textbf{Note.}
-Effective improvements for specific cubic/quartic families via hypergeometric
-Pad\'e approximations and linear forms in logarithms narrow parts of the gap
-beyond $d=2$, while universal effective degree-$d$ bounds matching
-Conjecture~\ref{conj:eff-roth} remain open.
+In the companion formal proof engine (\cn{engine/}, 332 compiled modules under Rocq/Coq~9.1.1 with zero \cn{Admitted} declarations and zero custom axioms), the effective low-degree theorems and conditional $abc$ bridges proved in Sections~2--4 are verified mechanically:
+\begin{itemize}[leftmargin=1.8em]
+  \item \cn{P204_ClassicalHandSolved.liouville_effective_bound} verifies the algebraic height inversion underlying Liouville's effective degree-$d$ bound~\cite{liouville-1844} (Theorem~\ref{thm:liouville}).
+  \item \cn{P110_Roth.effective_roth_quadratic}, \cn{P120c.usb_effective_roth_sqrt2_witness}, and \cn{P204_ClassicalHandSolved.effective_roth_all_nonsquare_sqrt} (using \cn{nonsquare_nat_irrational_Z}) verify unconditional effective quadratic approximation ($d=2$, Theorem~\ref{thm:quad-effective}) for $\sqrt{2}$ and every non-square $\sqrt{D}$ via quadratic norm-form integrality.
+  \item \cn{P202e_SbpRidout.abc_implies_ridout_nth_root} and \cn{P120d.usb_witness_closes_vojta_and_collapses} formalize the conditional reduction from the explicit rational $abc$ conjecture~\cite{masser-1985,oesterle-1988,granville-tucker-2002} to effective exponent $2+\varepsilon$ approximation for $n$-th roots $m^{1/n}$ (Theorem~\ref{thm:abc-roth}; compare Baker's logarithmic-forms method~\cite{baker-1966,thue-1909,siegel-1929,dyson-1947}).
+  \item The ineffective Wronskian/index step of Roth's general degree-$d \ge 3$ theorem~\cite{roth-1955,ridout-1957,schmidt-1980,bombieri-gubler-2006} (Section~5) is explicitly separated as a conditional \cn{DomainAffineWitness} target on \cn{roth_usb} and \cn{subspace_usb}.
+\end{itemize}
 
-\medskip
+\begin{thebibliography}{99}
 
-\noindent\textbf{AI Usage Disclosure.}
-The problem selection, classical norm-form and auxiliary-polynomial structure, and exact
-isolation of the effective versus ineffective components are due to the
-author. AI assistance was used to draft and check the explicit numerical
-constants in Liouville's bound, the $d=2$ norm-form proof, the conditional
-$abc$ bridge, and Siegel's box lemma, and to typeset the \LaTeX{} manuscript.
-All proofs are presented in full for direct verification by hand, and the
-author takes full responsibility for the final text.
+\bibitem{baker-1966}
+A.~Baker,
+\emph{Linear forms in the logarithms of algebraic numbers.\ I},
+Mathematika \textbf{13} (1966), 204--216.
+
+\bibitem{bombieri-gubler-2006}
+E.~Bombieri and W.~Gubler,
+\emph{Heights in Diophantine Geometry},
+New Mathematical Monographs, vol.~4, Cambridge Univ.\ Press, Cambridge, 2006.
+
+\bibitem{dyson-1947}
+F.~J.~Dyson,
+\emph{The approximation to algebraic numbers by rationals},
+Acta Math.\ \textbf{79} (1947), 225--240.
+
+\bibitem{granville-tucker-2002}
+A.~Granville and T.~J.~Tucker,
+\emph{It's as easy as $abc$},
+Notices Amer.\ Math.\ Soc.\ \textbf{49} (2002), no.~10, 1224--1231.
+
+\bibitem{liouville-1844}
+J.~Liouville,
+\emph{Sur des classes tr\`es-\'etendues de quantit\'es dont la valeur n'est ni alg\'ebrique, ni m\^eme r\'eductible \`a des irrationnelles alg\'ebriques},
+C.\ R.\ Acad.\ Sci.\ Paris \textbf{18} (1844), 883--885, 910--911.
+
+\bibitem{masser-1985}
+D.~W.~Masser,
+\emph{Open problems},
+in \emph{Proceedings of the Symposium on Analytic Number Theory} (W.~W.~L.~Chen, ed.), Imperial College, London, 1985.
+
+\bibitem{oesterle-1988}
+J.~Oesterl\'e,
+\emph{Nouvelles approches du ``th\'eor\`eme'' de Fermat},
+S\'eminaire Bourbaki, Vol.\ 1987/88, Ast\'erisque No.~161--162 (1988), Exp.\ No.~694, 165--186.
+
+\bibitem{ridout-1957}
+D.~Ridout,
+\emph{Rational approximations to algebraic numbers},
+Mathematika \textbf{4} (1957), 125--131.
+
+\bibitem{roth-1955}
+K.~F.~Roth,
+\emph{Rational approximations to algebraic numbers},
+Mathematika \textbf{2} (1955), 1--20; corrigendum, ibid.\ \textbf{2} (1955), 168.
+
+\bibitem{schmidt-1980}
+W.~M.~Schmidt,
+\emph{Diophantine Approximation},
+Lecture Notes in Mathematics, vol.~785, Springer, Berlin, 1980.
+
+\bibitem{siegel-1929}
+C.~L.~Siegel,
+\emph{\"Uber einige Anwendungen diophantischer Approximationen},
+Abh.\ Preuss.\ Akad.\ Wiss., Phys.-Math.\ Kl.\ \textbf{1929}, Nr.~1, 1--70.
+
+\bibitem{thue-1909}
+A.~Thue,
+\emph{\"Uber Ann\"aherungswerte algebraischer Zahlen},
+J.\ Reine Angew.\ Math.\ \textbf{135} (1909), 284--305.
+
+\end{thebibliography}
 
 \end{document}

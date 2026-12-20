@@ -1,77 +1,175 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, SBP Explainers, SbpLogPolarComplexIrrational}
+\title[SbpLogPolarComplexIrrational]{Log, Log-Polar, Complex, and Irrational Number Lines: Four 1D SBP Axes\\[4pt]{\normalsize\normalfont SBP Explainer E08 \textperiodcentered{} SBP Explainers \textperiodcentered{} Proved in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Log, Log-Polar, Complex, and Irrational Number Lines: Four 1D SBP Axes}\\[2pt]
-{\small SBP Explainer E08 \textperiodcentered{} SBP Explainers \textperiodcentered{} Proved in Coq}
+\begin{abstract}
+Composes \texttt{N02\_\allowbreak{}RadialLogLine} (\texttt{rad\_\allowbreak{}unit\_\allowbreak{}circle\_\allowbreak{}virtual}, \texttt{rad\_\allowbreak{}not\_\allowbreak{}exact\_\allowbreak{}reciprocal}), \texttt{N06\_\allowbreak{}RebaseLine} (\texttt{not\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}exact\_\allowbreak{}inverse}), \texttt{N03\_\allowbreak{}PhaseCircleLine} (\texttt{phase\_\allowbreak{}not\_\allowbreak{}conj\_\allowbreak{}trig}), \texttt{P00J\_\allowbreak{}PolarMirrorCylinder} (\texttt{pack\_\allowbreak{}polar\_\allowbreak{}not\_\allowbreak{}is\_\allowbreak{}recip}, \texttt{cyl\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group8}), \texttt{N07\_\allowbreak{}ComplexLine} (\texttt{cx\_\allowbreak{}recip\_\allowbreak{}exact}, \texttt{cx\_\allowbreak{}gray\_\allowbreak{}1bit\_\allowbreak{}spiral\_\allowbreak{}step}), \texttt{N18\_\allowbreak{}LiouvilleLine} (\texttt{effective\_\allowbreak{}liouville\_\allowbreak{}quadratic}), \texttt{N13d\_\allowbreak{}CubicKuttakaLine} (\texttt{plastic\_\allowbreak{}root\_\allowbreak{}irrational}), and \texttt{N13e\_\allowbreak{}DTupleKuttakaLine} (\texttt{gen\_\allowbreak{}plastic\_\allowbreak{}root\_\allowbreak{}irrational}) into one four-axis guide covering the log, log-polar, complex, and irrational number lines. Proved unconditionally in Coq: all eleven declarations across \texttt{N02\_\allowbreak{}RadialLogLine}, \texttt{N06\_\allowbreak{}RebaseLine}, \texttt{N03\_\allowbreak{}PhaseCircleLine}, \texttt{P00J\_\allowbreak{}PolarMirrorCylinder}, \texttt{N07\_\allowbreak{}ComplexLine}, \texttt{N18\_\allowbreak{}LiouvilleLine}, \texttt{N13d\_\allowbreak{}CubicKuttakaLine}, and \texttt{N13e\_\allowbreak{}DTupleKuttakaLine} compile cleanly with zero custom axioms (\texttt{gen\_\allowbreak{}plastic\_\allowbreak{}root\_\allowbreak{}irrational} at N13e:810, \texttt{effective\_\allowbreak{}liouville\_\allowbreak{}quadratic} at N18:66).
+\end{abstract}
 
-\section*{Concept and architecture}
+\maketitle
+
+\section{Architecture and Mathematical Formulation}
+
 Real magnitudes $|z| > 0$, base changes $\ln(B)/\ln(B_0)$, log-polar pairs $(\rho, \theta)$, punctured complex numbers $z \in \mathbb{C} \setminus \{0\}$, and quadratic or higher-degree algebraic irrationals ($\sqrt{2}$ and real roots of $x^d - x - 1 = 0$) are classically treated across four separate arithmetic and analytic frameworks. In the SBP Coq engine, all four sit natively on composable 1D number lines (\texttt{N02}, \texttt{N06}, \texttt{N03}, \texttt{N07}, \texttt{N18}, \texttt{N13}, \texttt{N13d}, \texttt{N13e}) with exact half-integer virtual mirrors, bitwise NOT symmetries, and constructive irrationality witnesses.
-\section*{What the Coq engine proves}
-Composes \texttt{N02\_\allowbreak{}RadialLogLine} (\texttt{rad\_\allowbreak{}unit\_\allowbreak{}circle\_\allowbreak{}virtual}, \texttt{rad\_\allowbreak{}not\_\allowbreak{}exact\_\allowbreak{}reciprocal}), \texttt{N06\_\allowbreak{}RebaseLine} (\texttt{not\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}exact\_\allowbreak{}inverse}), \texttt{N03\_\allowbreak{}PhaseCircleLine} (\texttt{phase\_\allowbreak{}not\_\allowbreak{}conj\_\allowbreak{}trig}), \texttt{P00J\_\allowbreak{}PolarMirrorCylinder} (\texttt{pack\_\allowbreak{}polar\_\allowbreak{}not\_\allowbreak{}is\_\allowbreak{}recip}, \texttt{cyl\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group8}), \texttt{N07\_\allowbreak{}ComplexLine} (\texttt{cx\_\allowbreak{}recip\_\allowbreak{}exact}, \texttt{cx\_\allowbreak{}gray\_\allowbreak{}1bit\_\allowbreak{}spiral\_\allowbreak{}step}), \texttt{N18\_\allowbreak{}LiouvilleLine} (\texttt{effective\_\allowbreak{}liouville\_\allowbreak{}quadratic}), \texttt{N13d\_\allowbreak{}CubicKuttakaLine} (\texttt{plastic\_\allowbreak{}root\_\allowbreak{}irrational}), and \texttt{N13e\_\allowbreak{}DTupleKuttakaLine} (\texttt{gen\_\allowbreak{}plastic\_\allowbreak{}root\_\allowbreak{}irrational}) into one four-axis guide covering the log, log-polar, complex, and irrational number lines.
 
-Proved unconditionally in Coq: all eleven declarations across \texttt{N02\_\allowbreak{}RadialLogLine}, \texttt{N06\_\allowbreak{}RebaseLine}, \texttt{N03\_\allowbreak{}PhaseCircleLine}, \texttt{P00J\_\allowbreak{}PolarMirrorCylinder}, \texttt{N07\_\allowbreak{}ComplexLine}, \texttt{N18\_\allowbreak{}LiouvilleLine}, \texttt{N13d\_\allowbreak{}CubicKuttakaLine}, and \texttt{N13e\_\allowbreak{}DTupleKuttakaLine} compile cleanly with zero custom axioms (\texttt{gen\_\allowbreak{}plastic\_\allowbreak{}root\_\allowbreak{}irrational} at N13e:808, \texttt{effective\_\allowbreak{}liouville\_\allowbreak{}quadratic} at N18:64).
-\subsection*{Step-by-step architecture guide}
+\subsection{Step-by-Step Architectural Specification}
+
 1. Log and Rebase Number Lines (\texttt{N02\_\allowbreak{}RadialLogLine}, \texttt{N06\_\allowbreak{}RebaseLine}): On the $W_r$-bit radial log line $L_\rho$, positive magnitudes $|z| > 0$ are indexed by logarithmic position relative to a virtual unit-circle mirror $|z| = 1$ placed at half-integer offset $H_r - 1/2$ (\texttt{rad\_\allowbreak{}unit\_\allowbreak{}circle\_\allowbreak{}virtual}). Because every magnitude step is exponential, bitwise NOT \texttt{not\_\allowbreak{}sign Wr r} reflects across the virtual mirror and computes the exact multiplicative reciprocal $|z| \mapsto 1/|z|$ (\texttt{rad\_\allowbreak{}not\_\allowbreak{}exact\_\allowbreak{}reciprocal}). The companion standalone rebase line \texttt{N06\_\allowbreak{}RebaseLine} places base-change multipliers $\alpha(\beta) = \exp(\mathrm{offset}/Q_b \cdot \ln B_b)$ around $\alpha = 1$, where bitwise NOT \texttt{not\_\allowbreak{}rebase} inverts the log base $\alpha \mapsto 1/\alpha$ (\texttt{not\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}exact\_\allowbreak{}inverse}).
 
 2. Log-Polar Number Line and Cylinder (\texttt{N03\_\allowbreak{}PhaseCircleLine}, \texttt{P00J\_\allowbreak{}PolarMirrorCylinder}): Pairing radial log coordinates $\rho \in [0, 2^{W_r})$ with the wrapped $W_t$-bit phase circle $S^1_\theta$ places angular real-axis conjugation on bitwise NOT (\texttt{phase\_\allowbreak{}not\_\allowbreak{}conj\_\allowbreak{}trig}: $\cos \mapsto \cos$, $\sin \mapsto -\sin$). Packing $(\rho, \theta)$ into a single integer turns full-word complementation into the exact complex reciprocal \texttt{pack\_\allowbreak{}polar\_\allowbreak{}not\_\allowbreak{}is\_\allowbreak{}recip}, while radial/angular flips generate an 8-element commuting Boolean group \texttt{cyl\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group8}.
 
-3. 1D Complex Number Line (\texttt{N07\_\allowbreak{}ComplexLine}):Flattening \texttt{(rho, theta)} via \texttt{w = rho * 2\textasciicircum{}Wt + theta} orders $\mathbb{C} \setminus \{0\}$ onto one Archimedean-logarithmic spiral line $L_{\mathbb{C}}$. Full-word bitwise NOT delivers exact zero-ULP complex inversion $z \mapsto 1/z$ (\texttt{cx\_\allowbreak{}recip\_\allowbreak{}exact}), and under single-word Gray encoding every \texttt{+1} spiral increment flips strictly one bit even across the $|z|=1$ mirror boundary (\texttt{cx\_\allowbreak{}gray\_\allowbreak{}1bit\_\allowbreak{}spiral\_\allowbreak{}step}).
+3. 1D Complex Number Line (\texttt{N07\_\allowbreak{}ComplexLine}): Flattening \texttt{(rho, theta)} via \texttt{w = rho * 2\textasciicircum{}Wt + theta} orders $\mathbb{C} \setminus \{0\}$ onto one Archimedean-logarithmic spiral line $L_{\mathbb{C}}$. Full-word bitwise NOT delivers exact zero-ULP complex inversion $z \mapsto 1/z$ (\texttt{cx\_\allowbreak{}recip\_\allowbreak{}exact}), and under single-word Gray encoding every \texttt{+1} spiral increment flips strictly one bit even across the $|z|=1$ mirror boundary (\texttt{cx\_\allowbreak{}gray\_\allowbreak{}1bit\_\allowbreak{}spiral\_\allowbreak{}step}).
 
 4. Irrational Number Lines (\texttt{N18\_\allowbreak{}LiouvilleLine}, \texttt{N13d\_\allowbreak{}CubicKuttakaLine}, \texttt{N13e\_\allowbreak{}DTupleKuttakaLine}): The irrational axis formalizes metric rational-approximation barriers (\texttt{effective\_\allowbreak{}liouville\_\allowbreak{}quadratic}: $C/q^2 \le |\alpha - p/q|$ together with constructive irrationality of $\sqrt{2}$) alongside signed Kuttaka transfer matrices whose Perron-Frobenius eigenvectors generate cubic plastic ratios (\texttt{plastic\_\allowbreak{}root\_\allowbreak{}irrational}: $x^3 - x - 1 = 0$) and generalized degree-$d$ irrational number lines (\texttt{gen\_\allowbreak{}plastic\_\allowbreak{}root\_\allowbreak{}irrational}: $x^d - x - 1 = 0$ for every $d \ge 2$).
 
-\paragraph{Deciding Coq declaration.} \texttt{N13e\_\allowbreak{}DTupleKuttakaLine.gen\_\allowbreak{}plastic\_\allowbreak{}root\_\allowbreak{}irrational} (\texttt{engine/N13e\_\allowbreak{}DTupleKuttakaLine.v}:810; stdlib axioms only).
-\paragraph{Scope and bridge to open problems.} Explainer overview card: synthesizes the four core SBP 1D number-line families (radial/rebase log lines, log-polar cylinder words, complex spiral words, and irrational Liouville/Kuttaka axes) tested interactively via OCaml extraction.
-\paragraph{Coq modules.} \texttt{N02\_\allowbreak{}RadialLogLine.v}, \texttt{N06\_\allowbreak{}RebaseLine.v}, \texttt{N03\_\allowbreak{}PhaseCircleLine.v}, \texttt{P00J\_\allowbreak{}PolarMirrorCylinder.v}, \texttt{N07\_\allowbreak{}ComplexLine.v}, \texttt{N18\_\allowbreak{}LiouvilleLine.v}, \texttt{N13\_\allowbreak{}SignedCFLine.v}, \texttt{N13d\_\allowbreak{}CubicKuttakaLine.v}, \texttt{N13e\_\allowbreak{}DTupleKuttakaLine.v}
-\section*{Dependency chain}
-\subsection*{1. Log \& Rebase Number Lines (N02, N06)}
-\textbf{N1 Log line virtual unit mirror.} \texttt{N02\_\allowbreak{}RadialLogLine.rad\_\allowbreak{}unit\_\allowbreak{}circle\_\allowbreak{}virtual} (\texttt{engine/N02\_\allowbreak{}RadialLogLine.v}:67; no axioms). Uses: none.
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{N13e_DTupleKuttakaLine.gen_plastic_root_irrational} (\cn{engine/N13e_DTupleKuttakaLine.v}, line~810; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 11 machine-checked declaration(s) across \cn{N02_RadialLogLine.v}, \cn{N06_RebaseLine.v}, \cn{N03_PhaseCircleLine.v}, \cn{P00J_PolarMirrorCylinder.v}, \cn{N07_ComplexLine.v}, \cn{N18_LiouvilleLine.v}, \cn{N13_SignedCFLine.v}, \cn{N13d_CubicKuttakaLine.v}, \cn{N13e_DTupleKuttakaLine.v}.
+
+\begin{remark}[Scope and Bridge to Open Problems]
+Explainer overview card: synthesizes the four core SBP 1D number-line families (radial/rebase log lines, log-polar cylinder words, complex spiral words, and irrational Liouville/Kuttaka axes) tested interactively via OCaml extraction.
+\end{remark}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for SBP Explainer E08.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{N02_RadialLogLine.rad_unit_circle_virtual} & \cn{engine/N02_RadialLogLine.v}:67 & no axioms \\
+\addlinespace[2pt]
+N2 & \cn{N02_RadialLogLine.rad_not_exact_reciprocal} & \cn{engine/N02_RadialLogLine.v}:94 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{N06_RebaseLine.not_rebase_is_exact_inverse} & \cn{engine/N06_RebaseLine.v}:312 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{N03_PhaseCircleLine.phase_not_conj_trig} & \cn{engine/N03_PhaseCircleLine.v}:124 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P00J_PolarMirrorCylinder.pack_polar_not_is_recip} & \cn{engine/P00J_PolarMirrorCylinder.v}:184 & no axioms \\
+\addlinespace[2pt]
+N6 & \cn{P00J_PolarMirrorCylinder.cyl_not_boolean_group8} & \cn{engine/P00J_PolarMirrorCylinder.v}:151 & no axioms \\
+\addlinespace[2pt]
+N7 & \cn{N07_ComplexLine.cx_recip_exact} & \cn{engine/N07_ComplexLine.v}:512 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{N07_ComplexLine.cx_gray_1bit_spiral_step} & \cn{engine/N07_ComplexLine.v}:636 & no axioms \\
+\addlinespace[2pt]
+N9 & \cn{N18_LiouvilleLine.effective_liouville_quadratic} & \cn{engine/N18_LiouvilleLine.v}:66 & stdlib axioms only \\
+\addlinespace[2pt]
+N10 & \cn{N13d_CubicKuttakaLine.plastic_root_irrational} & \cn{engine/N13d_CubicKuttakaLine.v}:183 & stdlib axioms only \\
+\addlinespace[2pt]
+N11 & \cn{N13e_DTupleKuttakaLine.gen_plastic_root_irrational} & \cn{engine/N13e_DTupleKuttakaLine.v}:810 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Log \& Rebase Number Lines (N02, N06)}
+
+\noindent\textbf{N1. Log line virtual unit mirror} (\cn{N02_RadialLogLine.rad_unit_circle_virtual}, \cn{engine/N02_RadialLogLine.v}:67).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves the centered displacement \texttt{disp2 Hr r} on the radial log line is always odd and nonzero, placing $|z| = 1$ strictly between bit patterns.
+
 \begin{lstlisting}
   Theorem rad_unit_circle_virtual : forall r,
     disp2 Hr r <> 0 /\ Z.odd (disp2 Hr r) = true.
 \end{lstlisting}
-\textbf{N2 Log line exact NOT reciprocal.} \texttt{N02\_\allowbreak{}RadialLogLine.rad\_\allowbreak{}not\_\allowbreak{}exact\_\allowbreak{}reciprocal} (\texttt{engine/N02\_\allowbreak{}RadialLogLine.v}:94; stdlib axioms only). Uses: N1.
+\medskip
+
+\noindent\textbf{N2. Log line exact NOT reciprocal} (\cn{N02_RadialLogLine.rad_not_exact_reciprocal}, \cn{engine/N02_RadialLogLine.v}:94).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves bitwise NOT on the radial log word computes the exact reciprocal magnitude \texttt{cyl\_\allowbreak{}mag (not\_\allowbreak{}sign Wr r) = / cyl\_\allowbreak{}mag r}.
+
 \begin{lstlisting}
   Theorem rad_not_exact_reciprocal : forall r,
     (0 <= r < Fr Wr)%Z ->
     cyl_mag (not_sign Wr r) = / cyl_mag r.
 \end{lstlisting}
-\textbf{N3 Rebase line exact inverse.} \texttt{N06\_\allowbreak{}RebaseLine.not\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}exact\_\allowbreak{}inverse} (\texttt{engine/N06\_\allowbreak{}RebaseLine.v}:312; stdlib axioms only). Uses: N2.
+\medskip
+
+\noindent\textbf{N3. Rebase line exact inverse} (\cn{N06_RebaseLine.not_rebase_is_exact_inverse}, \cn{engine/N06_RebaseLine.v}:312).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves \texttt{rebase\_\allowbreak{}alpha (not\_\allowbreak{}rebase Wb beta) = / rebase\_\allowbreak{}alpha beta}, making log-base inversion a carry-free complement.
+
 \begin{lstlisting}
   Theorem not_rebase_is_exact_inverse : forall beta,
     is_rebase_code Wb beta ->
     rebase_alpha (not_rebase Wb beta) = / rebase_alpha beta.
 \end{lstlisting}
-\subsection*{2. Log-Polar Number Line \& Mirror Cylinder (N03, P00J)}
-\textbf{N4 Phase circle NOT conjugation.} \texttt{N03\_\allowbreak{}PhaseCircleLine.phase\_\allowbreak{}not\_\allowbreak{}conj\_\allowbreak{}trig} (\texttt{engine/N03\_\allowbreak{}PhaseCircleLine.v}:124; stdlib axioms only). Uses: none.
+\medskip
+
+\subsection{Log-Polar Number Line \& Mirror Cylinder (N03, P00J)}
+
+\noindent\textbf{N4. Phase circle NOT conjugation} (\cn{N03_PhaseCircleLine.phase_not_conj_trig}, \cn{engine/N03_PhaseCircleLine.v}:124).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves bitwise NOT on wrapped angular code \texttt{t} satisfies \texttt{cos (cyl\_\allowbreak{}ang (\textasciitilde{}t)) = cos (cyl\_\allowbreak{}ang t)} and \texttt{sin (cyl\_\allowbreak{}ang (\textasciitilde{}t)) = - sin (cyl\_\allowbreak{}ang t)}.
+
 \begin{lstlisting}
   Theorem phase_not_conj_trig : forall t,
     (0 <= t < Ft Wt)%Z ->
     cos (cyl_ang (not_sign Wt t)) = cos (cyl_ang t) /\
     sin (cyl_ang (not_sign Wt t)) = - sin (cyl_ang t).
 \end{lstlisting}
-\textbf{N5 Log-polar packed NOT reciprocal.} \texttt{P00J\_\allowbreak{}PolarMirrorCylinder.pack\_\allowbreak{}polar\_\allowbreak{}not\_\allowbreak{}is\_\allowbreak{}recip} (\texttt{engine/P00J\_\allowbreak{}PolarMirrorCylinder.v}:184; no axioms). Uses: N2, N4.
+\medskip
+
+\noindent\textbf{N5. Log-polar packed NOT reciprocal} (\cn{P00J_PolarMirrorCylinder.pack_polar_not_is_recip}, \cn{engine/P00J_PolarMirrorCylinder.v}:184).\\
+{\small\emph{Prerequisites:} N2, N4 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves packing radial log-magnitude and wrapped phase into a single log-polar word maps full-word bitwise NOT directly to \texttt{cyl\_\allowbreak{}not\_\allowbreak{}recip}.
+
 \begin{lstlisting}
 Theorem pack_polar_not_is_recip : forall Wr Wt p,
   3 <= Wr -> 2 <= Wt ->
@@ -79,9 +177,13 @@ Theorem pack_polar_not_is_recip : forall Wr Wt p,
   sbp_not (Wr + Wt) (pack_polar Wt p) =
     pack_polar Wt (cyl_not_recip Wr Wt p).
 \end{lstlisting}
-\textbf{N6 Log-polar (Z\_\allowbreak{}2)\textasciicircum{}3 bitmask group.} \texttt{P00J\_\allowbreak{}PolarMirrorCylinder.cyl\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group8} (\texttt{engine/P00J\_\allowbreak{}PolarMirrorCylinder.v}:151; no axioms). Uses: N5.
+\medskip
+
+\noindent\textbf{N6. Log-polar (Z\_\allowbreak{}2)\textasciicircum{}3 bitmask group} (\cn{P00J_PolarMirrorCylinder.cyl_not_boolean_group8}, \cn{engine/P00J_PolarMirrorCylinder.v}:151).\\
+{\small\emph{Prerequisites:} N5 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves \texttt{\{id, rad, conj, recip, neg, imag, ...\}} form an 8-element commuting involution group on log-polar \texttt{(rho, theta)} coordinates.
+
 \begin{lstlisting}
 Theorem cyl_not_boolean_group8 : forall Wr Wt p,
   1 <= Wr -> 1 <= Wt ->
@@ -96,10 +198,15 @@ Theorem cyl_not_boolean_group8 : forall Wr Wt p,
   cyl_not_neg Wt (cyl_not_conj Wt p) = cyl_not_imag Wt p /\
   cyl_not_conj Wt (cyl_not_imag Wt p) = cyl_not_neg Wt p.
 \end{lstlisting}
-\subsection*{3. 1D Complex Number Line \& Gray Spiral (N07)}
-\textbf{N7 Complex line 0-ULP z -\textgreater{} 1/z.} \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}recip\_\allowbreak{}exact} (\texttt{engine/N07\_\allowbreak{}ComplexLine.v}:512; stdlib axioms only). Uses: N5, N6.
+\medskip
+
+\subsection{1D Complex Number Line \& Gray Spiral (N07)}
+
+\noindent\textbf{N7. Complex line 0-ULP z -\textgreater{} 1/z} (\cn{N07_ComplexLine.cx_recip_exact}, \cn{engine/N07_ComplexLine.v}:512).\\
+{\small\emph{Prerequisites:} N5, N6 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves full-word bitwise NOT on the 1D complex number line $L_{\mathbb{C}}$ computes exact $(\operatorname{Re}(1/z), \operatorname{Im}(1/z))$ with zero rounding error.
+
 \begin{lstlisting}
   Theorem cx_recip_exact : forall w,
     is_cx_code Wr Wt w ->
@@ -107,19 +214,28 @@ Proves full-word bitwise NOT on the 1D complex number line $L_{\mathbb{C}}$ comp
     cx_re (cx_recip Wr Wt w) = cx_re w / m2 /\
     cx_im (cx_recip Wr Wt w) = - cx_im w / m2.
 \end{lstlisting}
-\textbf{N8 Complex line 1-bit Gray spiral.} \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}gray\_\allowbreak{}1bit\_\allowbreak{}spiral\_\allowbreak{}step} (\texttt{engine/N07\_\allowbreak{}ComplexLine.v}:636; no axioms). Uses: N7.
+\medskip
+
+\noindent\textbf{N8. Complex line 1-bit Gray spiral} (\cn{N07_ComplexLine.cx_gray_1bit_spiral_step}, \cn{engine/N07_ComplexLine.v}:636).\\
+{\small\emph{Prerequisites:} N7 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves every \texttt{+1} step along the Gray-encoded 1D complex number line flips exactly one bit, including across $|z| = 1$.
+
 \begin{lstlisting}
   Theorem cx_gray_1bit_spiral_step : forall w,
     0 <= w ->
     let d := Z.lxor (gray_encode w) (gray_encode (w + 1)) in
     d <> 0 /\ Z.land d (d - 1) = 0.
 \end{lstlisting}
-\subsection*{4. Irrational Number Lines: Liouville \& Kuttaka CF (N18, N13d, N13e)}
-\textbf{N9 Effective quadratic Liouville gap.} \texttt{N18\_\allowbreak{}LiouvilleLine.effective\_\allowbreak{}liouville\_\allowbreak{}quadratic} (\texttt{engine/N18\_\allowbreak{}LiouvilleLine.v}:66; stdlib axioms only). Uses: none.
+\medskip
+
+\subsection{Irrational Number Lines: Liouville \& Kuttaka CF (N18, N13d, N13e)}
+
+\noindent\textbf{N9. Effective quadratic Liouville gap} (\cn{N18_LiouvilleLine.effective_liouville_quadratic}, \cn{engine/N18_LiouvilleLine.v}:66).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves an explicit constant $C > 0$ such that every rational $p/q$ obeys $C / q^2 \le |\alpha - p/q|$ for quadratic algebraic irrationals.
+
 \begin{lstlisting}
 Theorem effective_liouville_quadratic : forall (a b c : Z) (alpha : R),
   IZR a * alpha * alpha + IZR b * alpha + IZR c = 0 ->
@@ -131,9 +247,13 @@ Theorem effective_liouville_quadratic : forall (a b c : Z) (alpha : R),
   forall (p : Z) (q : nat), (1 <= q)%nat ->
     C / (INR q * INR q) <= Rabs (alpha - IZR p / INR q).
 \end{lstlisting}
-\textbf{N10 Cubic plastic root irrationality.} \texttt{N13d\_\allowbreak{}CubicKuttakaLine.plastic\_\allowbreak{}root\_\allowbreak{}irrational} (\texttt{engine/N13d\_\allowbreak{}CubicKuttakaLine.v}:183; stdlib axioms only). Uses: N9.
+\medskip
+
+\noindent\textbf{N10. Cubic plastic root irrationality} (\cn{N13d_CubicKuttakaLine.plastic_root_irrational}, \cn{engine/N13d_CubicKuttakaLine.v}:183).\\
+{\small\emph{Prerequisites:} N9 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves via Gauss rational-root divisibility that the cubic Kuttaka / Padovan plastic constant ($x^3 - x - 1 = 0$) is irrational.
+
 \begin{lstlisting}
 Theorem plastic_root_irrational :
   forall rho : R,
@@ -142,9 +262,13 @@ Theorem plastic_root_irrational :
       (1 <= q)%nat ->
       rho <> IZR p / INR q.
 \end{lstlisting}
-\textbf{N11 Degree-d irrational number lines.} \texttt{N13e\_\allowbreak{}DTupleKuttakaLine.gen\_\allowbreak{}plastic\_\allowbreak{}root\_\allowbreak{}irrational} (\texttt{engine/N13e\_\allowbreak{}DTupleKuttakaLine.v}:810; stdlib axioms only). Uses: N10.
+\medskip
+
+\noindent\textbf{N11. Degree-d irrational number lines} (\cn{N13e_DTupleKuttakaLine.gen_plastic_root_irrational}, \cn{engine/N13e_DTupleKuttakaLine.v}:810).\\
+{\small\emph{Prerequisites:} N10 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves for every integer degree $d \ge 2$ that no rational $p/q$ satisfies $x^d - x - 1 = 0$, establishing an infinite family of constructive algebraic irrational axes.
+
 \begin{lstlisting}
 Theorem gen_plastic_root_irrational :
   forall (d : nat) (rho : R),
@@ -154,41 +278,104 @@ Theorem gen_plastic_root_irrational :
       (1 <= q)%nat ->
       rho <> IZR p / INR q.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Log and Rebase Number Lines}
-\paragraph{E08.1 Exact reciprocal and base inversion on logarithmic lines.} {\small (Coq: \texttt{N02\_\allowbreak{}RadialLogLine.rad\_\allowbreak{}unit\_\allowbreak{}circle\_\allowbreak{}virtual}, \texttt{N02\_\allowbreak{}RadialLogLine.rad\_\allowbreak{}not\_\allowbreak{}exact\_\allowbreak{}reciprocal}, \texttt{N06\_\allowbreak{}RebaseLine.not\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}exact\_\allowbreak{}inverse})}
+\medskip
 
-Show how reflecting an integer index \texttt{r} via \texttt{not\_\allowbreak{}sign Wr r = 2\textasciicircum{}Wr - 1 - r} negates the signed half-integer offset \texttt{r - Hr + 1/2} on \texttt{N02\_\allowbreak{}RadialLogLine}, yielding \texttt{cyl\_\allowbreak{}mag (\textasciitilde{}r) = 1 / cyl\_\allowbreak{}mag r}.
+\section{Guided Verification Exercises and Complete Solutions}
 
-\emph{Hint.} Rewrite \texttt{(2\textasciicircum{}Wr - 1 - r) - Hr + 1/2} using \texttt{2\textasciicircum{}Wr = 2 * Hr}.
+\subsection{Part 1: Log and Rebase Number Lines}
 
-\emph{Solution.} Substituting \texttt{2\textasciicircum{}Wr = 2 * Hr} gives \texttt{2*Hr - 1 - r - Hr + 1/2 = -(r - Hr + 1/2)}. Since \texttt{cyl\_\allowbreak{}mag rho = exp((rho - Hr + 1/2) * lnB / Q)}, negating the displacement sends \texttt{exp(x)} to \texttt{exp(-x) = 1 / exp(x)}. The identical symmetry holds on \texttt{N06\_\allowbreak{}RebaseLine} for \texttt{rebase\_\allowbreak{}alpha}.
+\begin{exercise}[E08.1: Odd doubled displacement and virtuality of the unit circle |z| = 1]
+{\small\emph{Verified Coq anchors:} \cn{N02_RadialLogLine.rad_unit_circle_virtual}.}\\[3pt]
+On \texttt{N02\_\allowbreak{}RadialLogLine} ($W_r \ge 3$, $H_r = 2^{W_r - 1}$), prove \texttt{rad\_\allowbreak{}unit\_\allowbreak{}circle\_\allowbreak{}virtual}: for every integer $r \in \mathbb{Z}$, the doubled centered displacement \texttt{disp2 Hr r = 2 * r - (2 * Hr - 1)} is odd and nonzero, and explain why placing $|z| = 1$ between $H_r - 1$ and $H_r$ eliminates asymmetric overflow.
+\end{exercise}
 
-\subsection*{Part 2. Log-Polar Coordinates and Symmetries}
-\paragraph{E08.2 Separating radial reciprocal and phase conjugation in log-polar words.} {\small (Coq: \texttt{N03\_\allowbreak{}PhaseCircleLine.phase\_\allowbreak{}not\_\allowbreak{}conj\_\allowbreak{}trig}, \texttt{P00J\_\allowbreak{}PolarMirrorCylinder.pack\_\allowbreak{}polar\_\allowbreak{}not\_\allowbreak{}is\_\allowbreak{}recip}, \texttt{P00J\_\allowbreak{}PolarMirrorCylinder.cyl\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group8})}
+\noindent\emph{Hint.} Rewrite $2r - (2H_r - 1) = 2(r - H_r) + 1$, check parity modulo $2$, and count sub-unit codes $[2, H_r - 1]$ versus super-unit codes $[H_r, 2H_r - 3]$.
 
-Explain why inverting all bits of \texttt{pack\_\allowbreak{}polar Wt (rho, t)} computes \texttt{z -\textgreater{} 1/z} rather than \texttt{z -\textgreater{} 1 / conj(z)}.
+\begin{proof}[Solution]
+Factoring \texttt{disp2 Hr r = 2 * r - (2 * Hr - 1) = 2 * (r - Hr) + 1} expresses the doubled displacement as $2k + 1$ ($k \in \mathbb{Z}$), which is strictly odd (\texttt{Z.odd (disp2 Hr r) = true}) and can never vanish (\texttt{2k + 1 \textless{}\textgreater{} 0}). Consequently, \texttt{cyl\_\allowbreak{}mag r = exp(((r - Hr) + 1/2) * lnB / Q)} never hits $1$, pairing $H_r - 2$ interior disk states ($|z| < 1$) bijectively with $H_r - 2$ exterior states ($|z| > 1$) without IEEE-754's asymmetric \texttt{1/MIN\_\allowbreak{}SUBNORMAL} overflow.
+\end{proof}
 
-\emph{Hint.} In polar form, \texttt{1 / (r * e\textasciicircum{}(i*theta)) = (1/r) * e\textasciicircum{}(-i*theta)}.
+\begin{exercise}[E08.2: Carry-free bitwise NOT reciprocal and log-base inversion]
+{\small\emph{Verified Coq anchors:} \cn{N02_RadialLogLine.rad_not_exact_reciprocal}, \cn{N06_RebaseLine.not_rebase_is_exact_inverse}.}\\[3pt]
+Prove \texttt{rad\_\allowbreak{}not\_\allowbreak{}exact\_\allowbreak{}reciprocal} and \texttt{not\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}exact\_\allowbreak{}inverse}: show that complementing a $W$-bit code via \texttt{sbp\_\allowbreak{}not W x = 2\textasciicircum{}W - 1 - x} negates \texttt{(x - H) + 1/2} identically, mapping \texttt{geo Q lnB d} to \texttt{1 / geo Q lnB d}.
+\end{exercise}
 
-\emph{Solution.} Bitwise NOT on the high radial field negates \texttt{ln |z|}, sending \texttt{|z|} to \texttt{1/|z|} (\texttt{rad\_\allowbreak{}not\_\allowbreak{}exact\_\allowbreak{}reciprocal}). Bitwise NOT on the low angular field negates \texttt{theta}, sending \texttt{e\textasciicircum{}(i*theta)} to \texttt{e\textasciicircum{}(-i*theta)} (\texttt{phase\_\allowbreak{}not\_\allowbreak{}conj\_\allowbreak{}trig}). Simultaneously complementing both fields therefore computes \texttt{(1/|z|) * e\textasciicircum{}(-i*theta) = 1/z}, while complementing only one field yields \texttt{z/|z|\textasciicircum{}2} or \texttt{conj(z)} inside the \texttt{(Z\_\allowbreak{}2)\textasciicircum{}3} group \texttt{cyl\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group8}.
+\noindent\emph{Hint.} Use $2^W = 2H$ to simplify $(2^W - 1 - x - H) + 1/2 = -(x - H) - 1 + 1/2 = -((x - H) + 1/2)$, then apply \texttt{exp\_\allowbreak{}Ropp}.
 
-\subsection*{Part 3. 1D Complex Number Line}
-\paragraph{E08.3 Zero-ULP inversion and 1-bit Gray spiral traversal on L\_\allowbreak{}C.} {\small (Coq: \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}recip\_\allowbreak{}exact}, \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}gray\_\allowbreak{}1bit\_\allowbreak{}spiral\_\allowbreak{}step})}
+\begin{proof}[Solution]
+For $0 \le x < 2^W = 2H$, bitwise complementation \texttt{sbp\_\allowbreak{}not W x} equals $2H - 1 - x$. Shifting by $-H + 1/2$ yields $(2H - 1 - x - H) + 1/2 = (H - x - 1) + 1/2 = -((x - H) + 1/2)$. Because \texttt{geo Q lnB d = exp((d / Q) * lnB)}, negating $d$ transforms \texttt{exp(u)} into \texttt{exp(-u) = / exp(u)} via \texttt{exp\_\allowbreak{}Ropp}. The exact same half-integer reflection proves \texttt{cyl\_\allowbreak{}mag (not\_\allowbreak{}sign Wr r) = / cyl\_\allowbreak{}mag r} on \texttt{N02} and \texttt{rebase\_\allowbreak{}alpha (not\_\allowbreak{}rebase Wb beta) = / rebase\_\allowbreak{}alpha beta} on \texttt{N06}.
+\end{proof}
 
-Compare the bit-level cost of inverting and stepping along the punctured complex plane in \texttt{L\_\allowbreak{}C} versus IEEE-754 Cartesian pairs \texttt{(x, y)}.
+\subsection{Part 2: Log-Polar Coordinates and Symmetries}
 
-\emph{Hint.} In Cartesian IEEE-754, \texttt{1/(x+iy) = (x - iy)/(x\textasciicircum{}2 + y\textasciicircum{}2)} requires squaring, addition, and two divisions; what does \texttt{cx\_\allowbreak{}recip} use?
+\begin{exercise}[E08.3: Half-bin phase quantization and exact NOT complex conjugation]
+{\small\emph{Verified Coq anchors:} \cn{N03_PhaseCircleLine.phase_not_conj_trig}.}\\[3pt]
+Let $F_t = 2^{W_t}$ ($W_t \ge 2$) and \texttt{cyl\_\allowbreak{}ang t = 2 * PI * ((t mod Ft) + 1/2) / Ft}. Prove \texttt{phase\_\allowbreak{}not\_\allowbreak{}conj\_\allowbreak{}trig}: for $0 \le t < F_t$, complementing $t \mapsto F_t - 1 - t$ maps $\theta(t)$ to $2\pi - \theta(t)$, preserving $\cos$ and negating $\sin$.
+\end{exercise}
 
-\emph{Solution.} On \texttt{N07\_\allowbreak{}ComplexLine}, \texttt{cx\_\allowbreak{}recip} is a single bitwise XOR (\texttt{not\_\allowbreak{}sign (Wr + Wt) w}) that achieves exact \texttt{0-ULP} complex division \texttt{cx\_\allowbreak{}recip\_\allowbreak{}exact}, with no overflow from \texttt{x\textasciicircum{}2 + y\textasciicircum{}2}. When stored in single-word Gray code, \texttt{cx\_\allowbreak{}gray\_\allowbreak{}1bit\_\allowbreak{}spiral\_\allowbreak{}step} guarantees every spiral \texttt{+1} step---even across $|z| = 1$---changes only 1 bit.
+\noindent\emph{Hint.} Compute \texttt{2 * PI * ((Ft - 1 - t) + 1/2) / Ft = 2 * PI * (Ft - (t + 1/2)) / Ft = 2 * PI - cyl\_\allowbreak{}ang t}.
 
-\subsection*{Part 4. Irrational Number Lines (Liouville and Kuttaka CF)}
-\paragraph{E08.4 Diophantine separation and Gauss irrationality across degrees d \textgreater{}= 2.} {\small (Coq: \texttt{N18\_\allowbreak{}LiouvilleLine.effective\_\allowbreak{}liouville\_\allowbreak{}quadratic}, \texttt{N13d\_\allowbreak{}CubicKuttakaLine.plastic\_\allowbreak{}root\_\allowbreak{}irrational}, \texttt{N13e\_\allowbreak{}DTupleKuttakaLine.gen\_\allowbreak{}plastic\_\allowbreak{}root\_\allowbreak{}irrational})}
+\begin{proof}[Solution]
+For $0 \le t < F_t$, $0 \le F_t - 1 - t < F_t$, so both \texttt{Z.mod\_\allowbreak{}small} evaluations drop the modulo. Algebraically, $\frac{2\pi((F_t - 1 - t) + 1/2)}{F_t} = \frac{2\pi(F_t - (t + 1/2))}{F_t} = 2\pi - \theta(t)$. Applying $2\pi$-periodicity (\texttt{cos\_\allowbreak{}period}, \texttt{sin\_\allowbreak{}period}) and parity (\texttt{cos\_\allowbreak{}neg}, \texttt{sin\_\allowbreak{}neg}) yields $\cos(2\pi - \theta) = \cos(-\theta) = \cos\theta$ and $\sin(2\pi - \theta) = \sin(-\theta) = -\sin\theta$, realizing exact complex conjugation by bitwise NOT.
+\end{proof}
 
-How do \texttt{N18\_\allowbreak{}LiouvilleLine} and \texttt{N13d}/\texttt{N13e} prove irrationality cleanly without classical limit compactness?
+\begin{exercise}[E08.4: Packed word complementation and the (Z\_\allowbreak{}2)\textasciicircum{}3 log-polar involution group]
+{\small\emph{Verified Coq anchors:} \cn{P00J_PolarMirrorCylinder.pack_polar_not_is_recip}, \cn{P00J_PolarMirrorCylinder.cyl_not_boolean_group8}.}\\[3pt]
+For $0 \le r < 2^{W_r}$ and $0 \le t < 2^{W_t}$, prove the mixed-radix complement identity \texttt{2\textasciicircum{}(Wr + Wt) - 1 - (r * 2\textasciicircum{}Wt + t) = (2\textasciicircum{}Wr - 1 - r) * 2\textasciicircum{}Wt + (2\textasciicircum{}Wt - 1 - t)} (\texttt{pack\_\allowbreak{}polar\_\allowbreak{}not\_\allowbreak{}is\_\allowbreak{}recip}), and identify the three commuting bitmask generators of \texttt{cyl\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group8}.
+\end{exercise}
 
-\emph{Hint.} Clear denominators in $P(p/q) = 0$ with $\gcd(p, q) = 1$, and inspect divisibility at the two extreme terms.
+\noindent\emph{Hint.} Expand $(2^{W_r} - 1 - r) 2^{W_t} + 2^{W_t} - 1 - t$ using $2^{W_r} \cdot 2^{W_t} = 2^{W_r + W_t}$, and check \texttt{not\_\allowbreak{}sign Wr} on $r$, \texttt{not\_\allowbreak{}sign Wt} on $t$, and \texttt{not\_\allowbreak{}msb Wt} on $t$.
 
-\emph{Solution.} For any degree-$d$ generalized plastic equation $p^d - p q^{d-1} - q^d = 0$ with $\gcd(p, q) = 1$, any prime factor of $q$ divides $p^d$ (contradicting coprimality), forcing $q = 1$, leaving $p(p^{d-1} - 1) = 1$ which has no integer solutions (\texttt{gen\_\allowbreak{}plastic\_\allowbreak{}root\_\allowbreak{}irrational}). Meanwhile \texttt{effective\_\allowbreak{}liouville\_\allowbreak{}quadratic} converts non-vanishing integer discriminants into an explicit lower bound $C/q^2 \le |\alpha - p/q|$.
+\begin{proof}[Solution]
+Expanding $(2^{W_r} - 1 - r)2^{W_t} + (2^{W_t} - 1 - t) = 2^{W_r + W_t} - 2^{W_t} - r 2^{W_t} + 2^{W_t} - 1 - t = 2^{W_r + W_t} - 1 - (r 2^{W_t} + t)$ shows full-word NOT complements both fields without borrow propagation (\texttt{pack\_\allowbreak{}polar\_\allowbreak{}not\_\allowbreak{}is\_\allowbreak{}recip}). In \texttt{cyl\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group8}, radial NOT ($|z| \mapsto 1/|z|$), angular NOT ($\theta \mapsto -\theta$, conjugation), and angular MSB flip ($\theta \mapsto \theta + \pi$, negation $z \mapsto -z$) are commuting XOR masks generating $(\mathbb{Z}_2)^3$ (including $z \mapsto -\bar{z}$ via \texttt{not\_\allowbreak{}mult}).
+\end{proof}
+
+\subsection{Part 3: 1D Complex Number Line}
+
+\begin{exercise}[E08.5: Zero-ULP Cartesian projection of 1/z on N07\_\allowbreak{}ComplexLine]
+{\small\emph{Verified Coq anchors:} \cn{P00J_PolarMirrorCylinder.pack_polar_not_is_recip}, \cn{N07_ComplexLine.cx_recip_exact}.}\\[3pt]
+Let $w = \rho \cdot 2^{W_t} + \theta$ represent $z = M(\rho)(\cos\alpha(\theta) + i\sin\alpha(\theta))$ with $m_2 = M(\rho)^2 > 0$. Derive \texttt{cx\_\allowbreak{}recip\_\allowbreak{}exact}: prove \texttt{cx\_\allowbreak{}re (cx\_\allowbreak{}recip Wr Wt w) = cx\_\allowbreak{}re w / m2} and \texttt{cx\_\allowbreak{}im (cx\_\allowbreak{}recip Wr Wt w) = - cx\_\allowbreak{}im w / m2}.
+\end{exercise}
+
+\noindent\emph{Hint.} Combine \texttt{M(\textasciitilde{}rho) = 1 / M(rho)} (\texttt{rad\_\allowbreak{}not\_\allowbreak{}exact\_\allowbreak{}reciprocal}) and \texttt{cos(\textasciitilde{}theta) = cos(theta)}, \texttt{sin(\textasciitilde{}theta) = -sin(theta)} (\texttt{phase\_\allowbreak{}not\_\allowbreak{}conj\_\allowbreak{}trig}), then rewrite $1/M = M / M^2$.
+
+\begin{proof}[Solution]
+By \texttt{pack\_\allowbreak{}polar\_\allowbreak{}not\_\allowbreak{}is\_\allowbreak{}recip}, \texttt{cx\_\allowbreak{}recip Wr Wt w} unpacks to \texttt{(not\_\allowbreak{}sign Wr rho, not\_\allowbreak{}sign Wt theta)}. Since $M(\rho) = \exp(\dots) > 0$, \texttt{rad\_\allowbreak{}not\_\allowbreak{}exact\_\allowbreak{}reciprocal} gives $M(\sim\rho) = 1/M(\rho) = M(\rho)/m_2$, while \texttt{phase\_\allowbreak{}not\_\allowbreak{}conj\_\allowbreak{}trig} gives $\cos\alpha(\sim\theta) = \cos\alpha(\theta)$ and $\sin\alpha(\sim\theta) = -\sin\alpha(\theta)$. Multiplying magnitude by cosine and sine yields $(M\cos\alpha)/m_2 = \operatorname{cx\_re}(w)/m_2$ and $-(M\sin\alpha)/m_2 = -\operatorname{cx\_im}(w)/m_2$ with zero intermediate overflow or rounding!
+\end{proof}
+
+\begin{exercise}[E08.6: Single-bit Gray transitions along the 1D complex spiral]
+{\small\emph{Verified Coq anchors:} \cn{N07_ComplexLine.cx_recip_exact}, \cn{N07_ComplexLine.cx_gray_1bit_spiral_step}.}\\[3pt]
+In \texttt{cx\_\allowbreak{}gray\_\allowbreak{}1bit\_\allowbreak{}spiral\_\allowbreak{}step}, let $d = \operatorname{gray}(w) \oplus \operatorname{gray}(w + 1)$ for $w \ge 0$. Explain why \texttt{d \textless{}\textgreater{} 0 /\textbackslash{} Z.land d (d - 1) = 0} characterizes an exact power of $2$ (a 1-bit Hamming step), even when $w = H_c - 1 \to H_c$ flips all $W_r + W_t$ binary bits across $|z| = 1$.
+\end{exercise}
+
+\noindent\emph{Hint.} A positive integer $d$ has a single \texttt{1} bit in binary iff subtracting $1$ clears that \texttt{1} bit and sets only lower \texttt{0} bits, making \texttt{d \& (d - 1) = 0}.
+
+\begin{proof}[Solution]
+In standard binary, stepping across the unit-circle equator from $w = 2^{W_c - 1} - 1 = 011\dots 1_2$ to $w + 1 = 2^{W_c - 1} = 100\dots 0_2$ toggles every single bit! Under \texttt{gray\_\allowbreak{}encode w = w xor (w \textgreater{}\textgreater{} 1)}, however, $g(2^{W_c-1}-1) = 010\dots 0_2$ and $g(2^{W_c-1}) = 110\dots 0_2$, differing strictly at the MSB (\texttt{d = 2\textasciicircum{}(Wc - 1)}). In general, \texttt{d \textless{}\textgreater{} 0} rules out $d = 0$, and \texttt{Z.land d (d - 1) = 0} holds iff $d = 2^k$ has Hamming weight $1$.
+\end{proof}
+
+\subsection{Part 4: Irrational Number Lines (Liouville and Kuttaka CF)}
+
+\begin{exercise}[E08.7: Constructing the explicit quadratic Liouville constant C = min(1, 1/M)]
+{\small\emph{Verified Coq anchors:} \cn{N18_LiouvilleLine.effective_liouville_quadratic}.}\\[3pt]
+Let $P(x) = a x^2 + b x + c \in \mathbb{Z}[x]$ have irrational real root $\alpha$ (\texttt{P(alpha) = 0} and $a p^2 + b p q + c q^2 \ne 0$ for all $p \in \mathbb{Z}, q \ge 1$). Follow \texttt{effective\_\allowbreak{}liouville\_\allowbreak{}quadratic} to prove $|\alpha - p/q| \ge \min(1, 1/M)/q^2$ where $M = |a|(2|\alpha| + 1) + |b| + 1$.
+\end{exercise}
+
+\noindent\emph{Hint.} Split on $|\alpha - p/q| \ge 1$ (where $C/q^2 \le 1/1 \le |\alpha - p/q|$) versus $|\alpha - p/q| < 1$ (where $|p/q + \alpha| \le 2|\alpha| + 1$ bounds $|P(p/q)| = |p/q - \alpha| \cdot |a(p/q + \alpha) + b|$ from above while $|q^2 P(p/q)| \ge 1$).
+
+\begin{proof}[Solution]
+If $|\alpha - p/q| \ge 1$, then since $C = \min(1, 1/M) \le 1$ and $q \ge 1$, $C/q^2 \le 1 \le |\alpha - p/q|$. Otherwise $|\alpha - p/q| < 1$, so $|p/q| < |\alpha| + 1$ and $|a(p/q + \alpha) + b| \le |a|(2|\alpha| + 1) + |b| < M$. Because the integer $a p^2 + b p q + c q^2$ is nonzero, its absolute value is at least $1$, giving $1/q^2 \le |P(p/q) - P(\alpha)| = |\alpha - p/q|\cdot |a(p/q + \alpha) + b| \le M |\alpha - p/q|$, whence $|\alpha - p/q| \ge 1/(M q^2) \ge C/q^2$.
+\end{proof}
+
+\begin{exercise}[E08.8: Generalized Gauss rational-root proof for x\textasciicircum{}d - x - 1 = 0 (d \textgreater{}= 2)]
+{\small\emph{Verified Coq anchors:} \cn{N13d_CubicKuttakaLine.plastic_root_irrational}, \cn{N13e_DTupleKuttakaLine.gen_plastic_root_irrational}.}\\[3pt]
+Unify \texttt{plastic\_\allowbreak{}root\_\allowbreak{}irrational} ($d = 3$) and \texttt{gen\_\allowbreak{}plastic\_\allowbreak{}root\_\allowbreak{}irrational} ($d \ge 2$): prove that if $(p/q)^d - (p/q) - 1 = 0$ with $p \in \mathbb{Z}, q \ge 1$, reducing $p/q$ to lowest terms $\gcd(p_0, q_0) = 1$ forces $q_0 = 1$ and $p_0(p_0^{d-1} - 1) = 1$, which is impossible over $\mathbb{Z}$.
+\end{exercise}
+
+\noindent\emph{Hint.} From $p_0^d = q_0(p_0 q_0^{d-2} + q_0^{d-1})$ for $d \ge 2$, use $\gcd(p_0^d, q_0) = 1$ to force $q_0 = 1$, then test $p_0 \in \{-1, 0, 1\}$ and $|p_0| \ge 2$ in $p_0^d - p_0 = 1$.
+
+\begin{proof}[Solution]
+Clearing denominators after dividing by $\gcd(|p|, q) \ge 1$ gives coprime integers $\gcd(p_0, q_0) = 1$ ($q_0 \ge 1$) satisfying $p_0^d - p_0 q_0^{d-1} - q_0^d = 0$. Since $d \ge 2$, $q_0$ divides $p_0 q_0^{d-1} + q_0^d = p_0^d$; coprimality $\gcd(p_0^d, q_0) = 1$ forces $q_0 = 1$, leaving $p_0(p_0^{d-1} - 1) = 1$. An integer product equals $1$ only if $p_0 = \pm 1$: $p_0 = 1$ gives $1(1 - 1) = 0 \ne 1$, while $p_0 = -1$ gives $(-1)((-1)^{d-1} - 1) \in \{0, 2\}$, never $1$!
+\end{proof}
 
 \end{document}

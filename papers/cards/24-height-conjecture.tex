@@ -1,50 +1,149 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Heights \& Elliptic Curves, HeightConjecture}
+\title[HeightConjecture]{Lang's height conjecture for non-torsion points\\[4pt]{\normalsize\normalfont Statement Card \#24 \textperiodcentered{} Heights \& Elliptic Curves \textperiodcentered{} Conditional in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Lang's height conjecture for non-torsion points}\\[2pt]
-{\small Card \#24 \textperiodcentered{} Heights \& Elliptic Curves \textperiodcentered{} Conditional in Coq}
+\begin{abstract}
+\texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}lang\_\allowbreak{}silverman} proves \texttt{lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint} from a DomainAffineWitness family with $c>0$. Part (c) of \texttt{cyl\_\allowbreak{}elliptic\_\allowbreak{}weierstrass\_\allowbreak{}szpiro\_\allowbreak{}torsion\_\allowbreak{}lang\_\allowbreak{}silverman} is conditional in the same way. No bound for a specific elliptic curve is proved. Conditional: \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}lang\_\allowbreak{}silverman} (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:180-199) concludes \texttt{lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint} from $\exists c,c_2$ with $0<c$ and a DomainAffineWitness family. That witness is equivalent to the bound, so the result is conditional on it. Part (c) of \texttt{cyl\_\allowbreak{}elliptic\_\allowbreak{}weierstrass\_\allowbreak{}szpiro\_\allowbreak{}torsion\_\allowbreak{}lang\_\allowbreak{}silverman} (P120f\_\allowbreak{}ConcreteCylinderCarriers.v:313-323) is conditional in the same way.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 Lang's height conjecture (1978): there are constants $c>0$ and $c'$, depending on the number field $K$, such that every non-torsion point $P$ of an elliptic curve $E$ over $K$ satisfies $\hat h(P)\ge c\,h(E)-c'$, where $\hat h$ is the canonical height and $h(E)$ is the stable Faltings height of $E$.
-\paragraph{Literature.} Lang (1978, Elliptic Curves: Diophantine Analysis, p. 92) and Hindry-Silverman (1988, Invent. Math. 93): $\hat{h}(P) \ge c_1(K) h(E) - c_2(K)$ for non-torsion $P \in E(K)$.
-\section*{What the Coq engine proves}
-\texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}lang\_\allowbreak{}silverman} proves \texttt{lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint} from a DomainAffineWitness family with $c>0$. Part (c) of \texttt{cyl\_\allowbreak{}elliptic\_\allowbreak{}weierstrass\_\allowbreak{}szpiro\_\allowbreak{}torsion\_\allowbreak{}lang\_\allowbreak{}silverman} is conditional in the same way. No bound for a specific elliptic curve is proved.
 
-Conditional: \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}lang\_\allowbreak{}silverman} (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:180-199) concludes \texttt{lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint} from $\exists c,c_2$ with $0<c$ and a DomainAffineWitness family. That witness is equivalent to the bound, so the result is conditional on it. Part (c) of \texttt{cyl\_\allowbreak{}elliptic\_\allowbreak{}weierstrass\_\allowbreak{}szpiro\_\allowbreak{}torsion\_\allowbreak{}lang\_\allowbreak{}silverman} (P120f\_\allowbreak{}ConcreteCylinderCarriers.v:313-323) is conditional in the same way.
-\paragraph{Deciding Coq declaration.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}lang\_\allowbreak{}silverman} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:182; stdlib axioms only).
-\paragraph{Difference from the classical statement.} The Coq uses $\ln\Delta(E)$, a discriminant term, and no height $h(E)$ of the curve; the comment at P115a\_\allowbreak{}ArithmeticPinpoints.v:182-183 says the pinpoint covers both Lang's height conjecture and Lang-Silverman. The engine's height \texttt{h\_\allowbreak{}hat} and invariant \texttt{Delta} are abstract. The concrete instance in P120f uses \texttt{ec\_\allowbreak{}point\_\allowbreak{}height}, $\ln(1+x^2+y^2)$ for affine points of a real Weierstrass curve, which is not the canonical height, with $\Delta=|\mathrm{ec\_disc}|$, and the field $K$ is replaced by $\mathbb{R}$. Part (c) takes as admissible pairs all affine points ($P\ne$ \texttt{ECInf} and on the curve, P120f\_\allowbreak{}ConcreteCylinderCarriers.v:319), so torsion points are included. Card 25 cites identical Coq; there the curve term is read as the discriminant.
-\paragraph{Scope for specialist expansion.} Areas: arithmetic geometry, Coq formalization.
-\begin{itemize}
-\item Replace the abstract height \texttt{h\_\allowbreak{}hat} and the naive height \texttt{ec\_\allowbreak{}point\_\allowbreak{}height} (P120f\_\allowbreak{}ConcreteCylinderCarriers.v:278-282) by a canonical height over a number field, with Lang's stable Faltings height in place of $h(E)$ (P115a\_\allowbreak{}ArithmeticPinpoints.v:185-186).
-\item Discharge the DomainAffineWitness premise of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}lang\_\allowbreak{}silverman} (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:180-184). The witness is equivalent to the bound (P120d:191-198), so this is the bound itself.
-\item Restrict the admissible pairs of part (c) to non-torsion points (P120f\_\allowbreak{}ConcreteCylinderCarriers.v:319-321), which currently include torsion points.
+\begin{remark}[Bibliographic and Historical Context]
+Lang (1978, Elliptic Curves: Diophantine Analysis, p. 92) and Hindry-Silverman (1988, Invent. Math. 93): $\hat{h}(P) \ge c_1(K) h(E) - c_2(K)$ for non-torsion $P \in E(K)$.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P120d_UniversalWitness_AlpogeRemaining.usb_witness_closes_lang_silverman} (\cn{engine/P120d_UniversalWitness_AlpogeRemaining.v}, line~182; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 16 machine-checked declaration(s) across \cn{P115a_ArithmeticPinpoints.v}, \cn{P120d_UniversalWitness_AlpogeRemaining.v}, \cn{P120f_ConcreteCylinderCarriers.v}, \cn{P120_UniversalSolverWitness.v}, \cn{P03e_HalfSpacePolyhedron.v}, \cn{N30_EllipticLine.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+The Coq uses $\ln\Delta(E)$, a discriminant term, and no height $h(E)$ of the curve; the comment at P115a\_\allowbreak{}ArithmeticPinpoints.v:182-183 says the pinpoint covers both Lang's height conjecture and Lang-Silverman. The engine's height \texttt{h\_\allowbreak{}hat} and invariant \texttt{Delta} are abstract. The concrete instance in P120f uses \texttt{ec\_\allowbreak{}point\_\allowbreak{}height}, $\ln(1+x^2+y^2)$ for affine points of a real Weierstrass curve, which is not the canonical height, with $\Delta=|\mathrm{ec\_disc}|$, and the field $K$ is replaced by $\mathbb{R}$. Part (c) takes as admissible pairs all affine points ($P\ne$ \texttt{ECInf} and on the curve, P120f\_\allowbreak{}ConcreteCylinderCarriers.v:319), so torsion points are included. Card 25 cites identical Coq; there the curve term is read as the discriminant.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{arithmetic geometry, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item Replace the abstract height \texttt{h\_\allowbreak{}hat} and the naive height \texttt{ec\_\allowbreak{}point\_\allowbreak{}height} (P120f\_\allowbreak{}ConcreteCylinderCarriers.v:278-282) by a canonical height over a number field, with Lang's stable Faltings height in place of $h(E)$ (P115a\_\allowbreak{}ArithmeticPinpoints.v:185-186).
+  \item Discharge the DomainAffineWitness premise of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}lang\_\allowbreak{}silverman} (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:180-184). The witness is equivalent to the bound (P120d:191-198), so this is the bound itself.
+  \item Restrict the admissible pairs of part (c) to non-torsion points (P120f\_\allowbreak{}ConcreteCylinderCarriers.v:319-321), which currently include torsion points.
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.v}, \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}, \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{N30\_\allowbreak{}EllipticLine.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N9 Elliptic curve points.} \texttt{N30\_\allowbreak{}EllipticLine.ECPoint} (\texttt{engine/N30\_\allowbreak{}EllipticLine.v}:83; no axioms). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#24.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P115a_ArithmeticPinpoints.lang_silverman_pinpoint} & \cn{engine/P115a_ArithmeticPinpoints.v}:187 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P115a_ArithmeticPinpoints.lang_silverman_pinpoint_iff_height_lower} & \cn{engine/P115a_ArithmeticPinpoints.v}:195 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P115a_ArithmeticPinpoints.lang_silverman_polyhedron} & \cn{engine/P115a_ArithmeticPinpoints.v}:157 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P115a_ArithmeticPinpoints.lang_silverman_polyhedron_feasible_iff} & \cn{engine/P115a_ArithmeticPinpoints.v}:162 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P120d_UniversalWitness_AlpogeRemaining.usb_witness_closes_lang_silverman} & \cn{engine/P120d_UniversalWitness_AlpogeRemaining.v}:182 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P120d_UniversalWitness_AlpogeRemaining.lang_silverman_usb} & \cn{engine/P120d_UniversalWitness_AlpogeRemaining.v}:171 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P120f_ConcreteCylinderCarriers.ec_point_height} & \cn{engine/P120f_ConcreteCylinderCarriers.v}:280 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{P120f_ConcreteCylinderCarriers.ec_point_height_nonneg} & \cn{engine/P120f_ConcreteCylinderCarriers.v}:286 & stdlib axioms only \\
+\addlinespace[2pt]
+N9 & \cn{N30_EllipticLine.ECPoint} & \cn{engine/N30_EllipticLine.v}:83 & no axioms \\
+\addlinespace[2pt]
+N10 & \cn{N30_EllipticLine.EllipticCurveR} & \cn{engine/N30_EllipticLine.v}:35 & stdlib axioms only \\
+\addlinespace[2pt]
+N11 & \cn{N30_EllipticLine.ec_on_curve} & \cn{engine/N30_EllipticLine.v}:87 & stdlib axioms only \\
+\addlinespace[2pt]
+N12 & \cn{N30_EllipticLine.ec_disc} & \cn{engine/N30_EllipticLine.v}:41 & stdlib axioms only \\
+\addlinespace[2pt]
+N13 & \cn{P120_UniversalSolverWitness.DomainAffineWitness} & \cn{engine/P120_UniversalSolverWitness.v}:89 & stdlib axioms only \\
+\addlinespace[2pt]
+N14 & \cn{P120_UniversalSolverWitness.daw_of_le} & \cn{engine/P120_UniversalSolverWitness.v}:95 & stdlib axioms only \\
+\addlinespace[2pt]
+N15 & \cn{P120f_ConcreteCylinderCarriers.cyl_elliptic_weierstrass_szpiro_torsion_lang_silverman} & \cn{engine/P120f_ConcreteCylinderCarriers.v}:295 & stdlib axioms only \\
+\addlinespace[2pt]
+N16 & \cn{P120_UniversalSolverWitness.pos_guard} & \cn{engine/P120_UniversalSolverWitness.v}:111 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N9. Elliptic curve points} (\cn{N30_EllipticLine.ECPoint}, \cn{engine/N30_EllipticLine.v}:83).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The inductive type with the point at infinity \texttt{ECInf} and affine points \texttt{ECAff x y} with real coordinates.
+
 \begin{lstlisting}
 Inductive ECPoint : Type :=
   | ECInf : ECPoint
   | ECAff : R -> R -> ECPoint.
 \end{lstlisting}
-\textbf{N10 Short Weierstrass curve over R.} \texttt{N30\_\allowbreak{}EllipticLine.EllipticCurveR} (\texttt{engine/N30\_\allowbreak{}EllipticLine.v}:35; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N10. Short Weierstrass curve over R} (\cn{N30_EllipticLine.EllipticCurveR}, \cn{engine/N30_EllipticLine.v}:35).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 A curve $y^2=x^3+Ax+B$ over $\mathbb{R}$ with $4A^3+27B^2\ne 0$.
+
 \begin{lstlisting}
 Record EllipticCurveR : Type := mk_ec {
   ec_A : R;
@@ -52,9 +151,13 @@ Record EllipticCurveR : Type := mk_ec {
   ec_disc_nz : 4 * (ec_A * ec_A * ec_A) + 27 * (ec_B * ec_B) <> 0
 }.
 \end{lstlisting}
-\textbf{N11 Point on the curve.} \texttt{N30\_\allowbreak{}EllipticLine.ec\_\allowbreak{}on\_\allowbreak{}curve} (\texttt{engine/N30\_\allowbreak{}EllipticLine.v}:87; stdlib axioms only). Uses: N9, N10.
+\medskip
+
+\noindent\textbf{N11. Point on the curve} (\cn{N30_EllipticLine.ec_on_curve}, \cn{engine/N30_EllipticLine.v}:87).\\
+{\small\emph{Prerequisites:} N9, N10 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 For \texttt{ECAff x y}: $y^2=x^3+Ax+B$. The point at infinity is always on the curve.
+
 \begin{lstlisting}
 Definition ec_on_curve (E : EllipticCurveR) (P : ECPoint) : Prop :=
   match P with
@@ -62,35 +165,52 @@ Definition ec_on_curve (E : EllipticCurveR) (P : ECPoint) : Prop :=
   | ECAff x y => y * y = x * x * x + ec_A E * x + ec_B E
   end.
 \end{lstlisting}
-\textbf{N12 Discriminant of a Weierstrass curve.} \texttt{N30\_\allowbreak{}EllipticLine.ec\_\allowbreak{}disc} (\texttt{engine/N30\_\allowbreak{}EllipticLine.v}:41; stdlib axioms only). Uses: N10.
+\medskip
+
+\noindent\textbf{N12. Discriminant of a Weierstrass curve} (\cn{N30_EllipticLine.ec_disc}, \cn{engine/N30_EllipticLine.v}:41).\\
+{\small\emph{Prerequisites:} N10 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 $\Delta=-16\,(4A^3+27B^2)$.
+
 \begin{lstlisting}
 Definition ec_disc (E : EllipticCurveR) : R :=
   - 16 * (4 * (ec_A E * ec_A E * ec_A E) + 27 * (ec_B E * ec_B E)).
 \end{lstlisting}
-\subsection*{2. Polyhedron}
-\textbf{N3 Lang-Silverman half-space polyhedron.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}polyhedron} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:157; stdlib axioms only). Uses: none.
+\medskip
+
+\subsection{Polyhedron}
+
+\noindent\textbf{N3. Lang-Silverman half-space polyhedron} (\cn{P115a_ArithmeticPinpoints.lang_silverman_polyhedron}, \cn{engine/P115a_ArithmeticPinpoints.v}:157).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Three half-spaces in $(u_h,u_D)$: $-u_h+c\,u_D\le -c_2$, $u_h\le h$, and $u_D\ge \ln\Delta$.
+
 \begin{lstlisting}
 Definition lang_silverman_polyhedron (hP Delta c c2 : R) : list HalfSpace :=
   [ mk_halfspace [- 1; c] (- c2);
     mk_halfspace [1; 0] hP;
     mk_halfspace [0; - 1] (- ln Delta) ].
 \end{lstlisting}
-\textbf{N4 Feasibility of the polyhedron.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:162; stdlib axioms only). Uses: N3.
+\medskip
+
+\noindent\textbf{N4. Feasibility of the polyhedron} (\cn{P115a_ArithmeticPinpoints.lang_silverman_polyhedron_feasible_iff}, \cn{engine/P115a_ArithmeticPinpoints.v}:162).\\
+{\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For $c\ge 0$, the polyhedron has a point if and only if $c\ln\Delta+c_2\le h$.
+
 \begin{lstlisting}
 Theorem lang_silverman_polyhedron_feasible_iff : forall hP Delta c c2,
   0 <= c ->
   (exists u_h u_D, in_polyhedron (lang_silverman_polyhedron hP Delta c c2) [u_h; u_D]) <->
   c * ln Delta + c2 <= hP.
 \end{lstlisting}
-\textbf{N6 Universal solver data for the height bound.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.lang\_\allowbreak{}silverman\_\allowbreak{}usb} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:171; stdlib axioms only). Uses: N16.
+\medskip
+
+\noindent\textbf{N6. Universal solver data for the height bound} (\cn{P120d_UniversalWitness_AlpogeRemaining.lang_silverman_usb}, \cn{engine/P120d_UniversalWitness_AlpogeRemaining.v}:171).\\
+{\small\emph{Prerequisites:} N16 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The solver base with $P=\exp(c\ln\Delta(E)+c_2)$ and denominator $\exp(\hat h(E,P))$, guarded to be positive.
+
 \begin{lstlisting}
 Definition lang_silverman_usb
   (h_hat : nat -> nat -> R) (Delta : nat -> R) (c c2 : R) : UniversalSolverBase :=
@@ -103,9 +223,13 @@ Definition lang_silverman_usb
        (fun '(E, _) => exp (c * ln (Delta E) + c2))
        (fun '(E, P) => exp (h_hat E P))).
 \end{lstlisting}
-\textbf{N7 Naive affine height.} \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.ec\_\allowbreak{}point\_\allowbreak{}height} (\texttt{engine/P120f\_\allowbreak{}ConcreteCylinderCarriers.v}:280; stdlib axioms only). Uses: N9.
+\medskip
+
+\noindent\textbf{N7. Naive affine height} (\cn{P120f_ConcreteCylinderCarriers.ec_point_height}, \cn{engine/P120f_ConcreteCylinderCarriers.v}:280).\\
+{\small\emph{Prerequisites:} N9 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 $0$ at the point at infinity and $\ln(1+x^2+y^2)$ at an affine point $(x,y)$.
+
 \begin{lstlisting}
 Definition ec_point_height (P : ECPoint) : R :=
   match P with
@@ -113,15 +237,23 @@ Definition ec_point_height (P : ECPoint) : R :=
   | ECAff x y => ln (1 + x * x + y * y)
   end.
 \end{lstlisting}
-\textbf{N8 Naive height is nonnegative.} \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.ec\_\allowbreak{}point\_\allowbreak{}height\_\allowbreak{}nonneg} (\texttt{engine/P120f\_\allowbreak{}ConcreteCylinderCarriers.v}:286; stdlib axioms only). Uses: N7.
+\medskip
+
+\noindent\textbf{N8. Naive height is nonnegative} (\cn{P120f_ConcreteCylinderCarriers.ec_point_height_nonneg}, \cn{engine/P120f_ConcreteCylinderCarriers.v}:286).\\
+{\small\emph{Prerequisites:} N7 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For every point $P$ of a real Weierstrass curve, $\mathrm{ec\_point\_height}(P)\ge 0$.
+
 \begin{lstlisting}
 Lemma ec_point_height_nonneg : forall P : ECPoint, 0 <= ec_point_height P.
 \end{lstlisting}
-\textbf{N13 Domain affine witness.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:89; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N13. Domain affine witness} (\cn{P120_UniversalSolverWitness.DomainAffineWitness}, \cn{engine/P120_UniversalSolverWitness.v}:89).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 A record with two fields on the admissible domain: positivity of the denominator and the affinity predicate \texttt{kuttaka\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}affine}.
+
 \begin{lstlisting}
 Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) : Prop := mk_daw {
   daw_Q_pos : forall x : usb_dom U, adm x -> 0 < usb_Q_den U x;
@@ -129,26 +261,39 @@ Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) :
     kuttaka_rebase_is_affine (usb_P U x) (usb_Q_den U x) = true
 }.
 \end{lstlisting}
-\textbf{N14 Domain affine witness from bounds.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.daw\_\allowbreak{}of\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:95; stdlib axioms only). Uses: N13.
+\medskip
+
+\noindent\textbf{N14. Domain affine witness from bounds} (\cn{P120_UniversalSolverWitness.daw_of_le}, \cn{engine/P120_UniversalSolverWitness.v}:95).\\
+{\small\emph{Prerequisites:} N13 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 If $0\le P\le Q$ and $Q>0$ on the admissible set, then the witness holds.
+
 \begin{lstlisting}
 Lemma daw_of_le :
   forall (U : UniversalSolverBase) (adm : usb_dom U -> Prop),
   (forall x, adm x -> 0 <= usb_P U x /\ 0 < usb_Q_den U x /\ usb_P U x <= usb_Q_den U x) ->
   DomainAffineWitness U adm.
 \end{lstlisting}
-\textbf{N16 Guarded positive value.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:111; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N16. Guarded positive value} (\cn{P120_UniversalSolverWitness.pos_guard}, \cn{engine/P120_UniversalSolverWitness.v}:111).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Returns $v$ if $v>0$ and $1$ otherwise.
+
 \begin{lstlisting}
 Definition pos_guard (v : R) : R :=
   if Rlt_le_dec 0 v then v else 1.
 \end{lstlisting}
-\subsection*{3. Pinpoint and witness}
-\textbf{N1 Lang height pinpoint.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:187; stdlib axioms only). Uses: N3.
+\medskip
+
+\subsection{Pinpoint and witness}
+
+\noindent\textbf{N1. Lang height pinpoint} (\cn{P115a_ArithmeticPinpoints.lang_silverman_pinpoint}, \cn{engine/P115a_ArithmeticPinpoints.v}:187).\\
+{\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 There are $c>0$ and $c_2$ such that for every pair $(E,P)$ in \texttt{is\_\allowbreak{}non\_\allowbreak{}tors} the polyhedron with data $\hat h(E,P)$ and $\Delta(E)$ is feasible.
+
 \begin{lstlisting}
 Definition lang_silverman_pinpoint
   (is_non_tors : nat -> nat -> Prop) (h_hat : nat -> nat -> R) (Delta : nat -> R) : Prop :=
@@ -158,9 +303,13 @@ Definition lang_silverman_pinpoint
       exists u_h u_D,
         in_polyhedron (lang_silverman_polyhedron (h_hat E P) (Delta E) c c2) [u_h; u_D].
 \end{lstlisting}
-\textbf{N2 Pinpoint as a height inequality.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}height\_\allowbreak{}lower} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:195; stdlib axioms only). Uses: N1, N4.
+\medskip
+
+\noindent\textbf{N2. Pinpoint as a height inequality} (\cn{P115a_ArithmeticPinpoints.lang_silverman_pinpoint_iff_height_lower}, \cn{engine/P115a_ArithmeticPinpoints.v}:195).\\
+{\small\emph{Prerequisites:} N1, N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The pinpoint holds if and only if there are $c>0$ and $c_2$ with $c\ln\Delta(E)+c_2\le \hat h(E,P)$ for all non-torsion $(E,P)$.
+
 \begin{lstlisting}
 Theorem lang_silverman_pinpoint_iff_height_lower :
   forall is_non_tors h_hat Delta,
@@ -169,9 +318,13 @@ Theorem lang_silverman_pinpoint_iff_height_lower :
      forall E P : nat,
        is_non_tors E P -> c * ln (Delta E) + c2 <= h_hat E P).
 \end{lstlisting}
-\textbf{N5 Closure from a witness.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}lang\_\allowbreak{}silverman} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:182; stdlib axioms only). Uses: N1, N2, N6, N13, N14, N16.
+\medskip
+
+\noindent\textbf{N5. Closure from a witness} (\cn{P120d_UniversalWitness_AlpogeRemaining.usb_witness_closes_lang_silverman}, \cn{engine/P120d_UniversalWitness_AlpogeRemaining.v}:182).\\
+{\small\emph{Prerequisites:} N1, N2, N6, N13, N14, N16 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 If \texttt{lang\_\allowbreak{}silverman\_\allowbreak{}usb} has a \texttt{DomainAffineWitness} on the non-torsion pairs, then the pinpoint holds. For the same $c$ and $c_2$ this witness is equivalent to the bound: P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:191-198 gives one direction, and \texttt{daw\_\allowbreak{}of\_\allowbreak{}le} gives the other.
+
 \begin{lstlisting}
 Theorem usb_witness_closes_lang_silverman :
   forall (is_non_tors : nat -> nat -> Prop) (h_hat : nat -> nat -> R) (Delta : nat -> R),
@@ -180,9 +333,13 @@ Theorem usb_witness_closes_lang_silverman :
        (fun '(E, P) => is_non_tors E P)) ->
   lang_silverman_pinpoint is_non_tors h_hat Delta.
 \end{lstlisting}
-\textbf{N15 Concrete instance for Weierstrass curves.} \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.cyl\_\allowbreak{}elliptic\_\allowbreak{}weierstrass\_\allowbreak{}szpiro\_\allowbreak{}torsion\_\allowbreak{}lang\_\allowbreak{}silverman} (\texttt{engine/P120f\_\allowbreak{}ConcreteCylinderCarriers.v}:295; stdlib axioms only). Uses: N1, N6, N7, N11, N12, N13.
+\medskip
+
+\noindent\textbf{N15. Concrete instance for Weierstrass curves} (\cn{P120f_ConcreteCylinderCarriers.cyl_elliptic_weierstrass_szpiro_torsion_lang_silverman}, \cn{engine/P120f_ConcreteCylinderCarriers.v}:295).\\
+{\small\emph{Prerequisites:} N1, N6, N7, N11, N12, N13 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Part (c) instantiates the Lang-Silverman closure with \texttt{ec\_\allowbreak{}point\_\allowbreak{}height} and $|\mathrm{ec\_disc}|$ over all affine points (torsion included), under a witness hypothesis.
+
 \begin{lstlisting}
 Theorem cyl_elliptic_weierstrass_szpiro_torsion_lang_silverman :
   (* (a) Concrete Weierstrass curve E11 (A=1, B=1) + Szpiro Sharp witness at E=0 *)
@@ -216,80 +373,113 @@ Theorem cyl_elliptic_weierstrass_szpiro_torsion_lang_silverman :
        (fun E P => ec_point_height (P_of E P))
   (* ... truncated ... *)
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Definitions}
-\paragraph{1.1 Height of the base points.} {\small (Coq: \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.ec\_\allowbreak{}point\_\allowbreak{}height})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Definitions}
+
+\begin{exercise}[1.1: Height of the base points]
+{\small\emph{Verified Coq anchors:} \cn{P120f_ConcreteCylinderCarriers.ec_point_height}.}\\[3pt]
 Show that $\mathrm{ec\_point\_height}(\mathrm{ECInf})=0$ and $\mathrm{ec\_point\_height}(\mathrm{ECAff}\,0\,0)=0$.
+\end{exercise}
 
-\emph{Hint.} Unfold the definition in both cases.
+\noindent\emph{Hint.} Unfold the definition in both cases.
 
-\emph{Solution.} For \texttt{ECInf} the definition returns $0$. For \texttt{ECAff 0 0} it returns $\ln(1+0\cdot 0+0\cdot 0)=\ln 1=0$.
+\begin{proof}[Solution]
+Pattern-matching on \texttt{P : ECPoint} in \texttt{ec\_\allowbreak{}point\_\allowbreak{}height} returns $0$ directly on the point-at-infinity branch \texttt{ECInf}. On the affine branch \texttt{ECAff x y}, \texttt{ec\_\allowbreak{}point\_\allowbreak{}height} evaluates $\ln(1 + x \cdot x + y \cdot y)$; substituting $x = 0$ and $y = 0$ simplifies the argument to $1 + 0 \cdot 0 + 0 \cdot 0 = 1$, and \texttt{ln\_\allowbreak{}1} yields $\ln 1 = 0$.
+\end{proof}
 
-\paragraph{1.2 Naive height is nonnegative.} {\small (Coq: \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.ec\_\allowbreak{}point\_\allowbreak{}height\_\allowbreak{}nonneg}, \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.ec\_\allowbreak{}point\_\allowbreak{}height})}
-
+\begin{exercise}[1.2: Naive height is nonnegative]
+{\small\emph{Verified Coq anchors:} \cn{P120f_ConcreteCylinderCarriers.ec_point_height_nonneg}, \cn{P120f_ConcreteCylinderCarriers.ec_point_height}.}\\[3pt]
 Show that $\mathrm{ec\_point\_height}(P)\ge 0$ for every point $P$.
+\end{exercise}
 
-\emph{Hint.} For an affine point the argument of the logarithm is at least $1$.
+\noindent\emph{Hint.} For an affine point the argument of the logarithm is at least $1$.
 
-\emph{Solution.} For \texttt{ECInf} the value is $0$. For \texttt{ECAff x y} the argument satisfies $1+x^2+y^2\ge 1$, and $\ln$ is increasing with $\ln 1=0$, so $\ln(1+x^2+y^2)\ge 0$.
+\begin{proof}[Solution]
+Case-splitting on \texttt{P : ECPoint}: if \texttt{P = ECInf}, then \texttt{ec\_\allowbreak{}point\_\allowbreak{}height ECInf = 0 \textgreater{}= 0}. If \texttt{P = ECAff x y}, squares of real numbers are nonnegative ($x^2 \ge 0$ and $y^2 \ge 0$), so $u = 1 + x^2 + y^2 \ge 1 > 0$. Either $x^2 + y^2 = 0$, giving $\ln 1 = 0$, or $x^2 + y^2 > 0$, so $1 < u$ and strict monotonicity \texttt{ln\_\allowbreak{}increasing} gives $0 = \ln 1 < \ln u$; in both subcases $\mathrm{ec\_point\_height}(P) \ge 0$.
+\end{proof}
 
-\paragraph{1.3 The point (0,1) on the curve with A=B=1.} {\small (Coq: \texttt{N30\_\allowbreak{}EllipticLine.ec\_\allowbreak{}on\_\allowbreak{}curve}, \texttt{N30\_\allowbreak{}EllipticLine.EllipticCurveR})}
-
+\begin{exercise}[1.3: The point (0,1) on the curve with A=B=1]
+{\small\emph{Verified Coq anchors:} \cn{N30_EllipticLine.ec_on_curve}, \cn{N30_EllipticLine.EllipticCurveR}.}\\[3pt]
 Let $E$ be an \texttt{EllipticCurveR} with $A=1$ and $B=1$. Show that \texttt{ec\_\allowbreak{}on\_\allowbreak{}curve E (ECAff 0 1)} holds.
+\end{exercise}
 
-\emph{Hint.} Substitute $x=0$, $y=1$ into $y^2=x^3+Ax+B$.
+\noindent\emph{Hint.} Substitute $x=0$, $y=1$ into $y^2=x^3+Ax+B$.
 
-\emph{Solution.} The condition is $y\cdot y=x\cdot x\cdot x+A\,x+B$. With $x=0$, $y=1$, $A=1$, $B=1$ the left side is $1$ and the right side is $0+0+1=1$.
+\begin{proof}[Solution]
+For an \texttt{EllipticCurveR} $E$ with \texttt{ec\_\allowbreak{}A E = 1} and \texttt{ec\_\allowbreak{}B E = 1} (valid since $4 \cdot 1^3 + 27 \cdot 1^2 = 31 \ne 0$), unfolding \texttt{ec\_\allowbreak{}on\_\allowbreak{}curve E (ECAff x y)} requires the real Weierstrass equation $y \cdot y = x \cdot x \cdot x + \mathrm{ec\_A}(E) \cdot x + \mathrm{ec\_B}(E)$. Substituting $x = 0$ and $y = 1$ gives $1 \cdot 1 = 1$ on the left-hand side and $0 \cdot 0 \cdot 0 + 1 \cdot 0 + 1 = 1$ on the right-hand side.
+\end{proof}
 
-\paragraph{1.4 Discriminant of the (1,1) curve.} {\small (Coq: \texttt{N30\_\allowbreak{}EllipticLine.ec\_\allowbreak{}disc}, \texttt{N30\_\allowbreak{}EllipticLine.EllipticCurveR})}
-
+\begin{exercise}[1.4: Discriminant of the (1,1) curve]
+{\small\emph{Verified Coq anchors:} \cn{N30_EllipticLine.ec_disc}, \cn{N30_EllipticLine.EllipticCurveR}.}\\[3pt]
 Let $E$ be an \texttt{EllipticCurveR} with $A=1$ and $B=1$. Show that $\mathrm{ec\_disc}(E)=-496$.
+\end{exercise}
 
-\emph{Hint.} Use $\Delta=-16(4A^3+27B^2)$.
+\noindent\emph{Hint.} Use $\Delta=-16(4A^3+27B^2)$.
 
-\emph{Solution.} $4\cdot 1^3+27\cdot 1^2=31$, so $\Delta=-16\cdot 31=-496$.
+\begin{proof}[Solution]
+By definition in \texttt{N30\_\allowbreak{}EllipticLine}, $\mathrm{ec\_disc}(E) = -16 \cdot (4 \cdot A^3 + 27 \cdot B^2)$ where $A = \mathrm{ec\_A}(E)$ and $B = \mathrm{ec\_B}(E)$. Substituting $A = 1$ and $B = 1$ evaluates the non-zero discriminant core to $4 \cdot 1^3 + 27 \cdot 1^2 = 4 + 27 = 31$, and multiplying by $-16$ gives $\mathrm{ec\_disc}(E) = -16 \cdot 31 = -496$.
+\end{proof}
 
-\subsection*{Part 2. Polyhedron}
-\paragraph{2.1 Feasibility of the Lang-Silverman polyhedron.} {\small (Coq: \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}, \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}polyhedron})}
+\subsection{Part 2: Polyhedron}
 
+\begin{exercise}[2.1: Feasibility of the Lang-Silverman polyhedron]
+{\small\emph{Verified Coq anchors:} \cn{P115a_ArithmeticPinpoints.lang_silverman_polyhedron_feasible_iff}, \cn{P115a_ArithmeticPinpoints.lang_silverman_polyhedron}.}\\[3pt]
 Let $c\ge 0$ and let $\Delta$ be real; no positivity of $\Delta$ is used. Show that there are real $u_h,u_D$ with $-u_h+c\,u_D\le -c_2$, $u_h\le h$ and $-u_D\le -\ln\Delta$ if and only if $c\ln\Delta+c_2\le h$.
+\end{exercise}
 
-\emph{Hint.} For necessity use $c\ge 0$ and $u_D\ge \ln\Delta$. For sufficiency take $u_h=h$ and $u_D=\ln\Delta$.
+\noindent\emph{Hint.} For necessity use $c\ge 0$ and $u_D\ge \ln\Delta$. For sufficiency take $u_h=h$ and $u_D=\ln\Delta$.
 
-\emph{Solution.} Necessity: $u_D\ge \ln\Delta$ and $c\ge 0$ give $c\ln\Delta\le c\,u_D$. From $-u_h+c\,u_D\le -c_2$ we get $c\,u_D\le u_h-c_2\le h-c_2$. Hence $c\ln\Delta+c_2\le h$. Sufficiency: take $u_h=h$, $u_D=\ln\Delta$. Then $u_h\le h$ and $-u_D\le -\ln\Delta$ hold with equality, and $-h+c\ln\Delta\le -c_2$ is exactly $c\ln\Delta+c_2\le h$.
+\begin{proof}[Solution]
+Necessity: $u_D\ge \ln\Delta$ and $c\ge 0$ give $c\ln\Delta\le c\,u_D$. From $-u_h+c\,u_D\le -c_2$ we get $c\,u_D\le u_h-c_2\le h-c_2$. Hence $c\ln\Delta+c_2\le h$. Sufficiency: take $u_h=h$, $u_D=\ln\Delta$. Then $u_h\le h$ and $-u_D\le -\ln\Delta$ hold with equality, and $-h+c\ln\Delta\le -c_2$ is exactly $c\ln\Delta+c_2\le h$.
+\end{proof}
 
-\paragraph{2.2 Constant c equal to zero.} {\small (Coq: \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff})}
-
+\begin{exercise}[2.2: Constant c equal to zero]
+{\small\emph{Verified Coq anchors:} \cn{P115a_ArithmeticPinpoints.lang_silverman_polyhedron_feasible_iff}.}\\[3pt]
 With $c=0$, show that the polyhedron of Exercise 2.1 has a point if and only if $c_2\le h$.
+\end{exercise}
 
-\emph{Hint.} Set $c=0$ in Exercise 2.1.
+\noindent\emph{Hint.} Set $c=0$ in Exercise 2.1.
 
-\emph{Solution.} With $c=0$ the condition $c\ln\Delta+c_2\le h$ reads $c_2\le h$. Since $c=0\ge 0$, Exercise 2.1 applies.
+\begin{proof}[Solution]
+Setting $c = 0$ satisfies the nonnegativity hypothesis $0 \le c$ of \texttt{lang\_\allowbreak{}silverman\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}. At $c = 0$, the first halfspace $-u_h + 0 \cdot u_D \le -c_2$ decouples completely from $u_D$ and reduces to $c_2 \le u_h$, while $u_h \le h$ and $-u_D \le -\ln\Delta$ remain satisfiable via $u_D = \ln\Delta$. Thus \texttt{lang\_\allowbreak{}silverman\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} simplifies $0 \cdot \ln\Delta + c_2 \le h$ directly to $c_2 \le h$.
+\end{proof}
 
-\subsection*{Part 3. Pinpoint and witness}
-\paragraph{3.1 Pinpoint as an inequality.} {\small (Coq: \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}height\_\allowbreak{}lower}, \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint})}
+\subsection{Part 3: Pinpoint and witness}
 
+\begin{exercise}[3.1: Pinpoint as an inequality]
+{\small\emph{Verified Coq anchors:} \cn{P115a_ArithmeticPinpoints.lang_silverman_pinpoint_iff_height_lower}, \cn{P115a_ArithmeticPinpoints.lang_silverman_pinpoint}.}\\[3pt]
 Show that \texttt{lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint} holds if and only if there are $c>0$ and $c_2$ with $c\ln\Delta(E)+c_2\le \hat h(E,P)$ for every non-torsion pair $(E,P)$.
+\end{exercise}
 
-\emph{Hint.} Use Exercise 2.1 pointwise in both directions.
+\noindent\emph{Hint.} Use Exercise 2.1 pointwise in both directions.
 
-\emph{Solution.} If the pinpoint holds with $c,c_2$, then for each non-torsion $(E,P)$ the polyhedron has a point, so Exercise 2.1 gives $c\ln\Delta(E)+c_2\le \hat h(E,P)$. Conversely, if the inequality holds, Exercise 2.1 gives a point of the polyhedron for each non-torsion $(E,P)$, which is the pinpoint with the same $c,c_2$.
+\begin{proof}[Solution]
+If the pinpoint holds with $c,c_2$, then for each non-torsion $(E,P)$ the polyhedron has a point, so Exercise 2.1 gives $c\ln\Delta(E)+c_2\le \hat h(E,P)$. Conversely, if the inequality holds, Exercise 2.1 gives a point of the polyhedron for each non-torsion $(E,P)$, which is the pinpoint with the same $c,c_2$.
+\end{proof}
 
-\paragraph{3.2 Weakening the constant c2.} {\small (Coq: \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint}, \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}height\_\allowbreak{}lower})}
-
+\begin{exercise}[3.2: Weakening the constant c2]
+{\small\emph{Verified Coq anchors:} \cn{P115a_ArithmeticPinpoints.lang_silverman_pinpoint}, \cn{P115a_ArithmeticPinpoints.lang_silverman_pinpoint_iff_height_lower}.}\\[3pt]
 Assume \texttt{lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint} holds with constants $c>0$ and $c_2$. Show that it holds with $c$ and $c_2-1$.
+\end{exercise}
 
-\emph{Hint.} Use the inequality form of Exercise 3.1.
+\noindent\emph{Hint.} Use the inequality form of Exercise 3.1.
 
-\emph{Solution.} By Exercise 3.1, $c\ln\Delta(E)+c_2\le \hat h(E,P)$ for all non-torsion $(E,P)$. Then $c\ln\Delta(E)+(c_2-1)\le c\ln\Delta(E)+c_2\le \hat h(E,P)$, and Exercise 3.1 gives the pinpoint with $c$ and $c_2-1$.
+\begin{proof}[Solution]
+By Exercise 3.1, $c\ln\Delta(E)+c_2\le \hat h(E,P)$ for all non-torsion $(E,P)$. Then $c\ln\Delta(E)+(c_2-1)\le c\ln\Delta(E)+c_2\le \hat h(E,P)$, and Exercise 3.1 gives the pinpoint with $c$ and $c_2-1$.
+\end{proof}
 
-\paragraph{3.3 Witness hypothesis from the bound.} {\small (Coq: \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}lang\_\allowbreak{}silverman}, \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.lang\_\allowbreak{}silverman\_\allowbreak{}usb}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.daw\_\allowbreak{}of\_\allowbreak{}le}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard})}
-
+\begin{exercise}[3.3: Witness hypothesis from the bound]
+{\small\emph{Verified Coq anchors:} \cn{P120d_UniversalWitness_AlpogeRemaining.usb_witness_closes_lang_silverman}, \cn{P120d_UniversalWitness_AlpogeRemaining.lang_silverman_usb}, \cn{P120_UniversalSolverWitness.daw_of_le}, \cn{P120_UniversalSolverWitness.pos_guard}.}\\[3pt]
 Let $c>0$, $c_2$ be real, and assume $c\ln\Delta(E)+c_2\le \hat h(E,P)$ for every non-torsion $(E,P)$. Show that \texttt{lang\_\allowbreak{}silverman\_\allowbreak{}usb} has a \texttt{DomainAffineWitness} on the non-torsion pairs.
+\end{exercise}
 
-\emph{Hint.} Apply daw\_\allowbreak{}of\_\allowbreak{}le. Check $0\le P$, $0<Q$ and $P\le Q$ for the numerator $P=\exp(c\ln\Delta+c_2)$ and the denominator $Q=\mathrm{pos\_guard}(\exp\hat h)$.
+\noindent\emph{Hint.} Apply daw\_\allowbreak{}of\_\allowbreak{}le. Check $0\le P$, $0<Q$ and $P\le Q$ for the numerator $P=\exp(c\ln\Delta+c_2)$ and the denominator $Q=\mathrm{pos\_guard}(\exp\hat h)$.
 
-\emph{Solution.} In \texttt{lang\_\allowbreak{}silverman\_\allowbreak{}usb} the numerator is $P=\exp(c\ln\Delta(E)+c_2)>0$ and the denominator is $Q=\mathrm{pos\_guard}(\exp\hat h(E,P))$. Since $\exp\hat h>0$, pos\_\allowbreak{}guard returns $\exp\hat h$, so $Q=\exp\hat h>0$. Thus $0\le P$ and $0<Q$. Since $\exp$ is increasing, $P\le Q$ is equivalent to $c\ln\Delta(E)+c_2\le \hat h(E,P)$, which is the hypothesis. daw\_\allowbreak{}of\_\allowbreak{}le then gives the witness.
+\begin{proof}[Solution]
+In \texttt{lang\_\allowbreak{}silverman\_\allowbreak{}usb} the numerator is $P=\exp(c\ln\Delta(E)+c_2)>0$ and the denominator is $Q=\mathrm{pos\_guard}(\exp\hat h(E,P))$. Since $\exp\hat h>0$, pos\_\allowbreak{}guard returns $\exp\hat h$, so $Q=\exp\hat h>0$. Thus $0\le P$ and $0<Q$. Since $\exp$ is increasing, $P\le Q$ is equivalent to $c\ln\Delta(E)+c_2\le \hat h(E,P)$, which is the hypothesis. daw\_\allowbreak{}of\_\allowbreak{}le then gives the witness.
+\end{proof}
 
 \end{document}

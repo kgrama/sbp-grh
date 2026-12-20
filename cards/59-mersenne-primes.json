@@ -9,7 +9,7 @@
   "status": "special-case",
   "status_note": "Structural primality theorem and small witnesses proved: `mersenne_prime_forces_prime_exp` (P116o_ClassicalIntegerOpenProblems.v:472-496) proves unconditionally that if $2^n - 1$ is prime then $n$ is prime, `mersenne_small_primes` certifies $M_2, M_3, M_5, M_7$, and `mersenne_11_composite` refutes the converse via $M_{11} = 23 \\cdot 89$. Infinitude (`mersenne_infinitely_many_conjecture`) remains open.",
   "gap": "The Lucas-Lehmer deterministic primality test ($S_{p-2} \\equiv 0 \\pmod{M_p}$ via arithmetic in $\\mathbb{Z}[\\sqrt{3}]$) and Euler's theorem that every prime divisor $q \\mid M_p$ satisfies $q \\equiv 1 \\pmod{2p}$ and $q \\equiv \\pm 1 \\pmod 8$ are not yet formalized; infinitude is open.",
-  "literature": "Euclid, Elements IX.36; Mersenne, Cogitata Physica-Mathematica (1644); Lucas (1878); Lehmer, Ann. of Math. 31 (1930); Lenstra-Pomerance-Wagstaff heuristic. Attributions not web-checked.",
+  "literature": "Euclid, Elements, Book IX, Prop. 36; M. Mersenne, Cogitata Physica-Mathematica (Paris, 1644), Praefatio Generalis, Art. 19; E. Lucas, Amer. J. Math. 1 (1878), 184-240 and 289-321; D. H. Lehmer, Ann. of Math. (2) 31 (1930), 419-448; S. S. Wagstaff, Jr., Math. Comp. 40 (1983), 385-397.",
   "expansion": {
     "scope": true,
     "areas": ["primality testing", "elementary number theory", "perfect numbers"],
@@ -61,35 +61,86 @@
   ],
   "main_node": "N3",
   "parts": [
-    "Small Mersenne primes and necessity of prime exponent",
-    "Failure of the converse at M_11 and open infinitude"
+    "Mersenne numbers, small prime witnesses, and coprimality",
+    "Divisibility identity and smallest-prime-factor necessity proof",
+    "Counterexample M_11 = 2047, Euler's divisor congruence, and infinitude gap"
   ],
   "exercises": [
     {
       "id": "59.1",
       "part": 0,
-      "title": "Why composite exponents force composite Mersenne numbers",
+      "title": "Degenerate initial exponents and consecutive Mersenne coprimality",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.mersenne_infinitely_many_conjecture"
+      ],
+      "node": "N1",
+      "statement": "Evaluate `mersenne 0` and `mersenne 1` to verify why `is_mersenne_prime n` requires $n \\ge 2$, and prove that consecutive Mersenne numbers $M_n = 2^n - 1$ and $M_{n+1} = 2^{n+1} - 1$ are coprime for all $n \\ge 1$.",
+      "hint": "Compute $2 M_n - M_{n+1}$ to express $1$ as an integer linear combination of $M_n$ and $M_{n+1}$.",
+      "solution": "Unfolding `mersenne n := (2^n - 1)%nat` gives $M_0 = 2^0 - 1 = 0$ and $M_1 = 2^1 - 1 = 1$; since `Z.prime` requires values $\\ge 2$, any `is_mersenne_prime n` forces $n \\ge 2$. For $n \\ge 1$, observe that $M_{n+1} - 2 M_n = (2^{n+1} - 1) - (2^{n+1} - 2) = 1$, i.e., $1 \\cdot M_{n+1} + (-2) \\cdot M_n = 1$. Any common divisor $d \\mid M_n, M_{n+1}$ must divide $1$, proving $\\gcd(M_n, M_{n+1}) = 1$."
+    },
+    {
+      "id": "59.2",
+      "part": 0,
+      "title": "Certifying M_2, M_3, M_5, M_7 and factoring small composite exponents",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.mersenne_small_primes",
+        "P116o_ClassicalIntegerOpenProblems.mersenne_infinitely_many_conjecture"
+      ],
+      "node": "N2",
+      "statement": "Verify the four primes certified in `mersenne_small_primes` ($p \\in \\{2, 3, 5, 7\\}$) and exhibit explicit proper factorizations of $M_n = 2^n - 1$ for every composite exponent $n \\in \\{4, 6, 8, 9, 10\\}$.",
+      "hint": "Use $2^{2k} - 1 = (2^k - 1)(2^k + 1)$ for even $n$ and $2^9 - 1 = (2^3 - 1)(2^6 + 2^3 + 1)$ for $n = 9$.",
+      "solution": "In `mersenne_small_primes`, `is_prime_b_Zprime` certifies primality of $M_2 = 3$, $M_3 = 7$, $M_5 = 31$, and $M_7 = 127$. For every composite $n \\le 10$, proper divisors appear immediately: $M_4 = 15 = 3 \\times 5$, $M_6 = 63 = 7 \\times 9$, $M_8 = 255 = 15 \\times 17$, $M_9 = 511 = 7 \\times 73$, and $M_{10} = 1023 = 31 \\times 33$. Thus among $2 \\le n \\le 10$, `is_mersenne_prime n` holds precisely on the primes $2, 3, 5, 7$."
+    },
+    {
+      "id": "59.3",
+      "part": 1,
+      "title": "Subtraction-safe induction for (2^a - 1) | (2^(ab) - 1)",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.mersenne_prime_forces_prime_exp"
+      ],
+      "node": "N3",
+      "statement": "Prove the helper lemma `mersenne_div_factor`: for all natural numbers $a, b \\ge 1$, `(2^a - 1)` divides `(2^(a * b) - 1)` in $\\mathbb{N}$, carefully justifying why truncated `nat` subtraction causes no underflow.",
+      "hint": "Induct on $b \\ge 1$ using the identity $2^{a(b' + 1)} - 1 = (2^a - 1) \\cdot 2^{ab'} + (2^{ab'} - 1)$ with $2^a \\ge 1$ and $2^{ab'} \\ge 1$.",
+      "solution": "For $b = 1$, $2^{a \\cdot 1} - 1 = 2^a - 1$ divides itself (`Nat.divide_refl`). Assuming $2^{ab'} - 1 = k(2^a - 1)$ for $b' \\ge 1$, note that $2^a \\ge 1$ and $2^{ab'} \\ge 1$ by `Nat.pow_nonzero`, so truncated `nat` subtraction agrees with integer subtraction in $2^{a(b'+1)} - 1 = 2^a \\cdot 2^{ab'} - 1 = (2^a - 1) \\cdot 2^{ab'} + (2^{ab'} - 1)$. Substituting the inductive hypothesis yields $(2^a - 1)(2^{ab'} + k)$, completing the induction."
+    },
+    {
+      "id": "59.4",
+      "part": 1,
+      "title": "Smallest-prime-factor contradiction in mersenne_prime_forces_prime_exp",
       "coq": [
         "P116o_ClassicalIntegerOpenProblems.mersenne_prime_forces_prime_exp",
         "P116o_ClassicalIntegerOpenProblems.mersenne_small_primes"
       ],
       "node": "N3",
-      "statement": "Prove that $(2^a - 1) \\mid (2^{a b} - 1)$ for all $a, b \\ge 1$, and explain how `mersenne_prime_forces_prime_exp` deduces primality of $n$ when $2^n - 1$ is prime.",
-      "hint": "Factor $x^b - 1 = (x - 1)(x^{b-1} + \\dots + 1)$ with $x = 2^a$.",
-      "solution": "Inducting on $b$ gives $2^{ab} - 1 = 2^a(2^{a(b-1)} - 1) + (2^a - 1)$, showing $2^a - 1 \\mid 2^{ab} - 1$. When $a \\ge 2$ and $b \\ge 2$, we get $1 < 2^a - 1 < 2^{ab} - 1$, yielding a nontrivial proper divisor of $M_{ab}$."
+      "statement": "Detail how `mersenne_prime_forces_prime_exp` uses `spf_spec n` ($p_0 = \\mathrm{spf}(n)$) to deduce `Z.prime (Z.of_nat n)` from `is_mersenne_prime n`.",
+      "hint": "Show that if $p_0 \\ne n$, then $n = p_0 q$ with $p_0 \\ge 2$ and $q \\ge 2$, forcing $3 \\le 2^{p_0} - 1 < 2^n - 1$.",
+      "solution": "From `Z.prime_ge_2`, $2^n - 1 \\ge 2$, forcing $n \\ge 2$. By `spf_spec n`, the smallest prime factor $p_0 = \\mathrm{spf}(n)$ is prime, divides $n$ ($n = q p_0$), and satisfies $2 \\le p_0 \\le n$. If $p_0 = n$, then $n$ is prime and we are done. Otherwise $2 \\le p_0 < n$, so $q \\ge 2$. By `mersenne_div_factor`, $(2^{p_0} - 1) \\mid (2^{p_0 q} - 1) = 2^n - 1$. Monotonicity of $k \\mapsto 2^k$ gives $3 = 2^2 - 1 \\le 2^{p_0} - 1 < 2^n - 1$, contradicting `Z.prime` on $2^n - 1$."
     },
     {
-      "id": "59.2",
-      "part": 1,
-      "title": "Why M_11 = 2047 disproves the converse",
+      "id": "59.5",
+      "part": 2,
+      "title": "Refuting the converse at M_11 = 2047 and Euler's divisor congruence",
       "coq": [
         "P116o_ClassicalIntegerOpenProblems.mersenne_11_composite",
-        "P116o_ClassicalIntegerOpenProblems.mersenne_infinitely_many_conjecture"
+        "P116o_ClassicalIntegerOpenProblems.mersenne_prime_forces_prime_exp"
       ],
       "node": "N4",
-      "statement": "Verify that $2^{11} - 1 = 2047$ is composite via `mersenne_11_composite` and note how its factor $23 = 2 \\cdot 11 + 1$ obeys Euler's congruence.",
-      "hint": "Compute $23 \\times 89$.",
-      "solution": "Even though $p = 11$ is prime, $2^{11} - 1 = 2047 = 23 \\times 89$ (`mersenne_11_composite`). Notice $23 \\equiv 1 \\pmod{22}$ and $23 \\equiv -1 \\pmod 8$, illustrating Euler's divisor condition that accelerates modern searches for larger Mersenne primes."
+      "statement": "Verify `mersenne_11_composite` ($2^{11} - 1 = 23 \\times 89$) and prove mathematically that every prime divisor $q$ of $M_p = 2^p - 1$ (for an odd prime $p$) must satisfy $q \\equiv 1 \\pmod{2p}$.",
+      "hint": "Show that the multiplicative order of $2$ modulo $q$ divides $p$ and cannot be $1$, then apply Fermat's little theorem $2^{q-1} \\equiv 1 \\pmod q$.",
+      "solution": "Although $p = 11$ is prime, $2^{11} - 1 = 2047 = 23 \\times 89$ with $1 < 23 < 2047$, proving `~ is_mersenne_prime 11`. In general, if $p$ is an odd prime and $q \\mid (2^p - 1)$ is prime, then $q$ is odd and $2^p \\equiv 1 \\pmod q$. Thus $\\operatorname{ord}_q(2)$ divides the prime $p$; since $2^1 - 1 = 1 \\not\\equiv 0 \\pmod q$, $\\operatorname{ord}_q(2) = p$. By Fermat's little theorem, $p \\mid (q - 1)$, and since $q - 1$ is even while $p$ is odd, $2p \\mid (q - 1)$ (indeed $23 = 2 \\cdot 11 + 1$ and $89 = 8 \\cdot 11 + 1$)."
+    },
+    {
+      "id": "59.6",
+      "part": 2,
+      "title": "Unboundedness quantifier in mersenne_infinitely_many_conjecture and heuristic scope",
+      "coq": [
+        "P116o_ClassicalIntegerOpenProblems.mersenne_infinitely_many_conjecture",
+        "P116o_ClassicalIntegerOpenProblems.mersenne_11_composite"
+      ],
+      "node": "N1",
+      "statement": "Prove that `mersenne_infinitely_many_conjecture` (`forall N, exists p, N <= p /\\ is_mersenne_prime p`) is incompatible with any finite upper list `L` containing all Mersenne prime exponents, and summarize the Lenstra-Pomerance-Wagstaff heuristic.",
+      "hint": "Given a putative complete list `L : list nat`, take $N = 1 + \\max(L)$ (or $1 + \\sum_{x \\in L} x$).",
+      "solution": "Suppose every exponent $p$ satisfying `is_mersenne_prime p` belonged to a finite list $L$, and put $S = \\sum_{x \\in L} x$. Applying `mersenne_infinitely_many_conjecture` at $N = S + 1$ produces an exponent $p \\ge S + 1$ with `is_mersenne_prime p`; membership $p \\in L$ implies $p \\le S$, contradicting $S + 1 \\le p$. Heuristically, Euler's restriction $q \\equiv 1 \\pmod{2p}$ and $q \\equiv \\pm 1 \\pmod 8$ gives primality probability $\\sim e^\\gamma \\ln(2p) / (p \\ln 2) \\asymp 1/p$, whose harmonic divergence over primes $p$ predicts infinitely many Mersenne primes, though `mersenne_infinitely_many_conjecture` remains open."
     }
   ]
 }

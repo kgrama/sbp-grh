@@ -4,6 +4,12 @@
   "slug": "72-openai-tensor-geometry-grh",
   "title": "GRH via SBP tensor geometry & conformal L-metric (OpenAI Dec 2026 pattern)",
   "cluster": "Tensor Geometry",
+  "classical_paper": {
+    "title": "Input and Function Discretization in the Critical Strip: Selberg-Class Counterexamples, Conformal L-Metrics, and Machine-Checked Equivalents of the Riemann Hypothesis",
+    "pdf": "papers/rh-discretization-monograph.pdf",
+    "wb": "papers/rh-disc-workbook.html",
+    "fc": "papers/rh-disc-flowchart.html"
+  },
   "classical_statement": "Following the December 2026 OpenAI tensor-geometric route to the Extended Riemann Hypothesis, associate to an $L$-function with logarithmic derivative $L' = -V L$ the conformal metric $g_L = |L|^2 (d\\sigma^2 + dt^2)$ on the critical strip. Its Gauss curvature vanishes identically, its radial Christoffel symbol is $\\Gamma^0_{00} = -\\operatorname{Re} V$, and an upper bound on $\\Gamma^0_{00}$ along every horizontal ray in $(1/2, 2]$ prevents zeros on $(1/2, 1)$ (closing RH and quadratic GRH), while any off-line zero forces the connection to blow up.",
   "coq_summary": "Module `P121_TensorGeometryGrh` builds the conformal $L$-metric `l_conf_field` on `N33_TensorGeometryLine`, proving `l_metric_conformal_factor`, `l_metric_flat` ($K = 0$), `l_metric_scalar_and_ricci_vanish`, `l_metric_radial_christoffel` ($\\Gamma^0_{00} = -\\operatorname{Re} V$), `l_metric_nondegenerate_on_ray`, `tensor_connection_bound_closes_rh`, `tensor_connection_bound_closes_quadratic_L_zero_free`, and the converse `off_line_zero_forces_unbounded_connection`.",
   "status": "conditional",
@@ -64,35 +70,85 @@
   ],
   "main_node": "N4",
   "parts": [
-    "Conformal L-metric flatness and Christoffel identity",
-    "Conditional RH/GRH closure and off-line converse"
+    "Cauchy-Riemann conformal jet and identical curvature vanishing",
+    "Radial Christoffel connection and non-circular ray Gronwall barrier",
+    "Conditional RH closure and off-line connection blow-up converse"
   ],
   "exercises": [
     {
       "id": "72.1",
       "part": 0,
-      "title": "Why the conformal L-metric has zero Gauss curvature",
+      "title": "Deriving the Cauchy-Riemann second-jet signs in l_conf_field",
       "coq": [
-        "P121_TensorGeometryGrh.l_metric_flat",
-        "P121_TensorGeometryGrh.l_metric_radial_christoffel"
+        "P121_TensorGeometryGrh.l_metric_flat"
       ],
       "node": "N1",
-      "statement": "Verify that `cf_lap (l_conf_field phi Vr Vi Vr_s Vi_s) s t = 0` and $\\Gamma^0_{00} = -V_r$.",
-      "hint": "Use the Cauchy-Riemann relations $\\phi_{\\sigma\\sigma} = -V_{r,\\sigma}$ and $\\phi_{tt} = +V_{r,\\sigma}$.",
-      "solution": "The harmonicity $\\Delta \\phi = \\phi_{\\sigma\\sigma} + \\phi_{tt} = -V_{r,\\sigma} + V_{r,\\sigma} = 0$ makes $K = -e^{-2\\phi}\\Delta\\phi = 0$, while `cf_christoffel_eq` gives $\\Gamma^0_{00} = \\phi_\\sigma = -V_r$."
+      "statement": "Let $L(s)$ be holomorphic and nonvanishing with $L'(s) = -V(s)L(s)$, $V = V_r + i V_i$, and $\\phi(\\sigma, t) = \\ln|L(\\sigma + it)|$. Derive the exact 5-component jet $(\\phi_\\sigma, \\phi_t, \\phi_{\\sigma\\sigma}, \\phi_{\\sigma t}, \\phi_{tt}) = (-V_r, V_i, -V_{r,\\sigma}, V_{i,\\sigma}, +V_{r,\\sigma})$ encoded in `l_conf_field`.",
+      "hint": "Recall $\\frac{d}{ds}\\ln L = \\partial_\\sigma \\phi - i\\,\\partial_t \\phi = -V_r - i V_i$, and apply the Cauchy-Riemann equations $\\partial_t V_i = \\partial_\\sigma V_r$ to $\\phi_{tt} = \\partial_t V_i$.",
+      "solution": "On any local branch of $\\ln L = \\phi + i\\arg L$, holomorphicity gives $L'/L = \\partial_\\sigma \\phi - i\\,\\partial_t \\phi = -V_r - i V_i$, so $\\phi_\\sigma = -V_r$ and $\\phi_t = +V_i$. Differentiating with respect to $\\sigma$ gives $\\phi_{\\sigma\\sigma} = -V_{r,\\sigma}$ and $\\phi_{\\sigma t} = \\partial_\\sigma(\\phi_t) = V_{i,\\sigma}$. Because $V = -L'/L$ is holomorphic, Cauchy-Riemann gives $\\partial_t V_i = \\partial_\\sigma V_r = V_{r,\\sigma}$, hence $\\phi_{tt} = \\partial_t V_i = +V_{r,\\sigma}$."
     },
     {
       "id": "72.2",
+      "part": 0,
+      "title": "Identical vanishing of Gauss, scalar, and Ricci curvatures",
+      "coq": [
+        "P121_TensorGeometryGrh.l_metric_flat"
+      ],
+      "node": "N1",
+      "statement": "From `l_conf_field`, show that $\\Delta \\phi = 0$ (`l_metric_laplacian_zero`), $K(g_L) = 0$ (`l_metric_flat`), and deduce why both scalar curvature $R(g_L)$ and all four Ricci components $\\operatorname{Ric}_{jk}(g_L)$ vanish in dimension $2$.",
+      "hint": "In 2D Riemannian geometry (`N33_TensorGeometryLine`), $K = -e^{-2\\phi}(\\phi_{\\sigma\\sigma} + \\phi_{tt})$, $R = 2K$ (`cf_scalar_eq_2K`), and $\\operatorname{Ric}_{jk} = K g_{jk}$ (`cf_ricci_eq_K_metric`).",
+      "solution": "Evaluating `cf_lap` on `l_conf_field` adds $\\phi_{\\sigma\\sigma} + \\phi_{tt} = -V_{r,\\sigma} + V_{r,\\sigma} = 0$ identically by `ring`. Hence Gauss curvature $K = -e^{-2\\phi}\\Delta\\phi = -e^{-2\\phi} \\cdot 0 = 0$ (`l_metric_flat`). In dimension $2$, the Riemann curvature tensor has only one independent component governed by $K$, so scalar curvature satisfies $R = 2K = 0$ and the Ricci tensor satisfies $\\operatorname{Ric}_{jk} = K g_{jk} = 0$ for all $j, k \\in \\{0, 1\\}$."
+    },
+    {
+      "id": "72.3",
       "part": 1,
-      "title": "Connection bound iff no off-line zeros",
+      "title": "Levi-Civita radial Christoffel symbol and one-sided sign flip",
+      "coq": [
+        "P121_TensorGeometryGrh.l_metric_radial_christoffel"
+      ],
+      "node": "N2",
+      "statement": "Compute $\\Gamma^0_{00}(\\sigma, t)$ from the Levi-Civita formula $\\Gamma^k_{ij} = \\frac{1}{2} g^{km}(\\partial_i g_{mj} + \\partial_j g_{im} - \\partial_m g_{ij})$ for $g = e^{2\\phi}\\delta_{ij}$, and verify `christoffel_bound_iff_logderiv_bound`: $\\Gamma^0_{00} \\le M \\iff -M \\le V_r$.",
+      "hint": "Substitute $g_{00} = e^{2\\phi}$, $g^{00} = e^{-2\\phi}$, $g_{01} = 0$, and $\\phi_\\sigma = -V_r$.",
+      "solution": "For $i = j = k = 0$ and diagonal metric $g_{00} = g_{11} = e^{2\\phi}$, $g_{01} = 0$, only $m = 0$ contributes: $\\Gamma^0_{00} = \\frac{1}{2} g^{00}(\\partial_\\sigma g_{00} + \\partial_\\sigma g_{00} - \\partial_\\sigma g_{00}) = \\frac{1}{2} e^{-2\\phi}(2 \\phi_\\sigma e^{2\\phi}) = \\phi_\\sigma = -V_r$ (`l_metric_radial_christoffel`). Negating inequalities immediately gives $-V_r \\le M \\iff -M \\le V_r$, so an upper bound on $\\Gamma^0_{00}$ is equivalent to a lower bound on $V_r = -\\operatorname{Re}(L'/L)$."
+    },
+    {
+      "id": "72.4",
+      "part": 1,
+      "title": "Backward complex-ray Gronwall barrier without prior non-vanishing",
+      "coq": [
+        "P121_TensorGeometryGrh.l_metric_radial_christoffel",
+        "P121_TensorGeometryGrh.l_metric_nondegenerate_on_ray"
+      ],
+      "node": "N3",
+      "statement": "Prove `l_metric_nondegenerate_on_ray`: if $L_r' = -(V_r L_r - V_i L_i)$, $L_i' = -(V_r L_i + V_i L_r)$, and $\\Gamma^0_{00}(u, t) \\le M$ on $[a, b]$ with $y(b) = L_r(b)^2 + L_i(b)^2 > 0$, show $y(u) \\ge y(b)e^{-2M(b-u)} > 0$ for all $u \\in [a, b]$ without ever taking $\\ln|L|$.",
+      "hint": "Differentiate $g(u) = y(u) e^{-2Mu}$ on $[a, b]$, verify that the $V_i$ terms cancel in $y'(u) = -2 V_r(u) y(u)$, and apply the Mean Value Theorem on $[u, b]$.",
+      "solution": "Differentiating $y(u) = L_r(u)^2 + L_i(u)^2$ gives $y' = 2(L_r L_r' + L_i L_i') = -2 V_r(L_r^2 + L_i^2) + 2 V_i(L_r L_i - L_i L_r) = -2 V_r(u) y(u)$, without dividing by $L$! Since $\\Gamma^0_{00} = -V_r \\le M$, we have $V_r(u) + M \\ge 0$. Thus $g(u) = y(u)e^{-2Mu}$ satisfies $g'(u) = -2(V_r(u) + M)y(u)e^{-2Mu} \\le 0$ on $[a, b]$. By MVT on $[u, b]$, $g(b) \\le g(u)$, so $y(u) \\ge y(b)e^{-2M(b-u)} > 0$, forcing $(L_r(u), L_i(u)) \\ne (0,0)$."
+    },
+    {
+      "id": "72.5",
+      "part": 2,
+      "title": "From right-anchor eta(2 + it) != 0 and ray bounds to full RH",
+      "coq": [
+        "P121_TensorGeometryGrh.l_metric_nondegenerate_on_ray",
+        "P121_TensorGeometryGrh.tensor_connection_bound_closes_rh"
+      ],
+      "node": "N4",
+      "statement": "Explain how `tensor_connection_bound_closes_rh` combines `eta_connection_bounded_on_rays` on $(1/2, 2]$ with non-vanishing at the right anchor $\\sigma = 2$ and functional-equation mirror symmetry across $\\sigma = 1/2$ to establish `critical_line_eta` and `riemann_hypothesis`.",
+      "hint": "At $\\sigma = 2$, $|\\eta(2 + it)| \\ge 1 - \\sum_{n=2}^\\infty n^{-2} = 2 - \\pi^2/6 > 0$ (or Euler product nonvanishing), and any zero in $(0, 1/2)$ reflects to $(1/2, 1)$.",
+      "solution": "At the right anchor $b = 2$, $\\eta(2 + it) = (1 - 2^{-1-it})\\zeta(2 + it) \\ne 0$, providing $y(2) = |\\eta(2 + it)|^2 > 0$. For any candidate strip point $s = (\\sigma, t)$ with $1/2 < \\sigma < 1$, instantiating `eta_connection_bounded_on_rays` at $a = \\sigma$ bounds $\\Gamma^0_{00}(u, t) \\le M$ on $[\\sigma, 2]$, so `l_metric_nondegenerate_on_ray` forces $\\eta(\\sigma + it) \\ne 0$. Functional-equation reflection $\\sigma \\leftrightarrow 1 - \\sigma$ then rules out $(0, 1/2)$, locking every strip zero to $\\sigma = 1/2$."
+    },
+    {
+      "id": "72.6",
+      "part": 2,
+      "title": "Asymptotic pole direction at an off-line zero in the converse theorem",
       "coq": [
         "P121_TensorGeometryGrh.tensor_connection_bound_closes_rh",
         "P121_TensorGeometryGrh.off_line_zero_forces_unbounded_connection"
       ],
-      "node": "N4",
-      "statement": "Explain how `l_metric_nondegenerate_on_ray` yields both `tensor_connection_bound_closes_rh` and its converse `off_line_zero_forces_unbounded_connection`.",
-      "hint": "Apply Gronwall's lower bound on $|L|^2$ along horizontal rays from $\\sigma = 2$ into $(1/2, 2]$.",
-      "solution": "An upper bound $\\Gamma^0_{00} \\le M$ gives $|L(u, t)|^2 \\ge |L(2, t)|^2 e^{-2M(2-u)} > 0$, excluding zeros on $(1/2, 2]$; contrapositively, an off-line zero makes $|L| = 0$, contradicting any uniform upper bound $M$."
+      "node": "N5",
+      "statement": "Prove `off_line_zero_forces_unbounded_connection` from `tensor_connection_bound_closes_rh`, and verify analytically why a zero of multiplicity $m \\ge 1$ at $\\rho_0 = \\sigma_0 + i t_0$ ($\\sigma_0 \\in (1/2, 1)$) makes $\\Gamma^0_{00}(u, t_0) \\to +\\infty$ (not $-\\infty$!) as $u \\downarrow \\sigma_0$.",
+      "hint": "Write $L(s) = (s - \\rho_0)^m h(s)$ with $h(\\rho_0) \\ne 0$, compute $\\Gamma^0_{00}(u, t_0) = \\operatorname{Re}(L'/L)(u + it_0)$ for $u > \\sigma_0$, and check the sign of $m/(u - \\sigma_0)$.",
+      "solution": "`off_line_zero_forces_unbounded_connection` is the contrapositive of `tensor_connection_bound_closes_rh`: assuming `~ critical_line_eta` and `eta_connection_bounded_on_rays` yields `critical_line_eta`, a contradiction. Near an order-$m$ zero $\\rho_0 = \\sigma_0 + i t_0$, $L'(s)/L(s) = m/(s - \\rho_0) + O(1)$. Approaching along $s = u + i t_0$ from the right ($u \\downarrow \\sigma_0^+$), $\\Gamma^0_{00}(u, t_0) = \\operatorname{Re}(L'/L) = +\\frac{m}{u - \\sigma_0} + O(1) \\to +\\infty$, exceeding every ceiling $M$."
     }
   ]
 }

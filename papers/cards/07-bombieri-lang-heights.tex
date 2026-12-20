@@ -1,42 +1,131 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Bombieri-Lang \& Vojta, BombieriLangHeights}
+\title[BombieriLangHeights]{Bombieri-Lang height bound\\[4pt]{\normalsize\normalfont Statement Card \#07 \textperiodcentered{} Bombieri-Lang \& Vojta \textperiodcentered{} Conditional in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Bombieri-Lang height bound}\\[2pt]
-{\small Card \#07 \textperiodcentered{} Bombieri-Lang \& Vojta \textperiodcentered{} Conditional in Coq}
+\begin{abstract}
+The engine defines \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}pinpoint} with an abstract height \texttt{h\_\allowbreak{}pt}. It proves the heights pinpoint from a family of \texttt{DomainAffineWitness} hypotheses (\texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}and\_\allowbreak{}conjecture}) or from a Vojta pinpoint (\texttt{vojta\_\allowbreak{}implies\_\allowbreak{}bombieri\_\allowbreak{}lang}). It derives the conjecture only with an extra Northcott hypothesis. Conditional: \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}and\_\allowbreak{}conjecture} (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:40-49) takes a DomainAffineWitness per $X$, and P120e:254-272 takes Vojta-type witnesses. No hypothesis-free theorem concludes \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}pinpoint}.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 Let $X$ be a variety of general type over a number field $K$ and $h$ a height on $X(K)$. There is a proper closed subset $Z \subset X$ and a constant $B$ such that $h(P) \le B$ for every $K$-rational point $P$ of $X$ outside $Z$. Together with Northcott finiteness this bound forces the rational points outside $Z$ to be finite.
-\paragraph{Literature.} Lang (1986), Vojta (1987), and Northcott (1950): bounding a canonical/ample height on $X(K)\setminus Z$ combines with Northcott finiteness to yield finitely many points outside $Z$.
-\section*{What the Coq engine proves}
-The engine defines \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}pinpoint} with an abstract height \texttt{h\_\allowbreak{}pt}. It proves the heights pinpoint from a family of \texttt{DomainAffineWitness} hypotheses (\texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}and\_\allowbreak{}conjecture}) or from a Vojta pinpoint (\texttt{vojta\_\allowbreak{}implies\_\allowbreak{}bombieri\_\allowbreak{}lang}). It derives the conjecture only with an extra Northcott hypothesis.
 
-Conditional: \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}and\_\allowbreak{}conjecture} (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:40-49) takes a DomainAffineWitness per $X$, and P120e:254-272 takes Vojta-type witnesses. No hypothesis-free theorem concludes \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}pinpoint}.
-\paragraph{Deciding Coq declaration.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}and\_\allowbreak{}conjecture} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:42; stdlib axioms only).
-\paragraph{Difference from the classical statement.} The height \texttt{h\_\allowbreak{}pt} is an arbitrary function and the bound $B$ is existential, so no height on a variety is formalized. On \texttt{height\_\allowbreak{}ceiling\_\allowbreak{}usb} the affine witness $|\exp h| \le |\exp B|$ is exactly $h(P) \le B$ on admissible points (\texttt{usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}height\_\allowbreak{}ceiling}), so the witness hypothesis restates the heights inequality.
-\paragraph{Scope for specialist expansion.} Areas: arithmetic geometry, Coq formalization.
-\begin{itemize}
-\item (a) Add a height on X(K) for a variety over a number field; h\_\allowbreak{}pt in usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}and\_\allowbreak{}conjecture (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:41-42) is an arbitrary real function.
-\item (b) Discharge the per-X DomainAffineWitness hypothesis of usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}and\_\allowbreak{}conjecture (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:43-46).
-\item (b) Discharge the Vojta witness premise of usb\_\allowbreak{}vojta\_\allowbreak{}to\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}and\_\allowbreak{}faltings\_\allowbreak{}chain (P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v:258-263).
+\begin{remark}[Bibliographic and Historical Context]
+Lang (1986), Vojta (1987), and Northcott (1950): bounding a canonical/ample height on $X(K)\setminus Z$ combines with Northcott finiteness to yield finitely many points outside $Z$.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P120c_UniversalWitness_BombieriLangToMordell.usb_witness_closes_bombieri_lang_heights_and_conjecture} (\cn{engine/P120c_UniversalWitness_BombieriLangToMordell.v}, line~42; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 13 machine-checked declaration(s) across \cn{P115b_HigherAGPinpoints.v}, \cn{P115c_VariantPinpoints.v}, \cn{P120_UniversalSolverWitness.v}, \cn{P120c_UniversalWitness_BombieriLangToMordell.v}, \cn{P202n_FrontierCrossClosures.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+The height \texttt{h\_\allowbreak{}pt} is an arbitrary function and the bound $B$ is existential, so no height on a variety is formalized. On \texttt{height\_\allowbreak{}ceiling\_\allowbreak{}usb} the affine witness $|\exp h| \le |\exp B|$ is exactly $h(P) \le B$ on admissible points (\texttt{usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}height\_\allowbreak{}ceiling}), so the witness hypothesis restates the heights inequality.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{arithmetic geometry, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item (a) Add a height on X(K) for a variety over a number field; h\_\allowbreak{}pt in usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}and\_\allowbreak{}conjecture (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:41-42) is an arbitrary real function.
+  \item (b) Discharge the per-X DomainAffineWitness hypothesis of usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}and\_\allowbreak{}conjecture (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:43-46).
+  \item (b) Discharge the Vojta witness premise of usb\_\allowbreak{}vojta\_\allowbreak{}to\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}and\_\allowbreak{}faltings\_\allowbreak{}chain (P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v:258-263).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.v}, \texttt{P115c\_\allowbreak{}VariantPinpoints.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}, \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}, \texttt{P202n\_\allowbreak{}FrontierCrossClosures.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N1 Bombieri-Lang heights pinpoint.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:111; stdlib axioms only). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#07.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P115b_HigherAGPinpoints.bombieri_lang_heights_pinpoint} & \cn{engine/P115b_HigherAGPinpoints.v}:111 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P115b_HigherAGPinpoints.height_ceiling_polyhedron_feasible_iff} & \cn{engine/P115b_HigherAGPinpoints.v}:94 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P115b_HigherAGPinpoints.bombieri_lang_heights_implies_conjecture} & \cn{engine/P115b_HigherAGPinpoints.v}:122 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P115b_HigherAGPinpoints.bombieri_lang_pinpoint} & \cn{engine/P115b_HigherAGPinpoints.v}:81 & no axioms \\
+\addlinespace[2pt]
+N5 & \cn{P120c_UniversalWitness_BombieriLangToMordell.height_ceiling_usb} & \cn{engine/P120c_UniversalWitness_BombieriLangToMordell.v}:34 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P120_UniversalSolverWitness.DomainAffineWitness} & \cn{engine/P120_UniversalSolverWitness.v}:89 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P120_UniversalSolverWitness.usb_affine_witness_height_ceiling} & \cn{engine/P120_UniversalSolverWitness.v}:306 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{P120_UniversalSolverWitness.pos_guard_eq} & \cn{engine/P120_UniversalSolverWitness.v}:119 & stdlib axioms only \\
+\addlinespace[2pt]
+N9 & \cn{P120c_UniversalWitness_BombieriLangToMordell.usb_witness_closes_bombieri_lang_heights_and_conjecture} & \cn{engine/P120c_UniversalWitness_BombieriLangToMordell.v}:42 & stdlib axioms only \\
+\addlinespace[2pt]
+N10 & \cn{P115c_VariantPinpoints.vojta_pinpoint} & \cn{engine/P115c_VariantPinpoints.v}:297 & stdlib axioms only \\
+\addlinespace[2pt]
+N11 & \cn{P115c_VariantPinpoints.vojta_pinpoint_iff} & \cn{engine/P115c_VariantPinpoints.v}:299 & stdlib axioms only \\
+\addlinespace[2pt]
+N12 & \cn{P202n_FrontierCrossClosures.vojta_implies_bombieri_lang} & \cn{engine/P202n_FrontierCrossClosures.v}:125 & stdlib axioms only \\
+\addlinespace[2pt]
+N13 & \cn{P120_UniversalSolverWitness.usb_affine_witness_le} & \cn{engine/P120_UniversalSolverWitness.v}:246 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N1. Bombieri-Lang heights pinpoint} (\cn{P115b_HigherAGPinpoints.bombieri_lang_heights_pinpoint}, \cn{engine/P115b_HigherAGPinpoints.v}:111).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 For each general-type $X$ there are \texttt{in\_\allowbreak{}Z} and $B$ with \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z}, and every point $P$ of $X$ outside \texttt{in\_\allowbreak{}Z} has a feasible height-ceiling polyhedron, that is $h(P) \le B$.
+
 \begin{lstlisting}
 Definition bombieri_lang_heights_pinpoint
   {Pt : Type} (is_general_type : nat -> Prop) (on_X : nat -> Pt -> Prop)
@@ -47,9 +136,13 @@ Definition bombieri_lang_heights_pinpoint
       forall P : Pt, on_X X P -> ~ in_Z P ->
         exists u, in_polyhedron (height_ceiling_polyhedron (h_pt P) B) [u].
 \end{lstlisting}
-\textbf{N4 Bombieri-Lang pinpoint.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:81; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N4. Bombieri-Lang pinpoint} (\cn{P115b_HigherAGPinpoints.bombieri_lang_pinpoint}, \cn{engine/P115b_HigherAGPinpoints.v}:81).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For each general-type $X$ there are a set \texttt{in\_\allowbreak{}Z} with \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z} and a finite list \texttt{exc} covering every point of $X$ outside \texttt{in\_\allowbreak{}Z}.
+
 \begin{lstlisting}
 Definition bombieri_lang_pinpoint
   {Pt : Type} (is_general_type : nat -> Prop) (on_X : nat -> Pt -> Prop)
@@ -59,9 +152,13 @@ Definition bombieri_lang_pinpoint
       is_proper_locus X in_Z /\
       forall P : Pt, on_X X P -> ~ in_Z P -> In P exc.
 \end{lstlisting}
-\textbf{N5 Height-ceiling solver base.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.height\_\allowbreak{}ceiling\_\allowbreak{}usb} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:34; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N5. Height-ceiling solver base} (\cn{P120c_UniversalWitness_BombieriLangToMordell.height_ceiling_usb}, \cn{engine/P120c_UniversalWitness_BombieriLangToMordell.v}:34).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 A solver base with numerator $\exp(h(P))$ and denominator $\exp B$, guarded to be positive.
+
 \begin{lstlisting}
 Definition height_ceiling_usb {Pt : Type} (h_pt : Pt -> R) (B : R) : UniversalSolverBase :=
   mk_std_usb
@@ -71,9 +168,13 @@ Definition height_ceiling_usb {Pt : Type} (h_pt : Pt -> R) (B : R) : UniversalSo
     (fun _ => pos_guard (exp B))
     (pos_guard_nondeg Pt (fun P => exp (h_pt P)) (fun _ => exp B)).
 \end{lstlisting}
-\textbf{N6 Domain affine witness.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:89; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N6. Domain affine witness} (\cn{P120_UniversalSolverWitness.DomainAffineWitness}, \cn{engine/P120_UniversalSolverWitness.v}:89).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 On admissible states the denominator is positive and the rebase chart is affine, meaning $|P| \le |Q|$.
+
 \begin{lstlisting}
 Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) : Prop := mk_daw {
   daw_Q_pos : forall x : usb_dom U, adm x -> 0 < usb_Q_den U x;
@@ -81,24 +182,37 @@ Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) :
     kuttaka_rebase_is_affine (usb_P U x) (usb_Q_den U x) = true
 }.
 \end{lstlisting}
-\textbf{N10 Vojta pinpoint.} \texttt{P115c\_\allowbreak{}VariantPinpoints.vojta\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:297; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N10. Vojta pinpoint} (\cn{P115c_VariantPinpoints.vojta_pinpoint}, \cn{engine/P115c_VariantPinpoints.v}:297).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 For each $\varepsilon > 0$ there is $C_0$ such that, for every point of $X$ outside \texttt{in\_\allowbreak{}Z}, the Vojta polyhedron with data $h_{can}(P)$ and $N_{ram}(P)$ is feasible.
+
 \begin{lstlisting}
 Definition vojta_pinpoint {Pt : Type} (on_X in_Z : Pt -> Prop) (h_can N_ram : Pt -> R) : Prop :=
   forall eps : R, 0 < eps -> exists C0 : R, forall P : Pt, on_X P -> ~ in_Z P -> exists u_h u_N, in_polyhedron (vojta_polyhedron (h_can P) (N_ram P) C0 eps) [u_h; u_N].
 \end{lstlisting}
-\subsection*{2. Core lemmas}
-\textbf{N2 Height ceiling feasibility.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:94; stdlib axioms only). Uses: none.
+\medskip
+
+\subsection{Core lemmas}
+
+\noindent\textbf{N2. Height ceiling feasibility} (\cn{P115b_HigherAGPinpoints.height_ceiling_polyhedron_feasible_iff}, \cn{engine/P115b_HigherAGPinpoints.v}:94).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 The half-spaces $u \le B$ and $h \le u$ have a common solution $u$ if and only if $h \le B$.
+
 \begin{lstlisting}
 Theorem height_ceiling_polyhedron_feasible_iff : forall hP B : R,
   (exists u, in_polyhedron (height_ceiling_polyhedron hP B) [u]) <-> hP <= B.
 \end{lstlisting}
-\textbf{N7 Affine witness gives height ceiling.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}height\_\allowbreak{}ceiling} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:306; stdlib axioms only). Uses: N2, N6, N13.
+\medskip
+
+\noindent\textbf{N7. Affine witness gives height ceiling} (\cn{P120_UniversalSolverWitness.usb_affine_witness_height_ceiling}, \cn{engine/P120_UniversalSolverWitness.v}:306).\\
+{\small\emph{Prerequisites:} N2, N6, N13 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For the numerator $\exp h$ and denominator $\exp B$, an affine witness gives $h(P) \le B$ on admissible points, and the height-ceiling polyhedron is feasible there.
+
 \begin{lstlisting}
 Theorem usb_affine_witness_height_ceiling :
   forall (U : UniversalSolverBase) (adm : usb_dom U -> Prop)
@@ -109,22 +223,34 @@ Theorem usb_affine_witness_height_ceiling :
     h x <= B /\
     exists u, in_polyhedron (height_ceiling_polyhedron (h x) B) [u].
 \end{lstlisting}
-\textbf{N8 Guarded positive value.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard\_\allowbreak{}eq} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:119; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N8. Guarded positive value} (\cn{P120_UniversalSolverWitness.pos_guard_eq}, \cn{engine/P120_UniversalSolverWitness.v}:119).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 The guarded value \texttt{pos\_\allowbreak{}guard} $v$ equals $v$ whenever $v > 0$.
+
 \begin{lstlisting}
 Lemma pos_guard_eq : forall v : R, 0 < v -> pos_guard v = v.
 \end{lstlisting}
-\textbf{N11 Vojta pinpoint as an inequality.} \texttt{P115c\_\allowbreak{}VariantPinpoints.vojta\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:299; stdlib axioms only). Uses: N10.
+\medskip
+
+\noindent\textbf{N11. Vojta pinpoint as an inequality} (\cn{P115c_VariantPinpoints.vojta_pinpoint_iff}, \cn{engine/P115c_VariantPinpoints.v}:299).\\
+{\small\emph{Prerequisites:} N10 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 The Vojta pinpoint holds if and only if for each $\varepsilon > 0$ some $C_0$ gives $h_{can}(P) \le (1+\varepsilon) N_{ram}(P) + C_0$ outside \texttt{in\_\allowbreak{}Z}.
+
 \begin{lstlisting}
 Theorem vojta_pinpoint_iff : forall {Pt : Type} (on_X in_Z : Pt -> Prop) h_can N_ram, vojta_pinpoint on_X in_Z h_can N_ram <->
   (forall eps : R, 0 < eps -> exists C0 : R, forall P : Pt, on_X P -> ~ in_Z P -> h_can P <= (1 + eps) * N_ram P + C0).
 \end{lstlisting}
-\textbf{N13 Affine witness gives the rebase bound.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:246; stdlib axioms only). Uses: N6.
+\medskip
+
+\noindent\textbf{N13. Affine witness gives the rebase bound} (\cn{P120_UniversalSolverWitness.usb_affine_witness_le}, \cn{engine/P120_UniversalSolverWitness.v}:246).\\
+{\small\emph{Prerequisites:} N6 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 A DomainAffineWitness gives $|P| \le Q$, $P \le Q$ and the rebase value $P/Q$ on admissible points.
+
 \begin{lstlisting}
 Theorem usb_affine_witness_le :
   forall (U : UniversalSolverBase) (adm : usb_dom U -> Prop),
@@ -134,10 +260,15 @@ Theorem usb_affine_witness_le :
     usb_P U x <= usb_Q_den U x /\
     kuttaka_rebase_val (usb_P U x) (usb_Q_den U x) = usb_P U x / usb_Q_den U x.
 \end{lstlisting}
-\subsection*{3. Main results}
-\textbf{N3 Heights and Northcott give conjecture.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}implies\_\allowbreak{}conjecture} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:122; stdlib axioms only). Uses: N1, N2.
+\medskip
+
+\subsection{Main results}
+
+\noindent\textbf{N3. Heights and Northcott give conjecture} (\cn{P115b_HigherAGPinpoints.bombieri_lang_heights_implies_conjecture}, \cn{engine/P115b_HigherAGPinpoints.v}:122).\\
+{\small\emph{Prerequisites:} N1, N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 If every real $B$ has a finite list containing all points with $h(P) \le B$, the heights pinpoint implies the conjecture pinpoint.
+
 \begin{lstlisting}
 Theorem bombieri_lang_heights_implies_conjecture :
   forall {Pt : Type} (is_gt : nat -> Prop) (on_X : nat -> Pt -> Prop)
@@ -146,9 +277,13 @@ Theorem bombieri_lang_heights_implies_conjecture :
   bombieri_lang_heights_pinpoint is_gt on_X is_proper h_pt ->
   bombieri_lang_pinpoint is_gt on_X is_proper.
 \end{lstlisting}
-\textbf{N9 Witnesses close heights pinpoint.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}and\_\allowbreak{}conjecture} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:42; stdlib axioms only). Uses: N3, N5, N6, N7, N8.
+\medskip
+
+\noindent\textbf{N9. Witnesses close heights pinpoint} (\cn{P120c_UniversalWitness_BombieriLangToMordell.usb_witness_closes_bombieri_lang_heights_and_conjecture}, \cn{engine/P120c_UniversalWitness_BombieriLangToMordell.v}:42).\\
+{\small\emph{Prerequisites:} N3, N5, N6, N7, N8 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 If each general-type $X$ has a proper \texttt{in\_\allowbreak{}Z} and a \texttt{DomainAffineWitness} for the height-ceiling solver off \texttt{in\_\allowbreak{}Z}, the heights pinpoint holds. With Northcott finiteness the conjecture pinpoint follows.
+
 \begin{lstlisting}
 Theorem usb_witness_closes_bombieri_lang_heights_and_conjecture :
   forall {Pt : Type} (is_gt : nat -> Prop) (on_X : nat -> Pt -> Prop)
@@ -161,9 +296,13 @@ Theorem usb_witness_closes_bombieri_lang_heights_and_conjecture :
   ((forall B : R, exists xs : list Pt, forall P : Pt, h_pt P <= B -> In P xs) ->
    bombieri_lang_pinpoint is_gt on_X is_proper).
 \end{lstlisting}
-\textbf{N12 Vojta implies heights and conjecture.} \texttt{P202n\_\allowbreak{}FrontierCrossClosures.vojta\_\allowbreak{}implies\_\allowbreak{}bombieri\_\allowbreak{}lang} (\texttt{engine/P202n\_\allowbreak{}FrontierCrossClosures.v}:125; stdlib axioms only). Uses: N2, N3, N10, N11.
+\medskip
+
+\noindent\textbf{N12. Vojta implies heights and conjecture} (\cn{P202n_FrontierCrossClosures.vojta_implies_bombieri_lang}, \cn{engine/P202n_FrontierCrossClosures.v}:125).\\
+{\small\emph{Prerequisites:} N2, N3, N10, N11 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 A Vojta pinpoint with counting bound $N_{ram} \le B_{ram}$ and comparison $h \le h_{can} + D_X$ off a proper set gives the heights pinpoint. With Northcott finiteness it gives the conjecture pinpoint.
+
 \begin{lstlisting}
 Theorem vojta_implies_bombieri_lang :
   forall {Pt : Type} (is_gt : nat -> Prop) (on_X : nat -> Pt -> Prop)
@@ -177,72 +316,102 @@ Theorem vojta_implies_bombieri_lang :
     ((forall B : R, exists xs : list Pt, forall P : Pt, h_pt P <= B -> In P xs) ->
      bombieri_lang_pinpoint is_gt on_X is_proper).
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Height ceiling basics}
-\paragraph{1.1 Feasibility of a height ceiling.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Height ceiling basics}
+
+\begin{exercise}[1.1: Feasibility of a height ceiling]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.height_ceiling_polyhedron_feasible_iff}.}\\[3pt]
 For real numbers $h$ and $B$, show that there is a real $u$ with $u \le B$ and $h \le u$ if and only if $h \le B$.
+\end{exercise}
 
-\emph{Hint.} Take $u = h$ for the converse.
+\noindent\emph{Hint.} Take $u = h$ for the converse.
 
-\emph{Solution.} If $h \le u \le B$ then $h \le B$. Conversely, if $h \le B$, the choice $u = h$ satisfies $u \le B$ and $h \le u$. The two conditions are the half-spaces with normals $1$ and $-1$ used in the engine.
+\begin{proof}[Solution]
+If $h \le u \le B$ then $h \le B$. Conversely, if $h \le B$, the choice $u = h$ satisfies $u \le B$ and $h \le u$. The two conditions are the half-spaces with normals $1$ and $-1$ used in the engine.
+\end{proof}
 
-\paragraph{1.2 Guarded positive value.} {\small (Coq: \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard\_\allowbreak{}eq})}
-
+\begin{exercise}[1.2: Guarded positive value]
+{\small\emph{Verified Coq anchors:} \cn{P120_UniversalSolverWitness.pos_guard_eq}.}\\[3pt]
 The guarded value \texttt{pos\_\allowbreak{}guard} $w$ equals $w$ if $0 < w$ and $1$ otherwise. Let $v$ be real with $v > 0$. Show that \texttt{pos\_\allowbreak{}guard} $v = v$.
+\end{exercise}
 
-\emph{Hint.} Only one branch of the test can apply.
+\noindent\emph{Hint.} Only one branch of the test can apply.
 
-\emph{Solution.} Since $0 < v$, the test in the definition takes the branch returning $v$. Hence \texttt{pos\_\allowbreak{}guard} $v = v$.
+\begin{proof}[Solution]
+Since $0 < v$, the test in the definition takes the branch returning $v$. Hence \texttt{pos\_\allowbreak{}guard} $v = v$.
+\end{proof}
 
-\paragraph{1.3 Heights pinpoint gives a bound off Z.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}pinpoint}, \texttt{P115b\_\allowbreak{}HigherAGPinpoints.height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff})}
-
+\begin{exercise}[1.3: Heights pinpoint gives a bound off Z]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.bombieri_lang_heights_pinpoint}, \cn{P115b_HigherAGPinpoints.height_ceiling_polyhedron_feasible_iff}.}\\[3pt]
 Assume the heights pinpoint holds for \texttt{is\_\allowbreak{}gt}. Let $X$ satisfy \texttt{is\_\allowbreak{}gt} $X$. Show that there are \texttt{in\_\allowbreak{}Z} with \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z} and a real $B$ such that $h(P) \le B$ for every point $P$ of $X$ outside \texttt{in\_\allowbreak{}Z}.
+\end{exercise}
 
-\emph{Hint.} Each point outside \texttt{in\_\allowbreak{}Z} gives a feasible polyhedron.
+\noindent\emph{Hint.} Each point outside \texttt{in\_\allowbreak{}Z} gives a feasible polyhedron.
 
-\emph{Solution.} The pinpoint gives \texttt{in\_\allowbreak{}Z} and $B$ with \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z}, and for each point $P$ of $X$ outside \texttt{in\_\allowbreak{}Z} a feasible polyhedron with data $h(P)$ and $B$. By \texttt{height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}, feasibility means $h(P) \le B$. So the bound holds.
+\begin{proof}[Solution]
+The pinpoint gives \texttt{in\_\allowbreak{}Z} and $B$ with \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z}, and for each point $P$ of $X$ outside \texttt{in\_\allowbreak{}Z} a feasible polyhedron with data $h(P)$ and $B$. By \texttt{height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}, feasibility means $h(P) \le B$. So the bound holds.
+\end{proof}
 
-\subsection*{Part 2. Witness and Northcott routes}
-\paragraph{2.1 Affine witness bounds the height.} {\small (Coq: \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}height\_\allowbreak{}ceiling}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness}, \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.height\_\allowbreak{}ceiling\_\allowbreak{}usb}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard\_\allowbreak{}eq})}
+\subsection{Part 2: Witness and Northcott routes}
 
+\begin{exercise}[2.1: Affine witness bounds the height]
+{\small\emph{Verified Coq anchors:} \cn{P120_UniversalSolverWitness.usb_affine_witness_height_ceiling}, \cn{P120_UniversalSolverWitness.DomainAffineWitness}, \cn{P120c_UniversalWitness_BombieriLangToMordell.height_ceiling_usb}, \cn{P120_UniversalSolverWitness.pos_guard_eq}.}\\[3pt]
 Let $h$ be a real function on a type \texttt{Pt}, $B$ a real, and $U$ the height-ceiling solver with numerator $\exp(h(x))$ and denominator the guarded value of $\exp B$. Let \texttt{adm} be a predicate with \texttt{DomainAffineWitness} $U$ \texttt{adm}, and suppose \texttt{adm} $x$ holds. Show that $h(x) \le B$.
+\end{exercise}
 
-\emph{Hint.} The chart condition says $|\exp(h(x))| \le |\exp B|$.
+\noindent\emph{Hint.} The chart condition says $|\exp(h(x))| \le |\exp B|$.
 
-\emph{Solution.} Since $\exp B > 0$, \texttt{pos\_\allowbreak{}guard\_\allowbreak{}eq} gives that the denominator equals $\exp B$. The affine witness gives the chart condition $|\exp(h(x))| \le |\exp B|$ for admissible $x$. Both quantities are positive, so $\exp(h(x)) \le \exp B$. If $h(x) > B$, strict monotonicity of exp gives $\exp(h(x)) > \exp B$, a contradiction. Hence $h(x) \le B$.
+\begin{proof}[Solution]
+Since $\exp B > 0$, \texttt{pos\_\allowbreak{}guard\_\allowbreak{}eq} gives that the denominator equals $\exp B$. The affine witness gives the chart condition $|\exp(h(x))| \le |\exp B|$ for admissible $x$. Both quantities are positive, so $\exp(h(x)) \le \exp B$. If $h(x) > B$, strict monotonicity of exp gives $\exp(h(x)) > \exp B$, a contradiction. Hence $h(x) \le B$.
+\end{proof}
 
-\paragraph{2.2 Heights pinpoint plus Northcott.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}implies\_\allowbreak{}conjecture}, \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}pinpoint}, \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[2.2: Heights pinpoint plus Northcott]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.bombieri_lang_heights_implies_conjecture}, \cn{P115b_HigherAGPinpoints.bombieri_lang_heights_pinpoint}, \cn{P115b_HigherAGPinpoints.bombieri_lang_pinpoint}.}\\[3pt]
 Assume (a) the heights pinpoint for \texttt{is\_\allowbreak{}gt}; and (b) for every real $B$ there is a finite list \texttt{xs} containing every point $P$ with $h(P) \le B$. Show the Bombieri-Lang pinpoint for every $X$ with \texttt{is\_\allowbreak{}gt} $X$.
+\end{exercise}
 
-\emph{Hint.} Use exercise 1.3 to get the bound and (b) to get the list.
+\noindent\emph{Hint.} Use exercise 1.3 to get the bound and (b) to get the list.
 
-\emph{Solution.} Fix $X$ with \texttt{is\_\allowbreak{}gt} $X$. Exercise 1.3 gives \texttt{in\_\allowbreak{}Z} and $B$ with \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z} and $h(P) \le B$ for points $P$ of $X$ outside \texttt{in\_\allowbreak{}Z}. Take the list \texttt{xs} from (b) for this $B$. Each such $P$ lies in \texttt{xs}, so \texttt{in\_\allowbreak{}Z} and \texttt{xs} satisfy the definition of \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} for $X$.
+\begin{proof}[Solution]
+Fix $X$ with \texttt{is\_\allowbreak{}gt} $X$. Exercise 1.3 gives \texttt{in\_\allowbreak{}Z} and $B$ with \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z} and $h(P) \le B$ for points $P$ of $X$ outside \texttt{in\_\allowbreak{}Z}. Take the list \texttt{xs} from (b) for this $B$. Each such $P$ lies in \texttt{xs}, so \texttt{in\_\allowbreak{}Z} and \texttt{xs} satisfy the definition of \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} for $X$.
+\end{proof}
 
-\paragraph{2.3 Witnesses close the heights pinpoint.} {\small (Coq: \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}and\_\allowbreak{}conjecture}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}height\_\allowbreak{}ceiling}, \texttt{P115b\_\allowbreak{}HigherAGPinpoints.height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff})}
-
+\begin{exercise}[2.3: Witnesses close the heights pinpoint]
+{\small\emph{Verified Coq anchors:} \cn{P120c_UniversalWitness_BombieriLangToMordell.usb_witness_closes_bombieri_lang_heights_and_conjecture}, \cn{P120_UniversalSolverWitness.usb_affine_witness_height_ceiling}, \cn{P115b_HigherAGPinpoints.height_ceiling_polyhedron_feasible_iff}.}\\[3pt]
 Assume that for every $X$ with \texttt{is\_\allowbreak{}gt} $X$ there are \texttt{in\_\allowbreak{}Z} and $B$ with \texttt{is\_\allowbreak{}proper} $X$ \texttt{in\_\allowbreak{}Z} and a \texttt{DomainAffineWitness} for the height-ceiling solver with numerator $\exp(h(P))$ and denominator $\exp B$, on points $P$ of $X$ outside \texttt{in\_\allowbreak{}Z}. Show that the heights pinpoint holds.
+\end{exercise}
 
-\emph{Hint.} Combine exercise 2.1 with feasibility.
+\noindent\emph{Hint.} Combine exercise 2.1 with feasibility.
 
-\emph{Solution.} Fix $X$ with \texttt{is\_\allowbreak{}gt} $X$, and take \texttt{in\_\allowbreak{}Z} and $B$ from the hypothesis. For a point $P$ of $X$ outside \texttt{in\_\allowbreak{}Z}, exercise 2.1 gives $h(P) \le B$, and \texttt{height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} gives a feasible point. This is the heights pinpoint for $X$.
+\begin{proof}[Solution]
+Fix $X$ with \texttt{is\_\allowbreak{}gt} $X$, and take \texttt{in\_\allowbreak{}Z} and $B$ from the hypothesis. For a point $P$ of $X$ outside \texttt{in\_\allowbreak{}Z}, exercise 2.1 gives $h(P) \le B$, and \texttt{height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} gives a feasible point. This is the heights pinpoint for $X$.
+\end{proof}
 
-\subsection*{Part 3. Vojta route}
-\paragraph{3.1 Vojta inequality at eps equal to one.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.vojta\_\allowbreak{}pinpoint\_\allowbreak{}iff}, \texttt{P115c\_\allowbreak{}VariantPinpoints.vojta\_\allowbreak{}pinpoint})}
+\subsection{Part 3: Vojta route}
 
+\begin{exercise}[3.1: Vojta inequality at eps equal to one]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.vojta_pinpoint_iff}, \cn{P115c_VariantPinpoints.vojta_pinpoint}.}\\[3pt]
 Assume \texttt{vojta\_\allowbreak{}pinpoint} holds for \texttt{on\_\allowbreak{}X}, \texttt{in\_\allowbreak{}Z}, a height \texttt{h\_\allowbreak{}can} and a counting function \texttt{N\_\allowbreak{}ram}. Show that there is $C_0$ with $h_{can}(P) \le 2 N_{ram}(P) + C_0$ for every $P$ with \texttt{on\_\allowbreak{}X} $P$ and not \texttt{in\_\allowbreak{}Z} $P$.
+\end{exercise}
 
-\emph{Hint.} Apply the equivalence with $\varepsilon = 1$.
+\noindent\emph{Hint.} Apply the equivalence with $\varepsilon = 1$.
 
-\emph{Solution.} By \texttt{vojta\_\allowbreak{}pinpoint\_\allowbreak{}iff} with $\varepsilon = 1 > 0$ there is $C_0$ with $h_{can}(P) \le (1+1) N_{ram}(P) + C_0$ for all such $P$. Since $1+1 = 2$ this is the claim.
+\begin{proof}[Solution]
+By \texttt{vojta\_\allowbreak{}pinpoint\_\allowbreak{}iff} with $\varepsilon = 1 > 0$ there is $C_0$ with $h_{can}(P) \le (1+1) N_{ram}(P) + C_0$ for all such $P$. Since $1+1 = 2$ this is the claim.
+\end{proof}
 
-\paragraph{3.2 Vojta data give a height bound.} {\small (Coq: \texttt{P202n\_\allowbreak{}FrontierCrossClosures.vojta\_\allowbreak{}implies\_\allowbreak{}bombieri\_\allowbreak{}lang}, \texttt{P115c\_\allowbreak{}VariantPinpoints.vojta\_\allowbreak{}pinpoint\_\allowbreak{}iff}, \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bombieri\_\allowbreak{}lang\_\allowbreak{}heights\_\allowbreak{}pinpoint}, \texttt{P115b\_\allowbreak{}HigherAGPinpoints.height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff})}
-
+\begin{exercise}[3.2: Vojta data give a height bound]
+{\small\emph{Verified Coq anchors:} \cn{P202n_FrontierCrossClosures.vojta_implies_bombieri_lang}, \cn{P115c_VariantPinpoints.vojta_pinpoint_iff}, \cn{P115b_HigherAGPinpoints.bombieri_lang_heights_pinpoint}, \cn{P115b_HigherAGPinpoints.height_ceiling_polyhedron_feasible_iff}.}\\[3pt]
 For each $X$ with \texttt{is\_\allowbreak{}gt} $X$ assume: a set \texttt{Zsub} with \texttt{is\_\allowbreak{}proper} $X$ \texttt{Zsub}; \texttt{vojta\_\allowbreak{}pinpoint} for \texttt{on\_\allowbreak{}X} $X$, \texttt{Zsub}, $h_{can}$ and $N_{ram}(X)$; a constant $B_X$ with $N_{ram}(X)(P) \le B_X$ for $P$ outside \texttt{Zsub}; and $h(P) \le h_{can}(P) + D_X$ for $P$ outside \texttt{Zsub}. Show that the heights pinpoint holds for $X$.
+\end{exercise}
 
-\emph{Hint.} Chain three inequalities, using the constant from exercise 3.1.
+\noindent\emph{Hint.} Chain three inequalities, using the constant from exercise 3.1.
 
-\emph{Solution.} Let $C_0$ be the constant from exercise 3.1 for $N_{ram}(X)$. For $P$ outside \texttt{Zsub}, $h(P) \le h_{can}(P) + D_X \le 2N_{ram}(P) + C_0 + D_X \le 2B_X + C_0 + D_X$, using $N_{ram}(P) \le B_X$. Put $B = 2B_X + C_0 + D_X$. Then $h(P) \le B$, so the polyhedron is feasible by \texttt{height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}. Thus \texttt{Zsub} and $B$ witness the heights pinpoint for $X$.
+\begin{proof}[Solution]
+Let $C_0$ be the constant from exercise 3.1 for $N_{ram}(X)$. For $P$ outside \texttt{Zsub}, $h(P) \le h_{can}(P) + D_X \le 2N_{ram}(P) + C_0 + D_X \le 2B_X + C_0 + D_X$, using $N_{ram}(P) \le B_X$. Put $B = 2B_X + C_0 + D_X$. Then $h(P) \le B$, so the polyhedron is feasible by \texttt{height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}. Thus \texttt{Zsub} and $B$ witness the heights pinpoint for $X$.
+\end{proof}
 
 \end{document}

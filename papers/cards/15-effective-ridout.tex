@@ -1,56 +1,155 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Diophantine Approximation, EffectiveRidout}
+\title[EffectiveRidout]{Effective Ridout bound for S-smooth denominators\\[4pt]{\normalsize\normalfont Statement Card \#15 \textperiodcentered{} Diophantine Approximation \textperiodcentered{} Conditional in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Effective Ridout bound for S-smooth denominators}\\[2pt]
-{\small Card \#15 \textperiodcentered{} Diophantine Approximation \textperiodcentered{} Conditional in Coq}
+\begin{abstract}
+The engine defines the Ridout polyhedron \texttt{ridout\_\allowbreak{}polyhedron} and the pinpoint \texttt{ridout\_\allowbreak{}pinpoint}, and proves that the pinpoint is equivalent to an inequality with constant \texttt{C0\_\allowbreak{}of}. The Ridout inequality for $\alpha=m^{1/n}$ with $m,n\ge2$ and denominators of bounded radical is proved from the premise \texttt{abc\_\allowbreak{}conjecture}. The witness route \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}ridout} takes a domain affine witness for each $\varepsilon$ as a premise, and the Subspace route \texttt{subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective} takes a Subspace pinpoint as a premise. Conditional: \texttt{abc\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}nth\_\allowbreak{}root} (P202e\_\allowbreak{}SbpRidout.v) takes \texttt{abc\_\allowbreak{}conjecture} as a premise, and \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}ridout} (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:179-207) takes a DomainAffineWitness per $\varepsilon$. No Ridout bound is proved without a premise.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 Ridout's theorem: let $\alpha$ be a real algebraic number, $S$ a finite set of primes and $\varepsilon>0$. There is $c>0$ with $|\alpha-p/q|\ge c/q^{1+\varepsilon}$ for all rationals $p/q$ whose denominator $q\ge1$ has all prime factors in $S$ and $\alpha\ne p/q$. Equivalently, only finitely many such $p/q$ satisfy $|\alpha-p/q|<q^{-(1+\varepsilon)}$. The effective version asks that $c$ be computable from $\alpha$, $S$ and $\varepsilon$; this is open in general.
-\paragraph{Literature.} Ridout (1957, Mathematika 4:125-131) proved the $p$-adic extension of Roth's theorem; computing the constant $C_0(\varepsilon)$ effectively remains open.
-\section*{What the Coq engine proves}
-The engine defines the Ridout polyhedron \texttt{ridout\_\allowbreak{}polyhedron} and the pinpoint \texttt{ridout\_\allowbreak{}pinpoint}, and proves that the pinpoint is equivalent to an inequality with constant \texttt{C0\_\allowbreak{}of}. The Ridout inequality for $\alpha=m^{1/n}$ with $m,n\ge2$ and denominators of bounded radical is proved from the premise \texttt{abc\_\allowbreak{}conjecture}. The witness route \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}ridout} takes a domain affine witness for each $\varepsilon$ as a premise, and the Subspace route \texttt{subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective} takes a Subspace pinpoint as a premise.
 
-Conditional: \texttt{abc\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}nth\_\allowbreak{}root} (P202e\_\allowbreak{}SbpRidout.v) takes \texttt{abc\_\allowbreak{}conjecture} as a premise, and \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}ridout} (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:179-207) takes a DomainAffineWitness per $\varepsilon$. No Ridout bound is proved without a premise.
-\paragraph{Deciding Coq declaration.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}ridout} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:181; stdlib axioms only).
-\paragraph{Difference from the classical statement.} The proved denominators are those with rad q at most $R_S$. This radical bound contains every S-smooth q when $R_S$ is the product of S, but it is not itself a prime-set condition. The constant is only asserted to exist, not computed. The pinpoint takes \texttt{C0\_\allowbreak{}of} and \texttt{is\_\allowbreak{}S\_\allowbreak{}smooth} as free parameters. If \texttt{is\_\allowbreak{}S\_\allowbreak{}smooth} is the predicate that is always false, \texttt{ridout\_\allowbreak{}pinpoint} holds with $C_0$ the constant $1$, so the pinpoint says nothing for such predicates.
-\paragraph{Scope for specialist expansion.} Areas: Diophantine approximation, Coq formalization.
-\begin{itemize}
-\item (b) Discharge the per-epsilon DomainAffineWitness premise of usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}ridout (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:179-186).
-\item (b) Discharge the Subspace pinpoint premise of subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective (P202n\_\allowbreak{}FrontierCrossClosures.v:248-252).
-\item (a) Compute the constant C0\_\allowbreak{}of, which is only asserted to exist (P115c\_\allowbreak{}VariantPinpoints.v:118-120).
+\begin{remark}[Bibliographic and Historical Context]
+Ridout (1957, Mathematika 4:125-131) proved the $p$-adic extension of Roth's theorem; computing the constant $C_0(\varepsilon)$ effectively remains open.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P120c_UniversalWitness_BombieriLangToMordell.usb_witness_closes_ridout} (\cn{engine/P120c_UniversalWitness_BombieriLangToMordell.v}, line~181; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 14 machine-checked declaration(s) across \cn{P109_ABC.v}, \cn{N16_RadicalLine.v}, \cn{P03e_HalfSpacePolyhedron.v}, \cn{P115c_VariantPinpoints.v}, \cn{P202e_SbpRidout.v}, \cn{P120c_UniversalWitness_BombieriLangToMordell.v}, \cn{P202n_FrontierCrossClosures.v}, \cn{P110_Roth.v}, \cn{P120_UniversalSolverWitness.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+The proved denominators are those with rad q at most $R_S$. This radical bound contains every S-smooth q when $R_S$ is the product of S, but it is not itself a prime-set condition. The constant is only asserted to exist, not computed. The pinpoint takes \texttt{C0\_\allowbreak{}of} and \texttt{is\_\allowbreak{}S\_\allowbreak{}smooth} as free parameters. If \texttt{is\_\allowbreak{}S\_\allowbreak{}smooth} is the predicate that is always false, \texttt{ridout\_\allowbreak{}pinpoint} holds with $C_0$ the constant $1$, so the pinpoint says nothing for such predicates.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{Diophantine approximation, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item (b) Discharge the per-epsilon DomainAffineWitness premise of usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}ridout (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:179-186).
+  \item (b) Discharge the Subspace pinpoint premise of subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective (P202n\_\allowbreak{}FrontierCrossClosures.v:248-252).
+  \item (a) Compute the constant C0\_\allowbreak{}of, which is only asserted to exist (P115c\_\allowbreak{}VariantPinpoints.v:118-120).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P109\_\allowbreak{}ABC.v}, \texttt{N16\_\allowbreak{}RadicalLine.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{P115c\_\allowbreak{}VariantPinpoints.v}, \texttt{P202e\_\allowbreak{}SbpRidout.v}, \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}, \texttt{P202n\_\allowbreak{}FrontierCrossClosures.v}, \texttt{P110\_\allowbreak{}Roth.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N1 Triple of positive integers with sum c.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}triple} (\texttt{engine/P109\_\allowbreak{}ABC.v}:64; no axioms). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#15.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P109_ABC.abc_triple} & \cn{engine/P109_ABC.v}:64 & no axioms \\
+\addlinespace[2pt]
+N2 & \cn{N16_RadicalLine.rad} & \cn{engine/N16_RadicalLine.v}:57 & no axioms \\
+\addlinespace[2pt]
+N3 & \cn{P109_ABC.abc_conjecture} & \cn{engine/P109_ABC.v}:505 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P03e_HalfSpacePolyhedron.in_polyhedron} & \cn{engine/P03e_HalfSpacePolyhedron.v}:66 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P115c_VariantPinpoints.slope_polyhedron_2} & \cn{engine/P115c_VariantPinpoints.v}:20 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P115c_VariantPinpoints.slope_polyhedron_2_feasible_iff} & \cn{engine/P115c_VariantPinpoints.v}:25 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P115c_VariantPinpoints.ridout_polyhedron} & \cn{engine/P115c_VariantPinpoints.v}:118 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{P115c_VariantPinpoints.ridout_pinpoint} & \cn{engine/P115c_VariantPinpoints.v}:120 & stdlib axioms only \\
+\addlinespace[2pt]
+N9 & \cn{P115c_VariantPinpoints.ridout_pinpoint_iff} & \cn{engine/P115c_VariantPinpoints.v}:123 & stdlib axioms only \\
+\addlinespace[2pt]
+N10 & \cn{P202e_SbpRidout.abc_implies_ridout_nth_root} & \cn{engine/P202e_SbpRidout.v}:85 & stdlib axioms only \\
+\addlinespace[2pt]
+N11 & \cn{P120c_UniversalWitness_BombieriLangToMordell.usb_witness_closes_ridout} & \cn{engine/P120c_UniversalWitness_BombieriLangToMordell.v}:181 & stdlib axioms only \\
+\addlinespace[2pt]
+N12 & \cn{P202n_FrontierCrossClosures.subspace_implies_ridout_effective} & \cn{engine/P202n_FrontierCrossClosures.v}:250 & stdlib axioms only \\
+\addlinespace[2pt]
+N13 & \cn{P110_Roth.roth_statement} & \cn{engine/P110_Roth.v}:52 & stdlib axioms only \\
+\addlinespace[2pt]
+N14 & \cn{P120_UniversalSolverWitness.DomainAffineWitness} & \cn{engine/P120_UniversalSolverWitness.v}:89 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N1. Triple of positive integers with sum c} (\cn{P109_ABC.abc_triple}, \cn{engine/P109_ABC.v}:64).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Integers $a,b\ge1$ with $a+b=c$ and $\gcd(a,b)=1$.
+
 \begin{lstlisting}
 Definition abc_triple (a b c : nat) : Prop :=
   (1 <= a)%nat /\ (1 <= b)%nat /\ (a + b = c)%nat /\ Nat.gcd a b = 1%nat.
 \end{lstlisting}
-\textbf{N2 Radical of an integer.} \texttt{N16\_\allowbreak{}RadicalLine.rad} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:57; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N2. Radical of an integer} (\cn{N16_RadicalLine.rad}, \cn{engine/N16_RadicalLine.v}:57).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 $\mathrm{rad}(n)$ is the product of the distinct primes dividing $n$.
+
 \begin{lstlisting}
 Definition rad (n : nat) : nat :=
   nat_prod (prime_factors n).
 \end{lstlisting}
-\textbf{N3 ABC conjecture.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture} (\texttt{engine/P109\_\allowbreak{}ABC.v}:505; stdlib axioms only). Uses: N1, N2.
+\medskip
+
+\noindent\textbf{N3. ABC conjecture} (\cn{P109_ABC.abc_conjecture}, \cn{engine/P109_ABC.v}:505).\\
+{\small\emph{Prerequisites:} N1, N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For every $\varepsilon>0$ there is $K>0$ with $c\le K\,\mathrm{rad}(abc)^{1+\varepsilon}$ for all abc triples. The Coq file marks it as an open problem.
+
 \begin{lstlisting}
 Definition abc_conjecture : Prop :=
   forall eps : R, 0 < eps ->
@@ -58,38 +157,58 @@ Definition abc_conjecture : Prop :=
       forall a b c : nat, abc_triple a b c ->
         INR c <= K * Rpower (INR (rad (a * b * c)%nat)) (1 + eps).
 \end{lstlisting}
-\textbf{N4 Half-space polyhedron.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:66; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N4. Half-space polyhedron} (\cn{P03e_HalfSpacePolyhedron.in_polyhedron}, \cn{engine/P03e_HalfSpacePolyhedron.v}:66).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 A point $x$ lies in a list of half-spaces $\mathrm{rdot}(a,x)\le r$ when it satisfies every one of them.
+
 \begin{lstlisting}
 Definition in_polyhedron (Hs : list HalfSpace) (x : list R) : Prop :=
   Forall (fun H => in_halfspace H x) Hs.
 \end{lstlisting}
-\textbf{N5 Two-variable slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:20; stdlib axioms only). Uses: N4.
+\medskip
+
+\noindent\textbf{N5. Two-variable slope polyhedron} (\cn{P115c_VariantPinpoints.slope_polyhedron_2}, \cn{engine/P115c_VariantPinpoints.v}:20).\\
+{\small\emph{Prerequisites:} N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 Three half-spaces in $(u_1,u_2)$: $u_1-\lambda u_2\le c$, $u_1\ge L$ and $u_2\le R$, for parameters $L$, $R$, $\lambda$, $c$.
+
 \begin{lstlisting}
 Definition slope_polyhedron_2 (lhs rhs slope offset : R) : list HalfSpace :=
   [ mk_halfspace [1; - slope] offset; mk_halfspace [- 1; 0] (- lhs); mk_halfspace [0; 1] rhs ].
 \end{lstlisting}
-\textbf{N7 Ridout polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.ridout\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:118; stdlib axioms only). Uses: N5.
+\medskip
+
+\noindent\textbf{N7. Ridout polyhedron} (\cn{P115c_VariantPinpoints.ridout_polyhedron}, \cn{engine/P115c_VariantPinpoints.v}:118).\\
+{\small\emph{Prerequisites:} N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The slope polyhedron with $L=\ln(1/|\alpha-p/q|)$, $R=\ln q$, slope $1+\varepsilon$ and offset $-\ln C_0$.
+
 \begin{lstlisting}
 Definition ridout_polyhedron (alpha : R) (p : Z) (q : nat) (C0 eps : R) : list HalfSpace :=
   slope_polyhedron_2 (ln (/ Rabs (alpha - IZR p / INR q))) (ln (INR q)) (1 + eps) (- ln C0).
 \end{lstlisting}
-\textbf{N8 Ridout pinpoint.} \texttt{P115c\_\allowbreak{}VariantPinpoints.ridout\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:120; stdlib axioms only). Uses: N7, N4.
+\medskip
+
+\noindent\textbf{N8. Ridout pinpoint} (\cn{P115c_VariantPinpoints.ridout_pinpoint}, \cn{engine/P115c_VariantPinpoints.v}:120).\\
+{\small\emph{Prerequisites:} N7, N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For each $\varepsilon>0$, $C_0(\varepsilon)>0$ and the Ridout polyhedron is feasible at every $(p,q)$ with $q\ge1$, $S(q)$ and $\alpha\ne p/q$. The predicate $S$ and the function $C_0$ are parameters.
+
 \begin{lstlisting}
 Definition ridout_pinpoint (alpha : R) (is_S_smooth : nat -> Prop) (C0_of : R -> R) : Prop :=
   forall eps : R, 0 < eps -> 0 < C0_of eps /\ forall (p : Z) (q : nat), (1 <= q)%nat -> is_S_smooth q -> alpha <> IZR p / INR q ->
     exists u_err u_q, in_polyhedron (ridout_polyhedron alpha p q (C0_of eps) eps) [u_err; u_q].
 \end{lstlisting}
-\textbf{N13 Roth-type statement.} \texttt{P110\_\allowbreak{}Roth.roth\_\allowbreak{}statement} (\texttt{engine/P110\_\allowbreak{}Roth.v}:52; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N13. Roth-type statement} (\cn{P110_Roth.roth_statement}, \cn{engine/P110_Roth.v}:52).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For each $\varepsilon>0$ there is $C>0$ with $C/q^{2+\varepsilon}\le|\alpha-p/q|$ for all $p$ and $q\ge1$ with $\alpha\ne p/q$.
+
 \begin{lstlisting}
 Definition roth_statement (alpha : R) : Prop :=
   forall eps : R, 0 < eps ->
@@ -98,9 +217,13 @@ Definition roth_statement (alpha : R) : Prop :=
         alpha <> IZR p / INR q ->
         C / Rpower (INR q) (2 + eps) <= Rabs (alpha - IZR p / INR q).
 \end{lstlisting}
-\textbf{N14 Domain affine witness.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:89; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N14. Domain affine witness} (\cn{P120_UniversalSolverWitness.DomainAffineWitness}, \cn{engine/P120_UniversalSolverWitness.v}:89).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 A proposition with two fields. For admissible $x$ it requires $0 < Q(x)$ and \texttt{kuttaka\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}affine} $(P(x), Q(x)) = $ true.
+
 \begin{lstlisting}
 Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) : Prop := mk_daw {
   daw_Q_pos : forall x : usb_dom U, adm x -> 0 < usb_Q_den U x;
@@ -108,26 +231,40 @@ Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) :
     kuttaka_rebase_is_affine (usb_P U x) (usb_Q_den U x) = true
 }.
 \end{lstlisting}
-\subsection*{2. Core lemmas}
-\textbf{N6 Feasibility of the slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:25; stdlib axioms only). Uses: N5, N4.
+\medskip
+
+\subsection{Core lemmas}
+
+\noindent\textbf{N6. Feasibility of the slope polyhedron} (\cn{P115c_VariantPinpoints.slope_polyhedron_2_feasible_iff}, \cn{engine/P115c_VariantPinpoints.v}:25).\\
+{\small\emph{Prerequisites:} N5, N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 For $\lambda\ge0$ the polyhedron has a point iff $L\le\lambda R+c$.
+
 \begin{lstlisting}
 Lemma slope_polyhedron_2_feasible_iff : forall lhs rhs slope offset : R, 0 <= slope ->
   (exists u_1 u_2, in_polyhedron (slope_polyhedron_2 lhs rhs slope offset) [u_1; u_2]) <-> lhs <= slope * rhs + offset.
 \end{lstlisting}
-\textbf{N9 Pinpoint equals the Ridout inequality.} \texttt{P115c\_\allowbreak{}VariantPinpoints.ridout\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:123; stdlib axioms only). Uses: N8, N7.
+\medskip
+
+\noindent\textbf{N9. Pinpoint equals the Ridout inequality} (\cn{P115c_VariantPinpoints.ridout_pinpoint_iff}, \cn{engine/P115c_VariantPinpoints.v}:123).\\
+{\small\emph{Prerequisites:} N8, N7 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For each $\varepsilon>0$, the pinpoint holds iff $C_0(\varepsilon)>0$ and $C_0(\varepsilon)/q^{1+\varepsilon}\le|\alpha-p/q|$ for all admissible $p$ and $q$.
+
 \begin{lstlisting}
 Theorem ridout_pinpoint_iff : forall alpha is_S_smooth C0_of, ridout_pinpoint alpha is_S_smooth C0_of <->
   (forall eps : R, 0 < eps -> 0 < C0_of eps /\ forall (p : Z) (q : nat), (1 <= q)%nat -> is_S_smooth q -> alpha <> IZR p / INR q ->
      C0_of eps / Rpower (INR q) (1 + eps) <= Rabs (alpha - IZR p / INR q)).
 \end{lstlisting}
-\subsection*{3. Main results}
-\textbf{N10 Ridout bound from ABC for n-th roots.} \texttt{P202e\_\allowbreak{}SbpRidout.abc\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}nth\_\allowbreak{}root} (\texttt{engine/P202e\_\allowbreak{}SbpRidout.v}:85; stdlib axioms only). Uses: N3, N2.
+\medskip
+
+\subsection{Main results}
+
+\noindent\textbf{N10. Ridout bound from ABC for n-th roots} (\cn{P202e_SbpRidout.abc_implies_ridout_nth_root}, \cn{engine/P202e_SbpRidout.v}:85).\\
+{\small\emph{Prerequisites:} N3, N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Assuming \texttt{abc\_\allowbreak{}conjecture}, for $\alpha=m^{1/n}$ with $m,n\ge2$, $R_S\ge1$ and $\alpha\ne p/q$ for all $p$ and $q\ge1$, each $\varepsilon>0$ gives $C>0$ with $C/q^{1+\varepsilon}\le|\alpha-p/q|$ and $C/q^{2+\varepsilon}\le|\alpha-p/q|/q$ for all $p$ and $q\ge1$ with $\mathrm{rad}(q)\le R_S$.
+
 \begin{lstlisting}
 Theorem abc_implies_ridout_nth_root : forall (m n R_S : nat),
   abc_conjecture ->
@@ -141,9 +278,13 @@ Theorem abc_implies_ridout_nth_root : forall (m n R_S : nat),
         C / Rpower (INR q) (1 + eps) <= Rabs (alpha - IZR p / INR q) /\
         C / Rpower (INR q) (2 + eps) <= Rabs (alpha - IZR p / INR q) * (/ INR q).
 \end{lstlisting}
-\textbf{N11 Ridout pinpoint from a witness family.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}ridout} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:181; stdlib axioms only). Uses: N8, N14.
+\medskip
+
+\noindent\textbf{N11. Ridout pinpoint from a witness family} (\cn{P120c_UniversalWitness_BombieriLangToMordell.usb_witness_closes_ridout}, \cn{engine/P120c_UniversalWitness_BombieriLangToMordell.v}:181).\\
+{\small\emph{Prerequisites:} N8, N14 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 If each $\varepsilon>0$ has a domain affine witness for the Ridout family, then \texttt{ridout\_\allowbreak{}pinpoint} holds. The witness is a premise.
+
 \begin{lstlisting}
 Theorem usb_witness_closes_ridout :
   forall (alpha : R) (is_S_smooth : nat -> Prop) (C0_of : R -> R),
@@ -153,9 +294,13 @@ Theorem usb_witness_closes_ridout :
        (fun '(p, q) => (1 <= q)%nat /\ is_S_smooth q /\ alpha <> IZR p / INR q)) ->
   ridout_pinpoint alpha is_S_smooth C0_of.
 \end{lstlisting}
-\textbf{N12 Ridout bound from a Subspace pinpoint.} \texttt{P202n\_\allowbreak{}FrontierCrossClosures.subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective} (\texttt{engine/P202n\_\allowbreak{}FrontierCrossClosures.v}:250; stdlib axioms only). Uses: N7.
+\medskip
+
+\noindent\textbf{N12. Ridout bound from a Subspace pinpoint} (\cn{P202n_FrontierCrossClosures.subspace_implies_ridout_effective}, \cn{engine/P202n_FrontierCrossClosures.v}:250).\\
+{\small\emph{Prerequisites:} N7 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Assuming $\alpha$ irrational (in the sense of \texttt{is\_\allowbreak{}irrational}: $\alpha\ne p/q$ for all $p$ and $q\ge1$) and the Subspace pinpoint for the forms $q|\alpha-p/q|$ with norm $q$, the Ridout bound with exponent $1+\varepsilon$ holds for every $q$ with \texttt{is\_\allowbreak{}S\_\allowbreak{}smooth}. The Subspace pinpoint is a premise.
+
 \begin{lstlisting}
 Theorem subspace_implies_ridout_effective :
   forall (alpha : R) (is_S_smooth : nat -> Prop) (C0_of : R -> R) (M_of : R -> nat),
@@ -174,72 +319,102 @@ Theorem subspace_implies_ridout_effective :
           C / Rpower (INR q) (1 + eps) <= Rabs (alpha - IZR p / INR q) /\
           exists u_r u_q, in_polyhedron (ridout_polyhedron alpha p q C eps) [u_r; u_q].
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Feasibility of the Ridout polyhedron}
-\paragraph{1.1 Feasibility of a two-variable slope polyhedron.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Feasibility of the Ridout polyhedron}
+
+\begin{exercise}[1.1: Feasibility of a two-variable slope polyhedron]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.slope_polyhedron_2_feasible_iff}.}\\[3pt]
 Let $\lambda\ge0$ and let $L$, $R$, $c$ be real numbers. Show that there are real $u_1,u_2$ with $u_1-\lambda u_2\le c$, $u_1\ge L$ and $u_2\le R$ if and only if $L\le\lambda R+c$.
+\end{exercise}
 
-\emph{Hint.} Use $u_2\le R$ and $\lambda\ge0$ in one direction, and try $u_1=L$, $u_2=R$ in the other.
+\noindent\emph{Hint.} Use $u_2\le R$ and $\lambda\ge0$ in one direction, and try $u_1=L$, $u_2=R$ in the other.
 
-\emph{Solution.} (Only if.) From $u_1\ge L$ and $u_1\le c+\lambda u_2$ we get $L\le c+\lambda u_2$. Since $\lambda\ge0$ and $u_2\le R$, we have $\lambda u_2\le\lambda R$, so $L\le c+\lambda R$. (If.) Put $u_1=L$ and $u_2=R$. Then $u_1\ge L$ and $u_2\le R$ hold, and $u_1-\lambda u_2=L-\lambda R\le c$ by hypothesis.
+\begin{proof}[Solution]
+(Only if.) From $u_1\ge L$ and $u_1\le c+\lambda u_2$ we get $L\le c+\lambda u_2$. Since $\lambda\ge0$ and $u_2\le R$, we have $\lambda u_2\le\lambda R$, so $L\le c+\lambda R$. (If.) Put $u_1=L$ and $u_2=R$. Then $u_1\ge L$ and $u_2\le R$ hold, and $u_1-\lambda u_2=L-\lambda R\le c$ by hypothesis.
+\end{proof}
 
-\paragraph{1.2 Feasibility of the Ridout polyhedron.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.ridout\_\allowbreak{}polyhedron}, \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff})}
-
+\begin{exercise}[1.2: Feasibility of the Ridout polyhedron]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.ridout_polyhedron}, \cn{P115c_VariantPinpoints.slope_polyhedron_2_feasible_iff}.}\\[3pt]
 Let $\alpha$ be real, let $p\in\mathbb{Z}$, let $q\ge1$ be an integer with $\alpha\ne p/q$, and let $C_0>0$ and $\varepsilon\ge0$. Show that the polyhedron \texttt{ridout\_\allowbreak{}polyhedron} $(\alpha,p,q,C_0,\varepsilon)$ has a point if and only if $C_0/q^{1+\varepsilon}\le|\alpha-p/q|$.
+\end{exercise}
 
-\emph{Hint.} Put $d=|\alpha-p/q|$ and apply Exercise 1.1 with $\lambda=1+\varepsilon$.
+\noindent\emph{Hint.} Put $d=|\alpha-p/q|$ and apply Exercise 1.1 with $\lambda=1+\varepsilon$.
 
-\emph{Solution.} Let $d=|\alpha-p/q|$, which is positive because $\alpha\ne p/q$. By definition the polyhedron is the slope polyhedron with $L=\ln(1/d)$, $R=\ln q$, $\lambda=1+\varepsilon\ge0$ and $c=-\ln C_0$. By Exercise 1.1 it has a point iff $\ln(1/d)\le(1+\varepsilon)\ln q-\ln C_0$. Since $(1+\varepsilon)\ln q=\ln(q^{1+\varepsilon})$, the right side is $\ln(q^{1+\varepsilon}/C_0)$. As $\ln$ is strictly increasing on positive reals, the condition is $1/d\le q^{1+\varepsilon}/C_0$, i.e. $C_0\le d\,q^{1+\varepsilon}$, i.e. $C_0/q^{1+\varepsilon}\le d$.
+\begin{proof}[Solution]
+Let $d=|\alpha-p/q|$, which is positive because $\alpha\ne p/q$. By definition the polyhedron is the slope polyhedron with $L=\ln(1/d)$, $R=\ln q$, $\lambda=1+\varepsilon\ge0$ and $c=-\ln C_0$. By Exercise 1.1 it has a point iff $\ln(1/d)\le(1+\varepsilon)\ln q-\ln C_0$. Since $(1+\varepsilon)\ln q=\ln(q^{1+\varepsilon})$, the right side is $\ln(q^{1+\varepsilon}/C_0)$. As $\ln$ is strictly increasing on positive reals, the condition is $1/d\le q^{1+\varepsilon}/C_0$, i.e. $C_0\le d\,q^{1+\varepsilon}$, i.e. $C_0/q^{1+\varepsilon}\le d$.
+\end{proof}
 
-\subsection*{Part 2. Forms of the Ridout bound from ABC}
-\paragraph{1.3 Second form of the Ridout bound.} {\small (Coq: \texttt{P202e\_\allowbreak{}SbpRidout.abc\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}nth\_\allowbreak{}root})}
+\subsection{Part 2: Forms of the Ridout bound from ABC}
 
+\begin{exercise}[1.3: Second form of the Ridout bound]
+{\small\emph{Verified Coq anchors:} \cn{P202e_SbpRidout.abc_implies_ridout_nth_root}.}\\[3pt]
 Let $d>0$, $C>0$ and $\varepsilon\ge0$, and let $q\ge1$ be an integer with $C/q^{1+\varepsilon}\le d$. Show that $C/q^{2+\varepsilon}\le d/q$.
+\end{exercise}
 
-\emph{Hint.} Write $q^{2+\varepsilon}=q^{1+\varepsilon}\cdot q$.
+\noindent\emph{Hint.} Write $q^{2+\varepsilon}=q^{1+\varepsilon}\cdot q$.
 
-\emph{Solution.} Since $q\ge1$, $q>0$ and $q^{2+\varepsilon}=\exp((2+\varepsilon)\ln q)=\exp((1+\varepsilon)\ln q)\cdot\exp(\ln q)=q^{1+\varepsilon}\cdot q$. Hence $C/q^{2+\varepsilon}=(C/q^{1+\varepsilon})\cdot(1/q)\le d\cdot(1/q)=d/q$, using $1/q>0$.
+\begin{proof}[Solution]
+Since $q\ge1$, $q>0$ and $q^{2+\varepsilon}=\exp((2+\varepsilon)\ln q)=\exp((1+\varepsilon)\ln q)\cdot\exp(\ln q)=q^{1+\varepsilon}\cdot q$. Hence $C/q^{2+\varepsilon}=(C/q^{1+\varepsilon})\cdot(1/q)\le d\cdot(1/q)=d/q$, using $1/q>0$.
+\end{proof}
 
-\paragraph{1.4 The n-th root identity.} {\small (Coq: \texttt{P202e\_\allowbreak{}SbpRidout.abc\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}nth\_\allowbreak{}root})}
-
+\begin{exercise}[1.4: The n-th root identity]
+{\small\emph{Verified Coq anchors:} \cn{P202e_SbpRidout.abc_implies_ridout_nth_root}.}\\[3pt]
 Let $m\ge2$ and $n\ge2$ be integers and let $\alpha=m^{1/n}$ be the real power $\exp((1/n)\ln m)$. Show that $\alpha^n=m$.
+\end{exercise}
 
-\emph{Hint.} Use $(e^x)^n=e^{nx}$ for integer $n$.
+\noindent\emph{Hint.} Use $(e^x)^n=e^{nx}$ for integer $n$.
 
-\emph{Solution.} $\alpha^n=\exp((1/n)\ln m)^n=\exp(n\cdot(1/n)\ln m)=\exp(\ln m)=m$. The second equality uses $(e^x)^n=e^{nx}$ for integers $n\ge1$, and the last uses $\exp(\ln m)=m$ for $m>0$.
+\begin{proof}[Solution]
+$\alpha^n=\exp((1/n)\ln m)^n=\exp(n\cdot(1/n)\ln m)=\exp(\ln m)=m$. The second equality uses $(e^x)^n=e^{nx}$ for integers $n\ge1$, and the last uses $\exp(\ln m)=m$ for $m>0$.
+\end{proof}
 
-\paragraph{1.7 Powers of q are at least one.} {\small (Coq: \texttt{P202e\_\allowbreak{}SbpRidout.abc\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}nth\_\allowbreak{}root})}
-
+\begin{exercise}[1.7: Powers of q are at least one]
+{\small\emph{Verified Coq anchors:} \cn{P202e_SbpRidout.abc_implies_ridout_nth_root}.}\\[3pt]
 Let $q\ge1$ be an integer and $\varepsilon\ge0$. Show that $q^{1+\varepsilon}\ge1$.
+\end{exercise}
 
-\emph{Hint.} Use $\ln q\ge0$.
+\noindent\emph{Hint.} Use $\ln q\ge0$.
 
-\emph{Solution.} Since $q\ge1$, $\ln q\ge0$, so $(1+\varepsilon)\ln q\ge0$. Hence $q^{1+\varepsilon}=\exp((1+\varepsilon)\ln q)\ge\exp(0)=1$.
+\begin{proof}[Solution]
+Since $q\ge1$, $\ln q\ge0$, so $(1+\varepsilon)\ln q\ge0$. Hence $q^{1+\varepsilon}=\exp((1+\varepsilon)\ln q)\ge\exp(0)=1$.
+\end{proof}
 
-\subsection*{Part 3. Consequences}
-\paragraph{1.5 Larger exponent, smaller bound.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.ridout\_\allowbreak{}pinpoint\_\allowbreak{}iff})}
+\subsection{Part 3: Consequences}
 
+\begin{exercise}[1.5: Larger exponent, smaller bound]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.ridout_pinpoint_iff}.}\\[3pt]
 Assume \texttt{ridout\_\allowbreak{}pinpoint} $\alpha$ $S$ $C_0$. Let $0 < \varepsilon \le \varepsilon'$, let $q\ge1$ with $S(q)$, and let $p\in\mathbb{Z}$ with $\alpha\ne p/q$. Show $C_0(\varepsilon)/q^{1+\varepsilon'}\le|\alpha-p/q|$.
+\end{exercise}
 
-\emph{Hint.} Use the iff at $\varepsilon$, then compare the two powers of $q$.
+\noindent\emph{Hint.} Use the iff at $\varepsilon$, then compare the two powers of $q$.
 
-\emph{Solution.} By \texttt{ridout\_\allowbreak{}pinpoint\_\allowbreak{}iff} at $\varepsilon$, $C_0(\varepsilon)/q^{1+\varepsilon}\le|\alpha-p/q|$. Since $q\ge1$ and $\varepsilon'\ge\varepsilon$, $q^{1+\varepsilon'}\ge q^{1+\varepsilon}>0$. Dividing the positive number $C_0(\varepsilon)$ by the larger power gives a smaller value, so $C_0(\varepsilon)/q^{1+\varepsilon'}\le C_0(\varepsilon)/q^{1+\varepsilon}\le|\alpha-p/q|$.
+\begin{proof}[Solution]
+By \texttt{ridout\_\allowbreak{}pinpoint\_\allowbreak{}iff} at $\varepsilon$, $C_0(\varepsilon)/q^{1+\varepsilon}\le|\alpha-p/q|$. Since $q\ge1$ and $\varepsilon'\ge\varepsilon$, $q^{1+\varepsilon'}\ge q^{1+\varepsilon}>0$. Dividing the positive number $C_0(\varepsilon)$ by the larger power gives a smaller value, so $C_0(\varepsilon)/q^{1+\varepsilon'}\le C_0(\varepsilon)/q^{1+\varepsilon}\le|\alpha-p/q|$.
+\end{proof}
 
-\paragraph{1.6 A pinpoint gives the Ridout inequality.} {\small (Coq: \texttt{P115c\_\allowbreak{}VariantPinpoints.ridout\_\allowbreak{}pinpoint}, \texttt{P115c\_\allowbreak{}VariantPinpoints.ridout\_\allowbreak{}pinpoint\_\allowbreak{}iff})}
-
+\begin{exercise}[1.6: A pinpoint gives the Ridout inequality]
+{\small\emph{Verified Coq anchors:} \cn{P115c_VariantPinpoints.ridout_pinpoint}, \cn{P115c_VariantPinpoints.ridout_pinpoint_iff}.}\\[3pt]
 Assume \texttt{ridout\_\allowbreak{}pinpoint} $\alpha$ $S$ $C_0$. Let $\varepsilon>0$, let $q\ge1$ with $S(q)$, and let $p\in\mathbb{Z}$ with $\alpha\ne p/q$. Show that $C_0(\varepsilon)/q^{1+\varepsilon}\le|\alpha-p/q|$.
+\end{exercise}
 
-\emph{Hint.} Use the feasibility statement of Exercise 1.2 at the point given by the pinpoint.
+\noindent\emph{Hint.} Use the feasibility statement of Exercise 1.2 at the point given by the pinpoint.
 
-\emph{Solution.} By the pinpoint, $C_0(\varepsilon)>0$ and \texttt{ridout\_\allowbreak{}polyhedron} $(\alpha,p,q,C_0(\varepsilon),\varepsilon)$ has a point. Exercise 1.2 (feasibility implies the inequality, with $C_0=C_0(\varepsilon)$) gives $C_0(\varepsilon)/q^{1+\varepsilon}\le|\alpha-p/q|$. The pinpoint's quantifiers match because $q\ge1$, $S(q)$ and $\alpha\ne p/q$ are the hypotheses of the pinpoint.
+\begin{proof}[Solution]
+By the pinpoint, $C_0(\varepsilon)>0$ and \texttt{ridout\_\allowbreak{}polyhedron} $(\alpha,p,q,C_0(\varepsilon),\varepsilon)$ has a point. Exercise 1.2 (feasibility implies the inequality, with $C_0=C_0(\varepsilon)$) gives $C_0(\varepsilon)/q^{1+\varepsilon}\le|\alpha-p/q|$. The pinpoint's quantifiers match because $q\ge1$, $S(q)$ and $\alpha\ne p/q$ are the hypotheses of the pinpoint.
+\end{proof}
 
-\paragraph{1.8 Ridout exponent implies Roth exponent.} {\small (Coq: \texttt{P202e\_\allowbreak{}SbpRidout.abc\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}nth\_\allowbreak{}root}, \texttt{P110\_\allowbreak{}Roth.roth\_\allowbreak{}statement})}
-
+\begin{exercise}[1.8: Ridout exponent implies Roth exponent]
+{\small\emph{Verified Coq anchors:} \cn{P202e_SbpRidout.abc_implies_ridout_nth_root}, \cn{P110_Roth.roth_statement}.}\\[3pt]
 Let $C>0$, $\varepsilon\ge0$, let $q\ge1$ be an integer, and let $d>0$ with $C/q^{1+\varepsilon}\le d$. Show that $C/q^{2+\varepsilon}\le d$. Deduce that a bound with exponent $1+\varepsilon$ on a set of denominators implies the Roth-type bound with exponent $2+\varepsilon$ on the same set.
+\end{exercise}
 
-\emph{Hint.} Compare $q^{2+\varepsilon}$ with $q^{1+\varepsilon}$.
+\noindent\emph{Hint.} Compare $q^{2+\varepsilon}$ with $q^{1+\varepsilon}$.
 
-\emph{Solution.} Since $q\ge1$, $q^{2+\varepsilon}=q^{1+\varepsilon}\cdot q\ge q^{1+\varepsilon}>0$. Therefore $C/q^{2+\varepsilon}\le C/q^{1+\varepsilon}\le d$. This is the clause of \texttt{roth\_\allowbreak{}statement} at the same $\varepsilon$ and the same denominators.
+\begin{proof}[Solution]
+Since $q\ge1$, $q^{2+\varepsilon}=q^{1+\varepsilon}\cdot q\ge q^{1+\varepsilon}>0$. Therefore $C/q^{2+\varepsilon}\le C/q^{1+\varepsilon}\le d$. This is the clause of \texttt{roth\_\allowbreak{}statement} at the same $\varepsilon$ and the same denominators.
+\end{proof}
 
 \end{document}

@@ -1,65 +1,159 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Geometry, HadwigerNelson}
+\title[HadwigerNelson]{Hadwiger-Nelson chromatic number of the plane\\[4pt]{\normalsize\normalfont Statement Card \#48 \textperiodcentered{} Geometry \textperiodcentered{} Special case in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Hadwiger-Nelson chromatic number of the plane}\\[2pt]
-{\small Card \#48 \textperiodcentered{} Geometry \textperiodcentered{} Special case in Coq}
+\begin{abstract}
+Module \texttt{P116l\_\allowbreak{}GeometryOpenProblems} formalizes the unit-distance relation \texttt{unit\_\allowbreak{}dist\_\allowbreak{}R2}, equates it with the Euclidean \texttt{N33\_\allowbreak{}TensorGeometryLine.Metric2} form (\texttt{unit\_\allowbreak{}dist\_\allowbreak{}iff\_\allowbreak{}euclid\_\allowbreak{}metric}), and defines \texttt{valid\_\allowbreak{}unit\_\allowbreak{}coloring}, \texttt{plane\_\allowbreak{}k\_\allowbreak{}colorable}, and \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}exact}. It constructs all $7$ vertices of the Moser spindle using \texttt{rot2} by $\arccos(5/6)$, verifies all $11$ unit edges (\texttt{moser\_\allowbreak{}spindle\_\allowbreak{}edges}), and proves \texttt{moser\_\allowbreak{}spindle\_\allowbreak{}not\_\allowbreak{}3\_\allowbreak{}colorable} (\texttt{\textasciitilde{} plane\_\allowbreak{}k\_\allowbreak{}colorable 3}). In the opposite direction, it constructs an explicit shifted-brick $7$-coloring \texttt{brick7\_\allowbreak{}color} using \texttt{floor\_\allowbreak{}R} ($b_w = 4/5$, $b_h = 11/20$, stagger $b_w/3$) and proves \texttt{isbell\_\allowbreak{}brick\_\allowbreak{}7\_\allowbreak{}colorable} (\texttt{plane\_\allowbreak{}k\_\allowbreak{}colorable 7}). Combining both gives \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}bounds} ($4 \le \chi(\mathbb{R}^2) \le 7$) and the \texttt{P03e} polyhedron \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}polyhedron}. Special case: \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}bounds} (P116l\_\allowbreak{}GeometryOpenProblems.v:261-265) unconditionally proves the two-sided bounds \texttt{\textasciitilde{} plane\_\allowbreak{}k\_\allowbreak{}colorable 3} and \texttt{plane\_\allowbreak{}k\_\allowbreak{}colorable 7} ($4 \le \chi(\mathbb{R}^2) \le 7$), leaving the exact chromatic number \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}exact k} for $k \in \{5, 6, 7\}$ open.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 What is the minimum number of colors $\chi(\mathbb{R}^2)$ needed to color every point of the Euclidean plane $\mathbb{R}^2$ so that no two points at Euclidean distance $1$ share the same color? By the Moser spindle ($\chi \ge 4$), Isbell's hexagonal/brick 7-coloring ($\chi \le 7$), and de Grey's 2018 construction ($\chi \ge 5$), $5 \le \chi(\mathbb{R}^2) \le 7$; determining the exact value of $\chi(\mathbb{R}^2) \in \{5, 6, 7\}$ is open.
-\paragraph{Literature.} Nelson (1950) and Hadwiger (1945/1961); Moser and Moser, Canad. Math. Bull. 4 (1961), 187-189; Soifer, The Mathematical Coloring Book (Springer, 2009); de Grey, Geombinatorics 28 (2018), 18-31; Heule (2018, 553/510-vertex 5-chromatic graphs). Attributions not web-checked.
-\section*{What the Coq engine proves}
-Module \texttt{P116l\_\allowbreak{}GeometryOpenProblems} formalizes the unit-distance relation \texttt{unit\_\allowbreak{}dist\_\allowbreak{}R2}, equates it with the Euclidean \texttt{N33\_\allowbreak{}TensorGeometryLine.Metric2} form (\texttt{unit\_\allowbreak{}dist\_\allowbreak{}iff\_\allowbreak{}euclid\_\allowbreak{}metric}), and defines \texttt{valid\_\allowbreak{}unit\_\allowbreak{}coloring}, \texttt{plane\_\allowbreak{}k\_\allowbreak{}colorable}, and \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}exact}. It constructs all $7$ vertices of the Moser spindle using \texttt{rot2} by $\arccos(5/6)$, verifies all $11$ unit edges (\texttt{moser\_\allowbreak{}spindle\_\allowbreak{}edges}), and proves \texttt{moser\_\allowbreak{}spindle\_\allowbreak{}not\_\allowbreak{}3\_\allowbreak{}colorable} (\texttt{\textasciitilde{} plane\_\allowbreak{}k\_\allowbreak{}colorable 3}). In the opposite direction, it constructs an explicit shifted-brick $7$-coloring \texttt{brick7\_\allowbreak{}color} using \texttt{floor\_\allowbreak{}R} ($b_w = 4/5$, $b_h = 11/20$, stagger $b_w/3$) and proves \texttt{isbell\_\allowbreak{}brick\_\allowbreak{}7\_\allowbreak{}colorable} (\texttt{plane\_\allowbreak{}k\_\allowbreak{}colorable 7}). Combining both gives \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}bounds} ($4 \le \chi(\mathbb{R}^2) \le 7$) and the \texttt{P03e} polyhedron \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}polyhedron}.
 
-Special case: \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}bounds} (P116l\_\allowbreak{}GeometryOpenProblems.v:261-265) unconditionally proves the two-sided bounds \texttt{\textasciitilde{} plane\_\allowbreak{}k\_\allowbreak{}colorable 3} and \texttt{plane\_\allowbreak{}k\_\allowbreak{}colorable 7} ($4 \le \chi(\mathbb{R}^2) \le 7$), leaving the exact chromatic number \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}exact k} for $k \in \{5, 6, 7\}$ open.
-\paragraph{Deciding Coq declaration.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.hadwiger\_\allowbreak{}nelson\_\allowbreak{}bounds} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:261; stdlib axioms only).
-\paragraph{Difference from the classical statement.} De Grey's 2018 5-chromatic finite unit-distance graph (1581 vertices, later reduced to 509 vertices by Parts and Heule) raising the lower bound from $4$ to $5$ is not formalized in Coq, nor is the exact resolution of $5$ vs $6$ vs $7$.
-\paragraph{Scope for specialist expansion.} Areas: combinatorial geometry, graph coloring, Coq formalization.
-\begin{itemize}
-\item Embed an explicit 509-vertex 5-chromatic unit-distance subgraph (Heule/Parts) as a finite coordinate certificate to upgrade \texttt{moser\_\allowbreak{}spindle\_\allowbreak{}not\_\allowbreak{}3\_\allowbreak{}colorable} to \texttt{\textasciitilde{} plane\_\allowbreak{}k\_\allowbreak{}colorable 4}.
-\item Compare measurable/open-set colorings ($\chi_m(\mathbb{R}^2) \ge 5$ via Falconer 1981) against \texttt{brick7\_\allowbreak{}color}.
+\begin{remark}[Bibliographic and Historical Context]
+Nelson (1950) and Hadwiger (1945/1961); Moser and Moser, Canad. Math. Bull. 4 (1961), 187-189; Soifer, The Mathematical Coloring Book (Springer, 2009); de Grey, Geombinatorics 28 (2018), 18-31; Heule (2018, 553/510-vertex 5-chromatic graphs). Attributions not web-checked.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P116l_GeometryOpenProblems.hadwiger_nelson_bounds} (\cn{engine/P116l_GeometryOpenProblems.v}, line~261; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 9 machine-checked declaration(s) across \cn{P116l_GeometryOpenProblems.v}, \cn{N33_TensorGeometryLine.v}, \cn{P03e_HalfSpacePolyhedron.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+De Grey's 2018 5-chromatic finite unit-distance graph (1581 vertices, later reduced to 509 vertices by Parts and Heule) raising the lower bound from $4$ to $5$ is not formalized in Coq, nor is the exact resolution of $5$ vs $6$ vs $7$.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{combinatorial geometry, graph coloring, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item Embed an explicit 509-vertex 5-chromatic unit-distance subgraph (Heule/Parts) as a finite coordinate certificate to upgrade \texttt{moser\_\allowbreak{}spindle\_\allowbreak{}not\_\allowbreak{}3\_\allowbreak{}colorable} to \texttt{\textasciitilde{} plane\_\allowbreak{}k\_\allowbreak{}colorable 4}.
+  \item Compare measurable/open-set colorings ($\chi_m(\mathbb{R}^2) \ge 5$ via Falconer 1981) against \texttt{brick7\_\allowbreak{}color}.
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.v}, \texttt{N33\_\allowbreak{}TensorGeometryLine.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
-\section*{Dependency chain}
-\subsection*{1. Unit-Distance Graph \& Metric}
-\textbf{N1 Euclidean unit distance on R\textasciicircum{}2.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.unit\_\allowbreak{}dist\_\allowbreak{}R2} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:31; stdlib axioms only). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#48.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P116l_GeometryOpenProblems.unit_dist_R2} & \cn{engine/P116l_GeometryOpenProblems.v}:31 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P116l_GeometryOpenProblems.plane_k_colorable} & \cn{engine/P116l_GeometryOpenProblems.v}:52 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P116l_GeometryOpenProblems.rot2_preserves_unit_dist} & \cn{engine/P116l_GeometryOpenProblems.v}:61 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P116l_GeometryOpenProblems.moser_spindle_edges} & \cn{engine/P116l_GeometryOpenProblems.v}:88 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P116l_GeometryOpenProblems.moser_spindle_not_3_colorable} & \cn{engine/P116l_GeometryOpenProblems.v}:120 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P116l_GeometryOpenProblems.floor_R_spec} & \cn{engine/P116l_GeometryOpenProblems.v}:149 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P116l_GeometryOpenProblems.isbell_brick_7_colorable} & \cn{engine/P116l_GeometryOpenProblems.v}:249 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{P116l_GeometryOpenProblems.hadwiger_nelson_bounds} & \cn{engine/P116l_GeometryOpenProblems.v}:261 & stdlib axioms only \\
+\addlinespace[2pt]
+N9 & \cn{P116l_GeometryOpenProblems.hadwiger_nelson_polyhedron_feasible_iff} & \cn{engine/P116l_GeometryOpenProblems.v}:273 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Unit-Distance Graph \& Metric}
+
+\noindent\textbf{N1. Euclidean unit distance on R\textasciicircum{}2} (\cn{P116l_GeometryOpenProblems.unit_dist_R2}, \cn{engine/P116l_GeometryOpenProblems.v}:31).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 Connects $p, q \in \mathbb{R}^2$ iff $(x_p - x_q)^2 + (y_p - y_q)^2 = 1$; \texttt{unit\_\allowbreak{}dist\_\allowbreak{}iff\_\allowbreak{}euclid\_\allowbreak{}metric} identifies this with \texttt{N33.m2\_\allowbreak{}eval (mk\_\allowbreak{}metric2 1 0 1)}.
+
 \begin{lstlisting}
 Definition unit_dist_R2 (p q : R * R) : Prop :=
   (fst p - fst q) * (fst p - fst q) + (snd p - snd q) * (snd p - snd q) = 1.
 \end{lstlisting}
-\textbf{N2 Plane k-colorability \& exact chi.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.plane\_\allowbreak{}k\_\allowbreak{}colorable} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:52; stdlib axioms only). Uses: N1.
+\medskip
+
+\noindent\textbf{N2. Plane k-colorability \& exact chi} (\cn{P116l_GeometryOpenProblems.plane_k_colorable}, \cn{engine/P116l_GeometryOpenProblems.v}:52).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 \texttt{plane\_\allowbreak{}k\_\allowbreak{}colorable k} requires $c : \mathbb{R}^2 \to \{0,\dots,k-1\}$ avoiding monochromatic unit edges; \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}exact k} pins $\chi(\mathbb{R}^2) = k$.
+
 \begin{lstlisting}
 Definition plane_k_colorable (k : nat) : Prop :=
   exists c : R * R -> nat, valid_unit_coloring k c.
 \end{lstlisting}
-\subsection*{2. Moser Spindle Lower Bound}
-\textbf{N3 Rotation isometry invariance.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.rot2\_\allowbreak{}preserves\_\allowbreak{}unit\_\allowbreak{}dist} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:61; stdlib axioms only). Uses: N1.
+\medskip
+
+\subsection{Moser Spindle Lower Bound}
+
+\noindent\textbf{N3. Rotation isometry invariance} (\cn{P116l_GeometryOpenProblems.rot2_preserves_unit_dist}, \cn{engine/P116l_GeometryOpenProblems.v}:61).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves that any planar rotation \texttt{rot2 cs sn} with \texttt{cs\textasciicircum{}2 + sn\textasciicircum{}2 = 1} preserves \texttt{unit\_\allowbreak{}dist\_\allowbreak{}R2}.
+
 \begin{lstlisting}
 Lemma rot2_preserves_unit_dist : forall cs sn p q,
   cs * cs + sn * sn = 1 ->
   unit_dist_R2 p q ->
   unit_dist_R2 (rot2 cs sn p) (rot2 cs sn q).
 \end{lstlisting}
-\textbf{N4 Moser spindle 7 vertices \& 11 edges.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.moser\_\allowbreak{}spindle\_\allowbreak{}edges} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:88; stdlib axioms only). Uses: N3.
+\medskip
+
+\noindent\textbf{N4. Moser spindle 7 vertices \& 11 edges} (\cn{P116l_GeometryOpenProblems.moser_spindle_edges}, \cn{engine/P116l_GeometryOpenProblems.v}:88).\\
+{\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Constructs two unit-edge diamonds $(O,A,B,C)$ and $(O,A',B',C')$ rotated by $(5/6, \sqrt{11}/6)$ so that $d(C, C') = 1$.
+
 \begin{lstlisting}
 Theorem moser_spindle_edges :
   unit_dist_R2 ms_O ms_A /\ unit_dist_R2 ms_O ms_B /\ unit_dist_R2 ms_A ms_B /\
@@ -68,106 +162,156 @@ Theorem moser_spindle_edges :
   unit_dist_R2 ms_A' ms_C' /\ unit_dist_R2 ms_B' ms_C' /\
   unit_dist_R2 ms_C ms_C'.
 \end{lstlisting}
-\textbf{N5 Moser spindle forbids 3-colorings.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.moser\_\allowbreak{}spindle\_\allowbreak{}not\_\allowbreak{}3\_\allowbreak{}colorable} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:120; stdlib axioms only). Uses: N2, N4.
+\medskip
+
+\noindent\textbf{N5. Moser spindle forbids 3-colorings} (\cn{P116l_GeometryOpenProblems.moser_spindle_not_3_colorable}, \cn{engine/P116l_GeometryOpenProblems.v}:120).\\
+{\small\emph{Prerequisites:} N2, N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Derives \texttt{\textasciitilde{} plane\_\allowbreak{}k\_\allowbreak{}colorable 3} by pure integer constraint propagation (\texttt{lia}) across the 11 unit edges of the Moser spindle.
+
 \begin{lstlisting}
 Theorem moser_spindle_not_3_colorable : ~ plane_k_colorable 3%nat.
 \end{lstlisting}
-\subsection*{3. Isbell 7-Coloring \& Polyhedron}
-\textbf{N6 Archimedean floor on R.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.floor\_\allowbreak{}R\_\allowbreak{}spec} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:149; stdlib axioms only). Uses: none.
+\medskip
+
+\subsection{Isbell 7-Coloring \& Polyhedron}
+
+\noindent\textbf{N6. Archimedean floor on R} (\cn{P116l_GeometryOpenProblems.floor_R_spec}, \cn{engine/P116l_GeometryOpenProblems.v}:149).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Derives $I(\mathrm{floor\_R}\,x) \le x < I(\mathrm{floor\_R}\,x) + 1$ from Stdlib \texttt{archimed} for tiling coordinates.
+
 \begin{lstlisting}
 Lemma floor_R_spec : forall x : R,
   IZR (floor_R x) <= x /\ x < IZR (floor_R x) + 1.
 \end{lstlisting}
-\textbf{N7 Shifted-brick 7-coloring exists.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.isbell\_\allowbreak{}brick\_\allowbreak{}7\_\allowbreak{}colorable} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:249; stdlib axioms only). Uses: N2, N6.
+\medskip
+
+\noindent\textbf{N7. Shifted-brick 7-coloring exists} (\cn{P116l_GeometryOpenProblems.isbell_brick_7_colorable}, \cn{engine/P116l_GeometryOpenProblems.v}:249).\\
+{\small\emph{Prerequisites:} N2, N6 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Uses \texttt{brick7\_\allowbreak{}color} ($b_w = 4/5$, $b_h = 11/20$, stagger $b_w/3$, $(i + 2j) \bmod 7$) to prove \texttt{plane\_\allowbreak{}k\_\allowbreak{}colorable 7} unconditionally.
+
 \begin{lstlisting}
 Theorem isbell_brick_7_colorable : plane_k_colorable 7%nat.
 \end{lstlisting}
-\textbf{N8 Two-sided bounds 4 \textless{}= chi \textless{}= 7.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.hadwiger\_\allowbreak{}nelson\_\allowbreak{}bounds} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:261; stdlib axioms only). Uses: N5, N7.
+\medskip
+
+\noindent\textbf{N8. Two-sided bounds 4 \textless{}= chi \textless{}= 7} (\cn{P116l_GeometryOpenProblems.hadwiger_nelson_bounds}, \cn{engine/P116l_GeometryOpenProblems.v}:261).\\
+{\small\emph{Prerequisites:} N5, N7 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Deciding theorem bundling \texttt{\textasciitilde{} plane\_\allowbreak{}k\_\allowbreak{}colorable 3} and \texttt{plane\_\allowbreak{}k\_\allowbreak{}colorable 7} ($4 \le \chi(\mathbb{R}^2) \le 7$).
+
 \begin{lstlisting}
 Theorem hadwiger_nelson_bounds :
   ~ plane_k_colorable 3%nat /\ plane_k_colorable 7%nat.
 \end{lstlisting}
-\textbf{N9 Chromatic interval P03e polyhedron.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.hadwiger\_\allowbreak{}nelson\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:273; stdlib axioms only). Uses: N8.
+\medskip
+
+\noindent\textbf{N9. Chromatic interval P03e polyhedron} (\cn{P116l_GeometryOpenProblems.hadwiger_nelson_polyhedron_feasible_iff}, \cn{engine/P116l_GeometryOpenProblems.v}:273).\\
+{\small\emph{Prerequisites:} N8 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Feasibility of \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}polyhedron chi} in \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron} holds iff $4 \le \chi \le 7$.
+
 \begin{lstlisting}
 Theorem hadwiger_nelson_polyhedron_feasible_iff : forall chi : R,
   (exists u : R, in_polyhedron (hadwiger_nelson_polyhedron chi) [u]) <->
   (4 <= chi /\ chi <= 7).
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Moser spindle and lower bounds}
-\paragraph{48.1 Triangle forcing in the Moser diamond.} {\small (Coq: \texttt{P116l\_\allowbreak{}GeometryOpenProblems.moser\_\allowbreak{}spindle\_\allowbreak{}not\_\allowbreak{}3\_\allowbreak{}colorable})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Moser spindle and lower bounds}
+
+\begin{exercise}[48.1: Triangle forcing in the Moser diamond]
+{\small\emph{Verified Coq anchors:} \cn{P116l_GeometryOpenProblems.moser_spindle_not_3_colorable}.}\\[3pt]
 In the 4-vertex unit-distance diamond $(O, A, B, C)$ with triangles $OAB$ and $ABC$, prove that in any valid 3-coloring, $c(C) = c(O)$.
+\end{exercise}
 
-\emph{Hint.} $A, B, O$ use all $3$ colors, and $C$ is adjacent to both $A$ and $B$.
+\noindent\emph{Hint.} $A, B, O$ use all $3$ colors, and $C$ is adjacent to both $A$ and $B$.
 
-\emph{Solution.} Because $O, A, B$ form a triangle, their three colors are all distinct, covering all $3$ available colors. Vertex $C$ is adjacent to both $A$ and $B$, so $c(C) \notin \{c(A), c(B)\}$, forcing $c(C) = c(O)$.
+\begin{proof}[Solution]
+Because $O, A, B$ form a triangle, their three colors are all distinct, covering all $3$ available colors. Vertex $C$ is adjacent to both $A$ and $B$, so $c(C) \notin \{c(A), c(B)\}$, forcing $c(C) = c(O)$.
+\end{proof}
 
-\paragraph{48.2 Choosing the rotation angle for C and C'.} {\small (Coq: \texttt{P116l\_\allowbreak{}GeometryOpenProblems.moser\_\allowbreak{}spindle\_\allowbreak{}edges})}
-
+\begin{exercise}[48.2: Choosing the rotation angle for C and C']
+{\small\emph{Verified Coq anchors:} \cn{P116l_GeometryOpenProblems.moser_spindle_edges}.}\\[3pt]
 Given $C = (0, \sqrt{3})$ and its rotated copy $C' = R_\theta(C)$ around $O = (0, 0)$, solve $|C' - C| = 1$ to derive $\cos\theta = 5/6$ and $\sin\theta = \sqrt{11}/6$.
+\end{exercise}
 
-\emph{Hint.} Use the isosceles triangle $OCC'$ with side lengths $\sqrt{3}, \sqrt{3}, 1$ and the law of cosines.
+\noindent\emph{Hint.} Use the isosceles triangle $OCC'$ with side lengths $\sqrt{3}, \sqrt{3}, 1$ and the law of cosines.
 
-\emph{Solution.} Since $|C| = |C'| = \sqrt{3}$ and $|C' - C|^2 = 1$, the law of cosines gives $1 = 3 + 3 - 2\cdot 3\cos\theta = 6 - 6\cos\theta$, hence $\cos\theta = 5/6$. Then $\sin\theta = \sqrt{1 - (5/6)^2} = \sqrt{11}/6$. Together with $c(C) = c(O) = c(C')$, the unit edge $CC'$ yields a contradiction.
+\begin{proof}[Solution]
+Since $|C| = |C'| = \sqrt{3}$ and $|C' - C|^2 = 1$, the law of cosines gives $1 = 3 + 3 - 2\cdot 3\cos\theta = 6 - 6\cos\theta$, hence $\cos\theta = 5/6$. Then $\sin\theta = \sqrt{1 - (5/6)^2} = \sqrt{11}/6$. Together with $c(C) = c(O) = c(C')$, the unit edge $CC'$ yields a contradiction.
+\end{proof}
 
-\paragraph{48.3 Metric compatibility with N33 Euclidean tensor.} {\small (Coq: \texttt{P116l\_\allowbreak{}GeometryOpenProblems.unit\_\allowbreak{}dist\_\allowbreak{}R2}, \texttt{P116l\_\allowbreak{}GeometryOpenProblems.rot2\_\allowbreak{}preserves\_\allowbreak{}unit\_\allowbreak{}dist})}
-
+\begin{exercise}[48.3: Metric compatibility with N33 Euclidean tensor]
+{\small\emph{Verified Coq anchors:} \cn{P116l_GeometryOpenProblems.unit_dist_R2}, \cn{P116l_GeometryOpenProblems.rot2_preserves_unit_dist}.}\\[3pt]
 Verify that \texttt{unit\_\allowbreak{}dist\_\allowbreak{}R2 p q} equals \texttt{m2\_\allowbreak{}eval (mk\_\allowbreak{}metric2 1 0 1) (p - q) (p - q) = 1} and deduce rotation invariance directly from orthogonal \texttt{GL(2,R)} pullback.
+\end{exercise}
 
-\emph{Hint.} Check \texttt{J\textasciicircum{}T I\_\allowbreak{}2 J = I\_\allowbreak{}2} for \texttt{rot2 cs sn} when \texttt{cs\textasciicircum{}2 + sn\textasciicircum{}2 = 1}.
+\noindent\emph{Hint.} Check \texttt{J\textasciicircum{}T I\_\allowbreak{}2 J = I\_\allowbreak{}2} for \texttt{rot2 cs sn} when \texttt{cs\textasciicircum{}2 + sn\textasciicircum{}2 = 1}.
 
-\emph{Solution.} With \texttt{g = mk\_\allowbreak{}metric2 1 0 1}, \texttt{m2\_\allowbreak{}eval g (dx, dy) (dx, dy) = 1*dx\textasciicircum{}2 + 0 + 1*dy\textasciicircum{}2 = dx\textasciicircum{}2 + dy\textasciicircum{}2}. Pullback by $J = \begin{pmatrix} c & -s \\ s & c \end{pmatrix}$ gives $J^T I_2 J = (c^2 + s^2) I_2 = I_2$, proving \texttt{rot2\_\allowbreak{}preserves\_\allowbreak{}unit\_\allowbreak{}dist}.
+\begin{proof}[Solution]
+With \texttt{g = mk\_\allowbreak{}metric2 1 0 1}, \texttt{m2\_\allowbreak{}eval g (dx, dy) (dx, dy) = 1*dx\textasciicircum{}2 + 0 + 1*dy\textasciicircum{}2 = dx\textasciicircum{}2 + dy\textasciicircum{}2}. Pullback by $J = \begin{pmatrix} c & -s \\ s & c \end{pmatrix}$ gives $J^T I_2 J = (c^2 + s^2) I_2 = I_2$, proving \texttt{rot2\_\allowbreak{}preserves\_\allowbreak{}unit\_\allowbreak{}dist}.
+\end{proof}
 
-\paragraph{48.4 Lower bound for the rational plane Q\textasciicircum{}2.} {\small (Coq: \texttt{P116l\_\allowbreak{}GeometryOpenProblems.unit\_\allowbreak{}dist\_\allowbreak{}R2})}
-
+\begin{exercise}[48.4: Lower bound for the rational plane Q\textasciicircum{}2]
+{\small\emph{Verified Coq anchors:} \cn{P116l_GeometryOpenProblems.unit_dist_R2}.}\\[3pt]
 Contrast \texttt{plane\_\allowbreak{}k\_\allowbreak{}colorable 3} over $\mathbb{R}^2$ with $\mathbb{Q}^2$: why can the Moser spindle not be embedded inside $\mathbb{Q}^2$, and what is $\chi(\mathbb{Q}^2)$?
+\end{exercise}
 
-\emph{Hint.} Look at $\sqrt{3}$ and $\sqrt{11}$ in \texttt{ms\_\allowbreak{}A} and \texttt{ms\_\allowbreak{}sn}! Over $\mathbb{Q}^2$, consider odd cycles via $x^2 + y^2 = 1$ in $\mathbb{Z}[1/5]$ or parity modulo $2$.
+\noindent\emph{Hint.} Look at $\sqrt{3}$ and $\sqrt{11}$ in \texttt{ms\_\allowbreak{}A} and \texttt{ms\_\allowbreak{}sn}! Over $\mathbb{Q}^2$, consider odd cycles via $x^2 + y^2 = 1$ in $\mathbb{Z}[1/5]$ or parity modulo $2$.
 
-\emph{Solution.} The Moser spindle requires irrational coordinates involving $\sqrt{3}$ and $\sqrt{11}$, so it does not embed in $\mathbb{Q}^2$. In fact, Woodall (1973) proved $\chi(\mathbb{Q}^2) = 2$: the unit-distance graph on $\mathbb{Q}^2$ is bipartite (no odd cycles exist in $\mathbb{Q}^2$, as proved via 2-adic valuations).
+\begin{proof}[Solution]
+The Moser spindle requires irrational coordinates involving $\sqrt{3}$ and $\sqrt{11}$, so it does not embed in $\mathbb{Q}^2$. In fact, Woodall (1973) proved $\chi(\mathbb{Q}^2) = 2$: the unit-distance graph on $\mathbb{Q}^2$ is bipartite (no odd cycles exist in $\mathbb{Q}^2$, as proved via 2-adic valuations).
+\end{proof}
 
-\subsection*{Part 2. Constructive 7-coloring and open gap}
-\paragraph{48.5 Brick diameter below 1.} {\small (Coq: \texttt{P116l\_\allowbreak{}GeometryOpenProblems.isbell\_\allowbreak{}brick\_\allowbreak{}7\_\allowbreak{}colorable})}
+\subsection{Part 2: Constructive 7-coloring and open gap}
 
+\begin{exercise}[48.5: Brick diameter below 1]
+{\small\emph{Verified Coq anchors:} \cn{P116l_GeometryOpenProblems.isbell_brick_7_colorable}.}\\[3pt]
 In \texttt{brick7\_\allowbreak{}color} with brick width $b_w = 4/5$ and height $b_h = 11/20$, compute the brick diameter $\sqrt{b_w^2 + b_h^2}$ and verify two points in the same brick never have distance $1$.
+\end{exercise}
 
-\emph{Hint.} Evaluate $(4/5)^2 + (11/20)^2$.
+\noindent\emph{Hint.} Evaluate $(4/5)^2 + (11/20)^2$.
 
-\emph{Solution.} We have $b_w^2 + b_h^2 = 16/25 + 121/400 = (256 + 121)/400 = 377/400 < 1$. Because \texttt{brick\_\allowbreak{}coords\_\allowbreak{}bounds} constrains same-brick pairs $(i_p, j_p) = (i_q, j_q)$ to $|x_q - x_p| < b_w$ and $|y_q - y_p| < b_h$, any same-brick pair has squared distance $< 377/400 < 1$.
+\begin{proof}[Solution]
+We have $b_w^2 + b_h^2 = 16/25 + 121/400 = (256 + 121)/400 = 377/400 < 1$. Because \texttt{brick\_\allowbreak{}coords\_\allowbreak{}bounds} constrains same-brick pairs $(i_p, j_p) = (i_q, j_q)$ to $|x_q - x_p| < b_w$ and $|y_q - y_p| < b_h$, any same-brick pair has squared distance $< 377/400 < 1$.
+\end{proof}
 
-\paragraph{48.6 Row-shift exclusion in the 7-coloring.} {\small (Coq: \texttt{P116l\_\allowbreak{}GeometryOpenProblems.isbell\_\allowbreak{}brick\_\allowbreak{}7\_\allowbreak{}colorable})}
-
+\begin{exercise}[48.6: Row-shift exclusion in the 7-coloring]
+{\small\emph{Verified Coq anchors:} \cn{P116l_GeometryOpenProblems.isbell_brick_7_colorable}.}\\[3pt]
 Suppose $p$ and $q$ lie in different bricks with the same color $(i + 2j) \bmod 7$, so $i_q - i_p + 2(j_q - j_p) = 7t$. For $d_j = j_q - j_p = 1$ and $t = 0$, show $|x_q - x_p| > 16/15 > 1$.
+\end{exercise}
 
-\emph{Hint.} Use $x + j \cdot b_w / 3 \in [b_w i, b_w(i+1))$ and $d_i = -2$.
+\noindent\emph{Hint.} Use $x + j \cdot b_w / 3 \in [b_w i, b_w(i+1))$ and $d_i = -2$.
 
-\emph{Solution.} With $d_j = 1$ and $t = 0$, $d_i = -2$, so \texttt{brick\_\allowbreak{}coords\_\allowbreak{}bounds} gives $x_q - x_p < b_w(d_i + 1) - d_j(b_w/3) = b_w(-1 - 1/3) = (4/5)(-4/3) = -16/15 < -1$. Thus $(x_q - x_p)^2 > 256/225 > 1$, making unit distance impossible.
+\begin{proof}[Solution]
+With $d_j = 1$ and $t = 0$, $d_i = -2$, so \texttt{brick\_\allowbreak{}coords\_\allowbreak{}bounds} gives $x_q - x_p < b_w(d_i + 1) - d_j(b_w/3) = b_w(-1 - 1/3) = (4/5)(-4/3) = -16/15 < -1$. Thus $(x_q - x_p)^2 > 256/225 > 1$, making unit distance impossible.
+\end{proof}
 
-\paragraph{48.7 Vertical exclusion at dj \textgreater{}= 3.} {\small (Coq: \texttt{P116l\_\allowbreak{}GeometryOpenProblems.isbell\_\allowbreak{}brick\_\allowbreak{}7\_\allowbreak{}colorable}, \texttt{P116l\_\allowbreak{}GeometryOpenProblems.floor\_\allowbreak{}R\_\allowbreak{}spec})}
-
+\begin{exercise}[48.7: Vertical exclusion at dj \textgreater{}= 3]
+{\small\emph{Verified Coq anchors:} \cn{P116l_GeometryOpenProblems.isbell_brick_7_colorable}, \cn{P116l_GeometryOpenProblems.floor_R_spec}.}\\[3pt]
 Show why any two points in \texttt{brick7\_\allowbreak{}color} with $|j_q - j_p| \ge 3$ automatically have Euclidean distance strictly greater than $1$.
+\end{exercise}
 
-\emph{Hint.} Use $y_q - y_p > b_h (d_j - 1)$ with $b_h = 11/20$.
+\noindent\emph{Hint.} Use $y_q - y_p > b_h (d_j - 1)$ with $b_h = 11/20$.
 
-\emph{Solution.} Since $y_p < b_h(j_p + 1)$ and $y_q \ge b_h j_q$, we get $y_q - y_p > b_h(d_j - 1) \ge 2 b_h = 11/10 > 1$. Squaring gives $(y_q - y_p)^2 > 121/100 > 1$.
+\begin{proof}[Solution]
+Since $y_p < b_h(j_p + 1)$ and $y_q \ge b_h j_q$, we get $y_q - y_p > b_h(d_j - 1) \ge 2 b_h = 11/10 > 1$. Squaring gives $(y_q - y_p)^2 > 121/100 > 1$.
+\end{proof}
 
-\paragraph{48.8 Chromatic polyhedron and de Grey's 5-chromatic upgrade.} {\small (Coq: \texttt{P116l\_\allowbreak{}GeometryOpenProblems.hadwiger\_\allowbreak{}nelson\_\allowbreak{}bounds}, \texttt{P116l\_\allowbreak{}GeometryOpenProblems.hadwiger\_\allowbreak{}nelson\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff})}
-
+\begin{exercise}[48.8: Chromatic polyhedron and de Grey's 5-chromatic upgrade]
+{\small\emph{Verified Coq anchors:} \cn{P116l_GeometryOpenProblems.hadwiger_nelson_bounds}, \cn{P116l_GeometryOpenProblems.hadwiger_nelson_polyhedron_feasible_iff}.}\\[3pt]
 Compare the formalized Coq interval $4 \le \chi \le 7$ (\texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}polyhedron}) against the classical $5 \le \chi \le 7$ interval established by de Grey (2018).
+\end{exercise}
 
-\emph{Hint.} What property of finite subgraphs reduces $\chi(\mathbb{R}^2)$ to finite graph coloring?
+\noindent\emph{Hint.} What property of finite subgraphs reduces $\chi(\mathbb{R}^2)$ to finite graph coloring?
 
-\emph{Solution.} By the De Bruijn-Erdos compactness theorem (assuming Choice), $\chi(\mathbb{R}^2)$ is attained by some finite unit-distance subgraph. The 7-vertex Moser spindle proves $\chi \ge 4$ (\texttt{moser\_\allowbreak{}spindle\_\allowbreak{}not\_\allowbreak{}3\_\allowbreak{}colorable}), while de Grey's 1581-vertex spindle-of-spindles construction eliminates 4-colorings to prove $\chi \ge 5$, narrowing the open possibilities to $\{5, 6, 7\}$.
+\begin{proof}[Solution]
+By the De Bruijn-Erdos compactness theorem (assuming Choice), $\chi(\mathbb{R}^2)$ is attained by some finite unit-distance subgraph. The 7-vertex Moser spindle proves $\chi \ge 4$ (\texttt{moser\_\allowbreak{}spindle\_\allowbreak{}not\_\allowbreak{}3\_\allowbreak{}colorable}), while de Grey's 1581-vertex spindle-of-spindles construction eliminates 4-colorings to prove $\chi \ge 5$, narrowing the open possibilities to $\{5, 6, 7\}$.
+\end{proof}
 
 \end{document}

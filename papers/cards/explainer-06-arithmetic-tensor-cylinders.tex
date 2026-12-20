@@ -1,42 +1,115 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, SBP Explainers, SbpSpecializedCylinders}
+\title[SbpSpecializedCylinders]{Specialized Cylinders: Selmer, Shtuka, and Tensor Geometry Cylinders\\[4pt]{\normalsize\normalfont SBP Explainer E06 \textperiodcentered{} SBP Explainers \textperiodcentered{} Proved in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Specialized Cylinders: Selmer, Shtuka, and Tensor Geometry Cylinders}\\[2pt]
-{\small SBP Explainer E06 \textperiodcentered{} SBP Explainers \textperiodcentered{} Proved in Coq}
+\begin{abstract}
+Modules \texttt{P00V\_\allowbreak{}SelmerCylinder}, \texttt{P00Z\_\allowbreak{}ShtukaCylinder}, and \texttt{P00X\_\allowbreak{}TensorGeometryCylinder} prove: unconditional Selmer-group cardinality and rank ceilings from \texttt{active\_\allowbreak{}gens} (\texttt{selmer\_\allowbreak{}cylinder\_\allowbreak{}active\_\allowbreak{}count\_\allowbreak{}bound}) plus balanced negative-mirror orbit partitions preserving cocycle membership (\texttt{selmer\_\allowbreak{}neg\_\allowbreak{}mirror\_\allowbreak{}orbit\_\allowbreak{}partition} in \texttt{P00V}); base-invariant shtuka radial cost ratios (\texttt{sc\_\allowbreak{}loss\_\allowbreak{}cost\_\allowbreak{}ratio\_\allowbreak{}base\_\allowbreak{}invariant}) and Frobenius preservation of cylinder loss and dimension (\texttt{sc\_\allowbreak{}frob\_\allowbreak{}preserves\_\allowbreak{}cylinder\_\allowbreak{}loss\_\allowbreak{}and\_\allowbreak{}dim} in \texttt{P00Z}); and exact Riemannian pullback metrics on \texttt{P00X}: zero curvature $K = 0$ on the flat exponential polar cylinder (\texttt{cyl\_\allowbreak{}decode\_\allowbreak{}metric\_\allowbreak{}flat}), constant curvature $K = +1$ on the equatorial sphere cylinder (\texttt{cs\_\allowbreak{}to\_\allowbreak{}S2\_\allowbreak{}constant\_\allowbreak{}curvature\_\allowbreak{}pos1}), and scaling isometry on the hyperbolic upper half-plane cylinder (\texttt{uhp\_\allowbreak{}cylinder\_\allowbreak{}scaling\_\allowbreak{}isometry}). Proved unconditionally in Coq: all Selmer counting/orbit theorems (\texttt{P00V\_\allowbreak{}SelmerCylinder.v:139, 664}), Shtuka Frobenius/rebase theorems (\texttt{P00Z\_\allowbreak{}ShtukaCylinder.v:71, 185}), and Riemannian curvature theorems ($K=0$ at \texttt{P00X:91}, $K=+1$ at \texttt{P00X:278}) compile cleanly with zero custom axioms.
+\end{abstract}
 
-\section*{Concept and architecture}
+\maketitle
+
+\section{Architecture and Mathematical Formulation}
+
 Beyond scalar real/complex numbers, the SBP architecture constructs domain-specific cylinders by intersecting three or more specialized 1D number lines (\texttt{N*} modules): the **Selmer Cylinder** (\texttt{P00V = N19 x N20 x N17}) for Galois cohomology \& BSD rank ceilings, the **Shtuka Cylinder** (\texttt{P00Z = P00P x P00S x P00T}) for Drinfeld/shtuka Arakelov loss \& Frobenius bounds, and the **Tensor Geometry Cylinder** (\texttt{P00X = N07 x N28 x N33 x P00R}) for Riemannian pullbacks ($K = 0, +1, -1$).
-\section*{What the Coq engine proves}
-Modules \texttt{P00V\_\allowbreak{}SelmerCylinder}, \texttt{P00Z\_\allowbreak{}ShtukaCylinder}, and \texttt{P00X\_\allowbreak{}TensorGeometryCylinder} prove: unconditional Selmer-group cardinality and rank ceilings from \texttt{active\_\allowbreak{}gens} (\texttt{selmer\_\allowbreak{}cylinder\_\allowbreak{}active\_\allowbreak{}count\_\allowbreak{}bound}) plus balanced negative-mirror orbit partitions preserving cocycle membership (\texttt{selmer\_\allowbreak{}neg\_\allowbreak{}mirror\_\allowbreak{}orbit\_\allowbreak{}partition} in \texttt{P00V}); base-invariant shtuka radial cost ratios (\texttt{sc\_\allowbreak{}loss\_\allowbreak{}cost\_\allowbreak{}ratio\_\allowbreak{}base\_\allowbreak{}invariant}) and Frobenius preservation of cylinder loss and dimension (\texttt{sc\_\allowbreak{}frob\_\allowbreak{}preserves\_\allowbreak{}cylinder\_\allowbreak{}loss\_\allowbreak{}and\_\allowbreak{}dim} in \texttt{P00Z}); and exact Riemannian pullback metrics on \texttt{P00X}: zero curvature $K = 0$ on the flat exponential polar cylinder (\texttt{cyl\_\allowbreak{}decode\_\allowbreak{}metric\_\allowbreak{}flat}), constant curvature $K = +1$ on the equatorial sphere cylinder (\texttt{cs\_\allowbreak{}to\_\allowbreak{}S2\_\allowbreak{}constant\_\allowbreak{}curvature\_\allowbreak{}pos1}), and scaling isometry on the hyperbolic upper half-plane cylinder (\texttt{uhp\_\allowbreak{}cylinder\_\allowbreak{}scaling\_\allowbreak{}isometry}).
 
-Proved unconditionally in Coq: all Selmer counting/orbit theorems (\texttt{P00V\_\allowbreak{}SelmerCylinder.v:139, 664}), Shtuka Frobenius/rebase theorems (\texttt{P00Z\_\allowbreak{}ShtukaCylinder.v:71, 185}), and Riemannian curvature theorems ($K=0$ at \texttt{P00X:91}, $K=+1$ at \texttt{P00X:278}) compile cleanly with zero custom axioms.
-\subsection*{Step-by-step architecture guide}
+\subsection{Step-by-Step Architectural Specification}
+
 Each specialized \texttt{P00*} cylinder acts as a reusable algebraic-geometric lens built strictly by intersecting three 1D \texttt{N*} lines. \texttt{P00V\_\allowbreak{}SelmerCylinder} intersects local mod-$m$ residue boxes (\texttt{N19}), twisted 1-cocycles (\texttt{N20}), and pigeonhole Cartesian boxes (\texttt{N17}). Because distinct cocycles map injectively into evaluation tuples on \texttt{active\_\allowbreak{}gens}, \texttt{|Sel\_\allowbreak{}m| \textless{}= m\textasciicircum{}(length active\_\allowbreak{}gens)} holds unconditionally (\texttt{selmer\_\allowbreak{}cylinder\_\allowbreak{}active\_\allowbreak{}count\_\allowbreak{}bound}), and the negation mirror splits orbits symmetrically (\texttt{selmer\_\allowbreak{}neg\_\allowbreak{}mirror\_\allowbreak{}orbit\_\allowbreak{}partition}).
 
 \texttt{P00Z\_\allowbreak{}ShtukaCylinder} intersects rebased radial log-heights (\texttt{P00P}), projective bundle frames (\texttt{P00S}), and Arakelov divisors (\texttt{P00T}). It proves that base changes leave relative shtuka cost ratios strictly invariant (\texttt{sc\_\allowbreak{}loss\_\allowbreak{}cost\_\allowbreak{}ratio\_\allowbreak{}base\_\allowbreak{}invariant}) and that concrete Frobenius endomorphisms preserve cylinder dimension and Arakelov degree (\texttt{sc\_\allowbreak{}frob\_\allowbreak{}preserves\_\allowbreak{}cylinder\_\allowbreak{}loss\_\allowbreak{}and\_\allowbreak{}dim}).
 
 \texttt{P00X\_\allowbreak{}TensorGeometryCylinder} equips polar, spherical, and hyperbolic SBP cylinders with full Riemannian metric tensors and Riemann curvature calculations via \texttt{N33\_\allowbreak{}TensorGeometryLine}. The polar exponential chart \texttt{exp(2 rho) (d rho\textasciicircum{}2 + d theta\textasciicircum{}2)} is proved flat (\texttt{K = 0}, \texttt{cyl\_\allowbreak{}decode\_\allowbreak{}metric\_\allowbreak{}flat}); stereographic projection onto $S^2$ has constant positive curvature \texttt{K = +1} (\texttt{cs\_\allowbreak{}to\_\allowbreak{}S2\_\allowbreak{}constant\_\allowbreak{}curvature\_\allowbreak{}pos1}); and scaling \texttt{lam \textgreater{} 0} acts as an exact hyperbolic isometry (\texttt{uhp\_\allowbreak{}cylinder\_\allowbreak{}scaling\_\allowbreak{}isometry}).
 
-\paragraph{Deciding Coq declaration.} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.cyl\_\allowbreak{}decode\_\allowbreak{}metric\_\allowbreak{}flat} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:93; stdlib axioms only).
-\paragraph{Scope and bridge to open problems.} Explainer overview card: shows how arithmetic and differential-geometric cylinders plug directly into the BSD (\texttt{\#54}), Shtuka (\texttt{P120e}), and Tensor Geometry (\texttt{\#42}) open-problem closures.
-\paragraph{Coq modules.} \texttt{P00V\_\allowbreak{}SelmerCylinder.v}, \texttt{P00Z\_\allowbreak{}ShtukaCylinder.v}, \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.v}
-\section*{Dependency chain}
-\subsection*{1. Selmer Cylinder (N19 x N20 x N17)}
-\textbf{N1 Selmer active-generator ceiling.} \texttt{P00V\_\allowbreak{}SelmerCylinder.selmer\_\allowbreak{}cylinder\_\allowbreak{}active\_\allowbreak{}count\_\allowbreak{}bound} (\texttt{engine/P00V\_\allowbreak{}SelmerCylinder.v}:141; no axioms). Uses: none.
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P00X_TensorGeometryCylinder.cyl_decode_metric_flat} (\cn{engine/P00X_TensorGeometryCylinder.v}, line~93; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 7 machine-checked declaration(s) across \cn{P00V_SelmerCylinder.v}, \cn{P00Z_ShtukaCylinder.v}, \cn{P00X_TensorGeometryCylinder.v}.
+
+\begin{remark}[Scope and Bridge to Open Problems]
+Explainer overview card: shows how arithmetic and differential-geometric cylinders plug directly into the BSD (\texttt{\#54}), Shtuka (\texttt{P120e}), and Tensor Geometry (\texttt{\#42}) open-problem closures.
+\end{remark}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for SBP Explainer E06.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P00V_SelmerCylinder.selmer_cylinder_active_count_bound} & \cn{engine/P00V_SelmerCylinder.v}:141 & no axioms \\
+\addlinespace[2pt]
+N2 & \cn{P00V_SelmerCylinder.selmer_neg_mirror_orbit_partition} & \cn{engine/P00V_SelmerCylinder.v}:666 & no axioms \\
+\addlinespace[2pt]
+N3 & \cn{P00Z_ShtukaCylinder.sc_loss_cost_ratio_base_invariant} & \cn{engine/P00Z_ShtukaCylinder.v}:73 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P00Z_ShtukaCylinder.sc_frob_preserves_cylinder_loss_and_dim} & \cn{engine/P00Z_ShtukaCylinder.v}:187 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P00X_TensorGeometryCylinder.cyl_decode_metric_flat} & \cn{engine/P00X_TensorGeometryCylinder.v}:93 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P00X_TensorGeometryCylinder.cs_to_S2_constant_curvature_pos1} & \cn{engine/P00X_TensorGeometryCylinder.v}:280 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P00X_TensorGeometryCylinder.uhp_cylinder_scaling_isometry} & \cn{engine/P00X_TensorGeometryCylinder.v}:363 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Selmer Cylinder (N19 x N20 x N17)}
+
+\noindent\textbf{N1. Selmer active-generator ceiling} (\cn{P00V_SelmerCylinder.selmer_cylinder_active_count_bound}, \cn{engine/P00V_SelmerCylinder.v}:141).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Unconditionally bounds \texttt{length cs \textless{}= m\textasciicircum{}(length active\_\allowbreak{}gens)} for any \texttt{NoDup} list of local Selmer cocycles (\texttt{P00V:139}).
+
 \begin{lstlisting}
 Corollary selmer_cylinder_active_count_bound : forall {G : Type} m (mulG : G -> G -> G)
     (chi : G -> Z) locals (active_gens : list G) (cs : list (G -> Z)),
@@ -45,9 +118,13 @@ Corollary selmer_cylinder_active_count_bound : forall {G : Type} m (mulG : G -> 
   Forall (in_selmer_cylinder m mulG chi locals) cs ->
   (length cs <= (Z.to_nat m) ^ (length active_gens))%nat.
 \end{lstlisting}
-\textbf{N2 Selmer negation-mirror orbits.} \texttt{P00V\_\allowbreak{}SelmerCylinder.selmer\_\allowbreak{}neg\_\allowbreak{}mirror\_\allowbreak{}orbit\_\allowbreak{}partition} (\texttt{engine/P00V\_\allowbreak{}SelmerCylinder.v}:666; no axioms). Uses: N1.
+\medskip
+
+\noindent\textbf{N2. Selmer negation-mirror orbits} (\cn{P00V_SelmerCylinder.selmer_neg_mirror_orbit_partition}, \cn{engine/P00V_SelmerCylinder.v}:666).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Partitions Selmer evaluation vectors cleanly under additive negation \texttt{v |-\textgreater{} (-v) mod m} into fixed-point and paired orbits.
+
 \begin{lstlisting}
 Theorem selmer_neg_mirror_orbit_partition :
   forall {G : Type} m (mulG : G -> G -> G) (chi : G -> Z)
@@ -63,10 +140,15 @@ Theorem selmer_neg_mirror_orbit_partition :
   length cs = (2 * length lower_vs + length fixed_vs)%nat /\
   (2 * length lower_vs + length fixed_vs <= (Z.to_nat m) ^ (length active_gens))%nat.
 \end{lstlisting}
-\subsection*{2. Shtuka Frobenius Cylinder (P00Z)}
-\textbf{N3 Base-invariant Shtuka cost ratio.} \texttt{P00Z\_\allowbreak{}ShtukaCylinder.sc\_\allowbreak{}loss\_\allowbreak{}cost\_\allowbreak{}ratio\_\allowbreak{}base\_\allowbreak{}invariant} (\texttt{engine/P00Z\_\allowbreak{}ShtukaCylinder.v}:73; stdlib axioms only). Uses: none.
+\medskip
+
+\subsection{Shtuka Frobenius Cylinder (P00Z)}
+
+\noindent\textbf{N3. Base-invariant Shtuka cost ratio} (\cn{P00Z_ShtukaCylinder.sc_loss_cost_ratio_base_invariant}, \cn{engine/P00Z_ShtukaCylinder.v}:73).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Proves rebased Shtuka radial loss normalized by base factor \texttt{lnB} yields the exact same dimensionless cost ratio in every base.
+
 \begin{lstlisting}
 Theorem sc_loss_cost_ratio_base_invariant : forall lnB1 lnB2 S bs ps,
   0 < lnB1 -> 0 < lnB2 ->
@@ -74,9 +156,13 @@ Theorem sc_loss_cost_ratio_base_invariant : forall lnB1 lnB2 S bs ps,
   sc_total_loss_rho lnB1 S ps / sc_matrix_entropy_cost_rho lnB1 bs (rfs_weights S) =
   sc_total_loss_rho lnB2 S ps / sc_matrix_entropy_cost_rho lnB2 bs (rfs_weights S).
 \end{lstlisting}
-\textbf{N4 Frobenius preserves Shtuka loss \& dim.} \texttt{P00Z\_\allowbreak{}ShtukaCylinder.sc\_\allowbreak{}frob\_\allowbreak{}preserves\_\allowbreak{}cylinder\_\allowbreak{}loss\_\allowbreak{}and\_\allowbreak{}dim} (\texttt{engine/P00Z\_\allowbreak{}ShtukaCylinder.v}:187; stdlib axioms only). Uses: N3.
+\medskip
+
+\noindent\textbf{N4. Frobenius preserves Shtuka loss \& dim} (\cn{P00Z_ShtukaCylinder.sc_frob_preserves_cylinder_loss_and_dim}, \cn{engine/P00Z_ShtukaCylinder.v}:187).\\
+{\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Proves concrete Frobenius maps commute with the Shtuka cylinder loss bound and bundle rank.
+
 \begin{lstlisting}
 Theorem sc_frob_preserves_cylinder_loss_and_dim : forall lnB S p,
   Z.prime (Z.of_nat p) ->
@@ -88,10 +174,15 @@ Theorem sc_frob_preserves_cylinder_loss_and_dim : forall lnB S p,
   rfs_frob_local_loss S (Z.of_nat p) = rfs_local_loss S (Z.of_nat p) /\
   rfs_frob_local_loss S (Z.of_nat p) * pc_log_rho lnB p = sc_local_loss_rho lnB S p.
 \end{lstlisting}
-\subsection*{3. Riemannian Tensor Geometry Cylinder (P00X)}
-\textbf{N5 Polar cylinder Riemann metric flat (K=0).} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.cyl\_\allowbreak{}decode\_\allowbreak{}metric\_\allowbreak{}flat} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:93; stdlib axioms only). Uses: none.
+\medskip
+
+\subsection{Riemannian Tensor Geometry Cylinder (P00X)}
+
+\noindent\textbf{N5. Polar cylinder Riemann metric flat (K=0)} (\cn{P00X_TensorGeometryCylinder.cyl_decode_metric_flat}, \cn{engine/P00X_TensorGeometryCylinder.v}:93).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Computes the pullback metric $e^{2\rho}(d\rho^2 + d\theta^2)$ of \texttt{cyl\_\allowbreak{}decode} and proves all Riemann curvature components vanish identically.
+
 \begin{lstlisting}
 Theorem cyl_decode_metric_flat : forall rho theta i j k l,
   m2_pos_def (m2_pullback (cyl_decode_jac rho theta) euclid_metric2) /\
@@ -99,9 +190,13 @@ Theorem cyl_decode_metric_flat : forall rho theta i j k l,
   cf_scalar polar_cyl_cf rho theta = 0 /\
   cf_riemann_cov polar_cyl_cf rho theta i j k l = 0.
 \end{lstlisting}
-\textbf{N6 Sphere cylinder curvature K = +1.} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.cs\_\allowbreak{}to\_\allowbreak{}S2\_\allowbreak{}constant\_\allowbreak{}curvature\_\allowbreak{}pos1} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:280; stdlib axioms only). Uses: N5.
+\medskip
+
+\noindent\textbf{N6. Sphere cylinder curvature K = +1} (\cn{P00X_TensorGeometryCylinder.cs_to_S2_constant_curvature_pos1}, \cn{engine/P00X_TensorGeometryCylinder.v}:280).\\
+{\small\emph{Prerequisites:} N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Proves the stereographic $S^2$ cylinder metric $4 e^{2\rho} / (e^{2\rho}+1)^2 (d\rho^2 + d\theta^2)$ has constant Gaussian curvature $+1$ everywhere.
+
 \begin{lstlisting}
 Theorem cs_to_S2_constant_curvature_pos1 : forall rho theta,
   m2_pos_def (cs_to_S2_induced_metric rho theta) /\
@@ -110,9 +205,13 @@ Theorem cs_to_S2_constant_curvature_pos1 : forall rho theta,
   (forall j k, cf_ricci sphere_mercator_cf rho theta j k =
                m2_at (cs_to_S2_induced_metric rho theta) j k).
 \end{lstlisting}
-\textbf{N7 Hyperbolic UHP scaling isometry.} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.uhp\_\allowbreak{}cylinder\_\allowbreak{}scaling\_\allowbreak{}isometry} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:363; stdlib axioms only). Uses: N5.
+\medskip
+
+\noindent\textbf{N7. Hyperbolic UHP scaling isometry} (\cn{P00X_TensorGeometryCylinder.uhp_cylinder_scaling_isometry}, \cn{engine/P00X_TensorGeometryCylinder.v}:363).\\
+{\small\emph{Prerequisites:} N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Proves dilation $(x, y) \mapsto (\lambda x, \lambda y)$ preserves the upper half-plane $K = -1$ cylinder metric $(dx^2 + dy^2)/y^2$.
+
 \begin{lstlisting}
 Theorem uhp_cylinder_scaling_isometry : forall lam b x y,
   0 < lam -> 0 < y ->
@@ -121,47 +220,67 @@ Theorem uhp_cylinder_scaling_isometry : forall lam b x y,
   cf_gauss_K hyperbolic_uhp_cf x y = -1 /\
   cf_scalar hyperbolic_uhp_cf x y = -2.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Arithmetic cylinders: Selmer cocycles and Shtuka Frobenius}
-\paragraph{E06.1 Bounding Selmer rank from active generators in P00V.} {\small (Coq: \texttt{P00V\_\allowbreak{}SelmerCylinder.selmer\_\allowbreak{}cylinder\_\allowbreak{}active\_\allowbreak{}count\_\allowbreak{}bound}, \texttt{P00V\_\allowbreak{}SelmerCylinder.selmer\_\allowbreak{}neg\_\allowbreak{}mirror\_\allowbreak{}orbit\_\allowbreak{}partition})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Arithmetic cylinders: Selmer cocycles and Shtuka Frobenius}
+
+\begin{exercise}[E06.1: Bounding Selmer rank from active generators in P00V]
+{\small\emph{Verified Coq anchors:} \cn{P00V_SelmerCylinder.selmer_cylinder_active_count_bound}, \cn{P00V_SelmerCylinder.selmer_neg_mirror_orbit_partition}.}\\[3pt]
 Explain why a \texttt{NoDup} list of evaluation vectors \texttt{cocycle\_\allowbreak{}vec m active\_\allowbreak{}gens c} in $(\mathbb{Z}/m\mathbb{Z})^{|S|}$ bounds the Selmer count by $m^{|S|}$.
+\end{exercise}
 
-\emph{Hint.} Each coordinate takes at most \texttt{Z.to\_\allowbreak{}nat m} values inside \texttt{res\_\allowbreak{}box m} (\texttt{N17\_\allowbreak{}SiegelPigeonholeLine}).
+\noindent\emph{Hint.} Each coordinate takes at most \texttt{Z.to\_\allowbreak{}nat m} values inside \texttt{res\_\allowbreak{}box m} (\texttt{N17\_\allowbreak{}SiegelPigeonholeLine}).
 
-\emph{Solution.} Every cocycle restricts on \texttt{active\_\allowbreak{}gens} to a tuple of length \texttt{k = length active\_\allowbreak{}gens} with entries in \texttt{[0, m)} (\texttt{res\_\allowbreak{}box m}). By pigeonhole counting (\texttt{N17.cart\_\allowbreak{}pow}), there are \texttt{m\textasciicircum{}k} distinct tuples, bounding \texttt{|cs| \textless{}= m\textasciicircum{}k} (\texttt{selmer\_\allowbreak{}cylinder\_\allowbreak{}active\_\allowbreak{}count\_\allowbreak{}bound}), while additive negation pairs non-2-torsion points (\texttt{selmer\_\allowbreak{}neg\_\allowbreak{}mirror\_\allowbreak{}orbit\_\allowbreak{}partition}).
+\begin{proof}[Solution]
+Every cocycle restricts on \texttt{active\_\allowbreak{}gens} to a tuple of length \texttt{k = length active\_\allowbreak{}gens} with entries in \texttt{[0, m)} (\texttt{res\_\allowbreak{}box m}). By pigeonhole counting (\texttt{N17.cart\_\allowbreak{}pow}), there are \texttt{m\textasciicircum{}k} distinct tuples, bounding \texttt{|cs| \textless{}= m\textasciicircum{}k} (\texttt{selmer\_\allowbreak{}cylinder\_\allowbreak{}active\_\allowbreak{}count\_\allowbreak{}bound}), while additive negation pairs non-2-torsion points (\texttt{selmer\_\allowbreak{}neg\_\allowbreak{}mirror\_\allowbreak{}orbit\_\allowbreak{}partition}).
+\end{proof}
 
-\paragraph{E06.2 Base invariance and Frobenius compatibility in Shtuka cylinders.} {\small (Coq: \texttt{P00Z\_\allowbreak{}ShtukaCylinder.sc\_\allowbreak{}loss\_\allowbreak{}cost\_\allowbreak{}ratio\_\allowbreak{}base\_\allowbreak{}invariant}, \texttt{P00Z\_\allowbreak{}ShtukaCylinder.sc\_\allowbreak{}frob\_\allowbreak{}preserves\_\allowbreak{}cylinder\_\allowbreak{}loss\_\allowbreak{}and\_\allowbreak{}dim})}
-
+\begin{exercise}[E06.2: Base invariance and Frobenius compatibility in Shtuka cylinders]
+{\small\emph{Verified Coq anchors:} \cn{P00Z_ShtukaCylinder.sc_loss_cost_ratio_base_invariant}, \cn{P00Z_ShtukaCylinder.sc_frob_preserves_cylinder_loss_and_dim}.}\\[3pt]
 Verify why dividing rebased shtuka loss by reference cost cancels \texttt{lnB1 / lnB2} in \texttt{P00Z\_\allowbreak{}ShtukaCylinder}.
+\end{exercise}
 
-\emph{Hint.} Both numerator and denominator scale linearly by \texttt{lnB1 / lnB2} under \texttt{sc\_\allowbreak{}rebase\_\allowbreak{}scaling}.
+\noindent\emph{Hint.} Both numerator and denominator scale linearly by \texttt{lnB1 / lnB2} under \texttt{sc\_\allowbreak{}rebase\_\allowbreak{}scaling}.
 
-\emph{Solution.} Because \texttt{sc\_\allowbreak{}local\_\allowbreak{}loss\_\allowbreak{}rho} lives on the rebased log line \texttt{P00P}, switching base from \texttt{lnB1} to \texttt{lnB2} scales both \texttt{sc\_\allowbreak{}total\_\allowbreak{}loss\_\allowbreak{}rho} and the baseline cost factor by \texttt{lnB1 / lnB2}, keeping their ratio strictly invariant (\texttt{sc\_\allowbreak{}loss\_\allowbreak{}cost\_\allowbreak{}ratio\_\allowbreak{}base\_\allowbreak{}invariant}) while commuting with Frobenius (\texttt{sc\_\allowbreak{}frob\_\allowbreak{}preserves\_\allowbreak{}cylinder\_\allowbreak{}loss\_\allowbreak{}and\_\allowbreak{}dim}).
+\begin{proof}[Solution]
+Because \texttt{sc\_\allowbreak{}local\_\allowbreak{}loss\_\allowbreak{}rho} lives on the rebased log line \texttt{P00P}, switching base from \texttt{lnB1} to \texttt{lnB2} scales both \texttt{sc\_\allowbreak{}total\_\allowbreak{}loss\_\allowbreak{}rho} and the baseline cost factor by \texttt{lnB1 / lnB2}, keeping their ratio strictly invariant (\texttt{sc\_\allowbreak{}loss\_\allowbreak{}cost\_\allowbreak{}ratio\_\allowbreak{}base\_\allowbreak{}invariant}) while commuting with Frobenius (\texttt{sc\_\allowbreak{}frob\_\allowbreak{}preserves\_\allowbreak{}cylinder\_\allowbreak{}loss\_\allowbreak{}and\_\allowbreak{}dim}).
+\end{proof}
 
-\subsection*{Part 2. Tensor geometry cylinders across K = 0, +1, -1}
-\paragraph{E06.3 Why the conformal factor e\textasciicircum{}(2 rho) has zero Gaussian curvature.} {\small (Coq: \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.cyl\_\allowbreak{}decode\_\allowbreak{}metric\_\allowbreak{}flat})}
+\subsection{Part 2: Tensor geometry cylinders across K = 0, +1, -1}
 
+\begin{exercise}[E06.3: Why the conformal factor e\textasciicircum{}(2 rho) has zero Gaussian curvature]
+{\small\emph{Verified Coq anchors:} \cn{P00X_TensorGeometryCylinder.cyl_decode_metric_flat}.}\\[3pt]
 Compute $K = -\frac{1}{2 \lambda} \Delta \ln \lambda$ for the conformal polar cylinder metric $\lambda(\rho, \theta) = e^{2\rho}$.
+\end{exercise}
 
-\emph{Hint.} Note $\ln(e^{2\rho}) = 2\rho$ is harmonic: $\partial_\rho^2(2\rho) + \partial_\theta^2(2\rho) = 0$.
+\noindent\emph{Hint.} Note $\ln(e^{2\rho}) = 2\rho$ is harmonic: $\partial_\rho^2(2\rho) + \partial_\theta^2(2\rho) = 0$.
 
-\emph{Solution.} Because $\ln \lambda(\rho, \theta) = 2\rho$ is affine (hence harmonic), its Laplacian vanishes identically, making every Riemann curvature component $R_{ijkl} = 0$ (\texttt{cyl\_\allowbreak{}decode\_\allowbreak{}metric\_\allowbreak{}flat}): \texttt{cyl\_\allowbreak{}decode} maps the flat Cartesian cylinder conformally onto $\mathbb{R}^2 \setminus \{0\}$.
+\begin{proof}[Solution]
+Because $\ln \lambda(\rho, \theta) = 2\rho$ is affine (hence harmonic), its Laplacian vanishes identically, making every Riemann curvature component $R_{ijkl} = 0$ (\texttt{cyl\_\allowbreak{}decode\_\allowbreak{}metric\_\allowbreak{}flat}): \texttt{cyl\_\allowbreak{}decode} maps the flat Cartesian cylinder conformally onto $\mathbb{R}^2 \setminus \{0\}$.
+\end{proof}
 
-\paragraph{E06.4 Checking K = +1 on the stereographic S\textasciicircum{}2 cylinder.} {\small (Coq: \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.cs\_\allowbreak{}to\_\allowbreak{}S2\_\allowbreak{}constant\_\allowbreak{}curvature\_\allowbreak{}pos1})}
-
+\begin{exercise}[E06.4: Checking K = +1 on the stereographic S\textasciicircum{}2 cylinder]
+{\small\emph{Verified Coq anchors:} \cn{P00X_TensorGeometryCylinder.cs_to_S2_constant_curvature_pos1}.}\\[3pt]
 Compute $-\frac{1}{2\lambda} \Delta \ln \lambda$ for $\lambda(\rho) = \frac{4 e^{2\rho}}{(e^{2\rho}+1)^2} = \operatorname{sech}^2 \rho$ and verify $K = +1$.
+\end{exercise}
 
-\emph{Hint.} Recall $\frac{d^2}{d\rho^2} \ln \cosh \rho = \operatorname{sech}^2 \rho$.
+\noindent\emph{Hint.} Recall $\frac{d^2}{d\rho^2} \ln \cosh \rho = \operatorname{sech}^2 \rho$.
 
-\emph{Solution.} Writing $\lambda = \operatorname{sech}^2 \rho$, we have $\ln \lambda = -2\ln\cosh\rho$, so $\partial_\rho^2 \ln \lambda = -2\,\operatorname{sech}^2\rho = -2\lambda$. Thus $K = -(-2\lambda)/(2\lambda) = +1$ everywhere on \texttt{cs\_\allowbreak{}to\_\allowbreak{}S2} (\texttt{cs\_\allowbreak{}to\_\allowbreak{}S2\_\allowbreak{}constant\_\allowbreak{}curvature\_\allowbreak{}pos1}).
+\begin{proof}[Solution]
+Writing $\lambda = \operatorname{sech}^2 \rho$, we have $\ln \lambda = -2\ln\cosh\rho$, so $\partial_\rho^2 \ln \lambda = -2\,\operatorname{sech}^2\rho = -2\lambda$. Thus $K = -(-2\lambda)/(2\lambda) = +1$ everywhere on \texttt{cs\_\allowbreak{}to\_\allowbreak{}S2} (\texttt{cs\_\allowbreak{}to\_\allowbreak{}S2\_\allowbreak{}constant\_\allowbreak{}curvature\_\allowbreak{}pos1}).
+\end{proof}
 
-\paragraph{E06.5 Scale invariance of the hyperbolic K = -1 cylinder metric.} {\small (Coq: \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.uhp\_\allowbreak{}cylinder\_\allowbreak{}scaling\_\allowbreak{}isometry})}
-
+\begin{exercise}[E06.5: Scale invariance of the hyperbolic K = -1 cylinder metric]
+{\small\emph{Verified Coq anchors:} \cn{P00X_TensorGeometryCylinder.uhp_cylinder_scaling_isometry}.}\\[3pt]
 Verify that $(x, y) \mapsto (\lambda x, \lambda y)$ ($\lambda > 0$) preserves $ds^2 = (dx^2 + dy^2)/y^2$ on the upper half-plane cylinder.
+\end{exercise}
 
-\emph{Hint.} Substitute $d(\lambda x) = \lambda\,dx$, $d(\lambda y) = \lambda\,dy$, and $(\lambda y)^2 = \lambda^2 y^2$.
+\noindent\emph{Hint.} Substitute $d(\lambda x) = \lambda\,dx$, $d(\lambda y) = \lambda\,dy$, and $(\lambda y)^2 = \lambda^2 y^2$.
 
-\emph{Solution.} Scaling pulls $\lambda^2$ out of both numerator $(dx^2 + dy^2)$ and denominator $y^2$, cancelling identically (\texttt{uhp\_\allowbreak{}cylinder\_\allowbreak{}scaling\_\allowbreak{}isometry}). Notice $x \mapsto \rho$, $y = e^{\sigma}$ links vertical UHP scaling rays directly back to SBP radial rebase shifts.
+\begin{proof}[Solution]
+Scaling pulls $\lambda^2$ out of both numerator $(dx^2 + dy^2)$ and denominator $y^2$, cancelling identically (\texttt{uhp\_\allowbreak{}cylinder\_\allowbreak{}scaling\_\allowbreak{}isometry}). Notice $x \mapsto \rho$, $y = e^{\sigma}$ links vertical UHP scaling rays directly back to SBP radial rebase shifts.
+\end{proof}
 
 \end{document}

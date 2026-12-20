@@ -1,41 +1,112 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Geometry, InscribedSquareProblem}
+\title[InscribedSquareProblem]{Toeplitz's inscribed square problem on Jordan curves\\[4pt]{\normalsize\normalfont Statement Card \#63 \textperiodcentered{} Geometry \textperiodcentered{} Special case in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Toeplitz's inscribed square problem on Jordan curves}\\[2pt]
-{\small Card \#63 \textperiodcentered{} Geometry \textperiodcentered{} Special case in Coq}
+\begin{abstract}
+Module \texttt{P116p\_\allowbreak{}GeometryOpenProblems2} defines squared Euclidean distance \texttt{dist2\_\allowbreak{}R2}, the planar square predicate \texttt{is\_\allowbreak{}square\_\allowbreak{}R2 p1 p2 p3 p4} (equal side lengths $s^2 > 0$, equal diagonal lengths $2s^2$, and perpendicular diagonals), and the universal conjecture \texttt{toeplitz\_\allowbreak{}inscribed\_\allowbreak{}square\_\allowbreak{}conjecture}. It proves unconditionally the existence of inscribed squares on circles (\texttt{inscribed\_\allowbreak{}square\_\allowbreak{}circle}), ellipses (\texttt{inscribed\_\allowbreak{}square\_\allowbreak{}ellipse} at $\pm 45^\circ$), and every continuous centrally symmetric star-shaped curve $r(\theta) > 0$ (\texttt{inscribed\_\allowbreak{}square\_\allowbreak{}centrally\_\allowbreak{}symmetric\_\allowbreak{}star}) using Rocq's Intermediate Value Theorem (\texttt{IVT}) on $g(\theta) = r(\theta) - r(\theta + \pi/2)$. Circles, ellipses, and centrally symmetric star curves proved: \texttt{inscribed\_\allowbreak{}square\_\allowbreak{}centrally\_\allowbreak{}symmetric\_\allowbreak{}star} (P116p\_\allowbreak{}GeometryOpenProblems2.v:418-498) proves unconditionally via \texttt{IVT} that every continuous positive radial curve with $r(\theta + \pi) = r(\theta)$ admits a non-degenerate inscribed square, specializing to \texttt{inscribed\_\allowbreak{}square\_\allowbreak{}circle} and \texttt{inscribed\_\allowbreak{}square\_\allowbreak{}ellipse}. Arbitrary continuous Jordan curves (\texttt{toeplitz\_\allowbreak{}inscribed\_\allowbreak{}square\_\allowbreak{}conjecture}) remain open.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 Does every simple closed plane curve (Jordan curve $\gamma : S^1 \hookrightarrow \mathbb{R}^2$) contain four points that form the vertices of a non-degenerate square? Posed by Otto Toeplitz in 1911, the conjecture is proved for smooth, convex, centrally symmetric, and locally monotone curves, and for inscribed rectangles of arbitrary aspect ratio (Greene-Lobb 2021), while the general continuous Jordan curve case remains open.
-\paragraph{Literature.} Toeplitz (1911); Emch, Amer. J. Math. 38 (1916); Schnirelmann (1929); Stromquist, Geom. Dedicata 28 (1989), 159-175; Matschke, Amer. Math. Monthly 121 (2014); Greene and Lobb, Ann. of Math. 194 (2021). Attributions not web-checked.
-\section*{What the Coq engine proves}
-Module \texttt{P116p\_\allowbreak{}GeometryOpenProblems2} defines squared Euclidean distance \texttt{dist2\_\allowbreak{}R2}, the planar square predicate \texttt{is\_\allowbreak{}square\_\allowbreak{}R2 p1 p2 p3 p4} (equal side lengths $s^2 > 0$, equal diagonal lengths $2s^2$, and perpendicular diagonals), and the universal conjecture \texttt{toeplitz\_\allowbreak{}inscribed\_\allowbreak{}square\_\allowbreak{}conjecture}. It proves unconditionally the existence of inscribed squares on circles (\texttt{inscribed\_\allowbreak{}square\_\allowbreak{}circle}), ellipses (\texttt{inscribed\_\allowbreak{}square\_\allowbreak{}ellipse} at $\pm 45^\circ$), and every continuous centrally symmetric star-shaped curve $r(\theta) > 0$ (\texttt{inscribed\_\allowbreak{}square\_\allowbreak{}centrally\_\allowbreak{}symmetric\_\allowbreak{}star}) using Rocq's Intermediate Value Theorem (\texttt{IVT}) on $g(\theta) = r(\theta) - r(\theta + \pi/2)$.
 
-Circles, ellipses, and centrally symmetric star curves proved: \texttt{inscribed\_\allowbreak{}square\_\allowbreak{}centrally\_\allowbreak{}symmetric\_\allowbreak{}star} (P116p\_\allowbreak{}GeometryOpenProblems2.v:418-498) proves unconditionally via \texttt{IVT} that every continuous positive radial curve with $r(\theta + \pi) = r(\theta)$ admits a non-degenerate inscribed square, specializing to \texttt{inscribed\_\allowbreak{}square\_\allowbreak{}circle} and \texttt{inscribed\_\allowbreak{}square\_\allowbreak{}ellipse}. Arbitrary continuous Jordan curves (\texttt{toeplitz\_\allowbreak{}inscribed\_\allowbreak{}square\_\allowbreak{}conjecture}) remain open.
-\paragraph{Deciding Coq declaration.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.inscribed\_\allowbreak{}square\_\allowbreak{}centrally\_\allowbreak{}symmetric\_\allowbreak{}star} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:420; stdlib axioms only).
-\paragraph{Difference from the classical statement.} Stromquist's theorem for locally monotone curves, topological degree / Klein-bottle Möbius-strip proofs for smooth Jordan curves (Schnirelmann / Tao / Matschke), and Greene-Lobb's inscribed-rectangle theorem via symplectic Lagrangian embeddings are not formalized, and general continuous Jordan curves remain open.
-\paragraph{Scope for specialist expansion.} Areas: planar topology, convex geometry, symplectic geometry.
-\begin{itemize}
-\item Extend \texttt{inscribed\_\allowbreak{}square\_\allowbreak{}centrally\_\allowbreak{}symmetric\_\allowbreak{}star} via \texttt{IVT} to all convex closed curves by varying orthogonal chord orientations and midpoint offsets.
-\item Formalize Greene-Lobb's smooth rectangular peg criterion on Möbius strips inside $\mathbb{R}^2 \times S^1$.
+\begin{remark}[Bibliographic and Historical Context]
+Toeplitz (1911); Emch, Amer. J. Math. 38 (1916); Schnirelmann (1929); Stromquist, Geom. Dedicata 28 (1989), 159-175; Matschke, Amer. Math. Monthly 121 (2014); Greene and Lobb, Ann. of Math. 194 (2021). Attributions not web-checked.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P116p_GeometryOpenProblems2.inscribed_square_centrally_symmetric_star} (\cn{engine/P116p_GeometryOpenProblems2.v}, line~420; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 4 machine-checked declaration(s) across \cn{P116p_GeometryOpenProblems2.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+Stromquist's theorem for locally monotone curves, topological degree / Klein-bottle Möbius-strip proofs for smooth Jordan curves (Schnirelmann / Tao / Matschke), and Greene-Lobb's inscribed-rectangle theorem via symplectic Lagrangian embeddings are not formalized, and general continuous Jordan curves remain open.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{planar topology, convex geometry, symplectic geometry}.
+\begin{itemize}[leftmargin=1.8em]
+  \item Extend \texttt{inscribed\_\allowbreak{}square\_\allowbreak{}centrally\_\allowbreak{}symmetric\_\allowbreak{}star} via \texttt{IVT} to all convex closed curves by varying orthogonal chord orientations and midpoint offsets.
+  \item Formalize Greene-Lobb's smooth rectangular peg criterion on Möbius strips inside $\mathbb{R}^2 \times S^1$.
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.v}
-\section*{Dependency chain}
-\subsection*{1. Planar Square Predicate \& Conjecture}
-\textbf{N1 Planar square \& Toeplitz statement.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.toeplitz\_\allowbreak{}inscribed\_\allowbreak{}square\_\allowbreak{}conjecture} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:372; stdlib axioms only). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#63.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P116p_GeometryOpenProblems2.toeplitz_inscribed_square_conjecture} & \cn{engine/P116p_GeometryOpenProblems2.v}:372 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P116p_GeometryOpenProblems2.inscribed_square_circle} & \cn{engine/P116p_GeometryOpenProblems2.v}:381 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P116p_GeometryOpenProblems2.inscribed_square_ellipse} & \cn{engine/P116p_GeometryOpenProblems2.v}:393 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P116p_GeometryOpenProblems2.inscribed_square_centrally_symmetric_star} & \cn{engine/P116p_GeometryOpenProblems2.v}:420 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Planar Square Predicate \& Conjecture}
+
+\noindent\textbf{N1. Planar square \& Toeplitz statement} (\cn{P116p_GeometryOpenProblems2.toeplitz_inscribed_square_conjecture}, \cn{engine/P116p_GeometryOpenProblems2.v}:372).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Defines \texttt{dist2\_\allowbreak{}R2}, \texttt{is\_\allowbreak{}square\_\allowbreak{}R2} (equal sides $s^2 > 0$, equal diagonals $2s^2$, perpendicularity), and quantifies universally over continuous closed embeddings \texttt{gamma : R -\textgreater{} R * R}.
+
 \begin{lstlisting}
 Definition toeplitz_inscribed_square_conjecture : Prop :=
   forall gamma : R -> R * R,
@@ -46,10 +117,15 @@ Definition toeplitz_inscribed_square_conjecture : Prop :=
       0 <= t1 /\ t1 < t2 /\ t2 < t3 /\ t3 < t4 /\ t4 < 1 /\
       is_square_R2 (gamma t1) (gamma t2) (gamma t3) (gamma t4).
 \end{lstlisting}
-\subsection*{2. Conics: Circle \& Ellipse Witnesses}
-\textbf{N2 Circle inscribed square.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.inscribed\_\allowbreak{}square\_\allowbreak{}circle} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:381; stdlib axioms only). Uses: N1.
+\medskip
+
+\subsection{Conics: Circle \& Ellipse Witnesses}
+
+\noindent\textbf{N2. Circle inscribed square} (\cn{P116p_GeometryOpenProblems2.inscribed_square_circle}, \cn{engine/P116p_GeometryOpenProblems2.v}:381).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Unconditionally witnesses \texttt{(r,0), (0,r), (-r,0), (0,-r)} on every circle of radius $r > 0$.
+
 \begin{lstlisting}
 Theorem inscribed_square_circle : forall r : R,
   0 < r ->
@@ -57,9 +133,13 @@ Theorem inscribed_square_circle : forall r : R,
     (forall p, In p [p1; p2; p3; p4] -> fst p * fst p + snd p * snd p = r * r) /\
     is_square_R2 p1 p2 p3 p4.
 \end{lstlisting}
-\textbf{N3 Ellipse inscribed square.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.inscribed\_\allowbreak{}square\_\allowbreak{}ellipse} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:393; stdlib axioms only). Uses: N1.
+\medskip
+
+\noindent\textbf{N3. Ellipse inscribed square} (\cn{P116p_GeometryOpenProblems2.inscribed_square_ellipse}, \cn{engine/P116p_GeometryOpenProblems2.v}:393).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Constructs the exact inscribed square on $(x/a)^2 + (y/b)^2 = 1$ at $\pm x_0, \pm x_0$ with $x_0 = a b / \sqrt{a^2 + b^2}$.
+
 \begin{lstlisting}
 Theorem inscribed_square_ellipse : forall a b : R,
   0 < a -> 0 < b ->
@@ -67,10 +147,15 @@ Theorem inscribed_square_ellipse : forall a b : R,
     (forall p, In p [p1; p2; p3; p4] -> (fst p / a) * (fst p / a) + (snd p / b) * (snd p / b) = 1) /\
     is_square_R2 p1 p2 p3 p4.
 \end{lstlisting}
-\subsection*{3. Centrally Symmetric Curves via IVT}
-\textbf{N4 Centrally symmetric star curves via IVT.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.inscribed\_\allowbreak{}square\_\allowbreak{}centrally\_\allowbreak{}symmetric\_\allowbreak{}star} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:420; stdlib axioms only). Uses: N1.
+\medskip
+
+\subsection{Centrally Symmetric Curves via IVT}
+
+\noindent\textbf{N4. Centrally symmetric star curves via IVT} (\cn{P116p_GeometryOpenProblems2.inscribed_square_centrally_symmetric_star}, \cn{engine/P116p_GeometryOpenProblems2.v}:420).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Applies \texttt{IVT} to $g(\theta) = r(\theta) - r(\theta + \pi/2)$ on $[0, \pi/2]$ (\texttt{g(0) = -g(pi/2)}) to find perpendicular equal-radius chords forming an inscribed square.
+
 \begin{lstlisting}
 Theorem inscribed_square_centrally_symmetric_star : forall rad_fn : R -> R,
   continuity rad_fn ->
@@ -83,23 +168,80 @@ Theorem inscribed_square_centrally_symmetric_star : forall rad_fn : R -> R,
       (rad_fn (th + PI) * cos (th + PI), rad_fn (th + PI) * sin (th + PI))
       (rad_fn (th + 3 * PI / 2) * cos (th + 3 * PI / 2), rad_fn (th + 3 * PI / 2) * sin (th + 3 * PI / 2)).
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Metric square predicate and conic witnesses}
-\paragraph{63.1 Finding the unique inscribed square of an ellipse.} {\small (Coq: \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.inscribed\_\allowbreak{}square\_\allowbreak{}circle}, \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.inscribed\_\allowbreak{}square\_\allowbreak{}ellipse})}
+\medskip
 
-Verify that $x_0 = a b / \sqrt{a^2 + b^2}$ places all four vertices $(\pm x_0, \pm x_0)$ on the ellipse $(x/a)^2 + (y/b)^2 = 1$ and check \texttt{is\_\allowbreak{}square\_\allowbreak{}R2}.
+\section{Guided Verification Exercises and Complete Solutions}
 
-\emph{Hint.} Substitute $x = y = x_0$ into $(x/a)^2 + (y/b)^2$.
+\subsection{Part 1: Metric characterization of planar squares and Jordan embeddings}
 
-\emph{Solution.} Setting $x = y = \pm x_0$ gives $x_0^2(a^{-2} + b^{-2}) = \frac{a^2 b^2}{a^2 + b^2} \cdot \frac{a^2 + b^2}{a^2 b^2} = 1$, so all four points lie on the axis-aligned ellipse. Being $(\pm x_0, \pm x_0)$, they form an axis-parallel square of side length $2x_0 > 0$.
+\begin{exercise}[63.1: Why four equal sides and two 2s diagonals characterize a planar square]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.toeplitz_inscribed_square_conjecture}.}\\[3pt]
+In \texttt{is\_\allowbreak{}square\_\allowbreak{}R2 p1 p2 p3 p4}, there exists $s > 0$ such that all four consecutive squared side lengths equal $s$ and both squared diagonals equal $2s$. Prove via the law of cosines and parallelogram law that all four interior angles are $90^\circ$ and the vertices are distinct.
+\end{exercise}
 
-\subsection*{Part 2. Intermediate Value Theorem proof for symmetric star curves}
-\paragraph{63.2 Anti-symmetry of r(theta) - r(theta + pi/2) for symmetric curves.} {\small (Coq: \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.toeplitz\_\allowbreak{}inscribed\_\allowbreak{}square\_\allowbreak{}conjecture}, \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.inscribed\_\allowbreak{}square\_\allowbreak{}centrally\_\allowbreak{}symmetric\_\allowbreak{}star})}
+\noindent\emph{Hint.} Apply the law of cosines to $\triangle p_1 p_2 p_3$ with $|p_1 - p_2|^2 = |p_2 - p_3|^2 = s$ and $|p_1 - p_3|^2 = 2s$.
 
-Explain how \texttt{inscribed\_\allowbreak{}square\_\allowbreak{}centrally\_\allowbreak{}symmetric\_\allowbreak{}star} uses $r(\theta + \pi) = r(\theta)$ and \texttt{IVT} to produce an inscribed square.
+\begin{proof}[Solution]
+Since $s > 0$, adjacent vertices have squared distance $s > 0$ and diagonal vertices have squared distance $2s > 0$, so all four vertices are pairwise distinct. In $\triangle p_1 p_2 p_3$, $|p_1 - p_3|^2 = 2s = |p_1 - p_2|^2 + |p_2 - p_3|^2$, so $(p_1 - p_2) \cdot (p_3 - p_2) = 0$ by the converse Pythagorean theorem. Applying the same identity to all four cyclic triples proves every interior angle is $90^\circ$, forcing a non-degenerate planar square.
+\end{proof}
 
-\emph{Hint.} Evaluate $g(0) + g(\pi/2)$ where $g(\theta) = r(\theta) - r(\theta + \pi/2)$.
+\begin{exercise}[63.2: Strict cyclic parameter ordering in toeplitz\_\allowbreak{}inscribed\_\allowbreak{}square\_\allowbreak{}conjecture]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.toeplitz_inscribed_square_conjecture}.}\\[3pt]
+Explain why \texttt{toeplitz\_\allowbreak{}inscribed\_\allowbreak{}square\_\allowbreak{}conjecture} requires both injectivity on $[0, 1)$ (\texttt{gamma t1 \textless{}\textgreater{} gamma t2} for $0 \le t_1 < t_2 < 1$) with \texttt{gamma 0 = gamma 1} and ordered parameters $0 \le t_1 < t_2 < t_3 < t_4 < 1$.
+\end{exercise}
 
-\emph{Solution.} By central symmetry $r(\pi) = r(0)$, we have $g(\pi/2) = r(\pi/2) - r(\pi) = -(r(0) - r(\pi/2)) = -g(0)$. Thus \texttt{0} lies between \texttt{g(0)} and \texttt{g(pi/2)}, and continuity yields $\theta^*$ with $r(\theta^*) = r(\theta^* + \pi/2) > 0$. The four points at angles $\theta^*, \theta^*+\pi/2, \theta^*+\pi, \theta^*+3\pi/2$ have equal radii and perpendicular diagonals, forming an inscribed square.
+\noindent\emph{Hint.} Without $s > 0$ a collapsed quadruple $(p,p,p,p)$ would trivially satisfy $s=0$, and without $t_1 < t_2 < t_3 < t_4 < 1$ self-intersecting orderings could swap sides with diagonals.
+
+\begin{proof}[Solution]
+Periodicity \texttt{gamma 0 = gamma 1} together with injectivity on $[0, 1)$ ensures $\gamma$ factors as a continuous embedding $S^1 \hookrightarrow \mathbb{R}^2$ (a simple closed Jordan curve). Requiring $0 \le t_1 < t_2 < t_3 < t_4 < 1$ guarantees the four curve parameters are distinct and appear in cyclic order along $\gamma$, while $s > 0$ inside \texttt{is\_\allowbreak{}square\_\allowbreak{}R2} rules out trivial zero-size collapse as $t_{i+1} - t_i \to 0$.
+\end{proof}
+
+\subsection{Part 2: Explicit algebraic witnesses on circles and ellipses}
+
+\begin{exercise}[63.3: Cardinal witness and squared side length on circles]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.inscribed_square_circle}.}\\[3pt]
+Verify the witness $p_1 = (r, 0), p_2 = (0, r), p_3 = (-r, 0), p_4 = (0, -r)$ in \texttt{inscribed\_\allowbreak{}square\_\allowbreak{}circle} for $r > 0$, computing the exact witness parameter $s$ in \texttt{is\_\allowbreak{}square\_\allowbreak{}R2}.
+\end{exercise}
+
+\noindent\emph{Hint.} Compute \texttt{dist2\_\allowbreak{}R2 (r, 0) (0, r)} and \texttt{dist2\_\allowbreak{}R2 (r, 0) (-r, 0)} directly.
+
+\begin{proof}[Solution]
+Each vertex satisfies $x^2 + y^2 = r^2 + 0 = r^2$, lying on the circle of radius $r > 0$. Consecutive vertices satisfy \texttt{dist2\_\allowbreak{}R2} $= (r - 0)^2 + (0 - r)^2 = 2r^2$, while opposite vertices satisfy $(r - (-r))^2 + 0 = 4r^2 = 2(2r^2)$. Choosing $s = 2r^2 > 0$ (as in \texttt{exists (2 * r * r)} at line 390 of \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.v}) discharges all seven conjuncts of \texttt{is\_\allowbreak{}square\_\allowbreak{}R2}.
+\end{proof}
+
+\begin{exercise}[63.4: Uniqueness and coordinates of the inscribed square on a non-circular ellipse]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.inscribed_square_circle}, \cn{P116p_GeometryOpenProblems2.inscribed_square_ellipse}.}\\[3pt]
+For $a, b > 0$, verify that $t = ab / \sqrt{a^2 + b^2}$ places $(\pm t, \pm t)$ on $(x/a)^2 + (y/b)^2 = 1$ with squared side $s = 4t^2$, and prove that when $a \ne b$ no rotated inscribed square exists on the ellipse.
+\end{exercise}
+
+\noindent\emph{Hint.} If a square has center $(x_c, y_c)$, notice an ellipse has at most two parallel chords of equal length, forcing the square's center to $(0, 0)$ and its vertices onto a circle $x^2 + y^2 = R^2$.
+
+\begin{proof}[Solution]
+Substituting $(\pm t, \pm t)$ gives $t^2(a^{-2} + b^{-2}) = \frac{a^2 b^2}{a^2 + b^2}\frac{a^2 + b^2}{a^2 b^2} = 1$, with consecutive squared distance $(2t)^2 = 4t^2 > 0$ and diagonals $8t^2$ (\texttt{inscribed\_\allowbreak{}square\_\allowbreak{}ellipse}). When $a \ne b$, intersecting $(x/a)^2 + (y/b)^2 = 1$ with any concentric circle $x^2 + y^2 = R^2$ fixes $x^2$ and $y^2$ uniquely, leaving at most the four symmetric intersections $(\pm x_0, \pm y_0)$, which form a square iff $x_0 = y_0 = t$.
+\end{proof}
+
+\subsection{Part 3: IVT proof for centrally symmetric star curves}
+
+\begin{exercise}[63.5: Quarter-turn anti-symmetry and IVT root extraction]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.inscribed_square_centrally_symmetric_star}.}\\[3pt]
+Let \texttt{rad\_\allowbreak{}fn : R -\textgreater{} R} be continuous with \texttt{rad\_\allowbreak{}fn (th + PI) = rad\_\allowbreak{}fn th}. Prove that $g(\theta) = r(\theta) - r(\theta + \pi/2)$ satisfies $g(\pi/2) = -g(0)$, and show how \texttt{P116p} handles all three sign cases of $g(0)$ via Rocq's \texttt{IVT}.
+\end{exercise}
+
+\noindent\emph{Hint.} Rewrite $\pi/2 + \pi/2 = 0 + \pi$ using \texttt{Hper}, and note Rocq's \texttt{IVT f a b} requires $f(a) < 0 < f(b)$ (so for $g(0) > 0$, apply \texttt{IVT} to $-g$).
+
+\begin{proof}[Solution]
+Evaluating at $\pi/2$ gives $g(\pi/2) = r(\pi/2) - r(\pi) = r(\pi/2) - r(0) = -g(0)$ by $\pi$-periodicity \texttt{Hper}. By \texttt{Rtotal\_\allowbreak{}order (g 0) 0}: if $g(0) = 0$, $\theta = 0$ is already a root; if $g(0) < 0$, then $g(\pi/2) = -g(0) > 0$ and \texttt{IVT g 0 (PI/2)} yields $\theta \in [0, \pi/2]$ with $g(\theta) = 0$; if $g(0) > 0$, \texttt{-g} is continuous with \texttt{-g(0) \textless{} 0 \textless{} -g(PI/2)}, so \texttt{IVT (-g) 0 (PI/2)} again yields $r(\theta) = r(\theta + \pi/2)$.
+\end{proof}
+
+\begin{exercise}[63.6: Trigonometric verification of is\_\allowbreak{}square\_\allowbreak{}R2 at the IVT angle]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.toeplitz_inscribed_square_conjecture}, \cn{P116p_GeometryOpenProblems2.inscribed_square_centrally_symmetric_star}.}\\[3pt]
+Once $r(\theta) = r(\theta + \pi/2) = r_0 > 0$ and $r(\phi + \pi) = r(\phi)$, show that all four polar radii at $\theta + k\pi/2$ ($k = 0,1,2,3$) equal $r_0$ and compute all six \texttt{dist2\_\allowbreak{}R2} values using \texttt{sin2\_\allowbreak{}cos2}.
+\end{exercise}
+
+\noindent\emph{Hint.} Use $\cos(\theta + \pi/2) = -\sin\theta$ and $\sin(\theta + \pi/2) = \cos\theta$ to reduce the four points to $r_0(c, s), r_0(-s, c), r_0(-c, -s), r_0(s, -c)$.
+
+\begin{proof}[Solution]
+Using $\pi$-periodicity, $r(\theta + \pi) = r(\theta) = r_0$ and $r(\theta + 3\pi/2) = r((\theta + \pi/2) + \pi) = r(\theta + \pi/2) = r_0$. Writing $c = \cos\theta, s = \sin\theta$, the four polar points become $r_0(c, s)$, $r_0(-s, c)$, $r_0(-c, -s)$, and $r_0(s, -c)$. Each side has squared length $r_0^2((c + s)^2 + (s - c)^2) = 2 r_0^2(c^2 + s^2) = 2 r_0^2 > 0$, and both diagonals have squared length $4 r_0^2(c^2 + s^2) = 4 r_0^2$, proving \texttt{is\_\allowbreak{}square\_\allowbreak{}R2} with $s = 2 r_0^2$.
+\end{proof}
 
 \end{document}

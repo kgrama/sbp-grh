@@ -1,60 +1,167 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, ABC \& Szpiro, AbcInequalityRationals}
+\title[AbcInequalityRationals]{ABC inequality over the rationals\\[4pt]{\normalsize\normalfont Statement Card \#02 \textperiodcentered{} ABC \& Szpiro \textperiodcentered{} Conditional in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries ABC inequality over the rationals}\\[2pt]
-{\small Card \#02 \textperiodcentered{} ABC \& Szpiro \textperiodcentered{} Conditional in Coq}
+\begin{abstract}
+\texttt{abc\_\allowbreak{}conjecture} in P109\_\allowbreak{}ABC is a Definition with this statement for triples with $a, b \ge 1$, $a+b=c$ and $\gcd(a,b)=1$. No theorem proves it. The engine proves it from hypotheses: a DomainAffineWitness family (\texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}rationals\_\allowbreak{}and\_\allowbreak{}cascades}) or a log-radical cutoff (\texttt{abc\_\allowbreak{}log\_\allowbreak{}rad\_\allowbreak{}closes\_\allowbreak{}sbp\_\allowbreak{}abc}). It also proves the equivalence with a cylinder-height form for each $\mathrm{lnB} > 0$ (\texttt{abc\_\allowbreak{}iff\_\allowbreak{}cylinder\_\allowbreak{}height\_\allowbreak{}form}) and the converse cutoff (\texttt{abc\_\allowbreak{}conjecture\_\allowbreak{}implies\_\allowbreak{}effective\_\allowbreak{}cutoff}). Conditional: \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}rationals\_\allowbreak{}and\_\allowbreak{}cascades} (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:82-97) takes a DomainAffineWitness family for \texttt{abc\_\allowbreak{}rationals\_\allowbreak{}usb}, which is ABC itself. \texttt{usb\_\allowbreak{}effective\_\allowbreak{}abc\_\allowbreak{}cutoff\_\allowbreak{}builds\_\allowbreak{}affine\_\allowbreak{}witness} (P120a:127-158) takes the named hypothesis \texttt{abc\_\allowbreak{}log\_\allowbreak{}radical\_\allowbreak{}bound}. No hypothesis-free theorem proves \texttt{abc\_\allowbreak{}conjecture} (P109\_\allowbreak{}ABC.v:503-507).
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 For every $\varepsilon > 0$ there is a constant $K > 0$ such that every triple of coprime positive integers a, b, c with a + b = c satisfies $c < K\,\mathrm{rad}(abc)^{1+\varepsilon}$, where rad(n) is the product of the distinct primes dividing n. This is the ABC conjecture of Masser and Oesterlé. It is open.
-\paragraph{Literature.} Masser (1985) and Oesterle (1988): for every $\varepsilon>0$ there is $K_\varepsilon>0$ with $c \le K_\varepsilon\,\mathrm{rad}(abc)^{1+\varepsilon}$ (equivalent up to constant rescaling to the strict $< $ form).
-\section*{What the Coq engine proves}
-\texttt{abc\_\allowbreak{}conjecture} in P109\_\allowbreak{}ABC is a Definition with this statement for triples with $a, b \ge 1$, $a+b=c$ and $\gcd(a,b)=1$. No theorem proves it. The engine proves it from hypotheses: a DomainAffineWitness family (\texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}rationals\_\allowbreak{}and\_\allowbreak{}cascades}) or a log-radical cutoff (\texttt{abc\_\allowbreak{}log\_\allowbreak{}rad\_\allowbreak{}closes\_\allowbreak{}sbp\_\allowbreak{}abc}). It also proves the equivalence with a cylinder-height form for each $\mathrm{lnB} > 0$ (\texttt{abc\_\allowbreak{}iff\_\allowbreak{}cylinder\_\allowbreak{}height\_\allowbreak{}form}) and the converse cutoff (\texttt{abc\_\allowbreak{}conjecture\_\allowbreak{}implies\_\allowbreak{}effective\_\allowbreak{}cutoff}).
 
-Conditional: \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}rationals\_\allowbreak{}and\_\allowbreak{}cascades} (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:82-97) takes a DomainAffineWitness family for \texttt{abc\_\allowbreak{}rationals\_\allowbreak{}usb}, which is ABC itself. \texttt{usb\_\allowbreak{}effective\_\allowbreak{}abc\_\allowbreak{}cutoff\_\allowbreak{}builds\_\allowbreak{}affine\_\allowbreak{}witness} (P120a:127-158) takes the named hypothesis \texttt{abc\_\allowbreak{}log\_\allowbreak{}radical\_\allowbreak{}bound}. No hypothesis-free theorem proves \texttt{abc\_\allowbreak{}conjecture} (P109\_\allowbreak{}ABC.v:503-507).
-\paragraph{Deciding Coq declaration.} \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}rationals\_\allowbreak{}and\_\allowbreak{}cascades} (\texttt{engine/P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}:84; stdlib axioms only).
-\paragraph{Difference from the classical statement.} \texttt{abc\_\allowbreak{}conjecture} (P109\_\allowbreak{}ABC.v:503-507) matches the Masser-Oesterlé statement except for one point. It uses a non-strict $\le$ where the usual form has $<$; the two are equivalent because $K$ can be replaced by $2K$. The witness condition $c \le K\,\mathrm{rad}^{1+\varepsilon}$ is the ABC inequality itself, so the witness closure restates it.
-\paragraph{Scope for specialist expansion.} Areas: arithmetic geometry, Coq formalization.
-\begin{itemize}
-\item (b) Discharge the DomainAffineWitness family hypothesis of usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}rationals\_\allowbreak{}and\_\allowbreak{}cascades (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:83-85).
+\begin{remark}[Bibliographic and Historical Context]
+Masser (1985) and Oesterle (1988): for every $\varepsilon>0$ there is $K_\varepsilon>0$ with $c \le K_\varepsilon\,\mathrm{rad}(abc)^{1+\varepsilon}$ (equivalent up to constant rescaling to the strict $< $ form).
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P120a_UniversalWitness_AbcAndArtin.usb_witness_closes_abc_rationals_and_cascades} (\cn{engine/P120a_UniversalWitness_AbcAndArtin.v}, line~84; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 16 machine-checked declaration(s) across \cn{P109_ABC.v}, \cn{P109a_EffectiveABCCutoff.v}, \cn{P02b_PrimePositionCylinder.v}, \cn{N16_RadicalLine.v}, \cn{P120a_UniversalWitness_AbcAndArtin.v}, \cn{P202n_FrontierCrossClosures.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+\texttt{abc\_\allowbreak{}conjecture} (P109\_\allowbreak{}ABC.v:503-507) matches the Masser-Oesterlé statement except for one point. It uses a non-strict $\le$ where the usual form has $<$; the two are equivalent because $K$ can be replaced by $2K$. The witness condition $c \le K\,\mathrm{rad}^{1+\varepsilon}$ is the ABC inequality itself, so the witness closure restates it.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{arithmetic geometry, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item (b) Discharge the DomainAffineWitness family hypothesis of usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}rationals\_\allowbreak{}and\_\allowbreak{}cascades (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:83-85).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P109\_\allowbreak{}ABC.v}, \texttt{P109a\_\allowbreak{}EffectiveABCCutoff.v}, \texttt{P02b\_\allowbreak{}PrimePositionCylinder.v}, \texttt{N16\_\allowbreak{}RadicalLine.v}, \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}, \texttt{P202n\_\allowbreak{}FrontierCrossClosures.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N1 Triple of coprime positive integers.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}triple} (\texttt{engine/P109\_\allowbreak{}ABC.v}:64; no axioms). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#02.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P109_ABC.abc_triple} & \cn{engine/P109_ABC.v}:64 & no axioms \\
+\addlinespace[2pt]
+N2 & \cn{N16_RadicalLine.rad} & \cn{engine/N16_RadicalLine.v}:57 & no axioms \\
+\addlinespace[2pt]
+N3 & \cn{P02b_PrimePositionCylinder.pp_rho} & \cn{engine/P02b_PrimePositionCylinder.v}:248 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P109_ABC.abc_conjecture} & \cn{engine/P109_ABC.v}:505 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P109_ABC.abc_cylinder_height_form} & \cn{engine/P109_ABC.v}:512 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P109_ABC.abc_iff_cylinder_height_form} & \cn{engine/P109_ABC.v}:520 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P109a_EffectiveABCCutoff.abc_log_radical_bound} & \cn{engine/P109a_EffectiveABCCutoff.v}:34 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{P109a_EffectiveABCCutoff.abc_log_rad_closes_sbp_abc} & \cn{engine/P109a_EffectiveABCCutoff.v}:115 & stdlib axioms only \\
+\addlinespace[2pt]
+N9 & \cn{P120a_UniversalWitness_AbcAndArtin.usb_witness_closes_abc_rationals_and_cascades} & \cn{engine/P120a_UniversalWitness_AbcAndArtin.v}:84 & stdlib axioms only \\
+\addlinespace[2pt]
+N10 & \cn{P202n_FrontierCrossClosures.abc_conjecture_implies_effective_cutoff} & \cn{engine/P202n_FrontierCrossClosures.v}:37 & stdlib axioms only \\
+\addlinespace[2pt]
+N11 & \cn{P109_ABC.abc_quality} & \cn{engine/P109_ABC.v}:144 & stdlib axioms only \\
+\addlinespace[2pt]
+N12 & \cn{P109_ABC.abc_hit_1_8_9_quality_gt_1} & \cn{engine/P109_ABC.v}:592 & stdlib axioms only \\
+\addlinespace[2pt]
+N13 & \cn{P02b_PrimePositionCylinder.pp_strictly_ordered} & \cn{engine/P02b_PrimePositionCylinder.v}:282 & stdlib axioms only \\
+\addlinespace[2pt]
+N14 & \cn{P109a_EffectiveABCCutoff.abc_eta} & \cn{engine/P109a_EffectiveABCCutoff.v}:23 & stdlib axioms only \\
+\addlinespace[2pt]
+N15 & \cn{P109a_EffectiveABCCutoff.abc_eta_bounds} & \cn{engine/P109a_EffectiveABCCutoff.v}:25 & stdlib axioms only \\
+\addlinespace[2pt]
+N16 & \cn{N16_RadicalLine.rad_ge_2} & \cn{engine/N16_RadicalLine.v}:260 & no axioms \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N1. Triple of coprime positive integers} (\cn{P109_ABC.abc_triple}, \cn{engine/P109_ABC.v}:64).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The triple a, b, c has $a, b \ge 1$, $a + b = c$ and $\gcd(a,b) = 1$.
+
 \begin{lstlisting}
 Definition abc_triple (a b c : nat) : Prop :=
   (1 <= a)%nat /\ (1 <= b)%nat /\ (a + b = c)%nat /\ Nat.gcd a b = 1%nat.
 \end{lstlisting}
-\textbf{N2 Radical of an integer.} \texttt{N16\_\allowbreak{}RadicalLine.rad} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:57; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N2. Radical of an integer} (\cn{N16_RadicalLine.rad}, \cn{engine/N16_RadicalLine.v}:57).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 rad(n) is the product of the distinct prime divisors of n, for $n \ge 1$.
+
 \begin{lstlisting}
 Definition rad (n : nat) : nat :=
   nat_prod (prime_factors n).
 \end{lstlisting}
-\textbf{N3 Radial cylinder coordinate.} \texttt{P02b\_\allowbreak{}PrimePositionCylinder.pp\_\allowbreak{}rho} (\texttt{engine/P02b\_\allowbreak{}PrimePositionCylinder.v}:248; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N3. Radial cylinder coordinate} (\cn{P02b_PrimePositionCylinder.pp_rho}, \cn{engine/P02b_PrimePositionCylinder.v}:248).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 pp\_\allowbreak{}rho lnB n is the radial coordinate of n on the prime-position cylinder. By the P02b definition its value is $\ln n / \mathrm{lnB}$.
+
 \begin{lstlisting}
 Definition pp_rho (lnB : R) (n : nat) : R := bv_rho (pp_cyl lnB n).
 \end{lstlisting}
-\textbf{N4 ABC conjecture over Q.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture} (\texttt{engine/P109\_\allowbreak{}ABC.v}:505; stdlib axioms only). Uses: N1, N2.
+\medskip
+
+\noindent\textbf{N4. ABC conjecture over Q} (\cn{P109_ABC.abc_conjecture}, \cn{engine/P109_ABC.v}:505).\\
+{\small\emph{Prerequisites:} N1, N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For every $\varepsilon > 0$ there is $K > 0$ with $c \le K\,\mathrm{rad}(abc)^{1+\varepsilon}$ for every abc\_\allowbreak{}triple a b c. The gap field lists the one difference from the classical form.
+
 \begin{lstlisting}
 Definition abc_conjecture : Prop :=
   forall eps : R, 0 < eps ->
@@ -62,9 +169,13 @@ Definition abc_conjecture : Prop :=
       forall a b c : nat, abc_triple a b c ->
         INR c <= K * Rpower (INR (rad (a * b * c)%nat)) (1 + eps).
 \end{lstlisting}
-\textbf{N7 Log-radical cutoff hypothesis.} \texttt{P109a\_\allowbreak{}EffectiveABCCutoff.abc\_\allowbreak{}log\_\allowbreak{}radical\_\allowbreak{}bound} (\texttt{engine/P109a\_\allowbreak{}EffectiveABCCutoff.v}:34; stdlib axioms only). Uses: N1, N2.
+\medskip
+
+\noindent\textbf{N7. Log-radical cutoff hypothesis} (\cn{P109a_EffectiveABCCutoff.abc_log_radical_bound}, \cn{engine/P109a_EffectiveABCCutoff.v}:34).\\
+{\small\emph{Prerequisites:} N1, N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For a threshold function H, every $\eta \in (0,1/2)$ and every abc\_\allowbreak{}triple with $H(\eta) \le \ln c$ satisfy $(1-\eta)\ln c < \ln \mathrm{rad}(abc)$.
+
 \begin{lstlisting}
 Definition abc_log_radical_bound (H_thresh : R -> R) : Prop :=
   forall eta : R, 0 < eta < 1 / 2 ->
@@ -72,23 +183,36 @@ Definition abc_log_radical_bound (H_thresh : R -> R) : Prop :=
       H_thresh eta <= ln (INR c) ->
       (1 - eta) * ln (INR c) < ln (INR (rad (a * b * c)%nat)).
 \end{lstlisting}
-\textbf{N11 Quality of a triple.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}quality} (\texttt{engine/P109\_\allowbreak{}ABC.v}:144; stdlib axioms only). Uses: N2, N3.
+\medskip
+
+\noindent\textbf{N11. Quality of a triple} (\cn{P109_ABC.abc_quality}, \cn{engine/P109_ABC.v}:144).\\
+{\small\emph{Prerequisites:} N2, N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 abc\_\allowbreak{}quality lnB a b c is pp\_\allowbreak{}rho lnB c divided by pp\_\allowbreak{}rho lnB of rad(abc).
+
 \begin{lstlisting}
 Definition abc_quality (lnB : R) (a b c : nat) : R :=
   pp_rho lnB c / pp_rho lnB (rad (a * b * c)%nat).
 \end{lstlisting}
-\textbf{N14 Eta as a function of delta.} \texttt{P109a\_\allowbreak{}EffectiveABCCutoff.abc\_\allowbreak{}eta} (\texttt{engine/P109a\_\allowbreak{}EffectiveABCCutoff.v}:23; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N14. Eta as a function of delta} (\cn{P109a_EffectiveABCCutoff.abc_eta}, \cn{engine/P109a_EffectiveABCCutoff.v}:23).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 $\eta(\delta) = \delta/(1+2\delta)$.
+
 \begin{lstlisting}
 Definition abc_eta (delta : R) : R := delta / (1 + 2 * delta).
 \end{lstlisting}
-\subsection*{2. Core lemmas}
-\textbf{N5 Cylinder-height form of ABC.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}cylinder\_\allowbreak{}height\_\allowbreak{}form} (\texttt{engine/P109\_\allowbreak{}ABC.v}:512; stdlib axioms only). Uses: N1, N2, N3.
+\medskip
+
+\subsection{Core lemmas}
+
+\noindent\textbf{N5. Cylinder-height form of ABC} (\cn{P109_ABC.abc_cylinder_height_form}, \cn{engine/P109_ABC.v}:512).\\
+{\small\emph{Prerequisites:} N1, N2, N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For every real base parameter $\mathrm{lnB}$ and every $\varepsilon > 0$ there is C with $\rho(c) \le (1+\varepsilon)\rho(\mathrm{rad}(abc)) + C$ for every abc\_\allowbreak{}triple, where $\rho = $ pp\_\allowbreak{}rho lnB is the radial coordinate of N3.
+
 \begin{lstlisting}
 Definition abc_cylinder_height_form (lnB : R) : Prop :=
   forall eps : R, 0 < eps ->
@@ -96,39 +220,60 @@ Definition abc_cylinder_height_form (lnB : R) : Prop :=
       forall a b c : nat, abc_triple a b c ->
         pp_rho lnB c <= (1 + eps) * pp_rho lnB (rad (a * b * c)%nat) + C.
 \end{lstlisting}
-\textbf{N13 Strict order of cylinder coordinates.} \texttt{P02b\_\allowbreak{}PrimePositionCylinder.pp\_\allowbreak{}strictly\_\allowbreak{}ordered} (\texttt{engine/P02b\_\allowbreak{}PrimePositionCylinder.v}:282; stdlib axioms only). Uses: N3.
+\medskip
+
+\noindent\textbf{N13. Strict order of cylinder coordinates} (\cn{P02b_PrimePositionCylinder.pp_strictly_ordered}, \cn{engine/P02b_PrimePositionCylinder.v}:282).\\
+{\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For $\mathrm{lnB} > 0$ and $1 \le m < n$ one has pp\_\allowbreak{}rho lnB m $<$ pp\_\allowbreak{}rho lnB n.
+
 \begin{lstlisting}
 Theorem pp_strictly_ordered : forall lnB m n,
   0 < lnB -> (1 <= m)%nat -> (m < n)%nat ->
   pp_rho lnB m < pp_rho lnB n.
 \end{lstlisting}
-\textbf{N15 Bounds on eta.} \texttt{P109a\_\allowbreak{}EffectiveABCCutoff.abc\_\allowbreak{}eta\_\allowbreak{}bounds} (\texttt{engine/P109a\_\allowbreak{}EffectiveABCCutoff.v}:25; stdlib axioms only). Uses: N14.
+\medskip
+
+\noindent\textbf{N15. Bounds on eta} (\cn{P109a_EffectiveABCCutoff.abc_eta_bounds}, \cn{engine/P109a_EffectiveABCCutoff.v}:25).\\
+{\small\emph{Prerequisites:} N14 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 For $\delta > 0$ one has $0 < \eta(\delta) < 1/2$.
+
 \begin{lstlisting}
 Lemma abc_eta_bounds : forall delta : R,
   0 < delta -> 0 < abc_eta delta /\ abc_eta delta < 1 / 2.
 \end{lstlisting}
-\textbf{N16 Radical of an integer at least 2.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}ge\_\allowbreak{}2} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:260; no axioms). Uses: N2.
+\medskip
+
+\noindent\textbf{N16. Radical of an integer at least 2} (\cn{N16_RadicalLine.rad_ge_2}, \cn{engine/N16_RadicalLine.v}:260).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For $n \ge 2$ one has $\mathrm{rad}(n) \ge 2$.
+
 \begin{lstlisting}
 Theorem rad_ge_2 : forall n, 2 <= n -> 2 <= rad n.
 \end{lstlisting}
-\subsection*{3. Main results}
-\textbf{N6 ABC equals its cylinder-height form.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}iff\_\allowbreak{}cylinder\_\allowbreak{}height\_\allowbreak{}form} (\texttt{engine/P109\_\allowbreak{}ABC.v}:520; stdlib axioms only). Uses: N4, N5.
+\medskip
+
+\subsection{Main results}
+
+\noindent\textbf{N6. ABC equals its cylinder-height form} (\cn{P109_ABC.abc_iff_cylinder_height_form}, \cn{engine/P109_ABC.v}:520).\\
+{\small\emph{Prerequisites:} N4, N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For every $\mathrm{lnB} > 0$, abc\_\allowbreak{}conjecture holds if and only if abc\_\allowbreak{}cylinder\_\allowbreak{}height\_\allowbreak{}form lnB holds.
+
 \begin{lstlisting}
 Theorem abc_iff_cylinder_height_form : forall lnB,
   0 < lnB ->
   (abc_conjecture <-> abc_cylinder_height_form lnB).
 \end{lstlisting}
-\textbf{N8 Cutoff implies ABC.} \texttt{P109a\_\allowbreak{}EffectiveABCCutoff.abc\_\allowbreak{}log\_\allowbreak{}rad\_\allowbreak{}closes\_\allowbreak{}sbp\_\allowbreak{}abc} (\texttt{engine/P109a\_\allowbreak{}EffectiveABCCutoff.v}:115; stdlib axioms only). Uses: N4, N7.
+\medskip
+
+\noindent\textbf{N8. Cutoff implies ABC} (\cn{P109a_EffectiveABCCutoff.abc_log_rad_closes_sbp_abc}, \cn{engine/P109a_EffectiveABCCutoff.v}:115).\\
+{\small\emph{Prerequisites:} N4, N7 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 If the threshold H is nonnegative on $(0,1/2)$ and the log-radical bound holds, then abc\_\allowbreak{}conjecture holds.
+
 \begin{lstlisting}
 Theorem abc_log_rad_closes_sbp_abc :
   forall (H_thresh : R -> R),
@@ -136,9 +281,13 @@ Theorem abc_log_rad_closes_sbp_abc :
   abc_log_radical_bound H_thresh ->
   abc_conjecture.
 \end{lstlisting}
-\textbf{N9 Witness family closes ABC.} \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}abc\_\allowbreak{}rationals\_\allowbreak{}and\_\allowbreak{}cascades} (\texttt{engine/P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}:84; stdlib axioms only). Uses: N1, N4.
+\medskip
+
+\noindent\textbf{N9. Witness family closes ABC} (\cn{P120a_UniversalWitness_AbcAndArtin.usb_witness_closes_abc_rationals_and_cascades}, \cn{engine/P120a_UniversalWitness_AbcAndArtin.v}:84).\\
+{\small\emph{Prerequisites:} N1, N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 If for each $\varepsilon > 0$ some $K > 0$ makes the rational family a DomainAffineWitness on abc\_\allowbreak{}triple, then abc\_\allowbreak{}conjecture holds, together with further conclusions.
+
 \begin{lstlisting}
 Theorem usb_witness_closes_abc_rationals_and_cascades :
   (forall eps : R, 0 < eps ->
@@ -157,9 +306,13 @@ Theorem usb_witness_closes_abc_rationals_and_cascades :
        (fun E => INR (weierstrass_disc_core (A E) (B E)))
        (fun E => INR (6 * rad (A E) * rad (B E) * rad (weierstrass_disc_core (A E) (B E))))).
 \end{lstlisting}
-\textbf{N10 ABC gives a log-radical cutoff.} \texttt{P202n\_\allowbreak{}FrontierCrossClosures.abc\_\allowbreak{}conjecture\_\allowbreak{}implies\_\allowbreak{}effective\_\allowbreak{}cutoff} (\texttt{engine/P202n\_\allowbreak{}FrontierCrossClosures.v}:37; stdlib axioms only). Uses: N1, N2, N4.
+\medskip
+
+\noindent\textbf{N10. ABC gives a log-radical cutoff} (\cn{P202n_FrontierCrossClosures.abc_conjecture_implies_effective_cutoff}, \cn{engine/P202n_FrontierCrossClosures.v}:37).\\
+{\small\emph{Prerequisites:} N1, N2, N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 abc\_\allowbreak{}conjecture gives $H_0 \ge 0$ such that $(1-\eta)\ln c < \ln \mathrm{rad}(abc)$ for every abc\_\allowbreak{}triple with $\ln c \ge H_0$, for $0 < \eta < 1/2$.
+
 \begin{lstlisting}
 Theorem abc_conjecture_implies_effective_cutoff :
   abc_conjecture ->
@@ -169,80 +322,114 @@ Theorem abc_conjecture_implies_effective_cutoff :
         H0 <= ln (INR c) ->
         (1 - eta) * ln (INR c) < ln (INR (rad (a * b * c)%nat)).
 \end{lstlisting}
-\textbf{N12 Quality of the triple (1, 8, 9).} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}hit\_\allowbreak{}1\_\allowbreak{}8\_\allowbreak{}9\_\allowbreak{}quality\_\allowbreak{}gt\_\allowbreak{}1} (\texttt{engine/P109\_\allowbreak{}ABC.v}:592; stdlib axioms only). Uses: N11, N13.
+\medskip
+
+\noindent\textbf{N12. Quality of the triple (1, 8, 9)} (\cn{P109_ABC.abc_hit_1_8_9_quality_gt_1}, \cn{engine/P109_ABC.v}:592).\\
+{\small\emph{Prerequisites:} N11, N13 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For every $\mathrm{lnB} > 0$ the quality of the triple (1, 8, 9) is greater than 1.
+
 \begin{lstlisting}
 Theorem abc_hit_1_8_9_quality_gt_1 : forall lnB,
   0 < lnB ->
   1 < abc_quality lnB 1 8 9.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Definitions and triples}
-\paragraph{2.1 Bounds on eta.} {\small (Coq: \texttt{P109a\_\allowbreak{}EffectiveABCCutoff.abc\_\allowbreak{}eta\_\allowbreak{}bounds}, \texttt{P109a\_\allowbreak{}EffectiveABCCutoff.abc\_\allowbreak{}eta})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Definitions and triples}
+
+\begin{exercise}[2.1: Bounds on eta]
+{\small\emph{Verified Coq anchors:} \cn{P109a_EffectiveABCCutoff.abc_eta_bounds}, \cn{P109a_EffectiveABCCutoff.abc_eta}.}\\[3pt]
 Let $\delta > 0$ and $\eta = \delta/(1+2\delta)$. Show that $0 < \eta < 1/2$.
+\end{exercise}
 
-\emph{Hint.} Compare $2\delta$ with $1 + 2\delta$.
+\noindent\emph{Hint.} Compare $2\delta$ with $1 + 2\delta$.
 
-\emph{Solution.} The numerator $\delta$ and the denominator $1+2\delta$ are positive, so $\eta > 0$. For the upper bound, multiply by the positive denominator: $\eta < 1/2$ is equivalent to $2\delta < 1 + 2\delta$, which is true.
+\begin{proof}[Solution]
+The numerator $\delta$ and the denominator $1+2\delta$ are positive, so $\eta > 0$. For the upper bound, multiply by the positive denominator: $\eta < 1/2$ is equivalent to $2\delta < 1 + 2\delta$, which is true.
+\end{proof}
 
-\paragraph{2.6 The triple (1, 8, 9).} {\small (Coq: \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}triple})}
-
+\begin{exercise}[2.6: The triple (1, 8, 9)]
+{\small\emph{Verified Coq anchors:} \cn{P109_ABC.abc_triple}.}\\[3pt]
 Show that (1, 8, 9) is an abc\_\allowbreak{}triple: $1 \ge 1$, $8 \ge 1$, $1 + 8 = 9$ and $\gcd(1,8) = 1$.
+\end{exercise}
 
-\emph{Hint.} Any common divisor of 1 and 8 divides 1.
+\noindent\emph{Hint.} Any common divisor of 1 and 8 divides 1.
 
-\emph{Solution.} The first two conditions and the sum $1 + 8 = 9$ are immediate. Any common divisor of 1 and 8 divides 1, so $\gcd(1,8) = 1$.
+\begin{proof}[Solution]
+The first two conditions and the sum $1 + 8 = 9$ are immediate. Any common divisor of 1 and 8 divides 1, so $\gcd(1,8) = 1$.
+\end{proof}
 
-\paragraph{2.8 Quality as a cylinder ratio.} {\small (Coq: \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}quality})}
-
+\begin{exercise}[2.8: Quality as a cylinder ratio]
+{\small\emph{Verified Coq anchors:} \cn{P109_ABC.abc_quality}.}\\[3pt]
 Let $\mathrm{lnB} \ne 0$ and let a, b, c be positive integers. Show that abc\_\allowbreak{}quality lnB a b c equals pp\_\allowbreak{}rho lnB c divided by pp\_\allowbreak{}rho lnB (rad(abc)).
+\end{exercise}
 
-\emph{Hint.} Unfold the definition.
+\noindent\emph{Hint.} Unfold the definition.
 
-\emph{Solution.} The definition of abc\_\allowbreak{}quality is pp\_\allowbreak{}rho lnB c divided by pp\_\allowbreak{}rho lnB (rad (a*b*c)). Writing $\mathrm{rad}(abc)$ for rad (a*b*c) gives exactly the stated expression, so the equality holds by unfolding.
+\begin{proof}[Solution]
+The definition of abc\_\allowbreak{}quality is pp\_\allowbreak{}rho lnB c divided by pp\_\allowbreak{}rho lnB (rad (a*b*c)). Writing $\mathrm{rad}(abc)$ for rad (a*b*c) gives exactly the stated expression, so the equality holds by unfolding.
+\end{proof}
 
-\subsection*{Part 2. Radical, cutoff and cylinder form}
-\paragraph{2.2 The radical of an integer at least 2.} {\small (Coq: \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}ge\_\allowbreak{}2}, \texttt{N16\_\allowbreak{}RadicalLine.rad})}
+\subsection{Part 2: Radical, cutoff and cylinder form}
 
+\begin{exercise}[2.2: The radical of an integer at least 2]
+{\small\emph{Verified Coq anchors:} \cn{N16_RadicalLine.rad_ge_2}, \cn{N16_RadicalLine.rad}.}\\[3pt]
 Let $n \ge 2$ be an integer. Show that $\mathrm{rad}(n) \ge 2$, where rad(n) is the product of the distinct primes dividing n.
+\end{exercise}
 
-\emph{Hint.} Pick a prime divisor p of n and note that p is one of the factors of rad(n).
+\noindent\emph{Hint.} Pick a prime divisor p of n and note that p is one of the factors of rad(n).
 
-\emph{Solution.} Since $n \ge 2$, n has a prime divisor p. The prime p is one of the distinct prime divisors counted in rad(n). The other distinct prime factors of rad(n) are positive integers, so the product rad(n) is at least p. Since $p \ge 2$, we get $\mathrm{rad}(n) \ge 2$.
+\begin{proof}[Solution]
+Since $n \ge 2$, n has a prime divisor p. The prime p is one of the distinct prime divisors counted in rad(n). The other distinct prime factors of rad(n) are positive integers, so the product rad(n) is at least p. Since $p \ge 2$, we get $\mathrm{rad}(n) \ge 2$.
+\end{proof}
 
-\paragraph{2.3 Log-radical cutoff from ABC.} {\small (Coq: \texttt{P202n\_\allowbreak{}FrontierCrossClosures.abc\_\allowbreak{}conjecture\_\allowbreak{}implies\_\allowbreak{}effective\_\allowbreak{}cutoff}, \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture}, \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}triple}, \texttt{N16\_\allowbreak{}RadicalLine.rad})}
-
+\begin{exercise}[2.3: Log-radical cutoff from ABC]
+{\small\emph{Verified Coq anchors:} \cn{P202n_FrontierCrossClosures.abc_conjecture_implies_effective_cutoff}, \cn{P109_ABC.abc_conjecture}, \cn{P109_ABC.abc_triple}, \cn{N16_RadicalLine.rad}.}\\[3pt]
 Assume abc\_\allowbreak{}conjecture. Let $0 < \eta < 1/2$. Show that there is $H_0 \ge 0$ such that every abc\_\allowbreak{}triple (a,b,c) with $\ln c \ge H_0$ satisfies $(1-\eta)\ln c < \ln \mathrm{rad}(abc)$.
+\end{exercise}
 
-\emph{Hint.} Apply the ABC bound with $\varepsilon = \eta/(2-\eta)$, note $1+\varepsilon = 1/(1-\eta/2)$, and take $H_0 = (2/\eta)(\max(0,\ln K)+1)$.
+\noindent\emph{Hint.} Apply the ABC bound with $\varepsilon = \eta/(2-\eta)$, note $1+\varepsilon = 1/(1-\eta/2)$, and take $H_0 = (2/\eta)(\max(0,\ln K)+1)$.
 
-\emph{Solution.} Let $\varepsilon = \eta/(2-\eta) > 0$. Then $1+\varepsilon = 2/(2-\eta) = 1/(1-\eta/2)$, so $(1-\eta/2)(1+\varepsilon) = 1$. The ABC hypothesis gives $K > 0$ with $c \le K R^{1+\varepsilon}$, where $R = \mathrm{rad}(abc)$. Taking logarithms and multiplying by $1-\eta/2 > 0$ gives (*) $(1-\eta/2)\ln c \le (1-\eta/2)\ln K + \ln R$. Let $M = \max(0,\ln K) \ge 0$ and $H_0 = (2/\eta)(M+1) \ge 0$. Suppose $\ln c \ge H_0$. Then $(\eta/2)\ln c \ge M+1$. Also $(1-\eta/2)\ln K \le M$: if $\ln K \ge 0$ use $1-\eta/2 \le 1$, and if $\ln K < 0$ the left side is negative. Hence $(1-\eta/2)\ln K < (\eta/2)\ln c$. From (*), $\ln R \ge (1-\eta/2)\ln c - (1-\eta/2)\ln K > (1-\eta/2)\ln c - (\eta/2)\ln c = (1-\eta)\ln c$.
+\begin{proof}[Solution]
+Let $\varepsilon = \eta/(2-\eta) > 0$. Then $1+\varepsilon = 2/(2-\eta) = 1/(1-\eta/2)$, so $(1-\eta/2)(1+\varepsilon) = 1$. The ABC hypothesis gives $K > 0$ with $c \le K R^{1+\varepsilon}$, where $R = \mathrm{rad}(abc)$. Taking logarithms and multiplying by $1-\eta/2 > 0$ gives (*) $(1-\eta/2)\ln c \le (1-\eta/2)\ln K + \ln R$. Let $M = \max(0,\ln K) \ge 0$ and $H_0 = (2/\eta)(M+1) \ge 0$. Suppose $\ln c \ge H_0$. Then $(\eta/2)\ln c \ge M+1$. Also $(1-\eta/2)\ln K \le M$: if $\ln K \ge 0$ use $1-\eta/2 \le 1$, and if $\ln K < 0$ the left side is negative. Hence $(1-\eta/2)\ln K < (\eta/2)\ln c$. From (*), $\ln R \ge (1-\eta/2)\ln c - (1-\eta/2)\ln K > (1-\eta/2)\ln c - (\eta/2)\ln c = (1-\eta)\ln c$.
+\end{proof}
 
-\paragraph{2.5 ABC implies its cylinder-height form.} {\small (Coq: \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}iff\_\allowbreak{}cylinder\_\allowbreak{}height\_\allowbreak{}form}, \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture}, \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}cylinder\_\allowbreak{}height\_\allowbreak{}form})}
-
+\begin{exercise}[2.5: ABC implies its cylinder-height form]
+{\small\emph{Verified Coq anchors:} \cn{P109_ABC.abc_iff_cylinder_height_form}, \cn{P109_ABC.abc_conjecture}, \cn{P109_ABC.abc_cylinder_height_form}.}\\[3pt]
 Let $\mathrm{lnB} > 0$ and assume abc\_\allowbreak{}conjecture. Show that abc\_\allowbreak{}cylinder\_\allowbreak{}height\_\allowbreak{}form lnB holds, that is, for every $\varepsilon > 0$ there is C with $\ln c/\mathrm{lnB} \le (1+\varepsilon)\ln \mathrm{rad}(abc)/\mathrm{lnB} + C$ for every abc\_\allowbreak{}triple.
+\end{exercise}
 
-\emph{Hint.} Take logarithms of the ABC bound and divide by lnB.
+\noindent\emph{Hint.} Take logarithms of the ABC bound and divide by lnB.
 
-\emph{Solution.} Let $\varepsilon > 0$. ABC gives $K > 0$ with $c \le K R^{1+\varepsilon}$ for every abc\_\allowbreak{}triple, where $R = \mathrm{rad}(abc) \ge 1$. Both sides are positive, so $\ln c \le \ln K + (1+\varepsilon)\ln R$. Dividing by $\mathrm{lnB} > 0$ gives $\ln c/\mathrm{lnB} \le (1+\varepsilon)\ln R/\mathrm{lnB} + \ln K/\mathrm{lnB}$. Put $C = \ln K/\mathrm{lnB}$, which does not depend on the triple. This is the required bound.
+\begin{proof}[Solution]
+Let $\varepsilon > 0$. ABC gives $K > 0$ with $c \le K R^{1+\varepsilon}$ for every abc\_\allowbreak{}triple, where $R = \mathrm{rad}(abc) \ge 1$. Both sides are positive, so $\ln c \le \ln K + (1+\varepsilon)\ln R$. Dividing by $\mathrm{lnB} > 0$ gives $\ln c/\mathrm{lnB} \le (1+\varepsilon)\ln R/\mathrm{lnB} + \ln K/\mathrm{lnB}$. Put $C = \ln K/\mathrm{lnB}$, which does not depend on the triple. This is the required bound.
+\end{proof}
 
-\paragraph{2.7 Cylinder coordinates increase with n.} {\small (Coq: \texttt{P02b\_\allowbreak{}PrimePositionCylinder.pp\_\allowbreak{}strictly\_\allowbreak{}ordered}, \texttt{P02b\_\allowbreak{}PrimePositionCylinder.pp\_\allowbreak{}rho})}
-
+\begin{exercise}[2.7: Cylinder coordinates increase with n]
+{\small\emph{Verified Coq anchors:} \cn{P02b_PrimePositionCylinder.pp_strictly_ordered}, \cn{P02b_PrimePositionCylinder.pp_rho}.}\\[3pt]
 Let $\mathrm{lnB} > 0$ and $1 \le m < n$. Using pp\_\allowbreak{}rho lnB k $= \ln k/\mathrm{lnB}$ for $k \ge 1$, show that pp\_\allowbreak{}rho lnB m $<$ pp\_\allowbreak{}rho lnB n.
+\end{exercise}
 
-\emph{Hint.} Compare $\ln m$ and $\ln n$, then divide by lnB.
+\noindent\emph{Hint.} Compare $\ln m$ and $\ln n$, then divide by lnB.
 
-\emph{Solution.} Since $1 \le m < n$ and $\ln$ is strictly increasing on positive reals, $\ln m < \ln n$. Dividing by $\mathrm{lnB} > 0$ preserves the strict inequality, so $\ln m/\mathrm{lnB} < \ln n/\mathrm{lnB}$.
+\begin{proof}[Solution]
+Since $1 \le m < n$ and $\ln$ is strictly increasing on positive reals, $\ln m < \ln n$. Dividing by $\mathrm{lnB} > 0$ preserves the strict inequality, so $\ln m/\mathrm{lnB} < \ln n/\mathrm{lnB}$.
+\end{proof}
 
-\subsection*{Part 3. Concrete hit (1, 8, 9)}
-\paragraph{2.4 Quality of the triple (1, 8, 9) exceeds 1.} {\small (Coq: \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}hit\_\allowbreak{}1\_\allowbreak{}8\_\allowbreak{}9\_\allowbreak{}quality\_\allowbreak{}gt\_\allowbreak{}1}, \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}quality}, \texttt{P02b\_\allowbreak{}PrimePositionCylinder.pp\_\allowbreak{}strictly\_\allowbreak{}ordered})}
+\subsection{Part 3: Concrete hit (1, 8, 9)}
 
+\begin{exercise}[2.4: Quality of the triple (1, 8, 9) exceeds 1]
+{\small\emph{Verified Coq anchors:} \cn{P109_ABC.abc_hit_1_8_9_quality_gt_1}, \cn{P109_ABC.abc_quality}, \cn{P02b_PrimePositionCylinder.pp_strictly_ordered}.}\\[3pt]
 Let $\mathrm{lnB} > 0$ and write $\rho(n) = \ln n / \mathrm{lnB}$. Using that $\mathrm{rad}(1 \cdot 8 \cdot 9) = 6$ (because $72 = 2^3 \cdot 3^2$), show that $\rho(9)/\rho(6) > 1$, and that this ratio is the quality of the triple (1,8,9).
+\end{exercise}
 
-\emph{Hint.} Use $1 < 6 < 9$ and that $\ln$ is strictly increasing on positive reals.
+\noindent\emph{Hint.} Use $1 < 6 < 9$ and that $\ln$ is strictly increasing on positive reals.
 
-\emph{Solution.} Since $1 < 6 < 9$ and $\ln$ is strictly increasing on positive reals, $\ln 6 < \ln 9$, and $\ln 6 > 0$. Dividing by $\mathrm{lnB} > 0$ gives $0 < \rho(6) < \rho(9)$. Hence $\rho(9)/\rho(6) > 1$. By definition abc\_\allowbreak{}quality lnB 1 8 9 equals $\rho(9)$ divided by the cylinder coordinate of $\mathrm{rad}(1\cdot 8\cdot 9) = 6$, which is $\rho(6)$. So the quality is $\rho(9)/\rho(6) > 1$.
+\begin{proof}[Solution]
+Since $1 < 6 < 9$ and $\ln$ is strictly increasing on positive reals, $\ln 6 < \ln 9$, and $\ln 6 > 0$. Dividing by $\mathrm{lnB} > 0$ gives $0 < \rho(6) < \rho(9)$. Hence $\rho(9)/\rho(6) > 1$. By definition abc\_\allowbreak{}quality lnB 1 8 9 equals $\rho(9)$ divided by the cylinder coordinate of $\mathrm{rad}(1\cdot 8\cdot 9) = 6$, which is $\rho(6)$. So the quality is $\rho(9)/\rho(6) > 1$.
+\end{proof}
 
 \end{document}

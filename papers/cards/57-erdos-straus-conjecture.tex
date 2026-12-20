@@ -1,93 +1,241 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Classic Number Theory, ErdosStraus}
+\title[ErdosStraus]{Erdos-Straus conjecture on 4/n as three Egyptian fractions\\[4pt]{\normalsize\normalfont Statement Card \#57 \textperiodcentered{} Classic Number Theory \textperiodcentered{} Special case in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Erdos-Straus conjecture on 4/n as three Egyptian fractions}\\[2pt]
-{\small Card \#57 \textperiodcentered{} Classic Number Theory \textperiodcentered{} Special case in Coq}
+\begin{abstract}
+Module \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems} defines \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}at n} ($\exists x y z \ge 1, 4xyz = n(yz + xz + xy)$) and \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}conjecture}, proves divisor closure \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mul\_\allowbreak{}closed}, proves explicit polynomial identities for every residue class covered unconditionally (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}even}, \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}4\_\allowbreak{}eq\_\allowbreak{}3}, \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}3\_\allowbreak{}eq\_\allowbreak{}0}, \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}3\_\allowbreak{}eq\_\allowbreak{}2}, \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}8\_\allowbreak{}eq\_\allowbreak{}5}), combines them to prove \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24} (covering $23$ of the $24$ residue classes modulo $24$ for all $n \ge 2$), and witnesses the boundary case $n = 25$ (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}25}). Closed-form modular resolution: \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24} (P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v:336-370) proves unconditionally that every $n \ge 2$ with $n \bmod 24 \ne 1$ satisfies \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}at n}, and \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}25} witnesses the smallest $1 \pmod{24}$ boundary case ($4/25 = 1/10 + 1/25 + 1/50$). The full conjecture for all $n \equiv 1 \pmod{840}$ remains open.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 For every integer $n \ge 2$, the fraction $4/n$ can be written as a sum of three positive unit fractions: $4/n = 1/x + 1/y + 1/z$ with $x, y, z \in \mathbb{Z}_{\ge 1}$. Using algebraic modular identities, every residue class mod $24$ except $n \equiv 1 \pmod{24}$ (and even further congruences mod $840$) is solved unconditionally in closed form.
-\paragraph{Literature.} Erdos, Mat. Lapok 1 (1950), 192-210; Mordell, Diophantine Equations (Academic Press, 1969), Ch. 30; Vaughan, Mathematika 17 (1970), 193-198; Elsholtz and Tao, J. Aust. Math. Soc. 94 (2013). Attributions not web-checked.
-\section*{What the Coq engine proves}
-Module \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems} defines \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}at n} ($\exists x y z \ge 1, 4xyz = n(yz + xz + xy)$) and \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}conjecture}, proves divisor closure \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mul\_\allowbreak{}closed}, proves explicit polynomial identities for every residue class covered unconditionally (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}even}, \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}4\_\allowbreak{}eq\_\allowbreak{}3}, \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}3\_\allowbreak{}eq\_\allowbreak{}0}, \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}3\_\allowbreak{}eq\_\allowbreak{}2}, \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}8\_\allowbreak{}eq\_\allowbreak{}5}), combines them to prove \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24} (covering $23$ of the $24$ residue classes modulo $24$ for all $n \ge 2$), and witnesses the boundary case $n = 25$ (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}25}).
 
-Closed-form modular resolution: \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24} (P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v:334-368) proves unconditionally that every $n \ge 2$ with $n \bmod 24 \ne 1$ satisfies \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}at n}, and \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}25} witnesses the smallest $1 \pmod{24}$ boundary case ($4/25 = 1/10 + 1/20 + 1/100$). The full conjecture for all $n \equiv 1 \pmod{840}$ remains open.
-\paragraph{Deciding Coq declaration.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:336; no axioms).
-\paragraph{Difference from the classical statement.} Mordell's theorem solving all residue classes modulo $840$ except quadratic-residue classes $\{1, 121, 169, 289, 361, 529\} \pmod{840}$ is not yet formalized, and a uniform finite covering or proof for all $n \equiv 1 \pmod{24}$ remains open.
-\paragraph{Scope for specialist expansion.} Areas: Egyptian fractions, Diophantine equations, covering congruences.
-\begin{itemize}
-\item Extend \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24} using the \texttt{mod 240} and \texttt{mod 840} polynomial identities to narrow the open residue classes to squares mod $840$.
-\item Formalize Vaughan's upper bound on the density of exceptions up to $N$ via the large sieve.
+\begin{remark}[Bibliographic and Historical Context]
+P. Erdos, Mat. Lapok 1 (1950), 192-210; L. J. Mordell, Diophantine Equations (Academic Press, 1969), Ch. 30; R. C. Vaughan, Mathematika 17 (1970), 193-198; C. Elsholtz and T. Tao, J. Aust. Math. Soc. 94 (2013), 50-105.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_all_except_1_mod_24} (\cn{engine/P116o_ClassicalIntegerOpenProblems.v}, line~336; assumption footprint: \emph{no axioms}). The verified dependency closure spans 5 machine-checked declaration(s) across \cn{P116o_ClassicalIntegerOpenProblems.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+Mordell's theorem solving all residue classes modulo $840$ except quadratic-residue classes $\{1, 121, 169, 289, 361, 529\} \pmod{840}$ is not yet formalized, and a uniform finite covering or proof for all $n \equiv 1 \pmod{24}$ remains open.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{Egyptian fractions, Diophantine equations, covering congruences}.
+\begin{itemize}[leftmargin=1.8em]
+  \item Extend \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24} using the \texttt{mod 240} and \texttt{mod 840} polynomial identities to narrow the open residue classes to squares mod $840$.
+  \item Formalize Vaughan's upper bound on the density of exceptions up to $N$ via the large sieve.
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}
-\section*{Dependency chain}
-\subsection*{1. Egyptian Fraction Equation \& Scaling}
-\textbf{N1 Erdos-Straus equation.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}at} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:288; no axioms). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#57.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_at} & \cn{engine/P116o_ClassicalIntegerOpenProblems.v}:288 & no axioms \\
+\addlinespace[2pt]
+N2 & \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_mul_closed} & \cn{engine/P116o_ClassicalIntegerOpenProblems.v}:295 & no axioms \\
+\addlinespace[2pt]
+N3 & \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_mod_4_eq_3} & \cn{engine/P116o_ClassicalIntegerOpenProblems.v}:309 & no axioms \\
+\addlinespace[2pt]
+N4 & \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_mod_8_eq_5} & \cn{engine/P116o_ClassicalIntegerOpenProblems.v}:329 & no axioms \\
+\addlinespace[2pt]
+N5 & \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_all_except_1_mod_24} & \cn{engine/P116o_ClassicalIntegerOpenProblems.v}:336 & no axioms \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Egyptian Fraction Equation \& Scaling}
+
+\noindent\textbf{N1. Erdos-Straus equation} (\cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_at}, \cn{engine/P116o_ClassicalIntegerOpenProblems.v}:288).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Clears denominators: $4xyz = n(yz + xz + xy)$ with $x, y, z \ge 1$, universally quantified in \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}conjecture}.
+
 \begin{lstlisting}
 Definition erdos_straus_at (n : nat) : Prop :=
   exists x y z : nat,
     (1 <= x /\ 1 <= y /\ 1 <= z /\ 4 * x * y * z = n * (y * z + x * z + x * y))%nat.
 \end{lstlisting}
-\textbf{N2 Multiplicative scaling closure.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}mul\_\allowbreak{}closed} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:295; no axioms). Uses: N1.
+\medskip
+
+\noindent\textbf{N2. Multiplicative scaling closure} (\cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_mul_closed}, \cn{engine/P116o_ClassicalIntegerOpenProblems.v}:295).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves that solving $n$ immediately solves $d \cdot n$ by scaling $(x, y, z) \mapsto (dx, dy, dz)$, reducing the conjecture to primes.
+
 \begin{lstlisting}
 Theorem erdos_straus_mul_closed : forall d n : nat,
   (1 <= d)%nat -> erdos_straus_at n -> erdos_straus_at (d * n)%nat.
 \end{lstlisting}
-\subsection*{2. Modular Identity Families}
-\textbf{N3 Even \& 3 mod 4 families.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}4\_\allowbreak{}eq\_\allowbreak{}3} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:309; no axioms). Uses: N1.
+\medskip
+
+\subsection{Modular Identity Families}
+
+\noindent\textbf{N3. Even \& 3 mod 4 families} (\cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_mod_4_eq_3}, \cn{engine/P116o_ClassicalIntegerOpenProblems.v}:309).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves explicit polynomial witnesses for \texttt{n = 2k} (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}even}) and \texttt{n = 4k + 3} (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}4\_\allowbreak{}eq\_\allowbreak{}3}).
+
 \begin{lstlisting}
 Theorem erdos_straus_mod_4_eq_3 : forall k : nat,
   erdos_straus_at (4 * k + 3)%nat.
 \end{lstlisting}
-\textbf{N4 Mod 3 and 5 mod 8 families.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}8\_\allowbreak{}eq\_\allowbreak{}5} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:329; no axioms). Uses: N1.
+\medskip
+
+\noindent\textbf{N4. Mod 3 and 5 mod 8 families} (\cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_mod_8_eq_5}, \cn{engine/P116o_ClassicalIntegerOpenProblems.v}:329).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves explicit witnesses for $n \equiv 0 \pmod 3$ (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}3\_\allowbreak{}eq\_\allowbreak{}0}), $n \equiv 2 \pmod 3$ (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}3\_\allowbreak{}eq\_\allowbreak{}2}), and $n = 8k + 5$ (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}8\_\allowbreak{}eq\_\allowbreak{}5}).
+
 \begin{lstlisting}
 Theorem erdos_straus_mod_8_eq_5 : forall k : nat,
   erdos_straus_at (8 * k + 5)%nat.
 \end{lstlisting}
-\subsection*{3. 23/24 Mod-24 Resolution \& Boundary Case}
-\textbf{N5 All n != 1 (mod 24) solved.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:336; no axioms). Uses: N3, N4.
+\medskip
+
+\subsection{23/24 Mod-24 Resolution \& Boundary Case}
+
+\noindent\textbf{N5. All n != 1 (mod 24) solved} (\cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_all_except_1_mod_24}, \cn{engine/P116o_ClassicalIntegerOpenProblems.v}:336).\\
+{\small\emph{Prerequisites:} N3, N4 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Case analysis mod $24$ proving \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}at n} for every $n \ge 2$ with $n \bmod 24 \ne 1$, leaving $n = 25$ (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}25}) as the first frontier case.
+
 \begin{lstlisting}
 Theorem erdos_straus_all_except_1_mod_24 : forall n : nat,
   (2 <= n)%nat -> (n mod 24 <> 1)%nat -> erdos_straus_at n.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Modular polynomial identities mod 3, 4, 8}
-\paragraph{57.1 Explicit polynomial identities for 3 mod 4 and 5 mod 8.} {\small (Coq: \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}4\_\allowbreak{}eq\_\allowbreak{}3}, \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}8\_\allowbreak{}eq\_\allowbreak{}5})}
+\medskip
 
-Verify that $4/(4k+3) = 1/(k+1) + 1/((k+1)(4k+3))$ split once more and the identity for $8k+5$ hold identically for all $k \ge 0$.
+\section{Guided Verification Exercises and Complete Solutions}
 
-\emph{Hint.} For $n = 4k + 3$, take $x = k + 2$, $y = (k+1)(4k+3)$? Check $(k+1)(4k+3) = 4(k+1)(k+1) - (k+1)$: specifically $4/(4k+3) = 1/(k+1) + 1/((2k+2)(4k+3)) + 1/((2k+2)(4k+3))$.
+\subsection{Part 1: Denominator-cleared equation and multiplicative prime reduction}
 
-\emph{Solution.} Setting $x = k + 1$ gives $4/(4k+3) - 1/(k+1) = 1/((k+1)(4k+3)) = 1/(2(k+1)(4k+3)) + 1/(2(k+1)(4k+3))$ (or distinct denominators via $1/(m) = 1/(m+1) + 1/(m(m+1))$). Similarly for $n = 8k + 5$, choosing $x = 2k + 2$, $y = (2k+2)(8k+5)$ leaves remainder $4/(8k+5) - 1/(2k+2) = 3/((2k+2)(8k+5))$? Taking $x = 2k+2, y = (2k+2)(8k+5)$ or $1/(2k+2) + 1/(k+1)(8k+5) + 1/((2k+2)(8k+5))$ splits the numerator $3 = 2 + 1$ cleanly for all $k \ge 0$.
+\begin{exercise}[57.1: Clearing denominators and bounding the smallest Egyptian denominator]
+{\small\emph{Verified Coq anchors:} \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_at}.}\\[3pt]
+Prove that for $n \ge 2$ and integers $x, y, z \ge 1$, the polynomial identity $4xyz = n(yz + xz + xy)$ in \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}at n} is equivalent to $4/n = 1/x + 1/y + 1/z$, and show that assuming $x \le y \le z$ forces $n/4 < x \le 3n/4$.
+\end{exercise}
 
-\subsection*{Part 2. Complete mod-24 reduction and 1 mod 24 frontier}
-\paragraph{57.2 Why 23 of 24 classes modulo 24 collapse immediately.} {\small (Coq: \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24}, \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}mul\_\allowbreak{}closed})}
+\noindent\emph{Hint.} Divide $4xyz = n(yz + xz + xy)$ by the strictly positive product $nxyz > 0$, and compare $1/x < 1/x + 1/y + 1/z \le 3/x$.
 
-Check every $r \in \{0, \dots, 23\} \setminus \{1\}$ to confirm each satisfies $2 \mid r$, $r \equiv 3 \pmod 4$, $r \equiv 0 \pmod 3$, $r \equiv 2 \pmod 3$, or $r \equiv 5 \pmod 8$.
+\begin{proof}[Solution]
+Because $n \ge 2$ and $x, y, z \ge 1$, the product $nxyz$ is strictly positive, so dividing $4xyz = n(yz + xz + xy)$ by $nxyz$ is reversible and gives $4/n = 1/x + 1/y + 1/z$. Ordering the denominators as $1 \le x \le y \le z$, positivity of $1/y + 1/z$ implies $1/x < 4/n$, hence $x > n/4$. Conversely, $1/y \le 1/x$ and $1/z \le 1/x$ imply $4/n = 1/x + 1/y + 1/z \le 3/x$, hence $x \le 3n/4$, restricting $x$ to finitely many integers for each $n$.
+\end{proof}
 
-\emph{Hint.} Every odd integer coprime to $3$ is $1, 5, 7, 11, 13, 17, 19, 23 \pmod{24}$.
+\begin{exercise}[57.2: Multiplicative scaling closure and the n = 25 boundary witness]
+{\small\emph{Verified Coq anchors:} \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_mul_closed}, \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_at}.}\\[3pt]
+Prove \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mul\_\allowbreak{}closed}, compute the exact triple $(x, y, z)$ constructed by Rocq's \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}25}, and deduce that \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}conjecture} reduces to prime values of $n$.
+\end{exercise}
 
-\emph{Solution.} Mod $24$, even integers are covered by $n = 2k$; odd multiples of $3$ by $n \equiv 0 \pmod 3$; classes $11, 17, 23 \equiv 2 \pmod 3$; classes $3, 7, 19 \equiv 3 \pmod 4$; and $5, 13 \equiv 5 \pmod 8$. Only $r = 1 \pmod{24}$ survives (starting at $n = 25 = 5^2$, whose prime factor $5$ already satisfies \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mul\_\allowbreak{}closed}).
+\noindent\emph{Hint.} Scale $(x, y, z)$ to $(dx, dy, dz)$ so both sides of $4xyz = n(yz + xz + xy)$ pick up $d^3$; factor $25 = 5 \cdot (3 \cdot 1 + 2)$.
+
+\begin{proof}[Solution]
+If $(x, y, z)$ witnesses \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}at n} and $d \ge 1$, then $(X, Y, Z) = (dx, dy, dz)$ satisfies $X, Y, Z \ge 1$ and $4 X Y Z = d^3 (4xyz) = d^3 n(yz + xz + xy) = (dn)(YZ + XZ + XY)$. For $n = 25$, \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}25} applies \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}3\_\allowbreak{}eq\_\allowbreak{}2} at $k = 1$ ($3 \cdot 1 + 2 = 5$) to get $(2, 5, 10)$ and scales by $d = 5$ to obtain $(10, 25, 50)$, satisfying $1/10 + 1/25 + 1/50 = 8/50 = 4/25$. Since every $n \ge 2$ has a prime factor $p \mid n$ ($n = d p$), solving all primes solves all $n \ge 2$.
+\end{proof}
+
+\subsection{Part 2: Closed-form polynomial identities modulo 2, 3, 4, and 8}
+
+\begin{exercise}[57.3: Closed-form witnesses for even n and n = 4k + 3]
+{\small\emph{Verified Coq anchors:} \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_mod_4_eq_3}, \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_at}.}\\[3pt]
+Verify the polynomial triples $(k, 2k, 2k)$ for $n = 2k$ ($k \ge 1$) and $(k + 1, 2(k + 1)(4k + 3), 2(k + 1)(4k + 3))$ for $n = 4k + 3$ ($k \ge 0$), and show how to make all three denominators distinct if required.
+\end{exercise}
+
+\noindent\emph{Hint.} Compute $4/(4k+3) - 1/(k+1) = 1/((k+1)(4k+3))$ and apply the splitting identity $1/m = 1/(m+1) + 1/(m(m+1))$.
+
+\begin{proof}[Solution]
+For $n = 2k$ ($k \ge 1$), $1/k + 1/(2k) + 1/(2k) = 2/k = 4/(2k)$. For $n = 4k + 3$ ($k \ge 0$), subtracting $1/(k+1)$ leaves $4/(4k+3) - 1/(k+1) = (4k + 4 - (4k + 3)) / ((k+1)(4k+3)) = 1 / ((k+1)(4k+3))$. Halving that unit fraction yields Rocq's witness $y = z = 2(k+1)(4k+3) \ge 6$, while applying $1/m = 1/(m+1) + 1/(m(m+1))$ at $m = (k+1)(4k+3)$ produces three strictly distinct denominators $(k+1, m+1, m(m+1))$.
+\end{proof}
+
+\begin{exercise}[57.4: Closed-form witnesses for 0 mod 3, 2 mod 3, and 5 mod 8]
+{\small\emph{Verified Coq anchors:} \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_mod_8_eq_5}, \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_at}.}\\[3pt]
+Verify the polynomial identities in \texttt{P116o} for $n = 3k$ ($k \ge 1$), $n = 3k + 2$ ($k \ge 0$), and $n = 8k + 5$ ($k \ge 0$).
+\end{exercise}
+
+\noindent\emph{Hint.} Check $(k, 6k, 6k)$ for $3k$, $(k+1, 3k+2, (k+1)(3k+2))$ for $3k+2$, and $(2k+2, (k+1)(8k+5), 2(k+1)(8k+5))$ for $8k+5$.
+
+\begin{proof}[Solution]
+For $n = 3k$ ($k \ge 1$), $1/k + 1/(6k) + 1/(6k) = 8/(6k) = 4/(3k)$. For $n = 3k + 2$, $1/(k+1) + 1/(3k+2) + 1/((k+1)(3k+2)) = ((3k+2) + (k+1) + 1) / ((k+1)(3k+2)) = 4(k+1) / ((k+1)(3k+2)) = 4/(3k+2)$. For $n = 8k + 5$, subtracting $1/(2k+2)$ gives $4/(8k+5) - 1/(2k+2) = (8k + 8 - (8k + 5)) / (2(k+1)(8k+5)) = 3 / (2(k+1)(8k+5)) = (2 + 1) / (2(k+1)(8k+5)) = 1/((k+1)(8k+5)) + 1/(2(k+1)(8k+5))$.
+\end{proof}
+
+\subsection{Part 3: Complete mod-24 covering and the 1 mod 24 prime frontier}
+
+\begin{exercise}[57.5: Complete mod-24 case collapse in erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24]
+{\small\emph{Verified Coq anchors:} \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_all_except_1_mod_24}, \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_mod_4_eq_3}, \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_mod_8_eq_5}.}\\[3pt]
+Classify every residue $r \in \{0, 1, \dots, 23\} \setminus \{1\}$ into one of the five modular families in \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24}, and explain where the hypothesis $2 \le n$ is required.
+\end{exercise}
+
+\noindent\emph{Hint.} Eliminate all 12 even residues first, then test the remaining 11 odd residues ($3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23$) modulo $4$, $3$, and $8$.
+
+\begin{proof}[Solution]
+Writing $n = 24q + r$ with $0 \le r < 24$: the 12 even classes $r \in \{0, 2, 4, \dots, 22\}$ use \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}even}, where $r = 0$ needs $2 \le n$ to guarantee $q \ge 1$ ($12q \ge 1$). Among the 12 odd classes, the six classes $r \in \{3, 7, 11, 15, 19, 23\} \equiv 3 \pmod 4$ use \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}4\_\allowbreak{}eq\_\allowbreak{}3}; $r = 9$ uses \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}3\_\allowbreak{}eq\_\allowbreak{}0} ($8q + 3 \ge 1$); $r = 17 \equiv 2 \pmod 3$ uses \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}3\_\allowbreak{}eq\_\allowbreak{}2}; and $r \in \{5, 13, 21\} \equiv 5 \pmod 8$ use \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}8\_\allowbreak{}eq\_\allowbreak{}5}, leaving only $r = 1$.
+\end{proof}
+
+\begin{exercise}[57.6: First prime frontier p = 73 at 1 mod 24 and Mordell's obstruction]
+{\small\emph{Verified Coq anchors:} \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_all_except_1_mod_24}, \cn{P116o_ClassicalIntegerOpenProblems.erdos_straus_mul_closed}.}\\[3pt]
+Verify that $n = 25$ and $n = 49$ in the class $1 \pmod{24}$ already follow from \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mul\_\allowbreak{}closed} + \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24}, find an explicit triple $(x, y, z)$ for the first prime $p = 73 \equiv 1 \pmod{24}$, and state the open scope obstacle.
+\end{exercise}
+
+\noindent\emph{Hint.} Note $25 = 5^2$ ($5 \not\equiv 1 \pmod{24}$) and $49 = 7^2$ ($7 \not\equiv 1 \pmod{24}$); for $p = 73$, subtract $1/20$ from $4/73$ and split $7/1460 = (5 + 2)/1460$.
+
+\begin{proof}[Solution]
+Composite integers $25 = 5 \cdot 5$ and $49 = 7 \cdot 7$ have prime factors $5, 7 \not\equiv 1 \pmod{24}$, so \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mul\_\allowbreak{}closed} discharges them directly from \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24}. The smallest prime in $1 \pmod{24}$ is $p = 73$: taking $x = 20$ gives $4/73 - 1/20 = (80 - 73)/(20 \cdot 73) = 7/1460 = (5 + 2)/1460 = 1/292 + 1/730$, so $(20, 292, 730)$ solves \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}at 73}. By Mordell's obstruction, every single polynomial identity mod $M$ misses non-zero quadratic residues, leaving \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}conjecture} open.
+\end{proof}
 
 \end{document}

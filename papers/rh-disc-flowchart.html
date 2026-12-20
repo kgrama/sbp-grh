@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<!-- License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+     Copyright (c) 2026 kgrama. No patent license is granted. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Input &amp; Function Discretization in the Critical Strip &middot; 5-Band Dependency Flowchart</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root{
+    --bg:#f8fafc; --page:#ffffff; --ink:#0f172a; --ink2:#475569; --muted:#64748b;
+    --line:#e2e8f0; --accent:#0f766e; --accent-bg:#f0fdfa; --accent-bd:#99f6e4;
+    --band-1:#f0fdfa; --bd-1:#99f6e4;
+    --band-2:#eff6ff; --bd-2:#bfdbfe;
+    --band-3:#fefce8; --bd-3:#fde68a;
+    --band-4:#f5f3ff; --bd-4:#ddd6fe;
+    --band-5:#ecfdf5; --bd-5:#a7f3d0;
+    --ok-bg:#dcfce7; --ok-ink:#166534; --ok-bd:#86efac;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14.5px;line-height:1.55}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  .topbar{background:var(--page);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+  .topbar-in{max-width:1360px;margin:0 auto;padding:11px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .crumb{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:12.5px;font-weight:500;color:var(--ink2);cursor:pointer;text-decoration:none}
+  .pill:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+  .pill.pri{background:var(--accent-bg);border-color:var(--accent-bd);color:var(--accent)}
+  main{max-width:1360px;margin:0 auto;padding:20px 20px 48px}
+  .head{background:var(--page);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin-bottom:16px;border-top:3px solid #0d9488;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  h1{margin:0 0 4px;font-size:21px}
+  .sub{font-size:13px;color:var(--muted);margin:0}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+  @media(max-width:1040px){.layout{grid-template-columns:1fr}}
+  .card{background:var(--page);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .sticky-panel{position:sticky;top:64px}
+  .fc{width:100%;height:auto;display:block}
+  .band-title{font-size:12.5px;font-weight:700;fill:#334155;letter-spacing:.02em}
+  .fc .e{fill:none;stroke:#94a3b8;stroke-width:1.45;opacity:.62;transition:opacity .15s,stroke-width .15s}
+  .fc .e.main{stroke:#0d9488;stroke-width:1.85;opacity:.8}
+  .fc.hl .e{opacity:.14}
+  .fc.hl .e.on{opacity:1;stroke:#0f766e;stroke-width:2.35}
+  .fc .node{cursor:pointer}
+  .fc .node rect{rx:9;ry:9;fill:#ffffff;stroke:#cbd5e1;stroke-width:1.4;transition:stroke .15s,stroke-width .15s,filter .15s}
+  .fc .node.b1 rect{stroke:#14b8a6}
+  .fc .node.b2 rect{stroke:#3b82f6}
+  .fc .node.b3 rect{stroke:#d97706}
+  .fc .node.b4 rect{stroke:#7c3aed}
+  .fc .node.b5 rect{stroke:#059669}
+  .fc .node.sel rect{stroke:#0f172a;stroke-width:2.5;filter:drop-shadow(0 2px 6px rgba(15,23,42,.15))}
+  .fc .node .nid{font-size:11px;font-weight:700;fill:#0f766e}
+  .fc .node .ntitle{font-size:12.5px;font-weight:700;fill:#0f172a}
+  .fc .node .nsub{font-size:11px;fill:#475569}
+  .fc .node .done-dot{fill:#cbd5e1}
+  .fc .node.solved .done-dot{fill:#16a34a}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;margin-right:6px;margin-bottom:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink2)}
+  .badge.ok{background:var(--ok-bg);border-color:var(--ok-bd);color:var(--ok-ink)}
+  .badge.teal{background:var(--accent-bg);border-color:var(--accent-bd);color:var(--accent)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;border:1px solid var(--line);background:var(--bg);color:var(--ink2);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .eqbox{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0;overflow-x:auto;font-size:13.5px}
+  .sticky-panel h2{margin:6px 0;font-size:17px;line-height:1.3}
+  .sticky-panel h3{margin:12px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+  .sticky-panel ul{margin:4px 0 0;padding-left:18px;font-size:13.5px}
+  .sticky-panel li{margin:3px 0}
+  .sticky-panel a[data-jump]{cursor:pointer;font-weight:500}
+</style>
+<link rel="stylesheet" href="cards/assets/pattern.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="crumb">
+      <a href="../index.html">GRH &amp; Alp&ouml;ge-41 Map</a>
+      <span>/</span>
+      <a href="rh-disc-workbook.html">Workbook (20 ex.)</a>
+      <span>/</span>
+      <strong>Flowchart</strong>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <span id="wb-status" style="font-size:12.5px;color:var(--muted)"></span>
+      <button class="pill" id="prev-btn" type="button">&larr; Prev Node</button>
+      <span id="node-pos" style="font-size:12.5px;color:var(--muted)">Node 1 of 16</span>
+      <button class="pill" id="next-btn" type="button">Next Node &rarr;</button>
+      <a class="pill pri" href="rh-discretization-monograph.pdf">PDF (13 pp.)</a>
+      <a class="pill" href="rh-discretization-monograph.tex">LaTeX</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="head">
+    <div>
+      <h1>RH Discretization Monograph &middot; 5-Band Rocq/Coq Theorem Dependency DAG (16 Nodes)</h1>
+      <p class="sub">From $\chi_5$ input-discretization dichotomy (<code>P118b</code>) and Selberg-class counterexamples (<code>P122</code>, Zenodo 25395862) to flat conformal $L$-metrics (<code>P121</code>), unforced enstrophy equivalence (<code>P120b</code>), and the 4-proof master synthesis (<code>P123</code>).</p>
+    </div>
+    <div style="font-size:12px;color:var(--muted)">Author: K. Grama &middot; Rocq 9.1.1 (332 <code>.v</code> files, 0 <code>Admitted</code>, 0 custom axioms)</div>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <svg class="fc" id="fc" viewBox="0 0 1080 1152" role="img" aria-label="RH Discretization Monograph theorem dependency DAG">
+        <defs>
+          <marker id="ah-slate" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto"><polygon points="0 0, 7 2.5, 0 5" fill="#94a3b8"/></marker>
+          <marker id="ah-main" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0d9488"/></marker>
+        </defs>
+        <rect x="14" y="14" width="1052" height="232" rx="10" fill="var(--band-1)" stroke="var(--bd-1)"/>
+        <text class="band-title" x="30" y="37">Band I &middot; Input Discretization Sensitivity on Primitive Character chi_5 (P118b, P108h, P116f)</text>
+        <rect x="14" y="260" width="1052" height="232" rx="10" fill="var(--band-2)" stroke="var(--bd-2)"/>
+        <text class="band-title" x="30" y="283">Band II &middot; Unimodular S^1 Local Factors vs. Integer-Degree Selberg Violations (P122, d &gt;= 5, 11)</text>
+        <rect x="14" y="506" width="1052" height="232" rx="10" fill="var(--band-3)" stroke="var(--bd-3)"/>
+        <text class="band-title" x="30" y="529">Band III &middot; Real Degree d &gt; 3, d = 7/2 Critical-Line Evacuation &amp; Axiomatic Barrier (P122)</text>
+        <rect x="14" y="752" width="1052" height="232" rx="10" fill="var(--band-4)" stroke="var(--bd-4)"/>
+        <text class="band-title" x="30" y="775">Band IV &middot; Complex-Ray Gronwall, Flat Conformal L-Metric &amp; Unforced Enstrophy (N25, P121, P120b)</text>
+        <rect x="14" y="998" width="1052" height="134" rx="10" fill="var(--band-5)" stroke="var(--bd-5)"/>
+        <text class="band-title" x="30" y="1021">Band V &middot; Master 4-Proof Two-Sided Discretization Synthesis &amp; Print Assumptions Audit (P123)</text>
+        <g id="fc-edges"></g>
+        <g id="fc-nodes"></g>
+      </svg>
+      <p class="sub" style="margin:10px 0 0">Click any node or use arrow keys to inspect exact Rocq equations, prerequisites, consequences, and linked exercises in <a href="rh-disc-workbook.html">rh-disc-workbook.html</a>. Green corner dots track solved workbook problems via local browser storage (<code>rh_disc_workbook_v1</code>).</p>
+    </div>
+
+    <div class="card sticky-panel" id="panel" aria-live="polite"></div>
+  </div>
+</main>
+
+<script>
+const STORAGE_KEY = "rh_disc_workbook_v1";
+const WB_FILE = "rh-disc-workbook.html";
+const BAND_LABEL = {
+  "b1": "Band I \u00b7 Input Discretization",
+  "b2": "Band II \u00b7 Integer-Degree S",
+  "b3": "Band III \u00b7 Real-Degree d > 3",
+  "b4": "Band IV \u00b7 L-Metric & Enstrophy",
+  "b5": "Band V \u00b7 P123 Synthesis"
+};
+
+const NODES = [
+  {
+    "id": "D1",
+    "sec": "P118b:147-168",
+    "title": "Additive N=3 Off-Line Zero on chi_5",
+    "sub": "L_3(sigma, chi_5) = 1 - 2^(-sigma) - 3^(-sigma) = 0 in (1/2, 1)",
+    "eq": "$$f(\\tfrac{1}{2}) < -\\tfrac{1}{5} < 0 < \\tfrac{1}{6} = f(1) \\implies \\exists\\,\\sigma_\\star \\in (\\tfrac{1}{2}, 1),\\; L_3(\\sigma_\\star, \\chi_5)=0$$",
+    "summary": "Proves unconditionally via square-free rational bounds and Rocq's IVT that truncating L(s, chi_5) additively at N=3 produces a real off-line zero inside the open right half of the critical strip.",
+    "deps": [],
+    "next": ["D2", "D4", "D15"],
+    "probs": ["p1-1"],
+    "band": "b1",
+    "x": 30, "y": 52, "w": 492, "h": 80
+  },
+  {
+    "id": "D2",
+    "sec": "P118b:181-202",
+    "title": "Multiplicative Euler Sieve Zero-Free",
+    "sub": "D_[3;2](s, chi_5) = (1 + 3^(-s))(1 + 2^(-s)) != 0 on Re(s) > 0",
+    "eq": "$$N\\bigl(\\tilde{\\phi}(p)p^{-s}\\bigr) \\le e^{-2\\sigma\\ln p} < 1 \\implies D_{\\mathcal{P}_0}(s,\\phi) \\neq (0,0)$$",
+    "summary": "Proves by structural induction on descending prime lists PrimeDescList that finite Euler-sieve denominators never vanish on Re(s) > 0, staying nonzero at the exact off-line zero sigma_* of L_3.",
+    "deps": ["D1"],
+    "next": ["D4", "D5", "D15"],
+    "probs": ["p1-2"],
+    "band": "b1",
+    "x": 558, "y": 52, "w": 492, "h": 80
+  },
+  {
+    "id": "D3",
+    "sec": "P118b:208-239 / P108h",
+    "title": "Hermitian Gray-Mirror Spectral Lock",
+    "sub": "(H f)(g) = V(g)f(g) + alpha f(tau_W(g)) locks Re(s) = 1/2",
+    "eq": "$$\\langle \\mathcal{H}f, h\\rangle = \\langle f, \\mathcal{H}h\\rangle \\implies \\operatorname{Im}\\lambda = 0,\\; \\operatorname{Re}(s)=\\tfrac{1}{2},\\; \\lambda_\\pm = v_0 \\pm \\alpha$$",
+    "summary": "Uses the measure-preserving W-bit Gray MSB involution tau_W(g) = g xor 2^(W-1) to enforce Hermitian symmetry, purely real eigenvalues, unit-circle Cayley images, and Re(s) = 1/2.",
+    "deps": [],
+    "next": ["D4", "D14"],
+    "probs": ["p1-3"],
+    "band": "b1",
+    "x": 30, "y": 150, "w": 492, "h": 80
+  },
+  {
+    "id": "D4",
+    "sec": "P118b:245-316 / P116f",
+    "title": "Projective Rebase vs. Affine CF Poles",
+    "sub": "Signed rho=1 pole Q_2=0 vs Stieltjes Q_k>=b^k vs |R|<=1",
+    "eq": "$$Q_2(-b^2)=0,\\quad Q_k(+b^2)\\ge b^k > 0,\\quad |\\mathcal{R}(\\mathcal{F}_{5,\\varepsilon}(t),1)| \\le 1$$",
+    "summary": "Unifies the chi_5 input-discretization theorem: affine signed supercritical steps hit Q_2 = 0, Stieltjes steps stay positive, and projective kuttaka_rebase suppresses poles globally.",
+    "deps": ["D1", "D2", "D3"],
+    "next": ["D14", "D16"],
+    "probs": ["p1-4"],
+    "band": "b1",
+    "x": 558, "y": 150, "w": 492, "h": 80
+  },
+  {
+    "id": "D5",
+    "sec": "P122:35-80",
+    "title": "Unimodular S^1 Local Factors Nonzero",
+    "sub": "E_{d,j}(p,s) = 1 - exp(2 pi i j/d) p^(-s) != 0 on Re(s) > 0",
+    "eq": "$$N(\\alpha_{d,j})=1,\\; p\\ge 2,\\; \\sigma>0 \\implies N(\\alpha_{d,j}p^{-s}) = e^{-2\\sigma\\ln p} < 1$$",
+    "summary": "Proves unconditionally via sin2_cos2 and c_norm2_mul that no unimodular local Euler factor (nor any finite product thereof) can ever vanish in the right half-plane Re(s) > 0.",
+    "deps": ["D2"],
+    "next": ["D6", "D10", "D15"],
+    "probs": ["p2-1"],
+    "band": "b2",
+    "x": 30, "y": 298, "w": 492, "h": 80
+  },
+  {
+    "id": "D6",
+    "sec": "P122:85-136",
+    "title": "d >= 5 Prime-Sum Selberg A/B Violation",
+    "sub": "a_d = 1 + 1/d, b_d = 1 - 1/d: mixed > 0 & diagonal > 1/p",
+    "eq": "$$\\langle a_d, b_d\\rangle_{[p]} = \\frac{1-d^{-2}}{p} > 0,\\qquad \\langle 1,1\\rangle_{[p]} < \\frac{(1+d^{-1})^2}{p}$$",
+    "summary": "Formalizes the positive semi-definite prime-sum inner product and proves strict mixed non-orthogonality and Selberg-A diagonal excess for degree-d families (d >= 5).",
+    "deps": ["D5"],
+    "next": ["D7", "D8", "D15"],
+    "probs": ["p2-2"],
+    "band": "b2",
+    "x": 558, "y": 298, "w": 492, "h": 80
+  },
+  {
+    "id": "D7",
+    "sec": "P122:140-158 / Thm 3.2",
+    "title": "d >= 11 Simultaneous ln ln x Failure",
+    "sub": "Diagonal & mixed prime sums both > 0; global S continuation",
+    "eq": "$$d \\ge 11 \\implies \\langle a_d,a_d\\rangle_{[p]} > 0,\\; \\langle b_d,b_d\\rangle_{[p]} > 0,\\; \\langle a_d,b_d\\rangle_{[p]} > 0$$",
+    "summary": "Captures simultaneous diagonal and mixed prime-sum divergence for d >= 11 and contrasts finite Euler non-vanishing with infinite analytic continuation across sigma = 1 (Zenodo 25395862).",
+    "deps": ["D6"],
+    "next": ["D10", "D16"],
+    "probs": ["p2-3", "p2-4"],
+    "band": "b2",
+    "x": 294, "y": 396, "w": 492, "h": 80
+  },
+  {
+    "id": "D8",
+    "sec": "P122:164-191",
+    "title": "Real Degree d > 3 Density Saturation",
+    "sub": "sigma_0(d) = 1 - 1/d in (1/2, 1) saturates min(1, d(1-sigma)) = 1",
+    "eq": "$$d > 3 \\implies \\tfrac{1}{2} < 1 - \\tfrac{1}{d} < 1 \\;\\wedge\\; \\theta_d(1 - \\tfrac{1}{d}) = 1$$",
+    "summary": "Proves for every real degree d > 3 that the transition abscissa sigma_0 = 1 - 1/d sits strictly inside (1/2, 1) and saturates the off-line zero-density exponent to 1 across [1/2, 1 - 1/d].",
+    "deps": ["D6"],
+    "next": ["D9"],
+    "probs": ["p3-1"],
+    "band": "b3",
+    "x": 30, "y": 544, "w": 492, "h": 80
+  },
+  {
+    "id": "D9",
+    "sec": "P122:193-207",
+    "title": "d = 7/2 Refutes Degree Conjecture",
+    "sub": "Constructive parity 2n != 7; empty sigma=1/2 with theta(5/7)=1",
+    "eq": "$$d = \\tfrac{7}{2} > 3,\\quad \\forall n\\in\\mathbb{N},\\; \\operatorname{INR}(n)\\neq \\tfrac{7}{2},\\quad \\theta_{7/2}(\\tfrac{5}{7})=1$$",
+    "summary": "Refutes integrality of d = 7/2 constructively via mult_INR and INR_eq, matching Gu-Iskander's real-degree primitive witness whose critical line is completely empty.",
+    "deps": ["D8"],
+    "next": ["D10", "D15"],
+    "probs": ["p3-2", "p3-3"],
+    "band": "b3",
+    "x": 558, "y": 544, "w": 492, "h": 80
+  },
+  {
+    "id": "D10",
+    "sec": "Remark 3.6",
+    "title": "Axiomatic Barrier Against Pure-S Proofs",
+    "sub": "(S1)-(S3) + local S^1 factors cannot force Re(s) = 1/2",
+    "eq": "$$F_{7/2} \\in \\mathcal{S} \\text{ obeys (S1)-(S3)} \\;\\wedge\\; Z_{\\sigma=1/2}(F_{7/2}) = \\emptyset$$",
+    "summary": "Establishes that any valid proof of RH must invoke an arithmetic or geometric invariant beyond Selberg's global axioms and unimodular local Euler products.",
+    "deps": ["D5", "D7", "D9"],
+    "next": ["D12", "D15", "D16"],
+    "probs": ["p3-4"],
+    "band": "b3",
+    "x": 294, "y": 642, "w": 492, "h": 80
+  },
+  {
+    "id": "D11",
+    "sec": "N25:178-252 / P121:110",
+    "title": "Non-Circular Complex-Ray Gronwall",
+    "sub": "Propagates y(b) = |L(b)|^2 > 0 across [a, b] without ln|L|",
+    "eq": "$$y'=-2V_r y,\\; V_r \\ge -M \\implies |L(u)|^2 \\ge |L(b)|^2 e^{-2M(b-u)} > 0$$",
+    "summary": "Eliminates log-singularity circularity by differentiating g(u) = |L(u)|^2 exp(-2Mu) directly under L' = -VL and applying the Mean Value Theorem backward from u = b.",
+    "deps": [],
+    "next": ["D12", "D13"],
+    "probs": ["p4-1"],
+    "band": "b4",
+    "x": 30, "y": 790, "w": 492, "h": 80
+  },
+  {
+    "id": "D12",
+    "sec": "P121:54-104 / N33",
+    "title": "Flat Conformal L-Metric & Christoffel",
+    "sub": "g_L = |L|^2(dsigma^2 + dt^2): K = R = Ric = 0, Gamma^0_{00} = -Vr",
+    "eq": "$$\\Delta\\phi = 0 \\implies K(g_L) \\equiv 0,\\qquad \\Gamma^0_{00}(\\sigma,t) = -V_r(\\sigma,t)$$",
+    "summary": "Proves Cauchy-Riemann harmonicity of phi = ln|L| makes Gauss, scalar, and Ricci curvatures vanish identically, isolating zero-freeness in the radial Levi-Civita connection.",
+    "deps": ["D10", "D11"],
+    "next": ["D13", "D15"],
+    "probs": ["p4-2"],
+    "band": "b4",
+    "x": 558, "y": 790, "w": 492, "h": 80
+  },
+  {
+    "id": "D13",
+    "sec": "P121:150-212",
+    "title": "Ray Connection Bound <-> RH Closure",
+    "sub": "Gamma^0_{00} <= M on (1/2, 2] closes RH; off-line zero -> +inf",
+    "eq": "$$\\Gamma^0_{00} \\le M_{a,t} \\text{ on } [a,2] \\implies \\text{RH};\\quad \\rho_0=\\sigma_0+it_0 \\implies \\Gamma^0_{00}\\sim +\\frac{m}{u-\\sigma_0}$$",
+    "summary": "Combines |eta(2+it)| >= 2 - pi^2/6 > 0, backward ray Gronwall, and functional-equation mirror reflection to close RH and quadratic GRH conditionally, with exact blow-up converse.",
+    "deps": ["D11", "D12"],
+    "next": ["D15", "D16"],
+    "probs": ["p4-3"],
+    "band": "b4",
+    "x": 30, "y": 888, "w": 492, "h": 80
+  },
+  {
+    "id": "D14",
+    "sec": "P120b:130-211 / P116j",
+    "title": "Unforced Enstrophy & DAW Equivalence",
+    "sub": "Omega_{q,eps} <= Omega_* iff DAW(erh_prime_usb) <-> ERH",
+    "eq": "$$G_{q,\\varepsilon}(X) \\le \\frac{\\nu\\lambda_1}{C_S} \\iff \\Omega_{q,\\varepsilon}(X) \\le \\Omega_\\star \\iff C_S\\Omega^{3/2}-\\nu\\lambda_1\\Omega \\le 0$$",
+    "summary": "Establishes the four-way subcritical prime-enstrophy equivalence below Omega_* (with fold 4/9 Omega_*) and proves any off-line zero flips kuttaka_rebase_is_affine to false.",
+    "deps": ["D3", "D4"],
+    "next": ["D16"],
+    "probs": ["p4-4"],
+    "band": "b4",
+    "x": 558, "y": 888, "w": 492, "h": 80
+  },
+  {
+    "id": "D15",
+    "sec": "P123:41-78",
+    "title": "Master 4-Proof Discretization Theorem",
+    "sub": "rh_is_a_discretization_problem_over_inputs_and_function",
+    "eq": "$$\\text{P118b (Input)} \\;\\wedge\\; \\text{P122 } (d\\ge 5,\\, d=\\tfrac{7}{2}) \\;\\wedge\\; \\text{P121 } (K=0,\\, \\Gamma^0_{00}=-V_r)$$",
+    "summary": "Hypothesis-free Rocq 9.1.1 synthesis combining chi_5 additive/Euler dichotomy, unimodular local non-vanishing vs prime-sum correlation, d=7/2 saturation, and flat L-metric connection.",
+    "deps": ["D1", "D2", "D5", "D6", "D9", "D10", "D12", "D13"],
+    "next": ["D16"],
+    "probs": ["p5-1", "p5-2"],
+    "band": "b5",
+    "x": 30, "y": 1036, "w": 492, "h": 80
+  },
+  {
+    "id": "D16",
+    "sec": "Table 1 / 332 .v files",
+    "title": "Print Assumptions & Scope Boundary Audit",
+    "sub": "0 Admitted, 0 custom axioms; unconditional vs conditional tiers",
+    "eq": "$$\\text{Stdlib } \\mathbb{R} + \\texttt{classic} \\;\\mid\\; \\text{Open for } \\zeta: \\Gamma^0_{00} \\le M_{a,t} \\text{ on } (\\tfrac{1}{2}, 2]$$",
+    "summary": "Delineates unconditional Rocq proofs (N25, P108h, P118b, P121 geometry, P122 local/density, P123) from conditional RH/ERH closures and external Gu-Iskander continuation.",
+    "deps": ["D4", "D7", "D10", "D13", "D14", "D15"],
+    "next": [],
+    "probs": ["p5-3", "p5-4"],
+    "band": "b5",
+    "x": 558, "y": 1036, "w": 492, "h": 80
+  }
+];
+
+let solved = {};
+try {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) solved = JSON.parse(raw) || {};
+} catch (_) { solved = {}; }
+
+const byId = new Map(NODES.map((n) => [n.id, n]));
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+function isNodeSolved(n) {
+  return n.probs.length > 0 && n.probs.every((p) => !!solved[p]);
+}
+
+function routeEdge(u, v) {
+  const ux = u.x + u.w / 2, uy = u.y + u.h / 2;
+  const vx = v.x + v.w / 2, vy = v.y + v.h / 2;
+  if (Math.abs(u.y - v.y) < 12) {
+    const goR = ux < vx;
+    const sx = goR ? u.x + u.w : u.x;
+    const ex = goR ? v.x : v.x + v.w;
+    return `M${sx},${uy} L${ex},${vy}`;
+  }
+  const sy = uy < vy ? u.y + u.h : u.y;
+  const ey = uy < vy ? v.y : v.y + v.h;
+  const my = (sy + ey) / 2;
+  return `M${ux},${sy} C${ux},${my} ${vx},${my} ${vx},${ey}`;
+}
+
+function buildSvg() {
+  let eHtml = "";
+  for (const v of NODES) {
+    for (const pid of v.deps) {
+      const u = byId.get(pid);
+      if (!u) continue;
+      const isMain = v.band === "b5" || (u.band === "b1" && v.band === "b2");
+      const cls = `e${isMain ? " main" : ""}`;
+      const mk = isMain ? "url(#ah-main)" : "url(#ah-slate)";
+      eHtml += `<path class="${cls}" data-u="${u.id}" data-v="${v.id}" d="${routeEdge(u, v)}" marker-end="${mk}"><title>${u.id} -> ${v.id}</title></path>`;
+    }
+  }
+  document.getElementById("fc-edges").innerHTML = eHtml;
+
+  let nHtml = "";
+  for (const n of NODES) {
+    const cls = `node ${n.band}${isNodeSolved(n) ? " solved" : ""}`;
+    nHtml += `<g class="${cls}" id="node-${n.id}" data-node="${n.id}" tabindex="0" role="button" aria-label="${esc(n.id)}: ${esc(n.title)}">` +
+      `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}"/>` +
+      `<circle class="done-dot" cx="${n.x + n.w - 13}" cy="${n.y + 13}" r="5"/>` +
+      `<text class="nid" x="${n.x + 12}" y="${n.y + 19}">${esc(n.id)} &middot; ${esc(n.sec)}</text>` +
+      `<text class="ntitle" x="${n.x + 12}" y="${n.y + 41}">${esc(n.title)}</text>` +
+      `<text class="nsub" x="${n.x + 12}" y="${n.y + 60}">${esc(n.sub)}</text>` +
+      `</g>`;
+  }
+  document.getElementById("fc-nodes").innerHTML = nHtml;
+}
+
+function highlight(id) {
+  const svg = document.getElementById("fc");
+  svg.classList.add("hl");
+  svg.querySelectorAll(".e").forEach((el) => {
+    const on = el.dataset.u === id || el.dataset.v === id;
+    el.classList.toggle("on", on);
+  });
+}
+
+let currentId = "D1";
+
+function selectNode(id, updateUrl = true) {
+  const n = byId.get(id) || NODES[0];
+  currentId = n.id;
+  document.querySelectorAll(".fc .node").forEach((el) => el.classList.toggle("sel", el.dataset.node === n.id));
+  highlight(n.id);
+
+  const idx = NODES.indexOf(n);
+  document.getElementById("node-pos").textContent = `Node ${idx + 1} of ${NODES.length}`;
+
+  const linkNode = (nid) => {
+    const m = byId.get(nid);
+    if (!m) return esc(nid);
+    return `<li><a data-jump="${m.id}"><strong>${m.id}</strong> &middot; ${esc(m.title)}</a> <span class="sub">(${esc(m.sec)})</span></li>`;
+  };
+
+  const nodeSolvedCount = n.probs.filter((p) => !!solved[p]).length;
+  let statusBadge = `<span class="badge teal">${esc(BAND_LABEL[n.band] || n.band)}</span>`;
+  if (n.probs.length > 0) {
+    const allOk = nodeSolvedCount === n.probs.length;
+    statusBadge += `<span class="badge ${allOk ? "ok" : ""}">${nodeSolvedCount}/${n.probs.length} workbook solved</span>`;
+  }
+
+  let h = `<div style="margin-bottom:6px">${statusBadge}<span class="tag">${esc(n.sec)}</span></div>`;
+  h += `<h2>${esc(n.id)}: ${esc(n.title)}</h2>`;
+  h += `<div class="eqbox">${esc(n.eq)}</div>`;
+  h += `<p>${esc(n.summary)}</p>`;
+
+  if (n.probs.length) {
+    h += `<h3>Workbook Exercises</h3><ul>` + n.probs.map((p) => {
+      const done = solved[p] ? " (solved)" : "";
+      const label = "Problem " + p.slice(1).replace("-", ".");
+      return `<li><a href="${WB_FILE}#${esc(p)}">${esc(label)}</a><span class="sub">${done}</span></li>`;
+    }).join("") + `</ul>`;
+  }
+
+  if (n.deps.length) {
+    h += `<h3>Rests on (Prerequisites)</h3><ul>${n.deps.map(linkNode).join("")}</ul>`;
+  }
+  if (n.next.length) {
+    h += `<h3>Feeds into (Consequences)</h3><ul>${n.next.map(linkNode).join("")}</ul>`;
+  }
+
+  const panel = document.getElementById("panel");
+  panel.innerHTML = h;
+  if (window.renderMathInElement) {
+    renderMathInElement(panel, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ],
+      throwOnError: false
+    });
+  }
+  if (updateUrl) {
+    try { history.replaceState(null, "", `#${n.id}`); } catch (_) {}
+  }
+}
+
+buildSvg();
+const allProbs = Array.from(new Set(NODES.flatMap((n) => n.probs)));
+const doneCount = allProbs.filter((p) => !!solved[p]).length;
+document.getElementById("wb-status").textContent = `(Workbook: ${doneCount}/${allProbs.length} solved)`;
+
+document.addEventListener("click", (e) => {
+  const nEl = e.target.closest("[data-node]");
+  if (nEl) { selectNode(nEl.dataset.node); return; }
+  const jEl = e.target.closest("[data-jump]");
+  if (jEl) { selectNode(jEl.dataset.jump); }
+});
+
+document.getElementById("fc").addEventListener("mouseover", (e) => {
+  const nEl = e.target.closest("[data-node]");
+  if (nEl) highlight(nEl.dataset.node);
+});
+document.getElementById("fc").addEventListener("mouseleave", () => highlight(currentId));
+
+document.getElementById("prev-btn").addEventListener("click", () => {
+  const i = (NODES.findIndex((n) => n.id === currentId) - 1 + NODES.length) % NODES.length;
+  selectNode(NODES[i].id);
+});
+document.getElementById("next-btn").addEventListener("click", () => {
+  const i = (NODES.findIndex((n) => n.id === currentId) + 1) % NODES.length;
+  selectNode(NODES[i].id);
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+    e.preventDefault();
+    document.getElementById("prev-btn").click();
+  } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+    e.preventDefault();
+    document.getElementById("next-btn").click();
+  }
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  const h = location.hash.slice(1);
+  selectNode(byId.has(h) ? h : "D1", false);
+  if (window.renderMathInElement) {
+    renderMathInElement(document.querySelector(".head"), {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ],
+      throwOnError: false
+    });
+  }
+});
+</script>
+</body>
+</html>

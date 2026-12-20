@@ -1,48 +1,147 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Bombieri-Lang \& Vojta, BombieriLangHypersurface}
+\title[BombieriLangHypersurface]{Bombieri-Lang for hypersurfaces\\[4pt]{\normalsize\normalfont Statement Card \#08 \textperiodcentered{} Bombieri-Lang \& Vojta \textperiodcentered{} Conditional in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Bombieri-Lang for hypersurfaces}\\[2pt]
-{\small Card \#08 \textperiodcentered{} Bombieri-Lang \& Vojta \textperiodcentered{} Conditional in Coq}
+\begin{abstract}
+The engine defines \texttt{SmoothHypersurface} as a record with dimension $n \ge 1$ and degree $d$, with no smoothness field (P203\_\allowbreak{}ExplicitCardClosures:197-201). It proves \texttt{hypersurface\_\allowbreak{}degree\_\allowbreak{}threshold}: \texttt{hypersurface\_\allowbreak{}is\_\allowbreak{}general\_\allowbreak{}type H} holds iff $n+3 \le d$ (P203:206-210), and \texttt{smooth\_\allowbreak{}fermat\_\allowbreak{}surface\_\allowbreak{}general\_\allowbreak{}type} gives general type for $d \ge 5$ at dimension 2 (P203:212-217). \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}implies\_\allowbreak{}hypersurface} (P203:229-246) concludes \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}hypersurface\_\allowbreak{}pinpoint} from the ambient \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} and encoding hypotheses. Conditional: \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}implies\_\allowbreak{}hypersurface} (P203:229-246) concludes \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}hypersurface\_\allowbreak{}pinpoint} only from the ambient \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} hypothesis and the encoding hypotheses (Hgt, Hon, Hprop).
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 A smooth hypersurface of degree $d$ in $\mathbb{P}^{n+1}$ has canonical bundle $\mathcal{O}(d-n-2)$ by adjunction. Hence it is of general type exactly when $d \ge n+3$. The Bombieri-Lang conjecture then applies to these hypersurfaces.
-\paragraph{Literature.} Adjunction for a smooth hypersurface $X \subset \mathbb{P}^{n+1}$ of degree $d$ gives $K_X \cong \mathcal{O}_X(d-n-2)$, a standard textbook fact (e.g. Hartshorne, Algebraic Geometry, 1977, Ch. II). The chapter reference and the general-type criterion $d \ge n+3$ are not checked against the book.
-\section*{What the Coq engine proves}
-The engine defines \texttt{SmoothHypersurface} as a record with dimension $n \ge 1$ and degree $d$, with no smoothness field (P203\_\allowbreak{}ExplicitCardClosures:197-201). It proves \texttt{hypersurface\_\allowbreak{}degree\_\allowbreak{}threshold}: \texttt{hypersurface\_\allowbreak{}is\_\allowbreak{}general\_\allowbreak{}type H} holds iff $n+3 \le d$ (P203:206-210), and \texttt{smooth\_\allowbreak{}fermat\_\allowbreak{}surface\_\allowbreak{}general\_\allowbreak{}type} gives general type for $d \ge 5$ at dimension 2 (P203:212-217). \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}implies\_\allowbreak{}hypersurface} (P203:229-246) concludes \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}hypersurface\_\allowbreak{}pinpoint} from the ambient \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} and encoding hypotheses.
 
-Conditional: \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}implies\_\allowbreak{}hypersurface} (P203:229-246) concludes \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}hypersurface\_\allowbreak{}pinpoint} only from the ambient \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} hypothesis and the encoding hypotheses (Hgt, Hon, Hprop).
-\paragraph{Deciding Coq declaration.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.bombieri\_\allowbreak{}lang\_\allowbreak{}implies\_\allowbreak{}hypersurface} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:231; no axioms).
-\paragraph{Difference from the classical statement.} \texttt{SmoothHypersurface} has no smoothness condition, and no projective scheme or adjunction sheaf is built; the general-type test is the integer $0 < d-n-2$ (P115b:139-140, P203:203-204). The implication takes the ambient \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} as a hypothesis, and the map from hypersurface records to ambient indices as a further hypothesis.
-\paragraph{Scope for specialist expansion.} Areas: arithmetic geometry, Coq formalization.
-\begin{itemize}
-\item (a) Add smoothness, the canonical bundle and adjunction for hypersurfaces; \texttt{hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg} (P115b\_\allowbreak{}HigherAGPinpoints.v:139-140) is only the integer $d-n-2$, and \texttt{SmoothHypersurface} (P203\_\allowbreak{}ExplicitCardClosures.v:197-201) has no smoothness field.
-\item (b) Discharge the ambient \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} hypothesis of \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}implies\_\allowbreak{}hypersurface} (P203\_\allowbreak{}ExplicitCardClosures.v:229-246).
+\begin{remark}[Bibliographic and Historical Context]
+Adjunction for a smooth hypersurface $X \subset \mathbb{P}^{n+1}$ of degree $d$ gives $K_X \cong \mathcal{O}_X(d-n-2)$, a standard textbook fact (e.g. Hartshorne, Algebraic Geometry, 1977, Ch. II). The chapter reference and the general-type criterion $d \ge n+3$ are not checked against the book.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P203_ExplicitCardClosures.bombieri_lang_implies_hypersurface} (\cn{engine/P203_ExplicitCardClosures.v}, line~231; assumption footprint: \emph{no axioms}). The verified dependency closure spans 16 machine-checked declaration(s) across \cn{P115b_HigherAGPinpoints.v}, \cn{P120_UniversalSolverWitness.v}, \cn{P120c_UniversalWitness_BombieriLangToMordell.v}, \cn{P00S_ProjCylinder.v}, \cn{P203_ExplicitCardClosures.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+\texttt{SmoothHypersurface} has no smoothness condition, and no projective scheme or adjunction sheaf is built; the general-type test is the integer $0 < d-n-2$ (P115b:139-140, P203:203-204). The implication takes the ambient \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} as a hypothesis, and the map from hypersurface records to ambient indices as a further hypothesis.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{arithmetic geometry, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item (a) Add smoothness, the canonical bundle and adjunction for hypersurfaces; \texttt{hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg} (P115b\_\allowbreak{}HigherAGPinpoints.v:139-140) is only the integer $d-n-2$, and \texttt{SmoothHypersurface} (P203\_\allowbreak{}ExplicitCardClosures.v:197-201) has no smoothness field.
+  \item (b) Discharge the ambient \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} hypothesis of \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}implies\_\allowbreak{}hypersurface} (P203\_\allowbreak{}ExplicitCardClosures.v:229-246).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}, \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}, \texttt{P00S\_\allowbreak{}ProjCylinder.v}, \texttt{P203\_\allowbreak{}ExplicitCardClosures.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N1 Canonical degree of a hypersurface.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:141; no axioms). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#08.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P115b_HigherAGPinpoints.hypersurface_canonical_deg} & \cn{engine/P115b_HigherAGPinpoints.v}:141 & no axioms \\
+\addlinespace[2pt]
+N2 & \cn{P115b_HigherAGPinpoints.hypersurface_general_type_iff} & \cn{engine/P115b_HigherAGPinpoints.v}:144 & no axioms \\
+\addlinespace[2pt]
+N3 & \cn{P120c_UniversalWitness_BombieriLangToMordell.hypersurface_usb} & \cn{engine/P120c_UniversalWitness_BombieriLangToMordell.v}:70 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P120c_UniversalWitness_BombieriLangToMordell.usb_bombieri_lang_hypersurface_witness} & \cn{engine/P120c_UniversalWitness_BombieriLangToMordell.v}:78 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P120_UniversalSolverWitness.DomainAffineWitness} & \cn{engine/P120_UniversalSolverWitness.v}:89 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P120_UniversalSolverWitness.daw_of_le} & \cn{engine/P120_UniversalSolverWitness.v}:95 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P120_UniversalSolverWitness.pos_guard_eq} & \cn{engine/P120_UniversalSolverWitness.v}:119 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{P00S_ProjCylinder.canonical_slope} & \cn{engine/P00S_ProjCylinder.v}:214 & no axioms \\
+\addlinespace[2pt]
+N9 & \cn{P00S_ProjCylinder.is_general_type_hypersurface} & \cn{engine/P00S_ProjCylinder.v}:217 & no axioms \\
+\addlinespace[2pt]
+N10 & \cn{P00S_ProjCylinder.general_type_iff_deg_ge} & \cn{engine/P00S_ProjCylinder.v}:220 & no axioms \\
+\addlinespace[2pt]
+N11 & \cn{P203_ExplicitCardClosures.SmoothHypersurface} & \cn{engine/P203_ExplicitCardClosures.v}:199 & no axioms \\
+\addlinespace[2pt]
+N12 & \cn{P203_ExplicitCardClosures.hypersurface_is_general_type} & \cn{engine/P203_ExplicitCardClosures.v}:205 & no axioms \\
+\addlinespace[2pt]
+N13 & \cn{P203_ExplicitCardClosures.hypersurface_degree_threshold} & \cn{engine/P203_ExplicitCardClosures.v}:208 & no axioms \\
+\addlinespace[2pt]
+N14 & \cn{P203_ExplicitCardClosures.smooth_fermat_surface_general_type} & \cn{engine/P203_ExplicitCardClosures.v}:214 & no axioms \\
+\addlinespace[2pt]
+N15 & \cn{P203_ExplicitCardClosures.bombieri_lang_hypersurface_pinpoint} & \cn{engine/P203_ExplicitCardClosures.v}:221 & no axioms \\
+\addlinespace[2pt]
+N16 & \cn{P203_ExplicitCardClosures.bombieri_lang_implies_hypersurface} & \cn{engine/P203_ExplicitCardClosures.v}:231 & no axioms \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N1. Canonical degree of a hypersurface} (\cn{P115b_HigherAGPinpoints.hypersurface_canonical_deg}, \cn{engine/P115b_HigherAGPinpoints.v}:141).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The integer $d-n-2$, the degree of the canonical bundle of a degree $d$ hypersurface of dimension $n$ in $\mathbb{P}^{n+1}$ in the engine convention.
+
 \begin{lstlisting}
 Definition hypersurface_canonical_deg (d n : nat) : Z :=
   (Z.of_nat d - Z.of_nat n - 2)%Z.
 \end{lstlisting}
-\textbf{N3 Hypersurface solver base.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.hypersurface\_\allowbreak{}usb} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:70; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N3. Hypersurface solver base} (\cn{P120c_UniversalWitness_BombieriLangToMordell.hypersurface_usb}, \cn{engine/P120c_UniversalWitness_BombieriLangToMordell.v}:70).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The solver base \texttt{hypersurface\_\allowbreak{}usb n} (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:68-74) with numerator the constant $\mathrm{INR}(n+3)$ and denominator \texttt{pos\_\allowbreak{}guard} of $\mathrm{INR}(d)$.
+
 \begin{lstlisting}
 Definition hypersurface_usb (n : nat) : UniversalSolverBase :=
   mk_std_usb
@@ -52,9 +151,13 @@ Definition hypersurface_usb (n : nat) : UniversalSolverBase :=
     (fun d => pos_guard (INR d))
     (pos_guard_nondeg nat (fun _ => INR (n + 3)) INR).
 \end{lstlisting}
-\textbf{N5 Domain affine witness.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:89; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N5. Domain affine witness} (\cn{P120_UniversalSolverWitness.DomainAffineWitness}, \cn{engine/P120_UniversalSolverWitness.v}:89).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 On admissible states the denominator is positive and the rebase chart is affine, meaning $|P| \le |Q|$.
+
 \begin{lstlisting}
 Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) : Prop := mk_daw {
   daw_Q_pos : forall x : usb_dom U, adm x -> 0 < usb_Q_den U x;
@@ -62,23 +165,35 @@ Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) :
     kuttaka_rebase_is_affine (usb_P U x) (usb_Q_den U x) = true
 }.
 \end{lstlisting}
-\textbf{N8 Canonical slope in P\textasciicircum{}k.} \texttt{P00S\_\allowbreak{}ProjCylinder.canonical\_\allowbreak{}slope} (\texttt{engine/P00S\_\allowbreak{}ProjCylinder.v}:214; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N8. Canonical slope in P\textasciicircum{}k} (\cn{P00S_ProjCylinder.canonical_slope}, \cn{engine/P00S_ProjCylinder.v}:214).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The integer $d-k-1$, the canonical slope $K = (d-k-1)H$ of a degree $d$ hypersurface in $\mathbb{P}^k$.
+
 \begin{lstlisting}
 Definition canonical_slope (d k : nat) : Z :=
   (Z.of_nat d - Z.of_nat k - 1)%Z.
 \end{lstlisting}
-\textbf{N9 General type by positive slope.} \texttt{P00S\_\allowbreak{}ProjCylinder.is\_\allowbreak{}general\_\allowbreak{}type\_\allowbreak{}hypersurface} (\texttt{engine/P00S\_\allowbreak{}ProjCylinder.v}:217; no axioms). Uses: N8.
+\medskip
+
+\noindent\textbf{N9. General type by positive slope} (\cn{P00S_ProjCylinder.is_general_type_hypersurface}, \cn{engine/P00S_ProjCylinder.v}:217).\\
+{\small\emph{Prerequisites:} N8 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The predicate that the canonical slope $d-k-1$ is positive. It is the engine's only test for general type of a hypersurface, and it is not a geometric definition.
+
 \begin{lstlisting}
 Definition is_general_type_hypersurface (d k : nat) : Prop :=
   (0 < canonical_slope d k)%Z.
 \end{lstlisting}
-\textbf{N11 Hypersurface record (n \textgreater{}= 1).} \texttt{P203\_\allowbreak{}ExplicitCardClosures.SmoothHypersurface} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:199; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N11. Hypersurface record (n \textgreater{}= 1)} (\cn{P203_ExplicitCardClosures.SmoothHypersurface}, \cn{engine/P203_ExplicitCardClosures.v}:199).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Record with fields \texttt{hs\_\allowbreak{}dim} $n$ (with \texttt{hs\_\allowbreak{}dim\_\allowbreak{}pos}: $1 \le n$) and \texttt{hs\_\allowbreak{}deg} $d$. It has no smoothness field.
+
 \begin{lstlisting}
 Record SmoothHypersurface := mk_smooth_hypersurface {
   hs_dim : nat;
@@ -86,16 +201,24 @@ Record SmoothHypersurface := mk_smooth_hypersurface {
   hs_dim_pos : (1 <= hs_dim)%nat
 }.
 \end{lstlisting}
-\textbf{N12 General-type predicate on hypersurface records.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.hypersurface\_\allowbreak{}is\_\allowbreak{}general\_\allowbreak{}type} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:205; no axioms). Uses: N1, N11.
+\medskip
+
+\noindent\textbf{N12. General-type predicate on hypersurface records} (\cn{P203_ExplicitCardClosures.hypersurface_is_general_type}, \cn{engine/P203_ExplicitCardClosures.v}:205).\\
+{\small\emph{Prerequisites:} N1, N11 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 A record $H$ is of general type when $0 < d-n-2$ as an integer, where $n$ is \texttt{hs\_\allowbreak{}dim H} and $d$ is \texttt{hs\_\allowbreak{}deg H}.
+
 \begin{lstlisting}
 Definition hypersurface_is_general_type (H : SmoothHypersurface) : Prop :=
   (0 < hypersurface_canonical_deg (hs_deg H) (hs_dim H))%Z.
 \end{lstlisting}
-\textbf{N15 Bombieri-Lang pinpoint on hypersurface records.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.bombieri\_\allowbreak{}lang\_\allowbreak{}hypersurface\_\allowbreak{}pinpoint} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:221; no axioms). Uses: N12.
+\medskip
+
+\noindent\textbf{N15. Bombieri-Lang pinpoint on hypersurface records} (\cn{P203_ExplicitCardClosures.bombieri_lang_hypersurface_pinpoint}, \cn{engine/P203_ExplicitCardClosures.v}:221).\\
+{\small\emph{Prerequisites:} N12 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Every hypersurface record of general type admits a proper exceptional locus \texttt{in\_\allowbreak{}Z} and a finite list \texttt{exc} containing every point of $H$ outside \texttt{in\_\allowbreak{}Z}.
+
 \begin{lstlisting}
 Definition bombieri_lang_hypersurface_pinpoint {Pt : Type}
   (on_H : SmoothHypersurface -> Pt -> Prop)
@@ -106,64 +229,98 @@ Definition bombieri_lang_hypersurface_pinpoint {Pt : Type}
       is_proper H in_Z /\
       forall P : Pt, on_H H P -> ~ in_Z P -> In P exc.
 \end{lstlisting}
-\subsection*{2. Core lemmas}
-\textbf{N2 Positive canonical degree iff n+3 at most d.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.hypersurface\_\allowbreak{}general\_\allowbreak{}type\_\allowbreak{}iff} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:144; no axioms). Uses: N1.
+\medskip
+
+\subsection{Core lemmas}
+
+\noindent\textbf{N2. Positive canonical degree iff n+3 at most d} (\cn{P115b_HigherAGPinpoints.hypersurface_general_type_iff}, \cn{engine/P115b_HigherAGPinpoints.v}:144).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The integer $d-n-2$ is positive if and only if $n+3 \le d$.
+
 \begin{lstlisting}
 Theorem hypersurface_general_type_iff : forall d n : nat,
   (0 < hypersurface_canonical_deg d n)%Z <-> (n + 3 <= d)%nat.
 \end{lstlisting}
-\textbf{N6 Bounds give a domain affine witness.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.daw\_\allowbreak{}of\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:95; stdlib axioms only). Uses: N5.
+\medskip
+
+\noindent\textbf{N6. Bounds give a domain affine witness} (\cn{P120_UniversalSolverWitness.daw_of_le}, \cn{engine/P120_UniversalSolverWitness.v}:95).\\
+{\small\emph{Prerequisites:} N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 If on admissible states $0 \le P$, $0 < Q$ and $P \le Q$, then the domain affine witness holds.
+
 \begin{lstlisting}
 Lemma daw_of_le :
   forall (U : UniversalSolverBase) (adm : usb_dom U -> Prop),
   (forall x, adm x -> 0 <= usb_P U x /\ 0 < usb_Q_den U x /\ usb_P U x <= usb_Q_den U x) ->
   DomainAffineWitness U adm.
 \end{lstlisting}
-\textbf{N7 Guarded positive value.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard\_\allowbreak{}eq} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:119; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N7. Guarded positive value} (\cn{P120_UniversalSolverWitness.pos_guard_eq}, \cn{engine/P120_UniversalSolverWitness.v}:119).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 The guarded value \texttt{pos\_\allowbreak{}guard} $v$ equals $v$ whenever $v > 0$.
+
 \begin{lstlisting}
 Lemma pos_guard_eq : forall v : R, 0 < v -> pos_guard v = v.
 \end{lstlisting}
-\textbf{N10 Positive slope iff k+2 at most d.} \texttt{P00S\_\allowbreak{}ProjCylinder.general\_\allowbreak{}type\_\allowbreak{}iff\_\allowbreak{}deg\_\allowbreak{}ge} (\texttt{engine/P00S\_\allowbreak{}ProjCylinder.v}:220; no axioms). Uses: N8, N9.
+\medskip
+
+\noindent\textbf{N10. Positive slope iff k+2 at most d} (\cn{P00S_ProjCylinder.general_type_iff_deg_ge}, \cn{engine/P00S_ProjCylinder.v}:220).\\
+{\small\emph{Prerequisites:} N8, N9 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The canonical slope in $\mathbb{P}^k$ is positive if and only if $k+2 \le d$.
+
 \begin{lstlisting}
 Theorem general_type_iff_deg_ge : forall d k,
   is_general_type_hypersurface d k <-> (k + 2 <= d)%nat.
 \end{lstlisting}
-\textbf{N13 General-type threshold n+3 \textless{}= d.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.hypersurface\_\allowbreak{}degree\_\allowbreak{}threshold} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:208; no axioms). Uses: N2, N12.
+\medskip
+
+\noindent\textbf{N13. General-type threshold n+3 \textless{}= d} (\cn{P203_ExplicitCardClosures.hypersurface_degree_threshold}, \cn{engine/P203_ExplicitCardClosures.v}:208).\\
+{\small\emph{Prerequisites:} N2, N12 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 \texttt{hypersurface\_\allowbreak{}is\_\allowbreak{}general\_\allowbreak{}type H} holds if and only if \texttt{hs\_\allowbreak{}dim H + 3 \textless{}= hs\_\allowbreak{}deg H}.
+
 \begin{lstlisting}
 Theorem hypersurface_degree_threshold : forall H : SmoothHypersurface,
   hypersurface_is_general_type H <-> (hs_dim H + 3 <= hs_deg H)%nat.
 \end{lstlisting}
-\subsection*{3. Main results}
-\textbf{N4 Hypersurface affine witness.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}hypersurface\_\allowbreak{}witness} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:78; stdlib axioms only). Uses: N2, N3, N5, N6, N7.
+\medskip
+
+\subsection{Main results}
+
+\noindent\textbf{N4. Hypersurface affine witness} (\cn{P120c_UniversalWitness_BombieriLangToMordell.usb_bombieri_lang_hypersurface_witness}, \cn{engine/P120c_UniversalWitness_BombieriLangToMordell.v}:78).\\
+{\small\emph{Prerequisites:} N2, N3, N5, N6, N7 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For each $n$, the affine witness holds on the degrees $d \ge n+3$, and these are exactly the degrees with positive canonical degree.
+
 \begin{lstlisting}
 Theorem usb_bombieri_lang_hypersurface_witness :
   forall n : nat,
   DomainAffineWitness (hypersurface_usb n) (fun d => (n + 3 <= d)%nat) /\
   (forall d : nat, (n + 3 <= d)%nat <-> (0 < hypersurface_canonical_deg d n)%Z).
 \end{lstlisting}
-\textbf{N14 Degree-d surface record is general type (d \textgreater{}= 5).} \texttt{P203\_\allowbreak{}ExplicitCardClosures.smooth\_\allowbreak{}fermat\_\allowbreak{}surface\_\allowbreak{}general\_\allowbreak{}type} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:214; no axioms). Uses: N11, N13.
+\medskip
+
+\noindent\textbf{N14. Degree-d surface record is general type (d \textgreater{}= 5)} (\cn{P203_ExplicitCardClosures.smooth_fermat_surface_general_type}, \cn{engine/P203_ExplicitCardClosures.v}:214).\\
+{\small\emph{Prerequisites:} N11, N13 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For every $d \ge 5$, the record with \texttt{hs\_\allowbreak{}dim} $= 2$ and \texttt{hs\_\allowbreak{}deg} $= d$ satisfies \texttt{hypersurface\_\allowbreak{}is\_\allowbreak{}general\_\allowbreak{}type}. The statement has no smoothness or Fermat content.
+
 \begin{lstlisting}
 Theorem smooth_fermat_surface_general_type : forall d : nat,
   (5 <= d)%nat ->
   hypersurface_is_general_type (mk_smooth_hypersurface 2%nat d ltac:(lia)).
 \end{lstlisting}
-\textbf{N16 Bombieri-Lang implies hypersurface pinpoint.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.bombieri\_\allowbreak{}lang\_\allowbreak{}implies\_\allowbreak{}hypersurface} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:231; no axioms). Uses: N15.
+\medskip
+
+\noindent\textbf{N16. Bombieri-Lang implies hypersurface pinpoint} (\cn{P203_ExplicitCardClosures.bombieri_lang_implies_hypersurface}, \cn{engine/P203_ExplicitCardClosures.v}:231).\\
+{\small\emph{Prerequisites:} N15 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Specialization theorem: assuming \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} for the ambient family and the encoding hypotheses, \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}hypersurface\_\allowbreak{}pinpoint} holds for all general-type hypersurface records.
+
 \begin{lstlisting}
 Theorem bombieri_lang_implies_hypersurface :
   forall {Pt : Type}
@@ -178,88 +335,124 @@ Theorem bombieri_lang_implies_hypersurface :
   bombieri_lang_pinpoint is_gt on_X is_proper_X ->
   bombieri_lang_hypersurface_pinpoint on_H is_proper_H.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Degree formula}
-\paragraph{1.1 Degree criterion for natural numbers.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.hypersurface\_\allowbreak{}general\_\allowbreak{}type\_\allowbreak{}iff}, \texttt{P115b\_\allowbreak{}HigherAGPinpoints.hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Degree formula}
+
+\begin{exercise}[1.1: Degree criterion for natural numbers]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.hypersurface_general_type_iff}, \cn{P115b_HigherAGPinpoints.hypersurface_canonical_deg}.}\\[3pt]
 For natural numbers $n$ and $d$, show that the integer $d-n-2$ is positive if and only if $n+3 \le d$.
+\end{exercise}
 
-\emph{Hint.} Compare the integers $d$ and $n+2$.
+\noindent\emph{Hint.} Compare the integers $d$ and $n+2$.
 
-\emph{Solution.} The inequality $0 < d-n-2$ in the integers means $d > n+2$. Since $d$ and $n+2$ are integers, $d > n+2$ is equivalent to $d \ge n+3$. So the two conditions are equivalent.
+\begin{proof}[Solution]
+The inequality $0 < d-n-2$ in the integers means $d > n+2$. Since $d$ and $n+2$ are integers, $d > n+2$ is equivalent to $d \ge n+3$. So the two conditions are equivalent.
+\end{proof}
 
-\paragraph{1.2 Degree at most n+2.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.hypersurface\_\allowbreak{}general\_\allowbreak{}type\_\allowbreak{}iff}, \texttt{P115b\_\allowbreak{}HigherAGPinpoints.hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg})}
-
+\begin{exercise}[1.2: Degree at most n+2]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.hypersurface_general_type_iff}, \cn{P115b_HigherAGPinpoints.hypersurface_canonical_deg}.}\\[3pt]
 For natural numbers $n$ and $d$ with $d \le n+2$, show that the integer $d-n-2$ is at most $0$.
+\end{exercise}
 
-\emph{Hint.} This is one line of arithmetic.
+\noindent\emph{Hint.} This is one line of arithmetic.
 
-\emph{Solution.} If $d \le n+2$ then $d - n - 2 \le 0$ by subtracting $n+2$ from both sides. So the canonical degree is at most $0$.
+\begin{proof}[Solution]
+If $d \le n+2$ then $d - n - 2 \le 0$ by subtracting $n+2$ from both sides. So the canonical degree is at most $0$.
+\end{proof}
 
-\subsection*{Part 2. Worked hypersurfaces}
-\paragraph{2.1 Quintic surface.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg})}
+\subsection{Part 2: Worked hypersurfaces}
 
+\begin{exercise}[2.1: Quintic surface]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.hypersurface_canonical_deg}.}\\[3pt]
 Let $n = 2$ and $d = 5$. Compute \texttt{hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg} $d$ $n$ and state its sign.
+\end{exercise}
 
-\emph{Hint.} Evaluate $5-2-2$.
+\noindent\emph{Hint.} Evaluate $5-2-2$.
 
-\emph{Solution.} The value is $5-2-2 = 1$, which is positive. In the standard setting a smooth quintic surface in $\mathbb{P}^3$ has canonical bundle $\mathcal{O}(1)$, consistent with this value.
+\begin{proof}[Solution]
+The value is $5-2-2 = 1$, which is positive. In the standard setting a smooth quintic surface in $\mathbb{P}^3$ has canonical bundle $\mathcal{O}(1)$, consistent with this value.
+\end{proof}
 
-\paragraph{2.2 Quartic surface.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg})}
-
+\begin{exercise}[2.2: Quartic surface]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.hypersurface_canonical_deg}.}\\[3pt]
 Let $n = 2$ and $d = 4$. Compute \texttt{hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg} $d$ $n$ and state its sign.
+\end{exercise}
 
-\emph{Hint.} Evaluate $4-2-2$.
+\noindent\emph{Hint.} Evaluate $4-2-2$.
 
-\emph{Solution.} The value is $4-2-2 = 0$, which is not positive. In the standard setting a smooth quartic surface in $\mathbb{P}^3$ has trivial canonical bundle, consistent with this value.
+\begin{proof}[Solution]
+The value is $4-2-2 = 0$, which is not positive. In the standard setting a smooth quartic surface in $\mathbb{P}^3$ has trivial canonical bundle, consistent with this value.
+\end{proof}
 
-\paragraph{2.3 Quintic threefold.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg})}
-
+\begin{exercise}[2.3: Quintic threefold]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.hypersurface_canonical_deg}.}\\[3pt]
 Let $n = 3$ and $d = 5$. Compute \texttt{hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg} $d$ $n$ and state its sign.
+\end{exercise}
 
-\emph{Hint.} Evaluate $5-3-2$.
+\noindent\emph{Hint.} Evaluate $5-3-2$.
 
-\emph{Solution.} The value is $5-3-2 = 0$, which is not positive. In the standard setting a smooth quintic threefold in $\mathbb{P}^4$ has trivial canonical bundle, consistent with this value.
+\begin{proof}[Solution]
+The value is $5-3-2 = 0$, which is not positive. In the standard setting a smooth quintic threefold in $\mathbb{P}^4$ has trivial canonical bundle, consistent with this value.
+\end{proof}
 
-\paragraph{2.4 Canonical degree at the threshold.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg})}
-
+\begin{exercise}[2.4: Canonical degree at the threshold]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.hypersurface_canonical_deg}.}\\[3pt]
 For every natural number $n$, show that \texttt{hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg} $(n+3)$ $n$ equals $1$.
+\end{exercise}
 
-\emph{Hint.} Subtract in the integers.
+\noindent\emph{Hint.} Subtract in the integers.
 
-\emph{Solution.} The value is $(n+3) - n - 2 = 1$, which holds for every $n$ by ring arithmetic on the integers.
+\begin{proof}[Solution]
+The value is $(n+3) - n - 2 = 1$, which holds for every $n$ by ring arithmetic on the integers.
+\end{proof}
 
-\subsection*{Part 3. Witness and cross-check}
-\paragraph{3.1 Cross-check with the P\textasciicircum{}k convention.} {\small (Coq: \texttt{P00S\_\allowbreak{}ProjCylinder.canonical\_\allowbreak{}slope}, \texttt{P00S\_\allowbreak{}ProjCylinder.general\_\allowbreak{}type\_\allowbreak{}iff\_\allowbreak{}deg\_\allowbreak{}ge}, \texttt{P115b\_\allowbreak{}HigherAGPinpoints.hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg})}
+\subsection{Part 3: Witness and cross-check}
 
+\begin{exercise}[3.1: Cross-check with the P\textasciicircum{}k convention]
+{\small\emph{Verified Coq anchors:} \cn{P00S_ProjCylinder.canonical_slope}, \cn{P00S_ProjCylinder.general_type_iff_deg_ge}, \cn{P115b_HigherAGPinpoints.hypersurface_canonical_deg}.}\\[3pt]
 Show that \texttt{hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg} $d$ $n$ equals \texttt{canonical\_\allowbreak{}slope} $d$ $(n+1)$. Deduce that $0 <$ \texttt{hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg} $d$ $n$ holds if and only if $n+3 \le d$, using \texttt{general\_\allowbreak{}type\_\allowbreak{}iff\_\allowbreak{}deg\_\allowbreak{}ge} with $k = n+1$.
+\end{exercise}
 
-\emph{Hint.} Note that $n+1$ in place of $n$ gives $n+3$.
+\noindent\emph{Hint.} Note that $n+1$ in place of $n$ gives $n+3$.
 
-\emph{Solution.} \texttt{canonical\_\allowbreak{}slope} $d$ $(n+1)$ is $\mathrm{Z}.\mathrm{of\_nat}(d) - \mathrm{Z}.\mathrm{of\_nat}(n+1) - 1$. Since $\mathrm{Z}.\mathrm{of\_nat}(n+1) = \mathrm{Z}.\mathrm{of\_nat}(n) + 1$, this equals $d - n - 2$, which is \texttt{hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg} $d$ $n$. By \texttt{general\_\allowbreak{}type\_\allowbreak{}iff\_\allowbreak{}deg\_\allowbreak{}ge}, positivity of \texttt{canonical\_\allowbreak{}slope} $d$ $(n+1)$ holds iff $(n+1)+2 \le d$, that is $n+3 \le d$.
+\begin{proof}[Solution]
+\texttt{canonical\_\allowbreak{}slope} $d$ $(n+1)$ is $\mathrm{Z}.\mathrm{of\_nat}(d) - \mathrm{Z}.\mathrm{of\_nat}(n+1) - 1$. Since $\mathrm{Z}.\mathrm{of\_nat}(n+1) = \mathrm{Z}.\mathrm{of\_nat}(n) + 1$, this equals $d - n - 2$, which is \texttt{hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg} $d$ $n$. By \texttt{general\_\allowbreak{}type\_\allowbreak{}iff\_\allowbreak{}deg\_\allowbreak{}ge}, positivity of \texttt{canonical\_\allowbreak{}slope} $d$ $(n+1)$ holds iff $(n+1)+2 \le d$, that is $n+3 \le d$.
+\end{proof}
 
-\paragraph{3.2 Domain affine witness on degrees at least n+3.} {\small (Coq: \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}hypersurface\_\allowbreak{}witness}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.daw\_\allowbreak{}of\_\allowbreak{}le}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard\_\allowbreak{}eq}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness})}
-
+\begin{exercise}[3.2: Domain affine witness on degrees at least n+3]
+{\small\emph{Verified Coq anchors:} \cn{P120c_UniversalWitness_BombieriLangToMordell.usb_bombieri_lang_hypersurface_witness}, \cn{P120_UniversalSolverWitness.daw_of_le}, \cn{P120_UniversalSolverWitness.pos_guard_eq}, \cn{P120_UniversalSolverWitness.DomainAffineWitness}.}\\[3pt]
 Let $n$ be a natural number and \texttt{hypersurface\_\allowbreak{}usb} $n$ the solver base with numerator the constant $n+3$ and denominator the guarded value of $d$. Show that \texttt{DomainAffineWitness} holds on the set of natural numbers $d$ with $n+3 \le d$.
+\end{exercise}
 
-\emph{Hint.} Use \texttt{daw\_\allowbreak{}of\_\allowbreak{}le} and check $0 \le P \le Q$ with $Q > 0$.
+\noindent\emph{Hint.} Use \texttt{daw\_\allowbreak{}of\_\allowbreak{}le} and check $0 \le P \le Q$ with $Q > 0$.
 
-\emph{Solution.} Take $d$ with $n+3 \le d$. The numerator is $\mathrm{INR}(n+3) \ge 0$. Since $d \ge 3 > 0$, the denominator is positive and equals $\mathrm{INR}(d)$ by \texttt{pos\_\allowbreak{}guard\_\allowbreak{}eq}. Finally $\mathrm{INR}(n+3) \le \mathrm{INR}(d)$ because $n+3 \le d$ and INR is monotone. By \texttt{daw\_\allowbreak{}of\_\allowbreak{}le} the witness holds.
+\begin{proof}[Solution]
+Take $d$ with $n+3 \le d$. The numerator is $\mathrm{INR}(n+3) \ge 0$. Since $d \ge 3 > 0$, the denominator is positive and equals $\mathrm{INR}(d)$ by \texttt{pos\_\allowbreak{}guard\_\allowbreak{}eq}. Finally $\mathrm{INR}(n+3) \le \mathrm{INR}(d)$ because $n+3 \le d$ and INR is monotone. By \texttt{daw\_\allowbreak{}of\_\allowbreak{}le} the witness holds.
+\end{proof}
 
-\paragraph{3.3 Fermat surface degree threshold.} {\small (Coq: \texttt{P203\_\allowbreak{}ExplicitCardClosures.smooth\_\allowbreak{}fermat\_\allowbreak{}surface\_\allowbreak{}general\_\allowbreak{}type}, \texttt{P203\_\allowbreak{}ExplicitCardClosures.hypersurface\_\allowbreak{}degree\_\allowbreak{}threshold})}
-
+\begin{exercise}[3.3: Fermat surface degree threshold]
+{\small\emph{Verified Coq anchors:} \cn{P203_ExplicitCardClosures.smooth_fermat_surface_general_type}, \cn{P203_ExplicitCardClosures.hypersurface_degree_threshold}.}\\[3pt]
 Verify that for dimension $n=2$ (\texttt{hs\_\allowbreak{}dim = 2}), the threshold $n+3 \le d$ specializes to $d \ge 5$. Why does \texttt{SmoothHypersurface} require $n \ge 1$?
+\end{exercise}
 
-\emph{Hint.} Substitute $n=2$ into the threshold, and read the field \texttt{hs\_\allowbreak{}dim\_\allowbreak{}pos} of \texttt{SmoothHypersurface}.
+\noindent\emph{Hint.} Substitute $n=2$ into the threshold, and read the field \texttt{hs\_\allowbreak{}dim\_\allowbreak{}pos} of \texttt{SmoothHypersurface}.
 
-\emph{Solution.} Setting \texttt{hs\_\allowbreak{}dim H = 2} turns \texttt{hs\_\allowbreak{}dim H + 3 \textless{}= hs\_\allowbreak{}deg H} into $5 \le d$. The record field \texttt{hs\_\allowbreak{}dim\_\allowbreak{}pos} forces $1 \le n$. The Coq source gives no reason for this bound, so the reason is not checked here.
+\begin{proof}[Solution]
+Setting \texttt{hs\_\allowbreak{}dim H = 2} turns \texttt{hs\_\allowbreak{}dim H + 3 \textless{}= hs\_\allowbreak{}deg H} into $5 \le d$. The record field \texttt{hs\_\allowbreak{}dim\_\allowbreak{}pos} forces $1 \le n$. The Coq source gives no reason for this bound, so the reason is not checked here.
+\end{proof}
 
-\paragraph{3.4 Deriving the hypersurface pinpoint from Bombieri-Lang.} {\small (Coq: \texttt{P203\_\allowbreak{}ExplicitCardClosures.bombieri\_\allowbreak{}lang\_\allowbreak{}implies\_\allowbreak{}hypersurface}, \texttt{P203\_\allowbreak{}ExplicitCardClosures.bombieri\_\allowbreak{}lang\_\allowbreak{}hypersurface\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[3.4: Deriving the hypersurface pinpoint from Bombieri-Lang]
+{\small\emph{Verified Coq anchors:} \cn{P203_ExplicitCardClosures.bombieri_lang_implies_hypersurface}, \cn{P203_ExplicitCardClosures.bombieri_lang_hypersurface_pinpoint}.}\\[3pt]
 Explain how \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}implies\_\allowbreak{}hypersurface} discharges \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}hypersurface\_\allowbreak{}pinpoint} from \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint}.
+\end{exercise}
 
-\emph{Hint.} Instantiate the ambient family at \texttt{encode H}, not with \texttt{hypersurface\_\allowbreak{}is\_\allowbreak{}general\_\allowbreak{}type}.
+\noindent\emph{Hint.} Instantiate the ambient family at \texttt{encode H}, not with \texttt{hypersurface\_\allowbreak{}is\_\allowbreak{}general\_\allowbreak{}type}.
 
-\emph{Solution.} For a general-type record $H$, the hypothesis Hgt gives \texttt{is\_\allowbreak{}gt (encode H)}. The ambient \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} at index \texttt{encode H} yields a proper \texttt{in\_\allowbreak{}Z} and a finite list \texttt{exc} covering the points of \texttt{encode H} outside \texttt{in\_\allowbreak{}Z}. Hprop transfers properness to \texttt{is\_\allowbreak{}proper\_\allowbreak{}H H}, and Hon transfers membership, so every point of $H$ outside \texttt{in\_\allowbreak{}Z} lies in \texttt{exc}. This is the conclusion of \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}hypersurface\_\allowbreak{}pinpoint}.
+\begin{proof}[Solution]
+For a general-type record $H$, the hypothesis Hgt gives \texttt{is\_\allowbreak{}gt (encode H)}. The ambient \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} at index \texttt{encode H} yields a proper \texttt{in\_\allowbreak{}Z} and a finite list \texttt{exc} covering the points of \texttt{encode H} outside \texttt{in\_\allowbreak{}Z}. Hprop transfers properness to \texttt{is\_\allowbreak{}proper\_\allowbreak{}H H}, and Hon transfers membership, so every point of $H$ outside \texttt{in\_\allowbreak{}Z} lies in \texttt{exc}. This is the conclusion of \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}hypersurface\_\allowbreak{}pinpoint}.
+\end{proof}
 
 \end{document}

@@ -203,7 +203,7 @@
       "node": "N1",
       "statement": "Let $t(d,E)$ be a function with $t(d,E)=0$ for all natural numbers $d$ and $E$. Show that the pinpoint `torsion_conjecture_pinpoint` holds for $t$.",
       "hint": "Take $B=0$ for every $d$.",
-      "solution": "For each $d\\ge 1$ take $B=0$. Then $t(d,E)=0\\le B$ for all $E$, which is the required bound."
+      "solution": "Unfolding `torsion_conjecture_pinpoint t` requires proving that for every degree $d \\in \\mathbb{N}$ with $1 \\le d$, there exists a uniform bound $B \\in \\mathbb{N}$ such that $t(d, E) \\le B$ for every curve index $E \\in \\mathbb{N}$. Given $d \\ge 1$, instantiate the existential witness with $B = 0$. For every $E \\in \\mathbb{N}$, the hypothesis $t(d, E) = 0$ rewrites the goal $t(d, E) \\le 0$ to $0 \\le 0$, which holds reflexively."
     },
     {
       "id": "1.2",
@@ -215,7 +215,7 @@
       "node": "N1",
       "statement": "Let $T$ be a function from natural numbers to natural numbers with $t(d,E)\\le T(d)$ for all $d\\ge 1$ and all $E$. Show that `torsion_conjecture_pinpoint` holds for $t$.",
       "hint": "The bound $B$ may depend on $d$.",
-      "solution": "For $d\\ge 1$ take $B=T(d)$. Then $t(d,E)\\le T(d)=B$ for all $E$."
+      "solution": "In `torsion_conjecture_pinpoint t` (`forall d, 1 <= d -> exists B, forall E, t d E <= B`), the existential quantifier `exists B` lies inside the universal quantifier `forall d`, so the ceiling $B$ is permitted to depend on $d$ (so long as it is independent of $E$). Given any $d \\ge 1$, choose $B = T(d) \\in \\mathbb{N}$; then for every $E \\in \\mathbb{N}$, the table hypothesis gives $t(d, E) \\le T(d) = B$."
     },
     {
       "id": "2.1",
@@ -227,7 +227,7 @@
       "node": "N6",
       "statement": "Let $m=3$, let `active_gens` be a list of length $2$, and let `cs` be a list of functions with `NoDup (map (cocycle_vec m active_gens) cs)` and `Forall (in_selmer_cylinder m mulG chi locals) cs`. Show that $\\mathrm{length}(cs)\\le 9$.",
       "hint": "Compute $(\\mathrm{Z.to\\_nat}\\ 3)^2$.",
-      "solution": "The hypothesis $0<m$ holds since $m=3$. The Coq bound gives $\\mathrm{length}(cs)\\le (\\mathrm{Z.to\\_nat}\\ 3)^{\\mathrm{length}(\\mathrm{active\\_gens})}=3^2=9$."
+      "solution": "Because $m = 3 > 0$ in $\\mathbb{Z}$, each reduced coordinate vector `cocycle_vec 3 active_gens c` takes values in the $3$-element residue box `res_box 3 = [0; 1; 2]`, hence lies in `cart_pow (res_box 3) 2` of length $3^2 = 9$. Applying `selmer_cylinder_active_count_bound` to the `NoDup` hypothesis and the `Forall (in_selmer_cylinder ...)` hypothesis yields $\\mathrm{length}(cs) \\le (\\mathrm{Z.to\\_nat}\\,3)^{\\mathrm{length}(\\mathrm{active\\_gens})} = 3^2 = 9$."
     },
     {
       "id": "2.2",
@@ -265,7 +265,7 @@
       "node": "N9",
       "statement": "Let `cs` be a list of functions $G\\to\\mathbb{Z}$ and `gens` a list in $G$. Show that $\\mathrm{length}(\\mathrm{map}\\ (\\mathrm{cocycle\\_vec}\\ m\\ \\mathrm{gens})\\ cs)=\\mathrm{length}(cs)$.",
       "hint": "cocycle_vec is a map.",
-      "solution": "cocycle_vec m gens is `map` of a function, and `length` of a `map` equals the length of the list being mapped, here `cs`."
+      "solution": "Fix $m$ and `gens`, and put $F := \\mathrm{cocycle\\_vec}\\,m\\,\\mathrm{gens} : (G \\to \\mathbb{Z}) \\to \\mathrm{list}\\,\\mathbb{Z}$, which sends each $c$ to `map (fun g => res_red m (c g)) gens`. By induction on `cs` (Rocq's `length_map`): for `cs = []`, `map F [] = []` has length $0 = \\mathrm{length}([])$; for `cs = c :: cs'`, `map F (c :: cs') = F c :: map F cs'` has length $1 + \\mathrm{length}(\\mathrm{map}\\,F\\,cs') = 1 + \\mathrm{length}(cs') = \\mathrm{length}(c :: cs')$."
     },
     {
       "id": "3.1",

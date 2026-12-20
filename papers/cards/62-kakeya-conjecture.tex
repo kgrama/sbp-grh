@@ -1,87 +1,228 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Geometry, KakeyaConjecture}
+\title[KakeyaConjecture]{Kakeya conjecture and finite-field Dvir lower bound\\[4pt]{\normalsize\normalfont Statement Card \#62 \textperiodcentered{} Geometry \textperiodcentered{} Special case in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Kakeya conjecture and finite-field Dvir lower bound}\\[2pt]
-{\small Card \#62 \textperiodcentered{} Geometry \textperiodcentered{} Special case in Coq}
+\begin{abstract}
+Module \texttt{P116p\_\allowbreak{}GeometryOpenProblems2} defines Euclidean Kakeya sets \texttt{is\_\allowbreak{}kakeya\_\allowbreak{}set}, the dimension conjecture \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}conjecture} ($\mathrm{dim}(K) = d$), and discrete 2D finite-field Kakeya sets over $\mathbb{F}_p^2$ (\texttt{fp\_\allowbreak{}kakeya\_\allowbreak{}2d}: a list of pairs \texttt{(x, y)} containing a full mod-$p$ line of every slope $m < p$). It unconditionally proves line-uniqueness \texttt{fp\_\allowbreak{}lines\_\allowbreak{}unique\_\allowbreak{}inter}, a greedy union-size induction \texttt{fp\_\allowbreak{}lines\_\allowbreak{}union\_\allowbreak{}lower}, and the sharp quadratic lower bound \texttt{fp\_\allowbreak{}kakeya\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}bound} ($p(p + 1) \le 2|K|$ for every prime $p$), alongside \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} ($\dim(K) = d$). Finite-field 2D lower bound proved: \texttt{fp\_\allowbreak{}kakeya\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}bound} (P116p\_\allowbreak{}GeometryOpenProblems2.v:321-334) unconditionally proves $p(p+1) \le 2|K|$ for every 2D Kakeya set over $\mathbb{F}_p^2$ ($p$ prime), matching Dvir's binomial bound $\binom{p+1}{2}$. The Euclidean Hausdorff dimension conjecture \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}conjecture} for $d \ge 4$ remains open.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 A Besicovitch (Kakeya) set in $\mathbb{R}^d$ is a compact subset containing a unit line segment in every direction. Besicovitch proved such sets can have Lebesgue measure zero, and the Kakeya conjecture asserts that every Kakeya set in $\mathbb{R}^d$ has Hausdorff and Minkowski dimension $d$. Davies (1971) proved $d = 2$, Wang and Zahl (2025) settled $d = 3$, while $d \ge 4$ remains open; over finite fields $\mathbb{F}_q^d$, Dvir (2009) proved $|K| \ge \binom{q + d - 1}{d}$.
-\paragraph{Literature.} Besicovitch, Math. Z. 27 (1928), 312-320; Davies, Proc. Cambridge Philos. Soc. 69 (1971), 417-424; Dvir, J. Amer. Math. Soc. 22 (2009), 1093-1097; Wang and Zahl (2025). Attributions not web-checked.
-\section*{What the Coq engine proves}
-Module \texttt{P116p\_\allowbreak{}GeometryOpenProblems2} defines Euclidean Kakeya sets \texttt{is\_\allowbreak{}kakeya\_\allowbreak{}set}, the dimension conjecture \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}conjecture} ($\mathrm{dim}(K) = d$), and discrete 2D finite-field Kakeya sets over $\mathbb{F}_p^2$ (\texttt{fp\_\allowbreak{}kakeya\_\allowbreak{}2d}: a list of pairs \texttt{(x, y)} containing a full mod-$p$ line of every slope $m < p$). It unconditionally proves line-uniqueness \texttt{fp\_\allowbreak{}lines\_\allowbreak{}unique\_\allowbreak{}inter}, a greedy union-size induction \texttt{fp\_\allowbreak{}lines\_\allowbreak{}union\_\allowbreak{}lower}, and the sharp quadratic lower bound \texttt{fp\_\allowbreak{}kakeya\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}bound} ($p(p + 1) \le 2|K|$ for every prime $p$), alongside \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} ($\dim(K) = d$).
 
-Finite-field 2D lower bound proved: \texttt{fp\_\allowbreak{}kakeya\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}bound} (P116p\_\allowbreak{}GeometryOpenProblems2.v:321-334) unconditionally proves $p(p+1) \le 2|K|$ for every 2D Kakeya set over $\mathbb{F}_p^2$ ($p$ prime), matching Dvir's binomial bound $\binom{p+1}{2}$. The Euclidean Hausdorff dimension conjecture \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}conjecture} for $d \ge 4$ remains open.
-\paragraph{Deciding Coq declaration.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.fp\_\allowbreak{}kakeya\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}bound} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:323; no axioms).
-\paragraph{Difference from the classical statement.} Dvir's polynomial-method proof for general $\mathbb{F}_q^d$ ($|K| \ge \binom{q+d-1}{d}$) and the Euclidean Hausdorff/Minkowski dimension proofs of Davies ($d=2$) and Wang-Zahl ($d=3$) are not yet formalized, and $d \ge 4$ Euclidean Kakeya is open.
-\paragraph{Scope for specialist expansion.} Areas: harmonic analysis, geometric measure theory, polynomial method.
-\begin{itemize}
-\item Generalize \texttt{fp\_\allowbreak{}kakeya\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}bound} to higher dimensions $\mathbb{F}_p^d$ using vanishing homogeneous degree-$p$ polynomials (Dvir's theorem).
-\item Connect \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}conjecture} to Bochner-Riesz and Fourier restriction conjectures in $\mathbb{R}^d$.
+\begin{remark}[Bibliographic and Historical Context]
+Besicovitch, Math. Z. 27 (1928), 312-320; Davies, Proc. Cambridge Philos. Soc. 69 (1971), 417-424; Dvir, J. Amer. Math. Soc. 22 (2009), 1093-1097; Wang and Zahl (2025). Attributions not web-checked.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P116p_GeometryOpenProblems2.fp_kakeya_2d_lower_bound} (\cn{engine/P116p_GeometryOpenProblems2.v}, line~323; assumption footprint: \emph{no axioms}). The verified dependency closure spans 4 machine-checked declaration(s) across \cn{P116p_GeometryOpenProblems2.v}, \cn{P03e_HalfSpacePolyhedron.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+Dvir's polynomial-method proof for general $\mathbb{F}_q^d$ ($|K| \ge \binom{q+d-1}{d}$) and the Euclidean Hausdorff/Minkowski dimension proofs of Davies ($d=2$) and Wang-Zahl ($d=3$) are not yet formalized, and $d \ge 4$ Euclidean Kakeya is open.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{harmonic analysis, geometric measure theory, polynomial method}.
+\begin{itemize}[leftmargin=1.8em]
+  \item Generalize \texttt{fp\_\allowbreak{}kakeya\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}bound} to higher dimensions $\mathbb{F}_p^d$ using vanishing homogeneous degree-$p$ polynomials (Dvir's theorem).
+  \item Connect \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}conjecture} to Bochner-Riesz and Fourier restriction conjectures in $\mathbb{R}^d$.
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
-\section*{Dependency chain}
-\subsection*{1. Euclidean Kakeya \& Dimension Polyhedron}
-\textbf{N1 Kakeya set \& dimension conjecture.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.kakeya\_\allowbreak{}dim\_\allowbreak{}conjecture} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:122; stdlib axioms only). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#62.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P116p_GeometryOpenProblems2.kakeya_dim_conjecture} & \cn{engine/P116p_GeometryOpenProblems2.v}:122 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P116p_GeometryOpenProblems2.kakeya_dim_polyhedron_feasible_iff} & \cn{engine/P116p_GeometryOpenProblems2.v}:345 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P116p_GeometryOpenProblems2.fp_kakeya_2d} & \cn{engine/P116p_GeometryOpenProblems2.v}:125 & no axioms \\
+\addlinespace[2pt]
+N4 & \cn{P116p_GeometryOpenProblems2.fp_kakeya_2d_lower_bound} & \cn{engine/P116p_GeometryOpenProblems2.v}:323 & no axioms \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Euclidean Kakeya \& Dimension Polyhedron}
+
+\noindent\textbf{N1. Kakeya set \& dimension conjecture} (\cn{P116p_GeometryOpenProblems2.kakeya_dim_conjecture}, \cn{engine/P116p_GeometryOpenProblems2.v}:122).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 Defines \texttt{is\_\allowbreak{}kakeya\_\allowbreak{}set d K} (unit-radius segment in every unit direction $v$) and \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}conjecture d dim\_\allowbreak{}of} ($\dim(K) = d$).
+
 \begin{lstlisting}
 Definition kakeya_dim_conjecture (d : nat) (dim_of : (list R -> Prop) -> R) : Prop :=
   forall K : list R -> Prop, is_kakeya_set d K -> dim_of K = INR d.
 \end{lstlisting}
-\textbf{N2 Dimension P03e polyhedron.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.kakeya\_\allowbreak{}dim\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:345; stdlib axioms only). Uses: N1.
+\medskip
+
+\noindent\textbf{N2. Dimension P03e polyhedron} (\cn{P116p_GeometryOpenProblems2.kakeya_dim_polyhedron_feasible_iff}, \cn{engine/P116p_GeometryOpenProblems2.v}:345).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Characterizes feasibility of \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}polyhedron dim d} as the sharp dimensional identity $\dim(K) = d$.
+
 \begin{lstlisting}
 Theorem kakeya_dim_polyhedron_feasible_iff : forall dim d : R,
   (exists u1 u2 : R, in_polyhedron (kakeya_dim_polyhedron dim d) [u1; u2]) <->
   dim = d.
 \end{lstlisting}
-\subsection*{2. Finite-Field F\_\allowbreak{}p\textasciicircum{}2 Incidence Bound}
-\textbf{N3 F\_\allowbreak{}p\textasciicircum{}2 Kakeya set \& line intersection.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.fp\_\allowbreak{}kakeya\_\allowbreak{}2d} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:125; no axioms). Uses: none.
+\medskip
+
+\subsection{Finite-Field F\_\allowbreak{}p\textasciicircum{}2 Incidence Bound}
+
+\noindent\textbf{N3. F\_\allowbreak{}p\textasciicircum{}2 Kakeya set \& line intersection} (\cn{P116p_GeometryOpenProblems2.fp_kakeya_2d}, \cn{engine/P116p_GeometryOpenProblems2.v}:125).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Defines \texttt{fp\_\allowbreak{}kakeya\_\allowbreak{}2d p K} and proves \texttt{fp\_\allowbreak{}lines\_\allowbreak{}unique\_\allowbreak{}inter}: two lines of distinct slopes in $\mathbb{F}_p^2$ share at most one point.
+
 \begin{lstlisting}
 Definition fp_kakeya_2d (p : nat) (K : list (nat * nat)) : Prop :=
   forall m : nat, (m < p)%nat ->
     exists b : nat, (b < p)%nat /\
       forall x : nat, (x < p)%nat -> In (x, ((m * x + b) mod p)%nat) K.
 \end{lstlisting}
-\textbf{N4 Sharp quadratic bound p(p+1) \textless{}= 2|K|.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.fp\_\allowbreak{}kakeya\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}bound} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:323; no axioms). Uses: N3.
+\medskip
+
+\noindent\textbf{N4. Sharp quadratic bound p(p+1) \textless{}= 2|K|} (\cn{P116p_GeometryOpenProblems2.fp_kakeya_2d_lower_bound}, \cn{engine/P116p_GeometryOpenProblems2.v}:323).\\
+{\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Unconditionally proves $p(p + 1) / 2 \le |K|$ for every prime $p$ via \texttt{fp\_\allowbreak{}lines\_\allowbreak{}union\_\allowbreak{}lower} and incidence counting.
+
 \begin{lstlisting}
 Theorem fp_kakeya_2d_lower_bound : forall (p : nat) (K : list (nat * nat)),
   Z.prime (Z.of_nat p) -> fp_kakeya_2d p K -> (p * (p + 1) <= 2 * length K)%nat.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Euclidean dimension formulation and P03e polyhedron}
-\paragraph{62.1 Why distinct-slope lines over F\_\allowbreak{}p intersect in at most one point.} {\small (Coq: \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.fp\_\allowbreak{}kakeya\_\allowbreak{}2d}, \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.fp\_\allowbreak{}kakeya\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}bound})}
+\medskip
 
-Prove \texttt{fp\_\allowbreak{}lines\_\allowbreak{}unique\_\allowbreak{}inter} from primality of $p$, and show how adding line $k$ contributes at least $p - k$ fresh points to \texttt{|K|}.
+\section{Guided Verification Exercises and Complete Solutions}
 
-\emph{Hint.} Cancel $(m_1 - m_2)(x_1 - x_2) \equiv 0 \pmod p$ via \texttt{Z.prime} Euclid's lemma.
+\subsection{Part 1: Euclidean Kakeya formulation and half-space dimension pin}
 
-\emph{Solution.} If $m_1 x_1 + b_1 \equiv m_2 x_1 + b_2$ and $m_1 x_2 + b_1 \equiv m_2 x_2 + b_2 \pmod p$, subtracting yields $(m_1 - m_2)(x_1 - x_2) \equiv 0 \pmod p$. Primality of $p$ with $m_1 \ne m_2$ forces $x_1 = x_2$. Thus the $k$-th line overlaps the first $k-1$ lines in at most $k-1$ points, adding at least $p - (k - 1)$ new points, and summing $k = 1 \dots p$ yields $p(p+1)/2 \le |K|$.
+\begin{exercise}[62.1: Unit-segment parameterization in is\_\allowbreak{}kakeya\_\allowbreak{}set]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.kakeya_dim_conjecture}.}\\[3pt]
+Unpack \texttt{is\_\allowbreak{}kakeya\_\allowbreak{}set d K} in \texttt{P116p\_\allowbreak{}GeometryOpenProblems2}: verify that for every unit vector $v \in \mathbb{R}^d$ with \texttt{rvec\_\allowbreak{}norm2 v = 1}, the embedded segment $t \mapsto x + t v$ ($0 \le t \le 1$) has Euclidean length $1$, and explain why Lebesgue measure zero does not contradict \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}conjecture}.
+\end{exercise}
 
-\subsection*{Part 2. Sharp finite-field F\_\allowbreak{}p\textasciicircum{}2 lower bound p(p+1)/2}
-\paragraph{62.2 Dimension d pin in kakeya\_\allowbreak{}dim\_\allowbreak{}polyhedron.} {\small (Coq: \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.kakeya\_\allowbreak{}dim\_\allowbreak{}conjecture}, \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.kakeya\_\allowbreak{}dim\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff})}
+\noindent\emph{Hint.} Compute \texttt{rvec\_\allowbreak{}norm2 (rvec\_\allowbreak{}sub (x + 1*v) (x + 0*v))} and contrast $d$-dimensional Lebesgue measure $\mathcal{L}^d(K) = 0$ with Hausdorff dimension $\dim_H(K) = d$.
 
-Interpret \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}polyhedron dim d} and contrast $d \le 3$ (resolved) with $d \ge 4$ (open).
+\begin{proof}[Solution]
+For endpoints $p_0 = x + 0 \cdot v = x$ and $p_1 = x + 1 \cdot v$, the difference vector is $p_1 - p_0 = v$, whose squared Euclidean norm is \texttt{rvec\_\allowbreak{}norm2 v = 1}, so every direction $v \in S^{d-1}$ has a full unit segment inside $K$. Besicovitch's Perron-tree sprouting slides triangles onto arbitrarily small measure $\mathcal{L}^d(K) = 0$, yet Hausdorff dimension depends on $s$-powers of covering radii for all $s < d$, allowing $\dim_H(K) = d$ while $\mathcal{L}^d(K) = 0$.
+\end{proof}
 
-\emph{Hint.} Compare Davies (1971) / Wang-Zahl (2025) with higher dimensions.
+\begin{exercise}[62.2: Half-space feasibility equivalence in kakeya\_\allowbreak{}dim\_\allowbreak{}polyhedron]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.kakeya_dim_conjecture}, \cn{P116p_GeometryOpenProblems2.kakeya_dim_polyhedron_feasible_iff}.}\\[3pt]
+Prove carefully that the six linear half-spaces in \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}polyhedron dim d} admit a witness \texttt{[u1; u2]} in \texttt{in\_\allowbreak{}polyhedron} if and only if $\mathrm{dim} = d$.
+\end{exercise}
 
-\emph{Solution.} \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}polyhedron dim d} encodes $\dim(K) = d$ in \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron}, matching full Hausdorff dimension $d$ for every Kakeya set (\texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}conjecture}), which remains open for all $d \ge 4$.
+\noindent\emph{Hint.} Write out the six inner-product inequalities \texttt{-u1 \textless{}= -dim}, \texttt{u1 \textless{}= dim}, \texttt{-u2 \textless{}= -d}, \texttt{u2 \textless{}= d}, \texttt{u1 - u2 \textless{}= 0}, and \texttt{-u1 + u2 \textless{}= 0}.
+
+\begin{proof}[Solution]
+The first two constraints \texttt{-u1 \textless{}= -dim} and \texttt{u1 \textless{}= dim} pin \texttt{u1 = dim}, while the third and fourth constraints \texttt{-u2 \textless{}= -d} and \texttt{u2 \textless{}= d} pin \texttt{u2 = d}. The final coupling pair \texttt{u1 - u2 \textless{}= 0} and \texttt{-u1 + u2 \textless{}= 0} forces \texttt{u1 = u2}, yielding \texttt{dim = d}. Conversely, when \texttt{dim = d}, setting \texttt{[u1; u2] = [d; d]} satisfies all six dot-product inequalities with equality, proving \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}.
+\end{proof}
+
+\subsection{Part 2: Distinct-slope uniqueness and incidence counting over F\_\allowbreak{}p\textasciicircum{}2}
+
+\begin{exercise}[62.3: Unique intersection of distinct-slope lines mod prime p]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.fp_kakeya_2d}.}\\[3pt]
+Let $p$ be prime and $0 \le m_1, m_2 < p$ with $m_1 \ne m_2$. Prove \texttt{fp\_\allowbreak{}lines\_\allowbreak{}unique\_\allowbreak{}inter}: if $x_1, x_2 \in \{0, \dots, p-1\}$ both satisfy $(m_1 x_i + b_1) \bmod p = (m_2 x_i + b_2) \bmod p$, then $x_1 = x_2$, and show by counterexample that this fails for composite $p = 4$.
+\end{exercise}
+
+\noindent\emph{Hint.} Subtract the two congruences to get $p \mid (m_1 - m_2)(x_1 - x_2)$, apply \texttt{Z.divide\_\allowbreak{}prime\_\allowbreak{}mul}, and test $m_1 = 0, m_2 = 2, b_1 = b_2 = 0$ modulo $4$.
+
+\begin{proof}[Solution]
+Equality of remainders gives $p \mid (m_1 x_i + b_1) - (m_2 x_i + b_2)$ for $i = 1, 2$. Subtracting yields $p \mid (m_1 - m_2)(x_1 - x_2)$. Since $p$ is prime (\texttt{Z.divide\_\allowbreak{}prime\_\allowbreak{}mul}), $p$ divides $m_1 - m_2$ or $x_1 - x_2$. Because $0 < |m_1 - m_2| < p$, $p \nmid (m_1 - m_2)$, so $p \mid (x_1 - x_2)$; since $|x_1 - x_2| < p$, $x_1 = x_2$. For $p = 4$, lines $y \equiv 0$ and $y \equiv 2x \pmod 4$ intersect twice at $(0, 0)$ and $(2, 0)$.
+\end{proof}
+
+\begin{exercise}[62.4: Injectivity of the prior-slope map on overlap hits]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.fp_kakeya_2d}, \cn{P116p_GeometryOpenProblems2.fp_kakeya_2d_lower_bound}.}\\[3pt]
+In the inductive step $k' \to k' + 1$ of \texttt{fp\_\allowbreak{}lines\_\allowbreak{}union\_\allowbreak{}lower}, let \texttt{hits} list the points on the slope-$k'$ line already present in the union $U$ of slopes $0, \dots, k'-1$, and let \texttt{sl(pt) \textless{} k\textquotesingle{}} return an earlier slope passing through \texttt{pt}. Prove \texttt{sl} is injective on \texttt{hits}, so $|\mathrm{hits}| \le k'$.
+\end{exercise}
+
+\noindent\emph{Hint.} If two distinct points \texttt{pt} and \texttt{pt2} in \texttt{hits} shared the same prior slope $m = \mathrm{sl}(\mathrm{pt}) = \mathrm{sl}(\mathrm{pt}_2) < k'$, both would lie on line $m$ and line $k'$.
+
+\begin{proof}[Solution]
+Every point \texttt{(x, y)} in \texttt{hits} lies on the new line $y = (k' x + b_{k'}) \bmod p$ and, by \texttt{find\_\allowbreak{}slope\_\allowbreak{}aux\_\allowbreak{}spec}, also lies on $y = (m x + b_m) \bmod p$ where $m = \mathrm{sl}(x, y) < k'$. If \texttt{(x1, y1)} and \texttt{(x2, y2)} in \texttt{hits} had the same slope $m < k'$, then $m \ne k'$ and \texttt{fp\_\allowbreak{}lines\_\allowbreak{}unique\_\allowbreak{}inter} forces $x_1 = x_2$, whence $y_1 = y_2$. Because \texttt{hits} is \texttt{NoDup}, \texttt{map sl hits} is \texttt{NoDup} inside \texttt{\{0, ..., k\textquotesingle{}-1\}}, proving \texttt{length hits \textless{}= k\textquotesingle{}}.
+\end{proof}
+
+\subsection{Part 3: Greedy union lower bound and sharpness of p(p+1)/2}
+
+\begin{exercise}[62.5: Inductive union recurrence k(2p + 1 - k) \textless{}= 2|U|]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.fp_kakeya_2d_lower_bound}.}\\[3pt]
+Using $|\mathrm{hits}| + |\mathrm{fresh}| = p$ and $|\mathrm{hits}| \le k'$, prove by induction on $k \le p$ that the deduplicated union $U_k$ of the first $k$ non-vertical lines satisfies $k(2p + 1 - k) \le 2|U_k|$, and evaluate at $k = p$.
+\end{exercise}
+
+\noindent\emph{Hint.} Verify $k'(2p + 1 - k') + 2(p - k') = (k' + 1)(2p - k')$.
+
+\begin{proof}[Solution]
+For $k = 0$, $U_0 = []$ gives $0 \le 0$. Going from $k'$ to $k' + 1$, \texttt{fresh ++ U} is \texttt{NoDup} of length $|\mathrm{fresh}| + |U_{k'}| = (p - |\mathrm{hits}|) + |U_{k'}| \ge (p - k') + |U_{k'}|$. Doubling and substituting the inductive bound $2|U_{k'}| \ge k'(2p + 1 - k')$ yields $2|U_{k'+1}| \ge 2p - 2k' + 2p k' + k' - k'^2 = (k' + 1)(2p + 1 - (k' + 1))$. Setting $k = p$ gives $p(p + 1) \le 2|U_p| \le 2|K|$.
+\end{proof}
+
+\begin{exercise}[62.6: Comparing incidence counting with Dvir's binomial bound]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.fp_kakeya_2d}, \cn{P116p_GeometryOpenProblems2.fp_kakeya_2d_lower_bound}.}\\[3pt]
+Compare \texttt{fp\_\allowbreak{}kakeya\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}bound} ($|K| \ge p(p+1)/2 = \binom{p+1}{2}$) with Dvir's polynomial-method bound $|K| \ge \binom{p + d - 1}{d}$ at $d = 2$, and show that pairwise-nonparallel lines in general position over $\mathbb{F}_p^2$ cannot beat $p(p+1)/2$ via naive pairwise inclusion-exclusion.
+\end{exercise}
+
+\noindent\emph{Hint.} Check $\binom{p + 2 - 1}{2} = p(p+1)/2$, and note $p$ lines of size $p$ with $\binom{p}{2}$ pairwise intersections have union size at least $p^2 - \binom{p}{2}$.
+
+\begin{proof}[Solution]
+At $d = 2$, Dvir's degree-$(p-1)$ polynomial dimension count is $\binom{p - 1 + 2}{2} = \binom{p+1}{2} = p(p+1)/2$, matching \texttt{fp\_\allowbreak{}kakeya\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}bound} with exact constant $1/2$! Indeed, $p$ lines of $p$ points each satisfy $|\bigcup_{m=0}^{p-1} L_m| \ge \sum_m |L_m| - \sum_{m_1 < m_2} |L_{m_1} \cap L_{m_2}| \ge p^2 - \binom{p}{2} = p(p+1)/2$. In $d \ge 3$, pairwise overlap bounds degrade to $O(p^2)$, so Dvir's polynomial method is essential to reach $\binom{p+d-1}{d}$.
+\end{proof}
 
 \end{document}

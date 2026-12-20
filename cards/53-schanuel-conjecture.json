@@ -9,7 +9,7 @@
   "status": "conditional",
   "status_note": "Conditional framework plus unconditional special consequences: `schanuel_pinpoint_iff_bound` (P116b_ClassicNTFrameworks.v:284-297) and `alg_indep_implies_pi_e_four_irrational` (P110c_IrrationalPrimeZeroAnchor.v) formalize Schanuel's inequality and its `pi, e` transcendence corollary, while `e_is_irrational` and the disjunctive irrationality theorems for `pi + e` / `pi * e` are proved unconditionally.",
   "gap": "Algebraic independence of $\\pi$ and $e$ and the full inequality $\\operatorname{tr.deg}_{\\mathbb{Q}} \\mathbb{Q}(z, e^z) \\ge n$ (`schanuel_pinpoint`) remain completely open in mathematics beyond Lindemann-Weierstrass and Baker-type linear forms in logarithms.",
-  "literature": "Lang, Introduction to Transcendental Numbers (Addison-Wesley, 1966), Ch. 3; Baker, Transcendental Number Theory (1975); Waldschmidt, Diophantine Approximation on Linear Algebraic Groups (2000). Attributions not web-checked.",
+  "literature": "S. Lang, Introduction to Transcendental Numbers (Addison-Wesley, 1966), Ch. III; A. Baker, Transcendental Number Theory (Cambridge Univ. Press, 1975); M. Waldschmidt, Diophantine Approximation on Linear Algebraic Groups (Springer, 2000).",
   "expansion": {
     "scope": true,
     "areas": ["transcendental number theory", "exponential algebra", "field extensions"],
@@ -80,37 +80,86 @@
   ],
   "main_node": "N2",
   "parts": [
-    "Schanuel transcendence polyhedron",
-    "Unconditional vs Schanuel-conditional pi and e results"
+    "Transcendence-degree polyhedron and Ricci contraction",
+    "Unconditional irrationality of e and disjunctive pi-e theorems",
+    "Conditional four-combination irrationality and Schanuel scope"
   ],
   "exercises": [
     {
       "id": "53.1",
       "part": 0,
-      "title": "Transcendence degree as a 1D interval constraint",
+      "title": "Transcendence degree as a 1D real halfspace interval",
       "coq": [
         "P116b_ClassicNTFrameworks.schanuel_polyhedron",
-        "P116b_ClassicNTFrameworks.schanuel_pinpoint_iff_bound",
-        "P116b_ClassicNTFrameworks.schanuel_poincare_sub_discharges_bound"
+        "P116b_ClassicNTFrameworks.schanuel_pinpoint_iff_bound"
       ],
-      "node": "N2",
-      "statement": "Explain how `schanuel_polyhedron` converts `(n <= tr_deg_of zs)%nat` into a feasible 1D halfspace polyhedron.",
-      "hint": "Compare `INR n <= INR tr_deg` via `INR_le` and `le_INR`.",
-      "solution": "`schanuel_polyhedron n tr_deg` is `[u <= INR tr_deg, INR n <= u]`. Its feasibility is `INR n <= INR tr_deg`, which `INR_le` and `le_INR` equate directly with `(n <= tr_deg)%nat`."
+      "node": "N1",
+      "statement": "Explain how `schanuel_polyhedron n tr_deg` embeds the discrete natural-number inequality `(n <= tr_deg)%nat` into `P03e_HalfSpacePolyhedron`, and describe the feasible region when $\\operatorname{tr.deg} = n$.",
+      "hint": "Unfold `schanuel_polyhedron` to `interval_polyhedron_1d (INR n) (INR tr_deg)` and apply `INR_le` and `le_INR`.",
+      "solution": "`schanuel_polyhedron n tr_deg` is `interval_polyhedron_1d (INR n) (INR tr_deg)`, imposing the two halfspaces $u_{\\mathrm{td}} \\le \\mathrm{INR}(t)$ and $-u_{\\mathrm{td}} \\le -\\mathrm{INR}(n)$ where $t = \\mathrm{tr\\_deg}$. Feasibility is equivalent to $\\mathrm{INR}(n) \\le \\mathrm{INR}(t)$, which `INR_le` and `le_INR` equate directly with `(n <= t)%nat`. At the sharp boundary $t = n$, the feasible interval $[\\mathrm{INR}(n), \\mathrm{INR}(n)]$ collapses to the unique point $u_{\\mathrm{td}} = \\mathrm{INR}(n)$."
     },
     {
       "id": "53.2",
-      "part": 1,
-      "title": "Why pi+e or pi*e must already be irrational",
+      "part": 0,
+      "title": "Ricci-flow pinching for discrete transcendence rank",
       "coq": [
-        "P110c_IrrationalPrimeZeroAnchor.e_is_irrational",
+        "P116b_ClassicNTFrameworks.schanuel_poincare_sub_discharges_bound",
+        "P116b_ClassicNTFrameworks.schanuel_polyhedron"
+      ],
+      "node": "N3",
+      "statement": "Show how `schanuel_poincare_sub_discharges_bound` derives `(n <= tr_deg)%nat` from `polyhedron_ricci_contracted` without requiring any positivity or logarithm side-conditions on `n` or `tr_deg`.",
+      "hint": "Contrast `INR n <= INR tr_deg` (which uses `INR_le` directly) against `lehmer_poincare_sub_discharges_bound` (which needs `exp_ln`).",
+      "solution": "Unlike `lehmer_polyhedron`, which wraps its endpoints in `ln` and therefore requires $0 < M_0$ and $0 < M_P$ to invert via `exp_ln`, `schanuel_polyhedron` places the linear embeddings `INR n` and `INR tr_deg` directly on $\\mathbb{R}$. When `[u_td]` satisfies `polyhedron_ricci_contracted`, `ricci_flow_pinches_polyhedron` yields `in_polyhedron (schanuel_polyhedron n tr_deg) [u_td]`, so `schanuel_polyhedron_feasible_iff` gives `INR n <= INR tr_deg`, and `INR_le` concludes `(n <= tr_deg)%nat` for all $n, \\mathrm{tr\\_deg} \\in \\mathbb{N}$ (including $0$)."
+    },
+    {
+      "id": "53.3",
+      "part": 1,
+      "title": "Fourier factorial-tail gap in the unconditional proof of e_is_irrational",
+      "coq": [
+        "P110c_IrrationalPrimeZeroAnchor.e_is_irrational"
+      ],
+      "node": "N4",
+      "statement": "In `P110c_IrrationalPrimeZeroAnchor`, given $p \\in \\mathbb{Z}$ and $q \\ge 1$, set $n = \\max(q, 2)$ and $\\delta = n! (e - \\sum_{j=0}^n 1/j!)$. Prove $1/(n+1) < \\delta \\le 1/2$ and deduce `e_is_irrational`.",
+      "hint": "Compare the tail $\\sum_{k \\ge 1} n! / (n+k)!$ termwise with the geometric series $\\sum_{k \\ge 1} (n+1)^{-k} = 1/n$.",
+      "solution": "Since $(n+k)! \\ge n! (n+1)^k$ for $k \\ge 1$, multiplying $e - e_n = \\sum_{k=1}^\\infty 1/(n+k)!$ by $n!$ gives strictly more than the first term $1/(n+1)$ and at most $\\sum_{k=1}^\\infty (n+1)^{-k} = 1/n \\le 1/2$ (as $n \\ge 2$). Because $q \\le n$, $q \\mid n!$ and $n! e_n \\in \\mathbb{Z}$, so $m = (n!/q)p - n! e_n \\in \\mathbb{Z}$ satisfies $n!(e - p/q) = \\delta - m$. Since $\\delta \\in (1/(n+1), 1/2]$ cannot equal any integer $m$, $|\\delta - m| > 1/(n+1)$, giving $|e - p/q| > 1/(n+1)! > 0$."
+    },
+    {
+      "id": "53.4",
+      "part": 1,
+      "title": "Quadratic elimination for pi + e and pi * e",
+      "coq": [
         "P110c_IrrationalPrimeZeroAnchor.pi_e_sum_or_prod_irrational",
+        "P110c_IrrationalPrimeZeroAnchor.e_is_irrational"
+      ],
+      "node": "N5",
+      "statement": "Compare the hypotheses of `pi_e_sum_or_diff_irrational` and `pi_e_sum_or_prod_irrational` in `P110c`: show how rationality of both $\\pi + e$ and $\\pi e$ constructs a non-trivial integer quadratic vanished by $e$.",
+      "hint": "Substitute $\\pi + e = p_1 / q_1$ and $\\pi e = p_2 / q_2$ into $e^2 - (\\pi + e)e + \\pi e = 0$ and clear denominators by $q_1 q_2 \\ge 1$.",
+      "solution": "For $\\pi \\pm e$, subtracting $(\\pi + e) - (\\pi - e) = 2e$ shows that rationality of both forces $e \\in \\mathbb{Q}$, contradicting `e_is_irrational` with no extra hypothesis. For sum and product, $(e - e)(e - \\pi) = e^2 - (\\pi + e)e + \\pi e = 0$. If $\\pi + e = p_1/q_1$ and $\\pi e = p_2/q_2$ with $q_1, q_2 \\ge 1$, multiplying by $a = q_1 q_2 \\ge 1$ gives $a e^2 + b e + c = 0$ with $(a, b, c) = (q_1 q_2, -p_1 q_2, p_2 q_1) \\in \\mathbb{Z}^3$ and $a \\ne 0$, contradicting the explicit hypothesis `not_quadratic_over_Z (exp 1)`."
+    },
+    {
+      "id": "53.5",
+      "part": 2,
+      "title": "Bilinear independence witnesses for all four pi-e combinations",
+      "coq": [
         "P110c_IrrationalPrimeZeroAnchor.alg_indep_implies_pi_e_four_irrational"
       ],
       "node": "N6",
-      "statement": "Prove that at least one of $\\pi + e$ and $\\pi e$ is irrational without invoking Schanuel, and explain why knowing both individually requires algebraic independence of $\\pi$ and $e$.",
-      "hint": "Notice that $\\pi$ and $e$ are roots of $X^2 - (\\pi+e)X + \\pi e = 0$.",
-      "solution": "If both $s = \\pi + e$ and $p = \\pi e$ were rational, then $e$ would satisfy the quadratic $X^2 - s X + p = 0$ over $\\mathbb{Q}$, making $e$ algebraic and contradicting Lindemann's transcendence of $e$ (while `pi_e_sum_or_diff_irrational` uses only `e_is_irrational` or `pi_is_irrational`? Specifically adding $(s) + (d) = 2\\pi$ contradicts irrationality of $\\pi$!). Eliminating quadratic/polynomial relations altogether requires algebraic independence of $\\pi$ and $e$, which Schanuel's conjecture gives for $(z_1, z_2) = (1, i\\pi)$."
+      "statement": "Exhibit the four non-zero integer coefficient vectors $(a_0, a_1, a_2, a_3) \\in \\mathbb{Z}^4$ used in `alg_indep_implies_pi_e_four_irrational` to prove irrationality of $\\pi + e$, $\\pi - e$, $\\pi e$, and $\\pi / e$ from `alg_indep_linear_bilinear PI (exp 1)`.",
+      "hint": "Write each putative equation $C(\\pi, e) = p / q$ ($q \\ge 1$) in the bilinear form $a_0 + a_1 \\pi + a_2 e + a_3 (\\pi e) = 0$.",
+      "solution": "Assume a rational representation $p/q$ with $q \\ge 1$ (so $q \\ne 0$). Clearing denominators produces four instances of $a_0 + a_1 \\pi + a_2 e + a_3 (\\pi e) = 0$: (1) for $\\pi + e = p/q$, $(-p, q, q, 0)$ with $a_1 = q \\ne 0$; (2) for $\\pi - e = p/q$, $(-p, q, -q, 0)$ with $a_1 = q \\ne 0$; (3) for $\\pi e = p/q$, $(-p, 0, 0, q)$ with $a_3 = q \\ne 0$; and (4) for $\\pi / e = p/q$, multiplying by $q e > 0$ gives $(0, q, -p, 0)$ with $a_1 = q \\ne 0$. Each tuple contradicts `alg_indep_linear_bilinear PI (exp 1)`."
+    },
+    {
+      "id": "53.6",
+      "part": 2,
+      "title": "Deriving algebraic independence of pi and e from Schanuel and auditing scope",
+      "coq": [
+        "P116b_ClassicNTFrameworks.schanuel_pinpoint_iff_bound",
+        "P110c_IrrationalPrimeZeroAnchor.alg_indep_implies_pi_e_four_irrational"
+      ],
+      "node": "N2",
+      "statement": "Show mathematically how Schanuel's inequality for $(z_1, z_2) = (1, i\\pi)$ implies `alg_indep_linear_bilinear PI (exp 1)`, and identify what remains abstract in `schanuel_pinpoint`.",
+      "hint": "Check $\\mathbb{Q}$-linear independence of $1$ and $i\\pi$ (since $\\pi \\in \\mathbb{R} \\setminus \\{0\\}$ and $i \\notin \\mathbb{R}$), and examine the generators of $\\mathbb{Q}(1, i\\pi, e^1, e^{i\\pi})$.",
+      "solution": "If $q_1 \\cdot 1 + q_2 (i\\pi) = 0$ with $q_1, q_2 \\in \\mathbb{Q}$, taking real and imaginary parts forces $q_1 = 0$ and $q_2 \\pi = 0$, hence $q_2 = 0$. Since $e^1 = e$ and $e^{i\\pi} = -1$, Schanuel's conjecture predicts $\\operatorname{tr.deg}_{\\mathbb{Q}} \\mathbb{Q}(i\\pi, e) \\ge 2$. Because $\\mathbb{Q}(i\\pi, e)$ sits inside the algebraic extension $\\mathbb{Q}(\\pi, e)(i)$ of $\\mathbb{Q}(\\pi, e)$, we obtain $\\operatorname{tr.deg}_{\\mathbb{Q}} \\mathbb{Q}(\\pi, e) = 2$, preventing any non-zero polynomial (in particular bilinear) relation. In `P116b`, `Tuple`, `dim_q_lin_indep`, and `tr_deg_of` remain abstract parameters."
     }
   ]
 }

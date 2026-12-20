@@ -1,42 +1,131 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Mordell \& Faltings, EffectiveFaltingsCosets}
+\title[EffectiveFaltingsCosets]{Effective Faltings cosets for Mordell-Lang\\[4pt]{\normalsize\normalfont Statement Card \#12 \textperiodcentered{} Mordell \& Faltings \textperiodcentered{} Conditional in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Effective Faltings cosets for Mordell-Lang}\\[2pt]
-{\small Card \#12 \textperiodcentered{} Mordell \& Faltings \textperiodcentered{} Conditional in Coq}
+\begin{abstract}
+Beyond \texttt{effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}pinpoint} (P115b\_\allowbreak{}HigherAGPinpoints), \texttt{P203\_\allowbreak{}ExplicitCardClosures} defines integer cosets \texttt{in\_\allowbreak{}z\_\allowbreak{}coset}, containment \texttt{z\_\allowbreak{}coset\_\allowbreak{}contained}, and the containment-enforcing pinpoint \texttt{contained\_\allowbreak{}cosets\_\allowbreak{}pinpoint}. It proves \texttt{effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}z\_\allowbreak{}union} for a given finite list of Z-cosets under containment and cover hypotheses, \texttt{concrete\_\allowbreak{}singleton\_\allowbreak{}z\_\allowbreak{}cosets\_\allowbreak{}example} for the set $\{0,1,3\}$, and \texttt{finite\_\allowbreak{}cover\_\allowbreak{}implies\_\allowbreak{}effective\_\allowbreak{}faltings\_\allowbreak{}cosets}, which gives the pinpoint from a finite-cover hypothesis. Conditional: \texttt{finite\_\allowbreak{}cover\_\allowbreak{}implies\_\allowbreak{}effective\_\allowbreak{}faltings\_\allowbreak{}cosets} (P203\_\allowbreak{}ExplicitCardClosures.v:282-296) proves \texttt{effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}pinpoint} from the finite-cover hypothesis (P203:286-288) and an inverse pair (P203:285). No theorem concludes the pinpoint without a hypothesis. \texttt{concrete\_\allowbreak{}singleton\_\allowbreak{}z\_\allowbreak{}cosets\_\allowbreak{}example} (P203:298-313) treats one fixed set, and \texttt{effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}z\_\allowbreak{}union} (P203:269-280) takes its containment and cover hypotheses.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 Let $A$ be a semiabelian variety over a number field, $\Gamma \subseteq A$ a subgroup of finite rank and $X \subseteq A$ a closed subvariety. The Mordell-Lang theorem (proved for abelian varieties by Faltings, 1991) says that $X \cap \Gamma$ is a finite union of cosets $a + H$ with $a + H \subseteq X$ and $H$ an algebraic subgroup. The effective version asks for a bound on the number of cosets that is computable from $X$ and $\Gamma$. This bound is not known in general.
-\paragraph{Literature.} Faltings (1991, Ann. of Math. 133; 1994) proved Mordell-Lang for abelian varieties and Vojta (1996, J. AMS 9) extended it to semiabelian varieties; an effective coset count remains open.
-\section*{What the Coq engine proves}
-Beyond \texttt{effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}pinpoint} (P115b\_\allowbreak{}HigherAGPinpoints), \texttt{P203\_\allowbreak{}ExplicitCardClosures} defines integer cosets \texttt{in\_\allowbreak{}z\_\allowbreak{}coset}, containment \texttt{z\_\allowbreak{}coset\_\allowbreak{}contained}, and the containment-enforcing pinpoint \texttt{contained\_\allowbreak{}cosets\_\allowbreak{}pinpoint}. It proves \texttt{effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}z\_\allowbreak{}union} for a given finite list of Z-cosets under containment and cover hypotheses, \texttt{concrete\_\allowbreak{}singleton\_\allowbreak{}z\_\allowbreak{}cosets\_\allowbreak{}example} for the set $\{0,1,3\}$, and \texttt{finite\_\allowbreak{}cover\_\allowbreak{}implies\_\allowbreak{}effective\_\allowbreak{}faltings\_\allowbreak{}cosets}, which gives the pinpoint from a finite-cover hypothesis.
 
-Conditional: \texttt{finite\_\allowbreak{}cover\_\allowbreak{}implies\_\allowbreak{}effective\_\allowbreak{}faltings\_\allowbreak{}cosets} (P203\_\allowbreak{}ExplicitCardClosures.v:282-296) proves \texttt{effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}pinpoint} from the finite-cover hypothesis (P203:286-288) and an inverse pair (P203:285). No theorem concludes the pinpoint without a hypothesis. \texttt{concrete\_\allowbreak{}singleton\_\allowbreak{}z\_\allowbreak{}cosets\_\allowbreak{}example} (P203:298-313) treats one fixed set, and \texttt{effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}z\_\allowbreak{}union} (P203:269-280) takes its containment and cover hypotheses.
-\paragraph{Deciding Coq declaration.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.finite\_\allowbreak{}cover\_\allowbreak{}implies\_\allowbreak{}effective\_\allowbreak{}faltings\_\allowbreak{}cosets} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:284; no axioms).
-\paragraph{Difference from the classical statement.} The engine has no hypothesis-free coset theorem. The Z-union theorem and the $\{0,1,3\}$ example are for $\Gamma = \mathbb{Z}$ and fixed finite data. The finite-cover theorem takes the cover itself as hypothesis. Arbitrary semiabelian varieties $A$ and higher-rank subgroups $\Gamma$ are not formalized.
-\paragraph{Scope for specialist expansion.} Areas: arithmetic geometry (Mordell-Lang), Coq formalization.
-\begin{itemize}
-\item (a) Formalize general semiabelian varieties $A$ and finite-rank subgroups $\Gamma$ beyond the integer-coset model $a+m\mathbb{Z}$ (\texttt{in\_\allowbreak{}z\_\allowbreak{}coset}, P203\_\allowbreak{}ExplicitCardClosures).
-\item (b) Prove an effective uniform coset bound $M(X)$ for arbitrary curves/subvarieties in semiabelian varieties.
-\item (b) Discharge the finite-cover hypothesis of finite\_\allowbreak{}cover\_\allowbreak{}implies\_\allowbreak{}effective\_\allowbreak{}faltings\_\allowbreak{}cosets (P203\_\allowbreak{}ExplicitCardClosures.v:286-288).
+\begin{remark}[Bibliographic and Historical Context]
+Faltings (1991, Ann. of Math. 133; 1994) proved Mordell-Lang for abelian varieties and Vojta (1996, J. AMS 9) extended it to semiabelian varieties; an effective coset count remains open.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P203_ExplicitCardClosures.finite_cover_implies_effective_faltings_cosets} (\cn{engine/P203_ExplicitCardClosures.v}, line~284; assumption footprint: \emph{no axioms}). The verified dependency closure spans 13 machine-checked declaration(s) across \cn{P115b_HigherAGPinpoints.v}, \cn{P203_ExplicitCardClosures.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+The engine has no hypothesis-free coset theorem. The Z-union theorem and the $\{0,1,3\}$ example are for $\Gamma = \mathbb{Z}$ and fixed finite data. The finite-cover theorem takes the cover itself as hypothesis. Arbitrary semiabelian varieties $A$ and higher-rank subgroups $\Gamma$ are not formalized.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{arithmetic geometry (Mordell-Lang), Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item (a) Formalize general semiabelian varieties $A$ and finite-rank subgroups $\Gamma$ beyond the integer-coset model $a+m\mathbb{Z}$ (\texttt{in\_\allowbreak{}z\_\allowbreak{}coset}, P203\_\allowbreak{}ExplicitCardClosures).
+  \item (b) Prove an effective uniform coset bound $M(X)$ for arbitrary curves/subvarieties in semiabelian varieties.
+  \item (b) Discharge the finite-cover hypothesis of finite\_\allowbreak{}cover\_\allowbreak{}implies\_\allowbreak{}effective\_\allowbreak{}faltings\_\allowbreak{}cosets (P203\_\allowbreak{}ExplicitCardClosures.v:286-288).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.v}, \texttt{P203\_\allowbreak{}ExplicitCardClosures.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N1 Cosets pinpoint predicate.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:206; no axioms). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#12.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P115b_HigherAGPinpoints.effective_faltings_cosets_pinpoint} & \cn{engine/P115b_HigherAGPinpoints.v}:206 & no axioms \\
+\addlinespace[2pt]
+N2 & \cn{P115b_HigherAGPinpoints.effective_faltings_pinpoint} & \cn{engine/P115b_HigherAGPinpoints.v}:181 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P115b_HigherAGPinpoints.shafarevich_varieties_pinpoint} & \cn{engine/P115b_HigherAGPinpoints.v}:223 & no axioms \\
+\addlinespace[2pt]
+N4 & \cn{P115b_HigherAGPinpoints.zilber_pink_pinpoint} & \cn{engine/P115b_HigherAGPinpoints.v}:242 & no axioms \\
+\addlinespace[2pt]
+N5 & \cn{P115b_HigherAGPinpoints.zilber_pink_heights_pinpoint} & \cn{engine/P115b_HigherAGPinpoints.v}:252 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P115b_HigherAGPinpoints.bombieri_lang_pinpoint} & \cn{engine/P115b_HigherAGPinpoints.v}:81 & no axioms \\
+\addlinespace[2pt]
+N7 & \cn{P115b_HigherAGPinpoints.uniform_bombieri_lang_pinpoint} & \cn{engine/P115b_HigherAGPinpoints.v}:152 & no axioms \\
+\addlinespace[2pt]
+N8 & \cn{P115b_HigherAGPinpoints.is_atypical_dim} & \cn{engine/P115b_HigherAGPinpoints.v}:236 & no axioms \\
+\addlinespace[2pt]
+N9 & \cn{P203_ExplicitCardClosures.in_z_coset} & \cn{engine/P203_ExplicitCardClosures.v}:254 & no axioms \\
+\addlinespace[2pt]
+N10 & \cn{P203_ExplicitCardClosures.contained_cosets_pinpoint} & \cn{engine/P203_ExplicitCardClosures.v}:260 & no axioms \\
+\addlinespace[2pt]
+N11 & \cn{P203_ExplicitCardClosures.effective_faltings_cosets_z_union} & \cn{engine/P203_ExplicitCardClosures.v}:271 & no axioms \\
+\addlinespace[2pt]
+N12 & \cn{P203_ExplicitCardClosures.finite_cover_implies_effective_faltings_cosets} & \cn{engine/P203_ExplicitCardClosures.v}:284 & no axioms \\
+\addlinespace[2pt]
+N13 & \cn{P203_ExplicitCardClosures.concrete_singleton_z_cosets_example} & \cn{engine/P203_ExplicitCardClosures.v}:300 & no axioms \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N1. Cosets pinpoint predicate} (\cn{P115b_HigherAGPinpoints.effective_faltings_cosets_pinpoint}, \cn{engine/P115b_HigherAGPinpoints.v}:206).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For every $X$ there is a list \texttt{cosets} of length at most $M(X)$ such that each $P$ with \texttt{in\_\allowbreak{}X\_\allowbreak{}cap\_\allowbreak{}Gamma X P} satisfies \texttt{in\_\allowbreak{}coset c P} for some $c$ in the list.
+
 \begin{lstlisting}
 Definition effective_faltings_cosets_pinpoint
   {Pt : Type} (in_X_cap_Gamma : nat -> Pt -> Prop)
@@ -47,16 +136,24 @@ Definition effective_faltings_cosets_pinpoint
       forall P : Pt, in_X_cap_Gamma X P ->
         Exists (fun c => in_coset c P) cosets.
 \end{lstlisting}
-\textbf{N9 Integer coset membership a + mZ.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.in\_\allowbreak{}z\_\allowbreak{}coset} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:254; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N9. Integer coset membership a + mZ} (\cn{P203_ExplicitCardClosures.in_z_coset}, \cn{engine/P203_ExplicitCardClosures.v}:254).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Predicate stating $x \in a + m\mathbb{Z}$, i.e. $\exists k \in \mathbb{Z},\; x = a + m k$.
+
 \begin{lstlisting}
 Definition in_z_coset (a m x : Z) : Prop :=
   exists k : Z, x = (a + m * k)%Z.
 \end{lstlisting}
-\textbf{N10 Contained-cosets pinpoint predicate.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.contained\_\allowbreak{}cosets\_\allowbreak{}pinpoint} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:260; no axioms). Uses: N1.
+\medskip
+
+\noindent\textbf{N10. Contained-cosets pinpoint predicate} (\cn{P203_ExplicitCardClosures.contained_cosets_pinpoint}, \cn{engine/P203_ExplicitCardClosures.v}:260).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Strengthened Mordell-Lang pinpoint requiring both coset coverage of $X \cap \Gamma$ and explicit containment $c \subseteq X$ for every coset in the finite list.
+
 \begin{lstlisting}
 Definition contained_cosets_pinpoint
   {Pt : Type} (on_X : nat -> Pt -> Prop) (in_X_cap_Gamma : nat -> Pt -> Prop)
@@ -67,10 +164,15 @@ Definition contained_cosets_pinpoint
       Forall (fun c => forall P, in_coset c P -> on_X X P) cosets /\
       forall P : Pt, in_X_cap_Gamma X P -> Exists (fun c => in_coset c P) cosets.
 \end{lstlisting}
-\subsection*{2. Concrete integer cosets}
-\textbf{N11 Effective cosets for Z-coset unions.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}z\_\allowbreak{}union} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:271; no axioms). Uses: N1, N9, N10.
+\medskip
+
+\subsection{Concrete integer cosets}
+
+\noindent\textbf{N11. Effective cosets for Z-coset unions} (\cn{P203_ExplicitCardClosures.effective_faltings_cosets_z_union}, \cn{engine/P203_ExplicitCardClosures.v}:271).\\
+{\small\emph{Prerequisites:} N1, N9, N10 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Conditional on the containment and cover hypotheses (P203:269-272). For a given list $cs$ of pairs $(a,m)$ with each $a+m\mathbb{Z}$ inside $X$ and covering $X\cap\Gamma$ for $\Gamma=\mathbb{Z}$, it returns cosets of length at most $|cs|$. It does not give the pinpoint for all $X$.
+
 \begin{lstlisting}
 Theorem effective_faltings_cosets_z_union :
   forall (X Gamma : Z -> Prop) (cs : list (Z * Z)),
@@ -81,9 +183,13 @@ Theorem effective_faltings_cosets_z_union :
     Forall (fun am => z_coset_contained X (fst am) (snd am)) cosets /\
     forall x, X x /\ Gamma x -> Exists (fun am => in_z_coset (fst am) (snd am) x) cosets.
 \end{lstlisting}
-\textbf{N12 Finite cover closes coset pinpoint.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.finite\_\allowbreak{}cover\_\allowbreak{}implies\_\allowbreak{}effective\_\allowbreak{}faltings\_\allowbreak{}cosets} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:284; no axioms). Uses: N1.
+\medskip
+
+\noindent\textbf{N12. Finite cover closes coset pinpoint} (\cn{P203_ExplicitCardClosures.finite_cover_implies_effective_faltings_cosets}, \cn{engine/P203_ExplicitCardClosures.v}:284).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Given, for every $X$, a list of at most $M(X)$ points covering $X\cap\Gamma$ (hypothesis P203:286-288), the singleton cosets $\{P = \mathrm{unidx}\ c\}$ witness \texttt{effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}pinpoint}.
+
 \begin{lstlisting}
 Theorem finite_cover_implies_effective_faltings_cosets :
   forall (Pt : Type) (idx : Pt -> nat) (unidx : nat -> Pt)
@@ -94,9 +200,13 @@ Theorem finite_cover_implies_effective_faltings_cosets :
      forall P, in_X_cap_Gamma X P -> In P pts) ->
   effective_faltings_cosets_pinpoint in_X_cap_Gamma (fun c P => P = unidx c) M_of.
 \end{lstlisting}
-\textbf{N13 Concrete example on \{0, 1, 3\}.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.concrete\_\allowbreak{}singleton\_\allowbreak{}z\_\allowbreak{}cosets\_\allowbreak{}example} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:300; no axioms). Uses: N9.
+\medskip
+
+\noindent\textbf{N13. Concrete example on \{0, 1, 3\}} (\cn{P203_ExplicitCardClosures.concrete_singleton_z_cosets_example}, \cn{engine/P203_ExplicitCardClosures.v}:300).\\
+{\small\emph{Prerequisites:} N9 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Explicit witness over $\mathbb{Z}$: $X = \{0,1,3\}$ is covered by three singleton cosets $(0,0),(1,0),(3,0)$, each contained in $X$.
+
 \begin{lstlisting}
 Theorem concrete_singleton_z_cosets_example :
   let X := fun x : Z => (x = 0 \/ x = 1 \/ x = 3)%Z in
@@ -106,10 +216,15 @@ Theorem concrete_singleton_z_cosets_example :
     Forall (fun am => z_coset_contained X (fst am) (snd am)) cosets /\
     forall x, X x /\ Gamma x -> Exists (fun am => in_z_coset (fst am) (snd am) x) cosets.
 \end{lstlisting}
-\subsection*{3. Context from P115b}
-\textbf{N2 Context: Faltings height pinpoint.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.effective\_\allowbreak{}faltings\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:181; stdlib axioms only). Uses: none.
+\medskip
+
+\subsection{Context from P115b}
+
+\noindent\textbf{N2. Context: Faltings height pinpoint} (\cn{P115b_HigherAGPinpoints.effective_faltings_pinpoint}, \cn{engine/P115b_HigherAGPinpoints.v}:181).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 Context only, not used by this card. For curves of genus at least 2, the height ceiling polyhedron for $h(P)$ and $B(C)$ is feasible at every point, that is $h(P) \le B(C)$.
+
 \begin{lstlisting}
 Definition effective_faltings_pinpoint
   {Pt : Type} (genus : nat -> nat) (on_C : nat -> Pt -> Prop)
@@ -118,9 +233,13 @@ Definition effective_faltings_pinpoint
     forall P : Pt, on_C C P ->
       exists u, in_polyhedron (height_ceiling_polyhedron (h_pt P) (B_of C)) [u].
 \end{lstlisting}
-\textbf{N3 Context: Shafarevich pinpoint.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:223; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N3. Context: Shafarevich pinpoint} (\cn{P115b_HigherAGPinpoints.shafarevich_varieties_pinpoint}, \cn{engine/P115b_HigherAGPinpoints.v}:223).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Context only, not used by this card. For each finite set $S$ and each $d$ there is a finite list containing every $V$ with \texttt{good\_\allowbreak{}outside S d V}.
+
 \begin{lstlisting}
 Definition shafarevich_varieties_pinpoint
   (good_outside : list nat -> nat -> nat -> Prop) : Prop :=
@@ -128,9 +247,13 @@ Definition shafarevich_varieties_pinpoint
     exists classes : list nat,
       forall V : nat, good_outside S d V -> In V classes.
 \end{lstlisting}
-\textbf{N4 Context: Zilber-Pink covering.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.zilber\_\allowbreak{}pink\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:242; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N4. Context: Zilber-Pink covering} (\cn{P115b_HigherAGPinpoints.zilber_pink_pinpoint}, \cn{engine/P115b_HigherAGPinpoints.v}:242).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Context only, not used by this card. For each $X$ there is a list of proper special predicates covering the atypical points of $X$.
+
 \begin{lstlisting}
 Definition zilber_pink_pinpoint
   {Pt : Type} (in_atypical : nat -> Pt -> Prop)
@@ -140,9 +263,13 @@ Definition zilber_pink_pinpoint
       Forall (is_proper_special X) specials /\
       forall P : Pt, in_atypical X P -> Exists (fun S => S P) specials.
 \end{lstlisting}
-\textbf{N5 Context: Zilber-Pink heights.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.zilber\_\allowbreak{}pink\_\allowbreak{}heights\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:252; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N5. Context: Zilber-Pink heights} (\cn{P115b_HigherAGPinpoints.zilber_pink_heights_pinpoint}, \cn{engine/P115b_HigherAGPinpoints.v}:252).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 Context only, not used by this card. For each $X$ there is a bound $B$ with $h(P) \le B$ on the atypical points of $X$.
+
 \begin{lstlisting}
 Definition zilber_pink_heights_pinpoint
   {Pt : Type} (in_atypical : nat -> Pt -> Prop) (h_pt : Pt -> R) : Prop :=
@@ -151,9 +278,13 @@ Definition zilber_pink_heights_pinpoint
       forall P : Pt, in_atypical X P ->
         exists u, in_polyhedron (height_ceiling_polyhedron (h_pt P) B) [u].
 \end{lstlisting}
-\textbf{N6 Context: Bombieri-Lang pinpoint.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:81; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N6. Context: Bombieri-Lang pinpoint} (\cn{P115b_HigherAGPinpoints.bombieri_lang_pinpoint}, \cn{engine/P115b_HigherAGPinpoints.v}:81).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Context only, not used by this card. For each $X$ of general type there is a proper locus \texttt{in\_\allowbreak{}Z} and a finite list \texttt{exc} containing every point of $X$ off \texttt{in\_\allowbreak{}Z}.
+
 \begin{lstlisting}
 Definition bombieri_lang_pinpoint
   {Pt : Type} (is_general_type : nat -> Prop) (on_X : nat -> Pt -> Prop)
@@ -163,9 +294,13 @@ Definition bombieri_lang_pinpoint
       is_proper_locus X in_Z /\
       forall P : Pt, on_X X P -> ~ in_Z P -> In P exc.
 \end{lstlisting}
-\textbf{N7 Context: uniform Bombieri-Lang pinpoint.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.uniform\_\allowbreak{}bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:152; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N7. Context: uniform Bombieri-Lang pinpoint} (\cn{P115b_HigherAGPinpoints.uniform_bombieri_lang_pinpoint}, \cn{engine/P115b_HigherAGPinpoints.v}:152).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 There is one bound $N_0$ such that for every $X$ with \texttt{is\_\allowbreak{}gt X} there is a proper locus \texttt{in\_\allowbreak{}Z} and a list \texttt{exc} of length at most $N_0$ containing every point of $X$ off \texttt{in\_\allowbreak{}Z}.
+
 \begin{lstlisting}
 Definition uniform_bombieri_lang_pinpoint
   {Pt : Type} (is_gt : nat -> Prop) (on_X : nat -> Pt -> Prop)
@@ -177,95 +312,135 @@ Definition uniform_bombieri_lang_pinpoint
         (length exc <= N0)%nat /\
         forall P : Pt, on_X X P -> ~ in_Z P -> In P exc.
 \end{lstlisting}
-\textbf{N8 Context: atypical dimension test.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.is\_\allowbreak{}atypical\_\allowbreak{}dim} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:236; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N8. Context: atypical dimension test} (\cn{P115b_HigherAGPinpoints.is_atypical_dim}, \cn{engine/P115b_HigherAGPinpoints.v}:236).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Context only, not used by this card. In natural numbers, \texttt{is\_\allowbreak{}atypical\_\allowbreak{}dim} $a\,x\,h\,i$ means $x + h < a + i$.
+
 \begin{lstlisting}
 Definition is_atypical_dim (amb_dim dim_X dim_H dim_inter : nat) : Prop :=
   (dim_X + dim_H < amb_dim + dim_inter)%nat.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Unfolding the definition}
-\paragraph{1.1 Empty intersection needs no cosets.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}pinpoint})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Unfolding the definition}
+
+\begin{exercise}[1.1: Empty intersection needs no cosets]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.effective_faltings_cosets_pinpoint}.}\\[3pt]
 Let $X$ be such that no $P$ satisfies \texttt{in\_\allowbreak{}X\_\allowbreak{}cap\_\allowbreak{}Gamma X P}. Show that the cosets predicate holds for $X$ with the empty list, for every value of $M(X)$.
+\end{exercise}
 
-\emph{Hint.} The empty list has length 0, and the implication has a false premise.
+\noindent\emph{Hint.} The empty list has length 0, and the implication has a false premise.
 
-\emph{Solution.} Take \texttt{cosets = []}. Its length $0$ is at most $M(X)$, because $M(X)$ is a natural number. For each $P$ the hypothesis \texttt{in\_\allowbreak{}X\_\allowbreak{}cap\_\allowbreak{}Gamma X P} is false by assumption, so the implication holds. Hence the predicate holds for $X$.
+\begin{proof}[Solution]
+Take \texttt{cosets = []}. Its length $0$ is at most $M(X)$, because $M(X)$ is a natural number. For each $P$ the hypothesis \texttt{in\_\allowbreak{}X\_\allowbreak{}cap\_\allowbreak{}Gamma X P} is false by assumption, so the implication holds. Hence the predicate holds for $X$.
+\end{proof}
 
-\paragraph{1.2 Zero count forces an empty intersection.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[1.2: Zero count forces an empty intersection]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.effective_faltings_cosets_pinpoint}.}\\[3pt]
 Suppose the cosets predicate holds for $X$ with $M(X) = 0$. Show that no $P$ satisfies \texttt{in\_\allowbreak{}X\_\allowbreak{}cap\_\allowbreak{}Gamma X P}.
+\end{exercise}
 
-\emph{Hint.} A list of length at most 0 is empty.
+\noindent\emph{Hint.} A list of length at most 0 is empty.
 
-\emph{Solution.} The list has length at most 0, so it is empty. If some $P$ satisfied \texttt{in\_\allowbreak{}X\_\allowbreak{}cap\_\allowbreak{}Gamma X P}, the predicate would give an \texttt{Exists} over the empty list, which is false. So no such $P$ exists.
+\begin{proof}[Solution]
+The list has length at most 0, so it is empty. If some $P$ satisfied \texttt{in\_\allowbreak{}X\_\allowbreak{}cap\_\allowbreak{}Gamma X P}, the predicate would give an \texttt{Exists} over the empty list, which is false. So no such $P$ exists.
+\end{proof}
 
-\paragraph{1.3 Constant coset predicate.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[1.3: Constant coset predicate]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.effective_faltings_cosets_pinpoint}.}\\[3pt]
 Let \texttt{in\_\allowbreak{}coset c P} be the constant predicate True and let $M(X) = 1$ for every $X$. Show that the cosets predicate holds for every $X$, whatever \texttt{in\_\allowbreak{}X\_\allowbreak{}cap\_\allowbreak{}Gamma} is.
+\end{exercise}
 
-\emph{Hint.} Take a one-element list.
+\noindent\emph{Hint.} Take a one-element list.
 
-\emph{Solution.} Take \texttt{cosets = [0]}. Its length is $1 \le 1 = M(X)$. For every $P$, the \texttt{Exists} clause over \texttt{[0]} with the predicate True holds. So the predicate holds for every $X$.
+\begin{proof}[Solution]
+Take \texttt{cosets = [0]}. Its length is $1 \le 1 = M(X)$. For every $P$, the \texttt{Exists} clause over \texttt{[0]} with the predicate True holds. So the predicate holds for every $X$.
+\end{proof}
 
-\subsection*{Part 2. Covering content}
-\paragraph{2.1 Infinitely many points need more cosets.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}pinpoint})}
+\subsection{Part 2: Covering content}
 
+\begin{exercise}[2.1: Infinitely many points need more cosets]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.effective_faltings_cosets_pinpoint}.}\\[3pt]
 Let the point type be $\mathbb{N}$, let \texttt{in\_\allowbreak{}X\_\allowbreak{}cap\_\allowbreak{}Gamma X P} be True for all $X, P$, let \texttt{in\_\allowbreak{}coset c P} mean $P = c$, and let $M(X) = 5$. Show that the cosets predicate fails for every $X$.
+\end{exercise}
 
-\emph{Hint.} A list of at most five natural numbers misses some $P$.
+\noindent\emph{Hint.} A list of at most five natural numbers misses some $P$.
 
-\emph{Solution.} Suppose a list \texttt{cosets} of length at most 5 works. Let $P$ be one more than the largest element of the list, or $P = 0$ if the list is empty. Then $P \ne c$ for every $c$ in the list, so the \texttt{Exists} clause, which asks for some $c$ in \texttt{cosets} with $c = P$, fails. This contradicts the predicate, so it fails for every $X$.
+\begin{proof}[Solution]
+Suppose a list \texttt{cosets} of length at most 5 works. Let $P$ be one more than the largest element of the list, or $P = 0$ if the list is empty. Then $P \ne c$ for every $c$ in the list, so the \texttt{Exists} clause, which asks for some $c$ in \texttt{cosets} with $c = P$, fails. This contradicts the predicate, so it fails for every $X$.
+\end{proof}
 
-\paragraph{2.2 The count bound is monotone.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[2.2: The count bound is monotone]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.effective_faltings_cosets_pinpoint}.}\\[3pt]
 Show that if the cosets predicate holds for $X$ with bound $M$, and $M \le M'$, then it holds for $X$ with bound $M'$.
+\end{exercise}
 
-\emph{Hint.} Use the same list.
+\noindent\emph{Hint.} Use the same list.
 
-\emph{Solution.} The same list has length at most $M \le M'$. Every other clause of the definition is unchanged. So the predicate holds with $M'$.
+\begin{proof}[Solution]
+The same list has length at most $M \le M'$. Every other clause of the definition is unchanged. So the predicate holds with $M'$.
+\end{proof}
 
-\paragraph{2.3 Atypical dimension test.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.is\_\allowbreak{}atypical\_\allowbreak{}dim})}
-
+\begin{exercise}[2.3: Atypical dimension test]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.is_atypical_dim}.}\\[3pt]
 Decide whether \texttt{is\_\allowbreak{}atypical\_\allowbreak{}dim 3 1 1 1} holds, with ambient dimension $3$ and $\dim X = \dim H = \dim(X \cap H) = 1$.
+\end{exercise}
 
-\emph{Hint.} Substitute into $x + h < a + i$.
+\noindent\emph{Hint.} Substitute into $x + h < a + i$.
 
-\emph{Solution.} The definition is $\dim X + \dim H < \dim A + \dim(X \cap H)$. Here this reads $1 + 1 < 3 + 1$, that is $2 < 4$. This holds, so the intersection is atypical.
+\begin{proof}[Solution]
+The definition is $\dim X + \dim H < \dim A + \dim(X \cap H)$. Here this reads $1 + 1 < 3 + 1$, that is $2 < 4$. This holds, so the intersection is atypical.
+\end{proof}
 
-\paragraph{2.4 Coset containment requirement.} {\small (Coq: \texttt{P203\_\allowbreak{}ExplicitCardClosures.contained\_\allowbreak{}cosets\_\allowbreak{}pinpoint}, \texttt{P203\_\allowbreak{}ExplicitCardClosures.concrete\_\allowbreak{}singleton\_\allowbreak{}z\_\allowbreak{}cosets\_\allowbreak{}example})}
-
+\begin{exercise}[2.4: Coset containment requirement]
+{\small\emph{Verified Coq anchors:} \cn{P203_ExplicitCardClosures.contained_cosets_pinpoint}, \cn{P203_ExplicitCardClosures.concrete_singleton_z_cosets_example}.}\\[3pt]
 Explain why \texttt{contained\_\allowbreak{}cosets\_\allowbreak{}pinpoint} enforces an extra hypothesis compared to \texttt{effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}pinpoint}, and verify it for $(a,0)$ on $\{0,1,3\}$.
+\end{exercise}
 
-\emph{Hint.} Check what happens when $m=0$ in \texttt{in\_\allowbreak{}z\_\allowbreak{}coset a 0 x}.
+\noindent\emph{Hint.} Check what happens when $m=0$ in \texttt{in\_\allowbreak{}z\_\allowbreak{}coset a 0 x}.
 
-\emph{Solution.} \texttt{contained\_\allowbreak{}cosets\_\allowbreak{}pinpoint} requires every listed coset to be a subset of $X$ (preventing trivial whole-ambient cosets). When $m=0$, \texttt{in\_\allowbreak{}z\_\allowbreak{}coset a 0 x} holds iff $x=a$, so $(0,0),(1,0),(3,0)$ lie inside $\{0,1,3\}$.
+\begin{proof}[Solution]
+\texttt{contained\_\allowbreak{}cosets\_\allowbreak{}pinpoint} requires every listed coset to be a subset of $X$ (preventing trivial whole-ambient cosets). When $m=0$, \texttt{in\_\allowbreak{}z\_\allowbreak{}coset a 0 x} holds iff $x=a$, so $(0,0),(1,0),(3,0)$ lie inside $\{0,1,3\}$.
+\end{proof}
 
-\paragraph{2.5 Unconditional Z-coset union closure.} {\small (Coq: \texttt{P203\_\allowbreak{}ExplicitCardClosures.effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}z\_\allowbreak{}union})}
-
+\begin{exercise}[2.5: Unconditional Z-coset union closure]
+{\small\emph{Verified Coq anchors:} \cn{P203_ExplicitCardClosures.effective_faltings_cosets_z_union}.}\\[3pt]
 In \texttt{effective\_\allowbreak{}faltings\_\allowbreak{}cosets\_\allowbreak{}z\_\allowbreak{}union}, given $cs$ with the containment hypothesis and the covering hypothesis, what list is returned, and which hypotheses does its proof use?
+\end{exercise}
 
-\emph{Hint.} The union is already indexed by $L_s$.
+\noindent\emph{Hint.} The union is already indexed by $L_s$.
 
-\emph{Solution.} The list returned is $cs$ itself. Its length is at most $|cs|$ trivially. Containment is the hypothesis \texttt{Forall} on $cs$ (P203:271), and covering is the hypothesis at P203:272. Both are used, not derived.
+\begin{proof}[Solution]
+The list returned is $cs$ itself. Its length is at most $|cs|$ trivially. Containment is the hypothesis \texttt{Forall} on $cs$ (P203:271), and covering is the hypothesis at P203:272. Both are used, not derived.
+\end{proof}
 
-\subsection*{Part 3. Context from P115b}
-\paragraph{3.1 No atypical points gives empty specials.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.zilber\_\allowbreak{}pink\_\allowbreak{}pinpoint})}
+\subsection{Part 3: Context from P115b}
 
+\begin{exercise}[3.1: No atypical points gives empty specials]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.zilber_pink_pinpoint}.}\\[3pt]
 Suppose \texttt{in\_\allowbreak{}atypical X P} is false for every $X$ and $P$. Show that \texttt{zilber\_\allowbreak{}pink\_\allowbreak{}pinpoint} holds with an empty list of special predicates.
+\end{exercise}
 
-\emph{Hint.} Both clauses are vacuous.
+\noindent\emph{Hint.} Both clauses are vacuous.
 
-\emph{Solution.} Take \texttt{specials = []}. The clause \texttt{Forall (is\_\allowbreak{}proper\_\allowbreak{}special X) []} holds trivially. For each $P$ the premise \texttt{in\_\allowbreak{}atypical X P} is false, so the implication holds.
+\begin{proof}[Solution]
+Take \texttt{specials = []}. The clause \texttt{Forall (is\_\allowbreak{}proper\_\allowbreak{}special X) []} holds trivially. For each $P$ the premise \texttt{in\_\allowbreak{}atypical X P} is false, so the implication holds.
+\end{proof}
 
-\paragraph{3.2 Atypical dimension is strict.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.is\_\allowbreak{}atypical\_\allowbreak{}dim})}
-
+\begin{exercise}[3.2: Atypical dimension is strict]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.is_atypical_dim}.}\\[3pt]
 Show that \texttt{is\_\allowbreak{}atypical\_\allowbreak{}dim a x h i} is false whenever $x + h = a + i$.
+\end{exercise}
 
-\emph{Hint.} The definition is a strict inequality.
+\noindent\emph{Hint.} The definition is a strict inequality.
 
-\emph{Solution.} The definition requires $x + h < a + i$. If $x + h = a + i$, the strict inequality fails, so \texttt{is\_\allowbreak{}atypical\_\allowbreak{}dim} is false.
+\begin{proof}[Solution]
+The definition requires $x + h < a + i$. If $x + h = a + i$, the strict inequality fails, so \texttt{is\_\allowbreak{}atypical\_\allowbreak{}dim} is false.
+\end{proof}
 
 \end{document}

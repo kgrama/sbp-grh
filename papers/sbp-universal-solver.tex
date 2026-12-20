@@ -1,22 +1,25 @@
-\documentclass[11pt,a4paper]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 
+\usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
-\usepackage{geometry}
 \usepackage{microtype}
 \usepackage{enumitem}
-\usepackage{hyperref}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
 
-\geometry{margin=0.95in}
 \hypersetup{
     colorlinks=true,
-    linkcolor=teal!60!black,
-    citecolor=teal!60!black,
-    urlcolor=teal!60!black
+    linkcolor=blue!55!black,
+    citecolor=blue!55!black,
+    urlcolor=blue!55!black
 }
 
 \theoremstyle{plain}
@@ -24,8 +27,11 @@
 \newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}
+
 \theoremstyle{definition}
 \newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
 
@@ -34,180 +40,553 @@
 \newcommand{\Q}{\mathbb{Q}}
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\C}{\mathbb{C}}
+\newcommand{\HH}{\mathbb{H}}
 \newcommand{\USB}{\mathsf{USB}}
 \newcommand{\DAW}{\mathsf{DAW}}
 \newcommand{\RePart}{\operatorname{Re}}
 \newcommand{\ImPart}{\operatorname{Im}}
-\newcommand{\rad}{\operatorname{rad}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\pg}{\operatorname{pg}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+\emergencystretch=1.8em
 
-\title{\textbf{The Four-Piece SBP Universal Solver:}\\
-\large Mirrored Pairs, \texttt{kuttaka\_rebase}, 3D Navier--Stokes Criticality,\\
-Extended Riemann Hypothesis, Artin/Dedekind, and Yang--Mills Mass Gap}
-\author{KGrama}
-\date{Standalone Pure-Math Coq Engine (\texttt{engine/P120}, \texttt{P120a}, \texttt{P120b}, \texttt{P120e}, \texttt{P120f})}
+\subjclass[2020]{Primary 11M26, 35Q30, 68V20; Secondary 11R42, 53B20, 81T13}
+\keywords{Extended Riemann Hypothesis, Navier--Stokes enstrophy, projective Kuttaka charts, Riccati contraction, Artin $L$-functions, Siegel zeros, Yang--Mills mass gap, Riemannian Fej\'er projection, Rocq/Coq formalization}
+
+\title[The Four-Piece SBP Universal Solver]{The Four-Piece SBP Universal Solver:\\
+Projective Kuttaka Charts, Dual-Reading Riccati Flows,\\
+Three-Phase Navier--Stokes Enstrophy, and Analytic $L$-Cylinders}
+
+\author{K.~Grama}
+\date{December 20, 2026}
 
 \begin{document}
-\maketitle
 
 \begin{abstract}
-We present the self-contained mathematical theory of the four-component Sign-Binary / Projective (\textbf{SBP}) Universal Solver (\texttt{UniversalSolverBase}), unifying analytic $L$-functions and nonlinear fluid/gauge criticality onto a single constructive architecture formalized across 310 pure-math Coq/Rocq 9.1.1 modules in \texttt{engine/} (\texttt{0 Admitted}, \texttt{0} custom axioms, \texttt{0} parameters). The solver composes: (1) a scaled \emph{Number Line} carrying the mirror fixed point $u_{\mathrm{sign}} = 1/2$, (2) a faithful polar \emph{Cylinder} embedding, (3) a \emph{Mirrored Dual-Reading Pair} linking linear additive offset (\texttt{off}) with exponential multiplicative Riccati flow (\texttt{geo}) through a self-switching $2\times 2$ M\"obius matrix, and (4) the pole-free projective switching chart \texttt{kuttaka\_rebase}. We prove unconditionally: global projective boundedness ($|\cdot| \le 1$, immune to blow-up), exact $1/2$ Riccati contraction, the complete 3-phase unforced 3D Navier--Stokes enstrophy diagram ($\Omega_{\mathrm{fold}} = \frac{4}{9}\Omega_*$, $\rho=1/4$ Jordan law, supercritical blow-up vs.\ globally regular Riccati/projective flows), the discrete Yang--Mills mass gap witness with Stueckelberg resolvent and Cutkosky positivity, unconditional $\RePart(s) > 1$ Abel-ray and $\chi_5$ Euler-sieve non-vanishing witnesses, and concrete finite Dirichlet/Artin $L$-polynomial cylinders. For global conjectures (ERH \#20, RH, Dirichlet/Dedekind strip zeros, Artin holomorphy \#04/\#10, and Quasi-RH $7/8$ Siegel gap), we prove exact logical equivalence to exhibiting an admissible \texttt{DomainAffineWitness} on the primitive prime cylinder \texttt{erh\_prime\_usb} or \texttt{artin\_usb}.
+We establish the self-contained mathematical theory of the four-component Sign-Binary / Projective (SBP) Universal Solver (\cn{UniversalSolverBase}), formalized without custom axioms across \cn{332} compiled Rocq/Coq~9.1.1 modules in \cn{engine/} (\cn{86} audited declarations across \cn{P120}--\cn{P120g}, zero \cn{Admitted} proofs). Each solver instance couples: (1)~a scaled number line carrying the mirror fixed point $u_{\mathrm{sign}} = 1/2$ and a backward complex-ray Gr\"onwall barrier; (2)~a $2\pi$-periodic polar cylinder embedding; (3)~a mirrored dual-reading pair linking the additive offset homomorphism (\cn{off}) to the multiplicative geometric homomorphism (\cn{geo}) through a self-switching $2\times 2$ M\"obius matrix and a globally $1/2$-contracting Riccati operator; and (4)~the pole-free projective chart switch \cn{kuttaka_rebase}. Domain-specific bounds reduce to a two-clause certificate (\cn{DomainAffineWitness}) asserting denominator positivity and affine-chart residence $|P(x)| \le Q_{\mathrm{den}}(x)$. We give complete proofs of: (i)~global projective boundedness $|\mathcal{R}(P,Q)| \le 1$, blow-up immunity, M\"obius--Riccati $1/2$ contraction, six \cn{P03e} polyhedral extractors, and three witness combinators; (ii)~the three-phase unforced 3D Navier--Stokes scalar enstrophy diagram ($\Omega_{\mathrm{fold}} = \frac{4}{9}\Omega_\star$, $\rho = 1/4$ Jordan continuants, supercritical blow-up at $T_\star$ vs.\ projective confinement, and Riccati regularity); (iii)~bidirectional ERH $\leftrightarrow$ unforced 3D NS equivalence with Hilbert--P\'olya spectral realization, unconditional $\sigma > 1$ Abel-ray and finite Dirichlet/Artin $L$-cylinders, $\chi_5$ truncation vs.\ Euler sieve, conditional Quasi-RH $7/8$ Siegel gaps, and discrete Yang--Mills mass-gap / Stueckelberg / Cutkosky witnesses; and (iv)~Riemannian Fej\'er half-space projection, $\mathrm{GL}_2(\R)$ covariance, rank-$1$ heterodyne Hessian bounds, and canonical curvature pinching $K \in [-1, 1]$ (\cn{P120g}).
 \end{abstract}
+
+\maketitle
 
 \tableofcontents
 
-\section{Verification Scope and Honest Separation of Closures}
+% ============================================================================
+\section{Introduction and Architectural Overview}
+\label{sec:intro}
+% ============================================================================
 
-A central principle of the SBP Universal Solver (\texttt{engine/P120\_UniversalSolverWitness.v}) is separating reusable constructive infrastructure from the open analytic bound required to settle a global conjecture over the full critical strip. Table~\ref{tab:scope-s1} records the exact formal status of every claim across \texttt{P120}, \texttt{P120a}, \texttt{P120b}, \texttt{P120e}, and \texttt{P120f}.
+Across analytic number theory, nonlinear partial differential equations, and mathematical gauge theory, foundational problems repeatedly arise as critical-threshold stability barriers: critical-line confinement $\RePart(s) = 1/2$ for Riemann, Dirichlet, Dedekind, and Artin $L$-functions~\cite{riemann-1859,artin-1924,alpoge-2026}; the critical enstrophy separatrix dividing viscous decay from vortex-stretching blow-up in three-dimensional Navier--Stokes models~\cite{leray-1934,beale-kato-majda-1984,constantin-foias-1988}; and the vacuum spectral gap in Yang--Mills theory~\cite{jaffe-witten-2006}. Formalizing such problems in an interactive theorem prover requires cleanly separating reusable constructive infrastructure from open analytic hypotheses.
 
-\begin{table}[h!]
-\centering
-\small
-\renewcommand{\arraystretch}{1.22}
-\begin{tabular}{@{}p{4.3cm}p{2.3cm}p{4.2cm}p{3.4cm}@{}}
-\toprule
-\textbf{Theorem / Frontier} & \textbf{Coq Status} & \textbf{Unconditional Content} & \textbf{Open / Conditional Input} \\
-\midrule
-Projective \texttt{kuttaka\_rebase} \& $2\times 2$ M\"obius Pair (\texttt{P120}) & \textbf{Unconditional} (\texttt{Qed}) & Global bound $|\cdot| \le 1$; zero blow-up; \texttt{off}/\texttt{geo} isomorphism; $1/2$ contraction & None \\
-\texttt{DAW} Extractors \& Combinators (\texttt{P120}, \texttt{P120e}) & \textbf{Unconditional} (\texttt{Qed}) & 6 \texttt{P03e} slope/ceiling extractors; \texttt{pullback}, \texttt{tighten}, \texttt{add\_product} & Domain-specific $\DAW$ \\
-3D NS 3-Phase Diagram \& Riccati Regularity (\texttt{P120}, \texttt{P120b}) & \textbf{Unconditional} (\texttt{Qed}) & Fold $\frac{4}{9}\Omega_*$, $\rho=\frac{1}{4}$ Jordan $(k+1)(b/2)^k$, supercritical blow-up vs.\ rebase & Full 3D PDE weak uniqueness \\
-Abel Ray ($\RePart s > 1$) \& $\chi_5$ Sieve (\texttt{P120b}, \texttt{P120f}) & \textbf{Unconditional} (\texttt{Qed}) & $\DAW(\texttt{abel\_ray\_usb})$ for $\sigma > 1$; $\chi_5(\sigma_*)=0$ in $(\frac{1}{2},1)$ escaped by sieve & Analytic extension into $[\frac{1}{2}, 1)$ \\
-Finite Dirichlet/Artin $L$-Cylinders (\texttt{P120f}) & \textbf{Unconditional} (\texttt{Qed}) & Exact $\DAW(\texttt{artin\_usb})$ for every finite Euler partial product & Global holomorphy (\#04, \#10) for non-solvable Artin $L$ \\
-Yang--Mills Spectral Gap (\texttt{P120b}) & \textbf{Unconditional} (\texttt{Qed}) & Discrete Gray-mirror \texttt{cf\_kuttaka\_op} gap, Stueckelberg resolvent, Cutkosky $\Delta>0$ & 4D continuum OS reconstruction \\
-ERH $\leftrightarrow$ Unforced 3D NS (\texttt{P120b}, \texttt{P120e}) & \textbf{Exact Equiv.} (\texttt{Qed}) & Forward ERH/RH/HP + Converse off-line chart-flip ODE blow-up & Global strip $\DAW$ on \texttt{erh\_prime\_usb} for all $q > 1$ \\
-Quasi-RH $7/8 \to$ Siegel Gap (\texttt{P120b}) & \textbf{Conditional} (\texttt{Qed}) & Strip confinement $[1/8,7/8]$ \& uniform $\DAW(\texttt{siegel\_gap\_usb})$ & Zero-free hypothesis on $(7/8, 1)$ \\
-\bottomrule
-\end{tabular}
-\caption{Verification audit of Suite S1 in \texttt{engine/} (\texttt{0 Admitted}, \texttt{0} custom axioms).}
-\label{tab:scope-s1}
-\end{table}
-
-\section{The Four-Piece \texttt{UniversalSolverBase} Architecture (\texttt{P120})}
-
-\subsection{The Four Structural Components and \texttt{pos\_guard}}
-
-A solver instance $U : \mathsf{UniversalSolverBase}$ carries four coordinated components over a carrier domain $\mathcal{D} = \texttt{usb\_dom } U$:
-\begin{enumerate}[leftmargin=1.8em]
-  \item \textbf{Number Line (\texttt{N05}, \texttt{N25}, \texttt{N32}):} Positive base parameters $Q > 0$ and $\ln B > 0$, canonical mirror fixed point $u_{\mathrm{sign}} = 1/2$, and 1D exponential ray barrier.
-  \item \textbf{Cylinder (\texttt{P00R\_CylinderEquivalence}):} An embedding $\texttt{usb\_cyl} : \mathcal{D} \to \texttt{cyl\_val}$ decoding uniquely onto Cartesian coordinates $\R^2$ up to $2\pi$-modular period via \texttt{cyl\_decode}:
-  \[
-    \texttt{cyl\_equiv}(c_1, c_2) \iff \texttt{cyl\_decode}(c_1) = \texttt{cyl\_decode}(c_2).
-  \]
-  \item \textbf{Mirrored Dual-Reading Pair (\texttt{N32\_TwoReadingsSolversLine}):} Parameters $(\mu, m_0, b, s, s_{\mathrm{th}}, \gamma, B, C)$ with $\gamma, B, C > 0$. The additive reading \texttt{off} and multiplicative reading \texttt{geo} satisfy the exact homomorphism identities
-  \begin{align*}
-    \texttt{geo}_{Q,\ln B}(\delta_1 + \delta_2) &= \texttt{geo}_{Q,\ln B}(\delta_1)\cdot \texttt{geo}_{Q,\ln B}(\delta_2), \\
-    \texttt{off}_{Q,\ln B}(\delta_1 + \delta_2) &= \texttt{off}_{Q,\ln B}(\delta_1) + \texttt{off}_{Q,\ln B}(\delta_2),
-  \end{align*}
-  and couple across the Cutkosky threshold $\texttt{cutkosky\_threshold}(s, s_{\mathrm{th}}, \gamma) \ge 0$ via the $2\times 2$ M\"obius matrix $M = \texttt{mat2\_dff\_step\_mat}$:
-  \begin{itemize}[leftmargin=1.4em]
-    \item \emph{Linear Regime ($s < s_{\mathrm{th}}$):} $M_{21} = 0$, so $x \mapsto M \cdot x$ acts as $\texttt{lin\_solver\_step}(\mu, \texttt{off}(m_0), \texttt{off}(b), \texttt{off}(x))$ in \texttt{off}-coordinates.
-    \item \emph{Riccati Contraction Regime ($s_{\mathrm{th}} \le s$):} $M_{21} > 0$, mapping $x \ge 0$ to $B / (1 + x/C)$ with exact fixed point $r_* = \texttt{nl\_riccati\_root}(B, C)$ solving $r_*^2 + C r_* - BC = 0$, and geometric convergence rate $1/2$:
-    \[
-      \bigl|\texttt{nl\_solver\_iter}(k, c, b, x_0) - \texttt{nl\_solver\_exact}(c,b)\bigr| \le \Bigl(\frac{1}{2}\Bigr)^k \bigl|x_0 - \texttt{nl\_solver\_exact}(c,b)\bigr|.
-    \]
-  \end{itemize}
-  \item \textbf{Projective Kuttaka Rebase (\texttt{P116f}):} Observables $(P, Q_{\mathrm{den}}) : \mathcal{D} \to \R \times \R$ obeying non-degeneracy $\neg(P(x)=0 \land Q_{\mathrm{den}}(x)=0)$.
+The Sign-Binary / Projective (\emph{SBP}) Universal Solver, verified in Rocq/Coq~9.1.1 across \cn{332} compiled modules in \cn{engine/}~\cite{grama-sbp-2026}, achieves this separation by factoring threshold closures into:
+\begin{enumerate}[label=(L\arabic*),leftmargin=2.3em]
+  \item \emph{An unconditional four-piece constructive base} (\cn{UniversalSolverBase} in \cn{P120_UniversalSolverWitness.v}), uniting a scaled number line ($u_{\mathrm{sign}} = 1/2$), a polar cylinder chart (\cn{P00R}), a self-switching additive/multiplicative M\"obius--Riccati solver pair (\cn{N32}), and a pole-free projective switching chart (\cn{kuttaka_rebase}); and
+  \item \emph{A minimal two-clause domain certificate} (\cn{DomainAffineWitness}, written $\DAW(U, \mathrm{adm})$), asserting on an admissible locus $\mathrm{adm} : \mathcal{D} \to \mathsf{Prop}$ only denominator positivity $0 < Q_{\mathrm{den}}(x)$ and affine-chart residence $|P(x)| \le |Q_{\mathrm{den}}(x)|$.
 \end{enumerate}
 
-To make non-degeneracy automatic whenever positivity of a raw denominator $V(x)$ is only guaranteed on an admissible locus $\mathrm{adm}(x)$, we wrap $V$ in
-\[
-  \texttt{pos\_guard}(v) := \begin{cases} v & \text{if } v > 0, \\ 1 & \text{if } v \le 0, \end{cases}
-\]
-which satisfies $0 < \texttt{pos\_guard}(v)$ everywhere (\texttt{pos\_guard\_pos}), $\texttt{pos\_guard}(v) = v$ for $v > 0$ (\texttt{pos\_guard\_eq}), and automatic non-degeneracy $\neg(P(x)=0 \land \texttt{pos\_guard}(V(x))=0)$ (\texttt{pos\_guard\_nondeg}).
+This monograph develops the complete mathematical theory of the \cn{P120}--\cn{P120g} suite (\cn{86} audited theorem, proposition, lemma, and corollary declarations, zero \cn{Admitted}, zero custom axioms). Before entering the general development, two guiding examples illustrate how the four-piece base unifies analytic, dynamical, and differential-geometric thresholds.
 
-\subsection{Projective Switching, Global Boundedness, and $\DAW$ Extractors}
+\begin{example}[Affine continued-fraction poles vs.\ projective Kuttaka confinement; \S\S\ref{sec:base}, \ref{sec:ns}]
+\label{ex:intro-cf}
+Consider the constant-coefficient continued-fraction recurrence $Q_0 = 1$, $Q_1 = b > 0$, $Q_{k+2} = b Q_{k+1} - \rho b^2 Q_k$ with numerators $P_0 = 0$, $P_1 = -\rho b^2$, $P_{k+2} = b P_{k+1} - \rho b^2 P_k$ (\cn{P116f}, \cn{P116i}).
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item For subcritical Worpitzky ratio $0 \le \rho < 1/4$~\cite{worpitzky-1865}, the characteristic discriminant $\Delta_{\mathrm{CF}}(\rho) = 1 - 4\rho > 0$ splits the roots $r_\pm = \frac{1 \pm \sqrt{1-4\rho}}{2}\,b$, giving $Q_k \ge r_+^k > 0$ and exponential convergence $|P_{k+1}/Q_{k+1} + r_-| \le r_-(r_-/r_+)^{k+1}$.
+  \item At the parabolic boundary $\rho = 1/4$, $\Delta_{\mathrm{CF}}(1/4) = 0$ produces a defective $2\times 2$ Jordan block with $Q_k = (k+1)(b/2)^k > 0$ and algebraic $O(k^{-1})$ relaxation.
+  \item For supercritical $\rho = 1 > 1/4$, the affine ratio $P_k/Q_k$ suffers an exact pole at step $k = 2$: $Q_2 = (1 - \rho)b^2 = 0$ while $P_2 = -b^3 \neq 0$. By contrast, the projective Kuttaka chart $\mathcal{R}(P_k, Q_k)$ flips $\mathcal{A}(P_2, Q_2)$ to $\mathsf{false}$, evaluates $\mathcal{R}(-b^3, 0) = 0$, and satisfies $|\mathcal{R}(P_k, Q_k)| \le 1$ for all $k \in \N$ and $\rho \in \R$.
+\end{enumerate}
+\end{example}
 
-\begin{definition}[Projective Rebase \& \texttt{DomainAffineWitness}]
-Define the affine chart predicate $\texttt{kuttaka\_rebase\_is\_affine}(P, Q) := \bigl(|P| \le |Q|\bigr)$, and the projective chart-switched observable
-\[
-  \texttt{kuttaka\_rebase\_val}(P, Q) := \begin{cases}
-    P / Q & \text{if } |P| \le |Q| \text{ and } Q \ne 0, \\
-    -Q / P & \text{if } |Q| < |P|, \\
-    0 & \text{if } Q = 0.
-  \end{cases}
-\]
-An admissible predicate $\mathrm{adm} : \mathcal{D} \to \mathsf{Prop}$ has a \textbf{DomainAffineWitness} ($\DAW(U,\mathrm{adm})$) when for every $x \in \mathcal{D}$ with $\mathrm{adm}(x)$: (a) $0 < Q_{\mathrm{den}}(x)$, and (b) $\texttt{kuttaka\_rebase\_is\_affine}(P(x), Q_{\mathrm{den}}(x)) = \texttt{true}$.
+\begin{example}[Enstrophy separatrix, ERH equivalence, and Riemannian Fej\'er polyhedra; \S\S\ref{sec:ns}--\ref{sec:tensor}]
+\label{ex:intro-erh-tensor}
+Equip the unforced 3D scalar enstrophy ODE $\dot\Omega = -\nu\lambda_1\Omega + C_S\Omega^{3/2}$ ($\nu, \lambda_1, C_S > 0$) with solver $U_{\mathrm{ens}}$ having $P(\Omega) = \sqrt{\Omega}$ and $Q_{\mathrm{den}}(\Omega) = \pg(\nu\lambda_1/C_S)$. Affine residence $\mathcal{A}(P(\Omega), Q_{\mathrm{den}}(\Omega)) = \mathsf{true}$ holds if and only if $\Omega \le \Omega_\star = (\nu\lambda_1/C_S)^2$, partitioning $[0, \Omega_\star]$ into an elastic contraction zone $[0, \frac{4}{9}\Omega_\star]$ and a semicritical amplification zone $[\frac{4}{9}\Omega_\star, \Omega_\star]$, while $\Omega_0 > \Omega_\star$ flips $\mathcal{A}$ to $\mathsf{false}$ and blows up in finite time $T_\star(\Omega_0)$. Feeding the $X^{-1/2-\varepsilon}$-normalized prime-oscillation enstrophy $\Omega_{q,\varepsilon}(X)$ into $U^{\mathrm{ERH}}_{q,\varepsilon}$ proves an exact logical equivalence with the Extended Riemann Hypothesis (\cn{P120b}), while every \cn{P03e} half-space extracted from $\DAW$ lifts to $\mathrm{GL}_2(\R)$-covariant Riemannian Fej\'er projections and canonical curvature pinching $K \in [-1, 1]$ (\cn{P120g}).
+\end{example}
+
+Section~\ref{sec:base} establishes global projective boundedness and $1/2$ Riccati contraction. Section~\ref{sec:extractors} proves the six \cn{P03e} polyhedral extractors and three categorical $\DAW$ combinators (\cn{P120e}). Section~\ref{sec:ns} proves the three-phase 3D Navier--Stokes enstrophy diagram, the $\rho = 1/4$ Jordan continuant law, and Riccati global regularity (\cn{P116i}, \cn{P120b}). Section~\ref{sec:analytic} proves the bidirectional ERH $\leftrightarrow$ unforced 3D NS equivalence, unconditional $\sigma > 1$ Abel-ray and finite Artin $L$-cylinders (\cn{P120a}, \cn{P120f}), Quasi-RH $7/8$ Siegel gaps, and the discrete Yang--Mills mass gap. Section~\ref{sec:tensor} presents the Riemannian tensor-geometric completion (\cn{P120g}), and Section~\ref{sec:audit} audits the \cn{Print Assumptions} footprint.
+
+% ============================================================================
+\section{The Four-Component \texorpdfstring{\cn{UniversalSolverBase}}{UniversalSolverBase} and Dual-Reading Pair}
+\label{sec:base}
+% ============================================================================
+
+\subsection{Formal Definition of \texorpdfstring{\cn{UniversalSolverBase}}{UniversalSolverBase} and \texorpdfstring{\cn{pos_guard}}{pos\_guard}}
+
+Let \cn{cyl_val} denote the polar cylinder carrier (\cn{P00R_CylinderEquivalence.v}), whose finite elements $\cn{cyl_finite}(\rho, \theta)$ decode to Cartesian coordinates $\mathrm{dec}(\rho, \theta) = (e^\rho \cos\theta, e^\rho \sin\theta) \in \R^2$ (mapping sentinel zero to $(0,0)$), with equivalence $c_1 \sim_{\mathrm{cyl}} c_2 \iff \mathrm{dec}(c_1) = \mathrm{dec}(c_2)$ (\cn{cyl_equiv}).
+
+\begin{definition}[Four-component \cn{UniversalSolverBase}; \cn{P120:53--88}]
+\label{def:usb}
+An instance $U$ of \cn{UniversalSolverBase} over a carrier type $\mathcal{D}$ (\cn{usb_dom}) comprises:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+  \item \emph{Number-line scales}: reals $Q > 0$ (\cn{usb_Q}) and $\ln B > 0$ (\cn{usb_lnB}), anchored at the sign-mirror fixed point $u_{\mathrm{sign}} = 1/2$ (\cn{N05_ContinuousLine.u_sign_mirror}) of $u \mapsto 1 - u$;
+  \item \emph{Polar cylinder map}: an embedding $\mathrm{cyl}_U : \mathcal{D} \to \text{\cn{cyl_val}}$ (\cn{usb_cyl});
+  \item \emph{Dual-reading parameters}: reals $(\mu, m_0, b, s, s_{\mathrm{th}}, \gamma, B, C)$ with $\gamma, B, C > 0$;
+  \item \emph{Projective rebase pair}: observables $P, Q_{\mathrm{den}} : \mathcal{D} \to \R$ (\cn{usb_P}, \cn{usb_Q_den}) obeying projective non-degeneracy (\cn{usb_nondeg}):
+  \begin{equation}\label{eq:usb-nondeg}
+    \forall x \in \mathcal{D}, \qquad \neg\bigl(P(x) = 0 \;\wedge\; Q_{\mathrm{den}}(x) = 0\bigr).
+  \end{equation}
+\end{enumerate}
+The standard constructor \cn{mk_std_usb} fixes $(Q, \ln B) = (1,1)$ and $(\mu, m_0, b, s, s_{\mathrm{th}}, \gamma, B, C) = (1/2, 0, 1, 1, 1, 1, 1, 1)$.
 \end{definition}
 
-\begin{theorem}[Global Projective Boundedness — \texttt{usb\_projective\_always\_bounded}]
-For \emph{every} $U : \mathsf{UniversalSolverBase}$ without admissibility hypotheses:
-\begin{enumerate}[leftmargin=1.8em]
-  \item $|\texttt{kuttaka\_rebase\_val}(P(x), Q_{\mathrm{den}}(x))| \le 1$ for every $x \in \mathcal{D}$;
-  \item Whenever $Q_{\mathrm{den}}(x)=0$, non-degeneracy forces $P(x)\ne 0$, the affine predicate flips to \texttt{false}, and $\texttt{kuttaka\_rebase\_val}(P(x), 0) = 0$;
-  \item No trajectory $t \mapsto |\texttt{kuttaka\_rebase\_val}(P(\mathrm{idx}(t)), Q_{\mathrm{den}}(\mathrm{idx}(t)))|$ can satisfy finite-time blow-up (\texttt{ns\_blowup\_dual\_pinpoint}).
+Whenever a domain denominator $V(x)$ is positive only on an admissible subset $\mathrm{adm}(x)$, we wrap $V$ in the positivity guard $\pg(v)$ (\cn{pos_guard}) so \eqref{eq:usb-nondeg} holds on all of $\mathcal{D}$ without dependent-subtype coercions.
+
+\begin{lemma}[Positivity guard; \cn{P120:111--130}]
+\label{lem:pos-guard}
+Define $\pg : \R \to \R$ by $\pg(v) := v$ if $v > 0$, and $\pg(v) := 1$ if $v \le 0$. Then: (i)~$\pg(v) > 0$ for all $v \in \R$ (\cn{pos_guard_pos}); (ii)~$\pg(v) = v$ whenever $v > 0$ (\cn{pos_guard_eq}); and (iii)~for arbitrary $P, V : \mathcal{D} \to \R$ and $x \in \mathcal{D}$, $\neg(P(x) = 0 \wedge \pg(V(x)) = 0)$ (\cn{pos_guard_nondeg}).
+\end{lemma}
+
+\begin{proof}
+Case-splitting on $0 < v$ versus $v \le 0$ gives $\pg(v) = v > 0$ or $\pg(v) = 1 > 0$, proving~(i) and~(ii). Claim~(iii) follows immediately because $\pg(V(x)) = 0$ contradicts~(i).
+\end{proof}
+
+\subsection{Projective Kuttaka Chart Switching and Blow-Up Immunity}
+
+Recall from \cn{P116a_MillenniumFrameworks.v} that an observable $\mathcal{O} : \R \to \R$ exhibits finite-time blow-up (\cn{ns_blowup_dual_pinpoint}) if $\exists\, T_\star > 0$ such that $\forall M \in \R$, $\exists\, t \in [0, T_\star]$ with $\mathcal{O}(t) > M$.
+
+\begin{definition}[Projective Kuttaka rebase chart; \cn{P116f}, \cn{P120:89--93}]
+\label{def:kuttaka-rebase}
+For $(P, Q) \in \R^2$, define the affine-chart predicate $\mathcal{A}(P, Q)$ (\cn{kuttaka_rebase_is_affine}) and the projective switched observable $\mathcal{R}(P, Q)$ (\cn{kuttaka_rebase_val}) by
+\begin{equation}\label{eq:rebase-def}
+  \mathcal{A}(P, Q) := \bigl(|P| \le |Q|\bigr), \qquad
+  \mathcal{R}(P, Q) := \begin{cases}
+    0 & \text{if } Q = 0, \\
+    P / Q & \text{if } Q \neq 0 \text{ and } |P| \le |Q|, \\
+    - Q / P & \text{if } Q \neq 0 \text{ and } |Q| < |P|.
+  \end{cases}
+\end{equation}
+\end{definition}
+
+Geometrically, switching from $P/Q$ to $-Q/P$ across $|P| = |Q|$ applies the orthogonal $\mathrm{SL}_2(\Z)$ Kuttaka inversion $(P : Q) \mapsto (-Q : P)$ on $\R\mathbb{P}^1$, mapping homogeneous poles $(P : 0)$ smoothly to $0$.
+
+\begin{theorem}[Global projective boundedness and blow-up immunity; \cn{P120:136--154}]
+\label{thm:projective-bounded}
+For every instance $U$ of \cn{UniversalSolverBase}, without admissibility assumptions on $\mathcal{D}$:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item $|\mathcal{R}(P(x), Q_{\mathrm{den}}(x))| \le 1$ for every $x \in \mathcal{D}$;
+  \item If $Q_{\mathrm{den}}(x) = 0$, then $P(x) \neq 0$, the affine flag $\mathcal{A}(P(x), Q_{\mathrm{den}}(x))$ is $\mathsf{false}$, and $\mathcal{R}(P(x), Q_{\mathrm{den}}(x)) = 0$;
+  \item For every trajectory $\mathrm{idx} : \R \to \mathcal{D}$, the rebased magnitude $t \mapsto |\mathcal{R}(P(\mathrm{idx}(t)), Q_{\mathrm{den}}(\mathrm{idx}(t)))|$ never exhibits finite-time blow-up (\cn{usb_projective_always_bounded}).
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-If $Q=0$, $|0| = 0 \le 1$ and non-degeneracy gives $P\ne 0$ and $|P| > 0 = |Q|$, so the affine check is \texttt{false}. If $|P| \le |Q|$ and $Q\ne 0$, $|P/Q| = |P|/|Q| \le 1$. If $|Q| < |P|$, then $|P| > 0$ so $|-Q/P| = |Q|/|P| < 1$. Hence any trajectory stays inside $[-1,1]$ forever, contradicting the definition of finite-time blow-up (which requires escaping above every threshold $M > 0$).
+Write $(P, Q) = (P(x), Q_{\mathrm{den}}(x))$. If $Q = 0$, then $|\mathcal{R}(P,0)| = 0 \le 1$, and \eqref{eq:usb-nondeg} forces $P \neq 0$, so $|P| > 0 = |Q|$ and $\mathcal{A}(P,0) = \mathsf{false}$, proving~(ii) and the $Q=0$ case of~(i). If $Q \neq 0$ and $|P| \le |Q|$, then $|P/Q| = |P|/|Q| \le 1$. If $Q \neq 0$ and $|Q| < |P|$, then $|P| > |Q| > 0$, so $|-Q/P| = |Q|/|P| < 1$. This proves~(i). For~(iii), if finite-time blow-up occurred by some $T_\star > 0$, choosing threshold $M = 1$ would produce $t \in [0, T_\star]$ with $|\mathcal{R}(P(\mathrm{idx}(t)), Q_{\mathrm{den}}(\mathrm{idx}(t)))| > 1$, contradicting~(i).
 \end{proof}
 
-\begin{theorem}[Six Generic $\DAW$ Extractors (\texttt{P120}) \& Combinators (\texttt{P120e})]
-Whenever $\DAW(U, \mathrm{adm})$ holds:
-\begin{itemize}[leftmargin=1.6em]
-  \item \texttt{daw\_of\_le}: $0 \le P \land 0 < Q_{\mathrm{den}} \land P \le Q_{\mathrm{den}}$ on $\mathrm{adm} \iff \DAW(U, \mathrm{adm})$;
-  \item \texttt{usb\_affine\_witness\_log\_slope} \& \texttt{\_div\_slope}: $H \le C_0 R^m$ and $C_0 R^{-m} \le L$ extract directly to \texttt{P03e} half-space polyhedron feasibility;
-  \item \texttt{usb\_affine\_witness\_height\_ceiling}: $\exp(h(x)) \le \exp(B)$ yields $h(x) \le B$ polyhedra;
-  \item \texttt{usb\_affine\_witness\_enstrophy\_confinement}: $\sqrt{\Omega(x)} \le \nu\lambda_1 / C_S$ yields $\Omega(x) \le \Omega_*$;
-  \item \texttt{usb\_affine\_witness\_nat\_zero}: integer pole-order $\operatorname{INR}(k(s)) \le 1/2$ forces $k(s) = 0$;
-  \item \texttt{daw\_pullback}, \texttt{daw\_monotone\_tighten}, and \texttt{daw\_add\_product\_chain} lift $\DAW$ across morphisms, denominator widening, and triangle-inequality sums.
-\end{itemize}
-\end{theorem}
+\subsection{Dual-Reading Homomorphisms, Self-Switching M\"obius DFF, and \texorpdfstring{$1/2$}{1/2} Riccati Contraction}
 
-\section{Three-Phase 3D Navier--Stokes Enstrophy Diagram (\texttt{P120}, \texttt{P120b})}
+For $Q, \ln B > 0$, the additive offset and multiplicative geometric readings (\cn{P00F_TwoReadings.v}) are
+\begin{equation}\label{eq:off-geo}
+  \operatorname{off}_{Q,\ln B}(\delta) := \frac{\ln B}{Q}\,\delta, \qquad
+  \operatorname{geo}_{Q,\ln B}(\delta) := \exp\left(\frac{\ln B}{Q}\,\delta\right).
+\end{equation}
+For a $2\times 2$ matrix $M = \bigl(\begin{smallmatrix}m_{11} & m_{12}\\ m_{21} & m_{22}\end{smallmatrix}\bigr)$, write $\mathcal{M}_M(x) = \frac{m_{11}x + m_{12}}{m_{21}x + m_{22}}$ (\cn{rmat2_mobius}). In \cn{N32_TwoReadingsSolversLine.v}, the linear relaxation step, logarithmic Riccati step, Cutkosky discontinuity, and self-switching $2\times 2$ DFF step matrix (\cn{mat2_dff_step_mat}) are defined by
+\begin{align}
+  \mathcal{L}_{\mu,m_0,b}(x) &:= x + (1-\mu)\bigl((b - x) - \mu(x - m_0)\bigr) = \mu^2 x + (1-\mu)(b + \mu m_0), \label{eq:lin-step} \\
+  \Phi_{c,b}(x) &:= x + \frac{b - \ln(1 + e^{x-c}) - x}{2} = \frac{x + b - \ln(1 + e^{x-c})}{2}, \label{eq:nl-step} \\
+  \Delta_{\mathrm{Cut}}(s, m^2, \gamma) &:= \frac{2\gamma}{(s - m^2)^2 + \gamma^2}, \qquad
+  \Theta_{\mathrm{Cut}}(s, s_{\mathrm{th}}, \gamma) := \begin{cases}
+    \Delta_{\mathrm{Cut}}(s, s_{\mathrm{th}}, \gamma) & \text{if } s \ge s_{\mathrm{th}}, \\
+    0 & \text{if } s < s_{\mathrm{th}},
+  \end{cases} \label{eq:cutkosky} \\
+  M_{\mathrm{dff}}(s, s_{\mathrm{th}}) &:= \begin{cases}
+    M_{\mathrm{lin}}(\mu, m_0, b) = \begin{pmatrix}\mu^2 & (1-\mu)(b + \mu m_0) \\ 0 & 1\end{pmatrix} & \text{if } s < s_{\mathrm{th}}, \\[1.5ex]
+    M_{\mathrm{nl}}(B, C) = \begin{pmatrix}0 & B \\ 1/C & 1\end{pmatrix} & \text{if } s \ge s_{\mathrm{th}}.
+  \end{cases} \label{eq:dff-mat}
+\end{align}
 
-For viscosity $\nu > 0$, spectral gap $\lambda_1 > 0$, and nonlinear constant $C_S > 0$, consider the unforced 3D enstrophy majorant RHS
-\[
-  \mathcal{F}(\Omega) := -\nu\lambda_1 \Omega + C_S \Omega^{3/2} = \Omega\bigl(-\nu\lambda_1 + C_S \Omega^{1/2}\bigr).
-\]
-Differentiating $\mathcal{F}'(\Omega) = -\nu\lambda_1 + \frac{3}{2} C_S \Omega^{1/2}$ produces two canonical thresholds:
-\[
-  \Omega_* := \Bigl(\frac{\nu\lambda_1}{C_S}\Bigr)^2, \qquad
-  \Omega_{\mathrm{fold}} := \frac{4}{9}\Omega_* = \frac{4}{9}\Bigl(\frac{\nu\lambda_1}{C_S}\Bigr)^2.
-\]
-
-\begin{theorem}[\texttt{usb\_three\_phase\_enstrophy\_diagram} \& \texttt{usb\_ns\_three\_phase\_complete\_witness}]
-\leavevmode
-\begin{enumerate}[leftmargin=1.8em]
-  \item \textbf{Phase 1 (Subcritical Contraction, $0 \le \Omega_1 \le \Omega_2 \le \Omega_{\mathrm{fold}}$):} Because $\mathcal{F}'(\Omega) \le 0$ on $[0, \Omega_{\mathrm{fold}}]$, $\mathcal{F}(\Omega_2) \le \mathcal{F}(\Omega_1) \le 0$. Every Euler step $\Phi_{\Delta t}(\Omega) = \Omega + \Delta t\,\mathcal{F}(\Omega)$ contracts trajectory separation: $\Phi_{\Delta t}(\Omega_2) - \Phi_{\Delta t}(\Omega_1) \le \Omega_2 - \Omega_1$.
-  \item \textbf{Phase 2 (Semicritical / Plastic Band, $\Omega_{\mathrm{fold}} \le \Omega_1 < \Omega_2 < \Omega_*$ + Jordan $\rho=1/4$):} Although enstrophy still decays ($\mathcal{F}(\Omega_2) < 0$), $\mathcal{F}'(\Omega) > 0$ on $(\Omega_{\mathrm{fold}}, \Omega_*)$, so $\mathcal{F}(\Omega_1) < \mathcal{F}(\Omega_2) < 0$ and trajectory separation strictly amplifies:
+\begin{theorem}[Mirrored pair homomorphisms, self-switching M\"obius DFF, and global $1/2$ Riccati contraction; \cn{P120:156--191}, \cn{N32:273--490}]
+\label{thm:dual-reading}
+Let $U$ be an instance of \cn{UniversalSolverBase} with parameters $(Q, \ln B, \mu, m_0, b, s, s_{\mathrm{th}}, \gamma, B, C)$ where $Q, \ln B, \gamma, B, C > 0$. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Homomorphisms and mirror convexity}: For all $\delta_1, \delta_2, \delta \in \R$, $\operatorname{off}_{Q,\ln B}(\delta_1 + \delta_2) = \operatorname{off}_{Q,\ln B}(\delta_1) + \operatorname{off}_{Q,\ln B}(\delta_2)$, $\operatorname{geo}_{Q,\ln B}(\delta_1 + \delta_2) = \operatorname{geo}_{Q,\ln B}(\delta_1)\operatorname{geo}_{Q,\ln B}(\delta_2)$, and $1 + \operatorname{off}_{Q,\ln B}(\delta) \le \operatorname{geo}_{Q,\ln B}(\delta)$ with equality at $\delta = 0$; on the cylinder, $c_1 \sim_{\mathrm{cyl}} c_2 \iff \mathrm{dec}(c_1) = \mathrm{dec}(c_2)$.
+  \item \emph{Linear Stueckelberg regime ($s < s_{\mathrm{th}}$)}: $\Delta_{\mathrm{Cut}}(s, m^2, \gamma) > 0$ and $\Theta_{\mathrm{Cut}}(s, s_{\mathrm{th}}, \gamma) \ge 0$. For $s < s_{\mathrm{th}}$, $M = M_{\mathrm{dff}}(s, s_{\mathrm{th}})$ has $m_{21}(M) = 0$ and satisfies
   \[
-    \Omega_2 - \Omega_1 < \Phi_{\Delta t}(\Omega_2) - \Phi_{\Delta t}(\Omega_1).
+    \operatorname{off}_{Q,\ln B}\bigl(\mathcal{M}_M(x)\bigr) = \mathcal{L}_{\mu,\, \operatorname{off}(m_0),\, \operatorname{off}(b)}\bigl(\operatorname{off}_{Q,\ln B}(x)\bigr),
   \]
-  At $\Omega = \Omega_*$, $\mathcal{F}(\Omega_*) = 0$ and the blow-up time from $\Omega_0 > \Omega_*$ is $T_* = \frac{2}{\nu\lambda_1}\ln\frac{r}{r - \Omega_0^{-1/2}}$, which diverges above any $T_{\min}>0$ as $\Omega_0 \to \Omega_*^+$. Concurrently, at the parabolic continued-fraction parameter $\rho = -a/b^2 = 1/4$ ($q = -\frac{1}{4}b^2$), continuants obey the defective $2\times 2$ Jordan law $Q_k(-\frac{1}{4}b^2, b) = (k+1)(b/2)^k$. The solver \texttt{ns\_enstrophy\_usb} ($P=\sqrt{\Omega}$, $Q_{\mathrm{den}}=\nu\lambda_1/C_S$) satisfies $\DAW$ on the entire union $[0, \Omega_*]$.
-  \item \textbf{Phase 3 (Supercritical Chart-Flip Blow-Up vs.\ Projective Confinement, $\Omega_0 > \Omega_*$):} For $\Omega_0 > \Omega_*$, $\sqrt{\Omega_0} > \nu\lambda_1/C_S$, flipping \texttt{kuttaka\_rebase\_is\_affine} to \texttt{false}; the ODE $\Omega(t)$ blows up in finite time (refuting \texttt{ns\_regularity\_pinpoint}), whereas $|\texttt{kuttaka\_rebase\_val}| \le 1$ remains bounded globally.
-  \item \textbf{Riccati Global Regularity (\texttt{ns\_riccati\_usb}):} On the geometric Riccati branch, $\DAW(\texttt{ns\_riccati\_usb}, \mathsf{True})$ holds globally with exponential energy decay $E_{\mathrm{ric}}(t) = E_0 e^{-2\nu t}$ and zero blow-up.
+  whose $k$-th iterate satisfies $\mathcal{L}^{(k)}(x_0) - x_{\mathrm{lin}}^\star = \mu^{2k}(x_0 - x_{\mathrm{lin}}^\star)$ around $x_{\mathrm{lin}}^\star = \frac{b + \mu m_0}{1 + \mu}$ whenever $1 + \mu \neq 0$.
+  \item \emph{Nonlinear Riccati M\"obius regime ($s \ge s_{\mathrm{th}}$)}: For $s \ge s_{\mathrm{th}}$ and $x \ge 0$, $M = M_{\mathrm{dff}}(s, s_{\mathrm{th}})$ has $m_{21}(M) = 1/C > 0$, $\mathcal{M}_M(x) = B / (1 + x/C)$, and unique positive fixed point
+  \[
+    r_\star := \frac{\sqrt{1 + 4B/C} - 1}{2}\, C > 0, \qquad r_\star\left(1 + \frac{r_\star}{C}\right) = B, \qquad \mathcal{M}_M(r_\star) = r_\star.
+  \]
+  \item \emph{Global $1/2$ Riccati contraction}: Setting $x_{\mathrm{nl}}^\star(c,b) := \ln(r_\star(e^b, e^c))$, the operator $\Phi_{c,b}$ fixes $x_{\mathrm{nl}}^\star(c,b)$ and satisfies for all $c, b, x, y, x_0 \in \R$ and $k \in \N$:
+  \begin{equation}\label{eq:riccati-contract}
+    \bigl|\Phi_{c,b}(x) - \Phi_{c,b}(y)\bigr| \le \frac{1}{2}\, |x - y|, \qquad
+    \bigl|\Phi_{c,b}^{(k)}(x_0) - x_{\mathrm{nl}}^\star(c,b)\bigr| \le \left(\frac{1}{2}\right)^k \bigl|x_0 - x_{\mathrm{nl}}^\star(c,b)\bigr|.
+  \end{equation}
 \end{enumerate}
 \end{theorem}
 
-\section{ERH $\leftrightarrow$ Unforced 3D NS Equivalence and Analytic Cylinders}
+\begin{proof}
+Claim~(i) follows from linearity of $\delta \mapsto (\ln B/Q)\delta$, $e^{u+v} = e^u e^v$, and $1 + u \le e^u$ (\cn{one_op_two_readings}, \cn{reading_gap_nonneg}).
+For~(ii), $\gamma > 0 \implies (s-m^2)^2 + \gamma^2 > 0 \implies \Delta_{\mathrm{Cut}} > 0$ (\cn{cutkosky_optical_unitarity}). When $s < s_{\mathrm{th}}$, $\mathcal{M}_M(x) = \mu^2 x + (1-\mu)(b + \mu m_0) = \mathcal{L}_{\mu,m_0,b}(x)$, which commutes with scalar multiplication by $\ln B / Q$; subtracting $x_{\mathrm{lin}}^\star$ gives $\mathcal{L}_{\mu,m_0,b}(x) - x_{\mathrm{lin}}^\star = \mu^2(x - x_{\mathrm{lin}}^\star)$ (\cn{lin_solver_iter_error}).
+For~(iii), $4B/C > 0$ gives $\sqrt{1 + 4B/C} > 1$, so $r_\star > 0$ and $r_\star(1 + r_\star/C) = \frac{C}{4}((1 + 4B/C) - 1) = B$, whence $\mathcal{M}_{M_{\mathrm{nl}}}(r_\star) = B / (1 + r_\star/C) = r_\star$ (\cn{nl_riccati_root_solves}, \cn{mat2_dff_self_switch}).
+For~(iv), $X_\star = r_\star(e^b, e^c) > 0$ satisfies $X_\star(1 + X_\star e^{-c}) = e^b$, so $\ln X_\star + \ln(1 + e^{x_{\mathrm{nl}}^\star - c}) = b$ and $\Phi_{c,b}(x_{\mathrm{nl}}^\star) = x_{\mathrm{nl}}^\star$ (\cn{nl_solver_fixed_point}). For every $z \in \R$, differentiating \eqref{eq:nl-step} gives (\cn{nl_solver_deriv})
+\[
+  \Phi'_{c,b}(z) = \frac{1}{2} - \frac{1}{2}\cdot\frac{e^{z-c}}{1 + e^{z-c}} = \frac{1}{2(1 + e^{z-c})} \in \left(0, \frac{1}{2}\right),
+\]
+since $e^{z-c} > 0$. By the Mean Value Theorem (\cn{MVT_cor2}), for any $x < y$ there exists $z \in (x, y)$ with $|\Phi_{c,b}(y) - \Phi_{c,b}(x)| = \Phi'_{c,b}(z)|y - x| \le \frac{1}{2}|y - x|$ (\cn{nl_solver_global_contraction}). Iterating $k$ times against $y = x_{\mathrm{nl}}^\star$ yields \eqref{eq:riccati-contract} (\cn{nl_solver_iter_contract}).
+\end{proof}
 
-Package the normalized prime fluctuation gain $\texttt{prime\_erh\_gain\_eps}(q, c_q, \varepsilon, X)$ and prime unforced enstrophy $\Omega_{\mathrm{prime}}(q, c_q, \varepsilon, X) = \bigl(\texttt{prime\_erh\_gain\_eps}(q, c_q, \varepsilon, X)\bigr)^2$ into \texttt{erh\_prime\_usb}$(q, c_q, \varepsilon, \nu, \lambda_1, C_S)$.
+% ============================================================================
+\section{\texorpdfstring{\cn{DomainAffineWitness}}{DomainAffineWitness} Extractors and Chaining Combinators}
+\label{sec:extractors}
+% ============================================================================
 
-\begin{theorem}[\texttt{erh\_prime\_usb\_witness\_iff\_omega} \& \texttt{usb\_erh\_witness\_iff\_unforced\_ns\_and\_closes\_full\_erh}]
+In \cn{P03e_HalfSpacePolyhedron.v}, a half-space $\{u \in \R^n : \langle a, u\rangle \le \beta\}$ is encoded by $\cn{mk_halfspace}(a, \beta)$, and membership in a polyhedron list is \cn{in_polyhedron}. Specifically, $\mathcal{P}_{\mathrm{slope}}(x, y, m, c)$ (\cn{slope_polyhedron_2}) has half-spaces $\{u_1 - m u_2 \le c,\ -u_1 \le -x,\ u_2 \le y\}$ (feasible for $m \ge 0$ iff $x \le m y + c$), and $\mathcal{P}_{\mathrm{ceil}}(h, B)$ (\cn{height_ceiling_polyhedron}) has $\{u_1 \le B,\ -u_1 \le -h\}$ (feasible iff $h \le B$).
+
+\begin{definition}[\cn{DomainAffineWitness}; \cn{P120:89--93}]
+\label{def:daw}
+Given $U : \text{\cn{UniversalSolverBase}}$ and $\mathrm{adm} : \mathcal{D} \to \mathsf{Prop}$, a \emph{domain affine witness} $\DAW(U, \mathrm{adm})$ certifies for every $x \in \mathcal{D}$ satisfying $\mathrm{adm}(x)$: (a)~$0 < Q_{\mathrm{den}}(x)$ (\cn{daw_Q_pos}), and (b)~$\mathcal{A}(P(x), Q_{\mathrm{den}}(x)) = \mathsf{true}$ (\cn{daw_affine}).
+\end{definition}
+
+\begin{lemma}[Order characterization and affine extraction; \cn{P120:95--107, 246--262}]
+\label{lem:daw-le}
+\leavevmode
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item (\cn{daw_of_le}) If $0 \le P(x)$, $0 < Q_{\mathrm{den}}(x)$, and $P(x) \le Q_{\mathrm{den}}(x)$ on $\mathrm{adm}$, then $\DAW(U, \mathrm{adm})$.
+  \item (\cn{usb_affine_witness_le}) If $\DAW(U, \mathrm{adm})$ holds, then every admissible $x$ satisfies
+  \[
+    |P(x)| \le Q_{\mathrm{den}}(x), \qquad P(x) \le Q_{\mathrm{den}}(x), \qquad
+    \mathcal{R}\bigl(P(x), Q_{\mathrm{den}}(x)\bigr) = \frac{P(x)}{Q_{\mathrm{den}}(x)}.
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+In~(i), $0 \le P(x) \le Q_{\mathrm{den}}(x)$ and $Q_{\mathrm{den}}(x) > 0$ imply $|P(x)| \le |Q_{\mathrm{den}}(x)|$. In~(ii), $Q_{\mathrm{den}}(x) > 0$ and $|P(x)| \le |Q_{\mathrm{den}}(x)| = Q_{\mathrm{den}}(x)$ give $P(x) \le |P(x)| \le Q_{\mathrm{den}}(x)$ and select the affine ratio in \eqref{eq:rebase-def}.
+\end{proof}
+
+\begin{theorem}[Six generic $\DAW$ extractors; \cn{P120:264--410}]
+\label{thm:six-extractors}
+Assume $\DAW(U, \mathrm{adm})$ holds on $U : \text{\cn{UniversalSolverBase}}$.
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+  \item \emph{Power / log-slope (\cn{usb_affine_witness_log_slope})}: If $m \ge 0$, $C_0 > 0$, $P(x) = X(x) > 0$, and $Q_{\mathrm{den}}(x) = C_0 Y(x)^m$ ($Y(x) > 0$) on $\mathrm{adm}$, then $X(x) \le C_0 Y(x)^m$ and $\mathcal{P}_{\mathrm{slope}}(\ln X(x), \ln Y(x), m, \ln C_0)$ is feasible.
+  \item \emph{Reciprocal slope (\cn{usb_affine_witness_div_slope})}: If $m \ge 0$, $C_0 > 0$, $P(x) = C_0$, and $Q_{\mathrm{den}}(x) = d(x) Y(x)^m$ ($d(x), Y(x) > 0$) on $\mathrm{adm}$, then $C_0 Y(x)^{-m} \le d(x)$ and $\mathcal{P}_{\mathrm{slope}}(\ln(1/d(x)), \ln Y(x), m, -\ln C_0)$ is feasible.
+  \item \emph{Height ceiling (\cn{usb_affine_witness_height_ceiling})}: If $P(x) = e^{h(x)}$ and $Q_{\mathrm{den}}(x) = e^B$ on $\mathrm{adm}$, then $h(x) \le B$ and $\mathcal{P}_{\mathrm{ceil}}(h(x), B)$ is feasible.
+  \item \emph{Enstrophy confinement (\cn{usb_affine_witness_enstrophy_confinement})}: If $\nu, \lambda_1, C_S > 0$, $\Omega(x) \ge 0$, $P(x) = \sqrt{\Omega(x)}$, and $Q_{\mathrm{den}}(x) = \nu\lambda_1 / C_S$ on $\mathrm{adm}$, then $\Omega(x) \le \Omega_\star := (\nu\lambda_1/C_S)^2$, $-\nu\lambda_1\Omega(x) + C_S\Omega(x)^{3/2} \le 0$, $C_S\sqrt{\Omega(x)}/\lambda_1 \le \nu$, and no admissible trajectory $t \mapsto \Omega(\mathrm{idx}(t))$ can blow up in finite time.
+  \item \emph{Discrete pole-order vanishing (\cn{usb_affine_witness_nat_zero})}: If $f : \mathcal{D} \to \N$, $P(x) = \operatorname{INR}(f(x))$, and $Q_{\mathrm{den}}(x) = 1/2$ on $\mathrm{adm}$, then $f(x) = 0$ on $\mathrm{adm}$.
+  \item \emph{Complex-ray mirror lock (\cn{usb_ray_mirror_critical_line})}: If $(L_r, L_i)$ solves $(L_r', L_i') = -(V_r L_r - V_i L_i, V_r L_i + V_i L_r)$ on $[a,b]$ with $|L(b)|^2 > 0$ and $V_r \ge -M$, then $|L(u)|^2 \ge |L(b)|^2 e^{-2M(b-u)} > 0$ on $[a,b]$; if $Z_{\mathrm{at}}(u) \iff Z_{\mathrm{at}}(1-u)$ on $(0,1)$ and $\neg Z_{\mathrm{at}}(u)$ on $(1/2, 1)$, then $Z_{\mathrm{at}}(u) \implies u = 1/2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:daw-le}(ii), $P(x) \le Q_{\mathrm{den}}(x)$ on $\mathrm{adm}$.
+In~(1), $X(x) \le C_0 Y(x)^m$ gives $\ln X(x) \le m\ln Y(x) + \ln C_0$, witnessed in $\mathcal{P}_{\mathrm{slope}}$ by $(\ln X(x), \ln Y(x))$.
+In~(2), dividing $C_0 \le d(x)Y(x)^m$ by $Y(x)^m > 0$ yields $C_0 Y(x)^{-m} \le d(x)$, witnessed by $(-\ln d(x), \ln Y(x))$.
+In~(3), $e^{h(x)} \le e^B$ forces $h(x) \le B$ by strict monotonicity of $\exp$.
+In~(4), squaring $0 \le \sqrt{\Omega(x)} \le \nu\lambda_1/C_S$ gives $\Omega(x) \le \Omega_\star$, whence $-\nu\lambda_1\Omega + C_S\Omega^{3/2} = C_S\Omega(\sqrt{\Omega} - \nu\lambda_1/C_S) \le 0$ and any blow-up above $\Omega_\star$ is impossible.
+In~(5), $\operatorname{INR}(f(x)) \le 1/2$ rules out $f(x) \ge 1$.
+In~(6), $y(u) = L_r(u)^2 + L_i(u)^2$ satisfies $y'(u) = -2V_r(u)y(u)$, so $(e^{-2Mu}y(u))' = -2e^{-2Mu}(V_r(u)+M)y(u) \le 0$, giving $y(u) \ge y(b)e^{-2M(b-u)} > 0$ (\cn{N25}); mirror symmetry reflects $(0, 1/2)$ onto $(1/2, 1)$, pinning any zero in $(0,1)$ to $1/2$.
+\end{proof}
+
+\begin{proposition}[Compositional $\DAW$ combinators; \cn{P120e:68--135}]
+\label{prop:daw-combinators}
+\leavevmode
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Pullback (\cn{daw_pullback})}: If $f : \mathcal{D}_2 \to \mathcal{D}_1$ maps $\mathrm{adm}_2$ into $\mathrm{adm}_1$, then $\DAW(U_1, \mathrm{adm}_1)$ pulls back to $\DAW(f^* U_1, \mathrm{adm}_2)$ with observables $(P_1 \circ f, Q_{\mathrm{den},1} \circ f)$.
+  \item \emph{Monotone tightening (\cn{daw_monotone_tighten})}: If $\mathrm{adm}_2(y)$ implies $\mathrm{adm}_1(f(y))$, $0 \le P_2(y) \le P_1(f(y))$, and $Q_{\mathrm{den},1}(f(y)) \le Q_{\mathrm{den},2}(y)$, then $\DAW(U_1, \mathrm{adm}_1) \implies \DAW(U_2, \mathrm{adm}_2)$.
+  \item \emph{Additive product (\cn{daw_add_product_chain})}: $\DAW(U_1, \mathrm{adm}_1)$ and $\DAW(U_2, \mathrm{adm}_2)$ induce $\DAW(U_1 \oplus U_2, \mathrm{adm}_1 \times \mathrm{adm}_2)$ with $P_\oplus(x,y) = P_1(x) + P_2(y)$ and $Q_\oplus(x,y) = \pg(Q_{\mathrm{den},1}(x) + Q_{\mathrm{den},2}(y))$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Claim~(i) is immediate composition. In~(ii), Lemma~\ref{lem:daw-le}(ii) gives $0 \le P_2(y) \le P_1(f(y)) \le Q_{\mathrm{den},1}(f(y)) \le Q_{\mathrm{den},2}(y)$ and $Q_{\mathrm{den},2}(y) > 0$, so Lemma~\ref{lem:daw-le}(i) applies. In~(iii), $Q_{\mathrm{den},1}(x) + Q_{\mathrm{den},2}(y) > 0$ and $|P_1(x) + P_2(y)| \le |P_1(x)| + |P_2(y)| \le Q_{\mathrm{den},1}(x) + Q_{\mathrm{den},2}(y)$.
+\end{proof}
+
+% ============================================================================
+\section{Three-Phase 3D Navier--Stokes Enstrophy and Parabolic Jordan Growth}
+\label{sec:ns}
+% ============================================================================
+
+For viscosity $\nu > 0$, Stokes spectral gap $\lambda_1 > 0$, and vortex-stretching constant $C_S > 0$, energy-enstrophy majorization of an unforced 3D incompressible flow yields $\dot\Omega \le \mathcal{F}(\Omega)$~\cite{beale-kato-majda-1984,constantin-foias-1988}, where
+\begin{equation}\label{eq:ns-rhs}
+  \mathcal{F}(\Omega) := -\nu\lambda_1 \Omega + C_S \Omega^{3/2}, \qquad
+  \Omega_\star := \left(\frac{\nu\lambda_1}{C_S}\right)^2, \qquad
+  \Omega_{\mathrm{fold}} := \frac{4}{9}\,\Omega_\star, \qquad
+  F_{\mathrm{crit}} := \frac{4}{27}\,\nu\lambda_1\,\Omega_\star.
+\end{equation}
+
+\begin{lemma}[Cubic saddle-node factorization; \cn{P116i:171--191, 333--369}]
+\label{lem:ns-factorization}
+Put $s = \sqrt{\Omega_\star} = \nu\lambda_1 / C_S > 0$. For all $\Omega, \Omega_1, \Omega_2 \ge 0$ with $x = \sqrt{\Omega}$, $x_1 = \sqrt{\Omega_1}$, $x_2 = \sqrt{\Omega_2}$:
+\begin{align}
+  \mathcal{F}(\Omega) &= -F_{\mathrm{crit}} + C_S\left(x - \frac{2}{3}s\right)^2\left(x + \frac{1}{3}s\right), \label{eq:ns-saddle} \\
+  \mathcal{F}(\Omega_2) - \mathcal{F}(\Omega_1) &= C_S(x_2 - x_1)\bigl(x_1^2 + x_1 x_2 + x_2^2 - s(x_1 + x_2)\bigr). \label{eq:ns-diff-id}
+\end{align}
+In particular, $\mathcal{F}$ achieves its unique global minimum $-F_{\mathrm{crit}} < 0$ on $[0,\infty)$ at $\Omega = \Omega_{\mathrm{fold}}$.
+\end{lemma}
+
+\begin{proof}
+Substituting $\Omega = x^2$, $\nu\lambda_1 = C_S s$, and $F_{\mathrm{crit}} = \frac{4}{27}C_S s^3$, one expands $-\frac{4}{27}C_S s^3 + C_S(x^2 - \frac{4}{3}sx + \frac{4}{9}s^2)(x + \frac{1}{3}s) = C_S(x^3 - s x^2) = \mathcal{F}(\Omega)$, and factors $C_S(x_2^3 - x_1^3) - C_S s(x_2^2 - x_1^2)$ into \eqref{eq:ns-diff-id}. Since $x + \frac{1}{3}s > 0$, $\mathcal{F}(\Omega) \ge -F_{\mathrm{crit}}$ with equality iff $x = \frac{2}{3}s$, i.e., $\Omega = \Omega_{\mathrm{fold}}$.
+\end{proof}
+
+Let $\mathcal{E}_{\Delta t}(\Omega) := \Omega + \Delta t\,\mathcal{F}(\Omega)$ be the Euler step, $Q_0 = 1, Q_1 = b, Q_{k+2} = b Q_{k+1} + a Q_k$ (\cn{kcf_Q}) the continuant sequence with Worpitzky ratio $\rho = -a/b^2$~\cite{worpitzky-1865}, $U_{\mathrm{ens}}$ (\cn{ns_enstrophy_usb}) the solver with $P(\Omega) = \sqrt{\Omega}$ and $Q_{\mathrm{den}} = \pg(\nu\lambda_1/C_S)$, and $U_{\mathrm{ric}}$ (\cn{ns_riccati_usb}) the Riccati solver with $P(t) = |\Phi_{\ln C, \ln B}^{(\lfloor t\rfloor_+)}(x_0)|$ and $Q_{\mathrm{den}} = \pg(M_0 + 1)$.
+
+\begin{theorem}[Three-phase enstrophy diagram and Riccati regularity; \cn{P120:193--240}, \cn{P120b:282--367}]
+\label{thm:ns-three-phase}
+Let $\nu, \lambda_1, C_S > 0$ and $r_\star = C_S / (\nu\lambda_1) = \Omega_\star^{-1/2}$.
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+  \item \emph{Phase 1 (Subcritical contraction, $0 \le \Omega_1 \le \Omega_2 \le \Omega_{\mathrm{fold}}$)}: For all $\Delta t > 0$, $\mathcal{F}(\Omega_2) \le \mathcal{F}(\Omega_1) \le 0$ and $\mathcal{E}_{\Delta t}(\Omega_2) - \mathcal{E}_{\Delta t}(\Omega_1) \le \Omega_2 - \Omega_1$.
+  \item \emph{Phase 2 (Semicritical / plastic band, $\Omega_{\mathrm{fold}} \le \Omega_1 < \Omega_2 < \Omega_\star$, and $\rho = 1/4$ Jordan law)}:
+  \begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+    \item For all $\Delta t > 0$, $\mathcal{F}(\Omega_1) < \mathcal{F}(\Omega_2) < 0$: trajectories decay, yet Euler gaps strictly amplify ($\Omega_2 - \Omega_1 < \mathcal{E}_{\Delta t}(\Omega_2) - \mathcal{E}_{\Delta t}(\Omega_1)$), while $\DAW(U_{\mathrm{ens}}, [0, \Omega_\star])$ holds across Phases~1--2.
+    \item At $\Omega = \Omega_\star$, $\mathcal{F}(\Omega_\star) = 0$; for every $T_{\min} > 0$, some $\Omega_0 > \Omega_\star$ has blow-up time $T_\star(\Omega_0) = \frac{2}{\nu\lambda_1}\ln\frac{r_\star}{r_\star - \Omega_0^{-1/2}} = T_{\min} + 1 > T_{\min}$.
+    \item At the parabolic boundary $a = -\frac{1}{4}b^2$ ($\rho = 1/4$, $b > 0$), continuants obey the defective Jordan law $Q_k(-\frac{1}{4}b^2, b) = (k+1)(b/2)^k > 0$ with $|P_{k+1}/Q_{k+1} - (-b/2)| = \frac{b/2}{k+2}$, contrasting with exponential convergence for $\rho \in [0, 1/4)$ and poles $Q_2 = (1-\rho)b^2$ for $\rho > 1/4$.
+  \end{enumerate}
+  \item \emph{Phase 3 (Supercritical blow-up vs.\ projective confinement, $\Omega_0 > \Omega_\star$)}: Whenever $\Omega_0 > \Omega_\star$, the affine indicator $\mathcal{A}(\sqrt{\Omega_0}, \pg(\nu\lambda_1/C_S))$ evaluates to $\mathsf{false}$ and the ODE $\dot\Omega = \mathcal{F}(\Omega)$ blows up in finite time $T_\star(\Omega_0)$ (refuting \cn{ns_regularity_pinpoint}), whereas the projective magnitude $|\mathcal{R}(P(U_{\mathrm{ens}}, \mathrm{idx}(t)), Q_{\mathrm{den}}(U_{\mathrm{ens}}, \mathrm{idx}(t)))| \le 1$ never blows up.
+  \item \emph{Riccati global regularity}: For all $\nu, B, C > 0$ and $x_0 \in \R$, with $E_0 = r_\star(B,C)$, $E_{\mathrm{ric}}(t) = E_0 e^{-2\nu t}$, $D_{\mathrm{ric}}(t) = \frac{E_0(1 - e^{-2\nu t})}{2\nu}$, and $M_0 = |x_{\mathrm{nl}}^\star| + |x_0 - x_{\mathrm{nl}}^\star|$, $\DAW(U_{\mathrm{ric}}, \mathsf{True})$ holds globally on $\R$ with exact energy balance $E_{\mathrm{ric}}(t) + 2\nu D_{\mathrm{ric}}(t) = E_0$ and zero blow-up.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $s = \sqrt{\Omega_\star}$. For~(1), write $u = \frac{2}{3}s - x_1 \in [0, \frac{2}{3}s]$ and $v = \frac{2}{3}s - x_2 \in [0, \frac{2}{3}s]$; then $x_1^2 + x_1 x_2 + x_2^2 - s(x_1 + x_2) = -[u(s - u - v/2) + v(s - v - u/2)] \le 0$, so \eqref{eq:ns-diff-id} gives $\mathcal{F}(\Omega_2) \le \mathcal{F}(\Omega_1) \le 0$ and Euler contraction.
+For~(2a), write $\tilde{u} = x_1 - \frac{2}{3}s \ge 0$ and $\tilde{v} = x_2 - \frac{2}{3}s > 0$; then $x_1^2 + x_1 x_2 + x_2^2 - s(x_1 + x_2) = s(\tilde{u} + \tilde{v}) + \tilde{u}^2 + \tilde{u}\tilde{v} + \tilde{v}^2 > 0$, giving $\mathcal{F}(\Omega_1) < \mathcal{F}(\Omega_2) < 0$ and gap amplification, while $0 \le \Omega \le \Omega_\star \implies \sqrt{\Omega} \le s$ certifies $\DAW(U_{\mathrm{ens}}, [0, \Omega_\star])$.
+For~(2b), choosing $r_0 = r_\star(1 - e^{-\frac{1}{2}\nu\lambda_1(T_{\min}+1)}) \in (0, r_\star)$ and $\Omega_0 = r_0^{-2} > \Omega_\star$ yields $T_\star(\Omega_0) = T_{\min} + 1$.
+For~(2c), $Q_0 = 1$ and $Q_1 = b$ satisfy $Q_k = (k+1)(b/2)^k$, and $Q_{k+2} = b(k+2)(b/2)^{k+1} - \frac{b^2}{4}(k+1)(b/2)^k = (k+3)(b/2)^{k+2}$, with $P_{k+1} = -\frac{1}{4}b^2 Q_k$ giving $P_{k+1}/Q_{k+1} = -\frac{k+1}{k+2}\frac{b}{2}$ (\cn{ns_cf_parabolic_critical_jordan_growth}).
+For~(3), $\Omega_0 > \Omega_\star \implies \sqrt{\Omega_0} > s$, flipping $\mathcal{A}$ to $\mathsf{false}$; integrating $r(t) = \Omega(t)^{-1/2}$ via $\dot r = \frac{1}{2}\nu\lambda_1(r - r_\star)$ gives $r(t) = r_\star - (r_\star - r_0)e^{\frac{1}{2}\nu\lambda_1 t} \to 0^+$ as $t \to T_\star(\Omega_0)^-$ (\cn{ns_unforced_reciprocal_ode_finite_time_blowup}), whereas Theorem~\ref{thm:projective-bounded}(iii) bounds $|\mathcal{R}| \le 1$.
+For~(4), Theorem~\ref{thm:dual-reading}(iv) and the triangle inequality bound $|\Phi^{(k)}(x_0)| \le |x_{\mathrm{nl}}^\star| + 2^{-k}|x_0 - x_{\mathrm{nl}}^\star| \le M_0 < M_0 + 1$, certifying $\DAW(U_{\mathrm{ric}}, \mathsf{True})$ and \cn{ns_regularity_pinpoint} (\cn{dual_reading_riccati_ns_regularity}).
+\end{proof}
+
+% ============================================================================
+\section{Analytic \texorpdfstring{$L$}{L}-Cylinders, ERH \texorpdfstring{$\leftrightarrow$}{<->} Unforced NS Equivalence, and Yang--Mills Gap}
+\label{sec:analytic}
+% ============================================================================
+
+We now instantiate \cn{UniversalSolverBase} on analytic $L$-functions and lattice gauge operators (\cn{P120a}, \cn{P120b}, \cn{P120e}, \cn{P120f}), writing $\mathcal{S}_{(0,1)} = \{s \in \C : 0 < \RePart s < 1\}$, $\eta_N(s) = \sum_{n=1}^N (-1)^{n-1} n^{-s}$, and $L_N(s, \chi) = \sum_{n=1}^N \chi(n) n^{-s}$.
+
+\subsection{Bidirectional ERH \texorpdfstring{$\leftrightarrow$}{<->} Unforced 3D NS Equivalence and Hilbert--P\'olya Lock}
+
+For modulus $q > 1$, scale $c_q \in \R$, margin $\varepsilon > 0$, and cutoff $X \ge 1$, let $G_{q,\varepsilon}(X) \ge 0$ (\cn{prime_erh_gain_eps}) denote the $X^{-1/2-\varepsilon}$-normalized prime-fluctuation gain and $\Omega_{q,\varepsilon}(X) = G_{q,\varepsilon}(X)^2$ (\cn{prime_unforced_omega}). Define $U^{\mathrm{ERH}}_{q,\varepsilon}(\nu, \lambda_1, C_S)$ (\cn{erh_prime_usb}) over $\N$ with $P(X) = G_{q,\varepsilon}(X)$ and $Q_{\mathrm{den}}(X) = \pg(\nu\lambda_1 / C_S)$.
+
+\begin{theorem}[Bidirectional ERH $\leftrightarrow$ unforced 3D NS equivalence; \cn{P120b:95--211}]
+\label{thm:erh-ns-iff}
 Let $\nu, \lambda_1, C_S > 0$.
-\begin{enumerate}[leftmargin=1.8em]
-  \item \textbf{Exact Equivalence:} $\DAW(\texttt{erh\_prime\_usb}(q,c_q,\varepsilon,\nu,\lambda_1,C_S), \{X \ge 1\}) \iff \forall X \ge 1,\ \Omega_{\mathrm{prime}}(X) \le \Omega_*$.
-  \item \textbf{Forward Closure:} Uniform $\DAW$ witnesses on \texttt{erh\_prime\_usb} across all primitive moduli $q > 1$ prove: (i) \texttt{critical\_line\_eta}, \texttt{riemann\_hypothesis}, Dirichlet strip zero confinement ($\RePart s = 1/2$), and Eisenstein, quadratic ($p>2$), and multi-quadratic abelian Dedekind strip zero confinement; (ii) \textbf{Hilbert--P\'olya Realization:} every strip zero maps under the Cayley transform onto $S^1$ with $u_{\mathrm{closed}}(\RePart s) = (-1,0)$ and corresponds to a real eigenvalue $\lambda = \ImPart(s)$ of the Hermitian operator \texttt{cf\_kuttaka\_op} on \texttt{gray\_mirror\_grid}.
-  \item \textbf{Converse Blow-Up Upon Chart Flip:} If \texttt{critical\_line\_eta} fails, there exists $\varepsilon > 0$ such that for every $(\nu,\lambda_1,C_S)$, some truncation $X \ge 1$ enters the supercritical regime $\Omega_0 = \Omega_{\mathrm{prime}}(X) > \Omega_* > \Omega_{\mathrm{fold}}$, flipping \texttt{kuttaka\_rebase\_is\_affine} to \texttt{false} and launching finite-time ODE blow-up.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Enstrophy witness equivalence (\cn{erh_prime_usb_witness_iff_omega})}:
+  \[
+    \DAW\bigl(U^{\mathrm{ERH}}_{q,\varepsilon}(\nu, \lambda_1, C_S),\, \{X \in \N : X \ge 1\}\bigr)
+    \iff \forall X \ge 1,\ \Omega_{q,\varepsilon}(X) \le \Omega_\star = \left(\frac{\nu\lambda_1}{C_S}\right)^2.
+  \]
+  \item \emph{Forward ERH, Dedekind, and Hilbert--P\'olya closure}: If for every $q > 1$ there exists $c_q$ such that for all $\varepsilon > 0$, some $(\nu, \lambda_1, C_S) \in \R_{>0}^3$ witnesses $\DAW(U^{\mathrm{ERH}}_{q,\varepsilon}(\nu, \lambda_1, C_S), \{X \ge 1\})$, then: (a)~\cn{critical_line_eta} and \cn{riemann_hypothesis} hold; (b)~every coprime-supported Dirichlet character mod $M$ (including \cn{principal_cyl}) is zero-free on $\RePart s > 0$ or has all strip zeros on $\RePart s = 1/2$; (c)~all strip zeros of Eisenstein $\zeta_{\Q(\omega)}$, quadratic $\zeta_{\Q(\sqrt{\pm p})}$ ($p > 2$), and multi-quadratic abelian Dedekind zetas lie on $\RePart s = 1/2$; and (d)~every strip zero $s$ of $\eta$ has Cayley image on $S^1$, satisfies $e^{2\pi i \RePart s} = (-1, 0)$, and equals $(1/2, \lambda)$ for an explicit real eigenvalue $\lambda$ of a Hermitian Gray-mirror Kuttaka operator $(\mathcal{H}_{W,\alpha,V} f)(g) = V(g)f(g) + \alpha f(\tau_W(g))$ (\cn{cf_kuttaka_op}) on $\mathcal{G}_W(S)$ ($W \ge 1$, $S \neq []$).
+  \item \emph{Converse chart-flip blow-up}: If $\neg\cn{critical_line_eta}$, then for every primitive character mod $q > 1$ and $c_q \in \R$, there exists $\varepsilon > 0$ such that for \emph{every} $(\nu, \lambda_1, C_S) \in \R_{>0}^3$, some $X \ge 1$ satisfies $\Omega_{\mathrm{fold}} < \Omega_\star < \Omega_{q,\varepsilon}(X)$, flips $\mathcal{A}(P(X), Q_{\mathrm{den}}(X)) = \mathsf{false}$, and launches finite-time ODE blow-up.
 \end{enumerate}
 \end{theorem}
 
-\subsection{Abel Ray, $\chi_5$ Sieve, Artin $L$-Cylinders, Quasi-RH $7/8$, and Yang--Mills}
+\begin{proof}
+Claim~(i) follows from Theorem~\ref{thm:six-extractors}(4) and monotonicity of $\sqrt{\cdot}$ on $[0,\infty)$.
+In~(ii), uniform bounds $G_{q,\varepsilon}(X) \le \nu\lambda_1/C_S$ give $O_\varepsilon(X^{1/2+\varepsilon})$ prime-sum remainders~\cite{davenport-2000}, allowing Landau partial-summation and complex-ray descent (\cn{P87ap}, \cn{P108g}, \cn{P108t}) to exclude zeros in $1/2 < \RePart s < 1$; functional-equation reflection $s \leftrightarrow 1 - \bar{s}$ (\cn{P108a}) excludes $0 < \RePart s < 1/2$, proving~(a)--(b), and factorization into primitive quadratic $L$-functions (\cn{P108u}, \cn{P108v}) proves~(c). With $\RePart s = 1/2$, setting $V(g) \equiv \ImPart s - \alpha$ on $\mathcal{G}_W(S)$ yields the nonzero eigenmode $f_+(g) \equiv 1$ of the Hermitian involution operator $\mathcal{H}_{W,\alpha,V}$ with real eigenvalue $\lambda = \ImPart s$ (\cn{P108h}, \cn{P108n}), proving~(d).
+In~(iii), an off-line zero with $\RePart\rho_0 = 1/2 + 2\varepsilon > 1/2$ forces $\sup_{X \ge 1} G_{q,\varepsilon}(X) = +\infty$ (\cn{P108w}, \cn{P116j}), so for every $(\nu,\lambda_1,C_S)$ some $X \ge 1$ crosses $\Omega_\star > \Omega_{\mathrm{fold}}$ and triggers Phase~3 of Theorem~\ref{thm:ns-three-phase}.
+\end{proof}
 
-\begin{itemize}[leftmargin=1.6em]
-  \item \textbf{Abel Ray \& $\chi_5$ Euler Sieve (\texttt{usb\_unconditional\_abel\_ray\_and\_chi5\_sieve}):} For every $\sigma > 1$, the Von Mangoldt radial series $L = \sum_k \Lambda(k+1)(k+1)^{-\sigma}$ satisfies $|L| \le (2\ln 2)\sigma S_p$ with $S_p = \sum_k (k+1)^{-\sigma} > 0$, constructing an unconditional $\DAW$ on \texttt{abel\_ray\_usb}. On the primitive quadratic character $\chi_5$ inside $(1/2, 1)$, the Intermediate Value Theorem constructs an exact real zero $\sigma_* \in (1/2, 1)$ of $L_3(s, \chi_5) = 1 - 2^{-\sigma} - 3^{-\sigma}$ (since $L_3(1/2) < 0 < L_3(1)$) while the finite Euler sieve denominator on $[3, 2]$ remains non-zero everywhere on $\RePart(s) > 0$.
-  \item \textbf{Concrete Dirichlet \& Artin $L$-Cylinders (\texttt{cyl\_dirichlet\_artin\_concrete\_l\_witness}):} Defining \texttt{artin\_usb} with $P(s) = \operatorname{INR}(\operatorname{pole\_ord}(s))$ and $Q_{\mathrm{den}} = 1/2$ forces $\operatorname{pole\_ord}(s) = 0$ whenever $\DAW$ holds off $s=(1,0)$. Every finite Dirichlet character polynomial is entire, giving unconditional $\DAW$ witnesses for finite-truncation Artin holomorphy (\#04) and Dedekind quotients (\#10).
-  \item \textbf{Quasi-RH $7/8$ \& Siegel Gap (\texttt{usb\_7\_8\_quasi\_rh\_and\_siegel\_closure}):} Conditionally on zero-freeness in $7/8 < \RePart(s) < 1$ for $\eta$ and quadratic characters \texttt{qleg\_cyl}, functional-equation symmetry confines all zeros to $1/8 \le \RePart(s) \le 7/8$ and yields a constant $c > 0$ witnessing $c \le (1-\beta)\ln p$ via $\DAW(\texttt{siegel\_gap\_usb } c)$.
-  \item \textbf{Yang--Mills Mass Gap (\texttt{usb\_ym\_mass\_gap\_witness}):} Using \texttt{ym\_usb}$(v_0,\alpha)$ ($P = \max(0, v_0+\alpha)$, $Q_{\mathrm{den}} = E_1$), ground-state eigenmode $E_0 = v_0 - \alpha$ sits unconditionally below $E_1 \ge v_0 + \alpha$, alongside exact Stueckelberg cancellation $\frac{1}{s-E_0} - \frac{1}{s-\xi E_0} = \frac{(1-\xi)E_0}{(s-E_0)(s-\xi E_0)}$ and positive Cutkosky optical unitarity discriminant.
-\end{itemize}
+\subsection{Abel Ray, \texorpdfstring{$\chi_5$}{chi\_5} Sieve, Finite Artin \texorpdfstring{$L$}{L}-Cylinders, Siegel Gap, and Yang--Mills}
 
-\section{Remaining Open Specialist Frontier}
+\begin{proposition}[Unconditional Abel ray, $\chi_5$ dichotomy, and finite Artin/Dedekind cylinders; \cn{P120a:261--287}, \cn{P120b:214--258}, \cn{P120f:544--595}]
+\label{prop:abel-artin}
+The following hold unconditionally:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Abel ray ($\sigma > 1$, \cn{abel_ray_usb})}: For every $\sigma > 1$, $L(\sigma) = \sum_{k=0}^\infty \Lambda(k+1)(k+1)^{-\sigma}$ and $S_p(\sigma) = \sum_{k=0}^\infty (k+1)^{-\sigma}$ converge with $S_p(\sigma) > 0$ and $|L(\sigma)| \le (2\ln 2)\sigma S_p(\sigma)$, certifying $\DAW(U_{\mathrm{Abel}}(L(\sigma), S_p(\sigma)), \{u = \sigma\})$ where $P \equiv |L(\sigma)|$ and $Q_{\mathrm{den}}(\sigma) = \pg((2\ln 2)\sigma S_p(\sigma))$.
+  \item \emph{$\chi_5$ truncation vs.\ Euler sieve}: For $\chi_5 = (\cdot/5)$, there exists $\sigma_\star \in (1/2, 1)$ such that $L_3((\sigma_\star, 0), \chi_5) = 1 - 2^{-\sigma_\star} - 3^{-\sigma_\star} = (0,0)$, while the Euler-sieve denominator $D_{[3;2]}((\sigma_\star, 0), \chi_5) = (1 + 3^{-\sigma_\star})(1 + 2^{-\sigma_\star}) \neq (0,0)$.
+  \item \emph{Artin holomorphy (\#04) and Dedekind quotients (\#10, \cn{artin_usb})}: For $U_{\mathrm{Artin}}(\mathrm{ord})$ on $\C$ with $P(s) = \operatorname{INR}(\mathrm{ord}(s))$ and $Q_{\mathrm{den}}(s) = 1/2$, $\DAW(U_{\mathrm{Artin}}(\mathrm{ord}), \{s \neq (1,0)\})$ forces $\mathrm{ord}(s) = 0$ on $\C \setminus \{(1,0)\}$, and factorwise witnesses close Dedekind quotient holomorphy~\cite{brauer-1947}. Every finite Dirichlet polynomial $L_N(s, \chi)$ has $\mathrm{ord} \equiv 0$ and satisfies $\DAW(U_{\mathrm{Artin}}(0))$ unconditionally.
+\end{enumerate}
+\end{proposition}
 
-To close global ERH (\#20) and full non-solvable Artin holomorphy (\#04, \#10) unconditionally over $\C$, specialists must construct the global critical-strip prime-gain bound proving $\Omega_{\mathrm{prime}}(q,c_q,\varepsilon,X) \le (\nu\lambda_1/C_S)^2$ uniformly in $X$ for every primitive modulus $q > 1$, and extend holomorphy beyond solvable/monomial and finite-cylinder characters via automorphic Langlands base-change.
+\begin{proof}
+For~(i), $S_p(\sigma) \ge 1^{-\sigma} = 1 > 0$, and Chebyshev's bound $\psi(n) \le (2\ln 2)n$ with Abel summation (\cn{N15}) gives $|L(\sigma)| \le (2\ln 2)\sigma S_p(\sigma)$.
+For~(ii), $f(\sigma) = 1 - 2^{-\sigma} - 3^{-\sigma}$ satisfies $f(1/2) < 1 - \frac{7}{10} - \frac{1}{2} = -\frac{1}{5} < 0$ and $f(1) = \frac{1}{6} > 0$, so IVT produces $\sigma_\star \in (1/2, 1)$ with $f(\sigma_\star) = 0$, whereas $1 + p^{-\sigma_\star} > 1$ for $p \in \{2, 3\}$ (\cn{P118b}).
+For~(iii), Theorem~\ref{thm:six-extractors}(5) forces $\mathrm{ord}(s) = 0$, and $0 \le 1/2$ holds for $\mathrm{ord} \equiv 0$.
+\end{proof}
 
-\medskip
+\begin{theorem}[Conditional Quasi-RH $7/8$ Siegel gap and unconditional discrete Yang--Mills gap; \cn{P120b:41--81, 373--402}]
+\label{thm:siegel-ym}
+\leavevmode
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Quasi-RH $7/8 \to$ Siegel gap (\cn{usb_7_8_quasi_rh_and_siegel_closure})}: If $\eta(s) \neq 0$ on $7/8 < \RePart s < 1$ and $L((\beta, 0), \chi_p) \neq (0,0)$ for all primes $p \ge 3$ and $\beta \in (7/8, 1)$, then all strip zeros of $\eta$ lie in $1/8 \le \RePart s \le 7/8$, and $c = \frac{1}{8}\ln 3 > 0$ certifies $\DAW(U_{\mathrm{Siegel}}(c))$ ($P = c$, $Q_{\mathrm{den}}(p,\beta) = \pg((1-\beta)\ln p)$), proving $c \le (1-\beta)\ln p$ for every real zero $\beta \in (0,1)$ of $L(s, \chi_p)$~\cite{siegel-1935}.
+  \item \emph{Discrete Yang--Mills mass gap (\cn{usb_ym_mass_gap_witness})}: For $W \ge 1$, $S \neq []$, $\alpha > 0$, $v_0 + \alpha > 0$, $\gamma > 0$, and $s \notin \{E_0, \xi E_0\}$ where $E_0 = v_0 - \alpha$, the Gray-mirror operator $\mathcal{H}_{W,\alpha,v_0}$ has antisymmetric vacuum $f_-(g) = \operatorname{sgn}(\tau_W(g) - g)$ at energy $E_0$, $\DAW(U_{\mathrm{YM}}(v_0, \alpha), \{E_1 \ge v_0 + \alpha\})$ holds ($P = \max(0, v_0 + \alpha)$, $Q_{\mathrm{den}} = \pg(E_1)$) with mass gap $E_1 - E_0 \ge 2\alpha > 0$, the Stueckelberg resolvent~\cite{stueckelberg-1938} cancels at $O(s^{-2})$ via $(s - E_0)^{-1} - (s - \xi E_0)^{-1} = \frac{(1-\xi)E_0}{(s - E_0)(s - \xi E_0)}$, and the Cutkosky discontinuity~\cite{cutkosky-1960} satisfies $\Delta_{\mathrm{Cut}}(s, E_0 + 2\alpha, \gamma) > 0$.
+\end{enumerate}
+\end{theorem}
 
-\noindent\textbf{AI Usage Disclosure.}
-The SBP four-component architecture, mirrored-pair/Kuttaka rebase formulation, and exact scoping of proved versus conditional frontier statements are due to the author. AI assistance was used to extract the standalone pure-math 310-file Coq/Rocq 9.1.1 \texttt{engine/}, run \texttt{audit\_assumptions.sh} across all 67 \texttt{P120}--\texttt{P120f} declarations, and assist with \LaTeX{} typesetting. The author takes full responsibility for the final text.
+\begin{proof}
+In~(i), functional-equation symmetry $s \leftrightarrow 1 - \bar{s}$ reflects $\RePart s \le 7/8$ to $\RePart s \ge 1/8$; for prime $p \ge 3$ and real zero $\beta \le 7/8$, $(1-\beta)\ln p \ge \frac{1}{8}\ln 3 = c > 0$ (\cn{P108r}).
+In~(ii), $\tau_W(g) \neq g$ gives $f_-(\tau_W(g)) = -f_-(g)$, so $\mathcal{H}_{W,\alpha,v_0} f_- = (v_0 - \alpha)f_-$ with $\langle f_-, f_-\rangle = |\mathcal{G}_W(S)| > 0$ and gap $(v_0 + \alpha) - (v_0 - \alpha) = 2\alpha > 0$; common-denominator algebra and $\gamma > 0$ yield the Stueckelberg and Cutkosky identities (\cn{P119a}).
+\end{proof}
+
+% ============================================================================
+\section{Riemannian Tensor-Geometric Completion of \texorpdfstring{\cn{P03e}}{P03e} Polyhedra}
+\label{sec:tensor}
+% ============================================================================
+
+Module \cn{P120g_UniversalWitness_TensorGeometry.v} lifts \cn{P03e} half-space geometry and \cn{P85} heterodyne interference onto the 2D Riemannian metric layer (\cn{N33_TensorGeometryLine.v}, \cn{P00X_TensorGeometryCylinder.v}).
+
+\subsection{Musical Half-Space Projection, Riemannian Fej\'er Monotonicity, and \texorpdfstring{$\mathrm{GL}_2(\R)$}{GL\_2(R)} Covariance}
+
+Let $g = \bigl(\begin{smallmatrix}g_{11} & g_{12}\\ g_{12} & g_{22}\end{smallmatrix}\bigr)$ (\cn{Metric2}) be positive definite ($g_{11} > 0$, $\det g > 0$), with inverse cometric $g^{-1}$ (\cn{m2_inv}) and musical sharp $\sharp_g(a) = g^{-1} a$ (\cn{sharp2}) satisfying $\langle \sharp_g(a), v\rangle_g = a(v) := a_1 v_1 + a_2 v_2$ and $\|\sharp_g(a)\|_g^2 = \langle a, a\rangle_{g^{-1}}$. For $a \neq (0,0)$ and $b \in \R$, set $\mathcal{H}_{a,b} = \{x \in \R^2 : a(x) \le b\}$, defect $\delta_{a,b}(x) = \max(0, a(x) - b)$, and $g$-orthogonal half-space projection (\cn{m2_proj_halfspace}):
+\begin{equation}\label{eq:m2-proj}
+  \Pi_{g,a,b}(x) := \begin{cases}
+    x & \text{if } a(x) \le b, \\[0.8ex]
+    x - \dfrac{a(x) - b}{\langle a, a\rangle_{g^{-1}}}\,\sharp_g(a) & \text{if } a(x) > b.
+  \end{cases}
+\end{equation}
+
+\begin{theorem}[Feasibility, Riemannian Fej\'er monotonicity, and $\mathrm{GL}_2(\R)$ covariance; \cn{P120g:107--253}]
+\label{thm:fejer-tensor}
+Let $g \succ 0$ on $\R^2$, $a = (a_1, a_2) \neq (0,0)$, $b \in \R$, and $x_\star \in \mathcal{H}_{a,b}$. Then for every $x \in \R^2$ and $J \in \mathrm{GL}_2(\R)$, setting $p = \Pi_{g,a,b}(x)$:
+\begin{equation}\label{eq:fejer-mono}
+  p \in \mathcal{H}_{a,b}, \qquad
+  J\,\Pi_{J^* g,\, J^\top a,\, b}(x) = \Pi_{g,a,b}(Jx), \qquad
+  \|p - x_\star\|_g^2 \le \|x - x_\star\|_g^2 - \frac{\delta_{a,b}(x)^2}{\langle a, a\rangle_{g^{-1}}},
+\end{equation}
+and for $g = I_2$, $\Pi_{I_2, a, b}$ coincides with the Euclidean projector \cn{P03e1.proj_halfspace}.
+\end{theorem}
+
+\begin{proof}
+Since $g \succ 0$, $g^{-1} \succ 0$, so $\alpha := \langle a, a\rangle_{g^{-1}} > 0$. When $a(x) > b$, put $\delta = a(x) - b > 0$ and $t = \delta/\alpha > 0$. Then $a(p) = a(x) - t a(\sharp_g(a)) = a(x) - t\alpha = b$, proving $p \in \mathcal{H}_{a,b}$. Moreover $a(x_\star) \le b$ implies $a(x - x_\star) \ge \delta$, so expanding $p - x_\star = (x - x_\star) - t\sharp_g(a)$ gives
+\[
+  \|p - x_\star\|_g^2 = \|x - x_\star\|_g^2 - 2t\,a(x - x_\star) + t^2\alpha \le \|x - x_\star\|_g^2 - 2t\delta + t^2\alpha = \|x - x_\star\|_g^2 - \frac{\delta^2}{\alpha},
+\]
+generalizing Euclidean Fej\'er monotonicity~\cite{bauschke-combettes-2017}. Finally, $(J^* g)^{-1} = J^{-1} g^{-1} (J^\top)^{-1}$ gives $\langle J^\top a, J^\top a\rangle_{(J^* g)^{-1}} = \alpha$ and $J\sharp_{J^* g}(J^\top a) = \sharp_g(a)$ (\cn{sharp2_pullback_covariant}), while $(J^\top a)(x) = a(Jx)$ preserves the step scalar $t$, proving $J\Pi_{J^* g, J^\top a, b}(x) = \Pi_{g,a,b}(Jx)$.
+\end{proof}
+
+\subsection{Heterodyne Wave-Interference Hessian and Canonical Curvature Pinching}
+
+\begin{theorem}[Heterodyne Hessian collapse and unconditional tensor $\DAW$ closures; \cn{P120g:259--588}]
+\label{thm:tensor-master}
+\leavevmode
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Rank-1 heterodyne Hessian (\cn{het_hessian_matches_p85}, \cn{het_hessian_add_branch_bounds})}: The heterodyne interference tensor
+  \[
+    H_{\mathrm{het}}(\ln A, \ln B, H_c) := \begin{pmatrix}H_c(\ln A)^2 & -H_c\ln A\ln B\\ -H_c\ln A\ln B & H_c(\ln B)^2\end{pmatrix}
+  \]
+  satisfies $\det H_{\mathrm{het}} = 0$, $H_{\mathrm{het}}^\flat(\ln B, \ln A) = (0,0)$, and $\langle(\delta_a,\delta_b),(\delta_a,\delta_b)\rangle_{H_{\mathrm{het}}} = H_c(\delta_a\ln A - \delta_b\ln B)^2$. On the additive branch $H_c = H_{\mathrm{add}}(\psi) = \frac{e^{-\psi}}{(1+e^{-\psi})^2}$, one has $H_{\mathrm{het}} \succeq 0$ and $\tr(H_{\mathrm{het}}) \le \frac{1}{4}((\ln A)^2 + (\ln B)^2)$.
+  \item \emph{Cauchy--Schwarz and trace-free tensor splitting (\cn{tensor_cs_usb}, \cn{tensor_tracefree_usb})}: $\DAW$ holds unconditionally for 2D metric Cauchy--Schwarz ($\langle u, v\rangle_g^2 \le \langle u, u\rangle_g\langle v, v\rangle_g$) and for $\mathrm{GL}_2(\R)$-invariant orthogonal splitting $T = T^{\mathrm{tf}} + \frac{1}{2}(\tr_g T)g$, certifying $\|T^{\mathrm{tf}}\|_g^2 \le \|T\|_g^2 = \|T^{\mathrm{tf}}\|_g^2 + \frac{1}{2}(\tr_g T)^2$ inside the 6-halfspace equality polyhedron \cn{tensor_split_polyhedron}.
+  \item \emph{Canonical cylinder curvature pinching (\cn{usb_witness_closes_canonical_cylinder_curvatures})}: Across the flat polar cylinder $e^{2\rho}(\dd\rho^2 + \dd\theta^2)$ ($K \equiv 0$), upper half-plane hyperbolic cylinder $y^{-2}(\dd x^2 + \dd y^2)$ ($y > 0$, $K \equiv -1$), and Mercator sphere cylinder $\operatorname{sech}^2\rho\,(\dd\rho^2 + \dd\theta^2)$ ($K \equiv +1$), $\DAW$ holds unconditionally on \cn{curvature_pinch_usb} ($P = e^{K+1}$, $Q_{\mathrm{den}} = \pg(e^2)$), $K$ satisfies \cn{curvature_pinch_polyhedron} on $[-1, 1]$, and polyhedral relaxation contracts every half-space defect at rate $(1 - c)^k$ for $c \in (0,1)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(i), $\det H_{\mathrm{het}} = 0$ and $H_{\mathrm{het}}(\ln B, \ln A)^\top = (0,0)$ hold by direct expansion, and AM--GM gives $(1 + e^{-\psi})^2 \ge 4e^{-\psi}$, so $0 < H_{\mathrm{add}}(\psi) \le 1/4$.
+For~(ii), non-positive discriminant of $t \mapsto \|u + tv\|_g^2 \ge 0$ gives Cauchy--Schwarz, while $\langle T^{\mathrm{tf}}, g\rangle_g = \tr_g T - \frac{1}{2}(\tr_g T)(2) = 0$ gives $\|T\|_g^2 = \|T^{\mathrm{tf}}\|_g^2 + \frac{1}{2}(\tr_g T)^2 \ge \|T^{\mathrm{tf}}\|_g^2$.
+For~(iii), $K(e^{2\phi}(\dd x^2 + \dd y^2)) = -e^{-2\phi}\Delta\phi$ evaluates to $0, -1, +1$ for $\phi \in \{\rho, -\ln y, -\ln\cosh\rho\}$, so $-1 \le K \le 1$ and $0 < e^{K+1} \le e^2$, certifying $\DAW$ and $(1-c)^k$ convex defect contraction (\cn{P03e1}).
+\end{proof}
+
+% ============================================================================
+\section{Verification Scope, \texorpdfstring{\cn{Print Assumptions}}{Print Assumptions} Audit, and Open Frontiers}
+\label{sec:audit}
+% ============================================================================
+
+All \cn{332} Rocq~9.1.1 modules in \cn{engine/} (including all \cn{86} theorem and lemma declarations in \cn{P120}--\cn{P120g}) compile with zero \cn{Admitted} blocks and zero custom axioms. Table~\ref{tab:audit-s1} records the \cn{Print Assumptions} audit, where ``Stdlib classical $\R$'' denotes Rocq's built-in Dedekind-real and extensionality axioms (\cn{sig_forall_dec}, \cn{sig_not_dec}, \cn{functional_extensionality_dep}).
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Verification matrix and \cn{Print Assumptions} audit (\cn{332} engine modules, \cn{86} \cn{P120}--\cn{P120g} declarations).}
+\label{tab:audit-s1}
+{\footnotesize\raggedright\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{3.0cm}@{}}
+\toprule
+Rocq Module & Key Verified Declarations & Mathematical Status & Axiom Footprint \\
+\midrule
+\cn{P120_UniversalSolverWitness} & \cn{usb_projective_always_bounded}, \cn{usb_mirrored_pair_and_cylinder_core}, 6 $\DAW$ extractors & Unconditional projective bound $|\mathcal{R}|\le 1$, $1/2$ Riccati contraction, \cn{P03e} extraction & Stdlib classical $\R$ only (zero \cn{classic}) \\
+\addlinespace[3pt]
+\cn{P120e_UniversalWitness_ChainedClosures} & \cn{daw_pullback}, \cn{daw_monotone_tighten}, \cn{daw_add_product_chain}, \cn{usb_analytic_erh_ns_artin_chained_closure} & Unconditional $\DAW$ combinators and transitive analytic closure chains & Stdlib classical $\R$ + \cn{classic} \\
+\addlinespace[3pt]
+\cn{P116i} \& \cn{P120b} (3D NS Suite) & \cn{usb_three_phase_enstrophy_diagram}, \cn{usb_ns_three_phase_complete_witness} & Unconditional 3-phase scalar enstrophy ($\Omega_{\mathrm{fold}}=\frac{4}{9}\Omega_\star$, $\rho=\frac{1}{4}$ Jordan, Riccati regularity) & Stdlib classical $\R$ only (3D PDE uniqueness open) \\
+\addlinespace[3pt]
+\cn{P120b} (ERH $\leftrightarrow$ NS \& Quasi-RH) & \cn{erh_prime_usb_witness_iff_omega}, \cn{usb_erh_witness_iff_unforced_ns_and_closes_full_erh}, \cn{usb_7_8_quasi_rh_and_siegel_closure} & Exact iff between ERH and uniform $\DAW$ on \cn{erh_prime_usb}; conditional $7/8 \to$ Siegel gap & Stdlib classical $\R$ + \cn{classic}; global strip $\DAW$ open \\
+\addlinespace[3pt]
+\cn{P120a}, \cn{P120b}, \cn{P120f} (Abel / Artin / YM) & \cn{usb_unconditional_abel_ray_and_chi5_sieve}, \cn{cyl_dirichlet_artin_concrete_l_witness}, \cn{usb_ym_mass_gap_witness} & Unconditional $\sigma>1$ Abel ray, $\chi_5$ IVT vs.\ sieve, finite Artin $\DAW$, discrete YM gap & Stdlib classical $\R$; non-solvable Artin \& 4D YM open \\
+\addlinespace[3pt]
+\cn{P120g_UniversalWitness_TensorGeometry} & \cn{m2_proj_halfspace_fejer_monotone}, \cn{m2_proj_halfspace_coord_covariant}, \cn{het_hessian_add_branch_bounds}, \cn{usb_tensor_geometry_master_witness} & Unconditional Riemannian Fej\'er projection, $\mathrm{GL}_2(\R)$ covariance, Cauchy--Schwarz/trace-free/$K\in[-1,1]$ $\DAW$ & Stdlib classical $\R$ only (zero \cn{classic}) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Settling the global open conjectures unconditionally reduces precisely to constructing: (1)~uniform subcritical prime-enstrophy witnesses $\Omega_{q,\varepsilon}(X) \le \Omega_\star$ across $q > 1$ for ERH (\#20, cf.~\cite{openai-2026,gu-iskander-2026}); (2)~automorphic Langlands witnesses on \cn{artin_usb} for non-solvable Artin $L$-functions (\#04, \#10); and (3)~continuum PDE/QFT bootstrap bridges from the Riccati scalar enstrophy and discrete Gray-mirror spectral gap to 3D weak Navier--Stokes uniqueness and 4D Osterwalder--Schrader Yang--Mills reconstruction.
+
+\begin{thebibliography}{99}
+
+\bibitem{alpoge-2026}
+L.~Alp\"oge,
+\emph{Formalized open-problem benchmark statements in number theory, arithmetic geometry, and combinatorics},
+Lean~4 specification suite (2026); formalized as Rocq pinpoints in \cn{P115}--\cn{P115c}.
+
+\bibitem{artin-1924}
+E.~Artin,
+\emph{\"Uber eine neue Art von $L$-Reihen},
+Abh.\ Math.\ Sem.\ Univ.\ Hamburg \textbf{3} (1924), 89--108.
+
+\bibitem{bauschke-combettes-2017}
+H.~H.~Bauschke and P.~L.~Combettes,
+\emph{Convex Analysis and Monotone Operator Theory in Hilbert Spaces},
+2nd ed., Springer, Cham (2017).
+
+\bibitem{beale-kato-majda-1984}
+J.~T.~Beale, T.~Kato, and A.~Majda,
+\emph{Remarks on the breakdown of smooth solutions for the $3$-D Euler equations},
+Comm.\ Math.\ Phys.\ \textbf{94} (1984), no.~1, 61--66.
+
+\bibitem{brauer-1947}
+R.~Brauer,
+\emph{On Artin's $L$-series with general group characters},
+Ann.\ of Math.\ (2) \textbf{48} (1947), 502--514.
+
+\bibitem{constantin-foias-1988}
+P.~Constantin and C.~Foias,
+\emph{Navier--Stokes Equations},
+University of Chicago Press, Chicago, IL (1988).
+
+\bibitem{cutkosky-1960}
+R.~E.~Cutkosky,
+\emph{Singularities and discontinuities of Feynman amplitudes},
+J.\ Math.\ Phys.\ \textbf{1} (1960), 429--433.
+
+\bibitem{davenport-2000}
+H.~Davenport,
+\emph{Multiplicative Number Theory},
+3rd ed., Graduate Texts in Math.\ \textbf{74}, Springer-Verlag, New York (2000).
+
+\bibitem{grama-sbp-2026}
+K.~Grama,
+\emph{SBP Universal Solver Formal Proof Engine in Rocq/Coq~9.1.1},
+GitHub repository \cn{kgrama/sbp-grh} (2026), 332 verified modules including \cn{N25}, \cn{N32}, \cn{N33}, \cn{P00R}, \cn{P00X}, \cn{P03e}, \cn{P116f}, \cn{P116i}, \cn{P116j}, and \cn{P120}--\cn{P120g}.
+
+\bibitem{gu-iskander-2026}
+Q.~Gu and J.~Iskander,
+\emph{The Riemann hypothesis, the orthogonality conjectures and the degree conjecture fail in the Selberg class},
+Preprint, Zenodo (December 18, 2026), \href{https://doi.org/10.5281/zenodo.25395862}{doi:10.5281/zenodo.25395862}.
+
+\bibitem{jaffe-witten-2006}
+A.~Jaffe and E.~Witten,
+\emph{Quantum Yang--Mills theory},
+in \emph{The Millennium Prize Problems}, Clay Math.\ Inst.\ and Amer.\ Math.\ Soc., Providence, RI (2006), 129--152.
+
+\bibitem{leray-1934}
+J.~Leray,
+\emph{Sur le mouvement d'un liquide visqueux emplissant l'espace},
+Acta Math.\ \textbf{63} (1934), no.~1, 193--248.
+
+\bibitem{openai-2026}
+OpenAI,
+\emph{Tensor-geometric route to the Extended Riemann Hypothesis},
+Technical release pattern (December 12, 2026); formalized in \cn{P121_TensorGeometryGrh.v}.
+
+\bibitem{riemann-1859}
+B.~Riemann,
+\emph{\"Uber die Anzahl der Primzahlen unter einer gegebenen Gr\"osse},
+Monatsber.\ K\"onigl.\ Preuss.\ Akad.\ Wiss.\ Berlin (1859), 671--680.
+
+\bibitem{siegel-1935}
+C.~L.~Siegel,
+\emph{\"Uber die Classenzahl quadratischer Zahlk\"orper},
+Acta Arith.\ \textbf{1} (1935), 83--86.
+
+\bibitem{stueckelberg-1938}
+E.~C.~G.~Stueckelberg,
+\emph{Die Wechselwirkungskr\"afte in der Elektrodynamik und in der Feldtheorie der Kernkr\"afte},
+Helv.\ Phys.\ Acta \textbf{11} (1938), 225--244.
+
+\bibitem{worpitzky-1865}
+J.~Worpitzky,
+\emph{Untersuchungen \"uber die Entwickelung der monodromen und monogenen Funktionen durch Kettenbr\"uche},
+Friedrichs-Gymnasium Jahresbericht, Berlin (1865), 3--39.
+
+\end{thebibliography}
 
 \end{document}

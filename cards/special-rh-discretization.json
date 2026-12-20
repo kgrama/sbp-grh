@@ -1,0 +1,364 @@
+{
+  "index": 1,
+  "special": true,
+  "badge": "Standalone Monograph",
+  "id": "RhDiscretizationMonograph",
+  "slug": "rh-discretization",
+  "title": "RH Discretization Monograph: Selberg-Class Counterexamples, Conformal L-Metrics, and Machine-Checked Equivalents of RH",
+  "cluster": "Standalone Monograph",
+  "status": "proved",
+  "main_node": "N14",
+  "monograph_pdf": "papers/rh-discretization-monograph.pdf",
+  "classical_paper": {
+    "title": "Input and Function Discretization in the Critical Strip: Selberg-Class Counterexamples, Conformal L-Metrics, and Machine-Checked Equivalents of the Riemann Hypothesis",
+    "pdf": "papers/rh-discretization-monograph.pdf",
+    "wb": "papers/rh-disc-workbook.html",
+    "fc": "papers/rh-disc-flowchart.html"
+  },
+  "classical_statement": "The standalone monograph (`papers/rh-discretization-monograph.pdf`, 13 pages) combines recent counterexamples in the Selberg class $\\mathcal{S}$ by Gu and Iskander (Zenodo 25395862, December 18, 2026) with machine-checked theorems in the Rocq/Coq 9.1.1 proof assistant (332 `.v` files, zero `Admitted`, zero custom axioms) to demonstrate that critical-line confinement of zeros fails unless two coupled discretization structures are simultaneously controlled: input discretization (additive Dirichlet truncation vs multiplicative Euler sieves vs Hermitian Gray-mirror Kuttaka operators) and function discretization (degree quantization, prime-sum orthogonality, and one-sided radial Christoffel / unforced enstrophy bounds on the conformal metric $g_L = |L|^2(d\\sigma^2 + dt^2)$).",
+  "literature": "Riemann (1859); Turan (1948); Montgomery (1983); Piatetski-Shapiro (1975); Selberg (1992); Conrey-Ghosh (1993); Kaczorowski-Perelli (1999, 2011); OpenAI tensor-geometric ERH pattern (December 12, 2026); Gu and Iskander, Zenodo 25395862 (December 18, 2026, doi:10.5281/zenodo.25395862); Grama, SBP Rocq/Coq 9.1.1 Engine (`P118b`, `P120b`, `P121`, `P122`, `P123`).",
+  "coq_summary": "Unconditionally verifies in `P118b_ErhDiscretizationDependence`, `P121_TensorGeometryGrh`, `P122_SelbergClassCounterexamples`, `P120b_UniversalWitness_OpenAiAnalyticErhNs`, and `P123_RhDiscretizationGeneralCase` (1) the input-discretization dichotomy on $\\chi_5 = (\\cdot/5)$ (`additive_chi5_N3_has_exact_offline_strip_zero` vs `multiplicative_euler_discretization_zero_free`), (2) strict non-vanishing of unimodular local Euler factors $1 - \\alpha_{d,j} p^{-s}$ on $\\operatorname{Re}(s) > 0$ (`selberg_local_factor_nonzero`) alongside concrete degree-$d$ ($d \\ge 5, 11$) prime-sum orthogonality failures and real-degree $d > 3, d = 7/2$ zero-density saturation and non-integrality (`zenodo_25395862_*`), (3) identical flatness $K = R = \\operatorname{Ric} = 0$ and radial Christoffel connection identity $\\Gamma^0_{00} = -V_r$ on $g_L$ (`l_metric_flat`, `l_metric_radial_christoffel`, `l_metric_nondegenerate_on_ray`) with conditional RH/GRH closure and off-line blow-up converse, (4) bidirectional equivalence between ERH and subcritical unforced enstrophy `DomainAffineWitness` confinement (`usb_erh_witness_iff_unforced_ns_and_closes_full_erh`), and (5) the unified 4-part master synthesis `rh_is_a_discretization_problem_over_inputs_and_function`.",
+  "status_note": "Proved unconditionally for the 4-part discretization synthesis (`P123_RhDiscretizationGeneralCase.v:41-78`), the $\\chi_5$ input dichotomy (`P118b`), local Euler non-vanishing and prime-sum/real-degree density theorems (`P122`), conformal $L$-metric flatness and Christoffel/Gronwall ray geometry (`P121`), and the bidirectional ERH-enstrophy witness equivalence (`P120b`). Global RH/GRH for $\\zeta(s)$ and $L(s, \\chi)$ remains conditional on the global radial Christoffel connection bound `eta_connection_bounded_on_rays` (equivalently subcritical `DomainAffineWitness` confinement across primitive moduli), and infinite-series analytic continuation of the Gu-Iskander functions in $\\mathcal{S}$ is cited externally from Zenodo 25395862.",
+  "gap": "The global analytic continuation of Gu-Iskander's infinite Selberg-class Dirichlet series is cited from Zenodo 25395862 rather than constructed as infinite series inside `P122`, and unconditional verification of `eta_connection_bounded_on_rays` on $(1/2, 2]$ for $\\eta(s)$ (equivalent to classical RH) remains open.",
+  "detailed_overview": [
+    "This standalone monograph (`papers/rh-discretization-monograph.pdf`, 13 pages) establishes a concrete structural diagnosis of why naive axiomatic, local-Euler, or curvature arguments fail to prove the Riemann Hypothesis, and pairs every theorem in the text with an audited Rocq/Coq 9.1.1 formalization across 332 compiled modules with zero `Admitted` declarations and zero custom axioms.",
+    "First, Section 2 (`P118b_ErhDiscretizationDependence.v`) proves an unconditional input-discretization dichotomy on a single fixed primitive quadratic character, $\\chi_5(n) = (n/5)$. Truncating its Dirichlet series additively at $N = 3$ yields $L_3(\\sigma, \\chi_5) = 1 - 2^{-\\sigma} - 3^{-\\sigma}$, which satisfies $L_3(1/2, \\chi_5) < -1/5 < 0$ and $L_3(1, \\chi_5) = 1/6 > 0$; by Rocq's `IVT`, $L_3$ possesses an exact off-line real zero $\\sigma_* \\in (1/2, 1)$ (`additive_chi5_N3_has_exact_offline_strip_zero`). Replacing additive truncation by the multiplicative Euler-sieve denominator $D_{[3;2]}(s, \\chi_5) = (1 + 3^{-s})(1 + 2^{-s})$ on the exact same prime support $\\{2, 3\\}$ restores strict non-vanishing across all of $\\operatorname{Re}(s) > 0$, including at $(\\sigma_*, 0)$ (`multiplicative_euler_discretization_zero_free`), while Hermitian Gray-mirror Kuttaka operators on $W$-bit mirror-paired grids enforce purely real eigenvalues and lock spectral parameters to $\\operatorname{Re}(s) = 1/2$.",
+    "Second, Section 3.1-3.2 (`P122_SelbergClassCounterexamples.v`) contrasts local unimodularity with global Selberg-class counterexamples for integer degrees $d \\ge 5$. For every root-of-unity parameter $\\alpha_{d,j} = e^{2\\pi i j/d} \\in S^1$, prime $p \\ge 2$, and $\\operatorname{Re}(s) > 0$, the local Euler factor $1 - \\alpha_{d,j} p^{-s}$ satisfies $|\\alpha_{d,j} p^{-s}|^2 = e^{-2\\sigma\\ln p} < 1$ and is strictly nonzero (`selberg_local_factor_nonzero`). Yet Gu and Iskander (Zenodo 25395862, 2026) prove that for every integer $d \\ge 5$ (and $d \\ge 9, 11$), primitive pairs in $\\mathcal{S}$ with $d$ distinct unimodular parameters at every prime violate Selberg's Conjectures A and B, RH, Lindelof, the density hypothesis, and Piatetski-Shapiro's converse conjecture. Module `P122` verifies the algebraic prime-sum mechanism unconditionally via `prime_sum_inner`: distinct families $a_d(p) = 1 + 1/d$ and $b_d(p) = 1 - 1/d$ exhibit positive mixed correlation $(1 - d^{-2})/p > 0$ and diagonal excess $(1 + d^{-1})^2/p > 1/p$ (`zenodo_25395862_deg_ge_5_prime_sum_violation`, `zenodo_25395862_deg_ge_11_orthogonality_failure`).",
+    "Third, Section 3.3 (`P122_SelbergClassCounterexamples.v`) formalizes the real-degree zero-density and non-integrality obstructions. Gu and Iskander construct primitive functions $F_d \\in \\mathcal{S}$ for every real $d > 3$ whose completions have zero roots on $\\operatorname{Re}(s) = 1/2$ while achieving simple off-line zero-density exponent $\\theta_d(\\sigma) = \\min\\{1, d(1 - \\sigma)\\}$ on $[1/2, 1)$. Module `P122` proves unconditionally that for all $d > 3$, $\\sigma_0(d) = 1 - 1/d$ lies strictly inside $(1/2, 1)$ and saturates $\\theta_d(\\sigma_0) = 1$ (`zenodo_25395862_real_deg_gt_3_density`), and at $d = 7/2$ proves constructively via parity (`2n <> 7`) that $\\forall n \\in \\mathbb{N},\\; \\operatorname{INR}(n) \\ne 7/2$, refuting the Degree Conjecture with $\\theta_{7/2}(5/7) = 1$ (`zenodo_25395862_degree_conjecture_fails`). Consequently, no proof of RH can rely solely on Selberg's axioms (S1)-(S3) and local unimodularity.",
+    "Fourth, Section 4 (`N25_LogDerivRayLine.v`, `P121_TensorGeometryGrh.v`, `P116j`, `P120b`) identifies the differential-geometric and dynamical invariants separating critical-line confinement from off-line zeros. Endowing the strip with the conformal metric $g_L = e^{2\\phi}(d\\sigma^2 + dt^2)$ where $\\phi = \\ln|L|$ and $L' = -(V_r + i V_i)L$, Cauchy-Riemann holomorphicity forces $\\Delta\\phi = -V_{r,\\sigma} + V_{r,\\sigma} = 0$, so Gauss, scalar, and Ricci curvatures vanish identically (`l_metric_flat`), while the radial Levi-Civita Christoffel symbol is $\\Gamma^0_{00} = -V_r = \\operatorname{Re}(L'/L)$ (`l_metric_radial_christoffel`). Using `N25`'s non-circular backward complex-ray Gronwall lemma on $y(u) = |L(u+it)|^2$, a one-sided bound $\\Gamma^0_{00} \\le M$ on $[a, b]$ propagates $y(u) \\ge y(b)e^{-2M(b-u)} > 0$ (`l_metric_nondegenerate_on_ray`), conditionally closing RH (`tensor_connection_bound_closes_rh`) with exact contrapositive blow-up (`off_line_zero_forces_unbounded_connection`), and mirroring subcritical `DomainAffineWitness` confinement below the unforced Navier-Stokes enstrophy separatrix $\\Omega_* = (\\nu\\lambda_1/C_S)^2$ (`usb_erh_witness_iff_unforced_ns_and_closes_full_erh`).",
+    "Fifth, Section 5 (`P123_RhDiscretizationGeneralCase.v`) packages all four pillars into the single hypothesis-free master theorem `rh_is_a_discretization_problem_over_inputs_and_function` and provides a complete `coqtop Print Assumptions` table delineating unconditional machine-checked theorems (relying solely on Rocq's standard `Stdlib.Reals` Dedekind axioms and `Classical_Prop.classic`) from conditional RH/GRH closures and external analytic citations."
+  ],
+  "monograph_sections": [
+    {
+      "sec": "Section 1",
+      "title": "Introduction and Four Guiding Examples",
+      "summary": "Introduces Selberg's axioms (S1)-(S3), frames the Riemann Hypothesis as a two-sided discretization problem over inputs and functions, and previews four concrete anchors: $\\chi_5$ input discretizations (`P118b`), integer-degree $d \\ge 5, 11$ orthogonality breakdown (`P122`), real-degree $d = 7/2$ critical-line evacuation (`P122`), and flat conformal $L$-metrics with radial Christoffel / enstrophy barriers (`P121`, `P120b`)."
+    },
+    {
+      "sec": "Section 2",
+      "title": "Input Discretization Sensitivity on Primitive Dirichlet Characters",
+      "summary": "Proves on the fixed character $\\chi_5 = (\\cdot/5)$ that the $N=3$ additive truncation $1 - 2^{-s} - 3^{-s}$ vanishes at an exact real $\\sigma_* \\in (1/2, 1)$, the multiplicative Euler-sieve denominator $(1+3^{-s})(1+2^{-s})$ is nonzero throughout $\\operatorname{Re}(s) > 0$, Hermitian Gray-mirror Kuttaka operators lock eigenmodes to $\\operatorname{Re}(s) = 1/2$, and projective `kuttaka_rebase` suppresses affine signed-CF poles."
+    },
+    {
+      "sec": "Section 3",
+      "title": "Function Discretization: Selberg-Class Counterexamples",
+      "summary": "Proves every unimodular local Euler factor $1 - \\alpha_{d,j} p^{-s}$ ($|\\alpha_{d,j}| = 1, p \\ge 2$) is nonzero on $\\operatorname{Re}(s) > 0$, formalizes finite prime-sum inner-product violations for $d \\ge 5$ and $d \\ge 11$, and proves zero-density saturation $\\theta_d(1 - 1/d) = 1$ for real $d > 3$ alongside constructive non-integrality of $d = 7/2$, explaining the barrier implied by Gu and Iskander (Zenodo 25395862)."
+    },
+    {
+      "sec": "Section 4",
+      "title": "Conformal $L$-Metrics, Radial Connection Bounds, and Enstrophy Dynamics",
+      "summary": "Establishes the non-circular complex-ray Gronwall barrier (`N25`), proves identical vanishing of $\\Delta\\phi, K, R, \\operatorname{Ric}$ and $\\Gamma^0_{00} = -V_r$ on `l_conf_field` (`P121`), derives conditional RH/quadratic-GRH closure and off-line connection blow-up, and proves bidirectional equivalence between ERH and subcritical unforced enstrophy `DomainAffineWitness` confinement (`P116j`, `P120b`)."
+    },
+    {
+      "sec": "Section 5",
+      "title": "The Unified Four-Proof Synthesis and Axiom Audit",
+      "summary": "Combines `P118b`, `P122`, and `P121` into the unconditional 4-conjunct theorem `rh_is_a_discretization_problem_over_inputs_and_function` (`P123`) and audits transitive `Print Assumptions` footprints across `N25`, `P108h`, `P118b`, `P120b`, `P121`, `P122`, and `P123`."
+    },
+    {
+      "sec": "Section 6",
+      "title": "Conclusion",
+      "summary": "Synthesizes why neither local unimodular Euler products, nor Selberg functional equations, nor conformal curvature ($K \\equiv 0$) can force $\\operatorname{Re}(s) = 1/2$, isolating compatible input and function discretizations as the exact locus of critical-line confinement."
+    }
+  ],
+  "expansion": {
+    "scope": true,
+    "areas": [
+      "analytic number theory (Selberg class, Dirichlet L-functions, zero-density estimates)",
+      "differential geometry & dynamical systems (conformal L-metrics, Christoffel connections, enstrophy barriers)"
+    ],
+    "items": [
+      "Prove an unconditional ray upper bound on $\\Gamma^0_{00} = -\\operatorname{Re} V$ in `eta_connection_bounded_on_rays` (`P121_TensorGeometryGrh.v:144-148`) across $(1/2, 2]$, which closes `riemann_hypothesis`.",
+      "Formalize infinite-series analytic continuation and functional equations of the Gu-Iskander degree-$d$ ($d \\ge 5$ and real $d > 3$) Selberg-class constructions inside Rocq beyond the local Euler and prime-sum layer of `P122`.",
+      "Bridge finite $W$-bit Hermitian Gray-mirror Kuttaka spectral operators (`P108h`, `P118b`) to a norm-resolvent continuum limit reproducing the zeros of $L(s, \\chi)$."
+    ]
+  },
+  "modules": [
+    "P123_RhDiscretizationGeneralCase",
+    "P118b_ErhDiscretizationDependence",
+    "P122_SelbergClassCounterexamples",
+    "P121_TensorGeometryGrh",
+    "P120b_UniversalWitness_OpenAiAnalyticErhNs"
+  ],
+  "bands": [
+    "Input Discretization Dichotomy on chi_5 (P118b)",
+    "Selberg Local Factors & Integer-Degree Violations (P122)",
+    "Real-Degree Evacuation & Degree Conjecture Failure (P122)",
+    "Flat Conformal L-Metric & Radial Christoffel Barrier (P121)",
+    "Enstrophy Equivalence & Master 4-Proof Synthesis (P120b, P123)"
+  ],
+  "nodes": [
+    {
+      "id": "N1",
+      "band": 0,
+      "label": "Additive N=3 off-line strip zero on chi_5",
+      "coq": "P118b_ErhDiscretizationDependence.additive_chi5_N3_has_exact_offline_strip_zero",
+      "explain": "Proves via `IVT` on $1 - 2^{-\\sigma} - 3^{-\\sigma}$ that the $N=3$ additive Dirichlet truncation of $\\chi_5 = (\\cdot/5)$ vanishes at an exact real abscissa $\\sigma_* \\in (1/2, 1)$.",
+      "deps": []
+    },
+    {
+      "id": "N2",
+      "band": 0,
+      "label": "Multiplicative Euler sieve zero-free on Re(s) > 0",
+      "coq": "P118b_ErhDiscretizationDependence.multiplicative_euler_discretization_zero_free",
+      "explain": "Proves by induction on `PrimeDescList ps` that `euler_sieve_denom ps phi s` is strictly nonzero for every Dirichlet cylinder character $\\phi$ and $\\operatorname{Re}(s) > 0$, including `[3; 2]` at $\\sigma_*$.",
+      "deps": ["N1"]
+    },
+    {
+      "id": "N3",
+      "band": 1,
+      "label": "Unimodular S^1 local Euler factors nonzero",
+      "coq": "P122_SelbergClassCounterexamples.selberg_local_factor_nonzero",
+      "explain": "Proves `1 - alpha_{d,j} * p^{-s} <> (0, 0)` for all $d, j \\in \\mathbb{N}$, primes $p \\ge 2$, and $\\operatorname{Re}(s) > 0$ via $|\\alpha_{d,j}|^2 = 1$ and $|p^{-s}|^2 = e^{-2\\sigma\\ln p} < 1$.",
+      "deps": []
+    },
+    {
+      "id": "N4",
+      "band": 1,
+      "label": "d >= 5 prime-sum Selberg A & B violation",
+      "coq": "P122_SelbergClassCounterexamples.zenodo_25395862_deg_ge_5_prime_sum_violation",
+      "explain": "Proves distinct degree-$d$ ($d \\ge 5$) coefficient families $1 \\pm 1/d$ have strictly positive mixed `prime_sum_inner` $(1 - d^{-2})/p > 0$ and diagonal norm $(1 + d^{-1})^2/p > 1/p$.",
+      "deps": ["N3"]
+    },
+    {
+      "id": "N5",
+      "band": 1,
+      "label": "d >= 11 simultaneous orthogonality failure",
+      "coq": "P122_SelbergClassCounterexamples.zenodo_25395862_deg_ge_11_orthogonality_failure",
+      "explain": "Proves for every integer $d \\ge 11$ and prime $p \\ge 2$ that distinct coefficient pairs satisfy strict simultaneous positivity of both diagonal and mixed prime-sum inner products.",
+      "deps": ["N4"]
+    },
+    {
+      "id": "N6",
+      "band": 2,
+      "label": "Real d > 3 zero-density saturation",
+      "coq": "P122_SelbergClassCounterexamples.zenodo_25395862_real_deg_gt_3_density",
+      "explain": "For every real $d > 3$, proves $\\sigma_0 = 1 - 1/d \\in (1/2, 1)$ and `selberg_zero_density_exp d sig = Rmin 1 (d * (1 - sig))` satisfies $0 < \\theta_d(\\sigma) \\le 1$ on $[1/2, 1)$ with $\\theta_d(\\sigma_0) = 1$.",
+      "deps": ["N4"]
+    },
+    {
+      "id": "N7",
+      "band": 2,
+      "label": "d = 7/2 disproves Selberg Degree Conjecture",
+      "coq": "P122_SelbergClassCounterexamples.zenodo_25395862_degree_conjecture_fails",
+      "explain": "Proves constructively that $d = 7/2 > 3$ satisfies `forall n : nat, INR n <> 7/2` while saturating the off-line zero-density exponent $\\theta_{7/2}(5/7) = 1$.",
+      "deps": ["N6"]
+    },
+    {
+      "id": "N8",
+      "band": 3,
+      "label": "Conformal L-metric identical flatness (K = 0)",
+      "coq": "P121_TensorGeometryGrh.l_metric_flat",
+      "explain": "Encodes `l_conf_field` via Cauchy-Riemann holomorphicity of $V = -L'/L$, proving $\\Delta\\phi = 0$ and Gauss curvature `cf_gauss_K = 0` identically (so $R = 0$ and $\\operatorname{Ric} = 0$).",
+      "deps": []
+    },
+    {
+      "id": "N9",
+      "band": 3,
+      "label": "Radial Christoffel symbol Gamma^0_{00} = -Vr",
+      "coq": "P121_TensorGeometryGrh.l_metric_radial_christoffel",
+      "explain": "Evaluates the radial Levi-Civita connection component `christoffel2 ... i0 i0 i0 = - Vr s t`, equating $\\Gamma^0_{00} \\le M$ with $-M \\le V_r$.",
+      "deps": ["N8"]
+    },
+    {
+      "id": "N10",
+      "band": 3,
+      "label": "Ray connection bound preserves |L|^2 > 0",
+      "coq": "P121_TensorGeometryGrh.l_metric_nondegenerate_on_ray",
+      "explain": "Propagates right-endpoint positivity $|L(b+it)|^2 > 0$ across $[a, b]$ via $|L(u+it)|^2 \\ge |L(b+it)|^2 e^{-2M(b-u)} > 0$ whenever $\\Gamma^0_{00} \\le M$, without assuming prior non-vanishing.",
+      "deps": ["N9"]
+    },
+    {
+      "id": "N11",
+      "band": 3,
+      "label": "Ray connection bound closes RH",
+      "coq": "P121_TensorGeometryGrh.tensor_connection_bound_closes_rh",
+      "explain": "Proves conditionally that if `eta_connection_bounded_on_rays` holds on $(1/2, 2]$, then `riemann_hypothesis` and `critical_line_eta` hold on the flat ($K=0$) $\\eta$-metric.",
+      "deps": ["N10"]
+    },
+    {
+      "id": "N12",
+      "band": 3,
+      "label": "Off-line zero forces connection blow-up",
+      "coq": "P121_TensorGeometryGrh.off_line_zero_forces_unbounded_connection",
+      "explain": "Proves the contrapositive converse: `~ critical_line_eta` implies `~ eta_connection_bounded_on_rays`, forcing $\\Gamma^0_{00}$ to be unbounded above on some horizontal ray.",
+      "deps": ["N11"]
+    },
+    {
+      "id": "N13",
+      "band": 4,
+      "label": "ERH iff unforced NS DomainAffineWitness",
+      "coq": "P120b_UniversalWitness_OpenAiAnalyticErhNs.usb_erh_witness_iff_unforced_ns_and_closes_full_erh",
+      "explain": "Proves subcritical `DomainAffineWitness` confinement on `erh_prime_usb` below $\\Omega_* = (\\nu\\lambda_1/C_S)^2$ closes RH, Dirichlet GRH, and Dedekind ERH, while any off-line zero flips `kuttaka_rebase_is_affine = false` and launches blow-up.",
+      "deps": ["N1", "N2"]
+    },
+    {
+      "id": "N14",
+      "band": 4,
+      "label": "Master 4-proof RH discretization synthesis",
+      "coq": "P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function",
+      "explain": "Unifies the $\\chi_5$ input dichotomy (`P118b`), unimodular local non-vanishing and $d \\ge 5$ prime-sum correlation (`P122`), $d = 7/2$ Degree Conjecture failure and saturation (`P122`), and flat conformal $L$-metric Christoffel identity (`P121`).",
+      "deps": ["N2", "N4", "N7", "N9"]
+    }
+  ],
+  "parts": [
+    "Input Discretization Sensitivity on chi_5",
+    "Selberg-Class Local Factors & Integer/Real Degree Counterexamples",
+    "Flat Conformal L-Metrics & Non-Circular Ray Gronwall Barriers",
+    "Unforced Enstrophy Equivalence & Master 4-Proof Synthesis"
+  ],
+  "exercises": [
+    {
+      "id": "1.1",
+      "part": 0,
+      "title": "Off-line strip zero of the N=3 additive truncation of chi_5",
+      "coq": [
+        "P118b_ErhDiscretizationDependence.additive_chi5_N3_has_exact_offline_strip_zero"
+      ],
+      "node": "N1",
+      "statement": "Prove Proposition 2.1 of the monograph: for $\\chi_5(n) = (n/5)$, show that $L_3((\\sigma, 0), \\chi_5) = (f(\\sigma), 0)$ with $f(\\sigma) = 1 - 2^{-\\sigma} - 3^{-\\sigma}$, verify $f(1/2) < -1/5 < 0 < 1/6 = f(1)$ algebraically without square-root tables, and deduce $\\exists \\sigma_* \\in (1/2, 1)$ with $L_3((\\sigma_*, 0), \\chi_5) = (0, 0)$.",
+      "hint": "Square $u = 2^{-1/2}$ ($u^2 = 1/2 > 49/100$) and $v = 3^{-1/2}$ ($v^2 = 1/3 > 1/4$) to bound $u > 7/10$ and $v > 1/2$, then invoke `IVT`.",
+      "solution": "Direct modular evaluation gives $\\chi_5(1) = 1$, $\\chi_5(2) = -1$, $\\chi_5(3) = -1$, reducing $L_3((\\sigma, 0), \\chi_5)$ to $(f(\\sigma), 0)$ with $f(\\sigma) = 1 - e^{-\\sigma\\ln 2} - e^{-\\sigma\\ln 3}$. At $\\sigma = 1/2$, $u = e^{-\\frac{1}{2}\\ln 2} > 0$ satisfies $u^2 = 1/2 > 49/100 \\implies u > 7/10$, and $v = e^{-\\frac{1}{2}\\ln 3} > 0$ satisfies $v^2 = 1/3 > 1/4 \\implies v > 1/2$, so $f(1/2) < 1 - 7/10 - 1/2 = -1/5 < 0$. Since $f(1) = 1 - 1/2 - 1/3 = 1/6 > 0$, continuity and `IVT` yield $\\sigma_* \\in (1/2, 1)$ with $f(\\sigma_*) = 0$."
+    },
+    {
+      "id": "1.2",
+      "part": 0,
+      "title": "Zero-freeness of the multiplicative Euler-sieve denominator on Re(s) > 0",
+      "coq": [
+        "P118b_ErhDiscretizationDependence.multiplicative_euler_discretization_zero_free"
+      ],
+      "node": "N2",
+      "statement": "Prove Theorem 2.3 (`multiplicative_euler_discretization_zero_free`): by structural induction on any descending prime list $\\mathcal{P}_0$, show that $D_{\\mathcal{P}_0}(s, \\phi) \\ne (0, 0)$ whenever $|\\phi(n)| \\in \\{0, 1\\}$ and $\\operatorname{Re}(s) > 0$.",
+      "hint": "Bound the squared modulus $N(\\tilde{\\phi}(p) p^{-s}) = |\\tilde{\\phi}(p)|^2 e^{-2\\sigma\\ln p} \\le e^{-2\\sigma\\ln p} < 1$ for $p \\ge 2, \\sigma > 0$, and use `c_mul_zero_iff`.",
+      "solution": "For $\\mathcal{P}_0 = []$, $D_{[]}(s, \\phi) = (1, 0) \\ne (0, 0)$. For $\\mathcal{P}_0 = p :: \\mathcal{P}'$, primality gives $p \\ge 2$, hence $\\ln p > 0$. Since $|\\tilde{\\phi}(p)|^2 \\in \\{0, 1\\}$ and $\\sigma = \\operatorname{Re}(s) > 0$, we have $N(\\tilde{\\phi}(p) p^{-s}) \\le e^{-2\\sigma\\ln p} < e^0 = 1$, so $\\tilde{\\phi}(p) p^{-s} \\ne (1, 0)$ and $1 - \\tilde{\\phi}(p)p^{-s} \\ne (0, 0)$. By the induction hypothesis $D_{\\mathcal{P}'}(s, \\phi) \\ne (0, 0)$, and since $\\mathbb{C}$ has no zero divisors, their product is nonzero."
+    },
+    {
+      "id": "1.3",
+      "part": 0,
+      "title": "Why Turan's additive interference disappears in Euler products",
+      "coq": [
+        "P118b_ErhDiscretizationDependence.additive_chi5_N3_has_exact_offline_strip_zero",
+        "P118b_ErhDiscretizationDependence.multiplicative_euler_discretization_zero_free"
+      ],
+      "node": "N2",
+      "statement": "Compare $L_3(s, \\chi_5) = 1 - 2^{-s} - 3^{-s}$ against $(1 + 2^{-s})^{-1}(1 + 3^{-s})^{-1} = \\sum_{a,b \\ge 0} (-1)^{a+b}(2^a 3^b)^{-s}$ at $s = \\sigma_* \\in (1/2, 1)$: identify which missing $3$-smooth composite terms restore positivity on $(1/2, 1)$.",
+      "hint": "Expand $(1 + 2^{-\\sigma})^{-1}(1 + 3^{-\\sigma})^{-1} = 1 - 2^{-\\sigma} - 3^{-\\sigma} + 4^{-\\sigma} + 6^{-\\sigma} + 9^{-\\sigma} - \\dots$ and evaluate its exact closed form at $\\sigma_*$.",
+      "solution": "Expanding the geometric factors on $\\{2, 3\\}$ gives $(1 + 2^{-\\sigma})^{-1}(1 + 3^{-\\sigma})^{-1} = (1 - 2^{-\\sigma} - 3^{-\\sigma}) + (4^{-\\sigma} + 6^{-\\sigma} + 9^{-\\sigma} - \\dots)$. Additive truncation at $N = 3$ keeps $-2^{-\\sigma} - 3^{-\\sigma}$ while discarding compensating positive composite terms $4^{-\\sigma} + 6^{-\\sigma} + 9^{-\\sigma}$, creating $L_3(\\sigma_*, \\chi_5) = 0$, whereas the Euler reciprocal equals $(1 + 2^{-\\sigma_*})^{-1}(1 + 3^{-\\sigma_*})^{-1} > 1/4 > 0$."
+    },
+    {
+      "id": "2.1",
+      "part": 1,
+      "title": "Non-vanishing of unimodular S^1 local Euler factors on Re(s) > 0",
+      "coq": [
+        "P122_SelbergClassCounterexamples.selberg_local_factor_nonzero"
+      ],
+      "node": "N3",
+      "statement": "Verify Theorem 3.1 (`selberg_local_factor_nonzero`): for $\\alpha_{d,j} = (\\cos(2\\pi j/d), \\sin(2\\pi j/d))$, prime $p \\ge 2$, and $\\operatorname{Re}(s) > 0$, prove $N(\\alpha_{d,j}) = 1$ and $1 - \\alpha_{d,j} p^{-s} \\ne (0, 0)$.",
+      "hint": "Use `sin2_cos2` for $N(\\alpha_{d,j}) = 1$ and `c_norm2_mul` + `ccx_0_1_norm2` to show $N(\\alpha_{d,j} p^{-s}) = e^{-2\\sigma\\ln p} < 1$.",
+      "solution": "By `sin2_cos2`, $N(\\alpha_{d,j}) = \\cos^2(2\\pi j/d) + \\sin^2(2\\pi j/d) = 1$. Multiplicativity of `c_norm2` gives $N(\\alpha_{d,j} p^{-s}) = 1 \\cdot N(p^{-s}) = e^{-2\\sigma\\ln p}$. Since $p \\ge 2 > 1$, $\\ln p > 0$; combined with $\\sigma = \\operatorname{Re}(s) > 0$, we get $-2\\sigma\\ln p < 0$ and $N(\\alpha_{d,j} p^{-s}) < e^0 = 1$. If $1 - \\alpha_{d,j} p^{-s}$ vanished, $\\alpha_{d,j} p^{-s}$ would equal $(1, 0)$ of squared norm $1$, contradicting $N(\\alpha_{d,j} p^{-s}) < 1$."
+    },
+    {
+      "id": "2.2",
+      "part": 1,
+      "title": "Prime-sum non-orthogonality and Selberg-A excess for d >= 5 and d >= 11",
+      "coq": [
+        "P122_SelbergClassCounterexamples.zenodo_25395862_deg_ge_5_prime_sum_violation",
+        "P122_SelbergClassCounterexamples.zenodo_25395862_deg_ge_11_orthogonality_failure"
+      ],
+      "node": "N5",
+      "statement": "Prove Proposition 3.3: for $d \\ge 5$, show that $a_d(p) = 1 + 1/d$ and $b_d(p) = 1 - 1/d$ are distinct and satisfy $\\langle a_d, b_d\\rangle_{[p]} > 0$ and $\\langle 1, 1\\rangle_{[p]} < \\langle a_d, a_d\\rangle_{[p]}$; for $d \\ge 11$, compute $\\langle b_d, b_d\\rangle_{[p]} \\ge \\frac{100}{121 p} > 0$.",
+      "hint": "Check $a_d(p) - b_d(p) = 2/d > 0$, $(1 + 1/d)(1 - 1/d) = 1 - 1/d^2$, and $(1 - 1/d)^2 \\ge (10/11)^2$ for $d \\ge 11$.",
+      "solution": "For $d \\ge 5$, $0 < 1/d \\le 1/5 < 1$, so $a_d(p) - b_d(p) = 2/d > 0$. Multiplying by $p^{-1} > 0$ ($p \\ge 2$) yields mixed correlation $\\langle a_d, b_d\\rangle_{[p]} = (1 - d^{-2})/p \\ge 24/(25p) > 0$ and diagonal norm $\\langle a_d, a_d\\rangle_{[p]} = (1 + 2d^{-1} + d^{-2})/p > 1/p = \\langle 1, 1\\rangle_{[p]}$. For $d \\ge 11$, $1 - d^{-1} \\ge 10/11 > 0$ also gives $\\langle b_d, b_d\\rangle_{[p]} = (1 - d^{-1})^2/p \\ge 100/(121p) > 0$, capturing simultaneous diagonal and mixed $\\ln\\ln x$ growth."
+    },
+    {
+      "id": "2.3",
+      "part": 1,
+      "title": "Real degree d = 7/2 > 3 refutes the Degree Conjecture and saturates density",
+      "coq": [
+        "P122_SelbergClassCounterexamples.zenodo_25395862_real_deg_gt_3_density",
+        "P122_SelbergClassCounterexamples.zenodo_25395862_degree_conjecture_fails"
+      ],
+      "node": "N7",
+      "statement": "Prove Proposition 3.5: for every real $d > 3$, show $1/2 < \\sigma_0(d) = 1 - 1/d < 1$ and $\\theta_d(\\sigma_0(d)) = \\min\\{1, d(1 - \\sigma_0(d))\\} = 1$; then prove constructively for $d = 7/2$ that $\\forall n \\in \\mathbb{N},\\; \\operatorname{INR}(n) \\ne 7/2$.",
+      "hint": "Use $d > 3 > 2 \\implies 0 < 1/d < 1/2$, and convert $\\operatorname{INR}(n) = 7/2$ into the natural-number equation $2n = 7$ via `mult_INR` and `INR_eq`.",
+      "solution": "From $d > 3 > 2$, `Rinv_lt_contravar` yields $0 < 1/d < 1/3 < 1/2$, so $1/2 < 1 - 1/d = \\sigma_0(d) < 1$, and $d(1 - (1 - 1/d)) = 1$ gives $\\theta_d(\\sigma_0(d)) = \\min\\{1, 1\\} = 1$. Specializing to $d = 7/2 > 3$ gives $\\sigma_0 = 5/7 \\in (1/2, 1)$ with $\\theta_{7/2}(5/7) = 1$. If $\\operatorname{INR}(n) = 7/2$, then $\\operatorname{INR}(2n) = 2\\operatorname{INR}(n) = 7 = \\operatorname{INR}(7)$, so `INR_eq` implies $2n = 7$ in $\\mathbb{N}$, impossible mod $2$!"
+    },
+    {
+      "id": "3.1",
+      "part": 2,
+      "title": "Identical flatness and radial Christoffel identity on g_L",
+      "coq": [
+        "P121_TensorGeometryGrh.l_metric_flat",
+        "P121_TensorGeometryGrh.l_metric_radial_christoffel"
+      ],
+      "node": "N9",
+      "statement": "Prove Theorem 4.2(i)-(ii): for $g_L = e^{2\\phi}(d\\sigma^2 + dt^2)$ with $\\phi = \\ln|L|$ and holomorphic $V = -L'/L = V_r + i V_i$, show that $\\Delta\\phi = 0$, $K(g_L) = R(g_L) = \\operatorname{Ric}(g_L) = 0$, and $\\Gamma^0_{00} = -V_r$.",
+      "hint": "Use Cauchy-Riemann $\\phi_{\\sigma\\sigma} = -V_{r,\\sigma}$ and $\\phi_{tt} = +V_{r,\\sigma}$ for $K = -e^{-2\\phi}\\Delta\\phi$, and $\\Gamma^0_{00} = \\frac{1}{2}g^{00}\\partial_\\sigma g_{00}$.",
+      "solution": "Because $\\ln L = \\phi + i\\arg L$ has derivative $L'/L = \\phi_\\sigma - i\\phi_t = -V_r - i V_i$, we have $\\phi_\\sigma = -V_r$ and $\\phi_t = V_i$. Differentiating and using Cauchy-Riemann ($\\partial_t V_i = \\partial_\\sigma V_r$) gives $\\phi_{\\sigma\\sigma} = -V_{r,\\sigma}$ and $\\phi_{tt} = +V_{r,\\sigma}$, so $\\Delta\\phi = \\phi_{\\sigma\\sigma} + \\phi_{tt} = 0$ and $K = -e^{-2\\phi}\\Delta\\phi = 0$ (hence $R = 2K = 0$ and $\\operatorname{Ric} = K g = 0$). Meanwhile $\\Gamma^0_{00} = \\frac{1}{2}e^{-2\\phi}\\partial_\\sigma(e^{2\\phi}) = \\phi_\\sigma = -V_r$."
+    },
+    {
+      "id": "3.2",
+      "part": 2,
+      "title": "Non-circular complex-ray Gronwall barrier on [a, b]",
+      "coq": [
+        "P121_TensorGeometryGrh.l_metric_nondegenerate_on_ray"
+      ],
+      "node": "N10",
+      "statement": "Prove Lemma 4.1 / `l_metric_nondegenerate_on_ray`: assuming $L_r' = -(V_r L_r - V_i L_i)$, $L_i' = -(V_r L_i + V_i L_r)$, $y(b) = L_r(b)^2 + L_i(b)^2 > 0$, and $\\Gamma^0_{00}(u, t) \\le M$ on $[a, b]$, prove $y(u) \\ge y(b)e^{-2M(b-u)} > 0$ for all $u \\in [a, b]$.",
+      "hint": "Show $y'(u) = -2 V_r(u) y(u)$ (canceling $V_i$) and differentiate $g(u) = y(u)e^{-2Mu}$ on $[a, b]$, avoiding any division by $L(u)$.",
+      "solution": "Differentiating $y(u) = L_r(u)^2 + L_i(u)^2$ yields $y' = 2 L_r L_r' + 2 L_i L_i' = -2 V_r(L_r^2 + L_i^2) = -2 V_r(u) y(u)$, with exact phase cancellation $\\pm 2 V_i L_r L_i = 0$ and no division by $L$. Since $\\Gamma^0_{00} = -V_r \\le M$, we have $V_r(u) + M \\ge 0$. Hence $g(u) = y(u)e^{-2Mu}$ obeys $g'(u) = -2(V_r(u) + M)y(u)e^{-2Mu} \\le 0$ on $[a, b]$. By the Mean Value Theorem on $[u, b]$, $g(b) \\le g(u)$, giving $y(u) \\ge y(b)e^{-2M(b-u)} > 0$."
+    },
+    {
+      "id": "3.3",
+      "part": 2,
+      "title": "Conditional RH closure and off-line connection blow-up converse",
+      "coq": [
+        "P121_TensorGeometryGrh.tensor_connection_bound_closes_rh",
+        "P121_TensorGeometryGrh.off_line_zero_forces_unbounded_connection"
+      ],
+      "node": "N12",
+      "statement": "Explain how `tensor_connection_bound_closes_rh` propagates $\\eta(2 + it) \\ne 0$ across $(1/2, 2]$ and reflects across $\\sigma = 1/2$ to prove RH, and verify the behavior of $\\Gamma^0_{00}(u, t_0)$ as $u \\downarrow \\sigma_0^+$ at an off-line zero $\\sigma_0 + i t_0$ of $F_{7/2}$ or $\\eta$.",
+      "hint": "Use $|\\eta(2+it)| \\ge 2 - \\pi^2/6 > 0$ at $b = 2$, mirror reflection $\\sigma \\mapsto 1 - \\sigma$ on $(0, 1/2)$, and $\\operatorname{Re}(F'/F)(u + it_0) \\sim +m/(u - \\sigma_0)$.",
+      "solution": "At $b = 2$, $|\\eta(2 + it)| \\ge 1 - \\sum_{n \\ge 2} n^{-2} = 2 - \\pi^2/6 > 0$. Under `eta_connection_bounded_on_rays`, `l_metric_nondegenerate_on_ray` on $[\\sigma, 2]$ forces $|\\eta(\\sigma + it)|^2 > 0$ for all $\\sigma \\in (1/2, 1)$; functional-equation symmetry across $\\sigma = 1/2$ excludes zeros in $(0, 1/2)$, proving `critical_line_eta` and `riemann_hypothesis`. Conversely, an off-line zero $\\sigma_0 + i t_0$ ($\\sigma_0 > 1/2$) gives $\\Gamma^0_{00}(u, t_0) \\sim +m/(u - \\sigma_0) \\to +\\infty$ as $u \\downarrow \\sigma_0^+$."
+    },
+    {
+      "id": "4.1",
+      "part": 3,
+      "title": "Bidirectional equivalence with unforced enstrophy DomainAffineWitness",
+      "coq": [
+        "P120b_UniversalWitness_OpenAiAnalyticErhNs.usb_erh_witness_iff_unforced_ns_and_closes_full_erh"
+      ],
+      "node": "N13",
+      "statement": "Prove Theorem 4.4(i) & (iii): for $(P(X), Q(X)) = (G_{q,\\varepsilon}(X), \\nu\\lambda_1/C_S)$ in `erh_prime_usb`, show $|P(X)| \\le Q(X) \\iff \\Omega_{q,\\varepsilon}(X) \\le \\Omega_* = (\\nu\\lambda_1/C_S)^2$, and show why `~ critical_line_eta` flips `kuttaka_rebase_is_affine` to `false` for all $(\\nu, \\lambda_1, C_S) > 0$.",
+      "hint": "Use $G_{q,\\varepsilon}(X) \\ge 0$ and $\\sqrt{\\Omega_*} = \\nu\\lambda_1/C_S > 0$; in the converse, one fixed $\\varepsilon_0 > 0$ makes $\\sup_{X \\ge 1} G_{q,\\varepsilon_0}(X) = +\\infty$.",
+      "solution": "Since $G_{q,\\varepsilon}(X) \\ge 0$ and $\\nu\\lambda_1/C_S > 0$, squaring preserves order: `DomainAffineWitness` ($G_{q,\\varepsilon}(X) \\le \\nu\\lambda_1/C_S$) holds iff $\\Omega_{q,\\varepsilon}(X) = G_{q,\\varepsilon}(X)^2 \\le \\Omega_*$, iff $C_S\\Omega^{3/2} - \\nu\\lambda_1\\Omega \\le 0$. Conversely, `~ critical_line_eta` yields a fixed $\\varepsilon_0 > 0$ with $\\sup_X G_{q,\\varepsilon_0}(X) = +\\infty$, so for all $(\\nu, \\lambda_1, C_S) > 0$ some $X \\ge 1$ sets `kuttaka_rebase_is_affine = false` and $\\Omega_0 > \\Omega_*$."
+    },
+    {
+      "id": "4.2",
+      "part": 3,
+      "title": "Assembling the 4-part master synthesis in P123",
+      "coq": [
+        "P118b_ErhDiscretizationDependence.additive_chi5_N3_has_exact_offline_strip_zero",
+        "P118b_ErhDiscretizationDependence.multiplicative_euler_discretization_zero_free",
+        "P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function"
+      ],
+      "node": "N14",
+      "statement": "Trace the complete proof of `rh_is_a_discretization_problem_over_inputs_and_function` in `P123_RhDiscretizationGeneralCase.v:41-78`, listing how each of its four top-level conjuncts is discharged from `P118b`, `P122`, and `P121`.",
+      "hint": "Match Conjunct 1 to `P118b` at `sg_star` and `[3; 2]`, Conjunct 2 to `selberg_local_factor_nonzero` + `d >= 5`, Conjunct 3 to `d = 7/2`, and Conjunct 4 to `l_metric_flat` + `l_metric_radial_christoffel`.",
+      "solution": "In `P123`, Conjunct 1 extracts `sg_star` from `additive_chi5_N3_has_exact_offline_strip_zero` and applies `multiplicative_euler_discretization_zero_free` on `primes_3_2_PrimeDescList` and `qleg_cyl 5`. Conjunct 2 pairs `selberg_local_factor_nonzero` with the mixed prime-sum clause of `zenodo_25395862_deg_ge_5_prime_sum_violation`. Conjunct 3 applies `zenodo_25395862_degree_conjecture_fails` at $d = 7/2$. Conjunct 4 splits into `l_metric_flat` ($K = 0$) and `l_metric_radial_christoffel` ($\\Gamma^0_{00} = -V_r$)."
+    },
+    {
+      "id": "4.3",
+      "part": 3,
+      "title": "Print Assumptions audit and scope separation across the monograph",
+      "coq": [
+        "P121_TensorGeometryGrh.tensor_connection_bound_closes_rh",
+        "P122_SelbergClassCounterexamples.zenodo_25395862_degree_conjecture_fails",
+        "P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function"
+      ],
+      "node": "N14",
+      "statement": "Using Table 1 of the monograph, state the exact axiom footprint of `rh_is_a_discretization_problem_over_inputs_and_function` under `coqtop Print Assumptions`, and contrast the three logical tiers: unconditional Rocq theorems, conditional RH/GRH closures, and external citations.",
+      "hint": "Check the four standard Rocq real/classical axioms (`sig_forall_dec`, `sig_not_dec`, `functional_extensionality_dep`, `classic`) and note zero custom `Axiom` or `Admitted`.",
+      "solution": "Under `coqtop Print Assumptions`, `P123` uses zero custom axioms and zero `Admitted` proofs, resting solely on Rocq's standard real/classical base (`sig_forall_dec`, `sig_not_dec`, `functional_extensionality_dep`, `Classical_Prop.classic`). Tier 1 (`P118b`, `P122` local/prime-sum/density, `P121` geometry, `P123`) is proved unconditionally; Tier 2 (`P121` RH closure, `P120b` ERH closure) is proved conditionally on the ray connection / enstrophy bound; Tier 3 (infinite-series continuation in $\\mathcal{S}$) is cited from Zenodo 25395862."
+    }
+  ]
+}

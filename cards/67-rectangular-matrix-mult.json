@@ -5,9 +5,9 @@
   "title": "Rectangular matrix multiplication & the dual exponent alpha",
   "cluster": "Tensor Geometry",
   "classical_statement": "Let $R(\\langle n, m, p\\rangle)$ denote the bilinear rank of multiplying an $n \\times m$ matrix by an $m \\times p$ matrix. Cyclic symmetry of the trilinear trace $\\operatorname{tr}(A B C)$ gives $R(\\langle n, m, p\\rangle) = R(\\langle m, p, n\\rangle)$. The dual matrix multiplication exponent $\\alpha$ is the supremum of exponents $a$ such that multiplying $n \\times n^a$ by $n^a \\times n$ matrices requires only $O(n^{2 + \\varepsilon})$ operations for all $\\varepsilon > 0$. Coppersmith (1982) proved $\\alpha > 0$, Le Gall and Urrutia (2018) / Williams et al. (2024) achieved $\\alpha > 0.321334$, and $\\alpha = 1$ is equivalent to $\\omega = 2$.",
-  "coq_summary": "Module `P116q_MatrixMultOpenProblems` formalizes rectangular matrix multiplication rank (`rect_mat_mul`, `rect_bilinear_eval`, `rect_mm_rank_le`), proves the naive `n * m * p` bound (`rect_mm_naive_rank_le`), proves exact tensor-delta extraction (`rect_tensor_delta`) and **cyclic rank invariance** `rect_mm_rank_cyclic` ($R(\\langle n, m, p\\rangle) = R(\\langle m, p, n\\rangle)$), proves the rectangular lower bound `rect_mm_rank_lower_bound_nm` ($n \\cdot m \\le r$ for $p \\ge 1$), defines `dual_mm_exponent_ge alpha` and `dual_mm_exponent_eq_1_conjecture`, proves unconditionally that `alpha <= 1` (`alpha_upper_bound_1`), and models $[0, 1]$ via `dual_exponent_polyhedron_feasible_iff`.",
+  "coq_summary": "Module `P116q_MatrixMultOpenProblems` formalizes rectangular matrix multiplication rank (`rect_mat_mul`, `rect_bilinear_eval`, `rect_mm_rank_le`), proves the naive `n * m * p` bound (`rect_mm_naive_rank_le`), proves exact tensor-delta extraction (`rect_tensor_delta`) and cyclic rank invariance `rect_mm_rank_cyclic` ($R(\\langle n, m, p\\rangle) = R(\\langle m, p, n\\rangle)$), proves the rectangular lower bound `rect_mm_rank_lower_bound_nm` ($n \\cdot m \\le r$ for $p \\ge 1$), defines `dual_mm_exponent_ge alpha` and `dual_mm_exponent_eq_1_conjecture`, proves unconditionally that `alpha <= 1` (`alpha_upper_bound_1`), and models $[0, 1]$ via `dual_exponent_polyhedron_feasible_iff`.",
   "status": "conditional",
-  "status_note": "Cyclic invariance, lower bound, and alpha <= 1 proved: `rect_mm_rank_cyclic` (P116q_MatrixMultOpenProblems.v:381-440) and `alpha_upper_bound_1` (P116q_MatrixMultOpenProblems.v:489-549) unconditionally establish $R(\\langle n,m,p\\rangle) = R(\\langle m,p,n\\rangle)$, $R(\\langle n,m,p\\rangle) \\ge nm$, and $\\alpha \\le 1$. Proving $\\alpha > 0.32$ or settling `dual_mm_exponent_eq_1_conjecture` ($\\alpha = 1$) remains open.",
+  "status_note": "Cyclic invariance, lower bound, and alpha <= 1 proved: `rect_mm_rank_cyclic` (P116q_MatrixMultOpenProblems.v:383-442) and `alpha_upper_bound_1` (P116q_MatrixMultOpenProblems.v:491-551) unconditionally establish $R(\\langle n,m,p\\rangle) = R(\\langle m,p,n\\rangle)$, $R(\\langle n,m,p\\rangle) \\ge nm$, and $\\alpha \\le 1$. Proving $\\alpha > 0.32$ or settling `dual_mm_exponent_eq_1_conjecture` ($\\alpha = 1$) remains open.",
   "gap": "Coppersmith's asymmetric Strassen-like block construction proving $\\alpha > 0$ (as well as the equivalence proof $\\alpha = 1 \\iff \\omega = 2$) is not yet formalized in `P116q`, and achieving $\\alpha = 1$ (`dual_mm_exponent_eq_1_conjecture`) is equivalent to the open $\\omega = 2$ conjecture.",
   "literature": "Pan, SIAM J. Comput. (1980); Coppersmith, J. Algorithms 3 (1982), 261-265; Le Gall and Urrutia, SODA (2018); Williams, Xu, Xu, and Zhou, SODA (2024). Attributions not web-checked.",
   "expansion": {
@@ -72,36 +72,86 @@
   ],
   "main_node": "N2",
   "parts": [
-    "Cyclic symmetry of rectangular MM tensors",
-    "Rectangular lower bound n*m and alpha <= 1"
+    "Schoolbook encoding and Kronecker-delta tensor extraction",
+    "Trilinear cyclic symmetry and dimension lower bounds",
+    "Asymptotic dual exponent alpha <= 1 and relation to omega = 2"
   ],
   "exercises": [
     {
       "id": "67.1",
       "part": 0,
-      "title": "Proof of cyclic invariance $R(\\langle n,m,p\\rangle) = R(\\langle m,p,n\\rangle)$",
+      "title": "Mixed-radix bijection in rect_mm_naive_rank_le",
       "coq": [
-        "P116q_MatrixMultOpenProblems.rect_mm_rank_cyclic",
         "P116q_MatrixMultOpenProblems.rect_mm_naive_rank_le"
       ],
-      "node": "N2",
-      "statement": "Explain why replacing `(U, V, W)` with `(V, W, U)` transforms a valid algorithm for $\\langle n, m, p\\rangle$ into a valid algorithm for $\\langle m, p, n\\rangle$ of the exact same rank $r$.",
-      "hint": "Compare both bilinear maps to the trilinear tensor $\\sum_t W_t(i,j) U_t(a,b) V_t(b',c) = \\delta_{i,a}\\delta_{j,c}\\delta_{b,b'}$ (`rect_tensor_delta`).",
-      "solution": "Evaluating on matrix units shows `rect_bilinear_mm_valid n m p r alg` holds iff $\\sum_t W_t(a',c') U_t(a,b) V_t(b',c) = \\delta_{a',a}\\delta_{c',c}\\delta_{b,b'}$ (`rect_tensor_delta`). Cyclically permuting the three factors `(W, U, V)` preserves this Kronecker-delta tensor up to index permutation, so the cycled `BilinearMM` multiplies $m\\times p$ by $p\\times n$ in rank $r$."
+      "node": "N1",
+      "statement": "Explain how `rect_naive_alg m p` unpacks a single multiplication index $t \\in \\{0, \\dots, n m p - 1\\}$ into $(i_0, k_0, j_0) \\in [0,n) \\times [0,m) \\times [0,p)$ via Euclidean division and modulo, proving $R(\\langle n, m, p\\rangle) \\le n m p$.",
+      "hint": "Set `ij = t / m`, `k0 = t mod m`, `i0 = ij / p`, and `j0 = ij mod p`, and apply `sum_fin_prod` twice.",
+      "solution": "For $0 \\le t < (n p) m$, Euclidean division gives unique $k_0 = t \\bmod m < m$ and $ij = t / m < n p$, which splits again into $j_0 = ij \\bmod p < p$ and $i_0 = ij / p < n$. At index $t$, `rect_naive_alg` sets $U_t(A) = A_{i_0, k_0}$, $V_t(B) = B_{k_0, j_0}$, and $W_t(i, j) = \\delta_{i, i_0}\\delta_{j, j_0}$. Applying `sum_fin_prod` collapses the outer sum over $(i_0, j_0)$ to $(i, j)$, leaving $\\sum_{k_0 < m} A_{i, k_0} B_{k_0, j}$."
     },
     {
       "id": "67.2",
+      "part": 0,
+      "title": "Proving rect_tensor_delta by evaluating on matrix units",
+      "coq": [
+        "P116q_MatrixMultOpenProblems.rect_mm_naive_rank_le",
+        "P116q_MatrixMultOpenProblems.rect_mm_rank_cyclic"
+      ],
+      "node": "N2",
+      "statement": "Prove `rect_tensor_delta`: any valid algorithm for $\\langle n, m, p\\rangle$ satisfies $\\sum_{t=0}^{r-1} W_t(a', c') U_t(a, b) V_t(b', c) = \\delta_{a', a}\\delta_{c', c}\\delta_{b, b'}$ for all $a, a' < n$, $b, b' < m$, $c, c' < p$.",
+      "hint": "Evaluate `rect_bilinear_mm_valid` on the matrix units $E_1 = e_{a,b}$ and $E_2 = e_{b',c}$ at output entry $(a', c')$.",
+      "solution": "Evaluating $U_t$ on the elementary $n \\times m$ unit matrix $E_1(x, y) = \\delta_{x,a}\\delta_{y,b}$ extracts $U_t(a, b)$, and evaluating $V_t$ on $E_2(x, y) = \\delta_{x,b'}\\delta_{y,c}$ extracts $V_t(b', c)$. Thus `rect_bilinear_eval` at $(a', c')$ simplifies to $\\sum_{t < r} W_t(a', c') U_t(a, b) V_t(b', c)$, whereas the exact matrix product $(E_1 E_2)_{a', c'} = \\sum_{k < m} \\delta_{a', a}\\delta_{k, b}\\delta_{k, b'}\\delta_{c, c'}$ equals $\\delta_{a', a}\\delta_{c', c}\\delta_{b, b'}$."
+    },
+    {
+      "id": "67.3",
       "part": 1,
-      "title": "Proving alpha <= 1 from rectangular rank >= n*m",
+      "title": "Index transposition in rect_mm_rank_cyclic",
+      "coq": [
+        "P116q_MatrixMultOpenProblems.rect_mm_rank_cyclic"
+      ],
+      "node": "N2",
+      "statement": "Notice in `rect_mm_rank_cyclic` (lines 387-390 of `P116q`) that the cycled algorithm sets $U'_t(b, c) = V_t(b, c)$, $V'_t(c, a) = W_t(a, c)$ (transposed!), and $W'_t(b, a) = U_t(a, b)$ (transposed!). Explain via $\\operatorname{tr}(A B C^T)$ why those two transpositions are essential.",
+      "hint": "In `rect_bilinear_mm_valid`, $W_t(i, j)$ carries row index $i < n$ and column index $j < p$ of $C = A B$, whereas in $\\operatorname{tr}(A B C) = \\sum_{i,k,j} A_{ik} B_{kj} C_{ji}$ the indices of $C$ are reversed.",
+      "solution": "The standard bilinear form computes $(A B)_{a, c} = \\sum_b A_{a,b} B_{b,c}$, which pairs with an $n \\times p$ output functional $W(a, c)$ rather than a $p \\times n$ matrix $C(c, a)$. Writing $\\widetilde{W}_t(c, a) = W_t(a, c)$ makes the trilinear trace $\\sum_{a,b,c} U_t(a,b) V_t(b,c) \\widetilde{W}_t(c,a) = \\sum_{a,b,c} \\delta$ genuinely cyclic! Cycling $(U, V, \\widetilde{W}) \\mapsto (V, \\widetilde{W}, U)$ and un-transposing the new output factor $\\widetilde{W}'_t(a, b) = U_t(a, b)$ gives $W'_t(b, a) = U_t(a, b)$."
+    },
+    {
+      "id": "67.4",
+      "part": 1,
+      "title": "Deriving all three face lower bounds max(nm, mp, pn) <= r",
+      "coq": [
+        "P116q_MatrixMultOpenProblems.rect_mm_rank_cyclic",
+        "P116q_MatrixMultOpenProblems.rect_mm_rank_lower_bound_nm"
+      ],
+      "node": "N3",
+      "statement": "Given $n, m, p \\ge 1$ and `rect_mm_rank_le n m p r`, combine `rect_mm_rank_lower_bound_nm` with iterated applications of `rect_mm_rank_cyclic` to prove $\\max(n m,\\; m p,\\; p n) \\le r$.",
+      "hint": "Apply `rect_mm_rank_cyclic` once to get `rect_mm_rank_le m p n r` and a second time to get `rect_mm_rank_le p n m r`.",
+      "solution": "Since $p \\ge 1$, `rect_mm_rank_lower_bound_nm` directly gives $n m \\le r$. Applying `rect_mm_rank_cyclic` once yields `rect_mm_rank_le m p n r`; since $n \\ge 1$, `rect_mm_rank_lower_bound_nm` on $(m, p, n)$ gives $m p \\le r$. Cycling a second time yields `rect_mm_rank_le p n m r`; since $m \\ge 1$, applying `rect_mm_rank_lower_bound_nm` on $(p, n, m)$ gives $p n \\le r$. Hence $\\max(nm, mp, pn) \\le r$."
+    },
+    {
+      "id": "67.5",
+      "part": 2,
+      "title": "Asymptotic contradiction proving alpha <= 1",
       "coq": [
         "P116q_MatrixMultOpenProblems.rect_mm_rank_lower_bound_nm",
+        "P116q_MatrixMultOpenProblems.alpha_upper_bound_1"
+      ],
+      "node": "N4",
+      "statement": "Walk through the quantitative choice of $\\varepsilon$ and $n$ in `alpha_upper_bound_1`: assuming $\\alpha > 1$, set $\\varepsilon = (\\alpha - 1)/2 > 0$, obtain $C > 0$, and verify why choosing $n > \\max(2, (2C + 2)^{1/\\varepsilon})$ and $m = \\lfloor n^\\alpha \\rfloor$ produces $C n^{2 + \\varepsilon} < n m \\le r \\le C n^{2 + \\varepsilon}$.",
+      "hint": "Check $n^\\alpha > 2 \\implies \\lfloor n^\\alpha \\rfloor > n^\\alpha / 2$, and note $1 + \\alpha = (2 + \\varepsilon) + \\varepsilon$ when $\\varepsilon = (\\alpha - 1)/2$.",
+      "solution": "Because $n > 2$ and $\\alpha > 1$, $Y = n^\\alpha > n > 2$, so $m = \\lfloor Y \\rfloor > Y - 1 > Y/2$. By `rect_mm_rank_lower_bound_nm`, any valid rank $r$ for $\\langle n, m, n\\rangle$ satisfies $r \\ge n m > \\frac{1}{2} n^{1 + \\alpha}$. Since $1 + \\alpha = 2 + 2\\varepsilon = (2 + \\varepsilon) + \\varepsilon$ for $\\varepsilon = (\\alpha - 1)/2$, and $n^\\varepsilon \\ge 2C + 2 > 2C$, we obtain $r > \\frac{1}{2} n^{2+\\varepsilon} (2C + 2) > C n^{2+\\varepsilon}$, contradicting `dual_mm_exponent_ge alpha`!"
+    },
+    {
+      "id": "67.6",
+      "part": 2,
+      "title": "Why dual_mm_exponent_eq_1_conjecture (alpha = 1) implies omega = 2",
+      "coq": [
         "P116q_MatrixMultOpenProblems.alpha_upper_bound_1",
         "P116q_MatrixMultOpenProblems.dual_exponent_polyhedron_feasible_iff"
       ],
-      "node": "N4",
-      "statement": "Prove that `rect_mm_rank_le n m n r` forces $n\\,m \\le r$, and deduce $\\alpha \\le 1$ in `alpha_upper_bound_1`.",
-      "hint": "Take $m = \\lfloor n^\\alpha \\rfloor$ and $\\varepsilon = (\\alpha - 1)/2$ when $\\alpha > 1$.",
-      "solution": "Applying `lin_dep_gt_dim` to `bm_U` yields a non-zero $n\\times m$ matrix $A$ annihilated by all $r$ linear forms if $r < nm$, contradicting $A_{i_0 k_0} \\ne 0$ when $B = E_{k_0, 0}$ (`rect_mm_rank_lower_bound_nm`). If $\\alpha > 1$, taking $m = \\lfloor n^\\alpha \\rfloor > n^\\alpha / 2$ and $\\varepsilon = (\\alpha - 1)/2$ forces $n^{1+\\alpha}/2 < r \\le C n^{2+\\varepsilon} = C n^{(3+\\alpha)/2}$, false for large $n$."
+      "node": "N5",
+      "statement": "Using `dual_mm_exponent_ge 1` (`dual_mm_exponent_eq_1_conjecture`), instantiate $m = n$ ($\\mathrm{INR}\\,n \\le n^1$) to prove directly that $n \\times n$ square matrix multiplication has bilinear rank $O(n^{2 + \\varepsilon})$ for every $\\varepsilon > 0$.",
+      "hint": "Recall `Rpower (INR n) 1 = exp (1 * ln (INR n)) = INR n` for $n \\ge 1$, so $m = n$ satisfies the premise of `dual_mm_exponent_ge 1`.",
+      "solution": "Unfolding `dual_mm_exponent_ge 1`, for every $\\varepsilon > 0$ there exists $C > 0$ such that for all $n, m \\ge 1$ with $m \\le n^1 = n$, there is a rank $r \\le C n^{2+\\varepsilon}$ with `rect_mm_rank_le n m n r`. Setting $m = n$ immediately yields an exact $n \\times n$ bilinear matrix multiplication scheme (`mm_rank_le n r`) of rank $r \\le C n^{2+\\varepsilon}$ for all $n \\ge 1$, pinning $\\omega = 2$ at the top boundary of `dual_exponent_polyhedron` ($[0, 1]$)."
     }
   ]
 }

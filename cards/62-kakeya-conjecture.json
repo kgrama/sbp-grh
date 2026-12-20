@@ -62,35 +62,85 @@
   ],
   "main_node": "N4",
   "parts": [
-    "Euclidean dimension formulation and P03e polyhedron",
-    "Sharp finite-field F_p^2 lower bound p(p+1)/2"
+    "Euclidean Kakeya formulation and half-space dimension pin",
+    "Distinct-slope uniqueness and incidence counting over F_p^2",
+    "Greedy union lower bound and sharpness of p(p+1)/2"
   ],
   "exercises": [
     {
       "id": "62.1",
       "part": 0,
-      "title": "Why distinct-slope lines over F_p intersect in at most one point",
+      "title": "Unit-segment parameterization in is_kakeya_set",
       "coq": [
-        "P116p_GeometryOpenProblems2.fp_kakeya_2d",
-        "P116p_GeometryOpenProblems2.fp_kakeya_2d_lower_bound"
+        "P116p_GeometryOpenProblems2.kakeya_dim_conjecture"
       ],
-      "node": "N4",
-      "statement": "Prove `fp_lines_unique_inter` from primality of $p$, and show how adding line $k$ contributes at least $p - k$ fresh points to `|K|`.",
-      "hint": "Cancel $(m_1 - m_2)(x_1 - x_2) \\equiv 0 \\pmod p$ via `Z.prime` Euclid's lemma.",
-      "solution": "If $m_1 x_1 + b_1 \\equiv m_2 x_1 + b_2$ and $m_1 x_2 + b_1 \\equiv m_2 x_2 + b_2 \\pmod p$, subtracting yields $(m_1 - m_2)(x_1 - x_2) \\equiv 0 \\pmod p$. Primality of $p$ with $m_1 \\ne m_2$ forces $x_1 = x_2$. Thus the $k$-th line overlaps the first $k-1$ lines in at most $k-1$ points, adding at least $p - (k - 1)$ new points, and summing $k = 1 \\dots p$ yields $p(p+1)/2 \\le |K|$."
+      "node": "N1",
+      "statement": "Unpack `is_kakeya_set d K` in `P116p_GeometryOpenProblems2`: verify that for every unit vector $v \\in \\mathbb{R}^d$ with `rvec_norm2 v = 1`, the embedded segment $t \\mapsto x + t v$ ($0 \\le t \\le 1$) has Euclidean length $1$, and explain why Lebesgue measure zero does not contradict `kakeya_dim_conjecture`.",
+      "hint": "Compute `rvec_norm2 (rvec_sub (x + 1*v) (x + 0*v))` and contrast $d$-dimensional Lebesgue measure $\\mathcal{L}^d(K) = 0$ with Hausdorff dimension $\\dim_H(K) = d$.",
+      "solution": "For endpoints $p_0 = x + 0 \\cdot v = x$ and $p_1 = x + 1 \\cdot v$, the difference vector is $p_1 - p_0 = v$, whose squared Euclidean norm is `rvec_norm2 v = 1`, so every direction $v \\in S^{d-1}$ has a full unit segment inside $K$. Besicovitch's Perron-tree sprouting slides triangles onto arbitrarily small measure $\\mathcal{L}^d(K) = 0$, yet Hausdorff dimension depends on $s$-powers of covering radii for all $s < d$, allowing $\\dim_H(K) = d$ while $\\mathcal{L}^d(K) = 0$."
     },
     {
       "id": "62.2",
-      "part": 1,
-      "title": "Dimension d pin in kakeya_dim_polyhedron",
+      "part": 0,
+      "title": "Half-space feasibility equivalence in kakeya_dim_polyhedron",
       "coq": [
         "P116p_GeometryOpenProblems2.kakeya_dim_conjecture",
         "P116p_GeometryOpenProblems2.kakeya_dim_polyhedron_feasible_iff"
       ],
       "node": "N2",
-      "statement": "Interpret `kakeya_dim_polyhedron dim d` and contrast $d \\le 3$ (resolved) with $d \\ge 4$ (open).",
-      "hint": "Compare Davies (1971) / Wang-Zahl (2025) with higher dimensions.",
-      "solution": "`kakeya_dim_polyhedron dim d` encodes $\\dim(K) = d$ in `P03e_HalfSpacePolyhedron`, matching full Hausdorff dimension $d$ for every Kakeya set (`kakeya_dim_conjecture`), which remains open for all $d \\ge 4$."
+      "statement": "Prove carefully that the six linear half-spaces in `kakeya_dim_polyhedron dim d` admit a witness `[u1; u2]` in `in_polyhedron` if and only if $\\mathrm{dim} = d$.",
+      "hint": "Write out the six inner-product inequalities `-u1 <= -dim`, `u1 <= dim`, `-u2 <= -d`, `u2 <= d`, `u1 - u2 <= 0`, and `-u1 + u2 <= 0`.",
+      "solution": "The first two constraints `-u1 <= -dim` and `u1 <= dim` pin `u1 = dim`, while the third and fourth constraints `-u2 <= -d` and `u2 <= d` pin `u2 = d`. The final coupling pair `u1 - u2 <= 0` and `-u1 + u2 <= 0` forces `u1 = u2`, yielding `dim = d`. Conversely, when `dim = d`, setting `[u1; u2] = [d; d]` satisfies all six dot-product inequalities with equality, proving `kakeya_dim_polyhedron_feasible_iff`."
+    },
+    {
+      "id": "62.3",
+      "part": 1,
+      "title": "Unique intersection of distinct-slope lines mod prime p",
+      "coq": [
+        "P116p_GeometryOpenProblems2.fp_kakeya_2d"
+      ],
+      "node": "N3",
+      "statement": "Let $p$ be prime and $0 \\le m_1, m_2 < p$ with $m_1 \\ne m_2$. Prove `fp_lines_unique_inter`: if $x_1, x_2 \\in \\{0, \\dots, p-1\\}$ both satisfy $(m_1 x_i + b_1) \\bmod p = (m_2 x_i + b_2) \\bmod p$, then $x_1 = x_2$, and show by counterexample that this fails for composite $p = 4$.",
+      "hint": "Subtract the two congruences to get $p \\mid (m_1 - m_2)(x_1 - x_2)$, apply `Z.divide_prime_mul`, and test $m_1 = 0, m_2 = 2, b_1 = b_2 = 0$ modulo $4$.",
+      "solution": "Equality of remainders gives $p \\mid (m_1 x_i + b_1) - (m_2 x_i + b_2)$ for $i = 1, 2$. Subtracting yields $p \\mid (m_1 - m_2)(x_1 - x_2)$. Since $p$ is prime (`Z.divide_prime_mul`), $p$ divides $m_1 - m_2$ or $x_1 - x_2$. Because $0 < |m_1 - m_2| < p$, $p \\nmid (m_1 - m_2)$, so $p \\mid (x_1 - x_2)$; since $|x_1 - x_2| < p$, $x_1 = x_2$. For $p = 4$, lines $y \\equiv 0$ and $y \\equiv 2x \\pmod 4$ intersect twice at $(0, 0)$ and $(2, 0)$."
+    },
+    {
+      "id": "62.4",
+      "part": 1,
+      "title": "Injectivity of the prior-slope map on overlap hits",
+      "coq": [
+        "P116p_GeometryOpenProblems2.fp_kakeya_2d",
+        "P116p_GeometryOpenProblems2.fp_kakeya_2d_lower_bound"
+      ],
+      "node": "N3",
+      "statement": "In the inductive step $k' \\to k' + 1$ of `fp_lines_union_lower`, let `hits` list the points on the slope-$k'$ line already present in the union $U$ of slopes $0, \\dots, k'-1$, and let `sl(pt) < k'` return an earlier slope passing through `pt`. Prove `sl` is injective on `hits`, so $|\\mathrm{hits}| \\le k'$.",
+      "hint": "If two distinct points `pt` and `pt2` in `hits` shared the same prior slope $m = \\mathrm{sl}(\\mathrm{pt}) = \\mathrm{sl}(\\mathrm{pt}_2) < k'$, both would lie on line $m$ and line $k'$.",
+      "solution": "Every point `(x, y)` in `hits` lies on the new line $y = (k' x + b_{k'}) \\bmod p$ and, by `find_slope_aux_spec`, also lies on $y = (m x + b_m) \\bmod p$ where $m = \\mathrm{sl}(x, y) < k'$. If `(x1, y1)` and `(x2, y2)` in `hits` had the same slope $m < k'$, then $m \\ne k'$ and `fp_lines_unique_inter` forces $x_1 = x_2$, whence $y_1 = y_2$. Because `hits` is `NoDup`, `map sl hits` is `NoDup` inside `{0, ..., k'-1}`, proving `length hits <= k'`."
+    },
+    {
+      "id": "62.5",
+      "part": 2,
+      "title": "Inductive union recurrence k(2p + 1 - k) <= 2|U|",
+      "coq": [
+        "P116p_GeometryOpenProblems2.fp_kakeya_2d_lower_bound"
+      ],
+      "node": "N4",
+      "statement": "Using $|\\mathrm{hits}| + |\\mathrm{fresh}| = p$ and $|\\mathrm{hits}| \\le k'$, prove by induction on $k \\le p$ that the deduplicated union $U_k$ of the first $k$ non-vertical lines satisfies $k(2p + 1 - k) \\le 2|U_k|$, and evaluate at $k = p$.",
+      "hint": "Verify $k'(2p + 1 - k') + 2(p - k') = (k' + 1)(2p - k')$.",
+      "solution": "For $k = 0$, $U_0 = []$ gives $0 \\le 0$. Going from $k'$ to $k' + 1$, `fresh ++ U` is `NoDup` of length $|\\mathrm{fresh}| + |U_{k'}| = (p - |\\mathrm{hits}|) + |U_{k'}| \\ge (p - k') + |U_{k'}|$. Doubling and substituting the inductive bound $2|U_{k'}| \\ge k'(2p + 1 - k')$ yields $2|U_{k'+1}| \\ge 2p - 2k' + 2p k' + k' - k'^2 = (k' + 1)(2p + 1 - (k' + 1))$. Setting $k = p$ gives $p(p + 1) \\le 2|U_p| \\le 2|K|$."
+    },
+    {
+      "id": "62.6",
+      "part": 2,
+      "title": "Comparing incidence counting with Dvir's binomial bound",
+      "coq": [
+        "P116p_GeometryOpenProblems2.fp_kakeya_2d",
+        "P116p_GeometryOpenProblems2.fp_kakeya_2d_lower_bound"
+      ],
+      "node": "N4",
+      "statement": "Compare `fp_kakeya_2d_lower_bound` ($|K| \\ge p(p+1)/2 = \\binom{p+1}{2}$) with Dvir's polynomial-method bound $|K| \\ge \\binom{p + d - 1}{d}$ at $d = 2$, and show that pairwise-nonparallel lines in general position over $\\mathbb{F}_p^2$ cannot beat $p(p+1)/2$ via naive pairwise inclusion-exclusion.",
+      "hint": "Check $\\binom{p + 2 - 1}{2} = p(p+1)/2$, and note $p$ lines of size $p$ with $\\binom{p}{2}$ pairwise intersections have union size at least $p^2 - \\binom{p}{2}$.",
+      "solution": "At $d = 2$, Dvir's degree-$(p-1)$ polynomial dimension count is $\\binom{p - 1 + 2}{2} = \\binom{p+1}{2} = p(p+1)/2$, matching `fp_kakeya_2d_lower_bound` with exact constant $1/2$! Indeed, $p$ lines of $p$ points each satisfy $|\\bigcup_{m=0}^{p-1} L_m| \\ge \\sum_m |L_m| - \\sum_{m_1 < m_2} |L_{m_1} \\cap L_{m_2}| \\ge p^2 - \\binom{p}{2} = p(p+1)/2$. In $d \\ge 3$, pairwise overlap bounds degrade to $O(p^2)$, so Dvir's polynomial method is essential to reach $\\binom{p+d-1}{d}$."
     }
   ]
 }

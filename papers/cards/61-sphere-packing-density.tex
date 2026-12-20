@@ -1,41 +1,114 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Geometry, SpherePackingDensity}
+\title[SpherePackingDensity]{Sphere packing optimal densities across dimensions\\[4pt]{\normalsize\normalfont Statement Card \#61 \textperiodcentered{} Geometry \textperiodcentered{} Special case in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Sphere packing optimal densities across dimensions}\\[2pt]
-{\small Card \#61 \textperiodcentered{} Geometry \textperiodcentered{} Special case in Coq}
+\begin{abstract}
+Module \texttt{P116p\_\allowbreak{}GeometryOpenProblems2} formalizes Euclidean sphere packings (\texttt{sphere\_\allowbreak{}packing d r pts}, pairwise center separation $\ge 2r$), defines the optimal density pinpoint \texttt{sphere\_\allowbreak{}packing\_\allowbreak{}density\_\allowbreak{}pinpoint}, constructs explicit packings in \texttt{packing\_\allowbreak{}1d\_\allowbreak{}unit\_\allowbreak{}lattice}, proves that the 2D hexagonal lattice beats the square lattice ($1/\sqrt{3} > 1/2$, \texttt{packing\_\allowbreak{}2d\_\allowbreak{}hex\_\allowbreak{}beats\_\allowbreak{}square}), proves that the $E_8$ lattice density exceeds the 8D cubic lattice by $16\times$ ($\pi^4 / 384 > \pi^4 / (2^8 \cdot 24)$, \texttt{packing\_\allowbreak{}e8\_\allowbreak{}beats\_\allowbreak{}cubic\_\allowbreak{}8d}), constructs the $D_n$ checkerboard lattice unit-sphere packing for every dimension $d$ (\texttt{packing\_\allowbreak{}dn\_\allowbreak{}unit\_\allowbreak{}spheres}), and gives \texttt{sphere\_\allowbreak{}packing\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} bounding $\Delta_d \in [\mathrm{lo}, \mathrm{hi}]$. Lattice comparisons and finite packings proved: \texttt{packing\_\allowbreak{}1d\_\allowbreak{}unit\_\allowbreak{}lattice}, \texttt{packing\_\allowbreak{}2d\_\allowbreak{}hex\_\allowbreak{}beats\_\allowbreak{}square}, \texttt{packing\_\allowbreak{}e8\_\allowbreak{}beats\_\allowbreak{}cubic\_\allowbreak{}8d}, and \texttt{packing\_\allowbreak{}dn\_\allowbreak{}unit\_\allowbreak{}spheres} (P116p\_\allowbreak{}GeometryOpenProblems2.v:41-91) construct explicit packings and lattice density separations across dimensions. Modular-form magic-function optimality proofs for $E_8$ and Leech, and all open dimensions $d \notin \{1,2,3,8,24\}$, remain open in the engine.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 What is the maximum fraction $\Delta_d$ of Euclidean space $\mathbb{R}^d$ that can be covered by non-overlapping congruent spheres? Exact optimal densities are known only in dimensions $d = 1$ ($\Delta_1 = 1$), $d = 2$ (Thue / Fejes Toth: hexagonal $A_2$ lattice $\pi / \sqrt{12}$), $d = 3$ (Hales: $\pi / \sqrt{18}$), $d = 8$ (Viazovska 2016: $E_8$ lattice $\pi^4 / 384$), and $d = 24$ (Cohn-Kumar-Miller-Radchenko-Viazovska 2017: Leech lattice $\pi^{12} / 12!$). For every other $d \ge 4$, $\Delta_d$ is open.
-\paragraph{Literature.} Thue (1892, 1910); Hales, Ann. of Math. 162 (2005), 1065-1185; Cohn and Elkies, Ann. of Math. 157 (2003), 689-714; Viazovska, Ann. of Math. 185 (2017), 991-1015; Cohn, Kumar, Miller, Radchenko, Viazovska, Ann. of Math. 185 (2017). Attributions not web-checked.
-\section*{What the Coq engine proves}
-Module \texttt{P116p\_\allowbreak{}GeometryOpenProblems2} formalizes Euclidean sphere packings (\texttt{sphere\_\allowbreak{}packing d r pts}, pairwise center separation $\ge 2r$), defines the optimal density pinpoint \texttt{sphere\_\allowbreak{}packing\_\allowbreak{}density\_\allowbreak{}pinpoint}, constructs explicit packings in \texttt{packing\_\allowbreak{}1d\_\allowbreak{}unit\_\allowbreak{}lattice}, proves that the 2D hexagonal lattice beats the square lattice ($1/\sqrt{3} > 1/2$, \texttt{packing\_\allowbreak{}2d\_\allowbreak{}hex\_\allowbreak{}beats\_\allowbreak{}square}), proves that the $E_8$ lattice density exceeds the 8D cubic lattice by $16\times$ ($\pi^4 / 384 > \pi^4 / (2^8 \cdot 24)$, \texttt{packing\_\allowbreak{}e8\_\allowbreak{}beats\_\allowbreak{}cubic\_\allowbreak{}8d}), constructs the $D_n$ checkerboard lattice unit-sphere packing for every dimension $d$ (\texttt{packing\_\allowbreak{}dn\_\allowbreak{}unit\_\allowbreak{}spheres}), and gives \texttt{sphere\_\allowbreak{}packing\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} bounding $\Delta_d \in [\mathrm{lo}, \mathrm{hi}]$.
 
-Lattice comparisons and finite packings proved: \texttt{packing\_\allowbreak{}1d\_\allowbreak{}unit\_\allowbreak{}lattice}, \texttt{packing\_\allowbreak{}2d\_\allowbreak{}hex\_\allowbreak{}beats\_\allowbreak{}square}, \texttt{packing\_\allowbreak{}e8\_\allowbreak{}beats\_\allowbreak{}cubic\_\allowbreak{}8d}, and \texttt{packing\_\allowbreak{}dn\_\allowbreak{}unit\_\allowbreak{}spheres} (P116p\_\allowbreak{}GeometryOpenProblems2.v:41-91) construct explicit packings and lattice density separations across dimensions. Modular-form magic-function optimality proofs for $E_8$ and Leech, and all open dimensions $d \notin \{1,2,3,8,24\}$, remain open in the engine.
-\paragraph{Deciding Coq declaration.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.packing\_\allowbreak{}e8\_\allowbreak{}beats\_\allowbreak{}cubic\_\allowbreak{}8d} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:73; stdlib axioms only).
-\paragraph{Difference from the classical statement.} Upper-bound Cohn-Elkies linear programming bounds (via Fourier positivity of Schwartz functions) and Viazovska's quasimodular-form interpolation in dimensions $8$ and $24$, as well as exact $\Delta_d$ for $d = 4, 5, 6, 7, 9, \dots, 23, \ge 25$, are not formalized.
-\paragraph{Scope for specialist expansion.} Areas: discrete geometry, lattices, Fourier analysis.
-\begin{itemize}
-\item Formalize the finite Cohn-Elkies Fourier linear-programming upper bound criterion for periodic sphere packings.
-\item Construct the explicit $240$-vector minimal shell of $E_8$ ($D_8^+$, norm-2 vectors) alongside \texttt{KissingNumber8D} (\texttt{Card \#49}).
+\begin{remark}[Bibliographic and Historical Context]
+A. Thue, Forhandlinger Skand. Naturforsk. 14 (1892), 352-353 and Christiania Vid.-Selsk. Skr. (1910), No. 1, 1-9; T. C. Hales, Ann. of Math. (2) 162 (2005), 1065-1185; H. Cohn and N. Elkies, Ann. of Math. (2) 157 (2003), 689-714; M. S. Viazovska, Ann. of Math. (2) 185 (2017), 991-1015; H. Cohn, A. Kumar, S. D. Miller, D. Radchenko, and M. Viazovska, Ann. of Math. (2) 185 (2017), 1017-1039.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P116p_GeometryOpenProblems2.packing_e8_beats_cubic_8d} (\cn{engine/P116p_GeometryOpenProblems2.v}, line~73; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 5 machine-checked declaration(s) across \cn{P116p_GeometryOpenProblems2.v}, \cn{P03e_HalfSpacePolyhedron.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+Upper-bound Cohn-Elkies linear programming bounds (via Fourier positivity of Schwartz functions) and Viazovska's quasimodular-form interpolation in dimensions $8$ and $24$, as well as exact $\Delta_d$ for $d = 4, 5, 6, 7, 9, \dots, 23, \ge 25$, are not formalized.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{discrete geometry, lattices, Fourier analysis}.
+\begin{itemize}[leftmargin=1.8em]
+  \item Formalize the finite Cohn-Elkies Fourier linear-programming upper bound criterion for periodic sphere packings.
+  \item Construct the explicit $240$-vector minimal shell of $E_8$ ($D_8^+$, norm-2 vectors) alongside \texttt{KissingNumber8D} (\texttt{Card \#49}).
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
-\section*{Dependency chain}
-\subsection*{1. Packing Model \& 1D / D\_\allowbreak{}n Lattices}
-\textbf{N1 Sphere packing \& density pinpoint.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.sphere\_\allowbreak{}packing\_\allowbreak{}density\_\allowbreak{}pinpoint} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:37; stdlib axioms only). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#61.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P116p_GeometryOpenProblems2.sphere_packing_density_pinpoint} & \cn{engine/P116p_GeometryOpenProblems2.v}:37 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P116p_GeometryOpenProblems2.packing_dn_unit_spheres} & \cn{engine/P116p_GeometryOpenProblems2.v}:82 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P116p_GeometryOpenProblems2.packing_2d_hex_beats_square} & \cn{engine/P116p_GeometryOpenProblems2.v}:61 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P116p_GeometryOpenProblems2.packing_e8_beats_cubic_8d} & \cn{engine/P116p_GeometryOpenProblems2.v}:73 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P116p_GeometryOpenProblems2.sphere_packing_polyhedron_feasible_iff} & \cn{engine/P116p_GeometryOpenProblems2.v}:100 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Packing Model \& 1D / D\_\allowbreak{}n Lattices}
+
+\noindent\textbf{N1. Sphere packing \& density pinpoint} (\cn{P116p_GeometryOpenProblems2.sphere_packing_density_pinpoint}, \cn{engine/P116p_GeometryOpenProblems2.v}:37).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 Defines \texttt{sphere\_\allowbreak{}packing d r pts} (ambient dimension $d$, pairwise squared distance $\ge 4r^2$) and \texttt{sphere\_\allowbreak{}packing\_\allowbreak{}density\_\allowbreak{}pinpoint} for optimal density $\Delta_d$.
+
 \begin{lstlisting}
 Definition sphere_packing_density_pinpoint
     (d : nat) (density_of : list (list R) -> R) (delta_star : R) : Prop :=
@@ -43,56 +116,131 @@ Definition sphere_packing_density_pinpoint
   (forall eps : R, 0 < eps ->
      exists pts : list (list R), sphere_packing d 1 pts /\ delta_star - eps <= density_of pts).
 \end{lstlisting}
-\textbf{N2 1D lattice \& D\_\allowbreak{}n checkerboards.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.packing\_\allowbreak{}dn\_\allowbreak{}unit\_\allowbreak{}spheres} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:82; stdlib axioms only). Uses: N1.
+\medskip
+
+\noindent\textbf{N2. 1D lattice \& D\_\allowbreak{}n checkerboards} (\cn{P116p_GeometryOpenProblems2.packing_dn_unit_spheres}, \cn{engine/P116p_GeometryOpenProblems2.v}:82).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Constructs $N$ disjoint unit spheres in $\mathbb{R}$ (\texttt{packing\_\allowbreak{}1d\_\allowbreak{}unit\_\allowbreak{}lattice}) and unit-sphere $D_n$ checkerboard packings in any dimension $d$ (\texttt{packing\_\allowbreak{}dn\_\allowbreak{}unit\_\allowbreak{}spheres}).
+
 \begin{lstlisting}
 Theorem packing_dn_unit_spheres : forall d : nat,
   (2 <= d)%nat ->
   exists pts : list (list R), length pts = (2 * d * (d - 1))%nat /\ sphere_packing d 1 pts.
 \end{lstlisting}
-\subsection*{2. 2D Hexagonal \& 8D E\_\allowbreak{}8 Separations}
-\textbf{N3 2D hex beats square lattice.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.packing\_\allowbreak{}2d\_\allowbreak{}hex\_\allowbreak{}beats\_\allowbreak{}square} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:61; stdlib axioms only). Uses: N1.
+\medskip
+
+\subsection{2D Hexagonal \& 8D E\_\allowbreak{}8 Separations}
+
+\noindent\textbf{N3. 2D hex beats square lattice} (\cn{P116p_GeometryOpenProblems2.packing_2d_hex_beats_square}, \cn{engine/P116p_GeometryOpenProblems2.v}:61).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves $\pi / \sqrt{12} > \pi / 4$ unconditionally, separating $A_2$ hexagonal density from $\mathbb{Z}^2$.
+
 \begin{lstlisting}
 Theorem packing_2d_hex_beats_square :
   PI / 4 < PI / (2 * sqrt 3).
 \end{lstlisting}
-\textbf{N4 E\_\allowbreak{}8 beats 8D cubic by 16x.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.packing\_\allowbreak{}e8\_\allowbreak{}beats\_\allowbreak{}cubic\_\allowbreak{}8d} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:73; stdlib axioms only). Uses: N1.
+\medskip
+
+\noindent\textbf{N4. E\_\allowbreak{}8 beats 8D cubic by 16x} (\cn{P116p_GeometryOpenProblems2.packing_e8_beats_cubic_8d}, \cn{engine/P116p_GeometryOpenProblems2.v}:73).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves $\pi^4 / 384 = 16 \cdot (\pi^4 / (2^8 \cdot 24)) > \Delta_{\mathbb{Z}^8}$ unconditionally.
+
 \begin{lstlisting}
 Theorem packing_e8_beats_cubic_8d :
   (PI ^ 4 / 24) / 256 < PI ^ 4 / 384 /\
   PI ^ 4 / 384 = 16 * ((PI ^ 4 / 24) / 256).
 \end{lstlisting}
-\subsection*{3. Cohn-Elkies / Rogers Density Polyhedron}
-\textbf{N5 Density window polyhedron.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.sphere\_\allowbreak{}packing\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:100; stdlib axioms only). Uses: N3, N4.
+\medskip
+
+\subsection{Cohn-Elkies / Rogers Density Polyhedron}
+
+\noindent\textbf{N5. Density window polyhedron} (\cn{P116p_GeometryOpenProblems2.sphere_packing_polyhedron_feasible_iff}, \cn{engine/P116p_GeometryOpenProblems2.v}:100).\\
+{\small\emph{Prerequisites:} N3, N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Encodes known lower/upper bounds $\mathrm{lo} \le \Delta_d \le \mathrm{hi}$ (Minkowski-Hlawka to Kabatiansky-Levenshtein) in \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron}.
+
 \begin{lstlisting}
 Theorem sphere_packing_polyhedron_feasible_iff : forall delta lo hi : R,
   (exists u : R, in_polyhedron (sphere_packing_polyhedron delta lo hi) [u]) <->
   (lo <= delta /\ delta <= hi).
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Explicit 1D and D\_\allowbreak{}n checkerboard packings}
-\paragraph{61.1 Why E\_\allowbreak{}8 packs 16 times denser than Z\textasciicircum{}8.} {\small (Coq: \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.packing\_\allowbreak{}e8\_\allowbreak{}beats\_\allowbreak{}cubic\_\allowbreak{}8d}, \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.packing\_\allowbreak{}2d\_\allowbreak{}hex\_\allowbreak{}beats\_\allowbreak{}square})}
+\medskip
 
-Compare the determinant-normalized packing radius ratio for $A_2$ vs $\mathbb{Z}^2$ and for $E_8$ vs $\mathbb{Z}^8$ in \texttt{packing\_\allowbreak{}2d\_\allowbreak{}hex\_\allowbreak{}beats\_\allowbreak{}square} and \texttt{packing\_\allowbreak{}e8\_\allowbreak{}beats\_\allowbreak{}cubic\_\allowbreak{}8d}.
+\section{Guided Verification Exercises and Complete Solutions}
 
-\emph{Hint.} The $E_8$ lattice has packing radius $\sqrt{2}/2$ and covolume $1$, whereas $2\mathbb{Z}^8$ scaled to radius $1$ has covolume $2^8$.
+\subsection{Part 1: Euclidean packing invariant, 1D unit lattice, and D\_\allowbreak{}d root configurations}
 
-\emph{Solution.} A ball of radius $1/2$ in $\mathbb{R}^8$ has volume $(\pi^4 / 24) \cdot 2^{-8} = \pi^4 / 6144$, which is $\Delta(\mathbb{Z}^8)$. By contrast, $E_8$ scaled to minimal norm $2$ (radius $\sqrt{2}/2$) has determinant $1$ and ball volume $(\pi^4 / 24)(\sqrt{2}/2)^8 = \pi^4 / 384 = 16 \cdot \Delta(\mathbb{Z}^8)$.
+\begin{exercise}[61.1: Open-ball disjointness and uniqueness of delta\_\allowbreak{}star]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.sphere_packing_density_pinpoint}.}\\[3pt]
+Show that for open Euclidean balls $B(x_i, r)$ and $B(x_j, r)$ in $\mathbb{R}^d$ ($r > 0$), disjointness $B(x_i, r) \cap B(x_j, r) = \emptyset$ is equivalent to $4 r^2 \le \|x_i - x_j\|^2$ in \texttt{sphere\_\allowbreak{}packing}, and prove that \texttt{sphere\_\allowbreak{}packing\_\allowbreak{}density\_\allowbreak{}pinpoint d density\_\allowbreak{}of delta\_\allowbreak{}star} determines \texttt{delta\_\allowbreak{}star} uniquely.
+\end{exercise}
 
-\subsection*{Part 2. Density separations for A\_\allowbreak{}2, E\_\allowbreak{}8, and P03e bounds}
-\paragraph{61.2 Separations in the D\_\allowbreak{}n checkerboard construction.} {\small (Coq: \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.packing\_\allowbreak{}dn\_\allowbreak{}unit\_\allowbreak{}spheres}, \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.sphere\_\allowbreak{}packing\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff})}
+\noindent\emph{Hint.} Test the midpoint $\frac{1}{2}(x_i + x_j)$ when $\|x_i - x_j\| < 2r$, and test $\varepsilon = |\delta_1 - \delta_2| / 2$ for two candidate suprema.
 
-Verify that pairs of distinct standard-basis vectors scaled by $2$ satisfy pairwise squared Euclidean distance $\ge 4$ in \texttt{packing\_\allowbreak{}dn\_\allowbreak{}unit\_\allowbreak{}spheres}.
+\begin{proof}[Solution]
+If $\|x_i - x_j\|^2 \ge 4r^2$ and $z \in B(x_i, r) \cap B(x_j, r)$, the triangle inequality gives $\|x_i - x_j\| \le \|x_i - z\| + \|z - x_j\| < 2r$, a contradiction; conversely, if $\|x_i - x_j\| < 2r$, the midpoint $m = (x_i + x_j)/2$ satisfies $\|m - x_i\| = \|m - x_j\| = \|x_i - x_j\|/2 < r$. If $\delta_1 < \delta_2$ both satisfied \texttt{sphere\_\allowbreak{}packing\_\allowbreak{}density\_\allowbreak{}pinpoint}, taking $\varepsilon = (\delta_2 - \delta_1)/2 > 0$ would yield a packing \texttt{pts} with $\delta_1 < \delta_2 - \varepsilon \le \mathrm{density\_of}(\mathrm{pts}) \le \delta_1$, a contradiction.
+\end{proof}
 
-\emph{Hint.} Two distinct basis vectors are orthogonal, so $\|2 e_i - 2 e_j\|^2 = 4 + 4 = 8 \ge 4$.
+\begin{exercise}[61.2: Pairwise squared distances in 1D and D\_\allowbreak{}d root unit-sphere packings]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.packing_dn_unit_spheres}, \cn{P116p_GeometryOpenProblems2.sphere_packing_density_pinpoint}.}\\[3pt]
+Verify pairwise separation $\ge 4$ for \texttt{[2 * INR k]} ($0 \le k < N$) in \texttt{packing\_\allowbreak{}1d\_\allowbreak{}unit\_\allowbreak{}lattice} and for the $2d(d - 1)$ checkerboard root vectors $\pm \sqrt{2}\,e_a \pm \sqrt{2}\,e_b$ ($0 \le a < b < d$) lifted from \texttt{kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower} in \texttt{packing\_\allowbreak{}dn\_\allowbreak{}unit\_\allowbreak{}spheres}.
+\end{exercise}
 
-\emph{Solution.} \texttt{packing\_\allowbreak{}dn\_\allowbreak{}unit\_\allowbreak{}spheres} places centers with minimum squared distance at least $4$ (\texttt{r = 1}), giving a valid non-overlapping unit-sphere packing in arbitrary ambient dimension $d$, while \texttt{sphere\_\allowbreak{}packing\_\allowbreak{}polyhedron} tracks known lower/upper intervals $[\mathrm{lo}, \mathrm{hi}]$ for $\Delta_d$.
+\noindent\emph{Hint.} In 1D use $j - i \ge 1$ for $i < j$; in $D_d$, compute $\|u - v\|^2 = \|u\|^2 + \|v\|^2 - 2\langle u, v \rangle = 8 - 2\langle u, v \rangle$ where $\langle u, v \rangle \in \{-4, -2, 0, 2\}$.
+
+\begin{proof}[Solution]
+In \texttt{packing\_\allowbreak{}1d\_\allowbreak{}unit\_\allowbreak{}lattice}, for $i < j$ we have $\mathrm{INR}(j) - \mathrm{INR}(i) \ge 1$, so $(2\,\mathrm{INR}(i) - 2\,\mathrm{INR}(j))^2 = 4(\mathrm{INR}(j) - \mathrm{INR}(i))^2 \ge 4 = 4 \cdot 1^2$. In \texttt{packing\_\allowbreak{}dn\_\allowbreak{}unit\_\allowbreak{}spheres} ($d \ge 2$), there are $\binom{d}{2} = d(d-1)/2$ coordinate pairs $(a, b)$ and $4$ sign choices, giving $2d(d-1)$ distinct vectors of squared norm $2 + 2 = 4$. Any two distinct such vectors share at most two signed coordinates without both signs matching, so $\langle u, v \rangle \le 2$ and $\|u - v\|^2 = 8 - 2\langle u, v \rangle \ge 4$.
+\end{proof}
+
+\subsection{Part 2: Lattice density separations in dimensions 2 (A\_\allowbreak{}2 vs Z\textasciicircum{}2) and 8 (E\_\allowbreak{}8 vs Z\textasciicircum{}8)}
+
+\begin{exercise}[61.3: Hexagonal A\_\allowbreak{}2 density versus Z\textasciicircum{}2 square density in R\textasciicircum{}2]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.packing_2d_hex_beats_square}.}\\[3pt]
+Derive the packing densities $\pi / 4$ and $\pi / (2\sqrt{3})$ of the unit-radius square and hexagonal lattices in $\mathbb{R}^2$, and reconstruct the exact real-algebraic proof of \texttt{packing\_\allowbreak{}2d\_\allowbreak{}hex\_\allowbreak{}beats\_\allowbreak{}square}.
+\end{exercise}
+
+\noindent\emph{Hint.} Compare the fundamental parallelogram areas $\det[2e_1, 2e_2] = 4$ and $\det[(2, 0), (1, \sqrt{3})] = 2\sqrt{3}$, then square $2\sqrt{3} < 4$.
+
+\begin{proof}[Solution]
+For unit disks (area $\pi$) with minimum center distance $2$, the square lattice $2\mathbb{Z}^2$ has fundamental cell area $2 \times 2 = 4$, giving density $\pi / 4$, while the hexagonal lattice generated by $(2, 0)$ and $(1, \sqrt{3})$ has minimum distance $2$ and fundamental parallelogram area $2\sqrt{3}$, giving density $\pi / (2\sqrt{3})$. In \texttt{packing\_\allowbreak{}2d\_\allowbreak{}hex\_\allowbreak{}beats\_\allowbreak{}square}, $(\sqrt{3})^2 = 3 < 4 = 2^2$ with $\sqrt{3} > 0$ implies $0 < 2\sqrt{3} < 4$; contravariance of inversion (\texttt{Rinv\_\allowbreak{}lt\_\allowbreak{}contravar}) and $\pi > 0$ yield $\pi / 4 < \pi / (2\sqrt{3})$.
+\end{proof}
+
+\begin{exercise}[61.4: Sixteen-fold density gain of E\_\allowbreak{}8 over the 8D cubic lattice]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.packing_e8_beats_cubic_8d}.}\\[3pt]
+Derive the formulas $(\pi^4 / 24) / 256$ and $\pi^4 / 384$ appearing in \texttt{packing\_\allowbreak{}e8\_\allowbreak{}beats\_\allowbreak{}cubic\_\allowbreak{}8d} from the 8D ball volume $V_8(r) = (\pi^4 / 24) r^8$ and the covolumes and minimal norms of $\mathbb{Z}^8$ and $E_8$.
+\end{exercise}
+
+\noindent\emph{Hint.} In $\mathbb{Z}^8$ (covolume $1$), minimal nonzero norm is $1$ so $r = 1/2$; in $E_8$ (unimodular, covolume $1$), minimal nonzero squared norm is $2$ so $r = \sqrt{2}/2$.
+
+\begin{proof}[Solution]
+The unit ball in $\mathbb{R}^8$ has volume $V_8(1) = \pi^4 / 4! = \pi^4 / 24$. Both $\mathbb{Z}^8$ and the even unimodular lattice $E_8$ have fundamental covolume $1$. In $\mathbb{Z}^8$, minimal center separation is $1$, so packing radius $r = 1/2$ gives density $V_8(1/2) = (\pi^4 / 24) / 2^8 = (\pi^4 / 24) / 256$. In $E_8$, every nonzero vector has even squared norm $\ge 2$, so minimal distance is $\sqrt{2}$ and packing radius $r = \sqrt{2}/2$ gives $r^8 = 2^{-4} = 1/16$ and density $(\pi^4 / 24) / 16 = \pi^4 / 384 = 16\,\Delta(\mathbb{Z}^8)$.
+\end{proof}
+
+\subsection{Part 3: P03e density-window polyhedron and Cohn-Elkies / Viazovska scope}
+
+\begin{exercise}[61.5: Encoding upper and lower density brackets in sphere\_\allowbreak{}packing\_\allowbreak{}polyhedron]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.sphere_packing_polyhedron_feasible_iff}, \cn{P116p_GeometryOpenProblems2.packing_2d_hex_beats_square}, \cn{P116p_GeometryOpenProblems2.packing_e8_beats_cubic_8d}.}\\[3pt]
+Unpack the four halfspaces of \texttt{sphere\_\allowbreak{}packing\_\allowbreak{}polyhedron delta lo hi} to verify \texttt{sphere\_\allowbreak{}packing\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}, and compute the $D_4$ lattice lower bound $\mathrm{lo} = \pi^2 / 16$ versus $\Delta(\mathbb{Z}^4) = \pi^2 / 32$ in the first open dimension $d = 4$.
+\end{exercise}
+
+\noindent\emph{Hint.} Pin $u = \delta$ from the first two halfspaces, and use $V_4(r) = (\pi^2 / 2) r^4$ with $D_4$ covolume $2$ and minimal norm $\sqrt{2}$.
+
+\begin{proof}[Solution]
+\texttt{sphere\_\allowbreak{}packing\_\allowbreak{}polyhedron delta lo hi} imposes $-u \le -\delta$, $u \le \delta$, $-u \le -\mathrm{lo}$, and $u \le \mathrm{hi}$, which forces $u = \delta$ and holds iff $\mathrm{lo} \le \delta \le \mathrm{hi}$. In the first unsolved dimension $d = 4$, $V_4(r) = (\pi^2 / 2) r^4$: $\mathbb{Z}^4$ ($r = 1/2$, covolume $1$) achieves $\pi^2 / 32$, whereas the checkerboard lattice $D_4$ ($r = \sqrt{2}/2$, index $2$ in $\mathbb{Z}^4$ so covolume $2$) achieves $V_4(\sqrt{2}/2) / 2 = (\pi^2 / 8) / 2 = \pi^2 / 16 = 2\,\Delta(\mathbb{Z}^4)$.
+\end{proof}
+
+\begin{exercise}[61.6: Finite configurations versus asymptotic Euclidean density and Viazovska's gap]
+{\small\emph{Verified Coq anchors:} \cn{P116p_GeometryOpenProblems2.sphere_packing_density_pinpoint}, \cn{P116p_GeometryOpenProblems2.packing_dn_unit_spheres}, \cn{P116p_GeometryOpenProblems2.sphere_packing_polyhedron_feasible_iff}.}\\[3pt]
+Examine the types of \texttt{pts : list (list R)} and \texttt{density\_\allowbreak{}of : list (list R) -\textgreater{} R} in \texttt{sphere\_\allowbreak{}packing\_\allowbreak{}density\_\allowbreak{}pinpoint} and \texttt{packing\_\allowbreak{}dn\_\allowbreak{}unit\_\allowbreak{}spheres}, and explain what remains unformalized between finite sphere lists and Viazovska's $d = 8$ optimality theorem.
+\end{exercise}
+
+\noindent\emph{Hint.} Notice \texttt{pts} is a finite Coq \texttt{list}, whereas classical packing density in $\mathbb{R}^d$ takes $\limsup_{R \to \infty}$ over countably infinite center sets.
+
+\begin{proof}[Solution]
+In \texttt{P116p}, \texttt{sphere\_\allowbreak{}packing d r pts} validates pairwise separation $\ge 4r^2$ on a finite list \texttt{pts : list (list R)} (for instance, the $2d(d-1)$ first-shell $D_d$ vectors in \texttt{packing\_\allowbreak{}dn\_\allowbreak{}unit\_\allowbreak{}spheres}, or $N$ collinear spheres in \texttt{packing\_\allowbreak{}1d\_\allowbreak{}unit\_\allowbreak{}lattice}), and \texttt{sphere\_\allowbreak{}packing\_\allowbreak{}density\_\allowbreak{}pinpoint} takes \texttt{density\_\allowbreak{}of : list (list R) -\textgreater{} R} as an abstract parameter. Defining asymptotic upper density $\limsup_{R \to \infty} \mathrm{Vol}(P \cap B_R)/\mathrm{Vol}(B_R)$ over infinite packings $P \subset \mathbb{R}^d$ and formalizing Cohn-Elkies / Viazovska Fourier magic functions remain open tasks.
+\end{proof}
 
 \end{document}

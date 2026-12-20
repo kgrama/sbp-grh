@@ -4,6 +4,12 @@
   "slug": "71-rh-discretization-general-case",
   "title": "Riemann Hypothesis as a discretization problem over inputs & function (4-proof synthesis)",
   "cluster": "Analytic & ERH",
+  "classical_paper": {
+    "title": "Input and Function Discretization in the Critical Strip: Selberg-Class Counterexamples, Conformal L-Metrics, and Machine-Checked Equivalents of the Riemann Hypothesis",
+    "pdf": "papers/rh-discretization-monograph.pdf",
+    "wb": "papers/rh-disc-workbook.html",
+    "fc": "papers/rh-disc-flowchart.html"
+  },
   "classical_statement": "Combining input discretization (`P118b`), Selberg-class function discretization (`P122`, Zenodo 25395862), flat conformal $L$-metric connection bounds (`P121`), and unforced 3D Navier-Stokes equivalence (`P120b`), the Riemann Hypothesis is proved to be a discretization problem over both its inputs (additive truncation vs multiplicative Euler sieve vs Hermitian Kuttaka spectrum) and the function (Selberg-class degree/parameters and $L$-metric connection regularity).",
   "coq_summary": "Module `P123_RhDiscretizationGeneralCase` proves `rh_is_a_discretization_problem_over_inputs_and_function`, unifying all four machine-checked proofs: (1) on $\\chi_5$, additive $N=3$ truncation has an exact off-line zero $\\sigma^* \\in (1/2, 1)$ while the multiplicative Euler sieve on `[3; 2]` is nonzero at the same $\\sigma^*$ (`P118b`), (2) real degree $d = 7/2 > 3$ in the Selberg class has no critical-line zeros and saturates the off-line zero-density exponent (`P122`), (3) the $N33$ conformal $L$-metric is flat ($K = 0$) with radial Christoffel symbol $-\\operatorname{Re} V$ (`P121`), and (4) integer degree $d \\ge 5$ Selberg witnesses violate RH and Selberg A & B (`P122`).",
   "status": "proved",
@@ -57,35 +63,88 @@
   ],
   "main_node": "N4",
   "parts": [
-    "Input vs function discretization",
-    "L-metric connection & 4-proof synthesis"
+    "Input discretization dichotomy on the primitive character chi_5",
+    "Function discretization obstructions and L-metric connection",
+    "Unified four-proof synthesis and axiom scope audit"
   ],
   "exercises": [
     {
       "id": "71.1",
       "part": 0,
-      "title": "Same character chi_5, opposite zero behavior",
+      "title": "Exact IVT sign bracket for the N=3 additive truncation of chi_5",
+      "coq": [
+        "P118b_ErhDiscretizationDependence.additive_chi5_N3_has_exact_offline_strip_zero"
+      ],
+      "node": "N1",
+      "statement": "Evaluate $\\chi_5(n) = (n/5)$ on $n = 1, 2, 3$ to reduce $L_3((\\sigma, 0), \\chi_5)$ to $f(\\sigma) = 1 - 2^{-\\sigma} - 3^{-\\sigma}$. Prove without floating-point approximations that $f(1/2) < -1/5 < 0$ and $f(1) = 1/6 > 0$, locating $\\sigma_* \\in (1/2, 1)$.",
+      "hint": "Set $u = 2^{-1/2} > 0$ and $v = 3^{-1/2} > 0$; compare $u^2 = 1/2$ with $(7/10)^2 = 49/100$ and $v^2 = 1/3$ with $(1/2)^2 = 1/4$.",
+      "solution": "Modulo $5$, $\\chi_5(1) = 1$ while $2^2 \\equiv 4 \\equiv -1$ and $3^2 \\equiv 9 \\equiv -1 \\pmod 5$, so $\\chi_5(2) = \\chi_5(3) = -1$ and $f(\\sigma) = 1 - e^{-\\sigma\\ln 2} - e^{-\\sigma\\ln 3}$. At $\\sigma = 1/2$, $u^2 = 1/2 > 49/100$ gives $u > 7/10$ and $v^2 = 1/3 > 1/4$ gives $v > 1/2$, so $f(1/2) < 1 - 7/10 - 1/2 = -1/5 < 0$. At $\\sigma = 1$, $f(1) = 1 - 1/2 - 1/3 = 1/6 > 0$. By `IVT`, $f(\\sigma_*) = 0$ at a strict interior point $\\sigma_* \\in (1/2, 1)$."
+    },
+    {
+      "id": "71.2",
+      "part": 0,
+      "title": "Why the multiplicative Euler sieve on [3; 2] stays nonzero at sigma_*",
       "coq": [
         "P118b_ErhDiscretizationDependence.additive_chi5_N3_has_exact_offline_strip_zero",
         "P118b_ErhDiscretizationDependence.multiplicative_euler_discretization_zero_free"
       ],
       "node": "N2",
-      "statement": "Explain how `additive_chi5_N3_has_exact_offline_strip_zero` and `multiplicative_euler_discretization_zero_free` yield opposite zero behavior at the same $\\sigma^* \\in (1/2, 1)$.",
-      "hint": "Compare the finite sum $1 - 2^{-\\sigma} - 3^{-\\sigma}$ with the Euler product denominator on `[3; 2]`.",
-      "solution": "The additive truncation crosses $0$ at $\\sigma^* \\in (1/2, 1)$ by IVT, whereas each Euler factor $1 - \\chi_5(p)p^{-s}$ is strictly nonzero for $\\operatorname{Re}(s) > 0$."
+      "statement": "Show how `P123` discharges all four hypotheses of `multiplicative_euler_discretization_zero_free` on `ps = [3; 2]`, `f = 5`, `phi = qleg_cyl 5`, and `s = (sg_star, 0)` to prove $D_{[3;2]}((\\sigma_*, 0), \\chi_5) \\ne (0, 0)$ at the exact off-line zero of $L_3$.",
+      "hint": "Check `primes_3_2_PrimeDescList`, $1 \\le 5$, `qleg_cyl_is_dirichlet 5`, and `0 < fst (sg_star, 0)` from $1/2 < \\sigma_*$.",
+      "solution": "`primes_3_2_PrimeDescList` certifies `[3; 2]` is a descending list of primes, `Zprime_5` certifies `qleg_cyl 5` is a unit-or-zero Dirichlet cylinder character of conductor $f = 5 \\ge 1$, and $1/2 < \\sigma_*$ implies `0 < fst (sg_star, 0)`. Each Euler factor $(1 - \\tilde{\\chi}_5(p)p^{-\\sigma_*})$ satisfies $|\\tilde{\\chi}_5(p)p^{-\\sigma_*}|^2 \\le p^{-2\\sigma_*} < 1$, so $D_{[3;2]}((\\sigma_*, 0), \\chi_5) = (1 + 3^{-\\sigma_*})(1 + 2^{-\\sigma_*}) > 1 \\ne 0$ while $L_3((\\sigma_*, 0), \\chi_5) = 0$."
     },
     {
-      "id": "71.2",
+      "id": "71.3",
       "part": 1,
-      "title": "Why Selberg-class axioms alone do not force RH",
+      "title": "Why conformal curvature vanishes while connection tracks off-line zeros",
       "coq": [
-        "P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function",
-        "P121_TensorGeometryGrh.l_metric_radial_christoffel"
+        "P121_TensorGeometryGrh.l_metric_radial_christoffel",
+        "P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function"
+      ],
+      "node": "N3",
+      "statement": "Explain Clause 4 of `rh_is_a_discretization_problem_over_inputs_and_function`: for `l_conf_field phi Vr Vi Vr_s Vi_s`, why does `cf_gauss_K` vanish identically while `christoffel2 ... i0 i0 i0 = - Vr s t` isolates zero-location regularity?",
+      "hint": "Compare the second-order trace $\\Delta\\phi = \\phi_{\\sigma\\sigma} + \\phi_{tt} = -V_{r,\\sigma} + V_{r,\\sigma}$ with the first-order Levi-Civita component $\\frac{1}{2}g^{00}\\partial_\\sigma g_{00}$.",
+      "solution": "For holomorphic $L(s)$ with $L' = -(V_r + i V_i)L$ and $\\phi = \\ln|L|$, Cauchy-Riemann gives $\\phi_{\\sigma\\sigma} = -V_{r,\\sigma}$ and $\\phi_{tt} = +V_{r,\\sigma}$, so $\\Delta\\phi = 0$ and Gauss curvature $K = -e^{-2\\phi}\\Delta\\phi = 0$ identically, carrying no zero information. By contrast, the radial Christoffel symbol is $\\Gamma^0_{00} = \\frac{1}{2}e^{-2\\phi}\\partial_\\sigma(e^{2\\phi}) = \\phi_\\sigma = -V_r = \\operatorname{Re}(L'/L)$, blowing up to $+\\infty$ as $\\sigma \\downarrow \\sigma_0$ at any root $\\sigma_0 + i t_0$."
+    },
+    {
+      "id": "71.4",
+      "part": 1,
+      "title": "Synthesizing Selberg-class counterexamples with L-metric connection blow-up",
+      "coq": [
+        "P121_TensorGeometryGrh.l_metric_radial_christoffel",
+        "P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function"
       ],
       "node": "N4",
-      "statement": "Combine the `P122` real-degree $d = 7/2$ witness with `P121` to explain why RH depends on both function class and connection regularity.",
-      "hint": "Check `sw_has_cl_zero` for $d = 7/2$ and the radial Christoffel symbol on $g_L$.",
-      "solution": "In `P122`, $d = 7/2 > 3$ has no critical-line zeros and an off-line zero at $\\sigma = 5/7$, which by `P121` forces the conformal $L$-metric connection $\\Gamma^0_{00} = -\\operatorname{Re} V$ to blow up along the horizontal ray."
+      "statement": "Combine Clauses 2, 3, and 4 of `rh_is_a_discretization_problem_over_inputs_and_function` to explain what happens to $g_{F_{7/2}}$ for the Gu-Iskander real-degree function $F_{7/2} \\in \\mathcal{S}$ at its off-line zeros near $\\sigma_0 = 5/7$.",
+      "hint": "Away from zeros $K(g_{F_{7/2}}) = 0$, while near a simple zero $\\rho_0 = \\sigma_0 + i t_0$ we have $F'_{7/2}(s)/F_{7/2}(s) = (s - \\rho_0)^{-1} + O(1)$.",
+      "solution": "Clause 2 guarantees every local factor $1 - \\alpha_{d,j} p^{-s}$ of a Selberg product is nonzero on $\\operatorname{Re}(s) > 0$, yet Clauses 2 and 3 record that degree $d \\ge 5$ breaks prime-sum orthogonality and $d = 7/2 \\notin \\mathbb{N}$ saturates off-line zero density $\\theta_{7/2}(5/7) = 1$. On $g_{F_{7/2}}$, Clause 4 still gives $K \\equiv 0$ off zeros, but approaching any simple off-line zero $\\sigma_0 + i t_0$ from the right forces $\\Gamma^0_{00}(u, t_0) = \\operatorname{Re}(F'/F) = +(u - \\sigma_0)^{-1} + O(1) \\to +\\infty$."
+    },
+    {
+      "id": "71.5",
+      "part": 2,
+      "title": "Two-sided discretization matrix: input schemes vs function constraints",
+      "coq": [
+        "P118b_ErhDiscretizationDependence.additive_chi5_N3_has_exact_offline_strip_zero",
+        "P118b_ErhDiscretizationDependence.multiplicative_euler_discretization_zero_free",
+        "P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function"
+      ],
+      "node": "N4",
+      "statement": "Explain precisely why controlling ONLY input discretization or ONLY Selberg axioms fails to confine zeros to $\\operatorname{Re}(s) = 1/2$, justifying the theorem title `rh_is_a_discretization_problem_over_inputs_and_function`.",
+      "hint": "Test two failure modes: (1) true arithmetic $\\chi_5$ under additive $N=3$ input truncation, and (2) infinite continuum limit in $\\mathcal{S}$ at $d = 7/2$ or $d \\ge 5$ without connection/orthogonality bounds.",
+      "solution": "If we fix an arithmetic character $\\chi_5$ that genuinely obeys GRH, choosing an incompatible input discretization (additive truncation $L_3(s, \\chi_5)$) creates a spurious off-line zero $\\sigma_* \\in (1/2, 1)$, whereas the multiplicative Euler sieve `[3; 2]` stays nonzero (`P118b`). Conversely, if we pass to the infinite continuum limit using only Selberg axioms and unimodular local factors without discretizing degree/orthogonality/connection, $d \\ge 5$ and $d = 7/2$ fail RH (`P122`). Both sides are required!"
+    },
+    {
+      "id": "71.6",
+      "part": 2,
+      "title": "Unconditional synthesis vs conditional RH closure in the axiom audit",
+      "coq": [
+        "P121_TensorGeometryGrh.l_metric_radial_christoffel",
+        "P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function"
+      ],
+      "node": "N4",
+      "statement": "Distinguish clearly what `rh_is_a_discretization_problem_over_inputs_and_function` proves unconditionally under `Print Assumptions` versus what hypothesis remains open to close classical RH for $\\zeta(s)$ via `P121`.",
+      "hint": "Check the four conjuncts of `P123` (zero hypotheses!) versus the premise `eta_connection_bounded_on_rays` in `P121.tensor_connection_bound_closes_rh`.",
+      "solution": "`rh_is_a_discretization_problem_over_inputs_and_function` has zero hypotheses and depends only on Rocq's standard Dedekind-real axioms plus `Classical_Prop.classic` (used via `P118b`), unconditionally proving the $\\chi_5$ additive/multiplicative split, local $S^1$ nonvanishing, $d \\ge 5$ prime-sum correlation, $d = 7/2$ non-integrality/saturation, and $K = 0, \\Gamma^0_{00} = -V_r$. Closing classical RH for $\\zeta(s)$ requires proving the open ray upper bound $\\Gamma^0_{00} \\le M_{a,t}$ on $(1/2, 2]$."
     }
   ]
 }

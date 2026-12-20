@@ -1,41 +1,124 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Diophantine Approximation, PolynomialValues}
+\title[PolynomialValues]{Radical growth of polynomial values\\[4pt]{\normalsize\normalfont Statement Card \#27 \textperiodcentered{} Diophantine Approximation \textperiodcentered{} Conditional in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Radical growth of polynomial values}\\[2pt]
-{\small Card \#27 \textperiodcentered{} Diophantine Approximation \textperiodcentered{} Conditional in Coq}
+\begin{abstract}
+Assuming \texttt{abc\_\allowbreak{}conjecture}, \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}n\_\allowbreak{}Sn} (P115a\_\allowbreak{}ArithmeticPinpoints) bounds $n+1$, and \texttt{P203\_\allowbreak{}ExplicitCardClosures} upgrades this to direct proofs of \texttt{polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint} for two concrete polynomials: \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}n\_\allowbreak{}Sn} ($f(n) = n(n+1)$ with \texttt{deg\_\allowbreak{}eff = 1}) and \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}cubic} ($f(n) = n(n^2-1)$ with \texttt{deg\_\allowbreak{}eff = 2}). Conditional: assuming \texttt{abc\_\allowbreak{}conjecture}, \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}n\_\allowbreak{}Sn} and \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}cubic} (P203\_\allowbreak{}ExplicitCardClosures) formally conclude \texttt{polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint} for $f(n)=n(n+1)$ (\texttt{deg\_\allowbreak{}eff = 1}) and $f(n)=n(n^2-1)$ (\texttt{deg\_\allowbreak{}eff = 2}), turning the earlier Exercise 4.7 argument into machine-checked Coq theorems.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 Granville (1998) and Langevin: for an integer polynomial $f$ with at least two distinct roots, the abc conjecture implies that there is a real exponent $\theta(f)$, defined in the literature, such that $\mathrm{rad}(f(n))\ge c_\varepsilon\,n^{\theta(f)-\varepsilon}$ for every $\varepsilon>0$ and all $n$ with $f(n)\ne0$. For $f(n)=n(n+1)$ the abc conjecture gives exponent $1$.
-\paragraph{Literature.} Granville (1998, IMRN 1998(19):991-1009) and Langevin (1993) showed $abc$ implies $\mathrm{rad}(f(n)) \gg_\varepsilon n^{\theta(f)-\varepsilon}$ for squarefree $f \in \mathbb{Z}[x]$ with at least two distinct roots. Unverified: bibliographic details and the exact form of the statement are not checked.
-\section*{What the Coq engine proves}
-Assuming \texttt{abc\_\allowbreak{}conjecture}, \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}n\_\allowbreak{}Sn} (P115a\_\allowbreak{}ArithmeticPinpoints) bounds $n+1$, and \texttt{P203\_\allowbreak{}ExplicitCardClosures} upgrades this to direct proofs of \texttt{polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint} for two concrete polynomials: \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}n\_\allowbreak{}Sn} ($f(n) = n(n+1)$ with \texttt{deg\_\allowbreak{}eff = 1}) and \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}cubic} ($f(n) = n(n^2-1)$ with \texttt{deg\_\allowbreak{}eff = 2}).
 
-Conditional: assuming \texttt{abc\_\allowbreak{}conjecture}, \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}n\_\allowbreak{}Sn} and \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}cubic} (P203\_\allowbreak{}ExplicitCardClosures) formally conclude \texttt{polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint} for $f(n)=n(n+1)$ (\texttt{deg\_\allowbreak{}eff = 1}) and $f(n)=n(n^2-1)$ (\texttt{deg\_\allowbreak{}eff = 2}), turning the earlier Exercise 4.7 argument into machine-checked Coq theorems.
-\paragraph{Deciding Coq declaration.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}n\_\allowbreak{}Sn} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:64; stdlib axioms only).
-\paragraph{Difference from the classical statement.} Both closures remain conditional on \texttt{abc\_\allowbreak{}conjecture}, and only the families $n(n+1)$ and $n(n^2-1)$ are closed rather than an arbitrary squarefree polynomial $f \in \mathbb{Z}[x]$ with at least two distinct roots.
-\paragraph{Scope for specialist expansion.} Areas: analytic number theory (ABC conjecture), Coq formalization.
-\begin{itemize}
-\item (a) Generalize \texttt{P203\_\allowbreak{}ExplicitCardClosures} from $n(n+1)$ and $n(n^2-1)$ to arbitrary squarefree $f \in \mathbb{Z}[x]$ with at least two distinct roots.
-\item (b) Discharge the \texttt{abc\_\allowbreak{}conjecture} premise of \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}n\_\allowbreak{}Sn} and \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}cubic}.
+\begin{remark}[Bibliographic and Historical Context]
+Granville (1998, IMRN 1998(19):991-1009) and Langevin (1993) showed $abc$ implies $\mathrm{rad}(f(n)) \gg_\varepsilon n^{\theta(f)-\varepsilon}$ for squarefree $f \in \mathbb{Z}[x]$ with at least two distinct roots. Unverified: bibliographic details and the exact form of the statement are not checked.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P203_ExplicitCardClosures.abc_implies_poly_values_pinpoint_n_Sn} (\cn{engine/P203_ExplicitCardClosures.v}, line~64; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 10 machine-checked declaration(s) across \cn{P109_ABC.v}, \cn{N16_RadicalLine.v}, \cn{P115a_ArithmeticPinpoints.v}, \cn{P203_ExplicitCardClosures.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+Both closures remain conditional on \texttt{abc\_\allowbreak{}conjecture}, and only the families $n(n+1)$ and $n(n^2-1)$ are closed rather than an arbitrary squarefree polynomial $f \in \mathbb{Z}[x]$ with at least two distinct roots.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{analytic number theory (ABC conjecture), Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item (a) Generalize \texttt{P203\_\allowbreak{}ExplicitCardClosures} from $n(n+1)$ and $n(n^2-1)$ to arbitrary squarefree $f \in \mathbb{Z}[x]$ with at least two distinct roots.
+  \item (b) Discharge the \texttt{abc\_\allowbreak{}conjecture} premise of \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}n\_\allowbreak{}Sn} and \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}cubic}.
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P109\_\allowbreak{}ABC.v}, \texttt{N16\_\allowbreak{}RadicalLine.v}, \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.v}, \texttt{P203\_\allowbreak{}ExplicitCardClosures.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N1 Polynomial-values radical pinpoint.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:248; stdlib axioms only). Uses: N5.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#27.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P115a_ArithmeticPinpoints.polynomial_values_rad_pinpoint} & \cn{engine/P115a_ArithmeticPinpoints.v}:248 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P115a_ArithmeticPinpoints.abc_implies_poly_values_n_Sn} & \cn{engine/P115a_ArithmeticPinpoints.v}:257 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P109_ABC.abc_conjecture} & \cn{engine/P109_ABC.v}:505 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P109_ABC.abc_triple} & \cn{engine/P109_ABC.v}:64 & no axioms \\
+\addlinespace[2pt]
+N5 & \cn{N16_RadicalLine.rad} & \cn{engine/N16_RadicalLine.v}:57 & no axioms \\
+\addlinespace[2pt]
+N6 & \cn{N16_RadicalLine.rad_pos} & \cn{engine/N16_RadicalLine.v}:111 & no axioms \\
+\addlinespace[2pt]
+N7 & \cn{N16_RadicalLine.rad_le} & \cn{engine/N16_RadicalLine.v}:186 & no axioms \\
+\addlinespace[2pt]
+N8 & \cn{N16_RadicalLine.rad_coprime_mul} & \cn{engine/N16_RadicalLine.v}:275 & no axioms \\
+\addlinespace[2pt]
+N9 & \cn{P203_ExplicitCardClosures.abc_implies_poly_values_pinpoint_n_Sn} & \cn{engine/P203_ExplicitCardClosures.v}:64 & stdlib axioms only \\
+\addlinespace[2pt]
+N10 & \cn{P203_ExplicitCardClosures.abc_implies_poly_values_pinpoint_cubic} & \cn{engine/P203_ExplicitCardClosures.v}:144 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N1. Polynomial-values radical pinpoint} (\cn{P115a_ArithmeticPinpoints.polynomial_values_rad_pinpoint}, \cn{engine/P115a_ArithmeticPinpoints.v}:248).\\
+{\small\emph{Prerequisites:} N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For each $\varepsilon>0$ there is $C_0>0$ with $C_0\,n^{\delta-\varepsilon}\le\mathrm{rad}(f(n))$ for all $n\ge2$. Here $\delta$ is a free real parameter \texttt{deg\_\allowbreak{}eff}.
+
 \begin{lstlisting}
 Definition polynomial_values_rad_pinpoint (f : nat -> nat) (deg_eff : R) : Prop :=
   forall eps : R, 0 < eps ->
@@ -43,9 +126,13 @@ Definition polynomial_values_rad_pinpoint (f : nat -> nat) (deg_eff : R) : Prop 
       forall n : nat, (2 <= n)%nat ->
         C0 * Rpower (INR n) (deg_eff - eps) <= INR (rad (f n)).
 \end{lstlisting}
-\textbf{N3 ABC conjecture.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture} (\texttt{engine/P109\_\allowbreak{}ABC.v}:505; stdlib axioms only). Uses: N4, N5.
+\medskip
+
+\noindent\textbf{N3. ABC conjecture} (\cn{P109_ABC.abc_conjecture}, \cn{engine/P109_ABC.v}:505).\\
+{\small\emph{Prerequisites:} N4, N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For every $\varepsilon>0$ there is $K>0$ with $c\le K\,\mathrm{rad}(abc)^{1+\varepsilon}$ for all abc triples. The Coq file marks it as an open problem.
+
 \begin{lstlisting}
 Definition abc_conjecture : Prop :=
   forall eps : R, 0 < eps ->
@@ -53,45 +140,71 @@ Definition abc_conjecture : Prop :=
       forall a b c : nat, abc_triple a b c ->
         INR c <= K * Rpower (INR (rad (a * b * c)%nat)) (1 + eps).
 \end{lstlisting}
-\textbf{N4 ABC triple.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}triple} (\texttt{engine/P109\_\allowbreak{}ABC.v}:64; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N4. ABC triple} (\cn{P109_ABC.abc_triple}, \cn{engine/P109_ABC.v}:64).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Integers $a,b\ge1$ with $a+b=c$ and $\gcd(a,b)=1$.
+
 \begin{lstlisting}
 Definition abc_triple (a b c : nat) : Prop :=
   (1 <= a)%nat /\ (1 <= b)%nat /\ (a + b = c)%nat /\ Nat.gcd a b = 1%nat.
 \end{lstlisting}
-\textbf{N5 Radical of an integer.} \texttt{N16\_\allowbreak{}RadicalLine.rad} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:57; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N5. Radical of an integer} (\cn{N16_RadicalLine.rad}, \cn{engine/N16_RadicalLine.v}:57).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 $\mathrm{rad}(n)$ is the product of the distinct primes dividing $n$.
+
 \begin{lstlisting}
 Definition rad (n : nat) : nat :=
   nat_prod (prime_factors n).
 \end{lstlisting}
-\subsection*{2. Core lemmas}
-\textbf{N6 Radical is positive.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}pos} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:111; no axioms). Uses: N5.
+\medskip
+
+\subsection{Core lemmas}
+
+\noindent\textbf{N6. Radical is positive} (\cn{N16_RadicalLine.rad_pos}, \cn{engine/N16_RadicalLine.v}:111).\\
+{\small\emph{Prerequisites:} N5 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 $\mathrm{rad}(n)\ge1$ for every natural number $n$.
+
 \begin{lstlisting}
 Theorem rad_pos : forall n, 1 <= rad n.
 \end{lstlisting}
-\textbf{N7 Radical is at most the integer.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}le} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:186; no axioms). Uses: N5.
+\medskip
+
+\noindent\textbf{N7. Radical is at most the integer} (\cn{N16_RadicalLine.rad_le}, \cn{engine/N16_RadicalLine.v}:186).\\
+{\small\emph{Prerequisites:} N5 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For $n\ge1$, $\mathrm{rad}(n)\le n$.
+
 \begin{lstlisting}
 Theorem rad_le : forall n, 1 <= n -> rad n <= n.
 \end{lstlisting}
-\textbf{N8 Radical of coprime product.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}coprime\_\allowbreak{}mul} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:275; no axioms). Uses: N5.
+\medskip
+
+\noindent\textbf{N8. Radical of coprime product} (\cn{N16_RadicalLine.rad_coprime_mul}, \cn{engine/N16_RadicalLine.v}:275).\\
+{\small\emph{Prerequisites:} N5 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 If $a,b\ge1$ and $\gcd(a,b)=1$ then $\mathrm{rad}(ab)=\mathrm{rad}(a)\,\mathrm{rad}(b)$.
+
 \begin{lstlisting}
 Theorem rad_coprime_mul : forall a b,
   1 <= a -> 1 <= b -> Nat.gcd a b = 1 ->
   rad (a * b) = rad a * rad b.
 \end{lstlisting}
-\subsection*{3. Main results}
-\textbf{N2 ABC bound for n(n+1).} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}n\_\allowbreak{}Sn} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:257; stdlib axioms only). Uses: N3, N4, N5.
+\medskip
+
+\subsection{Main results}
+
+\noindent\textbf{N2. ABC bound for n(n+1)} (\cn{P115a_ArithmeticPinpoints.abc_implies_poly_values_n_Sn}, \cn{engine/P115a_ArithmeticPinpoints.v}:257).\\
+{\small\emph{Prerequisites:} N3, N4, N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Assuming \texttt{abc\_\allowbreak{}conjecture}, for each $\varepsilon>0$ there is $K>0$ with $n+1\le K\,\mathrm{rad}(n(n+1))^{1+\varepsilon}$ for all $n\ge1$.
+
 \begin{lstlisting}
 Theorem abc_implies_poly_values_n_Sn :
   abc_conjecture ->
@@ -100,104 +213,148 @@ Theorem abc_implies_poly_values_n_Sn :
       forall n : nat, (1 <= n)%nat ->
         INR (n + 1) <= K * Rpower (INR (rad (n * (n + 1))%nat)) (1 + eps).
 \end{lstlisting}
-\textbf{N9 Pinpoint for n(n+1) from ABC (deg\_\allowbreak{}eff = 1).} \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}n\_\allowbreak{}Sn} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:64; stdlib axioms only). Uses: N1, N2, N3, N6.
+\medskip
+
+\noindent\textbf{N9. Pinpoint for n(n+1) from ABC (deg\_\allowbreak{}eff = 1)} (\cn{P203_ExplicitCardClosures.abc_implies_poly_values_pinpoint_n_Sn}, \cn{engine/P203_ExplicitCardClosures.v}:64).\\
+{\small\emph{Prerequisites:} N1, N2, N3, N6 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Assuming \texttt{abc\_\allowbreak{}conjecture}, proves \texttt{polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint (fun n =\textgreater{} n * (n + 1)) 1}, realizing Granville-Langevin exponent $1$.
+
 \begin{lstlisting}
 Theorem abc_implies_poly_values_pinpoint_n_Sn :
   abc_conjecture ->
   polynomial_values_rad_pinpoint (fun n => (n * (n + 1))%nat) 1.
 \end{lstlisting}
-\textbf{N10 Pinpoint for n(n\textasciicircum{}2-1) from ABC (deg\_\allowbreak{}eff = 2).} \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}cubic} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:144; stdlib axioms only). Uses: N1, N3, N4, N8.
+\medskip
+
+\noindent\textbf{N10. Pinpoint for n(n\textasciicircum{}2-1) from ABC (deg\_\allowbreak{}eff = 2)} (\cn{P203_ExplicitCardClosures.abc_implies_poly_values_pinpoint_cubic}, \cn{engine/P203_ExplicitCardClosures.v}:144).\\
+{\small\emph{Prerequisites:} N1, N3, N4, N8 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Assuming \texttt{abc\_\allowbreak{}conjecture}, proves \texttt{polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint (fun n =\textgreater{} n * (n * n - 1)) 2} via the triple $(1, n^2-1, n^2)$, using that $n^2-1$ is coprime to $n^2$ and $\mathrm{rad}(n^2)=\mathrm{rad}(n)$.
+
 \begin{lstlisting}
 Theorem abc_implies_poly_values_pinpoint_cubic :
   abc_conjecture ->
   polynomial_values_rad_pinpoint (fun n => (n * (n * n - 1))%nat) 2.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. ABC applied to the triple (1, n, n+1)}
-\paragraph{4.1 The triple (1, n, n+1) is an ABC triple.} {\small (Coq: \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}triple}, \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}n\_\allowbreak{}Sn})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: ABC applied to the triple (1, n, n+1)}
+
+\begin{exercise}[4.1: The triple (1, n, n+1) is an ABC triple]
+{\small\emph{Verified Coq anchors:} \cn{P109_ABC.abc_triple}, \cn{P115a_ArithmeticPinpoints.abc_implies_poly_values_n_Sn}.}\\[3pt]
 Let $n\ge1$ be an integer. Show that \texttt{abc\_\allowbreak{}triple} $1$ $n$ $(n+1)$ holds.
+\end{exercise}
 
-\emph{Hint.} Check the four conditions of \texttt{abc\_\allowbreak{}triple} one by one.
+\noindent\emph{Hint.} Check the four conditions of \texttt{abc\_\allowbreak{}triple} one by one.
 
-\emph{Solution.} The conditions are $1\ge1$, $n\ge1$, $1+n=n+1$ and $\gcd(1,n)=1$. The first three are immediate. The last holds because $1$ divides every integer, so $\gcd(1,n)=1$.
+\begin{proof}[Solution]
+The conditions are $1\ge1$, $n\ge1$, $1+n=n+1$ and $\gcd(1,n)=1$. The first three are immediate. The last holds because $1$ divides every integer, so $\gcd(1,n)=1$.
+\end{proof}
 
-\paragraph{4.2 The ABC bound for n(n+1).} {\small (Coq: \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture}, \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}n\_\allowbreak{}Sn})}
-
+\begin{exercise}[4.2: The ABC bound for n(n+1)]
+{\small\emph{Verified Coq anchors:} \cn{P109_ABC.abc_conjecture}, \cn{P115a_ArithmeticPinpoints.abc_implies_poly_values_n_Sn}.}\\[3pt]
 Assume \texttt{abc\_\allowbreak{}conjecture}. Let $\varepsilon>0$. Show that there is $K>0$ with $\mathrm{INR}(n+1)\le K\cdot\mathrm{Rpower}(\mathrm{INR}(\mathrm{rad}(n(n+1))),1+\varepsilon)$ for all integers $n\ge1$.
+\end{exercise}
 
-\emph{Hint.} Apply the ABC bound to the triple $(1,n,n+1)$ of Exercise 4.1.
+\noindent\emph{Hint.} Apply the ABC bound to the triple $(1,n,n+1)$ of Exercise 4.1.
 
-\emph{Solution.} Let $K>0$ be the constant of \texttt{abc\_\allowbreak{}conjecture} for $\varepsilon$. For $n\ge1$, $(1,n,n+1)$ is an abc triple by Exercise 4.1, so $\mathrm{INR}(n+1)\le K\cdot\mathrm{Rpower}(\mathrm{INR}(\mathrm{rad}(1\cdot n\cdot(n+1))),1+\varepsilon)$. Since $1\cdot n\cdot(n+1)=n(n+1)$ as natural numbers, this is the claim.
+\begin{proof}[Solution]
+Let $K>0$ be the constant of \texttt{abc\_\allowbreak{}conjecture} for $\varepsilon$. For $n\ge1$, $(1,n,n+1)$ is an abc triple by Exercise 4.1, so $\mathrm{INR}(n+1)\le K\cdot\mathrm{Rpower}(\mathrm{INR}(\mathrm{rad}(1\cdot n\cdot(n+1))),1+\varepsilon)$. Since $1\cdot n\cdot(n+1)=n(n+1)$ as natural numbers, this is the claim.
+\end{proof}
 
-\subsection*{Part 2. Radical facts for n(n+1)}
-\paragraph{4.3 The radical of n(n+1) splits.} {\small (Coq: \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}coprime\_\allowbreak{}mul}, \texttt{N16\_\allowbreak{}RadicalLine.rad})}
+\subsection{Part 2: Radical facts for n(n+1)}
 
+\begin{exercise}[4.3: The radical of n(n+1) splits]
+{\small\emph{Verified Coq anchors:} \cn{N16_RadicalLine.rad_coprime_mul}, \cn{N16_RadicalLine.rad}.}\\[3pt]
 For an integer $n\ge1$, show that $\mathrm{rad}(n(n+1))=\mathrm{rad}(n)\,\mathrm{rad}(n+1)$.
+\end{exercise}
 
-\emph{Hint.} Show $\gcd(n,n+1)=1$ and apply \texttt{rad\_\allowbreak{}coprime\_\allowbreak{}mul}.
+\noindent\emph{Hint.} Show $\gcd(n,n+1)=1$ and apply \texttt{rad\_\allowbreak{}coprime\_\allowbreak{}mul}.
 
-\emph{Solution.} Any common divisor $d$ of $n$ and $n+1$ divides $(n+1)-n=1$, so $d=1$. Hence $\gcd(n,n+1)=1$. Apply \texttt{rad\_\allowbreak{}coprime\_\allowbreak{}mul} with $a=n\ge1$ and $b=n+1\ge1$ to get $\mathrm{rad}(n(n+1))=\mathrm{rad}(n)\,\mathrm{rad}(n+1)$.
+\begin{proof}[Solution]
+Any common divisor $d$ of $n$ and $n+1$ divides $(n+1)-n=1$, so $d=1$. Hence $\gcd(n,n+1)=1$. Apply \texttt{rad\_\allowbreak{}coprime\_\allowbreak{}mul} with $a=n\ge1$ and $b=n+1\ge1$ to get $\mathrm{rad}(n(n+1))=\mathrm{rad}(n)\,\mathrm{rad}(n+1)$.
+\end{proof}
 
-\paragraph{4.4 Two-sided bound on rad(n(n+1)).} {\small (Coq: \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}pos}, \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}le})}
-
+\begin{exercise}[4.4: Two-sided bound on rad(n(n+1))]
+{\small\emph{Verified Coq anchors:} \cn{N16_RadicalLine.rad_pos}, \cn{N16_RadicalLine.rad_le}.}\\[3pt]
 For an integer $n\ge1$ show $1\le\mathrm{rad}(n(n+1))\le n(n+1)$.
+\end{exercise}
 
-\emph{Hint.} Use \texttt{rad\_\allowbreak{}pos} for the lower bound and \texttt{rad\_\allowbreak{}le} for the upper bound.
+\noindent\emph{Hint.} Use \texttt{rad\_\allowbreak{}pos} for the lower bound and \texttt{rad\_\allowbreak{}le} for the upper bound.
 
-\emph{Solution.} The lower bound is \texttt{rad\_\allowbreak{}pos}. For the upper bound, $m=n(n+1)\ge1$, and \texttt{rad\_\allowbreak{}le} gives $\mathrm{rad}(m)\le m$.
+\begin{proof}[Solution]
+The lower bound is \texttt{rad\_\allowbreak{}pos}. For the upper bound, $m=n(n+1)\ge1$, and \texttt{rad\_\allowbreak{}le} gives $\mathrm{rad}(m)\le m$.
+\end{proof}
 
-\subsection*{Part 3. Consequences for the pinpoint}
-\paragraph{4.5 The pinpoint fails for degree above 2 when f(n)=n(n+1).} {\small (Coq: \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint}, \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}le})}
+\subsection{Part 3: Consequences for the pinpoint}
 
+\begin{exercise}[4.5: The pinpoint fails for degree above 2 when f(n)=n(n+1)]
+{\small\emph{Verified Coq anchors:} \cn{P115a_ArithmeticPinpoints.polynomial_values_rad_pinpoint}, \cn{N16_RadicalLine.rad_le}.}\\[3pt]
 Let $\delta>2$ be real and let $f(n)=n(n+1)$. Show that \texttt{polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint} $f$ $\delta$ does not hold.
+\end{exercise}
 
-\emph{Hint.} Choose $\varepsilon=(\delta-2)/2$ and compare the power of $n$ with $n^2$.
+\noindent\emph{Hint.} Choose $\varepsilon=(\delta-2)/2$ and compare the power of $n$ with $n^2$.
 
-\emph{Solution.} Suppose the pinpoint holds. Put $\eta=(\delta-2)/2>0$. Then $\delta-\eta=2+\eta$, and there is $C_0>0$ with $C_0\,n^{2+\eta}\le\mathrm{rad}(n(n+1))$ for all $n\ge2$. By \texttt{rad\_\allowbreak{}le} and $n+1\le2n$ for $n\ge1$, $\mathrm{rad}(n(n+1))\le n(n+1)\le2n^2$. Hence $C_0\,n^2n^{\eta}\le2n^2$, i.e. $C_0\,n^{\eta}\le2$ for all $n\ge2$. This fails for large $n$ because $n^{\eta}\to\infty$ when $\eta>0$. Contradiction.
+\begin{proof}[Solution]
+Suppose the pinpoint holds. Put $\eta=(\delta-2)/2>0$. Then $\delta-\eta=2+\eta$, and there is $C_0>0$ with $C_0\,n^{2+\eta}\le\mathrm{rad}(n(n+1))$ for all $n\ge2$. By \texttt{rad\_\allowbreak{}le} and $n+1\le2n$ for $n\ge1$, $\mathrm{rad}(n(n+1))\le n(n+1)\le2n^2$. Hence $C_0\,n^2n^{\eta}\le2n^2$, i.e. $C_0\,n^{\eta}\le2$ for all $n\ge2$. This fails for large $n$ because $n^{\eta}\to\infty$ when $\eta>0$. Contradiction.
+\end{proof}
 
-\paragraph{4.6 Lowering the exponent preserves the pinpoint.} {\small (Coq: \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[4.6: Lowering the exponent preserves the pinpoint]
+{\small\emph{Verified Coq anchors:} \cn{P115a_ArithmeticPinpoints.polynomial_values_rad_pinpoint}.}\\[3pt]
 Let $f:\mathbb{N}\to\mathbb{N}$ and $\delta'\le\delta$ be real. Show that if \texttt{polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint} $f$ $\delta$ holds, then \texttt{polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint} $f$ $\delta'$ holds with the same constants.
+\end{exercise}
 
-\emph{Hint.} Compare $n^{\delta'-\varepsilon}$ with $n^{\delta-\varepsilon}$ using $\ln n\ge0$.
+\noindent\emph{Hint.} Compare $n^{\delta'-\varepsilon}$ with $n^{\delta-\varepsilon}$ using $\ln n\ge0$.
 
-\emph{Solution.} Let $\varepsilon>0$ and take $C_0$ from the hypothesis. For $n\ge2$, $\ln n\ge0$ and $\delta'-\varepsilon\le\delta-\varepsilon$, so $n^{\delta'-\varepsilon}=\exp((\delta'-\varepsilon)\ln n)\le\exp((\delta-\varepsilon)\ln n)=n^{\delta-\varepsilon}$. Since $C_0>0$, $C_0\,n^{\delta'-\varepsilon}\le C_0\,n^{\delta-\varepsilon}\le\mathrm{rad}(f(n))$.
+\begin{proof}[Solution]
+Let $\varepsilon>0$ and take $C_0$ from the hypothesis. For $n\ge2$, $\ln n\ge0$ and $\delta'-\varepsilon\le\delta-\varepsilon$, so $n^{\delta'-\varepsilon}=\exp((\delta'-\varepsilon)\ln n)\le\exp((\delta-\varepsilon)\ln n)=n^{\delta-\varepsilon}$. Since $C_0>0$, $C_0\,n^{\delta'-\varepsilon}\le C_0\,n^{\delta-\varepsilon}\le\mathrm{rad}(f(n))$.
+\end{proof}
 
-\paragraph{4.7 ABC gives the pinpoint with exponent 1 for n(n+1).} {\small (Coq: \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint}, \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}n\_\allowbreak{}Sn}, \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture}, \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}n\_\allowbreak{}Sn})}
-
+\begin{exercise}[4.7: ABC gives the pinpoint with exponent 1 for n(n+1)]
+{\small\emph{Verified Coq anchors:} \cn{P115a_ArithmeticPinpoints.polynomial_values_rad_pinpoint}, \cn{P115a_ArithmeticPinpoints.abc_implies_poly_values_n_Sn}, \cn{P109_ABC.abc_conjecture}, \cn{P203_ExplicitCardClosures.abc_implies_poly_values_pinpoint_n_Sn}.}\\[3pt]
 Assume \texttt{abc\_\allowbreak{}conjecture}. Show that \texttt{polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint} $f$ $1$ holds for $f(n)=n(n+1)$, i.e. for every $\varepsilon>0$ there is $C_0>0$ with $C_0\,n^{1-\varepsilon}\le\mathrm{rad}(n(n+1))$ for all $n\ge2$.
+\end{exercise}
 
-\emph{Hint.} Use Exercise 4.2 with $\eta=\varepsilon/(1-\varepsilon)$ when $\varepsilon<1$, and the trivial bound when $\varepsilon\ge1$.
+\noindent\emph{Hint.} Use Exercise 4.2 with $\eta=\varepsilon/(1-\varepsilon)$ when $\varepsilon<1$, and the trivial bound when $\varepsilon\ge1$.
 
-\emph{Solution.} Let $\varepsilon>0$. Case $\varepsilon\ge1$: take $C_0=1$. For $n\ge2$, $1-\varepsilon\le0$ and $\ln n\ge0$, so $n^{1-\varepsilon}\le1\le\mathrm{rad}(n(n+1))$ by \texttt{rad\_\allowbreak{}pos}. Case $0<\varepsilon<1$: put $\eta=\varepsilon/(1-\varepsilon)>0$, so that $(1+\eta)(1-\varepsilon)=1$. Exercise 4.2 with $\eta$ gives $K>0$ with $n+1\le K R_n^{1+\eta}$ for all $n\ge1$, where $R_n=\mathrm{rad}(n(n+1))\ge1$. Hence $R_n^{1+\eta}\ge(n+1)/K>n/K>0$. The map $x\mapsto x^{1-\varepsilon}$ is increasing on positive reals, so $R_n=(R_n^{1+\eta})^{1-\varepsilon}\ge(n/K)^{1-\varepsilon}=K^{-(1-\varepsilon)}\,n^{1-\varepsilon}$. So $C_0=K^{-(1-\varepsilon)}>0$ works for all $n\ge2$.
+\begin{proof}[Solution]
+Let $\varepsilon>0$. Case $\varepsilon\ge1$: take $C_0=1$. For $n\ge2$, $1-\varepsilon\le0$ and $\ln n\ge0$, so $n^{1-\varepsilon}\le1\le\mathrm{rad}(n(n+1))$ by \texttt{rad\_\allowbreak{}pos}. Case $0<\varepsilon<1$: put $\eta=\varepsilon/(1-\varepsilon)>0$, so that $(1+\eta)(1-\varepsilon)=1$. Exercise 4.2 with $\eta$ gives $K>0$ with $n+1\le K R_n^{1+\eta}$ for all $n\ge1$, where $R_n=\mathrm{rad}(n(n+1))\ge1$. Hence $R_n^{1+\eta}\ge(n+1)/K>n/K>0$. The map $x\mapsto x^{1-\varepsilon}$ is increasing on positive reals, so $R_n=(R_n^{1+\eta})^{1-\varepsilon}\ge(n/K)^{1-\varepsilon}=K^{-(1-\varepsilon)}\,n^{1-\varepsilon}$. So $C_0=K^{-(1-\varepsilon)}>0$ works for all $n\ge2$.
+\end{proof}
 
-\paragraph{4.8 Exponent zero is trivial.} {\small (Coq: \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint}, \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}pos})}
-
+\begin{exercise}[4.8: Exponent zero is trivial]
+{\small\emph{Verified Coq anchors:} \cn{P115a_ArithmeticPinpoints.polynomial_values_rad_pinpoint}, \cn{N16_RadicalLine.rad_pos}.}\\[3pt]
 Show that \texttt{polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint} $f$ $0$ holds for every function $f:\mathbb{N}\to\mathbb{N}$.
+\end{exercise}
 
-\emph{Hint.} Take $C_0=1$ and use $\mathrm{rad}\ge1$.
+\noindent\emph{Hint.} Take $C_0=1$ and use $\mathrm{rad}\ge1$.
 
-\emph{Solution.} Let $\varepsilon>0$ and take $C_0=1$. For $n\ge2$, $\ln n\ge0$, so $n^{0-\varepsilon}=\exp(-\varepsilon\ln n)\le1$. By \texttt{rad\_\allowbreak{}pos}, $\mathrm{rad}(f(n))\ge1$. Hence $C_0\,n^{0-\varepsilon}\le1\le\mathrm{rad}(f(n))$.
+\begin{proof}[Solution]
+Let $\varepsilon>0$ and take $C_0=1$. For $n\ge2$, $\ln n\ge0$, so $n^{0-\varepsilon}=\exp(-\varepsilon\ln n)\le1$. By \texttt{rad\_\allowbreak{}pos}, $\mathrm{rad}(f(n))\ge1$. Hence $C_0\,n^{0-\varepsilon}\le1\le\mathrm{rad}(f(n))$.
+\end{proof}
 
-\paragraph{4.9 From n(n+1) ABC inequality to the pinpoint.} {\small (Coq: \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}n\_\allowbreak{}Sn}, \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}n\_\allowbreak{}Sn})}
-
+\begin{exercise}[4.9: From n(n+1) ABC inequality to the pinpoint]
+{\small\emph{Verified Coq anchors:} \cn{P203_ExplicitCardClosures.abc_implies_poly_values_pinpoint_n_Sn}, \cn{P115a_ArithmeticPinpoints.abc_implies_poly_values_n_Sn}.}\\[3pt]
 Show how \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}n\_\allowbreak{}Sn} converts $n+1 \le K\,\mathrm{rad}(n(n+1))^{1+\delta}$ into $C_0\,n^{1-\varepsilon} \le \mathrm{rad}(n(n+1))$.
+\end{exercise}
 
-\emph{Hint.} Choose $\delta = \varepsilon / (1 - \varepsilon)$ for $0 < \varepsilon < 1$, raise both sides to $1/(1+\delta) = 1-\varepsilon$, and handle $\varepsilon \ge 1$ by \texttt{rad \textgreater{}= 1}.
+\noindent\emph{Hint.} Choose $\delta = \varepsilon / (1 - \varepsilon)$ for $0 < \varepsilon < 1$, raise both sides to $1/(1+\delta) = 1-\varepsilon$, and handle $\varepsilon \ge 1$ by \texttt{rad \textgreater{}= 1}.
 
-\emph{Solution.} For $0 < \varepsilon < 1$, set $\delta = \varepsilon/(1-\varepsilon) > 0$. Raising $(n+1)/K \le R^{1+\delta}$ to $1-\varepsilon = 1/(1+\delta)$ gives $K^{\varepsilon-1} n^{1-\varepsilon} \le R$. For $\varepsilon \ge 1$, $n^{1-\varepsilon} \le 1 \le R$.
+\begin{proof}[Solution]
+For $0 < \varepsilon < 1$, set $\delta = \varepsilon/(1-\varepsilon) > 0$. Raising $(n+1)/K \le R^{1+\delta}$ to $1-\varepsilon = 1/(1+\delta)$ gives $K^{\varepsilon-1} n^{1-\varepsilon} \le R$. For $\varepsilon \ge 1$, $n^{1-\varepsilon} \le 1 \le R$.
+\end{proof}
 
-\paragraph{4.10 Cubic family n(n\textasciicircum{}2-1) via ABC.} {\small (Coq: \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}cubic})}
-
+\begin{exercise}[4.10: Cubic family n(n\textasciicircum{}2-1) via ABC]
+{\small\emph{Verified Coq anchors:} \cn{P203_ExplicitCardClosures.abc_implies_poly_values_pinpoint_cubic}.}\\[3pt]
 Why does applying \texttt{abc\_\allowbreak{}conjecture} to the triple $(1, n^2-1, n^2)$ give effective exponent $\theta = 2$ for the degree-$3$ polynomial $f(n) = n(n^2-1)$?
+\end{exercise}
 
-\emph{Hint.} Compare $c = n^2$ with $\mathrm{rad}(1 \cdot (n^2-1) \cdot n^2) = \mathrm{rad}(n(n^2-1))$.
+\noindent\emph{Hint.} Compare $c = n^2$ with $\mathrm{rad}(1 \cdot (n^2-1) \cdot n^2) = \mathrm{rad}(n(n^2-1))$.
 
-\emph{Solution.} A common divisor of $n^2-1$ and $n$ divides $n^2-(n^2-1)=1$, so $n^2-1$ is coprime to $n$ and to $n^2$. Hence $\mathrm{rad}(1\cdot(n^2-1)\cdot n^2)=\mathrm{rad}(n^2)\,\mathrm{rad}(n^2-1)=\mathrm{rad}(n)\,\mathrm{rad}(n^2-1)=\mathrm{rad}(n(n^2-1))$, using $\mathrm{rad}(n^2)=\mathrm{rad}(n)$. Thus ABC gives $n^2 \le K\,\mathrm{rad}(f(n))^{1+\delta}$. For $\delta=\varepsilon/2$, the exponent $2/(1+\delta)$ is at least $2-\varepsilon$, since $(2-\varepsilon)(1+\varepsilon/2)=2-\varepsilon^2/2\le 2$.
+\begin{proof}[Solution]
+A common divisor of $n^2-1$ and $n$ divides $n^2-(n^2-1)=1$, so $n^2-1$ is coprime to $n$ and to $n^2$. Hence $\mathrm{rad}(1\cdot(n^2-1)\cdot n^2)=\mathrm{rad}(n^2)\,\mathrm{rad}(n^2-1)=\mathrm{rad}(n)\,\mathrm{rad}(n^2-1)=\mathrm{rad}(n(n^2-1))$, using $\mathrm{rad}(n^2)=\mathrm{rad}(n)$. Thus ABC gives $n^2 \le K\,\mathrm{rad}(f(n))^{1+\delta}$. For $\delta=\varepsilon/2$, the exponent $2/(1+\delta)$ is at least $2-\varepsilon$, since $(2-\varepsilon)(1+\varepsilon/2)=2-\varepsilon^2/2\le 2$.
+\end{proof}
 
 \end{document}

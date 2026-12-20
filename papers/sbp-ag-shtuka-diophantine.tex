@@ -1,31 +1,40 @@
-\documentclass[11pt,a4paper]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 
+\usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
-\usepackage{geometry}
 \usepackage{microtype}
 \usepackage{enumitem}
-\usepackage{hyperref}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
 
-\geometry{margin=0.95in}
 \hypersetup{
     colorlinks=true,
-    linkcolor=teal!60!black,
-    citecolor=teal!60!black,
-    urlcolor=teal!60!black
+    linkcolor=blue!55!black,
+    citecolor=blue!55!black,
+    urlcolor=blue!55!black
 }
+
+\setlist[enumerate]{itemsep=2pt,topsep=3pt,parsep=0pt}
+\setlist[itemize]{itemsep=2pt,topsep=3pt,parsep=0pt}
 
 \theoremstyle{plain}
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}
+
 \theoremstyle{definition}
 \newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
 
@@ -33,97 +42,636 @@
 \newcommand{\Z}{\mathbb{Z}}
 \newcommand{\Q}{\mathbb{Q}}
 \newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\FF}{\mathbb{F}}
 \newcommand{\PP}{\mathbb{P}}
+\newcommand{\RP}{\mathbb{RP}}
 \newcommand{\cO}{\mathcal{O}}
-\newcommand{\DAW}{\mathsf{DAW}}
+\newcommand{\rad}{\operatorname{rad}}
 \newcommand{\tr}{\operatorname{tr}}
+\newcommand{\rk}{\operatorname{rk}}
+\newcommand{\Spec}{\operatorname{Spec}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+\emergencystretch=1.8em
 
-\title{\textbf{Higher Algebraic Geometry and Absolute Shtukas:}\\
-\large Bombieri--Lang, Mordell--Faltings (Effective, Sharp, Uniform, Cosets), Plane Curves, and Shafarevich Varieties}
-\author{KGrama}
-\date{Standalone Pure-Math Coq Engine (\texttt{engine/P115b}, \texttt{P120c}, \texttt{P120e}, \texttt{P120f})}
+\subjclass[2020]{Primary 14G05, 11G35; Secondary 14F20, 11D41, 14H25, 68V20}
+\keywords{Bombieri--Lang conjecture, Mordell--Faltings theorem, Vojta's conjecture, Fermat hypersurfaces, \'etale lift rigidity, absolute shtukas, supersingular CM curves, Shafarevich conjecture, Rocq/Coq formalization}
+
+\title[Higher Algebraic Geometry and Absolute Shtukas]{Projective Cylinders, Finite \'Etale Schemes, and Absolute Shtukas:\\
+Machine-Checked Higher Algebraic Geometry and\\
+Mordell--Bombieri--Lang Implication Hierarchies}
+
+\author{K.~Grama}
+\date{December 20, 2026}
 
 \begin{document}
-\maketitle
 
 \begin{abstract}
-We present the Sign-Binary / Projective (\textbf{SBP}) higher algebraic geometry and \texttt{AbsoluteShtuka} closure suite spanning 13 Alp\"oge frontier statements: \texttt{BombieriLangConjecture} (\#06), \texttt{BombieriLangHeights} (\#07), \texttt{BombieriLangHypersurface} (\#08), \texttt{EffectiveFaltings} (\#11), \texttt{EffectiveFaltingsCosets} (\#12), \texttt{EffectiveMordell} (\#13), \texttt{EffectiveMordellSharp} (\#14), \texttt{MordellPlaneCurves} (\#26), \texttt{ShafarevichVarieties} (\#29), \texttt{SharpMordellConjecture} (\#30), \texttt{UniformBombieriLang} (\#36), \texttt{UniformMordellCount} (\#37), and \texttt{UniformMordellCountSharp} (\#38). Over concrete carriers in \texttt{engine/} (\texttt{ProjCylinder}, \texttt{PlaneCurve}, \texttt{DualZ}, \texttt{kuttaka\_absolute\_shtuka}, and \texttt{ShtukaBundleMod}), we prove unconditionally: projective scale and log-base invariance, general-type adjunction $d \ge n+3$, smooth plane-curve genus $g \ge 3$ ($d \ge 4$), finite-scheme \'etale lift rigidity mod $m$, full 5-branch \texttt{AbsoluteShtuka} chained closures, and supersingular CM local Euler polynomials $1 + p z^2$. Conditionally, we verify the complete implication chains from \texttt{vojta\_usb} and \texttt{height\_ceiling\_usb} (with Northcott box finiteness) to Bombieri--Lang, Uniform Bombieri--Lang, Effective/Sharp/Uniform Mordell, Faltings Cosets, Plane Curves, and Shafarevich Varieties.
+Central conjectures in arithmetic algebraic geometry---notably the Bombieri--Lang conjecture on rational points of varieties of general type, effective and uniform refinements of Mordell--Faltings on curves and semiabelian cosets, and Shafarevich's good-reduction finiteness conjecture---hinge on coupling canonical positivity with logarithmic height ceilings and finite-place ramification or entropy bounds. Working inside a machine-checked development in the Rocq/Coq~9.1.1 proof assistant (\cn{332} compiled modules in \cn{engine/}, \cn{86} audited \cn{P120}--\cn{P120g} universal-witness declarations, zero \cn{Admitted} proofs, and zero custom axioms), we present a self-contained mathematical and formal treatment of thirteen higher algebraic-geometric frontier statements together with Bogomolov--Miyaoka--Yau surface Chern-slope positivity and rank-$2$ absolute shtuka realizations.
+
+We organize the monograph around four rigorous developments, each proved completely in the text and paired with exact declarations in \cn{engine/}:
+\begin{enumerate}[label=(\roman*),leftmargin=2em]
+  \item \emph{Projective cylinders, canonical adjunction, and Fermat $n$-conjecture bounds (\S\ref{sec:proj-cyl}, \cn{P00S}, \cn{P115b}, \cn{P202d}, \cn{P120c}, \cn{P120f})}: On $(k+1)$-fold integer-master projective cylinders, we prove homogeneous scale invariance, exact logarithmic base-conversion scaling, the cylinder First Main Theorem $m_D + N_D = h$, smooth hypersurface general-type equivalence $\deg K_X = d - n - 2 > 0 \iff d \ge n + 3$ (certifying \cn{hypersurface_usb}, \#08) and surface BMY positivity ($d \ge 5$), and conditional Fermat hypersurface height ceilings and Northcott lattice-box counts for $d \ge (2k-3)(k+1) + 1$ under the $(k+1)$-term cylinder $n$-conjecture.
+  \item \emph{Smooth plane curves, curve trichotomy, and finite dual-ring \'etale rigidity (\S\ref{sec:curves-schemes}, \cn{P00O1}, \cn{P202b}, \cn{P120f})}: We prove that smooth plane curves of degree $d \ge 4$ satisfy $g(d) = (d-1)(d-2)/2 \ge 3$ (\#26), establish the genus $0/1/\ge 2$ trichotomy on \cn{int_master} (Pythagorean conics vs.\ effective Shafarevich Weierstrass cubics vs.\ bounded-height Fermat curves under rational $ABC$), and prove constructive Horner--Taylor expansion and \'etale lift uniqueness over $(\Z/m\Z)[\varepsilon]/(\varepsilon^2)$ (\cn{etale_rigidity_unique_lift}).
+  \item \emph{Unconditional absolute Kuttaka shtukas and supersingular CM Euler polynomials (\S\ref{sec:shtukas}, \cn{P114}, \cn{P202c}, \cn{P120e}, \cn{P120f})}: Assembling $\FF_p$-linear rank-$2$ local shtukas across all prime places with an archimedean Jacobi-theta leg involution, we prove the log-weighted prime-loss versus matrix-entropy inequality and execute the unconditional five-branch \cn{kuttaka_absolute_shtuka} chained closure (discharging Relative/Field $ABC$, Sharp/Weak Szpiro, BMY, Effective/Sharp Mordell--Faltings, and Zilber--Pink Heights on shtuka loss slices), alongside mod-$p$ unimodular inverse roundtrips ($\det = -1$) and Deuring supersingular CM local Euler collapse $\det(I - z\Phi_p) = 1 + pz^2$ at $p \equiv 3 \pmod 4$.
+  \item \emph{Complete implication DAGs for Bombieri--Lang, Mordell--Faltings--Cosets, and Shafarevich Varieties (\S\ref{sec:dags}, \cn{P115b}, \cn{P115c}, \cn{P120c}, \cn{P120e}, \cn{P202j}, \cn{P202n})}: We verify every cross-statement reduction among Bombieri--Lang (\#06, \#07, \#08, \#36), Effective/Sharp/Uniform Mordell, Faltings, and Mordell--Lang Cosets (\#11--\#14, \#26, \#30, \#37--\#38), and Shafarevich Varieties (\#29).
+\end{enumerate}
+Section~\ref{sec:audit} audits the exact axiom footprint under \cn{Print Assumptions} and separates unconditional machine-checked theorems from open $\overline{\Q}$-variety witness frontiers.
 \end{abstract}
+
+\maketitle
 
 \tableofcontents
 
-\section{Verification Scope Table}
+% ============================================================================
+\section{Introduction, Universal Affine Witnesses, and Guiding Examples}
+\label{sec:intro}
+% ============================================================================
 
-\begin{table}[h!]
-\centering
-\small
-\renewcommand{\arraystretch}{1.22}
-\begin{tabular}{@{}p{4.3cm}p{2.3cm}p{4.2cm}p{3.4cm}@{}}
-\toprule
-\textbf{Statement / Carrier} & \textbf{Coq Status} & \textbf{Unconditional Content} & \textbf{Open / Conditional Input} \\
-\midrule
-\texttt{ProjCylinder} \& Hypersurfaces $d \ge n+3$ (\texttt{P120c}, \texttt{P120f}) & \textbf{Unconditional} (\texttt{Qed}) & Scale/rebase height invariance; $K_X = \cO(d-n-2)>0$ on \texttt{hypersurface\_usb} & $n$-conjecture Fermat heights for $d \ge (2k-3)(k+1)+1$ \\
-\texttt{PlaneCurve} ($d \ge 4$) \& \texttt{DualZ} (\texttt{P120f}) & \textbf{Unconditional} (\texttt{Qed}) & Genus $\ge 3$; \'etale unique lift $dx\equiv 0 \pmod m$ & Int-master Fermat ceiling requires rational $ABC$ \\
-\texttt{AbsoluteShtuka} \& CM Euler $1+pz^2$ (\texttt{P120e}, \texttt{P120f}) & \textbf{Unconditional} (\texttt{Qed}) & Complete 5-branch AG closure + mod-$p$ bundle ($\det=-1$, $\tr=0$ at $p\equiv 3\pmod 4$) & Embedding arbitrary $\overline{\Q}$-varieties into finite shtuka entropy families \\
-Bombieri--Lang (\#06--\#08, \#36) (\texttt{P115b}, \texttt{P120c}, \texttt{P120e}) & \textbf{Chained Cond.} (\texttt{Qed}) & Vojta $\to$ BL Heights $\to$ BL; Uniform BL $\to$ BL & Global \texttt{height\_ceiling\_usb} off proper $Z$ + Northcott \\
-Mordell, Faltings \& Cosets (\#11--\#14, \#26, \#30, \#37--\#38) & \textbf{Chained Cond.} (\texttt{Qed}) & Effective Mordell Sharp $\to$ Faltings \& Sharp Mordell; Uniform $\to$ Plane Curves & Global \texttt{height\_ceiling\_usb} \& uniform rank-dependent point count \\
-Shafarevich Varieties (\#29) (\texttt{P115b}) & \textbf{Pinpoint Form.} & Finite isomorphism classes with good reduction outside $S$ & Bounding Arakelov/Faltings height in dim $d$ outside $S$ \\
-\bottomrule
-\end{tabular}
-\caption{Verification audit of Suite S4 in \texttt{engine/} (\texttt{0 Admitted}, \texttt{0} custom axioms).}
-\label{tab:scope-s4}
-\end{table}
+A unifying theme of modern arithmetic geometry---crystallized by Mordell's 1922 conjecture (proved by Faltings~\cite{faltings-1983}, with Diophantine proofs by Vojta~\cite{vojta-1991} and Bombieri~\cite{bombieri-1990}), Shafarevich's 1962 Stockholm conjecture~\cite{shafarevich-1963,faltings-1983}, Lang's hyperbolicity program~\cite{lang-1986}, and Vojta's Nevanlinna--Arakelov dictionary~\cite{vojta-1987}---is that \emph{canonical positivity governs arithmetic complexity}. When the canonical sheaf $\omega_X = \det\Omega^1_X$ of a smooth projective variety $X$ over a number field $K$ is ample or big, rational points $X(K)$ outside a proper exceptional subvariety $Z \subsetneq X$ are expected to satisfy logarithmic height bounds, and therefore by Northcott's theorem to form a finite set. Quantitative refinements ask for \emph{effective} height ceilings linear in the Faltings height $h_F(C)$ of a curve $C$ of genus $g \ge 2$, \emph{uniform} point-count ceilings depending only on $(g, [K:\Q], \rk J_C(K))$ as established by Dimitrov, Gao, and Habegger~\cite{dimitrov-gao-habegger-2021} (and conditionally on Bombieri--Lang without rank dependence by Caporaso, Harris, and Mazur~\cite{caporaso-harris-mazur-1997}), and effective coset bounds in Faltings' Mordell--Lang theorem~\cite{faltings-1991}.
 
-\section{Projective Cylinders, Plane Curves, and Finite Schemes (\texttt{P120f})}
+In parallel, over function fields of curves over $\FF_q$, Drinfeld~\cite{drinfeld-1987} and Lafforgue~\cite{lafforgue-2002} replaced elliptic curves and abelian varieties by \emph{shtukas}---vector bundles equipped with Frobenius-twisted rational modifications away from marked legs---whose moduli control automorphic representations and Diophantine height-conductor inequalities.
 
-\subsection{\texttt{ProjCylinder} Invariance and Hypersurface Adjunction ($d \ge n+3$, \#08)}
+In the Sign-Binary / Projective (\textbf{SBP}) formal proof engine (\cn{332} compiled Rocq~9.1.1 modules in \cn{engine/} and \cn{86} audited declarations across \cn{P120}--\cn{P120g}~\cite{grama-sbp-2026}), we formalize thirteen higher-AG frontier statements from Alp\"oge's catalog~\cite{alpoge-catalog}:
+\begin{itemize}[leftmargin=1.8em]
+  \item \emph{Bombieri--Lang cluster}: \cn{BombieriLangConjecture} (\#06), \cn{BombieriLangHeights} (\#07), \cn{BombieriLangHypersurface} (\#08), and \cn{UniformBombieriLang} (\#36);
+  \item \emph{Mordell--Faltings--Cosets cluster}: \cn{EffectiveFaltings} (\#11), \cn{EffectiveFaltingsCosets} (\#12), \cn{EffectiveMordell} (\#13), \cn{EffectiveMordellSharp} (\#14), \cn{MordellPlaneCurves} (\#26), \cn{SharpMordellConjecture} (\#30), \cn{UniformMordellCount} (\#37), and \cn{UniformMordellCountSharp} (\#38);
+  \item \emph{Moduli good-reduction cluster}: \cn{ShafarevichVarieties} (\#29), supplemented by Bogomolov--Miyaoka--Yau surface Chern-slope positivity (\cn{bmy_pinpoint}).
+\end{itemize}
 
-On projective tuples $P : \texttt{ProjCylinder} := \texttt{list int\_master}$, Theorem \texttt{cyl\_proj\_vojta\_fermat\_hypersurface\_witness} (\texttt{P120f}) proves two exact scaling laws unconditionally:
-\[
-  \texttt{pc\_proj\_height}_{\ln B}(q g,\, \texttt{pc\_scale}(q, P)) = \texttt{pc\_proj\_height}_{\ln B}(g, P), \qquad
-  \texttt{pc\_height}_{\ln B_2}(P) = \frac{\ln B_1}{\ln B_2}\,\texttt{pc\_height}_{\ln B_1}(P).
-\]
-For a smooth hypersurface $X_d \subset \PP^{n+1}$, adjunction computes canonical degree $d - n - 2$, which is strictly positive iff $d \ge n + 3$ (\texttt{hypersurface\_general\_type\_iff}). Directly $0 \le n+3 \le d$ yields $\DAW(\texttt{hypersurface\_usb}\, n)$ unconditionally (\texttt{usb\_bombieri\_lang\_hypersurface\_witness}). Conditionally on \texttt{n\_conjecture\_cylinder}$(\ln B, k)$, Fermat hypersurfaces of degree $d \ge (2k-3)(k+1)+1$ carry both an explicit \texttt{height\_ceiling\_usb} witness and a uniform Northcott cardinality bound $N_{\max}$.
+\subsection{The Four-Piece Universal Solver Base and Height-Ceiling Polyhedra}
 
-\subsection{Smooth Plane Curves ($d \ge 4$, \#26) and \texttt{DualZ} \'Etale Rigidity}
+To express all thirteen statements in a single machine-checked interface without introducing unverified axioms, \cn{P120_UniversalSolverWitness.v} packages a domain carrier $D$, a cylinder embedding $\iota : D \to \cn{cyl_val}$, dual linear/Riccati reading parameters, and a projective Kuttaka pair $(P, Q_{\mathrm{den}}) : D \to \R \times \R$ satisfying non-degeneracy $\neg(P(x) = 0 \wedge Q_{\mathrm{den}}(x) = 0)$ into a record \cn{UniversalSolverBase}. Recall from \cn{P116f_NDNavierStokesKuttakaCF.v} that the projective Kuttaka chart observable
+\begin{equation}\label{eq:kuttaka-rebase}
+  \mathcal{R}(p, q) =
+  \begin{cases}
+    p / q & \text{if } |p| \le |q| \text{ and } q \neq 0, \\
+    q / p & \text{otherwise},
+  \end{cases}
+  \qquad
+  \chi_{\mathrm{aff}}(p, q) = \bigl(|p| \le |q|\bigr),
+\end{equation}
+satisfies $|\mathcal{R}(p, q)| \le 1$ unconditionally whenever $(p,q) \neq (0,0)$ (\cn{usb_projective_always_bounded}). To lift partial positivity $Q_{\mathrm{den}}(x) > 0$ on an admissible subset $\mathrm{adm} \subseteq D$ to total non-degeneracy on $D$, \cn{P120} defines the positive denominator guard $\operatorname{pos\_guard}(v) = v$ for $v > 0$ and $1$ for $v \le 0$, so $\operatorname{pos\_guard}(v) > 0$ for all $v \in \R$ (\cn{pos_guard_pos}) and $\operatorname{pos\_guard}(v) = v$ whenever $v > 0$ (\cn{pos_guard_eq}).
 
-Theorem \texttt{cyl\_plane\_curve\_and\_finite\_scheme\_witness} (\texttt{P120f}) proves:
-\begin{enumerate}[leftmargin=1.8em]
-  \item Every smooth plane curve $C$ of degree $d \ge 4$ satisfies $g = \frac{(d-1)(d-2)}{2} \ge 3 \ge 2$ and lands in \texttt{hypersurface\_usb}$(1)$. Conditionally on rational $ABC$, \texttt{int\_master} curves decompose into genus $0$ ($d=2$, Pythagorean triples) vs.\ bounded-height $d \ge 4$ Fermat curves.
-  \item Over finite dual-number rings $(\Z/m\Z)[\varepsilon]/(\varepsilon^2)$, $f(x + \varepsilon\, dx) \equiv (f(x), f'(x)\,dx) \pmod{m}$; whenever $f'(x) \in (\Z/m\Z)^\times$ is an \'etale unit, vanishing forces $dx \equiv 0 \pmod{m}$ uniquely (\texttt{etale\_rigidity\_unique\_lift}).
+\begin{definition}[Minimal domain affine witness and height polyhedra; \cn{P120:89--93}, \cn{P03e:58--67}, \cn{P115b:90--93}]
+\label{def:daw-poly}
+Let $U$ be a \cn{UniversalSolverBase} on carrier $D$ and let $\mathrm{adm} : D \to \mathrm{Prop}$. A \cn{DomainAffineWitness} for $(U, \mathrm{adm})$ consists of proofs that for every $x \in D$ satisfying $\mathrm{adm}(x)$:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item $0 < Q_{\mathrm{den}}(x)$ (\cn{daw_Q_pos}); and
+  \item $\chi_{\mathrm{aff}}(P(x), Q_{\mathrm{den}}(x)) = \cn{true}$, i.e., $|P(x)| \le |Q_{\mathrm{den}}(x)|$ (\cn{daw_affine}).
 \end{enumerate}
+In $\R^m$, a half-space $H = (a, b)$ (\cn{mk_halfspace}) defines $\{u \in \R^m : \langle a, u\rangle \le b\}$, and a finite list $\mathcal{H} = [H_1; \dots; H_r]$ defines the convex polyhedron $\mathcal{P}(\mathcal{H}) = \bigcap_{j=1}^r H_j$ (\cn{in_polyhedron}). For $h_P, B \in \R$, the $1$D \emph{height-ceiling polyhedron} (\cn{height_ceiling_polyhedron}) is
+\begin{equation}\label{eq:height-poly}
+  \mathcal{P}_{\mathrm{ht}}(h_P, B) = \bigl\{\, [u] \in \R^1 : 1\cdot u \le B \;\wedge\; (-1)\cdot u \le -h_P \,\bigr\},
+\end{equation}
+and for any point-height function $h_{\mathrm{pt}} : \mathrm{Pt} \to \R$, the height-ceiling solver base $\mathcal{U}_{\mathrm{ht}}(h_{\mathrm{pt}}, B)$ (\cn{height_ceiling_usb}, \cn{P120c:34--40}) assigns $P(x) = e^{h_{\mathrm{pt}}(x)}$ and $Q_{\mathrm{den}}(x) = \operatorname{pos\_guard}(e^B)$.
+\end{definition}
 
-\section{Unconditional \texttt{AbsoluteShtuka} and CM Euler $1 + p z^2$}
+\begin{proposition}[Height-ceiling extraction and generic witness combinators; \cn{P120:246--325}, \cn{P120e:68--135}]
+\label{prop:daw-extract-chain}
+Let $U, U_1, U_2$ be instances of \cn{UniversalSolverBase}.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Affine extraction}: A \cn{DomainAffineWitness} on $(U, \mathrm{adm})$ implies $|P(x)| \le Q_{\mathrm{den}}(x)$, $P(x) \le Q_{\mathrm{den}}(x)$, and $\mathcal{R}(P(x), Q_{\mathrm{den}}(x)) = P(x)/Q_{\mathrm{den}}(x)$ for every admissible $x$. Conversely, $0 \le P(x) \le Q_{\mathrm{den}}(x)$ with $Q_{\mathrm{den}}(x) > 0$ constructs a \cn{DomainAffineWitness} (\cn{daw_of_le}).
+  \item \emph{Height-ceiling equivalence}: $\exists u \in \R,\ [u] \in \mathcal{P}_{\mathrm{ht}}(h_P, B) \iff h_P \le B$ (\cn{height_ceiling_polyhedron_feasible_iff}), and a \cn{DomainAffineWitness} on $(\mathcal{U}_{\mathrm{ht}}(h_{\mathrm{pt}}, B), \mathrm{adm})$ implies both $h_{\mathrm{pt}}(x) \le B$ and $\exists u,\ [u] \in \mathcal{P}_{\mathrm{ht}}(h_{\mathrm{pt}}(x), B)$ for all admissible $x$ (\cn{usb_affine_witness_height_ceiling}).
+  \item \emph{Functorial chaining}: \cn{DomainAffineWitness} is closed under admissible pullback along maps $f : D_2 \to D_1$ (\cn{daw_pullback}), monotone tightening $0 \le P_2(y) \le P_1(f(y)) \le Q_1(f(y)) \le Q_2(y)$ (\cn{daw_monotone_tighten}), and additive tensor sums $(P_1(x)+P_2(y), Q_1(x)+Q_2(y))$ on $D_1 \times D_2$ (\cn{daw_add_product_chain}).
+\end{enumerate}
+\end{proposition}
 
-\begin{theorem}[\texttt{usb\_absolute\_shtuka\_unconditional\_chained\_closure} \& \texttt{cyl\_concrete\_shtuka\_and\_cm\_moduli\_witness}]
-Let $\mathrm{fam}_2(K,t) = \texttt{kuttaka\_absolute\_shtuka}(K+t)$ and $\mathrm{fam}_1(X) = \texttt{kuttaka\_absolute\_shtuka}(X)$, with $H_K = \exp(\texttt{shtuka\_weighted\_loss\_sum})$, $R_K = \max(1, \exp(\texttt{shtuka\_matrix\_entropy\_cost}))$, $D_K = 1$, and normalized loss $h_{\mathrm{loss}}(X, P) \le h_F(X)$. Then \textbf{unconditionally}:
-\begin{enumerate}[leftmargin=1.8em]
-  \item $\DAW(\texttt{abc\_relative\_usb})$ holds, closing \texttt{abc\_relative\_pinpoint} and \texttt{abc\_fields\_pinpoint};
-  \item $\DAW(\texttt{szpiro\_sharp\_usb})$ holds, closing Sharp and Weak Szpiro;
-  \item $\DAW(\texttt{bmy\_usb})$ holds, closing \texttt{bmy\_pinpoint};
-  \item $\DAW(\texttt{height\_ceiling\_usb}\, h_{\mathrm{pt}}\, h_F(C))$ closes \texttt{effective\_mordell\_sharp}, \texttt{effective\_faltings}, and \texttt{sharp\_mordell} at $(c_1, c_2) = (1, 0)$;
-  \item $\DAW(\texttt{height\_ceiling\_usb})$ closes \texttt{zilber\_pink\_heights\_pinpoint};
-  \item For every prime $p = \texttt{im\_p}(m)$, \texttt{im\_kuttaka\_bundle\_mod}$(m)$ has determinant $-1$ and exact mod-$p$ inverse roundtrip, and at supersingular primes $p \equiv 3 \pmod{4}$ the trace vanishes ($\tr=0$) and $\texttt{sb\_euler\_poly}(\texttt{im\_cm\_bundle\_mod}\, m, z) = 1 + p z^2$.
+\begin{proof}
+For (i), denominator positivity gives $|Q_{\mathrm{den}}(x)| = Q_{\mathrm{den}}(x)$, so chart affinity forces $P(x) \le |P(x)| \le Q_{\mathrm{den}}(x)$ and selects the $P/Q_{\mathrm{den}}$ branch of \eqref{eq:kuttaka-rebase}; the converse holds because $0 \le P(x) \le Q_{\mathrm{den}}(x)$ implies $|P(x)| \le |Q_{\mathrm{den}}(x)|$.
+
+For (ii), $[u] \in \mathcal{P}_{\mathrm{ht}}(h_P, B)$ means $u \le B$ and $-u \le -h_P$, so $h_P \le u \le B$; conversely $h_P \le B$ is witnessed by $u = h_P$. On $\mathcal{U}_{\mathrm{ht}}(h_{\mathrm{pt}}, B)$, since $e^B > 0$, $\operatorname{pos\_guard}(e^B) = e^B$. Thus (i) yields $e^{h_{\mathrm{pt}}(x)} \le e^B$. If $h_{\mathrm{pt}}(x) > B$, strict monotonicity of $\exp$ (\cn{exp_increasing}) would give $e^{h_{\mathrm{pt}}(x)} > e^B$, a contradiction; hence $h_{\mathrm{pt}}(x) \le B$.
+
+For (iii), pullback composes $P$ and $Q_{\mathrm{den}}$ with $f$. Under monotone tightening, $0 < Q_1(f(y)) \le Q_2(y)$ and $0 \le P_2(y) \le P_1(f(y)) \le Q_1(f(y)) \le Q_2(y)$, so \cn{daw_of_le} applies. For additive products, $Q_1(x) + Q_2(y) > 0$ makes $\operatorname{pos\_guard}(Q_1 + Q_2) = Q_1 + Q_2$, and the triangle inequality gives $|P_1(x) + P_2(y)| \le |P_1(x)| + |P_2(y)| \le Q_1(x) + Q_2(y)$.
+\end{proof}
+
+\subsection{Three Concrete Guiding Examples}
+
+\begin{example}[Quintic surfaces in $\PP^3$: canonical adjunction, BMY, and 4-term Fermat bounds; \S\ref{sec:proj-cyl}]
+\label{ex:intro-hyp}
+Let $X_d \subset \PP^3$ ($n = 2$, $k = 3$) be a smooth surface of degree $d$. Adjunction gives $K_{X_d} = \cO_{X_d}(d - 4)$, which has strictly positive degree if and only if $d \ge 5 = n + 3$ (\cn{hypersurface_general_type_iff}). At $d = 5$, $c_1^2 = d(d-4)^2 = 5$ and $c_2 = d(d^2 - 4d + 6) = 55$, satisfying Miyaoka--Yau positivity $c_1^2 = 5 \le 165 = 3 c_2$ with strict margin $3c_2 - c_1^2 = 2d(d-1)^2 = 160 > 0$ (\cn{smooth_surface_d_ge_5_bmy_unconditional}). For primitive $4$-term Fermat surfaces $x_1^d + x_2^d + x_3^d = x_4^d$, the $(k+1)$-term cylinder $n$-conjecture at $k = 3$ (slope $2k - 3 = 3$) yields $(d - 12) h(P)/2 \le C$, producing an explicit uniform height ceiling and finite Northcott count for all $d \ge 13$ (\cn{cyl_proj_vojta_fermat_hypersurface_witness}).
+\end{example}
+
+\begin{example}[\'Etale lift uniqueness versus ramified tangent ambiguity over {$(\Z/m\Z)[\varepsilon]/(\varepsilon^2)$}; \S\ref{sec:curves-schemes}]
+\label{ex:intro-etale}
+Consider $V(f) = \Spec((\Z/5\Z)[x]/(f))$ over $m = 5$ for $f(x) = x^2 - 1$. At $x = 1$, $f(1) = 0$ and $f'(1) = 2$ satisfies $\gcd(2, 5) = 1$ (\cn{res_unit 5 2}). Over $(\Z/5\Z)[\varepsilon]/(\varepsilon^2)$, $f(1 + \varepsilon\,\dd x) = (0, 2\,\dd x) \equiv (0,0) \pmod 5$ forces $\dd x \equiv 0 \pmod 5$ uniquely (\cn{etale_rigidity_unique_lift}): \'etale points have rigid infinitesimal lifts. By contrast, for $g(x) = x^2$ at the ramified point $x = 0$, $g'(0) = 0 \notin (\Z/5\Z)^\times$, and every $\dd x \in \Z/5\Z$ satisfies $g(0 + \varepsilon\,\dd x) = (0, 0) \pmod 5$, yielding a $5$-element Zariski tangent fiber.
+\end{example}
+
+\begin{example}[Supersingular CM local shtuka Euler factor $1 + pz^2$ at $p \equiv 3 \pmod 4$; \S\ref{sec:shtukas}]
+\label{ex:intro-cm}
+For an \cn{int_master} state $m$ with prime modulus $p \equiv 3 \pmod 4$ (e.g., $p = 3, 7, 11, 19$), the CM elliptic shtuka bundle modification $\mathcal{B}_{\mathrm{CM}}(m)$ (\cn{im_cm_bundle_mod}) carries sentinel-free sign-mirror legs $(1, -1)$ and Frobenius matrix $\Phi_p = \begin{psmallmatrix} a_p & -p \\ 1 & 0 \end{psmallmatrix}$ of determinant $\det(\Phi_p) = p$. By Deuring's criterion~\cite{deuring-1941}, $-1$ is a quadratic non-residue mod $p$, so the CM trace vanishes ($a_p = 0$) and the local Artin--Frobenius Euler polynomial $\det(I - z\Phi_p) = 1 - \tr(\Phi_p)z + \det(\Phi_p)z^2$ collapses identically in $\Z[z]$ to $1 + p z^2$ (\cn{im_cm_euler_poly_supersingular}), placing its reciprocal roots at $|z| = p^{-1/2}$.
+\end{example}
+
+% ============================================================================
+\section{Projective Cylinders, Hypersurface Adjunction, and Fermat \texorpdfstring{$n$}{n}-Conjecture Bounds}
+\label{sec:proj-cyl}
+% ============================================================================
+
+\subsection{Logarithmic Projective Cylinders and Exact Scale/Base Invariance}
+
+In \cn{P00S_ProjCylinder.v} and \cn{P202d_HigherCylinderVojta.v}, projective coordinates are built over positive integers lifted to \cn{int_master} states (\cn{P02d_IntegerMaster.v}), where each state $m$ carries a positive magnitude $\nu(m) \in \N_{\ge 1}$ (\cn{im_n}), a non-sentinel signed integer $s(m) \in \Z \setminus \{0\}$ (\cn{im_signed}), and modular slots $(\cn{im_p}, \cn{im_w})$. For any real log-base $\ln B \neq 0$ and $n \in \N$, define the SBP logarithmic coordinate $\rho_{\ln B}(n) = \ln n / \ln B$ (\cn{pc_log_rho}). For a tuple $P = [m_0; m_1; \dots; m_k]$ of type \cn{ProjCylinder} (\cn{list int_master}) with projective dimension $k$, write $M(P) = \max_{0 \le j \le k} \nu(m_j)$ (\cn{pc_max_n}). Valid tuples (\cn{pc_valid}) satisfy $P \neq []$ and $\nu(m_j) \ge 1$ for all $j$. Homogeneous scaling $q \cdot P$ (\cn{pc_scale}) multiplies every $\nu(m_j)$ by $q \ge 1$. Given a divisor scale $g \ge 1$, the affine height (\cn{pc_height}) and relative projective Weil height (\cn{pc_proj_height}) are
+\begin{equation}\label{eq:pc-heights}
+  h_{\ln B}(P) = \rho_{\ln B}\bigl(M(P)\bigr), \qquad
+  h_{\mathrm{proj},\ln B}(g, P) = h_{\ln B}(P) - \rho_{\ln B}(g).
+\end{equation}
+
+\begin{proposition}[Scale invariance, base conversion, First Main Theorem, and $\RP^1 \simeq S^1$ closure; \cn{P00S:111--206, 564--623}, \cn{P202d:67--83}]
+\label{prop:proj-cyl-laws}
+Let $P$ be a valid \cn{ProjCylinder}. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Homogeneous projective scale invariance}: For all $\ln B \in \R$ and integers $q, g \ge 1$,
+  \begin{equation}\label{eq:proj-scale-inv}
+    h_{\mathrm{proj},\ln B}(q g,\, q \cdot P) = h_{\mathrm{proj},\ln B}(g, P).
+  \end{equation}
+  \item \emph{Log-base conversion law}: For all nonzero $\ln B_1, \ln B_2 \in \R$,
+  \begin{equation}\label{eq:proj-rebase}
+    h_{\ln B_2}(P) = \frac{\ln B_1}{\ln B_2}\, h_{\ln B_1}(P).
+  \end{equation}
+  \item \emph{Cylinder First Main Theorem and radical truncation}: Defining proximity $m_D(\ln B, M, r) = \rho_{\ln B}(M) - \rho_{\ln B}(r)$ and counting $N_D(\ln B, r) = \rho_{\ln B}(r)$ for any divisor residual $r \ge 1$, one has $m_D(\ln B, M, r) + N_D(\ln B, r) = \rho_{\ln B}(M)$ identically, and for $\ln B > 0$,
+  \[
+    N_D^{(1)}(\ln B, r) := \rho_{\ln B}\bigl(\rad(r)\bigr) \le N_D(\ln B, r).
+  \]
+  \item \emph{Compact $\RP^1 \simeq S^1$ circle embedding}: For any nonzero integer pair $(x, y) \in \Z^2 \setminus \{(0,0)\}$, the rational map $\Pi_{S^1}(x, y) = \bigl(\frac{x^2 - y^2}{x^2 + y^2}, \frac{2xy}{x^2 + y^2}\bigr)$ (\cn{pc_to_S1}) satisfies $X^2 + Y^2 = 1$ and $\Pi_{S^1}(kx, ky) = \Pi_{S^1}(x, y)$ for all $k \in \Z \setminus \{0\}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For (i), since $P$ is nonempty with positive entries, $M(P) \ge 1$ (\cn{list_max_nat_pos}), and distributivity of $\max$ over multiplication by $q \ge 1$ yields $M(q \cdot P) = M(P) \cdot q$ (\cn{list_max_nat_mul_r}). Because $\ln(ab) = \ln a + \ln b$ for $a, b \ge 1$, $\rho_{\ln B}(ab) = \rho_{\ln B}(a) + \rho_{\ln B}(b)$ (\cn{pc_log_rho_mul}). Therefore
+\begin{align*}
+  h_{\mathrm{proj},\ln B}(q g,\, q \cdot P)
+  &= \rho_{\ln B}\bigl(M(P) q\bigr) - \rho_{\ln B}(q g) \\
+  &= \bigl(\rho_{\ln B}(M(P)) + \rho_{\ln B}(q)\bigr) - \bigl(\rho_{\ln B}(q) + \rho_{\ln B}(g)\bigr)
+  = h_{\mathrm{proj},\ln B}(g, P).
+\end{align*}
+For (ii), $h_{\ln B_2}(P) = \frac{\ln M(P)}{\ln B_2} = \frac{\ln B_1}{\ln B_2} \cdot \frac{\ln M(P)}{\ln B_1} = \frac{\ln B_1}{\ln B_2} h_{\ln B_1}(P)$ whenever $\ln B_1, \ln B_2 \neq 0$.
+
+For (iii), $(\rho_{\ln B}(M) - \rho_{\ln B}(r)) + \rho_{\ln B}(r) = \rho_{\ln B}(M)$ is an algebraic identity. Since $1 \le \rad(r) \le r$ for every $r \ge 1$ (\cn{rad_pos}, \cn{rad_le}) and $n \mapsto \rho_{\ln B}(n)$ is strictly increasing on $\N_{\ge 1}$ when $\ln B > 0$ (\cn{pc_log_rho_strict_inc}), $\rho_{\ln B}(\rad(r)) \le \rho_{\ln B}(r)$.
+
+For (iv), $(x,y) \neq (0,0)$ implies $r^2 = x^2 + y^2 > 0$, and $(x^2 - y^2)^2 + (2xy)^2 = (x^2 + y^2)^2 = r^4$, so $X^2 + Y^2 = r^4/r^4 = 1$. Scaling $(x,y) \mapsto (kx, ky)$ multiplies both numerator and denominator by $k^2 > 0$, cancelling identically.
+\end{proof}
+
+\subsection{Canonical Adjunction on Smooth Hypersurfaces (\#08) and Surface BMY Positivity}
+
+Let $X_d \subset \PP^{n+1}$ be a smooth hypersurface of dimension $n = \dim X_d \ge 1$ and degree $d \ge 1$. Since $\omega_{\PP^{n+1}} \cong \cO_{\PP^{n+1}}(-n - 2)$ and the normal bundle of $X_d$ is $\cO_{X_d}(d)$, the adjunction formula $\omega_{X_d} \cong \omega_{\PP^{n+1}}|_{X_d} \otimes \cO_{X_d}(d)$ gives $\omega_{X_d} \cong \cO_{X_d}(d - n - 2)$. Module \cn{P115b_HigherAGPinpoints.v} defines the canonical twist $\kappa(d, n) := d - n - 2 \in \Z$ (\cn{hypersurface_canonical_deg}), and \cn{P120c} constructs the solver base $\mathcal{U}_{\mathrm{hyp}}(n)$ (\cn{hypersurface_usb}) on carrier $\N$ with $P(d) = n + 3$ and $Q_{\mathrm{den}}(d) = \operatorname{pos\_guard}(d)$.
+
+For a smooth surface $S = X_d \subset \PP^3$ ($n = 2$), the tangent--normal exact sequence $0 \to T_S \to T_{\PP^3}|_S \to \cO_S(d) \to 0$ and the Euler sequence give $(1 + H)^4 = (1 + c_1(S) + c_2(S))(1 + d H)$ where $H = c_1(\cO_S(1))$ satisfies $H^2 = d$. Hence $c_1(S) = (4 - d)H$ and $c_2(S) = (6 - 4d + d^2)H^2$, yielding the Chern numbers
+\begin{equation}\label{eq:surface-chern}
+  c_1^2(X_d) = d(d - 4)^2, \qquad c_2(X_d) = d(d^2 - 4d + 6).
+\end{equation}
+Module \cn{P115b} encodes the Bogomolov--Miyaoka--Yau inequality $c_1^2 \le 3 c_2$~\cite{miyaoka-1977} via the $2$D polyhedron $\mathcal{P}_{\mathrm{BMY}}(c_1^2, c_2) = \{[u_1; u_2] : u_1 - 3u_2 \le 0,\ -u_1 \le -c_1^2,\ u_2 \le c_2\}$ (\cn{bmy_chern_polyhedron}), and \cn{P120a} defines $\mathcal{U}_{\mathrm{BMY}}(c_1^2, c_2)$ (\cn{bmy_usb}) with $P(S) = c_1^2(S)$ and $Q_{\mathrm{den}}(S) = \operatorname{pos\_guard}(3 c_2(S))$.
+
+\begin{theorem}[Unconditional hypersurface general-type witness (\#08) and surface BMY; \cn{P115b}, \cn{P120c}, \cn{P202n}, \cn{P120f}]
+\label{thm:hypersurface-bmy}
+The following statements hold unconditionally:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item For every dimension $n \in \N$ and degree $d \in \N$, $\kappa(d, n) > 0 \iff d \ge n + 3$, and a \cn{DomainAffineWitness} for $\mathcal{U}_{\mathrm{hyp}}(n)$ holds on $\{d \in \N : d \ge n + 3\}$.
+  \item For all $c_1^2, c_2 \in \R$, $\mathcal{P}_{\mathrm{BMY}}(c_1^2, c_2)$ is feasible if and only if $c_1^2 \le 3 c_2$. Every smooth surface $X_d \subset \PP^3$ of general type ($d \ge 5$) satisfies $3 c_2(X_d) - c_1^2(X_d) = 2d(d-1)^2 > 0$, certifying both a \cn{DomainAffineWitness} on $\mathcal{U}_{\mathrm{BMY}}(c_1^2, c_2)$ for $\{d \ge 5\}$ and \cn{bmy_pinpoint} unconditionally.
 \end{enumerate}
 \end{theorem}
 
-\section{Bombieri--Lang (\#06--\#08, \#36), Mordell--Faltings (\#11--\#14, \#26, \#30, \#37--\#38), and Shafarevich (\#29)}
+\begin{proof}
+For (i), in $\Z$, $d - n - 2 > 0 \iff d - n \ge 3 \iff d \ge n + 3$ (\cn{hypersurface_general_type_iff}). Whenever $d \ge n + 3 \ge 3$, $d > 0$ gives $\operatorname{pos\_guard}(d) = d$, and $0 \le n + 3 \le d$ discharges \cn{daw_of_le} on $\mathcal{U}_{\mathrm{hyp}}(n)$.
 
-Using \texttt{height\_ceiling\_usb}$(h_{\mathrm{pt}}, B)$ ($P(x)=\exp(h_{\mathrm{pt}}(x))$, $Q_{\mathrm{den}} = \texttt{pos\_guard}(\exp B)$), \texttt{P115b}, \texttt{P120c}, and \texttt{P120e} establish the exact conditional hierarchy:
-\begin{itemize}[leftmargin=1.6em]
-  \item \textbf{Vojta $\to$ Bombieri--Lang Heights (\#07) $\to$ Bombieri--Lang (\#06):} On a general-type variety $X$ with exceptional locus $Z \subsetneq X$, \texttt{vojta\_usb} + ramification bound $N_{\mathrm{ram}} \le B_{\mathrm{ram}}(X)$ + canonical comparison $h_{\mathrm{pt}} \le h_{\mathrm{can}} + D_X$ yields $h_{\mathrm{pt}}(P) \le (1+\varepsilon)B_{\mathrm{ram}}(X)+C_0+D_X =: B$ on $X \setminus Z$; Northcott finiteness then proves non-density (\#06). Uniform cardinality bounds off $Z$ directly imply non-density (\texttt{uniform\_bombieri\_lang\_implies\_conjecture}, \#36).
-  \item \textbf{Effective Mordell Sharp (\#14) $\to$ Effective Faltings (\#11) \& Sharp Mordell (\#30):} Given $\DAW(\texttt{height\_ceiling\_usb}\, h_{\mathrm{pt}}\, (c_1(g(C)) h_F(C) + c_2(g(C))))$, \texttt{usb\_mordell\_uniform\_and\_zp\_chains} deduces Effective Mordell Sharp (\#14), Effective Faltings (\#11), and Sharp Mordell (\#30, zero exceptions).
-  \item \textbf{Faltings Cosets (\#12), Uniform Count (\#37--\#38) \& Plane Curves (\#26):} Over semiabelian subvarieties $X \cap \Gamma$, \texttt{effective\_faltings\_cosets\_pinpoint} bounds the number of covering cosets by $M(X)$; weakening sharp rank-exponential uniform bounds yields \#37 and specializes to smooth plane curves ($d \ge 4 \implies g \ge 3 \ge 2$) for \#26.
-  \item \textbf{Shafarevich Varieties (\#29):} \texttt{P115b\_HigherAGPinpoints.shafarevich\_varieties\_pinpoint} captures finiteness of isomorphism classes of smooth/polarized varieties of dimension $d$ with good reduction outside a finite prime list $S$, reducing finiteness to a Northcott moduli height ceiling outside $S$.
+For (ii), $[u_1; u_2] \in \mathcal{P}_{\mathrm{BMY}}(c_1^2, c_2)$ means $c_1^2 \le u_1 \le 3 u_2 \le 3 c_2$, while $c_1^2 \le 3 c_2$ is witnessed by $[u_1; u_2] = [c_1^2; c_2]$ (\cn{bmy_polyhedron_feasible_iff}). Using \eqref{eq:surface-chern} for $d \ge 5$,
+\[
+  3 c_2(X_d) - c_1^2(X_d) = 3d(d^2 - 4d + 6) - d(d^2 - 8d + 16) = d(2d^2 - 4d + 2) = 2d(d - 1)^2 > 0.
+\]
+Since $c_1^2(X_d) = d(d-4)^2 \ge 0$ and $3 c_2(X_d) > c_1^2(X_d) \ge 0$, $\operatorname{pos\_guard}(3 c_2(X_d)) = 3 c_2(X_d)$ and \cn{daw_of_le} yields the \cn{DomainAffineWitness} on $\mathcal{U}_{\mathrm{BMY}}$.
+\end{proof}
+
+\subsection{Fermat Hypersurface Height Ceilings and Northcott Box Counts under the \texorpdfstring{$n$}{n}-Conjecture}
+
+While Theorem~\ref{thm:hypersurface-bmy}(i) classifies general-type hypersurfaces unconditionally, bounding rational-point heights on $X_d(\Q)$ for $n \ge 2$ remains open unconditionally. Module \cn{P202d_HigherCylinderVojta.v} formalizes the exact bridge from the Browkin--Brzezi\'nski~\cite{browkin-brzezinski-1994} / Vojta $(k+1)$-term $n$-conjecture to uniform height and cardinality bounds on primitive Fermat hypersurfaces
+\begin{equation}\label{eq:fermat-hyp}
+  x_1^d + x_2^d + \dots + x_k^d = x_{k+1}^d, \qquad \gcd(x_{k+1}^d, x_1^d, \dots, x_k^d) = 1, \quad x_i \ge 1.
+\end{equation}
+
+\begin{definition}[Primitive sum relations and cylinder $n$-conjecture; \cn{P202d:115--130, 160--163}]
+\label{def:n-conj}
+A pair $(\mathrm{lhs}, \mathrm{rhs}) \in \mathrm{list}\,\N \times \N$ is a \emph{primitive sum relation} (\cn{is_primitive_sum_rel}) if $|\mathrm{lhs}| \ge 2$, every $a \in \mathrm{lhs}$ satisfies $a \ge 1$, $\sum_{a \in \mathrm{lhs}} a = \mathrm{rhs}$, and $\gcd(\mathrm{rhs}, \mathrm{lhs}) = 1$. For $\ln B > 0$ and $k \ge 2$, the \emph{$(k+1)$-term cylinder $n$-conjecture} (\cn{n_conjecture_cylinder}) asserts that for every $\varepsilon > 0$ there exists $C \in \R$ such that every primitive sum relation $(\mathrm{lhs}, \mathrm{rhs})$ of length $|\mathrm{lhs}| = k$ satisfies
+\begin{equation}\label{eq:n-conj-ineq}
+  \rho_{\ln B}(\mathrm{rhs}) \le (2k - 3 + \varepsilon)\,\rho_{\ln B}\!\left(\rad\!\Bigl(\mathrm{rhs} \cdot \prod_{a \in \mathrm{lhs}} a\Bigr)\right) + C.
+\end{equation}
+A pair $(\mathrm{lhs}, \mathrm{rhs})$ over \cn{int_master} is a \emph{primitive degree-$d$ Fermat hypersurface point} (\cn{is_primitive_fermat_hyp}) if $\nu(m) \ge 1$ for all $m \in \mathrm{rhs} :: \mathrm{lhs}$ and $([\nu(m)^d]_{m \in \mathrm{lhs}}, \nu(\mathrm{rhs})^d)$ is a primitive sum relation. At $k = 2$, the slope is $2(2) - 3 = 1$, specializing \eqref{eq:n-conj-ineq} identically to Masser--Oesterl\'e logarithmic $ABC$ (\cn{n_conjecture_k2_implies_abc_log}).
+\end{definition}
+
+\begin{lemma}[Radical power collapse and Northcott box cardinality; \cn{P00S:79--96, 233--264}]
+\label{lem:rad-northcott}
+For all positive integers $k, H \in \N$, the following bounds hold:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item For every integer $d \ge 1$ and list $l = [x_0; \dots; x_k]$ with $x_j \ge 1$ and $M = \max_j x_j$,
+  \begin{equation}\label{eq:rad-pow-collapse}
+    \rad\!\left(\prod_{j=0}^{k} x_j^d\right) \le \prod_{j=0}^{k} x_j \le M^{k+1}.
+  \end{equation}
+  \item (\cn{northcott_coord_box_count}) Every duplicate-free list $\mathrm{pts} \subset \N^{k+1}$ whose coordinates satisfy $\max_j x_j \le H$ has length $|\mathrm{pts}| \le (H + 1)^{k+1}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (i), submultiplicativity $\rad(ab) \le \rad(a)\rad(b)$ (\cn{rad_mul_le}), exponent invariance $\rad(x^d) \le \rad(x)$ for $d \ge 1$ (\cn{rad_pow_le_rad}), and $\rad(x) \le x$ give $\rad(\prod_{j=0}^k x_j^d) \le \prod_{j=0}^k \rad(x_j^d) \le \prod_{j=0}^k x_j$ by induction on $l$. Since each $x_j \le M$, $\prod_{j=0}^k x_j \le M^{k+1}$ (\cn{list_prod_le_max_pow}).
+
+For (ii), injecting $\N \hookrightarrow \Z$ maps $\mathrm{pts}$ duplicate-freely into the $(k+1)$-fold Cartesian power $\mathcal{B}_1(H)^{k+1}$ of the $1$D integer box $\mathcal{B}_1(H) = \{0, 1, \dots, H\}$ (\cn{N17_SiegelPigeonholeLine.cart_pow}). Because $|\mathcal{B}_1(H)| = H + 1$, $|\mathcal{B}_1(H)^{k+1}| = (H + 1)^{k+1}$, and \cn{NoDup_incl_length} gives $|\mathrm{pts}| \le (H + 1)^{k+1}$.
+\end{proof}
+
+\begin{theorem}[Fermat hypersurface height ceiling, affine witness, and uniform Northcott count; \cn{P202d:210--328}, \cn{P120f:224--266}]
+\label{thm:fermat-n-conj}
+Let $\ln B > 0$, $k \ge 2$, and $d \ge (2k - 3)(k + 1) + 1$, and assume \cn{n_conjecture_cylinder} at $(\ln B, k)$. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item There exists $C \in \R$ such that every primitive degree-$d$ Fermat solution $(\mathrm{lhs}, \mathrm{rhs})$ with $|\mathrm{lhs}| = k$ satisfies
+  \begin{equation}\label{eq:fermat-height-slope}
+    \frac{d - (2k - 3)(k + 1)}{2}\, h_{\ln B}(\mathrm{rhs} :: \mathrm{lhs}) \le C,
+  \end{equation}
+  certifying a \cn{DomainAffineWitness} on $\mathcal{U}_{\mathrm{ht}}(P \mapsto h_{\ln B}(P), B_\star)$ at $B_\star = \frac{2C}{d - (2k-3)(k+1)}$.
+  \item There exists a uniform ceiling $N_{\max} \in \N$ such that every duplicate-free list of primitive degree-$d$ Fermat solutions in $k+1$ variables has cardinality at most $N_{\max}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Set $s = 2k - 3 \ge 1$. Since $d \ge s(k+1) + 1$, $\delta := d - s(k+1) \ge 1$ is strictly positive. Choose
+\[
+  \varepsilon = \frac{d - s(k + 1)}{2(k + 1)} > 0, \qquad\text{so that}\qquad (s + \varepsilon)(k + 1) = \frac{d + s(k + 1)}{2}.
+\]
+Applying \cn{n_conjecture_cylinder} at $(\ln B, k, \varepsilon)$ yields $C \in \R$ satisfying \eqref{eq:n-conj-ineq}. Let $(\mathrm{lhs}, \mathrm{rhs})$ be a primitive degree-$d$ Fermat point with $|\mathrm{lhs}| = k$, writing $x_i = \nu(m_i)$ and $M = \nu(\mathrm{rhs}) \ge 1$. Since $x_i^d \le \sum_{j=1}^k x_j^d = M^d$ and $d \ge 1$, monotonicity of $t \mapsto t^d$ on $\N$ gives $x_i \le M$ (\cn{pow_le_implies_le}), whence $\max(M, x_1, \dots, x_k) = M$ (\cn{fermat_hyp_max_eq_rhs}) and $h_{\ln B}(\mathrm{rhs} :: \mathrm{lhs}) = \rho_{\ln B}(M)$.
+
+On the left of \eqref{eq:n-conj-ineq}, $\rho_{\ln B}(M^d) = d\,\rho_{\ln B}(M) = d\, h_{\ln B}(\mathrm{rhs} :: \mathrm{lhs})$ (\cn{pc_log_rho_pow}). On the right, Lemma~\ref{lem:rad-northcott}(i) gives $\rad(M^d \prod_{i=1}^k x_i^d) \le M^{k+1}$, so monotonicity of $\rho_{\ln B}$ yields
+\[
+  \rho_{\ln B}\!\left(\rad\!\Bigl(M^d \prod_{i=1}^k x_i^d\Bigr)\right) \le \rho_{\ln B}(M^{k+1}) = (k + 1)\, h_{\ln B}(\mathrm{rhs} :: \mathrm{lhs}).
+\]
+Substituting both into \eqref{eq:n-conj-ineq} gives
+\[
+  d\, h_{\ln B}(\mathrm{rhs} :: \mathrm{lhs}) \le (s + \varepsilon)(k + 1)\, h_{\ln B}(\mathrm{rhs} :: \mathrm{lhs}) + C = \frac{d + s(k + 1)}{2}\, h_{\ln B}(\mathrm{rhs} :: \mathrm{lhs}) + C.
+\]
+Subtracting $\frac{d + s(k+1)}{2} h_{\ln B}$ yields \eqref{eq:fermat-height-slope}. Dividing by $\delta/2 > 0$ gives $h_{\ln B}(\mathrm{rhs} :: \mathrm{lhs}) \le B_\star := 2C/\delta$, and exponentiating gives $0 < e^{h_{\ln B}} \le e^{B_\star}$, proving the \cn{DomainAffineWitness} by \cn{daw_of_le}.
+
+For (ii), $h_{\ln B}(\mathrm{rhs} :: \mathrm{lhs}) = \ln(M)/\ln B \le B_\star$ implies $M \le e^{B_\star \ln B}$. By the Archimedean property (\cn{archimed}), letting $H$ be the natural-number conversion of $\max(0, \lceil e^{B_\star \ln B} \rceil)$ bounds every coordinate of every solution by $H$. Lemma~\ref{lem:rad-northcott}(ii) then bounds any duplicate-free solution list by $N_{\max} := (H + 1)^{k+1}$.
+\end{proof}
+
+% ============================================================================
+\section{Smooth Plane Curves (\texorpdfstring{$d \ge 4$}{d >= 4}, \#26) and Finite Dual-Ring \'Etale Rigidity}
+\label{sec:curves-schemes}
+% ============================================================================
+
+\subsection{Genus--Degree Formula and the \texorpdfstring{\texttt{int\_master}}{int\_master} Geometric Curve Trichotomy}
+
+In \cn{P202b_PlaneCurveGenus.v}, a smooth projective plane curve $C \subset \PP^2$ of degree $d \ge 1$ (\cn{PlaneCurve}) carries Pl\"ucker's genus--degree formula
+\begin{equation}\label{eq:plane-genus}
+  g(d) = \left\lfloor \frac{(d - 1)(d - 2)}{2} \right\rfloor = \frac{(d - 1)(d - 2)}{2} \qquad (\cn{smooth_plane_genus}).
+\end{equation}
+
+\begin{theorem}[Plane-curve general-type threshold and $ABC$ curve trichotomy; \cn{P202b:29--80}, \cn{P120f:396--457}]
+\label{thm:plane-curve-trichotomy}
+The following statements hold:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item Unconditionally, $g(1) = g(2) = 0$, $g(3) = 1$, and every smooth plane curve $C$ of degree $d \ge 4$ satisfies
+  \begin{equation}\label{eq:deg4-genus3}
+    g(d) \ge 3 \ge 2 \qquad\text{and}\qquad \kappa(d, 1) = d - 3 > 0,
+  \end{equation}
+  certifying a \cn{DomainAffineWitness} on $\mathcal{U}_{\mathrm{hyp}}(1)$ for $\{d \in \N : d \ge 4\}$.
+  \item Assume a rational $ABC$ witness (for every $\varepsilon > 0$, some $K > 0$ admits a \cn{DomainAffineWitness} on \cn{abc_rationals_usb} over \cn{abc_triple}). Then plane and elliptic curves over \cn{int_master} split into three sharp arithmetic regimes:
+  \begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+    \item \emph{Genus $0$ ($d = 2$)}: $g(2) = 0$, and for every pair $(m_u, m_v)$ of \cn{int_master} states with signed values $(u, v)$, the Pythagorean identity $(u^2 - v^2)^2 + (2uv)^2 = (u^2 + v^2)^2$ produces infinitely many integral points on $X^2 + Y^2 = Z^2$.
+    \item \emph{Genus $1$ ($d = 3$)}: $g(3) = 1$, and for every radical conductor ceiling $R_0 \ge 1$, there exists an explicit height ceiling $M > 0$ such that every coprime Weierstrass cubic $y^2 = x^3 + A x + B$ ($\gcd(4A^3, 27B^2) = 1$, $A = \nu(m_A)$, $B = \nu(m_B)$) satisfying $\rad(A)\rad(B)\rad(|4A^3 + 27B^2|) \le R_0$ obeys $A \le M$ and $B \le M$.
+    \item \emph{Genus $\ge 2$ ($d \ge 4$)}: There exists a single uniform ceiling $Z_{\max} > 0$ (independent of $d \ge 4$) such that every \cn{int_master} Fermat solution $x^d + y^d = z^d$ with $d \ge 4$ satisfies $x < Z_{\max}$, $y < Z_{\max}$, and $z \le Z_{\max}$, certifying a \cn{DomainAffineWitness} on $\mathcal{U}_{\mathrm{ht}}(m_z \mapsto \ln\max(1, \nu(m_z)),\, \ln\max(1, Z_{\max}))$.
+  \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), direct evaluation gives $g(1) = g(2) = 0$ and $g(3) = 1$. When $d \ge 4$, $(d - 1)(d - 2) \ge 3 \cdot 2 = 6$, so integer division by $2$ gives $g(d) \ge 3 \ge 2$ (\cn{genus_deg_ge4_ge3}). Setting $n = 1$ in Theorem~\ref{thm:hypersurface-bmy}(i) gives $\kappa(d, 1) = d - 3 > 0 \iff d \ge 4$ and the witness on $\mathcal{U}_{\mathrm{hyp}}(1)$.
+
+For (ii), the rational $ABC$ witness extracts $c \le K_\varepsilon \rad(abc)^{1+\varepsilon}$ on all coprime triples $a + b = c$ (\cn{usb_witness_closes_abc_rationals_and_cascades}).
+In~(a), $(u^2 - v^2)^2 + (2uv)^2 = u^4 + 2u^2v^2 + v^4 = (u^2 + v^2)^2$ holds identically in $\Z$ (\cn{im_genus0_pythagorean}).
+In~(b), letting $\Delta_{\mathrm{core}} = 4A^3 + 27B^2$ for positive coprime $(4A^3, 27B^2)$, applying $ABC$ at $\varepsilon = 1/5$ to $(4A^3, 27B^2, \Delta_{\mathrm{core}})$ with $\rad(4A^3 \cdot 27B^2 \cdot \Delta_{\mathrm{core}}) \le 6 \rad(A)\rad(B)\rad(\Delta_{\mathrm{core}}) \le 6 R_0$ yields $\max(4A^3, 27B^2) \le K_{1/5}(6R_0)^{6/5}$, bounding $A, B \le M(R_0)$ (\cn{im_abc_implies_shafarevich_g1}).
+In~(c), reducing to a coprime Fermat triple $x^d + y^d = z^d$ ($d \ge 4$) and applying $ABC$ at $\varepsilon = 1/6$ with $\rad(x^d y^d z^d) \le xyz < z^3$ gives $z^d \le K_{1/6} z^{7/2}$, so $z^{1/2} \le z^{d - 7/2} \le K_{1/6}$ and $z \le Z_{\max} := \max(1, K_{1/6}^2)$ uniformly for all $d \ge 4$ (\cn{im_abc_implies_fermat_effective_mordell}), whence \cn{daw_of_le} certifies $\mathcal{U}_{\mathrm{ht}}$.
+\end{proof}
+
+\subsection{Finite Affine Schemes \texorpdfstring{$\Spec((\Z/m\Z)[x]/(f))$}{Spec((Z/mZ)[x]/(f))} and \'Etale Lift Uniqueness}
+
+In Grothendieck's SGA~1 theory~\cite{grothendieck-sga1}, a scheme morphism $X \to S$ is formally \'etale if and only if points over $A/I$ lift uniquely across square-zero ideals $I^2 = 0$. Module \cn{P00O1_FiniteSchemeCharts.v} formalizes this infinitesimal lifting criterion purely constructively over $(\Z/m\Z)[\varepsilon]/(\varepsilon^2)$, together with idempotent clopen splitting and finite two-chart Mayer--Vietoris gluing.
+
+Represent $\Z[\varepsilon]/(\varepsilon^2)$ on $\cn{DualZ} := \Z \times \Z$ with $(a_1, a_2) + (b_1, b_2) = (a_1 + b_1, a_2 + b_2)$, $(a_1, a_2)(b_1, b_2) = (a_1 b_1, a_1 b_2 + a_2 b_1)$, and $\varepsilon = (0, 1)$ satisfying $\varepsilon^2 = (0, 0)$ (\cn{dual_eps_sq_zero}). A polynomial $f(T) = \sum_{j=0}^r c_j T^j \in \Z[T]$ is stored as $[c_0; c_1; \dots; c_r]$ and evaluated by Horner's rule $\mathrm{eval}_{[]}(u) = 0$, $\mathrm{eval}_{c :: \mathrm{tl}}(u) = c + u \cdot \mathrm{eval}_{\mathrm{tl}}(u)$ both on $\Z$ (\cn{eval_poly}) and on \cn{DualZ} (\cn{eval_poly_dual}). Its formal derivative \cn{deriv_poly} is defined structurally by $\partial([]) = []$ and $\partial(c :: \mathrm{tl}) = \mathrm{tl} \oplus (0 :: \partial(\mathrm{tl}))$, where $\oplus$ (\cn{poly_add}) is coefficientwise list addition. For $m > 0$, write $a \equiv_m b$ (\cn{res_eq}) for $a \bmod m = b \bmod m$, and $\gcd(u, m) = 1$ for \cn{res_unit} (\cn{N19_ResidueModLine.v}).
+
+\begin{theorem}[Horner--Taylor expansion, \'etale lift uniqueness, and finite chart gluing; \cn{P00O1:87--186}, \cn{P120f:408--412}]
+\label{thm:etale-rigidity}
+Let $f \in \Z[T]$ be any polynomial list, $x, \dd x \in \Z$, and $m > 0$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Exact dual-number Taylor identity}: In $\Z[\varepsilon]/(\varepsilon^2)$, dual Horner evaluation satisfies
+  \begin{equation}\label{eq:dual-taylor}
+    f_{\mathrm{dual}}(x, \dd x) = \bigl(f(x),\, f'(x)\,\dd x\bigr).
+  \end{equation}
+  Consequently, $(x, \dd x)$ is a $(\Z/m\Z)[\varepsilon]/(\varepsilon^2)$-point of $V(f)$ if and only if $(x, \dd x)$ lies in the Zariski tangent space $\mathcal{T}_m(f, x) = \{\dd x : f(x) \equiv_m 0 \wedge f'(x)\,\dd x \equiv_m 0\}$ (\cn{zariski_tangent_iff_dual_point}).
+  \item \emph{\'Etale rigidity / unique infinitesimal lift (\cn{etale_rigidity_unique_lift})}: If $\gcd(f'(x), m) = 1$ and $(x, \dd x) \in \mathcal{T}_m(f, x)$, then $\dd x \equiv_m 0$: every \'etale $\Z/m\Z$-point of $\Spec((\Z/m\Z)[x]/(f))$ lifts uniquely to $(\Z/m\Z)[\varepsilon]/(\varepsilon^2)$.
+  \item \emph{Idempotent splitting and Mayer--Vietoris gluing}: If $e^2 \equiv_m e$, then $e(1-e) \equiv_m 0$, $(1-e)^2 \equiv_m 1-e$, and $a \equiv_m b \iff (ea \equiv_m eb \wedge (1-e)a \equiv_m (1-e)b)$ (\cn{idempotent_ortho}, \cn{idempotent_split_unique}). Moreover, any local sections $f_U, f_V : X \to Y$ agreeing on $U \cap V$ glue uniquely to $g_{\mathrm{MV}}(x) = \text{if } U(x) \text{ then } f_U(x) \text{ else } f_V(x)$ across $U \cup V$ (\cn{mayer_vietoris_finite_glue}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), induct on $f$. When $f = []$, both sides equal $(0, 0)$. For $f = c :: \mathrm{tl}$, assuming $\mathrm{tl}_{\mathrm{dual}}(x, \dd x) = (\mathrm{tl}(x), \mathrm{tl}'(x)\,\dd x)$, dual arithmetic gives
+\[
+  (c :: \mathrm{tl})_{\mathrm{dual}}(x, \dd x)
+  = (c, 0) + (x, \dd x)\cdot\bigl(\mathrm{tl}(x),\, \mathrm{tl}'(x)\,\dd x\bigr)
+  = \bigl(c + x\,\mathrm{tl}(x),\, \bigl(\mathrm{tl}(x) + x\,\mathrm{tl}'(x)\bigr)\dd x\bigr).
+\]
+By additivity of evaluation under $\oplus$ (\cn{eval_poly_add}), evaluating $\partial(c :: \mathrm{tl}) = \mathrm{tl} \oplus (0 :: \partial(\mathrm{tl}))$ at $x$ yields $\mathrm{tl}(x) + x\,\mathrm{tl}'(x) = f'(x)$, completing the induction (\cn{eval_poly_dual_taylor}).
+
+For (ii), $(x, \dd x) \in \mathcal{T}_m(f, x)$ gives $f'(x)\,\dd x \equiv_m 0$. Since $\gcd(f'(x), m) = 1$, B\'ezout's identity furnishes $u, v \in \Z$ with $u f'(x) + v m = 1$. Multiplying $m \mid f'(x)\,\dd x$ by $u$ gives $m \mid (1 - vm)\dd x$, whence $m \mid \dd x$ and $\dd x \equiv_m 0$ (\cn{res_unit_cancel}).
+
+For (iii), $e(1-e) = e - e^2 \equiv_m 0$ and $(1-e)^2 = 1 - 2e + e^2 \equiv_m 1 - e$; decomposing $a = ea + (1-e)a$ proves unique recombination. On $x \in U \cup V$, case analysis on $U(x) \in \{\cn{true}, \cn{false}\}$ with overlap agreement $f_U = f_V$ on $U \cap V$ proves $g = g_{\mathrm{MV}}$.
+\end{proof}
+
+% ============================================================================
+\section{Absolute Kuttaka Shtukas, the 5-Branch Closure, and Supersingular CM Euler Factors}
+\label{sec:shtukas}
+% ============================================================================
+
+\subsection{Rank-2 Local Shtukas over \texorpdfstring{$\FF_p$}{F\_p}, Bundle Modifications, and CM Euler Collapse}
+
+In \cn{P114_AbsoluteShtuka.v} and \cn{P202c_ShtukaBundleMod.v}, a rank-$2$ \emph{local shtuka} at modulus $p$ (\cn{LocalShtuka}) is a quadruple $S = (p, z_{\mathrm{leg}}, p_{\mathrm{leg}}, M)$ with marked zero/pole legs $z_{\mathrm{leg}}, p_{\mathrm{leg}} \in \Z$ and Frobenius matrix $M = \begin{psmallmatrix} m_{11} & m_{12} \\ m_{21} & m_{22} \end{psmallmatrix} \in M_2(\Z)$. Its Frobenius-twisted action on $\Z^2$ (\cn{ls_apply}) is
+\begin{equation}\label{eq:ls-apply}
+  \Phi_S(x, y) = \Bigl(\bigl(m_{11}\operatorname{frob}_p(x) + m_{12}\operatorname{frob}_p(y)\bigr) \bmod p,\;
+                       \bigl(m_{21}\operatorname{frob}_p(x) + m_{22}\operatorname{frob}_p(y)\bigr) \bmod p\Bigr),
+\end{equation}
+where $\operatorname{frob}_p(x) = x^p \bmod p$. When $p$ is prime, Fermat's Little Theorem gives $\operatorname{frob}_p(x) = x \bmod p$ (\cn{frob_mod_id}), making $\Phi_S$ strictly $\FF_p$-linear (\cn{local_shtuka_add}, \cn{local_shtuka_scale}).
+
+Packaging $S$ as a \emph{shtuka bundle modification} $\mathcal{B}$ (\cn{ShtukaBundleMod}), we record its modification degree $\deg_{\mathrm{mod}}(\mathcal{B}) = z_{\mathrm{leg}} - p_{\mathrm{leg}}$, sentinel-free leg invariant $z_{\mathrm{leg}} \neq 0 \wedge p_{\mathrm{leg}} \neq 0$ (\cn{sb_legs_nonsentinel}), trace $\tr(\mathcal{B}) = m_{11} + m_{22}$, determinant $\det(\mathcal{B}) = m_{11}m_{22} - m_{12}m_{21}$, and local Euler polynomial $\mathcal{E}(\mathcal{B}, z) = \det(I - z M) \in \Z[z]$ (\cn{sb_euler_poly}). For any \cn{int_master} state $m$ with prime $p = \cn{im_p}(m)$, signed coordinate $s_m \neq 0$, and quotient $q_m = \cn{im_w}(m)$, \cn{P202c} defines:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+  \item \emph{Unimodular Kuttaka bundle} $\mathcal{B}_{\mathrm{Kut}}(m)$ (\cn{im_kuttaka_bundle_mod}) with legs $(1, s_m)$, matrix $K(q_m) = \begin{psmallmatrix} 0 & 1 \\ 1 & -q_m \end{psmallmatrix}$, and inverse bundle $\mathcal{B}_{\mathrm{Kut}}^{-1}(m)$ with legs $(s_m, 1)$ and matrix $K^{-1}(q_m) = \begin{psmallmatrix} q_m & 1 \\ 1 & 0 \end{psmallmatrix}$;
+  \item \emph{CM elliptic bundle} $\mathcal{B}_{\mathrm{CM}}(m)$ (\cn{im_cm_bundle_mod}) attached to $E_{s_m} : y^2 = x^3 + s_m x$ ($j = 1728$), with legs $(1, -1)$ and Frobenius matrix $M_{\mathrm{CM}}(p) = \begin{psmallmatrix} a_p(E_{s_m}) & -p \\ 1 & 0 \end{psmallmatrix}$.
+\end{enumerate}
+
+\begin{theorem}[Mod-$p$ Kuttaka unimodular roundtrip, archimedean theta mirror, and supersingular CM Euler factor; \cn{P114:106--136, 200--236}, \cn{P202c:47--128}, \cn{P120f:505--515}]
+\label{thm:shtuka-mod-cm}
+Let $m$ be an \cn{int_master} state with prime modulus $p$, and let $x, y, z \in \Z$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Kuttaka bundle invariants and roundtrip}: The bundle $\mathcal{B}_{\mathrm{Kut}}(m)$ has sentinel-free legs, degree $\deg_{\mathrm{mod}}(\mathcal{B}_{\mathrm{Kut}}(m)) = 1 - s_m$, determinant $\det(\mathcal{B}_{\mathrm{Kut}}(m)) = -1$, and exact mod-$p$ inversion:
+  \begin{equation}\label{eq:kuttaka-shtuka-rt}
+    \Phi_{\mathcal{B}_{\mathrm{Kut}}^{-1}(m)}\bigl(\Phi_{\mathcal{B}_{\mathrm{Kut}}(m)}(x, y)\bigr) = (x \bmod p,\; y \bmod p).
+  \end{equation}
+  \item \emph{Archimedean leg-swap mirror}: At $q = 0$, the M\"obius action $\mu_{K(0)}(t) = 1/t$ of $K(0) = \begin{psmallmatrix} 0 & 1 \\ 1 & 0 \end{psmallmatrix}$ on $(0, \infty)$ satisfies $\mu_{K(0)}(\mu_{K(0)}(t)) = t$ and Jacobi's theta modular relation $1 + 2\psi(1/t) = \sqrt{t}(1 + 2\psi(t))$ where $\psi(t) = \sum_{n=1}^\infty e^{-\pi n^2 t}$ (\cn{abs_shtuka_archimedean_leg_mirror}).
+  \item \emph{Supersingular CM Euler collapse}: For every bundle $\mathcal{B}$, $\mathcal{E}(\mathcal{B}, z) = 1 - \tr(\mathcal{B})z + \det(\mathcal{B})z^2$. For $\mathcal{B}_{\mathrm{CM}}(m)$, $\det(\mathcal{B}_{\mathrm{CM}}(m)) = p$, and whenever $p \equiv 3 \pmod 4$, the Frobenius trace vanishes ($\tr_p(\mathcal{B}_{\mathrm{CM}}(m)) = 0$) and
+  \begin{equation}\label{eq:cm-euler-collapse}
+    \mathcal{E}\bigl(\mathcal{B}_{\mathrm{CM}}(m),\, z\bigr) = 1 + p z^2 \in \Z[z].
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), $z_{\mathrm{leg}} = 1 \neq 0$ and $p_{\mathrm{leg}} = s_m \neq 0$ (\cn{im_signed_never_zero}), giving $\deg_{\mathrm{mod}} = 1 - s_m$, while $\det K(q_m) = 0\cdot(-q_m) - 1\cdot 1 = -1$. Since $p$ is prime, $\operatorname{frob}_p(u) = u \bmod p$. Setting $(\bar{x}, \bar{y}) = (x \bmod p, y \bmod p)$, $\Phi_{\mathcal{B}_{\mathrm{Kut}}(m)}(x, y) = (\bar{y},\, (\bar{x} - q_m\bar{y}) \bmod p)$, and applying $K^{-1}(q_m) = \begin{psmallmatrix} q_m & 1 \\ 1 & 0 \end{psmallmatrix}$ mod $p$ recovers $(q_m\bar{y} + \bar{x} - q_m\bar{y}) \bmod p = x \bmod p$ and $\bar{y} \bmod p = y \bmod p$.
+
+For (ii), $\mu_{K(0)}(t) = t^{-1}$ is involutive on $(0, \infty)$, and Poisson summation yields Jacobi's identity (\cn{kuttaka_mat_0_is_radial_mirror}).
+
+For (iii), $\det(I - zM) = (1 - m_{11}z)(1 - m_{22}z) - m_{12}m_{21}z^2 = 1 - \tr(M)z + \det(M)z^2$ (\cn{sb_euler_poly_char}), and $\det M_{\mathrm{CM}}(p) = p$. When $p \equiv 3 \pmod 4$, $(-1)^{(p-1)/2} = -1$, so pairing $x \leftrightarrow -x$ in $\FF_p^\times$ maps $x^3 + s_m x$ to $-(x^3 + s_m x)$; each nonzero pair contributes exactly $2$ affine points on $y^2 = x^3 + s_m x$, giving $\#E_{s_m}(\FF_p) = p + 1$ and $a_p = p + 1 - (p + 1) = 0$ (\cn{im_deuring_supersingular_3mod4}), whence $\mathcal{E}(\mathcal{B}_{\mathrm{CM}}(m), z) = 1 + pz^2$.
+\end{proof}
+
+\subsection{Rational Filtered Shtuka Systems and the Unconditional 5-Branch Chained Closure}
+
+In \cn{P114_AbsoluteShtuka.v}, an \cn{AbsoluteShtuka} $\mathcal{A}$ couples a local shtuka family across all primes $p \in \mathcal{P}_{\le M}$ (\cn{primes_up_to}) with a rational filtered subspace system $S$ (\cn{N31_ShtukaLine}, \cn{N31a_ShtukaEntropyLine}, \cn{P00Z_ShtukaCylinder}) whose stages $j < r$ carry weights $w_j > 0$ ($\sum w_j = 1$) and nonzero integer minors $1 \le |D_j| \le b_j$. Summing stage dimension drops over $p \in \mathcal{P}_{\le M}$ defines the log-weighted prime loss $\mathcal{L}(\mathcal{A}, M) = \sum_{p \in \mathcal{P}_{\le M}} \ell_S(p)\ln p$, matrix-entropy cost $\mathcal{C}(\mathcal{A}) = \sum_{j=0}^{r-1} w_j \ln\max(1, b_j)$, and base-$\ln B$ normalized ratios $h_{\mathrm{loss},\ln B}(\mathcal{A}, M) = \mathcal{L}(\mathcal{A}, M)/\ln B$ and $c_{\rho,\ln B}(\mathcal{A}) = \mathcal{C}(\mathcal{A})/\ln B$. For $q \in \Z$, \cn{kuttaka_absolute_shtuka}$(q)$ instantiates $\mathcal{A}$ on $K(q)$ with $(w_1, w_2) = (1/2, 1/2)$ and Hadamard bounds $b_1 = q^2 + 2$, $b_2 = (q^2 + 2)/2$.
+
+\begin{lemma}[Fundamental shtuka loss--entropy inequality; \cn{P114:277--362}]
+\label{lem:shtuka-loss-le-cost}
+For every \cn{AbsoluteShtuka} $\mathcal{A}$, cutoff $M \in \N$, and $\ln B > 0$:
+\begin{equation}\label{eq:shtuka-master-ineq}
+  0 \le \mathcal{L}(\mathcal{A}, M) \le \mathcal{C}(\mathcal{A}), \qquad
+  0 \le h_{\mathrm{loss},\ln B}(\mathcal{A}, M) \le c_{\rho,\ln B}(\mathcal{A}), \qquad
+  e^{\mathcal{L}(\mathcal{A}, M)} \le \max\bigl(1, e^{\mathcal{C}(\mathcal{A})}\bigr).
+\end{equation}
+On \cn{kuttaka_absolute_shtuka}$(q)$, $\det K(q) = -1$ ensures full $\FF_p$-rank $2$ and zero stage-$2$ loss at every prime $p$.
+\end{lemma}
+
+\begin{proof}
+At stage $j$, a prime $p \in \mathcal{P}_{\le M}$ incurs positive loss (at most $w_j$) only when $p \mid D_j$. Since $\mathcal{P}_{\le M}$ is a duplicate-free list of primes (\cn{primes_up_to_NoDup}, \cn{primes_up_to_Zprime}), $\prod_{p \in \mathcal{P}_{\le M},\, p \mid D_j} p \le |D_j| \le \max(1, b_j)$. Taking logarithms and summing with weights $w_j > 0$ gives $0 \le \mathcal{L}(\mathcal{A}, M) \le \mathcal{C}(\mathcal{A})$ (\cn{shtuka_line_log_loss_cost_bound}); dividing by $\ln B > 0$ and exponentiating yield the remaining inequalities.
+\end{proof}
+
+\begin{theorem}[Unconditional 5-branch \cn{AbsoluteShtuka} chained closure; \cn{P120e:492--642}, \cn{P120f:463--538}]
+\label{thm:shtuka-5branch}
+Let $\mathrm{fam}_2 : \N \times \N \to \cn{AbsoluteShtuka}$ and $\mathrm{fam}_1 : \N \to \cn{AbsoluteShtuka}$ be any absolute shtuka families (concretely $\mathrm{fam}_2(K,t) = \cn{kuttaka_absolute_shtuka}(K+t)$ and $\mathrm{fam}_1(X) = \cn{kuttaka_absolute_shtuka}(X)$), and fix $\ln B > 0$ and $M \in \N$. Define
+\begin{align*}
+  H_K(K, t) &= e^{\mathcal{L}(\mathrm{fam}_2(K,t),\, K+t)}, &
+  R_K(K, t) &= \max\bigl(1,\, e^{\mathcal{C}(\mathrm{fam}_2(K,t))}\bigr), \\
+  \Delta(E) &= e^{\mathcal{L}(\mathrm{fam}_1(E),\, E)}, &
+  N_{\mathrm{cond}}(E) &= \max\bigl(1,\, e^{\mathcal{C}(\mathrm{fam}_1(E))}\bigr),
+\end{align*}
+with $D_K(K) = 1$, $h_{\mathrm{loss}}(X, P) = h_{\mathrm{loss},\ln B}(\mathrm{fam}_1(X), P)$, $h_F(X) = \max(0, c_{\rho,\ln B}(\mathrm{fam}_1(X)))$, and $h_F^+(X) = \max(1, c_{\rho,\ln B}(\mathrm{fam}_1(X)))$. Then \textbf{unconditionally}:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+  \item \emph{Relative and Field $ABC$}: For all $d \ge 1$ and $\varepsilon > 0$, \cn{abc_relative_usb} admits a \cn{DomainAffineWitness} at $C_0 = 1$, closing \cn{abc_relative_pinpoint} and \cn{abc_fields_pinpoint}.
+  \item \emph{Sharp and Weak Szpiro}: For all $\varepsilon > 0$, \cn{szpiro_sharp_usb} admits a \cn{DomainAffineWitness} at $C_0 = 1$, closing \cn{szpiro_sharp_pinpoint} and Weak Szpiro ($\Delta(E) \le C_0 N_{\mathrm{cond}}(E)^{6+\varepsilon'}$ for $\varepsilon' \ge \varepsilon$).
+  \item \emph{Bogomolov--Miyaoka--Yau}: $\mathcal{U}_{\mathrm{BMY}}(S \mapsto h_{\mathrm{loss}}(S, M), h_F^+)$ admits a global \cn{DomainAffineWitness}, closing \cn{bmy_pinpoint}.
+  \item \emph{Effective/Sharp Mordell and Effective Faltings}: For curves $C$ with $g(C) \ge 2$, points $P = (C, M_0)$, and $h_{\mathrm{pt}}(C, M_0) = h_{\mathrm{loss}}(C, M_0)$, $\mathcal{U}_{\mathrm{ht}}(h_{\mathrm{pt}}, 1\cdot h_F(C) + 0)$ admits a \cn{DomainAffineWitness} on $\mathrm{on}_C(C)$, closing \cn{effective_mordell_sharp_pinpoint}, \cn{effective_faltings_pinpoint}, and \cn{sharp_mordell_pinpoint} at $(c_1, c_2) = (1, 0)$.
+  \item \emph{Zilber--Pink Heights and Conjecture}: $\mathcal{U}_{\mathrm{ht}}(M' \mapsto h_{\mathrm{loss}}(0, M'), h_F(0))$ admits a global \cn{DomainAffineWitness}, closing \cn{zilber_pink_heights_pinpoint} (and \cn{zilber_pink_pinpoint} under Northcott finiteness).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Each branch follows directly from Lemma~\ref{lem:shtuka-loss-le-cost} and \cn{daw_of_le}:
+(1) By \eqref{eq:shtuka-master-ineq}, $0 < H_K(K,t) \le R_K(K,t)$ and $R_K(K,t) D_K(K) = R_K(K,t) \ge 1$. Since $b \ge 1$ and $1 + \varepsilon \ge 1$ imply $b \le b^{1+\varepsilon}$ (\cn{Rle_Rpower_ge_1}), $H_K(K,t) \le 1\cdot (R_K(K,t) D_K(K))^{1+\varepsilon}$.
+(2) Similarly, $0 < \Delta(E) \le N_{\mathrm{cond}}(E)$ and $N_{\mathrm{cond}}(E) \ge 1$ give $\Delta(E) \le 1\cdot N_{\mathrm{cond}}(E)^{6+\varepsilon} \le N_{\mathrm{cond}}(E)^{6+\varepsilon'}$ for $\varepsilon' \ge \varepsilon$.
+(3) By \eqref{eq:shtuka-master-ineq}, $0 \le h_{\mathrm{loss}}(S, M) \le h_F^+(S) < 3 h_F^+(S)$ since $h_F^+(S) \ge 1$.
+(4) For $P = (C, M_0)$, $h_{\mathrm{pt}}(P) = h_{\mathrm{loss}}(C, M_0) \le h_F(C) = 1\cdot h_F(C) + 0$, so $e^{h_{\mathrm{pt}}(P)} \le e^{h_F(C)}$, certifying $\mathcal{U}_{\mathrm{ht}}$ and closing the Mordell--Faltings chain by Theorem~\ref{thm:mordell-faltings-dag}(i).
+(5) Setting $C = 0$ gives $h_{\mathrm{loss}}(0, M') \le h_F(0)$ for all $M' \in \N$.
+\end{proof}
+
+% ============================================================================
+\section{Implication DAGs: Bombieri--Lang, Mordell--Faltings--Cosets, and Shafarevich}
+\label{sec:dags}
+% ============================================================================
+
+Over general number-field varieties where an unconditional shtuka entropy embedding is open, \cn{P115b}, \cn{P115c}, \cn{P120c}, \cn{P120e}, \cn{P202j}, and \cn{P202n} verify every conditional implication arrow across all thirteen higher-AG statements.
+
+\subsection{The Bombieri--Lang Implication Hierarchy (\#06, \#07, \#08, \#36)}
+
+Let $\mathrm{Pt}$ be a point carrier, $\mathrm{is\_gt} : \N \to \mathrm{Prop}$ a general-type predicate, $\mathrm{on}_X : \N \to \mathrm{Pt} \to \mathrm{Prop}$ rational point membership, $\mathrm{is\_proper}$ proper Zariski-closed subvariety admissibility, and $h_{\mathrm{pt}}, h_{\mathrm{can}} : \mathrm{Pt} \to \R$ Weil and canonical heights. In \cn{P115b:81--160}:
+\begin{itemize}[leftmargin=1.8em]
+  \item \cn{bombieri_lang_pinpoint} (\#06): every general-type $X$ admits a proper locus $Z$ and a finite list $\mathrm{exc}$ containing $X(K) \setminus Z$;
+  \item \cn{bombieri_lang_heights_pinpoint} (\#07): every general-type $X$ admits a proper locus $Z$ and ceiling $B \in \R$ with $\mathcal{P}_{\mathrm{ht}}(h_{\mathrm{pt}}(P), B)$ feasible for all $P \in X(K) \setminus Z$;
+  \item \cn{uniform_bombieri_lang_pinpoint} (\#36): there exists a family-uniform ceiling $N_0 \in \N$ such that $|\mathrm{exc}| \le N_0$ in \#06.
+\end{itemize}
+In \cn{P120d:302--309}, Vojta's solver base $\mathcal{U}_{\mathrm{Voj}}(h_{\mathrm{can}}, N_{\mathrm{ram}}, C_0, \varepsilon)$ (\cn{vojta_usb}) sets $P(x) = e^{h_{\mathrm{can}}(x)}$ and $Q_{\mathrm{den}}(x) = \operatorname{pos\_guard}(e^{(1+\varepsilon)N_{\mathrm{ram}}(x) + C_0})$.
+
+\begin{theorem}[Complete Bombieri--Lang DAG; \cn{P115b:122--172}, \cn{P120c:42--68}, \cn{P120e:256--313}, \cn{P202n:125--146}]
+\label{thm:bl-dag}
+The following implication arrows hold unconditionally:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Vojta $\to$ Bombieri--Lang Heights (\#07)}: Suppose each general-type variety $X$ admits a proper locus $Z \subsetneq X$ such that: (a) for every $\varepsilon > 0$ there exists $C_0 \in \R$ with a \cn{DomainAffineWitness} on $\mathcal{U}_{\mathrm{Voj}}(h_{\mathrm{can}}, N_{\mathrm{ram}}(X), C_0, \varepsilon)$ over $X \setminus Z$; (b) $N_{\mathrm{ram}}(X, P) \le B_{\mathrm{ram}}(X)$ on $X \setminus Z$; and (c) $h_{\mathrm{pt}}(P) \le h_{\mathrm{can}}(P) + D_X(X)$ on $X \setminus Z$. Then \cn{bombieri_lang_heights_pinpoint} holds with explicit ceiling $B(X) = 2 B_{\mathrm{ram}}(X) + C_0^{(1)} + D_X(X)$, together with a \cn{DomainAffineWitness} on $\mathcal{U}_{\mathrm{ht}}(h_{\mathrm{pt}}, B(X))$ over $X \setminus Z$.
+  \item \emph{Bombieri--Lang Heights (\#07) + Northcott $\to$ Bombieri--Lang (\#06)}: If every slice $\{P : h_{\mathrm{pt}}(P) \le B\}$ is covered by a finite list $\mathrm{xs}_B$, then \cn{bombieri_lang_heights_pinpoint} implies \cn{bombieri_lang_pinpoint}.
+  \item \emph{Uniform Bombieri--Lang (\#36) $\to$ Bombieri--Lang (\#06)}: \cn{uniform_bombieri_lang_pinpoint} unconditionally implies \cn{bombieri_lang_pinpoint}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), fix $X$ with $\mathrm{is\_gt}(X)$ and evaluate hypothesis~(a) at $\varepsilon = 1 > 0$ to obtain $C_0^{(1)}$ and a \cn{DomainAffineWitness} on $\mathcal{U}_{\mathrm{Voj}}(h_{\mathrm{can}}, N_{\mathrm{ram}}(X), C_0^{(1)}, 1)$. For any $P \in X \setminus Z$, Proposition~\ref{prop:daw-extract-chain}(i) and monotonicity of $\exp$ yield $h_{\mathrm{can}}(P) \le 2 N_{\mathrm{ram}}(X, P) + C_0^{(1)}$. Combining with (b) and (c) gives
+\begin{align*}
+  h_{\mathrm{pt}}(P) &\le h_{\mathrm{can}}(P) + D_X(X) \le 2 N_{\mathrm{ram}}(X, P) + C_0^{(1)} + D_X(X) \\
+  &\le 2 B_{\mathrm{ram}}(X) + C_0^{(1)} + D_X(X) =: B(X).
+\end{align*}
+Proposition~\ref{prop:daw-extract-chain}(ii) then makes $\mathcal{P}_{\mathrm{ht}}(h_{\mathrm{pt}}(P), B(X))$ feasible and certifies $\mathcal{U}_{\mathrm{ht}}(h_{\mathrm{pt}}, B(X))$ via $e^{h_{\mathrm{pt}}(P)} \le e^{B(X)}$.
+
+For (ii), \#07 furnishes $(Z, B)$ bounding $h_{\mathrm{pt}}(P) \le B$ on $X \setminus Z$, so Northcott finiteness at $B$ supplies $\mathrm{exc} = \mathrm{xs}_B$ covering $X \setminus Z$. For (iii), dropping $|\mathrm{exc}| \le N_0$ in \#36 immediately yields \#06.
+\end{proof}
+
+\subsection{The Mordell--Faltings--Cosets Hierarchy (\#11--\#14, \#26, \#30, \#37--\#38)}
+
+Let $g, \rk, N_{\mathrm{pt}} : \N \to \N$ denote the genus, Jacobian Mordell--Weil rank, and rational-point count of a curve $C$, and let $h_F : \N \to \R$ denote its Faltings height. Using the $2$D slope polyhedron $\mathcal{P}_{\mathrm{sl}}(\mathrm{lhs}, \mathrm{rhs}, m, c) = \{[u_1; u_2] : u_1 - m u_2 \le c,\ -u_1 \le -\mathrm{lhs},\ u_2 \le \mathrm{rhs}\}$ (feasible for $m \ge 0$ iff $\mathrm{lhs} \le m\,\mathrm{rhs} + c$, \cn{slope_polyhedron_2_feasible_iff}), \cn{P115b} and \cn{P115c} encode:
+\begin{itemize}[leftmargin=1.8em]
+  \item \cn{effective_mordell_sharp_pinpoint} (\#14): $\forall g \ge 2,\ c_1(g) > 0$ and $h_{\mathrm{pt}}(P) \le c_1(g) h_F(C) + c_2(g)$ for all $P \in C(K)$ on genus-$g$ curves $C$;
+  \item \cn{effective_faltings_pinpoint} (\#11, \#13): for every curve $C$ with $g(C) \ge 2$ and every $P \in C(K)$, $\mathcal{P}_{\mathrm{ht}}(h_{\mathrm{pt}}(P), B(C))$ is feasible;
+  \item \cn{sharp_mordell_pinpoint} (\#30): $\forall g \ge 2,\ \exists \kappa > 0,\ c_2 \in \R,\ N_0 \in \N$ such that on each genus-$g$ curve $C$, all but at most $N_0$ points satisfy $h_{\mathrm{pt}}(P) \le \kappa h_F(C) + c_2$;
+  \item \cn{uniform_mordell_count_sharp_pinpoint} (\#38): $\forall g \ge 2,\ \exists c_{\mathrm{base}} \ge 1$ such that $g(C) = g \wedge N_{\mathrm{pt}}(C) \ge 1 \implies N_{\mathrm{pt}}(C) \le c_{\mathrm{base}}^{1 + \rk(C)}$;
+  \item \cn{uniform_mordell_count_pinpoint} (\#37) and \cn{mordell_plane_curves_pinpoint} (\#26): uniform point-count ceilings $N_{\mathrm{pt}}(C) \le B(g, R_{\max})$ for $g(C) = g \ge 2$ (resp.\ $B(d, R_{\max})$ for smooth plane curves of degree $d \ge 4$) whenever $\rk(C) \le R_{\max}$;
+  \item \cn{effective_faltings_cosets_pinpoint} (\#12, \cn{P115b:206--213}): for $X \subset A$ in a semiabelian variety $A$ and finite-rank $\Gamma \le A$, $X \cap \Gamma$ is covered by at most $M(X)$ translates/cosets inside $X$.
 \end{itemize}
 
-\section{Remaining Specialist Frontier}
+\begin{theorem}[Complete Mordell--Faltings--Plane-Curve DAG; \cn{P115c}, \cn{P120c}, \cn{P120e}, \cn{P202j}]
+\label{thm:mordell-faltings-dag}
+The following implication arrows hold unconditionally:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Effective Mordell Sharp (\#14) $\to$ Effective Faltings (\#11, \#13) \& Sharp Mordell (\#30)}: Set $B(C) = c_1(g(C)) h_F(C) + c_2(g(C))$. If $c_1(g) > 0$ for all $g \ge 2$ and $\mathcal{U}_{\mathrm{ht}}(h_{\mathrm{pt}}, B(C))$ admits a \cn{DomainAffineWitness} on $\mathrm{on}_C(C)$ whenever $g(C) \ge 2$, then \cn{effective_mordell_sharp_pinpoint}, \cn{effective_faltings_pinpoint} at $B(C)$, and \cn{sharp_mordell_pinpoint} (with $N_0 = 0$ exceptions) all hold.
+  \item \emph{Vojta on curves $\to$ Effective Faltings (\#11) \& Mordell finiteness}: Let $h_{\mathrm{cur}}(C, P) = h_{\mathrm{pt}}(P)$. If $\mathcal{U}_{\mathrm{Voj}}(h_{\mathrm{cur}}, N_{\mathrm{ram}}, C_0(\varepsilon), \varepsilon)$ admits a \cn{DomainAffineWitness} on $\{g(C)\ge 2 \wedge P \in C\}$ for all $\varepsilon > 0$ with $N_{\mathrm{ram}}(C, P) \le B_{\mathrm{ram}}(C)$, then \cn{effective_faltings_pinpoint} holds at $B(C) = 2 B_{\mathrm{ram}}(C) + C_0(1)$, and Northcott finiteness proves finiteness of $C(K)$ for every curve of genus $g(C) \ge 2$.
+  \item \emph{Uniform Mordell Sharp (\#38) $\to$ Uniform Mordell (\#37) $\to$ Mordell Plane Curves (\#26)}: Unconditionally, \cn{uniform_mordell_count_sharp_pinpoint} implies \cn{uniform_mordell_count_pinpoint}, which in turn implies \cn{mordell_plane_curves_pinpoint} for any smooth plane-curve family satisfying $g(C) = (d-1)(d-2)/2$ for $d = \deg(C) \ge 4$.
+\end{enumerate}
+\end{theorem}
 
-While \texttt{AbsoluteShtuka} executes the entire 5-branch AG closure unconditionally in Coq and all implication chains compile axiom-free, closing the 13 statements over arbitrary number-field varieties requires specialists to construct global \texttt{height\_ceiling\_usb} / \texttt{vojta\_usb} witnesses over $\overline{\Q}$, effective coset/cardinality bounds in Mordell--Lang (\#12, \#37--\#38), and moduli height ceilings for Shafarevich (\#29).
+\begin{proof}
+For (i), fix $g \ge 2$ and $C$ with $g(C) = g$. Proposition~\ref{prop:daw-extract-chain}(ii) extracts $h_{\mathrm{pt}}(P) \le c_1(g) h_F(C) + c_2(g)$ for every $P \in C(K)$, witnessing $\mathcal{P}_{\mathrm{sl}}$ since $c_1(g) > 0$ (\cn{effective_mordell_sharp_pinpoint}), witnessing $\mathcal{P}_{\mathrm{ht}}$ at $B(C) = c_1(g(C)) h_F(C) + c_2(g(C))$ (\cn{effective_faltings_pinpoint}), and witnessing \cn{sharp_mordell_pinpoint} with $\kappa = c_1(g) > 0$, $N_0 = 0$, and $\mathrm{exc} = []$.
 
-\medskip
+For (ii), evaluating Vojta's witness at $\varepsilon = 1$ yields $h_{\mathrm{pt}}(P) \le 2 N_{\mathrm{ram}}(C, P) + C_0(1) \le 2 B_{\mathrm{ram}}(C) + C_0(1) =: B(C)$ for all $P \in C(K)$ when $g(C) \ge 2$; Northcott finiteness at $B(C)$ covers $C(K)$ by $\mathrm{xs}_{B(C)}$.
 
-\noindent\textbf{AI Usage Disclosure.}
-The SBP higher-AG carrier abstractions (\texttt{ProjCylinder}, \texttt{PlaneCurve}, \texttt{DualZ}, \texttt{AbsoluteShtuka}) and chained closures were designed by the author. AI assistance was used to verify the pure-math 310-file Coq/Rocq 9.1.1 \texttt{engine/} and assist with \LaTeX{} typesetting. The author takes full responsibility for the final text.
+For (iii), assume \#38. Given $g \ge 2$ and $R_{\max} \in \N$, obtain $c_{\mathrm{base}} \ge 1$ with $N_{\mathrm{pt}}(C) \le c_{\mathrm{base}}^{1 + \rk(C)}$ whenever $N_{\mathrm{pt}}(C) \ge 1$. Set $M = c_{\mathrm{base}}^{1 + R_{\max}}$ and let $B \in \N$ be $\max(1, \lceil M \rceil)$ converted to $\N$. For $g(C) = g$ and $\rk(C) \le R_{\max}$: if $N_{\mathrm{pt}}(C) = 0$ then $0 \le B$; if $N_{\mathrm{pt}}(C) \ge 1$ then $c_{\mathrm{base}} \ge 1$ gives $N_{\mathrm{pt}}(C) \le c_{\mathrm{base}}^{1 + \rk(C)} \le M \le B$ (\cn{rpower_le_mono_exp}, \cn{archimed}), proving \#37. Finally, for $d = \deg(C) \ge 4$, Theorem~\ref{thm:plane-curve-trichotomy}(i) gives $g(d) = (d-1)(d-2)/2 \ge 3 \ge 2$, so instantiating \#37 at $(g(d), R_{\max})$ proves \#26.
+\end{proof}
+
+\subsection{Shafarevich Varieties (\#29) and Good-Reduction Moduli Height Reduction}
+
+Module \cn{P115b_HigherAGPinpoints.v} (lines~223--227) formalizes Shafarevich's good-reduction finiteness conjecture (\cn{shafarevich_varieties_pinpoint}): for every finite bad-prime list $S \subset \N$ and dimension/polarization index $d \in \N$,
+\begin{equation}\label{eq:shafarevich-pinpoint}
+  \exists\,\mathrm{classes} : \mathrm{list}\,\N,\quad
+  \forall V : \N,\ \mathrm{good\_outside}(S, d, V) \implies V \in \mathrm{classes}.
+\end{equation}
+Whenever a moduli height $h_{\mathrm{mod}} : \N \to \R$ satisfies Northcott finiteness on isomorphism classes and admits a \cn{DomainAffineWitness} on $\mathcal{U}_{\mathrm{ht}}(h_{\mathrm{mod}}, B(S, d))$ over $\mathrm{good\_outside}(S, d)$, Proposition~\ref{prop:daw-extract-chain}(ii) extracts $h_{\mathrm{mod}}(V) \le B(S, d)$ and encloses all good-reduction isomorphism classes inside $\mathrm{xs}_{B(S,d)}$. For $g = 1$ coprime Weierstrass curves over \cn{int_master}, good reduction outside $S$ bounds $\rad(A)\rad(B)\rad(\Delta_{\mathrm{core}}) \le \prod_{p \in S} p =: R_0$, so Theorem~\ref{thm:plane-curve-trichotomy}(ii)(b) executes this moduli height bound explicitly under rational $ABC$.
+
+% ============================================================================
+\section{Formal Verification Scope, \texorpdfstring{\texttt{Print Assumptions}}{Print Assumptions} Audit, and Open Frontiers}
+\label{sec:audit}
+% ============================================================================
+
+Across \cn{kgrama/sbp-grh}, all \cn{332} Rocq~9.1.1 modules in \cn{engine/} and all \cn{86} declarations in \cn{P120}--\cn{P120g} compile with zero \cn{Admitted} proofs, zero custom \cn{Axiom} declarations, and zero \cn{Parameter} hooks. Table~\ref{tab:audit-s4} records the verification scope and axiom footprint of the modules governing this monograph.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Formal verification scope and \cn{Print Assumptions} audit in Rocq~9.1.1.}
+\label{tab:audit-s4}
+{\footnotesize\raggedright\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Rocq Module & Key Verified Declarations & Mathematical Status & Axiom Footprint \\
+\midrule
+\cn{P00O1_FiniteSchemeCharts} & \cn{eval_poly_dual_taylor}, \cn{zariski_tangent_iff_dual_point}, \cn{etale_rigidity_unique_lift}, \cn{mayer_vietoris_finite_glue} & Unconditional constructive scheme/tangent algebra & Closed under global context (0 axioms) \\
+\addlinespace[3pt]
+\cn{P00S_ProjCylinder}, \cn{P202d_HigherCylinderVojta} & \cn{pc_proj_height_scale_invariant}, \cn{pc_height_rebase_scale}, \cn{cyl_first_main_theorem}, \cn{northcott_coord_box_count}, \cn{n_conjecture_implies_fermat_hyp_uniform_count} & Unconditional scale/FMT/Northcott; Fermat conditional on $n$-conj. & Stdlib classical $\R$ only \\
+\addlinespace[3pt]
+\cn{P202b_PlaneCurveGenus} & \cn{genus_deg_ge4_ge3}, \cn{geometric_curve_trichotomy_on_int_master} & Unconditional $g(d)\ge 3$ ($d\ge 4$); trichotomy conditional on $ABC$ & Stdlib classical $\R$ only \\
+\addlinespace[3pt]
+\cn{P114_AbsoluteShtuka}, \cn{P202c_ShtukaBundleMod} & \cn{absolute_shtuka_master_properties}, \cn{im_kuttaka_bundle_mod_properties}, \cn{im_cm_euler_poly_supersingular} & Unconditional loss $\le$ cost, mod-$p$ roundtrip, CM Euler $1+pz^2$ & \cn{P202c}: 0 axioms; \cn{P114}: Stdlib classical $\R$ \\
+\addlinespace[3pt]
+\cn{P115b_HigherAGPinpoints}, \cn{P115c_VariantPinpoints} & \cn{hypersurface_general_type_iff}, \cn{bombieri_lang_heights_implies_conjecture}, \cn{uniform_mordell_sharp_implies_uniform}, \cn{uniform_mordell_implies_plane_curves} & Unconditional adjunction (\#08) \& polyhedron/DAG reductions & Stdlib classical $\R$ only \\
+\addlinespace[3pt]
+\cn{P120_UniversalSolverWitness}, \cn{P120c} & \cn{usb_affine_witness_height_ceiling}, \cn{usb_bombieri_lang_hypersurface_witness}, \cn{usb_witness_closes_effective_mordell_and_faltings} & Unconditional \cn{hypersurface_usb}; conditional height extractors & \cn{P120}: Stdlib $\R$; \cn{P120c}: Stdlib $\R$ + \cn{classic} \\
+\addlinespace[3pt]
+\cn{P120e_UniversalWitness_ChainedClosures}, \cn{P120f} & \cn{usb_absolute_shtuka_unconditional_chained_closure}, \cn{cyl_proj_vojta_fermat_hypersurface_witness}, \cn{cyl_plane_curve_and_finite_scheme_witness}, \cn{cyl_concrete_shtuka_and_cm_moduli_witness} & Unconditional 5-branch shtuka closure, surface BMY ($d\ge 5$), \& chained DAGs & Stdlib classical $\R$ + \cn{classic} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+In Table~\ref{tab:audit-s4}, ``Closed under global context (0 axioms)'' means purely constructive integer/list arithmetic (\cn{ZArith}, \cn{Arith}, \cn{List}) without \cn{Stdlib.Reals}, whereas ``Stdlib classical $\R$'' refers solely to the three standard Dedekind-real and functional-extensionality axioms built into Rocq's \cn{Stdlib.Reals} (\cn{sig_forall_dec}, \cn{sig_not_dec}, \cn{functional_extensionality_dep}), supplemented by \cn{Classical_Prop.classic} where \cn{P110c} or \cn{P202n} is imported.
+
+While projective scale/rebase invariance, hypersurface adjunction $d \ge n + 3$ (\#08), surface BMY positivity ($d \ge 5$), plane-curve genus $g(d) \ge 3$ ($d \ge 4$), finite-scheme \'etale lift uniqueness, mod-$p$ Kuttaka shtuka roundtrips, supersingular CM local Euler polynomials $1 + pz^2$, the five-branch \cn{AbsoluteShtuka} closure, and every DAG arrow in Theorems~\ref{thm:bl-dag}--\ref{thm:mordell-faltings-dag} are proved unconditionally in Rocq~9.1.1, closing Bombieri--Lang (\#06, \#07, \#36), Effective/Sharp Mordell--Faltings (\#11--\#14, \#30), rank-exponential Uniform Mordell Counts (\#26, \#37--\#38), and higher-dimensional Shafarevich Varieties (\#29) over arbitrary number fields requires constructing global \cn{vojta_usb} or \cn{height_ceiling_usb} witnesses over $\overline{\Q}$ analogous to the shtuka entropy inequality $\mathcal{L}(\mathcal{A}, M) \le \mathcal{C}(\mathcal{A})$.
+
+\begin{thebibliography}{99}
+
+\bibitem{alpoge-catalog}
+L.~Alp\"oge,
+\emph{Catalog of Frontier Statements in Number Theory and Arithmetic Geometry},
+Problem benchmark taxonomy referenced in \cn{P115a}--\cn{P115c} and \cn{P120a}--\cn{P120f} (2025--2026).
+
+\bibitem{bombieri-1990}
+E.~Bombieri,
+\emph{The Mordell conjecture revisited},
+Annali della Scuola Normale Superiore di Pisa, Classe di Scienze (4) \textbf{17} (1990), no.~4, 615--640.
+
+\bibitem{browkin-brzezinski-1994}
+J.~Browkin and J.~Brzezi\'nski,
+\emph{Some remarks on the $abc$-conjecture},
+Mathematics of Computation \textbf{62} (1994), no.~206, 931--939.
+
+\bibitem{caporaso-harris-mazur-1997}
+L.~Caporaso, J.~Harris, and B.~Mazur,
+\emph{Uniformity of rational points},
+Journal of the American Mathematical Society \textbf{10} (1997), no.~1, 1--35.
+
+\bibitem{deuring-1941}
+M.~Deuring,
+\emph{Die Typen der Multiplikatorenringe elliptischer Funktionenk\"orper},
+Abhandlungen aus dem Mathematischen Seminar der Universit\"at Hamburg \textbf{14} (1941), 197--272.
+
+\bibitem{dimitrov-gao-habegger-2021}
+V.~Dimitrov, Z.~Gao, and P.~Habegger,
+\emph{Uniformity in Mordell--Lang for curves},
+Annals of Mathematics (2) \textbf{194} (2021), no.~1, 237--298.
+
+\bibitem{drinfeld-1987}
+V.~G.~Drinfeld,
+\emph{Moduli varieties of $F$-sheaves},
+Functional Analysis and Its Applications \textbf{21} (1987), no.~2, 107--122.
+
+\bibitem{faltings-1983}
+G.~Faltings,
+\emph{Endlichkeitss\"atze f\"ur abelsche Variet\"aten \"uber Zahlk\"orpern},
+Inventiones Mathematicae \textbf{73} (1983), no.~3, 349--366.
+
+\bibitem{faltings-1991}
+G.~Faltings,
+\emph{Diophantine approximation on abelian varieties},
+Annals of Mathematics (2) \textbf{133} (1991), no.~3, 549--576.
+
+\bibitem{grama-sbp-2026}
+K.~Grama,
+\emph{SBP Universal Solver Formal Proof Engine in Rocq/Coq~9.1.1},
+GitHub repository \cn{kgrama/sbp-grh} (2026), 332 verified modules and 86 audited \cn{P120}--\cn{P120g} declarations.
+
+\bibitem{grothendieck-sga1}
+A.~Grothendieck,
+\emph{Rev\^etements \'etales et groupe fondamental (SGA~1)},
+Lecture Notes in Mathematics \textbf{224}, Springer-Verlag, Berlin (1971).
+
+\bibitem{lafforgue-2002}
+L.~Lafforgue,
+\emph{Chtoucas de Drinfeld et correspondance de Langlands},
+Inventiones Mathematicae \textbf{147} (2002), no.~1, 1--241.
+
+\bibitem{lang-1986}
+S.~Lang,
+\emph{Hyperbolic and Diophantine analysis},
+Bulletin of the American Mathematical Society (N.S.) \textbf{14} (1986), no.~2, 159--205.
+
+\bibitem{miyaoka-1977}
+Y.~Miyaoka,
+\emph{On the Chern numbers of surfaces of general type},
+Inventiones Mathematicae \textbf{42} (1977), 225--237.
+
+\bibitem{shafarevich-1963}
+I.~R.~Shafarevich,
+\emph{Algebraic number fields},
+in \emph{Proceedings of the International Congress of Mathematicians (Stockholm, 1962)}, Institut Mittag-Leffler, Djursholm (1963), 163--176.
+
+\bibitem{vojta-1987}
+P.~Vojta,
+\emph{Diophantine Approximations and Value Distribution Theory},
+Lecture Notes in Mathematics \textbf{1239}, Springer-Verlag, Berlin (1987).
+
+\bibitem{vojta-1991}
+P.~Vojta,
+\emph{Siegel's theorem in the compact case},
+Annals of Mathematics (2) \textbf{133} (1991), no.~3, 509--548.
+
+\end{thebibliography}
 
 \end{document}

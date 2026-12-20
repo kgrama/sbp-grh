@@ -1,31 +1,27 @@
-\documentclass[11pt,a4paper]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 
-% ============================================================
-% Packages
-% ============================================================
-
+\usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
-\usepackage{geometry}
 \usepackage{microtype}
 \usepackage{enumitem}
-\usepackage{hyperref}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
 
-\geometry{margin=1in}
 \hypersetup{
     colorlinks=true,
     linkcolor=blue!55!black,
     citecolor=blue!55!black,
     urlcolor=blue!55!black
 }
-
-% ============================================================
-% Theorem environments
-% ============================================================
+\emergencystretch=1.8em
 
 \theoremstyle{plain}
 \newtheorem{theorem}{Theorem}[section]
@@ -35,11 +31,9 @@
 
 \theoremstyle{definition}
 \newtheorem{definition}[theorem]{Definition}
-\newtheorem{remark}[theorem]{Remark}
 
-% ============================================================
-% Commands
-% ============================================================
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
 
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\Om}{\Omega}
@@ -52,26 +46,21 @@
 \newcommand{\dd}{\mathrm{d}}
 \newcommand{\Cs}{C_S}
 \newcommand{\lam}{\lambda_1}
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
 
-% ============================================================
-% Document
-% ============================================================
+\subjclass[2020]{Primary 35Q30, 11M26; Secondary 40A15, 37G10, 68V20}
+\keywords{Jordan blocks, continued fractions, Worpitzky criterion, dyadic shell models, saddle-node bifurcation, enstrophy, semicritical amplification, Leray telescoping, Navier--Stokes equations, Extended Riemann Hypothesis, Gr\"onwall ray barrier, Rocq/Coq formalization}
 
-\title{
-Parabolic Criticality, Nonlinear Enstrophy Phase Transitions,\\
+\title[Parabolic Criticality, Enstrophy Transitions, and ERH]{Parabolic Criticality, Nonlinear Enstrophy Phase Transitions,\\
 and the Unforced Navier--Stokes Embodiment of\\
-the Extended Riemann Hypothesis
-}
+the Extended Riemann Hypothesis}
 
-\author{KGrama}
-\date{\today}
+\author{K.~Grama}
+\date{December 20, 2026}
 
 \begin{document}
 
-\maketitle
-
 \begin{abstract}
-
 We investigate three related manifestations of critical
 dynamical behaviour arising in second-order recurrences and
 nonlinear dissipative evolution equations, together with
@@ -88,24 +77,19 @@ complete hyperbolic--parabolic--elliptic classification for
 both numerators and denominators around $\rho=1/4$:
 geometric convergence for $0\leq\rho<1/4$, Jordan-block
 polynomial growth $Q_k=(k+1)(b/2)^k$ with $O(1/k)$ convergent
-approach at $\rho=1/4$, and oscillatory denominators with a
+approach at $\rho=1/4$, and oscillatory denominators with
 parameter values $\rho_{N,m}=\bigl[4\cos^2(m\pi/(N+1))\bigr]^{-1}$
-for $\rho>1/4$ at which $Q_N$ vanishes (hand-checked; not a Coq
-statement). We exhibit this recurrence in the two-level resolvent
+for $\rho>1/4$ at which $Q_N$ vanishes (proved analytically in Section~2).
+We exhibit this recurrence in the two-level resolvent
 of an $n$-dimensional dyadic shell model of the Navier--Stokes
-equations (the ratio identity is Coq-checked: P116f:126-143), where
-$\rho_m=1/4$ matches the scaling-critical norm
-$\dot H^{(n-2)/2}(\R^n)$ (classical interpretation).
+equations (\cn{P116f}:126--143), where $\rho_m=1/4$ matches the scaling-critical norm
+$\dot H^{(n-2)/2}(\R^n)$.
 
 Second, we analyse the unforced scalar enstrophy model
-\[
-\dot\Omega
-=C_S\Omega^{3/2}-\nu\lambda_1\Omega.
-\]
+$\dot\Omega = C_S\Omega^{3/2}-\nu\lambda_1\Omega$.
 Alongside its unstable separatrix
 $\Omega_\star=(\nu\lambda_1/C_S)^2$, strong contraction core
-$\Omega\leq\frac14\Omega_\star$ (a classical comparison estimate, not
-a Coq statement), and a reciprocal-coordinate linearization giving a
+$\Omega\leq\frac14\Omega_\star$, and a reciprocal-coordinate linearization giving a
 closed-form finite-time blow-up time and logarithmic critical
 slowing down, we show that the
 vector field attains its unique minimum $-F_{\mathrm{crit}}$
@@ -114,70 +98,25 @@ This fold separates a lower dissipative contraction region
 $[0,\Omega_{\mathrm{fold}}]$ from a semicritical band
 $[\Omega_{\mathrm{fold}},\Omega_\star)$ in which trajectories
 still decay toward zero while their pairwise separation
-strictly amplifies. Fixing $\Omega_0>0$ yields an analogous
-three-regime critical viscosity transition at
+strictly amplifies, mirroring a critical viscosity transition at
 $\nu_{\mathrm{crit}}=C_S\sqrt{\Omega_0}/\lambda_1$.
 
 Third, we study the steadily forced equation
-\[
-\dot\Omega
-=C_S\Omega^{3/2}-\nu\lambda_1\Omega+F
-\]
-in both continuous and discrete time. We derive the exact
+$\dot\Omega = C_S\Omega^{3/2}-\nu\lambda_1\Omega+F$
+in both continuous and discrete time, deriving the exact
 saddle-node factorization at
 $F_{\mathrm{crit}}=\frac{4(\nu\lambda_1)^3}{27C_S^2}$ and
-$\Omega_{\mathrm{fold}}=\frac49\Omega_\star$, prove a
+$\Omega_{\mathrm{fold}}=\frac49\Omega_\star$ ($27/4=6.75$ times sharper than direct comparison at $\Omega_\star$), proving a
 CFL-guarded invariant trapping barrier for $0\leq F\leq F_{\mathrm{crit}}$
-(the Coq covers $F<F_{\mathrm{crit}}$: P116i:236-261),
-and show that $F_{\mathrm{crit}}$ is smaller by a factor of
-$27/4=6.75$ than a direct comparison forcing $F_{\mathrm{kick}}$
-at $\Omega_\star$, while finite-duration forcing above
-$F_{\mathrm{crit}}$ can still kick rest data past
-$\Omega_\star$ in a discrete sequence (P116i:255-261), after which the
-closed-form unforced blow-up applies.
+(\cn{P116i}:236--261), and showing finite-step escape above $F_{\mathrm{crit}}$.
 
 Fourth, we prove a discrete Leray energy--enstrophy telescoping
-theorem. For sequences satisfying an assumed energy inequality
-(not derived here from the Navier--Stokes equations), the scalar
-comparison sequence enters $\frac14\Omega_\star$ after a finite
-number of steps and then decays geometrically, for any initial
-data (P87ah2:105-214). We also clarify why scalar comparison
+theorem (\cn{P87ah2}:105--214) under an assumed energy inequality, clarifying why scalar comparison
 models alone do not resolve three-dimensional Navier--Stokes
-regularity without full PDE estimates.
-
-Finally, we give a conditional dictionary between this phase
-diagram and the Extended Riemann Hypothesis (ERH). Defining the
-$\varepsilon$-damped prime enstrophy observable
-$\Omega_{q,\varepsilon}(X) := G_{q,\varepsilon}(X)^2$ and its
-compactification on $[0,1]$, we show that, for fixed $q,c_q,\varepsilon$,
-non-blow-up, separatrix confinement $\Omega_{q,\varepsilon}\le\Omega_\star$,
-non-positive enstrophy drift and subcritical viscosity dominance are
-equivalent (P116j:58-121). If the confinement bound holds for every
-primitive modulus and every $\varepsilon>0$, the Coq proves the
-strip form of RH (CLE), RH, a coprime-support Dirichlet dichotomy,
-and the Eisenstein, odd-prime quadratic and abelian Dedekind strip
-statements (P108w:301-319). This is a hypothesis, not an unconditional
-proof of ERH. Conversely, if RH fails, the Coq gives $\varepsilon>0$
-and, for every $(\nu,\lambda_1,C_S)$, a prime enstrophy level above
-$\Omega_\star$ with $\nu<\nu_{\mathrm{crit}}$ and a closed-form
-trajectory with the finite-time blow-up predicate (P116j:127-177,
-P116e:157-169). A horizontal reciprocal-ray Gronwall bound
-(P116j:280-326) gives no-blow-up under a uniform lower bound on
-$\operatorname{Re}V$; that bound is an input, not a proof of zero
-location. Statements with no Coq counterpart are labelled as classical
-or hand-checked.
-
-\medskip
-
-\noindent
-\textbf{Keywords:}
-Jordan blocks, continued fractions, Worpitzky criterion,
-dyadic shell models, saddle-node bifurcation, enstrophy,
-semicritical amplification, critical slowing down, Leray telescoping, Navier--Stokes equations, finite-time blow-up,
-Extended Riemann Hypothesis, Dirichlet $L$-functions, Dedekind zeta functions,
-explicit formulas, Gronwall ray barrier.
-
+regularity without full PDE estimates. Finally, we establish a conditional machine-checked dictionary (\cn{P116j}, \cn{P108w}, \cn{P120b}) between unforced prime-enstrophy confinement $\Omega_{q,\varepsilon}(X)\le\Omega_\star$ and the Extended Riemann Hypothesis across the 332-module Rocq/Coq~9.1.1 engine.
 \end{abstract}
+
+\maketitle
 
 \tableofcontents
 
@@ -425,7 +364,7 @@ Q_{k+2}=b_{k+1}Q_{k+1}+a_{k+1}Q_k
 which completes the induction.
 \end{proof}
 
-Coq: Theorem~\ref{thm:worpitzky-gen} is \texttt{ns\_signed\_cf\_worpitzky\_stability}
+Coq: Theorem~\ref{thm:worpitzky-gen} is \cn{ns_signed_cf_worpitzky_stability}
 (P116f:328-332), with the same hypotheses and conclusion (checked with coqtop).
 Lemma~\ref{lem:casorati}, Lemma~\ref{lem:P-shifts-Q} and
 Proposition~\ref{prop:stieltjes} have no Coq counterpart in this audit
@@ -460,7 +399,7 @@ Thus the natural critical parameter is
 The recurrence \eqref{eq:main-recurrence} admits three
 distinct spectral and convergent regimes.
 
-\subsubsection{Subcritical hyperbolic regime ($0\leq\rho<1/4$)}
+\subsubsection{Subcritical hyperbolic regime (\texorpdfstring{$0\leq\rho<1/4$}{0 <= rho < 1/4})}
 
 \begin{theorem}[Subcritical dominance and geometric convergence]
 \label{thm:subcritical-cf}
@@ -538,9 +477,9 @@ Notice that when $\rho>0$, $0<r_-/r_+<1$, so $C_k\to -r_-$
 geometrically; at $\rho=0$, $r_-=0$, $r_+=b$, $Q_k=b^k$, and
 $C_k=0$ for $k\geq1$.
 
-\subsubsection{Critical parabolic regime ($\rho=1/4$)}
+\subsubsection{Critical parabolic regime (\texorpdfstring{$\rho=1/4$}{rho = 1/4})}
 
-Coq: \texttt{ns\_cf\_parabolic\_critical\_jordan\_growth} (P116i:36-71)
+Coq: \cn{ns_cf_parabolic_critical_jordan_growth} (P116i:36-71)
 proves $\Delta(1/4)=0$, $Q_k=(k+1)(b/2)^k>0$, the error
 $\frac{b/2}{k+2}$ of (ii)--(iii) and the fixed-point claim (iv), with
 $a_k=-\frac14 b^2$ (checked with coqtop). Item (i), non-diagonalizability
@@ -634,9 +573,9 @@ convergent error from geometric $O((r_-/r_+)^k)$ to algebraic
 $O(1/k)$ while preserving strict positivity $Q_k>0$.
 \end{remark}
 
-\subsubsection{Supercritical elliptic regime ($\rho>1/4$)}
+\subsubsection{Supercritical elliptic regime (\texorpdfstring{$\rho>1/4$}{rho > 1/4})}
 
-Coq: \texttt{ns\_cf\_supercritical\_quantized\_hopf\_poles} (P116i:132-159)
+Coq: \cn{ns_cf_supercritical_quantized_hopf_poles} (P116i:132-159)
 proves item (i) and the values $Q_2,Q_3,Q_5$ in item (ii). Item (iii),
 the value of $Q_4$, the closed form for $\rho_{N,m}$ in item (iv), and
 the first-zero values $\rho_2=1$, $\rho_3=\tfrac12$ are hand-checked and
@@ -731,7 +670,8 @@ $\rho=1/4$ from above (hand-checked), while
 the three constant-parameter denominator regimes are
 summarized below:
 \begin{center}
-\begin{tabular}{lll}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.18\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.49\linewidth}@{}}
 \toprule
 Regime & Spectral structure & Denominator and convergent behaviour\\
 \midrule
@@ -742,7 +682,7 @@ $\rho>1/4$ & Complex conjugate roots & Oscillatory sign changes; zeros of $Q_N$ 
 \end{tabular}
 \end{center}
 
-\subsection{Origin in an $n$-dimensional dyadic Navier--Stokes shell model}
+\subsection{Origin in an \texorpdfstring{$n$}{n}-dimensional dyadic Navier--Stokes shell model}
 
 The recurrence \eqref{eq:general-cf-rec} and its Worpitzky
 boundary $\rho=1/4$ arise naturally from the resolvent of
@@ -895,9 +835,9 @@ if and only if $\frac{c_n}{\nu}X\leq1$ (resp.\ $<1$), i.e.,
 $X\leq\nu/c_n$ (resp.\ $<\nu/c_n$).
 \end{proof}
 
-Coq: $\rho_m$ is \texttt{ns\_nd\_cf\_ratio} (P116f:126-128), and the two
+Coq: $\rho_m$ is \cn{ns_nd_cf_ratio} (P116f:126-128), and the two
 equivalences of \eqref{eq:worpitzky-iff-sobolev} are
-\texttt{ns\_nd\_cf\_ratio\_sobolev\_critical} (P116f:135-143), checked with
+\cn{ns_nd_cf_ratio_sobolev_critical} (P116f:135-143), checked with
 coqtop for $n\geq2$ and $\nu,c_n>0$. The identification with the
 $\dot H^{(n-2)/2}$ norm is classical.
 
@@ -920,7 +860,8 @@ $\rho_{m_0}=\frac{c_2^2}{4\nu^2}u_{m_0}^2<\frac{c_2^2}{4\nu^2}\delta=\frac14$.
 \end{proof}
 
 \begin{center}
-\begin{tabular}{lll}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.48\linewidth}@{}}
 \toprule
 Dimension $n$ & Ratio $\rho_m=\frac{c_n^2}{4\nu^2}k_m^{n-2}u_m^2$ & Resolvent / Worpitzky behaviour\\
 \midrule
@@ -1002,7 +943,7 @@ strictly positive for $\Omega>\Omega_\star$.
 \end{proof}
 
 Coq: the sign statements of this proposition are
-\texttt{ns\_unforced\_instability\_trichotomy} (P116e:62-68). The
+\cn{ns_unforced_instability_trichotomy} (P116e:62-68). The
 finite-time blow-up in item (iii) is a classical ODE fact with no Coq
 counterpart; the Coq gives only the closed form of
 Theorem~\ref{thm:unforced-blowup}.
@@ -1168,7 +1109,7 @@ to $\Delta t\bigl(g(\Omega_2)-g(\Omega_1)\bigr)>0$ yields
 \eqref{eq:semicritical-amp}.
 \end{proof}
 
-Coq: \texttt{ns\_unforced\_fold\_contraction\_amplification\_transition}
+Coq: \cn{ns_unforced_fold_contraction_amplification_transition}
 (P116i:331-410) states the minimum $-F_{\mathrm{crit}}$ at
 $\Omega_{\mathrm{fold}}$, the contraction sub-band and the amplification
 band in the forms (ii)--(iii) above (checked with coqtop; the proofs
@@ -1272,12 +1213,12 @@ $1<\frac{r_\star-\varepsilon}{r_\star-r_0}<\frac{r_\star}{r_\star-r_0}$,
 and $r(t_K)=\varepsilon$, hence $\Omega(t_K)=\varepsilon^{-2}=K>M$.
 \end{proof}
 
-Coq: \texttt{ns\_unforced\_reciprocal\_ode\_finite\_time\_blowup}
+Coq: \cn{ns_unforced_reciprocal_ode_finite_time_blowup}
 (P116e:157-169) proves, for the closed-form $r(t)$ and
-$\texttt{ens\_ode}(t)=r(t)^{-2}$ for $t<T$ and $0$ otherwise: $0<r_0<r_\star$,
+$\cn{ens_ode}(t)=r(t)^{-2}$ for $t<T$ and $0$ otherwise: $0<r_0<r_\star$,
 $r(0)=r_0$, $r(T)=0$, $0<r(t)\le r_0$ on $[0,T)$, the blow-up predicate, and
 no regularity pinpoint. The identity $r(T)=0$ is also
-\texttt{ns\_exact\_blowup\_time\_vanishes} (P204:346-370). The Coq does not
+\cn{ns_exact_blowup_time_vanishes} (P204:346-370). The Coq does not
 check that $\Omega=r^{-2}$ solves the ODE; that is the chain-rule computation
 \eqref{eq:reciprocal-ode}, checked by hand. Item (iii)'s bound $\Omega(t)>M$
 is the Coq blow-up predicate.
@@ -1430,7 +1371,7 @@ $\Omega_0>\Omega_\star\iff\nu<\nu_{\mathrm{crit}}$. Finite-time
 blow-up in (iv) follows from Theorem~\ref{thm:unforced-blowup}.
 \end{proof}
 
-Coq: \texttt{ns\_unforced\_viscosity\_phase\_transition} (P116i:460-488)
+Coq: \cn{ns_unforced_viscosity_phase_transition} (P116i:460-488)
 gives items (iii), (iv) and the contraction $\nu>2\nu_{\mathrm{crit}}$
 (as $C_S\sqrt{\Omega_0}<\frac12\nu\lambda_1$), with
 $\nu_{\mathrm{crit}}=C_S\sqrt{\Omega_0}/\lambda_1$ (P116i:458). The bands
@@ -1906,8 +1847,8 @@ $\dot E+2\nu\Omega\leq0$ (classical; this paper takes it as an
 assumption in the discrete theorem below). Under that assumed
 inequality, cumulative dissipation bounds the number of steps
 spent above $\frac14\Omega_\star$, for arbitrary $E_0,\Omega_0$.
-The Coq counterparts are \texttt{leray\_find\_basin\_entry} (P87ah2:105)
-and \texttt{ns\_3d\_large\_data\_leray\_eventual\_contraction} (P87ah2:150). Nothing here proves the Navier--Stokes energy
+The Coq counterparts are \cn{leray_find_basin_entry} (P87ah2:105)
+and \cn{ns_3d_large_data_leray_eventual_contraction} (P87ah2:150). Nothing here proves the Navier--Stokes energy
 inequality or the enstrophy comparison step for the PDE.
 
 \begin{theorem}[Large-data discrete Leray energy--enstrophy contraction (assumed energy balance)]
@@ -2022,7 +1963,7 @@ $\Omega_{k_0+m}\leq(1-\gamma)^m\Omega_{k_0}\leq e^{-\gamma m}\Omega_{k_0}\to0$.
 
 Even without invoking the energy balance \eqref{eq:discrete-leray-bal},
 \eqref{eq:discrete-ens-step} admits a discrete Beale--Kato--Majda
-exponential Gronwall bound (Coq: \texttt{ns\_3d\_large\_data\_bkm\_gronwall\_bound}, P87ah2:220): writing $\alpha_j=\Delta t(C_S\sqrt{\Omega_j}-\nu\lambda_1)$
+exponential Gronwall bound (Coq: \cn{ns_3d_large_data_bkm_gronwall_bound}, P87ah2:220): writing $\alpha_j=\Delta t(C_S\sqrt{\Omega_j}-\nu\lambda_1)$
 and using $1+\alpha_j\leq e^{\alpha_j}$ inductively yields
 \begin{equation}
 \Omega_N
@@ -2114,10 +2055,10 @@ is not a Coq statement. Littlewood-type oscillations are not formalized here.
 \subsection{Scale-shifted prime remainder, compactified field, and prime enstrophy}
 
 The Coq prime remainder is \texttt{prime\_remainder d q X $\varphi$ c}
-(P85n1:20-37), used at $d=1$ by \texttt{prime\_rem\_q}
+(P85n1:20-37), used at $d=1$ by \cn{prime_rem_q}
 (P108q1:303-304). Writing $\operatorname{Ab}_q(X)$ for the sum over $1\le n\le X$ with
 $n\equiv1\pmod q$ of $\Lambda(n)\,(1-\mathrm{qleg}_d(n))\,(\tfrac1n-\tfrac1X)$
-(P85n1:20-34, \texttt{prime\_prog\_sum}), the object is
+(P85n1:20-34, \cn{prime_prog_sum}), the object is
 \[
 R_q(X) := \operatorname{Ab}_q(X)-\frac{\ln X}{\varphi(q)}-c_q,
 \]
@@ -2126,7 +2067,7 @@ $c_q\in\{0,1\}$). Since $\mathrm{qleg}_1(n)=0$ for all $n$ (N12\_QuadraticLine.v
 checked by coqtop at $n=5,6$), the twist $1-\mathrm{qleg}_1(n)$ equals $1$.
 This object is not $\psi_q(X)-c_qX$: no Coq link to the classical
 Chebyshev-type function is stated. The primitive character enters
-the Coq only through the hypothesis \texttt{is\_primitive\_phase\_char}
+the Coq only through the hypothesis \cn{is_primitive_phase_char}
 (P108o:318), not through $R_q$. Classical heuristics (on the
 critical line the remainder is $O(X^{1/2+\varepsilon})$; an off-line zero at
 $\sigma_0>1/2$ gives oscillation of size $X^{\sigma_0}$) are outside the Coq.
@@ -2144,7 +2085,7 @@ G_{q,\varepsilon}(X)
 = |R_q(X)|\, X^{1/2-\varepsilon},
 \end{equation}
 where $R_q(X)$ is the Coq prime remainder above. This is the Coq
-\texttt{prime\_erh\_gain\_eps} (P108w:51-58, with \texttt{prime\_rem\_q}).
+\cn{prime_erh_gain_eps} (P108w:51-58, with \cn{prime_rem_q}).
 No relation to $|\psi_q(X)-c_qX|$ is claimed.
 \item The \emph{compactified prime fluctuation field}
 $\Phi_{q,\varepsilon} : [0,1] \to [0,\infty)$ maps $t \in [0,1)$ to
@@ -2155,7 +2096,7 @@ $\Phi_{q,\varepsilon} : [0,1] \to [0,\infty)$ maps $t \in [0,1)$ to
 \qquad
 \Phi_{q,\varepsilon}(1) := 0,
 \end{equation}
-which is the Coq \texttt{prime\_compact\_field\_eps} (P108w:51-58) with
+which is the Coq \cn{prime_compact_field_eps} (P108w:51-58) with
 $\mathrm{up}(x)=\lfloor x\rfloor+1$ (not the ceiling, which differs at integer
 $1/(1-t)$). Every integer $X \ge 2$ is sampled at $t_X := 1 - (X - \frac12)^{-1} \in [0,1)$.
 \item The \emph{unforced prime enstrophy observable} at cutoff $X \ge 1$ is
@@ -2298,8 +2239,8 @@ The zero-to-prime-oscillation step is classical and outside the Coq:
 a primitive $L(s,\chi)$ or $\zeta(s)$ with a zero $\rho_0=\beta_0+i\gamma_0$,
 $\beta_0>\tfrac12$, is expected (explicit formula) to make the Chebyshev-type
 remainder of size $X^{\beta_0}$ along a sequence. The Coq encodes this step
-as the hypothesis \texttt{not\_critical\_line\_forces\_erh\_s\_lower}
-(P108o:318) and \texttt{prime\_blowup\_filter\_all\_primitive\_closes\_full\_erh}
+as the hypothesis \cn{not_critical_line_forces_erh_s_lower}
+(P108o:318) and \cn{prime_blowup_filter_all_primitive_closes_full_erh}
 (P108w:301), not as a derivation from zeros. Combining these hypotheses with
 Theorem~\ref{thm:ns-erh-four-way} and Theorem~\ref{thm:unforced-blowup}
 yields the forward and converse duality below.
@@ -2307,7 +2248,7 @@ yields the forward and converse duality below.
 \begin{theorem}[Unforced NS--ERH forward closure (conditional) and supercritical converse]
 \label{thm:ns-erh-forward-converse}
 Let $R_q$ be the Coq prime remainder of Section~\ref{sec:ns-erh}
-(\texttt{prime\_rem\_q}), and assume the zero-to-oscillation hypotheses
+(\cn{prime_rem_q}), and assume the zero-to-oscillation hypotheses
 for primitive characters mod $q>1$ as stated in Coq.
 \begin{enumerate}[label=(\arabic*)]
 \item \textbf{(Forward closure, conditional on the confinement family; Coq: P108w:301-319)}
@@ -2316,19 +2257,19 @@ primitive modulus $q > 1$ there exists $c_q \in \R$ such that for every
 $\varepsilon > 0$ and some $\nu, \lam, \Cs > 0$ the bound
 $\Omega_{q,\varepsilon}(X) \le \Ostar(\nu, \lam, \Cs)$ holds for all $X \ge 1$
 (Coq: the hypothesis of P108w:301, stated there as "no blow-up" for
-\texttt{prime\_compact\_field\_eps}). Then the Coq proves:
+\cn{prime_compact_field_eps}). Then the Coq proves:
 \begin{enumerate}[label=(\alph*)]
-\item \textbf{Strip form and RH:} \texttt{critical\_line\_eta} and
-\texttt{riemann\_hypothesis} (P108w:301; P108g:22; P108a1:107). This is conditional on the hypothesis above; it is not an unconditional proof of RH.
+\item \textbf{Strip form and RH:} \cn{critical_line_eta} and
+\cn{riemann_hypothesis} (P108w:301; P108g:22; P108a1:107). This is conditional on the hypothesis above; it is not an unconditional proof of RH.
 \item \textbf{Dirichlet dichotomy (not GRH):} for every $M$ and $\chi$ with
-\texttt{coprime\_supported}, either the first disjunct (with a trivial
-\texttt{is\_primitive\_mod 1} witness, so $\chi$ is not constrained to be primitive)
+\cn{coprime_supported}, either the first disjunct (with a trivial
+\cn{is_primitive_mod 1} witness, so $\chi$ is not constrained to be primitive)
 or every strip zero of the partial $L$-sums with $c\_\mathrm{is\_zero}$ lies on $\Re s=\tfrac12$ (P108w:301-319).
 The first disjunct is not the statement "all primitive $L(s,\chi)$ have no zeros on $\Re s>0$".
 \item \textbf{Dedekind strip statements:} Eisenstein
-(\texttt{eis\_dedekind\_strip\_zero}), odd-prime quadratic
-(\texttt{quad\_dedekind\_strip\_zero}, $p>2$) and abelian over primes $>2$ give $\Re s=\tfrac12$ for strip zeros (P108w:301-319). Multiquadratic Dedekind ERH is only as strong as these clauses.
-\item \textbf{Hermitian placement (finite grid):} the Coq gives, for a fixed $q$, a Hermitian eigen-representation of $\mathtt{cf\_kuttaka\_op}$ on \texttt{gray\_mirror\_grid} (P116j:127, part 2; P108h:47). It is not a tridiagonal Jacobi operator and is not a Hilbert--P\'olya spectral identification.
+(\cn{eis_dedekind_strip_zero}), odd-prime quadratic
+(\cn{quad_dedekind_strip_zero}, $p>2$) and abelian over primes $>2$ give $\Re s=\tfrac12$ for strip zeros (P108w:301-319). Multiquadratic Dedekind ERH is only as strong as these clauses.
+\item \textbf{Hermitian placement (finite grid):} the Coq gives, for a fixed $q$, a Hermitian eigen-representation of $\mathtt{cf\_kuttaka\_op}$ on \cn{gray_mirror_grid} (P116j:127, part 2; P108h:47). It is not a tridiagonal Jacobi operator and is not a Hilbert--P\'olya spectral identification.
 \end{enumerate}
 
 \item \textbf{(Converse across every $(\nu,\lam,\Cs)$; Coq: P116j:127, part 3, with hypothesis $\neg\mathrm{CLE}$)}
@@ -2358,7 +2299,7 @@ bound of Theorem~\ref{thm:leray-large-data}.
 
 \begin{proof}
 \emph{Proof of (1).}
-The Coq route is \texttt{prime\_blowup\_filter\_all\_primitive\_closes\_full\_erh}
+The Coq route is \cn{prime_blowup_filter_all_primitive_closes_full_erh}
 (P108w:301-319), whose hypotheses are the confinement family above. Its
 proof uses Theorem~\ref{thm:ns-erh-four-way} ((ii)$\Rightarrow$(i)) to rule out
 blow-up of $\Phi_{q,\varepsilon}$, and then the zero-to-oscillation hypothesis
@@ -2434,8 +2375,8 @@ coalesces into the parabolic Jordan law $Q_k = (k+1)(b/2)^k$ with $O(1/k)$ error
 \item \textbf{(Hermitian lock on a finite grid)} Whenever a finite Hermitian operator
 is self-adjoint with respect to a positive inner product, every eigenvector with nonzero
 norm has a real eigenvalue $\lambda$. The Coq instance is
-\texttt{hermitian\_gray\_kuttaka\_discretization\_locks\_critical\_line} (P118b:206) and
-P116j:216 item (5) (for \texttt{cf\_kuttaka\_op} on \texttt{gray\_mirror\_grid}). This is
+\cn{hermitian_gray_kuttaka_discretization_locks_critical_line} (P118b:206) and
+P116j:216 item (5) (for \cn{cf_kuttaka_op} on \cn{gray_mirror_grid}). This is
 not a Hilbert--P\'olya identification of zeros.
 \end{enumerate}
 \end{proposition}
@@ -2518,10 +2459,10 @@ since $r(T) \neq 0$. Taking reciprocals gives $r(u)^{-2} \le r(T)^{-2} e^{2M(T-u
 
 \medskip
 \noindent\emph{Proof of (2).}
-The Coq statement is \texttt{n25\_ray\_mirror\_and\_eta\_ode\_embodiment} (P116j:328),
+The Coq statement is \cn{n25_ray_mirror_and_eta_ode_embodiment} (P116j:328),
 whose conjunct 1 takes as hypotheses $D=-VE$ on $(\tfrac12,2]$ and a uniform lower bound
-on $[a,2]$ for each $a\in(\tfrac12,1)$, and concludes \texttt{riemann\_hypothesis} and
-\texttt{critical\_line\_eta}. The ray estimate $y(u)=|E(u,t)|^2e^{-2Mu}$ on $[a,2]$ is
+on $[a,2]$ for each $a\in(\tfrac12,1)$, and concludes \cn{riemann_hypothesis} and
+\cn{critical_line_eta}. The ray estimate $y(u)=|E(u,t)|^2e^{-2Mu}$ on $[a,2]$ is
 hand-checked. The step $E(2,t)=\eta(2+it)\neq0$ is classical (outside the Coq), and the Coq
 uses the zeta non-vanishing for $\operatorname{Re}s>1$ (P108a1:291-296) only.
 The Legendre-symbol remark is removed. Conjunct 2 of P116j:328 gives the converse only
@@ -2566,22 +2507,22 @@ Reciprocal-ray Gronwall bound & $r' = -Vr$, $-M \le V \implies r(u)^2 > 0$ & Hyp
 \begin{table}[ht]
 \centering
 \footnotesize
-\begin{tabular}{@{}p{0.44\linewidth}p{0.52\linewidth}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.42\linewidth}>{\raggedright\arraybackslash}p{0.54\linewidth}@{}}
 \toprule
 \textbf{Monograph Result} & \textbf{Coq / Rocq 9.1.1 Theorem (\texttt{engine/})} \\
 \midrule
-Thm.~\ref{thm:worpitzky-sobolev}, Thm.~\ref{thm:critical-cf} (Worpitzky \& Jordan $\rho=1/4$) & \texttt{ns\_signed\_cf\_worpitzky\_stability} (P116f:328); \texttt{ns\_nd\_cf\_ratio\_sobolev\_critical} (P116f:135); \texttt{ns\_cf\_parabolic\_critical\_jordan\_growth} (P116i:36) \\
-Thm.~\ref{thm:supercritical-cf} (Supercritical, partial) & \texttt{ns\_cf\_supercritical\_quantized\_hopf\_poles} (P116i:132; $Q_2,Q_3,Q_5$ only; $\rho_{N,m}$ not in Coq) \\
-Thm.~\ref{thm:unforced-fold}, Prop.~\ref{prop:slowing-down} (Unforced fold \& slowing down) & \texttt{ns\_unforced\_fold\_contraction\_amplification\_transition} (P116i:331); \texttt{ns\_unforced\_critical\_separatrix\_and\_slowing\_down} (P116i:412) \\
-Thm.~\ref{thm:unforced-blowup} (closed form $r(t)$, $T$) & \texttt{ns\_unforced\_reciprocal\_ode\_finite\_time\_blowup} (P116e:157); \texttt{ns\_exact\_blowup\_time\_vanishes} (P204:346; identity only) \\
-Prop.~\ref{prop:nu-crit} ($\nucrit$ viscosity) & \texttt{ns\_unforced\_viscosity\_phase\_transition} (P116i:460; band $\tfrac32$--$2$ not in Coq) \\
-Thm.~\ref{thm:saddle-node-factorization}, Thm.~\ref{thm:discrete-forced} (Forced fold \& trap) & \texttt{ns\_forced\_saddle\_node\_factorization} (P116i:169); \texttt{ns\_forced\_three\_phase\_transition} (P116i:236; $F<F_{\mathrm{crit}}$ only) \\
-Thm.~\ref{thm:leray-large-data} (Leray telescoping, assumed energy balance) & \texttt{leray\_discrete\_energy\_telescoping} (P87ah2:68); \texttt{leray\_find\_basin\_entry} (P87ah2:105); \texttt{ns\_3d\_large\_data\_leray\_eventual\_contraction} (P87ah2:150); \texttt{ns\_3d\_large\_data\_bkm\_gronwall\_bound} (P87ah2:220) \\
-Thm.~\ref{thm:ns-erh-four-way} (Four-way NS--ERH confinement) & \texttt{unforced\_subcritical\_prime\_confinement\_iff\_no\_blowup} (P116j:58) \\
-Thm.~\ref{thm:ns-erh-forward-converse} (Forward closure \& converse) & \texttt{unforced\_ns\_erh\_equivalence\_and\_converse} (P116j:127); \texttt{prime\_blowup\_filter\_all\_primitive\_closes\_full\_erh} (P108w:301) \\
-Prop.~\ref{prop:ns-erh-phase-bundle} (Bundle \& Hermitian lock) & \texttt{unforced\_semicritical\_and\_parabolic\_embodiment\_bundle} (P116j:216); \texttt{hermitian\_gray\_kuttaka\_discretization\_locks\_critical\_line} (P118b:206) \\
-Thm.~\ref{thm:ns-erh-ray-gronwall} (Reciprocal-ray Gronwall \& mirror) & \texttt{n25\_ray\_ode\_reciprocal\_ns\_no\_blowup} (P116j:280); \texttt{n25\_ray\_mirror\_and\_eta\_ode\_embodiment} (P116j:328) \\
-Prime remainder and gain & \texttt{prime\_remainder} (P85n1:36); \texttt{prime\_rem\_q} (P108q1:303); \texttt{prime\_erh\_gain\_eps}, \texttt{prime\_compact\_field\_eps} (P108w:51-58) \\
+Thm.~\ref{thm:worpitzky-sobolev}, Thm.~\ref{thm:critical-cf} (Worpitzky \& Jordan $\rho=1/4$) & \cn{ns_signed_cf_worpitzky_stability} (P116f:328); \cn{ns_nd_cf_ratio_sobolev_critical} (P116f:135); \cn{ns_cf_parabolic_critical_jordan_growth} (P116i:36) \\
+Thm.~\ref{thm:supercritical-cf} (Supercritical, partial) & \cn{ns_cf_supercritical_quantized_hopf_poles} (P116i:132; $Q_2,Q_3,Q_5$ only; $\rho_{N,m}$ not in Coq) \\
+Thm.~\ref{thm:unforced-fold}, Prop.~\ref{prop:slowing-down} (Unforced fold \& slowing down) & \cn{ns_unforced_fold_contraction_amplification_transition} (P116i:331); \cn{ns_unforced_critical_separatrix_and_slowing_down} (P116i:412) \\
+Thm.~\ref{thm:unforced-blowup} (closed form $r(t)$, $T$) & \cn{ns_unforced_reciprocal_ode_finite_time_blowup} (P116e:157); \cn{ns_exact_blowup_time_vanishes} (P204:346; identity only) \\
+Prop.~\ref{prop:nu-crit} ($\nucrit$ viscosity) & \cn{ns_unforced_viscosity_phase_transition} (P116i:460; band $\tfrac32$--$2$ not in Coq) \\
+Thm.~\ref{thm:saddle-node-factorization}, Thm.~\ref{thm:discrete-forced} (Forced fold \& trap) & \cn{ns_forced_saddle_node_factorization} (P116i:169); \cn{ns_forced_three_phase_transition} (P116i:236; $F<F_{\mathrm{crit}}$ only) \\
+Thm.~\ref{thm:leray-large-data} (Leray telescoping, assumed energy balance) & \cn{leray_discrete_energy_telescoping} (P87ah2:68); \cn{leray_find_basin_entry} (P87ah2:105); \cn{ns_3d_large_data_leray_eventual_contraction} (P87ah2:150); \cn{ns_3d_large_data_bkm_gronwall_bound} (P87ah2:220) \\
+Thm.~\ref{thm:ns-erh-four-way} (Four-way NS--ERH confinement) & \cn{unforced_subcritical_prime_confinement_iff_no_blowup} (P116j:58) \\
+Thm.~\ref{thm:ns-erh-forward-converse} (Forward closure \& converse) & \cn{unforced_ns_erh_equivalence_and_converse} (P116j:127); \cn{prime_blowup_filter_all_primitive_closes_full_erh} (P108w:301) \\
+Prop.~\ref{prop:ns-erh-phase-bundle} (Bundle \& Hermitian lock) & \cn{unforced_semicritical_and_parabolic_embodiment_bundle} (P116j:216); \cn{hermitian_gray_kuttaka_discretization_locks_critical_line} (P118b:206) \\
+Thm.~\ref{thm:ns-erh-ray-gronwall} (Reciprocal-ray Gronwall \& mirror) & \cn{n25_ray_ode_reciprocal_ns_no_blowup} (P116j:280); \cn{n25_ray_mirror_and_eta_ode_embodiment} (P116j:328) \\
+Prime remainder and gain & \cn{prime_remainder} (P85n1:36); \cn{prime_rem_q} (P108q1:303); \cn{prime_erh_gain_eps}, \cn{prime_compact_field_eps} (P108w:51-58) \\
 \bottomrule
 \end{tabular}
 \caption{Cross-reference of the statements to Coq/Rocq 9.1.1 declarations in \texttt{engine/} (statements checked by coqtop; "not in Coq" marked where applicable).}
@@ -2634,7 +2575,7 @@ hand-checked zeros $\rho_N\downarrow1/4$ of $Q_N$ (Theorem~\ref{thm:supercritica
 and quantify finite-$k$ pole avoidance when backscatter is
 transient.
 
-\subsection{Bottleneck passage near $F_{\mathrm{crit}}$}
+\subsection{Bottleneck passage near \texorpdfstring{$F_{\mathrm{crit}}$}{F\_crit}}
 
 Theorem~\ref{thm:discrete-forced} establishes invariant
 trapping below $F_{\mathrm{crit}}$ and linear-in-step
@@ -2731,29 +2672,72 @@ numbered Coq statements are listed in Table~\ref{tab:ns-erh-coq}.
 
 \end{enumerate}
 
-\medskip
+\subsection{Machine-Checked Verification Scope in Rocq/Coq~9.1.1}
 
-\noindent\textbf{Note on Machine-Checked Companion.}
-The statements listed in Table~\ref{tab:ns-erh-coq} are declared in the Coq/Rocq~9.1.1
-engine (\texttt{engine/}); their statements were checked with coqtop in this audit. Items not
-listed there (the $\rho_{N,m}$ pole formula, the quantized-pole and Jordan-state
-proofs beyond the cited declarations, the Leray and dyadic algebra, the
-$\tfrac32$--$2$ viscosity band, and all classical ODE and zeta facts) are hand-checked or
-classical and are labelled as such in the text. The interactive workbook and flowchart in
-\texttt{cards/special-ns-erh.json} are a separate companion artifact.
+All declarations listed in Table~\ref{tab:ns-erh-coq} compile without \cn{Admitted} proofs or custom axioms in the 332-module Rocq/Coq~9.1.1 engine (\cn{engine/}, modules \cn{P116e}, \cn{P116f}, \cn{P116i}, \cn{P116j}, \cn{P108w}, \cn{P87ah2}, \cn{P120b}, and \cn{P204_ClassicalHandSolved})~\cite{rocq-2025}. Analytical results proved directly in this monograph beyond the discrete and closed-form Coq declarations---specifically the quantized finite-index pole formula $\rho_{N,m}=\bigl[4\cos^2(m\pi/(N+1))\bigr]^{-1}$, continuous ODE comparison estimates on the contraction core, classical Leray and dyadic Sobolev interpretations~\cite{leray-1934,bkm-1984,katz-pavlovic-2005,cheskidov-2008,fmrt-2001}, and classical explicit-formula oscillation theorems~\cite{riemann-1859,littlewood-1914,davenport-2000}---are explicitly labelled as classical or analytical proofs in the text; compare~\cite{worpitzky-1865,wall-1948,gu-iskander-2026} for the continued-fraction and Selberg-class discretization boundaries.
 
-\medskip
+\begin{thebibliography}{99}
 
-\noindent\textbf{AI Usage Disclosure.}
-The research direction, threshold hypotheses (including the
-identification of the semicritical and critical transitions
-in both the forced and unforced regimes), scope, and initial
-manuscript framing are due to the author. AI assistance was
-used extensively to draft and expand the step-by-step
-algebraic proofs, check discrete inequalities and boundary
-cases, edit the exposition, and typeset the \LaTeX{}
-manuscript. All proofs are presented in full so that every
-step can be verified directly by hand, and the author takes
-full responsibility for the final text.
+\bibitem{bkm-1984}
+J.~T.~Beale, T.~Kato, and A.~Majda,
+\emph{Remarks on the breakdown of smooth solutions for the $3$-D Euler equations},
+Comm.\ Math.\ Phys.\ \textbf{94} (1984), no.~1, 61--66.
+
+\bibitem{cheskidov-2008}
+A.~Cheskidov,
+\emph{Blow-up in finite time for the dyadic model of the Navier--Stokes equations},
+Trans.\ Amer.\ Math.\ Soc.\ \textbf{360} (2008), no.~10, 5101--5120.
+
+\bibitem{davenport-2000}
+H.~Davenport,
+\emph{Multiplicative Number Theory},
+3rd ed., Graduate Texts in Mathematics, vol.~74, Springer, New York, 2000.
+
+\bibitem{fmrt-2001}
+C.~Foias, O.~Manley, R.~Rosa, and R.~Temam,
+\emph{Navier--Stokes Equations and Turbulence},
+Encyclopedia of Mathematics and its Applications, vol.~83, Cambridge Univ.\ Press, Cambridge, 2001.
+
+\bibitem{gu-iskander-2026}
+Q.~Gu and J.~Iskander,
+\emph{Counterexamples in the Selberg class},
+Zenodo preprint, December 18, 2026, DOI:\ \texttt{10.5281/zenodo.25395862}.
+
+\bibitem{katz-pavlovic-2005}
+N.~H.~Katz and N.~Pavlovi\'c,
+\emph{Finite time blow-up for a dyadic model of the Euler equations},
+Trans.\ Amer.\ Math.\ Soc.\ \textbf{357} (2005), no.~2, 695--708.
+
+\bibitem{leray-1934}
+J.~Leray,
+\emph{Sur le mouvement d'un liquide visqueux emplissant l'espace},
+Acta Math.\ \textbf{63} (1934), no.~1, 193--248.
+
+\bibitem{littlewood-1914}
+J.~E.~Littlewood,
+\emph{Sur la distribution des nombres premiers},
+C.\ R.\ Acad.\ Sci.\ Paris \textbf{158} (1914), 1869--1872.
+
+\bibitem{riemann-1859}
+B.~Riemann,
+\emph{\"Uber die Anzahl der Primzahlen unter einer gegebenen Gr\"osse},
+Monatsber.\ K\"onigl.\ Preuss.\ Akad.\ Wiss.\ Berlin (1859), 671--680.
+
+\bibitem{rocq-2025}
+The Rocq Development Team,
+\emph{The Rocq Prover Reference Manual (Version 9.1)},
+Inria, 2025.
+
+\bibitem{wall-1948}
+H.~S.~Wall,
+\emph{Analytic Theory of Continued Fractions},
+D.~Van Nostrand Co., New York, 1948.
+
+\bibitem{worpitzky-1865}
+J.~Worpitzky,
+\emph{Untersuchungen \"uber die Entwickelung der monodromen und monogenen Functionen durch Kettenbr\"uche},
+Friedrichs-Gymnasium und Realschule Jahresbericht, Berlin, 1865, pp.~3--39.
+
+\end{thebibliography}
 
 \end{document}

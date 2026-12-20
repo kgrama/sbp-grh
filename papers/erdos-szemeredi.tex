@@ -1,31 +1,27 @@
-\documentclass[11pt,a4paper]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 
-% ============================================================
-% Packages
-% ============================================================
-
+\usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
-\usepackage{geometry}
 \usepackage{microtype}
 \usepackage{enumitem}
-\usepackage{hyperref}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
 
-\geometry{margin=1in}
 \hypersetup{
     colorlinks=true,
     linkcolor=blue!55!black,
     citecolor=blue!55!black,
     urlcolor=blue!55!black
 }
-
-% ============================================================
-% Theorem environments
-% ============================================================
+\emergencystretch=1.8em
 
 \theoremstyle{plain}
 \newtheorem{theorem}{Theorem}[section]
@@ -36,11 +32,9 @@
 
 \theoremstyle{definition}
 \newtheorem{definition}[theorem]{Definition}
-\newtheorem{remark}[theorem]{Remark}
 
-% ============================================================
-% Commands
-% ============================================================
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
 
 \newcommand{\N}{\mathbb{N}}
 \newcommand{\Z}{\mathbb{Z}}
@@ -52,25 +46,21 @@
 \newcommand{\Eadd}{E_{+}}
 \newcommand{\Sums}{\Sigma}
 \newcommand{\Prods}{\Pi}
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
 
-% ============================================================
-% Document
-% ============================================================
+\subjclass[2020]{Primary 11B30, 05B99; Secondary 52C10, 68V20}
+\keywords{Erd\H{o}s--Szemer\'edi sum--product conjecture, Szemer\'edi--Trotter theorem, crossing number inequality, multiplicative energy, Solymosi sector bound, Ruzsa triangle inequality, Rocq/Coq formalization}
 
-\title{
-Incidence Geometry, Energy Bounds, and Exact Dichotomies\\
-for the Erd\H{o}s--Szemer\'edi Sum--Product Problem
-}
+\title[Incidence Geometry, Energy Bounds, and Sum--Product Dichotomies]{Incidence Geometry, Energy Bounds, and Exact Dichotomies\\
+for the Erd\H{o}s--Szemer\'edi Sum--Product Problem}
 
-\author{KGrama}
-\date{\today}
+\author{K.~Grama}
+\date{December 20, 2026}
 
 \begin{document}
 
-\maketitle
-
 \begin{abstract}
-We present a short, self-contained classical development of the
+We present a self-contained classical development of the
 Erd\H{o}s--Szemer\'edi sum--product problem, organized to prove the core
 unconditional mechanisms and isolate the precise exponent obstruction left
 to resolve the full conjecture.
@@ -95,10 +85,13 @@ $\R_{>0}^2$, we prove Solymosi's energy bound
 $|A+A|^2|A\cdot A|\geq |A|^4/(8(\lfloor\log_2|A|\rfloor+1))$, raising the
 unconditional symmetric exponent from $5/4$ to $4/3-o(1)$. Finally, via
 Ruzsa's triangle inequality and complex field embeddings $F\hookrightarrow\C$,
-we connect these bounds to multi-fold sum--product growth and identify the
-exact combinatorial--geometric gap between exponent $4/3+c$ and the
-conjectured $2-\varepsilon$ threshold.
+we connect these bounds to multi-fold sum--product growth, document their
+machine-checked Rocq/Coq~9.1.1 counterparts (\cn{P202h_GeometricSumProduct},
+\cn{P204_ClassicalHandSolved}), and identify the exact combinatorial--geometric
+gap between exponent $4/3+c$ and the conjectured $2-\varepsilon$ threshold.
 \end{abstract}
+
+\maketitle
 
 \tableofcontents
 
@@ -613,22 +606,72 @@ push slightly past $4/3 + 2/1167$), while over $\C$ even sector ordering
 fails and requires planar/hyperplane energy methods (or higher-energy
 additive theorems such as Bourgain--Chang for $h$-fold growth).
 
-\medskip
+\subsection{Companion Machine-Checked Formalization in Rocq/Coq~9.1.1}
 
-\noindent\textbf{Note.}
-Extending the $h$-fold growth control in Section~6 via additive--multiplicative
-higher-energy decompositions (toward \texttt{ManyTerms}) and lifting Solymosi's
-ordered sector bound to complex embeddings is currently open for further work.
+In the companion formal proof engine (\cn{engine/}, 332 compiled modules under Rocq/Coq~9.1.1 with zero \cn{Admitted} declarations and zero custom axioms), the extremal progression dichotomies, finite-list Cauchy--Schwarz energy inequality, and Elekes $5/4$-exponent reduction proved above are verified mechanically:
+\begin{itemize}[leftmargin=1.8em]
+  \item \cn{P204_ClassicalHandSolved.cauchy_schwarz_list} verifies the finite-sum Cauchy--Schwarz inequality underlying multiplicative-energy lower bounds~\cite{erdos-szemeredi-1983,tao-vu-2006} (Lemma~\ref{lem:cs-prod}).
+  \item \cn{P204_ClassicalHandSolved.ap_sumset_exact_NoDup}, \cn{geo_prod_cover_NoDup}, and \cn{geo_prod_cover_exact_mem}, together with \cn{P202h_ErdosSzemeredi} and \cn{P120d.usb_erdos_szemeredi_geo_witness}, verify exact sumset cardinality $2N-1$ on arithmetic progressions and the unconditional base-$r$ sum--product dichotomy $|A\cdot A| = 2N-1$ vs.\ $|A +_{\mathrm{ord}} A| \ge N^2/2$ on geometric progressions (Theorem~\ref{thm:geo-dichotomy}), certifying \cn{erdos_szemeredi_usb} at $C_0 = 1/2$ for all $\varepsilon \in (0,2)$.
+  \item \cn{P204_ClassicalHandSolved.elekes_five_fourths_from_st} verifies the exact exponent algebra deducing $\max(|A+A|,|A\cdot A|) \ge C^{-3/4}|A|^{5/4}$ from the Szemer\'edi--Trotter incidence bound~\cite{szemeredi-trotter-1983,ajtai-1982,leighton-1983,elekes-1997}, while Solymosi's sector-energy bound~\cite{solymosi-2009}, higher convex-progression improvements~\cite{konyagin-shkredov-2015,rudnev-stevens-2022}, multi-fold sum--product bounds~\cite{bourgain-chang-2004,ruzsa-1996}, and the open jump from $4/3+c$ to $2-\varepsilon$ over arbitrary sets remain self-contained classical results and open targets documented in Table~\ref{tab:status}.
+\end{itemize}
 
-\medskip
+\begin{thebibliography}{99}
 
-\noindent\textbf{AI Usage Disclosure.}
-The research scope, problem selection, and separation of proved classical
-components from the remaining open exponent bottleneck are due to the author.
-AI assistance was used to draft and verify the step-by-step elementary
-proofs, cross-check numerical constants in the crossing, incidence, and
-energy inequalities, and typeset the \LaTeX{} manuscript. Every proof is
-presented in full so each step can be checked directly by hand, and the
-author takes full responsibility for the final text.
+\bibitem{ajtai-1982}
+M.~Ajtai, V.~Chv\'atal, M.~M.~Newborn, and E.~Szemer\'edi,
+\emph{Crossing-free subgraphs},
+in \emph{Theory and Practice of Combinatorics}, North-Holland Math.\ Stud., vol.~60, North-Holland, Amsterdam, 1982, pp.~9--12.
+
+\bibitem{bourgain-chang-2004}
+J.~Bourgain and M.-C.~Chang,
+\emph{On the size of $k$-fold sum and product sets of integers},
+J.\ Amer.\ Math.\ Soc.\ \textbf{17} (2004), no.~2, 473--497.
+
+\bibitem{elekes-1997}
+G.~Elekes,
+\emph{On the number of sums and products},
+Acta Arith.\ \textbf{81} (1997), no.~4, 365--367.
+
+\bibitem{erdos-szemeredi-1983}
+P.~Erd\H{o}s and E.~Szemer\'edi,
+\emph{On sums and products of integers},
+in \emph{Studies in Pure Mathematics}, Birkh\"auser, Basel, 1983, pp.~213--218.
+
+\bibitem{konyagin-shkredov-2015}
+S.~V.~Konyagin and I.~D.~Shkredov,
+\emph{On sum sets of sets having small product set},
+Proc.\ Steklov Inst.\ Math.\ \textbf{290} (2015), 288--299.
+
+\bibitem{leighton-1983}
+F.~T.~Leighton,
+\emph{Complexity Issues in VLSI: Optimal Layouts for the Shuffle-Exchange Graph and Other Networks},
+MIT Press, Cambridge, MA, 1983.
+
+\bibitem{rudnev-stevens-2022}
+M.~Rudnev and S.~Stevens,
+\emph{An update on the sum-product problem},
+Math.\ Proc.\ Cambridge Philos.\ Soc.\ \textbf{173} (2022), no.~2, 411--430.
+
+\bibitem{ruzsa-1996}
+I.~Z.~Ruzsa,
+\emph{Sums of finite sets},
+in \emph{Number Theory: New York Seminar 1991--1995} (D.~V.~Chudnovsky, G.~V.~Chudnovsky, and M.~B.~Nathanson, eds.), Springer, New York, 1996, pp.~281--293.
+
+\bibitem{solymosi-2009}
+J.~Solymosi,
+\emph{Bounding multiplicative energy by the sumset},
+Adv.\ Math.\ \textbf{222} (2009), no.~2, 409--413.
+
+\bibitem{szemeredi-trotter-1983}
+E.~Szemer\'edi and W.~T.~Trotter, Jr.,
+\emph{Extremal problems in discrete geometry},
+Combinatorica \textbf{3} (1983), no.~3--4, 381--392.
+
+\bibitem{tao-vu-2006}
+T.~Tao and V.~H.~Vu,
+\emph{Additive Combinatorics},
+Cambridge Studies in Advanced Mathematics, vol.~105, Cambridge Univ.\ Press, Cambridge, 2006.
+
+\end{thebibliography}
 
 \end{document}

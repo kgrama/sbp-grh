@@ -1,40 +1,135 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Bombieri-Lang \& Vojta, ShafarevichVarieties}
+\title[ShafarevichVarieties]{Shafarevich varieties\\[4pt]{\normalsize\normalfont Statement Card \#29 \textperiodcentered{} Bombieri-Lang \& Vojta \textperiodcentered{} Conditional in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Shafarevich varieties}\\[2pt]
-{\small Card \#29 \textperiodcentered{} Bombieri-Lang \& Vojta \textperiodcentered{} Conditional in Coq}
+\begin{abstract}
+\texttt{P111\_\allowbreak{}MordellShafarevich} proves \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded} for short Weierstrass pairs under \texttt{abc\_\allowbreak{}conjecture}, and \texttt{P203\_\allowbreak{}ExplicitCardClosures} closes \texttt{shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint} directly in two settings: \texttt{bounded\_\allowbreak{}index\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties} (from an index ceiling $B(S,d)$ on the codes, taken as a hypothesis) and \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties\_\allowbreak{}g1} (explicit finite-list Shafarevich finiteness for \texttt{weierstrass\_\allowbreak{}good\_\allowbreak{}outside} under ABC). Conditional: \texttt{bounded\_\allowbreak{}index\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties} proves \texttt{shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint} from an index ceiling $B(S,d)$, which is a hypothesis of that theorem, and \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties\_\allowbreak{}g1} (P203\_\allowbreak{}ExplicitCardClosures) closes \texttt{shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint weierstrass\_\allowbreak{}good\_\allowbreak{}outside} under \texttt{abc\_\allowbreak{}conjecture}.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 Fix a number field $K$ and a finite set $S$ of places of $K$. The Shafarevich conjecture for abelian varieties says that there are only finitely many isomorphism classes of abelian varieties over $K$ of given dimension and polarization degree with good reduction outside $S$. Faltings proved this in 1983. The analogous statement for the higher-dimensional classes of varieties in this cluster is open.
-\paragraph{Literature.} Faltings (1983, Invent. Math. 73) proved the Shafarevich conjecture for abelian varieties: finiteness of isomorphism classes of abelian varieties of fixed dimension and polarization degree over $K$ with good reduction outside $S$. The conjecture is due to Shafarevich; the 1962 date is Unverified. Higher-dimensional generalizations remain open in general.
-\section*{What the Coq engine proves}
-\texttt{P111\_\allowbreak{}MordellShafarevich} proves \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded} for short Weierstrass pairs under \texttt{abc\_\allowbreak{}conjecture}, and \texttt{P203\_\allowbreak{}ExplicitCardClosures} closes \texttt{shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint} directly in two settings: \texttt{bounded\_\allowbreak{}index\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties} (from an index ceiling $B(S,d)$ on the codes, taken as a hypothesis) and \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties\_\allowbreak{}g1} (explicit finite-list Shafarevich finiteness for \texttt{weierstrass\_\allowbreak{}good\_\allowbreak{}outside} under ABC).
 
-Conditional: \texttt{bounded\_\allowbreak{}index\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties} proves \texttt{shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint} from an index ceiling $B(S,d)$, which is a hypothesis of that theorem, and \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties\_\allowbreak{}g1} (P203\_\allowbreak{}ExplicitCardClosures) closes \texttt{shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint weierstrass\_\allowbreak{}good\_\allowbreak{}outside} under \texttt{abc\_\allowbreak{}conjecture}.
-\paragraph{Deciding Coq declaration.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties\_\allowbreak{}g1} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:584; stdlib axioms only).
-\paragraph{Difference from the classical statement.} The explicit finite-list closure \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties\_\allowbreak{}g1} assumes \texttt{abc\_\allowbreak{}conjecture} and encodes genus-$1$ short Weierstrass pairs $(A,B)$ via \texttt{weierstrass\_\allowbreak{}good\_\allowbreak{}outside} rather than isomorphism classes of higher-dimensional abelian varieties over arbitrary number fields. Only $d=1$ is covered, and the code is \texttt{cantor\_\allowbreak{}pair A B}, not an isomorphism class. The predicate is a radical bound $\mathrm{rad}A\,\mathrm{rad}B\,\mathrm{rad}D \le \prod S$ with no curve or reduction data.
-\paragraph{Scope for specialist expansion.} Areas: arithmetic geometry (abelian varieties, good reduction), Coq formalization.
-\begin{itemize}
-\item Replace the abstract \texttt{good\_\allowbreak{}outside} of \texttt{shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint} (P115b\_\allowbreak{}HigherAGPinpoints.v:221-225) by abelian varieties over a number field with good reduction outside a finite set of places.
+\begin{remark}[Bibliographic and Historical Context]
+Faltings (1983, Invent. Math. 73) proved the Shafarevich conjecture for abelian varieties: finiteness of isomorphism classes of abelian varieties of fixed dimension and polarization degree over $K$ with good reduction outside $S$. The conjecture is due to Shafarevich; the 1962 date is Unverified. Higher-dimensional generalizations remain open in general.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P203_ExplicitCardClosures.abc_implies_shafarevich_varieties_g1} (\cn{engine/P203_ExplicitCardClosures.v}, line~584; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 16 machine-checked declaration(s) across \cn{P115b_HigherAGPinpoints.v}, \cn{P111_MordellShafarevich.v}, \cn{P109_ABC.v}, \cn{P115_ConjecturePinpoints.v}, \cn{P203_ExplicitCardClosures.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+The explicit finite-list closure \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties\_\allowbreak{}g1} assumes \texttt{abc\_\allowbreak{}conjecture} and encodes genus-$1$ short Weierstrass pairs $(A,B)$ via \texttt{weierstrass\_\allowbreak{}good\_\allowbreak{}outside} rather than isomorphism classes of higher-dimensional abelian varieties over arbitrary number fields. Only $d=1$ is covered, and the code is \texttt{cantor\_\allowbreak{}pair A B}, not an isomorphism class. The predicate is a radical bound $\mathrm{rad}A\,\mathrm{rad}B\,\mathrm{rad}D \le \prod S$ with no curve or reduction data.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{arithmetic geometry (abelian varieties, good reduction), Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item Replace the abstract \texttt{good\_\allowbreak{}outside} of \texttt{shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint} (P115b\_\allowbreak{}HigherAGPinpoints.v:221-225) by abelian varieties over a number field with good reduction outside a finite set of places.
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.v}, \texttt{P111\_\allowbreak{}MordellShafarevich.v}, \texttt{P109\_\allowbreak{}ABC.v}, \texttt{P115\_\allowbreak{}ConjecturePinpoints.v}, \texttt{P203\_\allowbreak{}ExplicitCardClosures.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N1 Shafarevich pinpoint predicate.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:223; no axioms). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#29.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P115b_HigherAGPinpoints.shafarevich_varieties_pinpoint} & \cn{engine/P115b_HigherAGPinpoints.v}:223 & no axioms \\
+\addlinespace[2pt]
+N2 & \cn{P111_MordellShafarevich.weierstrass_disc_core} & \cn{engine/P111_MordellShafarevich.v}:90 & no axioms \\
+\addlinespace[2pt]
+N3 & \cn{P109_ABC.abc_triple} & \cn{engine/P109_ABC.v}:64 & no axioms \\
+\addlinespace[2pt]
+N4 & \cn{P109_ABC.abc_conjecture} & \cn{engine/P109_ABC.v}:505 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P111_MordellShafarevich.rad_weierstrass_triple_le} & \cn{engine/P111_MordellShafarevich.v}:93 & no axioms \\
+\addlinespace[2pt]
+N6 & \cn{P111_MordellShafarevich.abc_implies_szpiro_disc_height} & \cn{engine/P111_MordellShafarevich.v}:126 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{P111_MordellShafarevich.abc_implies_shafarevich_g1_bounded} & \cn{engine/P111_MordellShafarevich.v}:158 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{P115_ConjecturePinpoints.abc_polyhedron_pinpoint} & \cn{engine/P115_ConjecturePinpoints.v}:283 & stdlib axioms only \\
+\addlinespace[2pt]
+N9 & \cn{P115_ConjecturePinpoints.abc_pinpoint_iff_abc_conjecture} & \cn{engine/P115_ConjecturePinpoints.v}:290 & stdlib axioms only \\
+\addlinespace[2pt]
+N10 & \cn{P115_ConjecturePinpoints.abc_pinpoint_discharges_diophantine_stack} & \cn{engine/P115_ConjecturePinpoints.v}:385 & stdlib axioms only \\
+\addlinespace[2pt]
+N11 & \cn{P109_ABC.abc_triple_sym} & \cn{engine/P109_ABC.v}:67 & no axioms \\
+\addlinespace[2pt]
+N12 & \cn{P109_ABC.abc_polyhedron_3} & \cn{engine/P109_ABC.v}:634 & stdlib axioms only \\
+\addlinespace[2pt]
+N13 & \cn{P109_ABC.abc_polyhedron_3_feasible_iff} & \cn{engine/P109_ABC.v}:639 & stdlib axioms only \\
+\addlinespace[2pt]
+N14 & \cn{P203_ExplicitCardClosures.weierstrass_good_outside} & \cn{engine/P203_ExplicitCardClosures.v}:574 & no axioms \\
+\addlinespace[2pt]
+N15 & \cn{P203_ExplicitCardClosures.bounded_index_implies_shafarevich_varieties} & \cn{engine/P203_ExplicitCardClosures.v}:563 & no axioms \\
+\addlinespace[2pt]
+N16 & \cn{P203_ExplicitCardClosures.abc_implies_shafarevich_varieties_g1} & \cn{engine/P203_ExplicitCardClosures.v}:584 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N1. Shafarevich pinpoint predicate} (\cn{P115b_HigherAGPinpoints.shafarevich_varieties_pinpoint}, \cn{engine/P115b_HigherAGPinpoints.v}:223).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For every list $S$ of naturals and every $d$, some finite list of codes contains every code $V$ with \texttt{good\_\allowbreak{}outside} $S$ $d$ $V$. The relation \texttt{good\_\allowbreak{}outside} is a parameter of the definition.
+
 \begin{lstlisting}
 Definition shafarevich_varieties_pinpoint
   (good_outside : list nat -> nat -> nat -> Prop) : Prop :=
@@ -42,23 +137,35 @@ Definition shafarevich_varieties_pinpoint
     exists classes : list nat,
       forall V : nat, good_outside S d V -> In V classes.
 \end{lstlisting}
-\textbf{N2 Weierstrass discriminant core.} \texttt{P111\_\allowbreak{}MordellShafarevich.weierstrass\_\allowbreak{}disc\_\allowbreak{}core} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:90; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N2. Weierstrass discriminant core} (\cn{P111_MordellShafarevich.weierstrass_disc_core}, \cn{engine/P111_MordellShafarevich.v}:90).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For natural numbers $A,B$, $D(A,B)=4A^3+27B^2$. This is the discriminant core of $y^2=x^3+Ax+B$, since the discriminant is $-16D$.
+
 \begin{lstlisting}
 Definition weierstrass_disc_core (A B : nat) : nat :=
   (4 * A ^ 3 + 27 * B ^ 2)%nat.
 \end{lstlisting}
-\textbf{N3 ABC triple.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}triple} (\texttt{engine/P109\_\allowbreak{}ABC.v}:64; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N3. ABC triple} (\cn{P109_ABC.abc_triple}, \cn{engine/P109_ABC.v}:64).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Natural numbers $a,b,c$ with $a\ge 1$, $b\ge 1$, $a+b=c$ and $\gcd(a,b)=1$.
+
 \begin{lstlisting}
 Definition abc_triple (a b c : nat) : Prop :=
   (1 <= a)%nat /\ (1 <= b)%nat /\ (a + b = c)%nat /\ Nat.gcd a b = 1%nat.
 \end{lstlisting}
-\textbf{N4 ABC conjecture (open).} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture} (\texttt{engine/P109\_\allowbreak{}ABC.v}:505; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N4. ABC conjecture (open)} (\cn{P109_ABC.abc_conjecture}, \cn{engine/P109_ABC.v}:505).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For every $\varepsilon>0$ there is $K>0$ with $c\le K\,\mathrm{rad}(abc)^{1+\varepsilon}$ for every ABC triple. This is an open problem; the engine does not prove it.
+
 \begin{lstlisting}
 Definition abc_conjecture : Prop :=
   forall eps : R, 0 < eps ->
@@ -66,43 +173,64 @@ Definition abc_conjecture : Prop :=
       forall a b c : nat, abc_triple a b c ->
         INR c <= K * Rpower (INR (rad (a * b * c)%nat)) (1 + eps).
 \end{lstlisting}
-\textbf{N11 ABC triple symmetry.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}triple\_\allowbreak{}sym} (\texttt{engine/P109\_\allowbreak{}ABC.v}:67; no axioms). Uses: N3.
+\medskip
+
+\noindent\textbf{N11. ABC triple symmetry} (\cn{P109_ABC.abc_triple_sym}, \cn{engine/P109_ABC.v}:67).\\
+{\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 If \texttt{abc\_\allowbreak{}triple} $a$ $b$ $c$ holds then \texttt{abc\_\allowbreak{}triple} $b$ $a$ $c$ holds.
+
 \begin{lstlisting}
 Lemma abc_triple_sym : forall a b c : nat,
   abc_triple a b c -> abc_triple b a c.
 \end{lstlisting}
-\textbf{N12 ABC three-half-space polyhedron.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}polyhedron\_\allowbreak{}3} (\texttt{engine/P109\_\allowbreak{}ABC.v}:634; stdlib axioms only). Uses: none.
+\medskip
+
+\noindent\textbf{N12. ABC three-half-space polyhedron} (\cn{P109_ABC.abc_polyhedron_3}, \cn{engine/P109_ABC.v}:634).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Three half-spaces in $(u_a,u_b)$: $u_a+u_b\le(1+\varepsilon)\ln\mathrm{rad}(abc)+\ln K$, $u_a\ge\ln a$, and $u_b\ge\ln c-\ln a$.
+
 \begin{lstlisting}
 Definition abc_polyhedron_3 (K eps : R) (a b c : nat) : list HalfSpace :=
   [ mk_halfspace [1; 1] ((1 + eps) * ln (INR (rad (a * b * c)%nat)) + ln K);
     mk_halfspace [- 1; 0] (- ln (INR a));
     mk_halfspace [0; - 1] (- (ln (INR c) - ln (INR a))) ].
 \end{lstlisting}
-\textbf{N13 Feasibility of the ABC polyhedron.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}polyhedron\_\allowbreak{}3\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P109\_\allowbreak{}ABC.v}:639; stdlib axioms only). Uses: N12.
+\medskip
+
+\noindent\textbf{N13. Feasibility of the ABC polyhedron} (\cn{P109_ABC.abc_polyhedron_3_feasible_iff}, \cn{engine/P109_ABC.v}:639).\\
+{\small\emph{Prerequisites:} N12 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The polyhedron \texttt{abc\_\allowbreak{}polyhedron\_\allowbreak{}3} has a feasible point if and only if $\ln c\le(1+\varepsilon)\ln\mathrm{rad}(abc)+\ln K$.
+
 \begin{lstlisting}
 Theorem abc_polyhedron_3_feasible_iff : forall K eps a b c,
   (exists u_a u_b, in_polyhedron (abc_polyhedron_3 K eps a b c) [u_a; u_b]) <->
   ln (INR c) <= (1 + eps) * ln (INR (rad (a * b * c)%nat)) + ln K.
 \end{lstlisting}
-\subsection*{2. Core lemmas}
-\textbf{N5 Radical of the Weierstrass triple.} \texttt{P111\_\allowbreak{}MordellShafarevich.rad\_\allowbreak{}weierstrass\_\allowbreak{}triple\_\allowbreak{}le} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:93; no axioms). Uses: N2.
+\medskip
+
+\subsection{Core lemmas}
+
+\noindent\textbf{N5. Radical of the Weierstrass triple} (\cn{P111_MordellShafarevich.rad_weierstrass_triple_le}, \cn{engine/P111_MordellShafarevich.v}:93).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For $A,B\ge 1$ the radical of $4A^3\cdot 27B^2\cdot D$ is at most $6\,\mathrm{rad}(A)\,\mathrm{rad}(B)\,\mathrm{rad}(D)$, where $D=D(A,B)$.
+
 \begin{lstlisting}
 Lemma rad_weierstrass_triple_le : forall A B : nat,
   (1 <= A)%nat -> (1 <= B)%nat ->
   let D := weierstrass_disc_core A B in
   (rad ((4 * A ^ 3) * (27 * B ^ 2) * D) <= 6 * rad A * rad B * rad D)%nat.
 \end{lstlisting}
-\textbf{N6 Szpiro-type height bound from ABC.} \texttt{P111\_\allowbreak{}MordellShafarevich.abc\_\allowbreak{}implies\_\allowbreak{}szpiro\_\allowbreak{}disc\_\allowbreak{}height} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:126; stdlib axioms only). Uses: N2, N4, N5.
+\medskip
+
+\noindent\textbf{N6. Szpiro-type height bound from ABC} (\cn{P111_MordellShafarevich.abc_implies_szpiro_disc_height}, \cn{engine/P111_MordellShafarevich.v}:126).\\
+{\small\emph{Prerequisites:} N2, N4, N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 If \texttt{abc\_\allowbreak{}conjecture} holds, then for each $\varepsilon>0$ there is $K>0$ such that $D(A,B)\le K(6\,\mathrm{rad}A\,\mathrm{rad}B\,\mathrm{rad}D)^{1+\varepsilon}$ for all natural numbers $A,B\ge 1$ with $\gcd(4A^3,27B^2)=1$.
+
 \begin{lstlisting}
 Theorem abc_implies_szpiro_disc_height :
   abc_conjecture ->
@@ -114,9 +242,13 @@ Theorem abc_implies_szpiro_disc_height :
         let D := weierstrass_disc_core A B in
         INR D <= K * Rpower (INR (6 * rad A * rad B * rad D)) (1 + eps).
 \end{lstlisting}
-\textbf{N7 Effective genus-1 Shafarevich bound.} \texttt{P111\_\allowbreak{}MordellShafarevich.abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:158; stdlib axioms only). Uses: N2, N4, N6.
+\medskip
+
+\noindent\textbf{N7. Effective genus-1 Shafarevich bound} (\cn{P111_MordellShafarevich.abc_implies_shafarevich_g1_bounded}, \cn{engine/P111_MordellShafarevich.v}:158).\\
+{\small\emph{Prerequisites:} N2, N4, N6 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 If \texttt{abc\_\allowbreak{}conjecture} holds, then for each natural number $R_0\ge 1$ there is $M>0$ such that $A\le M$ and $B\le M$ for all natural numbers $A,B\ge 1$ with $\gcd(4A^3,27B^2)=1$ and $\mathrm{rad}A\cdot\mathrm{rad}B\cdot\mathrm{rad}D\le R_0$.
+
 \begin{lstlisting}
 Theorem abc_implies_shafarevich_g1_bounded :
   abc_conjecture ->
@@ -128,9 +260,13 @@ Theorem abc_implies_shafarevich_g1_bounded :
         (rad A * rad B * rad (weierstrass_disc_core A B) <= R0)%nat ->
         INR A <= M /\ INR B <= M.
 \end{lstlisting}
-\textbf{N14 Short Weierstrass good reduction outside S.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.weierstrass\_\allowbreak{}good\_\allowbreak{}outside} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:574; no axioms). Uses: N2.
+\medskip
+
+\noindent\textbf{N14. Short Weierstrass good reduction outside S} (\cn{P203_ExplicitCardClosures.weierstrass_good_outside}, \cn{engine/P203_ExplicitCardClosures.v}:574).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Concrete genus-1 predicate: $d=1$ and $\mathrm{code}=\mathrm{cantor\_pair}\,A\,B$ for some $A,B \ge 1$ with $\gcd(4A^3,27B^2)=1$ and $\mathrm{rad}(A)\,\mathrm{rad}(B)\,\mathrm{rad}(4A^3+27B^2) \le \prod S$, where $\prod S$ is \texttt{fold\_\allowbreak{}right Nat.mul 1 S}.
+
 \begin{lstlisting}
 Definition weierstrass_good_outside (S : list nat) (d code : nat) : Prop :=
   d = 1 /\
@@ -140,10 +276,15 @@ Definition weierstrass_good_outside (S : list nat) (d code : nat) : Prop :=
     Nat.gcd (4 * A ^ 3) (27 * B ^ 2) = 1 /\
     rad A * rad B * rad (weierstrass_disc_core A B) <= fold_right Nat.mul 1 S.
 \end{lstlisting}
-\subsection*{3. Main results}
-\textbf{N8 ABC polyhedron pinpoint.} \texttt{P115\_\allowbreak{}ConjecturePinpoints.abc\_\allowbreak{}polyhedron\_\allowbreak{}pinpoint} (\texttt{engine/P115\_\allowbreak{}ConjecturePinpoints.v}:283; stdlib axioms only). Uses: N3, N12.
+\medskip
+
+\subsection{Main results}
+
+\noindent\textbf{N8. ABC polyhedron pinpoint} (\cn{P115_ConjecturePinpoints.abc_polyhedron_pinpoint}, \cn{engine/P115_ConjecturePinpoints.v}:283).\\
+{\small\emph{Prerequisites:} N3, N12 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For every $\varepsilon>0$ there is $K>0$ such that every ABC triple has a feasible point in the polyhedron \texttt{abc\_\allowbreak{}polyhedron\_\allowbreak{}3} for $K$ and $\varepsilon$.
+
 \begin{lstlisting}
 Definition abc_polyhedron_pinpoint : Prop :=
   forall eps : R, 0 < eps ->
@@ -152,16 +293,24 @@ Definition abc_polyhedron_pinpoint : Prop :=
         abc_triple a b c ->
         exists u_a u_b, in_polyhedron (abc_polyhedron_3 K eps a b c) [u_a; u_b].
 \end{lstlisting}
-\textbf{N9 ABC pinpoint equivalent to ABC.} \texttt{P115\_\allowbreak{}ConjecturePinpoints.abc\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}abc\_\allowbreak{}conjecture} (\texttt{engine/P115\_\allowbreak{}ConjecturePinpoints.v}:290; stdlib axioms only). Uses: N4, N8, N13.
+\medskip
+
+\noindent\textbf{N9. ABC pinpoint equivalent to ABC} (\cn{P115_ConjecturePinpoints.abc_pinpoint_iff_abc_conjecture}, \cn{engine/P115_ConjecturePinpoints.v}:290).\\
+{\small\emph{Prerequisites:} N4, N8, N13 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The ABC polyhedron pinpoint holds if and only if \texttt{abc\_\allowbreak{}conjecture} holds.
+
 \begin{lstlisting}
 Theorem abc_pinpoint_iff_abc_conjecture :
   abc_polyhedron_pinpoint <-> abc_conjecture.
 \end{lstlisting}
-\textbf{N10 Discharge of the genus-1 bound.} \texttt{P115\_\allowbreak{}ConjecturePinpoints.abc\_\allowbreak{}pinpoint\_\allowbreak{}discharges\_\allowbreak{}diophantine\_\allowbreak{}stack} (\texttt{engine/P115\_\allowbreak{}ConjecturePinpoints.v}:385; stdlib axioms only). Uses: N2, N7, N8, N9.
+\medskip
+
+\noindent\textbf{N10. Discharge of the genus-1 bound} (\cn{P115_ConjecturePinpoints.abc_pinpoint_discharges_diophantine_stack}, \cn{engine/P115_ConjecturePinpoints.v}:385).\\
+{\small\emph{Prerequisites:} N2, N7, N8, N9 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The ABC polyhedron pinpoint implies three things: for $m,n \ge 2$, \texttt{roth\_\allowbreak{}polyhedron\_\allowbreak{}pinpoint} for $m^{1/n}$ whenever $m^{1/n}$ is not rational; the genus-1 bound of N7 for every $R_0 \ge 1$; and for some $K>0$ and $N_0$, no Fermat solution \texttt{fermat\_\allowbreak{}solution} with $n \ge N_0$ is feasible for \texttt{fermat\_\allowbreak{}abc\_\allowbreak{}polyhedron} $K$ $z$ $n$.
+
 \begin{lstlisting}
 Theorem abc_pinpoint_discharges_diophantine_stack :
   abc_polyhedron_pinpoint ->
@@ -184,9 +333,13 @@ Theorem abc_pinpoint_discharges_diophantine_stack :
        (N0 <= n)%nat -> fermat_solution x y z n ->
        ~ (exists u, in_polyhedron (fermat_abc_polyhedron K z n) [u])).
 \end{lstlisting}
-\textbf{N15 Bounded index implies Shafarevich pinpoint.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.bounded\_\allowbreak{}index\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:563; no axioms). Uses: N1.
+\medskip
+
+\noindent\textbf{N15. Bounded index implies Shafarevich pinpoint} (\cn{P203_ExplicitCardClosures.bounded_index_implies_shafarevich_varieties}, \cn{engine/P203_ExplicitCardClosures.v}:563).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 General closure: a bound \texttt{V \textless{}= B S d} on every code with \texttt{good\_\allowbreak{}outside S d V}, taken as a hypothesis, proves \texttt{shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint good\_\allowbreak{}outside}.
+
 \begin{lstlisting}
 Theorem bounded_index_implies_shafarevich_varieties :
   forall (good_outside : list nat -> nat -> nat -> Prop)
@@ -194,96 +347,136 @@ Theorem bounded_index_implies_shafarevich_varieties :
   (forall S d V, good_outside S d V -> V <= B S d) ->
   shafarevich_varieties_pinpoint good_outside.
 \end{lstlisting}
-\textbf{N16 ABC closes genus-1 Shafarevich varieties pinpoint.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties\_\allowbreak{}g1} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:584; stdlib axioms only). Uses: N1, N4, N7, N14, N15.
+\medskip
+
+\noindent\textbf{N16. ABC closes genus-1 Shafarevich varieties pinpoint} (\cn{P203_ExplicitCardClosures.abc_implies_shafarevich_varieties_g1}, \cn{engine/P203_ExplicitCardClosures.v}:584).\\
+{\small\emph{Prerequisites:} N1, N4, N7, N14, N15 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Assuming \texttt{abc\_\allowbreak{}conjecture}, proves \texttt{shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint weierstrass\_\allowbreak{}good\_\allowbreak{}outside} by bounding Cantor codes from \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded}.
+
 \begin{lstlisting}
 Theorem abc_implies_shafarevich_varieties_g1 :
   abc_conjecture ->
   shafarevich_varieties_pinpoint weierstrass_good_outside.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Definitions and the pinpoint}
-\paragraph{1.2 A height-type bound gives the pinpoint.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Definitions and the pinpoint}
+
+\begin{exercise}[1.2: A height-type bound gives the pinpoint]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.shafarevich_varieties_pinpoint}.}\\[3pt]
 Let $N$ be a function from pairs (list of naturals, natural number) to naturals, such that \texttt{good\_\allowbreak{}outside} $S$ $d$ $V$ implies $V<N(S,d)$ for all $S$, $d$, $V$. Show that \texttt{shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint} \texttt{good\_\allowbreak{}outside} holds.
+\end{exercise}
 
-\emph{Hint.} Take the list $0,1,\dots,N(S,d)-1$ as the finite list of classes.
+\noindent\emph{Hint.} Take the list $0,1,\dots,N(S,d)-1$ as the finite list of classes.
 
-\emph{Solution.} Fix $S$ and $d$. Let classes be the list $0,1,\dots,N(S,d)-1$. If \texttt{good\_\allowbreak{}outside} $S$ $d$ $V$ holds, then $V<N(S,d)$ by hypothesis, and since $V$ is a natural number, $V$ occurs in this list. So the existence part of the definition holds for every $S$ and $d$.
+\begin{proof}[Solution]
+Fix $S$ and $d$. Let classes be the list $0,1,\dots,N(S,d)-1$. If \texttt{good\_\allowbreak{}outside} $S$ $d$ $V$ holds, then $V<N(S,d)$ by hypothesis, and since $V$ is a natural number, $V$ occurs in this list. So the existence part of the definition holds for every $S$ and $d$.
+\end{proof}
 
-\paragraph{1.3 The always-true predicate breaks the pinpoint.} {\small (Coq: \texttt{P115b\_\allowbreak{}HigherAGPinpoints.shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[1.3: The always-true predicate breaks the pinpoint]
+{\small\emph{Verified Coq anchors:} \cn{P115b_HigherAGPinpoints.shafarevich_varieties_pinpoint}.}\\[3pt]
 Let \texttt{good\_\allowbreak{}outside} be the relation that holds for all $S$, $d$, $V$. Show that \texttt{shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint} \texttt{good\_\allowbreak{}outside} is false.
+\end{exercise}
 
-\emph{Hint.} Any finite list of naturals has a natural number larger than all its entries.
+\noindent\emph{Hint.} Any finite list of naturals has a natural number larger than all its entries.
 
-\emph{Solution.} Suppose a list classes of naturals satisfies the pinpoint for $S=[\,]$ and $d=0$. Then every natural $V$ lies in classes. Let $m$ be the sum of the entries of classes and take $V=m+1$. Each entry is at most $m$, so $V$ is not in classes. This contradicts the assumption, so the pinpoint is false for this relation.
+\begin{proof}[Solution]
+Suppose a list classes of naturals satisfies the pinpoint for $S=[\,]$ and $d=0$. Then every natural $V$ lies in classes. Let $m$ be the sum of the entries of classes and take $V=m+1$. Each entry is at most $m$, so $V$ is not in classes. This contradicts the assumption, so the pinpoint is false for this relation.
+\end{proof}
 
-\subsection*{Part 2. Genus-1 bound from ABC}
-\paragraph{2.1 Finitely many small Weierstrass data.} {\small (Coq: \texttt{P111\_\allowbreak{}MordellShafarevich.abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded})}
+\subsection{Part 2: Genus-1 bound from ABC}
 
+\begin{exercise}[2.1: Finitely many small Weierstrass data]
+{\small\emph{Verified Coq anchors:} \cn{P111_MordellShafarevich.abc_implies_shafarevich_g1_bounded}.}\\[3pt]
 Assume \texttt{abc\_\allowbreak{}conjecture} and fix $R_0\ge 1$. Show that the set of pairs $(A,B)$ of positive integers with $\gcd(4A^3,27B^2)=1$ and $\mathrm{rad}A\cdot\mathrm{rad}B\cdot\mathrm{rad}(4A^3+27B^2)\le R_0$ is finite.
+\end{exercise}
 
-\emph{Hint.} Apply the bound of N7, then count integer points in a box.
+\noindent\emph{Hint.} Apply the bound of N7, then count integer points in a box.
 
-\emph{Solution.} By the theorem there is a real $M>0$ such that every such pair has $A\le M$ and $B\le M$. Hence every such pair lies in the set of pairs of integers in $\{1,\dots,\lfloor M\rfloor\}$, which is finite. So the set is finite.
+\begin{proof}[Solution]
+By the theorem there is a real $M>0$ such that every such pair has $A\le M$ and $B\le M$. Hence every such pair lies in the set of pairs of integers in $\{1,\dots,\lfloor M\rfloor\}$, which is finite. So the set is finite.
+\end{proof}
 
-\paragraph{2.2 Hypotheses for A equal 1 and B equal 1.} {\small (Coq: \texttt{P111\_\allowbreak{}MordellShafarevich.abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded}, \texttt{P111\_\allowbreak{}MordellShafarevich.weierstrass\_\allowbreak{}disc\_\allowbreak{}core})}
-
+\begin{exercise}[2.2: Hypotheses for A equal 1 and B equal 1]
+{\small\emph{Verified Coq anchors:} \cn{P111_MordellShafarevich.abc_implies_shafarevich_g1_bounded}, \cn{P111_MordellShafarevich.weierstrass_disc_core}.}\\[3pt]
 Assume \texttt{abc\_\allowbreak{}conjecture}. Let $A=B=1$ and $R_0=31$. Check the hypotheses of the genus-1 bound: that $\gcd(4A^3,27B^2)=1$ and that $\mathrm{rad}A\cdot\mathrm{rad}B\cdot\mathrm{rad}D\le R_0$ for $D=4A^3+27B^2$.
+\end{exercise}
 
-\emph{Hint.} Compute $D$ first. Then use that $31$ is prime.
+\noindent\emph{Hint.} Compute $D$ first. Then use that $31$ is prime.
 
-\emph{Solution.} We have $D=4\cdot 1+27\cdot 1=31$. Also $\gcd(4,27)=1$. The radical of $1$ is $1$, and $31$ is prime, so $\mathrm{rad}D=31$. The product is $1\cdot 1\cdot 31=31\le 31$. All hypotheses hold, so the theorem gives $A\le M$ and $B\le M$ for some $M$ depending on $R_0=31$.
+\begin{proof}[Solution]
+We have $D=4\cdot 1+27\cdot 1=31$. Also $\gcd(4,27)=1$. The radical of $1$ is $1$, and $31$ is prime, so $\mathrm{rad}D=31$. The product is $1\cdot 1\cdot 31=31\le 31$. All hypotheses hold, so the theorem gives $A\le M$ and $B\le M$ for some $M$ depending on $R_0=31$.
+\end{proof}
 
-\paragraph{2.3 Szpiro-type height bound from ABC.} {\small (Coq: \texttt{P111\_\allowbreak{}MordellShafarevich.abc\_\allowbreak{}implies\_\allowbreak{}szpiro\_\allowbreak{}disc\_\allowbreak{}height}, \texttt{P111\_\allowbreak{}MordellShafarevich.rad\_\allowbreak{}weierstrass\_\allowbreak{}triple\_\allowbreak{}le})}
-
+\begin{exercise}[2.3: Szpiro-type height bound from ABC]
+{\small\emph{Verified Coq anchors:} \cn{P111_MordellShafarevich.abc_implies_szpiro_disc_height}, \cn{P111_MordellShafarevich.rad_weierstrass_triple_le}.}\\[3pt]
 Assume \texttt{abc\_\allowbreak{}conjecture} and fix $\varepsilon>0$. Show that there is $K>0$ such that $D\le K\,(6\,\mathrm{rad}A\,\mathrm{rad}B\,\mathrm{rad}D)^{1+\varepsilon}$ for all natural numbers $A,B\ge 1$ with $\gcd(4A^3,27B^2)=1$, where $D=4A^3+27B^2$.
+\end{exercise}
 
-\emph{Hint.} Apply \texttt{abc\_\allowbreak{}conjecture} to the triple $(4A^3,27B^2,D)$, then bound the radical with \texttt{rad\_\allowbreak{}weierstrass\_\allowbreak{}triple\_\allowbreak{}le}.
+\noindent\emph{Hint.} Apply \texttt{abc\_\allowbreak{}conjecture} to the triple $(4A^3,27B^2,D)$, then bound the radical with \texttt{rad\_\allowbreak{}weierstrass\_\allowbreak{}triple\_\allowbreak{}le}.
 
-\emph{Solution.} Let $K>0$ be the constant that \texttt{abc\_\allowbreak{}conjecture} gives for $\varepsilon$. For $A,B\ge 1$ the numbers $a=4A^3$ and $b=27B^2$ are at least 1, $a+b=D$ holds by definition, and $\gcd(a,b)=1$ is the hypothesis. So \texttt{abc\_\allowbreak{}triple} $a$ $b$ $D$ holds and $D\le K\,\mathrm{rad}(abD)^{1+\varepsilon}$. Lemma \texttt{rad\_\allowbreak{}weierstrass\_\allowbreak{}triple\_\allowbreak{}le} gives $\mathrm{rad}(abD)\le 6\,\mathrm{rad}A\,\mathrm{rad}B\,\mathrm{rad}D$ as natural numbers. Since $\mathrm{rad}(abD)\ge 1$ and $1+\varepsilon>0$, the real power is monotone in its base. Multiplying by $K$ gives the claim.
+\begin{proof}[Solution]
+Let $K>0$ be the constant that \texttt{abc\_\allowbreak{}conjecture} gives for $\varepsilon$. For $A,B\ge 1$ the numbers $a=4A^3$ and $b=27B^2$ are at least 1, $a+b=D$ holds by definition, and $\gcd(a,b)=1$ is the hypothesis. So \texttt{abc\_\allowbreak{}triple} $a$ $b$ $D$ holds and $D\le K\,\mathrm{rad}(abD)^{1+\varepsilon}$. Lemma \texttt{rad\_\allowbreak{}weierstrass\_\allowbreak{}triple\_\allowbreak{}le} gives $\mathrm{rad}(abD)\le 6\,\mathrm{rad}A\,\mathrm{rad}B\,\mathrm{rad}D$ as natural numbers. Since $\mathrm{rad}(abD)\ge 1$ and $1+\varepsilon>0$, the real power is monotone in its base. Multiplying by $K$ gives the claim.
+\end{proof}
 
-\paragraph{2.4 Bounded index implies finite class list.} {\small (Coq: \texttt{P203\_\allowbreak{}ExplicitCardClosures.bounded\_\allowbreak{}index\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties}, \texttt{P115b\_\allowbreak{}HigherAGPinpoints.shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint})}
-
+\begin{exercise}[2.4: Bounded index implies finite class list]
+{\small\emph{Verified Coq anchors:} \cn{P203_ExplicitCardClosures.bounded_index_implies_shafarevich_varieties}, \cn{P115b_HigherAGPinpoints.shafarevich_varieties_pinpoint}.}\\[3pt]
 Explain how \texttt{bounded\_\allowbreak{}index\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties} formalizes Exercise 1.2 into a reusable Coq theorem for any \texttt{good\_\allowbreak{}outside} bounded by \texttt{B S d}.
+\end{exercise}
 
-\emph{Hint.} Use \texttt{seq 0 (B S d + 1)} and \texttt{in\_\allowbreak{}seq}.
+\noindent\emph{Hint.} Use \texttt{seq 0 (B S d + 1)} and \texttt{in\_\allowbreak{}seq}.
 
-\emph{Solution.} The list \texttt{seq 0 (S (B S d))} contains every natural number $V \le B(S,d)$, immediately witnessing \texttt{shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint good\_\allowbreak{}outside}.
+\begin{proof}[Solution]
+The list \texttt{seq 0 (S (B S d))} contains every natural number $V \le B(S,d)$, immediately witnessing \texttt{shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint good\_\allowbreak{}outside}.
+\end{proof}
 
-\paragraph{2.5 Shafarevich pinpoint for Weierstrass pairs from ABC.} {\small (Coq: \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties\_\allowbreak{}g1}, \texttt{P203\_\allowbreak{}ExplicitCardClosures.weierstrass\_\allowbreak{}good\_\allowbreak{}outside})}
-
+\begin{exercise}[2.5: Shafarevich pinpoint for Weierstrass pairs from ABC]
+{\small\emph{Verified Coq anchors:} \cn{P203_ExplicitCardClosures.abc_implies_shafarevich_varieties_g1}, \cn{P203_ExplicitCardClosures.weierstrass_good_outside}.}\\[3pt]
 Why does \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties\_\allowbreak{}g1} satisfy \texttt{shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint weierstrass\_\allowbreak{}good\_\allowbreak{}outside} under \texttt{abc\_\allowbreak{}conjecture}?
+\end{exercise}
 
-\emph{Hint.} Apply \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded} at a radical ceiling determined by $S$, then apply \texttt{bounded\_\allowbreak{}index\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties}.
+\noindent\emph{Hint.} Apply \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded} at a radical ceiling determined by $S$, then apply \texttt{bounded\_\allowbreak{}index\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties}.
 
-\emph{Solution.} For a given $S$, \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded} is applied at $R_0=\max(1,\prod S)$, with $\prod S$ the value of \texttt{fold\_\allowbreak{}right Nat.mul 1 S}. It gives $M$ with $A,B\le M$. Put $K=\mathrm{Z.to\_nat}(\mathrm{up}\,M)$, so $K\ge M$, $A,B\le K$, and the code \texttt{cantor\_\allowbreak{}pair A B} is at most \texttt{cantor\_\allowbreak{}pair K K}. The list \texttt{seq 0 (S (cantor\_\allowbreak{}pair K K))} then witnesses the pinpoint, as in \texttt{bounded\_\allowbreak{}index\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties}. The code is a Cantor pairing, not an isomorphism class.
+\begin{proof}[Solution]
+For a given $S$, \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded} is applied at $R_0=\max(1,\prod S)$, with $\prod S$ the value of \texttt{fold\_\allowbreak{}right Nat.mul 1 S}. It gives $M$ with $A,B\le M$. Put $K=\mathrm{Z.to\_nat}(\mathrm{up}\,M)$, so $K\ge M$, $A,B\le K$, and the code \texttt{cantor\_\allowbreak{}pair A B} is at most \texttt{cantor\_\allowbreak{}pair K K}. The list \texttt{seq 0 (S (cantor\_\allowbreak{}pair K K))} then witnesses the pinpoint, as in \texttt{bounded\_\allowbreak{}index\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties}. The code is a Cantor pairing, not an isomorphism class.
+\end{proof}
 
-\subsection*{Part 3. Discharge from the ABC pinpoint}
-\paragraph{3.1 ABC triples are symmetric in the two summands.} {\small (Coq: \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}triple\_\allowbreak{}sym})}
+\subsection{Part 3: Discharge from the ABC pinpoint}
 
+\begin{exercise}[3.1: ABC triples are symmetric in the two summands]
+{\small\emph{Verified Coq anchors:} \cn{P109_ABC.abc_triple_sym}.}\\[3pt]
 Show that if \texttt{abc\_\allowbreak{}triple} $a$ $b$ $c$ holds, then \texttt{abc\_\allowbreak{}triple} $b$ $a$ $c$ holds.
+\end{exercise}
 
-\emph{Hint.} Use commutativity of addition and \texttt{Nat.gcd\_\allowbreak{}comm}.
+\noindent\emph{Hint.} Use commutativity of addition and \texttt{Nat.gcd\_\allowbreak{}comm}.
 
-\emph{Solution.} Assume $a\ge 1$, $b\ge 1$, $a+b=c$ and $\gcd(a,b)=1$. Then $b\ge 1$ and $a\ge 1$. Also $b+a=a+b=c$ by commutativity. Finally $\gcd(b,a)=\gcd(a,b)=1$ by \texttt{Nat.gcd\_\allowbreak{}comm}. So all four conditions hold for the triple $(b,a,c)$.
+\begin{proof}[Solution]
+Assume $a\ge 1$, $b\ge 1$, $a+b=c$ and $\gcd(a,b)=1$. Then $b\ge 1$ and $a\ge 1$. Also $b+a=a+b=c$ by commutativity. Finally $\gcd(b,a)=\gcd(a,b)=1$ by \texttt{Nat.gcd\_\allowbreak{}comm}. So all four conditions hold for the triple $(b,a,c)$.
+\end{proof}
 
-\paragraph{3.2 The ABC pinpoint implies ABC.} {\small (Coq: \texttt{P115\_\allowbreak{}ConjecturePinpoints.abc\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}abc\_\allowbreak{}conjecture}, \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}polyhedron\_\allowbreak{}3\_\allowbreak{}feasible\_\allowbreak{}iff})}
-
+\begin{exercise}[3.2: The ABC pinpoint implies ABC]
+{\small\emph{Verified Coq anchors:} \cn{P115_ConjecturePinpoints.abc_pinpoint_iff_abc_conjecture}, \cn{P109_ABC.abc_polyhedron_3_feasible_iff}.}\\[3pt]
 Show that \texttt{abc\_\allowbreak{}polyhedron\_\allowbreak{}pinpoint} implies \texttt{abc\_\allowbreak{}conjecture}.
+\end{exercise}
 
-\emph{Hint.} Feasibility of the polyhedron gives $\ln c\le(1+\varepsilon)\ln\mathrm{rad}(abc)+\ln K$. Exponentiate.
+\noindent\emph{Hint.} Feasibility of the polyhedron gives $\ln c\le(1+\varepsilon)\ln\mathrm{rad}(abc)+\ln K$. Exponentiate.
 
-\emph{Solution.} Let $\varepsilon>0$. The pinpoint gives $K>0$ such that every ABC triple has a feasible point in \texttt{abc\_\allowbreak{}polyhedron\_\allowbreak{}3} for $K$ and $\varepsilon$. By \texttt{abc\_\allowbreak{}polyhedron\_\allowbreak{}3\_\allowbreak{}feasible\_\allowbreak{}iff}, $\ln c\le(1+\varepsilon)\ln\mathrm{rad}(abc)+\ln K$. Since $c\ge 1$ and $\mathrm{rad}(abc)\ge 1$, exponentiating gives $c\le \exp((1+\varepsilon)\ln\mathrm{rad}(abc))\cdot K=K\,\mathrm{rad}(abc)^{1+\varepsilon}$. This is the bound in \texttt{abc\_\allowbreak{}conjecture}.
+\begin{proof}[Solution]
+Let $\varepsilon>0$. The pinpoint gives $K>0$ such that every ABC triple has a feasible point in \texttt{abc\_\allowbreak{}polyhedron\_\allowbreak{}3} for $K$ and $\varepsilon$. By \texttt{abc\_\allowbreak{}polyhedron\_\allowbreak{}3\_\allowbreak{}feasible\_\allowbreak{}iff}, $\ln c\le(1+\varepsilon)\ln\mathrm{rad}(abc)+\ln K$. Since $c\ge 1$ and $\mathrm{rad}(abc)\ge 1$, exponentiating gives $c\le \exp((1+\varepsilon)\ln\mathrm{rad}(abc))\cdot K=K\,\mathrm{rad}(abc)^{1+\varepsilon}$. This is the bound in \texttt{abc\_\allowbreak{}conjecture}.
+\end{proof}
 
-\paragraph{3.3 Discharge of the genus-1 bound.} {\small (Coq: \texttt{P115\_\allowbreak{}ConjecturePinpoints.abc\_\allowbreak{}pinpoint\_\allowbreak{}discharges\_\allowbreak{}diophantine\_\allowbreak{}stack}, \texttt{P111\_\allowbreak{}MordellShafarevich.abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded})}
-
+\begin{exercise}[3.3: Discharge of the genus-1 bound]
+{\small\emph{Verified Coq anchors:} \cn{P115_ConjecturePinpoints.abc_pinpoint_discharges_diophantine_stack}, \cn{P111_MordellShafarevich.abc_implies_shafarevich_g1_bounded}.}\\[3pt]
 Assume \texttt{abc\_\allowbreak{}polyhedron\_\allowbreak{}pinpoint}. Show that the genus-1 bound of N7 holds, with the same statement as in that theorem.
+\end{exercise}
 
-\emph{Hint.} Apply exercise 3.2, then the theorem N7.
+\noindent\emph{Hint.} Apply exercise 3.2, then the theorem N7.
 
-\emph{Solution.} By exercise 3.2, \texttt{abc\_\allowbreak{}conjecture} holds. Then \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded} gives the bound for every $R_0\ge 1$. This is the same argument as in \texttt{abc\_\allowbreak{}pinpoint\_\allowbreak{}discharges\_\allowbreak{}diophantine\_\allowbreak{}stack}, which applies the same theorem to the \texttt{abc\_\allowbreak{}conjecture} obtained from the pinpoint.
+\begin{proof}[Solution]
+By exercise 3.2, \texttt{abc\_\allowbreak{}conjecture} holds. Then \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded} gives the bound for every $R_0\ge 1$. This is the same argument as in \texttt{abc\_\allowbreak{}pinpoint\_\allowbreak{}discharges\_\allowbreak{}diophantine\_\allowbreak{}stack}, which applies the same theorem to the \texttt{abc\_\allowbreak{}conjecture} obtained from the pinpoint.
+\end{proof}
 
 \end{document}

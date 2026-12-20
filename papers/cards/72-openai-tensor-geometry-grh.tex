@@ -1,51 +1,135 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 53B20, 68Q17; Secondary 68V20, 15A69}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Tensor Geometry, OpenAiTensorGeometryGrh}
+\title[OpenAiTensorGeometryGrh]{GRH via SBP tensor geometry \& conformal L-metric (OpenAI Dec 2026 pattern)\\[4pt]{\normalsize\normalfont Statement Card \#72 \textperiodcentered{} Tensor Geometry \textperiodcentered{} Conditional in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries GRH via SBP tensor geometry \& conformal L-metric (OpenAI Dec 2026 pattern)}\\[2pt]
-{\small Card \#72 \textperiodcentered{} Tensor Geometry \textperiodcentered{} Conditional in Coq}
+\begin{abstract}
+Module \texttt{P121\_\allowbreak{}TensorGeometryGrh} builds the conformal $L$-metric \texttt{l\_\allowbreak{}conf\_\allowbreak{}field} on \texttt{N33\_\allowbreak{}TensorGeometryLine}, proving \texttt{l\_\allowbreak{}metric\_\allowbreak{}conformal\_\allowbreak{}factor}, \texttt{l\_\allowbreak{}metric\_\allowbreak{}flat} ($K = 0$), \texttt{l\_\allowbreak{}metric\_\allowbreak{}scalar\_\allowbreak{}and\_\allowbreak{}ricci\_\allowbreak{}vanish}, \texttt{l\_\allowbreak{}metric\_\allowbreak{}radial\_\allowbreak{}christoffel} ($\Gamma^0_{00} = -\operatorname{Re} V$), \texttt{l\_\allowbreak{}metric\_\allowbreak{}nondegenerate\_\allowbreak{}on\_\allowbreak{}ray}, \texttt{tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}rh}, \texttt{tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}quadratic\_\allowbreak{}L\_\allowbreak{}zero\_\allowbreak{}free}, and the converse \texttt{off\_\allowbreak{}line\_\allowbreak{}zero\_\allowbreak{}forces\_\allowbreak{}unbounded\_\allowbreak{}connection}. Flatness, Christoffel identity, ray non-degeneracy, conditional RH/GRH closure, and off-line converse are proved in \texttt{P121\_\allowbreak{}TensorGeometryGrh.v} (zero \texttt{Admitted}, zero custom \texttt{Axiom}). The global connection bound on $(1/2, 2]$ is stated as an explicit hypothesis.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 Following the December 2026 OpenAI tensor-geometric route to the Extended Riemann Hypothesis, associate to an $L$-function with logarithmic derivative $L' = -V L$ the conformal metric $g_L = |L|^2 (d\sigma^2 + dt^2)$ on the critical strip. Its Gauss curvature vanishes identically, its radial Christoffel symbol is $\Gamma^0_{00} = -\operatorname{Re} V$, and an upper bound on $\Gamma^0_{00}$ along every horizontal ray in $(1/2, 2]$ prevents zeros on $(1/2, 1)$ (closing RH and quadratic GRH), while any off-line zero forces the connection to blow up.
-\paragraph{Literature.} OpenAI December 2026 tensor-geometry ERH release pattern; SBP \texttt{N33\_\allowbreak{}TensorGeometryLine} and \texttt{P121\_\allowbreak{}TensorGeometryGrh}.
-\section*{What the Coq engine proves}
-Module \texttt{P121\_\allowbreak{}TensorGeometryGrh} builds the conformal $L$-metric \texttt{l\_\allowbreak{}conf\_\allowbreak{}field} on \texttt{N33\_\allowbreak{}TensorGeometryLine}, proving \texttt{l\_\allowbreak{}metric\_\allowbreak{}conformal\_\allowbreak{}factor}, \texttt{l\_\allowbreak{}metric\_\allowbreak{}flat} ($K = 0$), \texttt{l\_\allowbreak{}metric\_\allowbreak{}scalar\_\allowbreak{}and\_\allowbreak{}ricci\_\allowbreak{}vanish}, \texttt{l\_\allowbreak{}metric\_\allowbreak{}radial\_\allowbreak{}christoffel} ($\Gamma^0_{00} = -\operatorname{Re} V$), \texttt{l\_\allowbreak{}metric\_\allowbreak{}nondegenerate\_\allowbreak{}on\_\allowbreak{}ray}, \texttt{tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}rh}, \texttt{tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}quadratic\_\allowbreak{}L\_\allowbreak{}zero\_\allowbreak{}free}, and the converse \texttt{off\_\allowbreak{}line\_\allowbreak{}zero\_\allowbreak{}forces\_\allowbreak{}unbounded\_\allowbreak{}connection}.
 
-Flatness, Christoffel identity, ray non-degeneracy, conditional RH/GRH closure, and off-line converse are proved in \texttt{P121\_\allowbreak{}TensorGeometryGrh.v} (zero \texttt{Admitted}, zero custom \texttt{Axiom}). The global connection bound on $(1/2, 2]$ is stated as an explicit hypothesis.
-\paragraph{Deciding Coq declaration.} \texttt{P121\_\allowbreak{}TensorGeometryGrh.tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}rh} (\texttt{engine/P121\_\allowbreak{}TensorGeometryGrh.v}:150; stdlib axioms only).
-\paragraph{Difference from the classical statement.} Proving the global upper bound on the radial Christoffel symbol $\Gamma^0_{00} = -\operatorname{Re}(L'/L)$ along every horizontal ray in $(1/2, 2]$ is equivalent to RH/GRH and remains open.
-\paragraph{Coq modules.} \texttt{P121\_\allowbreak{}TensorGeometryGrh.v}, \texttt{N33\_\allowbreak{}TensorGeometryLine.v}, \texttt{N25\_\allowbreak{}LogDerivRayLine.v}
-\section*{Dependency chain}
-\subsection*{1. Conformal L-Metric \& Flatness}
-\textbf{N1 Conformal L-metric is flat (K = 0).} \texttt{P121\_\allowbreak{}TensorGeometryGrh.l\_\allowbreak{}metric\_\allowbreak{}flat} (\texttt{engine/P121\_\allowbreak{}TensorGeometryGrh.v}:74; stdlib axioms only). Uses: none.
+\begin{remark}[Bibliographic and Historical Context]
+OpenAI December 2026 tensor-geometry ERH release pattern; SBP \texttt{N33\_\allowbreak{}TensorGeometryLine} and \texttt{P121\_\allowbreak{}TensorGeometryGrh}.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P121_TensorGeometryGrh.tensor_connection_bound_closes_rh} (\cn{engine/P121_TensorGeometryGrh.v}, line~150; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 5 machine-checked declaration(s) across \cn{P121_TensorGeometryGrh.v}, \cn{N33_TensorGeometryLine.v}, \cn{N25_LogDerivRayLine.v}.
+
+\begin{remark}[Companion Monograph]
+Input and Function Discretization in the Critical Strip: Selberg-Class Counterexamples, Conformal L-Metrics, and Machine-Checked Equivalents of the Riemann Hypothesis (\cn{papers/rh-discretization-monograph.pdf}).
+\end{remark}
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+Proving the global upper bound on the radial Christoffel symbol $\Gamma^0_{00} = -\operatorname{Re}(L'/L)$ along every horizontal ray in $(1/2, 2]$ is equivalent to RH/GRH and remains open.
+\end{remark}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#72.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P121_TensorGeometryGrh.l_metric_flat} & \cn{engine/P121_TensorGeometryGrh.v}:74 & stdlib axioms only \\
+\addlinespace[2pt]
+N2 & \cn{P121_TensorGeometryGrh.l_metric_radial_christoffel} & \cn{engine/P121_TensorGeometryGrh.v}:93 & stdlib axioms only \\
+\addlinespace[2pt]
+N3 & \cn{P121_TensorGeometryGrh.l_metric_nondegenerate_on_ray} & \cn{engine/P121_TensorGeometryGrh.v}:110 & stdlib axioms only \\
+\addlinespace[2pt]
+N4 & \cn{P121_TensorGeometryGrh.tensor_connection_bound_closes_rh} & \cn{engine/P121_TensorGeometryGrh.v}:150 & stdlib axioms only \\
+\addlinespace[2pt]
+N5 & \cn{P121_TensorGeometryGrh.off_line_zero_forces_unbounded_connection} & \cn{engine/P121_TensorGeometryGrh.v}:200 & stdlib axioms only \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Conformal L-Metric \& Flatness}
+
+\noindent\textbf{N1. Conformal L-metric is flat (K = 0)} (\cn{P121_TensorGeometryGrh.l_metric_flat}, \cn{engine/P121_TensorGeometryGrh.v}:74).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 For \texttt{l\_\allowbreak{}conf\_\allowbreak{}field} with $\phi = \ln |L|$ harmonic, the Laplacian vanishes and Gauss curvature $K = 0$ identically (so Ricci and scalar curvatures vanish).
+
 \begin{lstlisting}
 Theorem l_metric_flat : forall phi Vr Vi Vr_s Vi_s s t,
   cf_gauss_K (l_conf_field phi Vr Vi Vr_s Vi_s) s t = 0.
 \end{lstlisting}
-\subsection*{2. Radial Christoffel Connection \& Ray Non-Degeneracy}
-\textbf{N2 Radial Christoffel symbol = -Re(V).} \texttt{P121\_\allowbreak{}TensorGeometryGrh.l\_\allowbreak{}metric\_\allowbreak{}radial\_\allowbreak{}christoffel} (\texttt{engine/P121\_\allowbreak{}TensorGeometryGrh.v}:93; stdlib axioms only). Uses: N1.
+\medskip
+
+\subsection{Radial Christoffel Connection \& Ray Non-Degeneracy}
+
+\noindent\textbf{N2. Radial Christoffel symbol = -Re(V)} (\cn{P121_TensorGeometryGrh.l_metric_radial_christoffel}, \cn{engine/P121_TensorGeometryGrh.v}:93).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Computes $\Gamma^0_{00} = \partial_\sigma \phi = -\operatorname{Re}(V)$ on the \texttt{N33} conformal metric.
+
 \begin{lstlisting}
 Theorem l_metric_radial_christoffel : forall phi Vr Vi Vr_s Vi_s s t,
   christoffel2 (cf_metric_field (l_conf_field phi Vr Vi Vr_s Vi_s)) s t i0 i0 i0 = - Vr s t.
 \end{lstlisting}
-\textbf{N3 Bounded connection keeps |L|\textasciicircum{}2 \textgreater{} 0 on ray.} \texttt{P121\_\allowbreak{}TensorGeometryGrh.l\_\allowbreak{}metric\_\allowbreak{}nondegenerate\_\allowbreak{}on\_\allowbreak{}ray} (\texttt{engine/P121\_\allowbreak{}TensorGeometryGrh.v}:110; stdlib axioms only). Uses: N2.
+\medskip
+
+\noindent\textbf{N3. Bounded connection keeps |L|\textasciicircum{}2 \textgreater{} 0 on ray} (\cn{P121_TensorGeometryGrh.l_metric_nondegenerate_on_ray}, \cn{engine/P121_TensorGeometryGrh.v}:110).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 An upper bound $\Gamma^0_{00} \le M$ along $[a, b]$ keeps $|L(u, t)|^2 \ge |L(b, t)|^2 e^{-2M(b-u)} > 0$.
+
 \begin{lstlisting}
 Theorem l_metric_nondegenerate_on_ray :
   forall (Lr Li Lr' Li' : R -> R) (phi Vr Vi Vr_s Vi_s : R -> R -> R) (t a b M : R),
@@ -61,10 +145,15 @@ Theorem l_metric_nondegenerate_on_ray :
       ray_norm2 Lr Li b * exp (- 2 * M * (b - u)) <= ray_norm2 Lr Li u /\
       (Lr u <> 0 \/ Li u <> 0).
 \end{lstlisting}
-\subsection*{3. Conditional RH/GRH Closure \& Off-Line Converse}
-\textbf{N4 Connection bound closes RH.} \texttt{P121\_\allowbreak{}TensorGeometryGrh.tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}rh} (\texttt{engine/P121\_\allowbreak{}TensorGeometryGrh.v}:150; stdlib axioms only). Uses: N3.
+\medskip
+
+\subsection{Conditional RH/GRH Closure \& Off-Line Converse}
+
+\noindent\textbf{N4. Connection bound closes RH} (\cn{P121_TensorGeometryGrh.tensor_connection_bound_closes_rh}, \cn{engine/P121_TensorGeometryGrh.v}:150).\\
+{\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 If $\Gamma^0_{00}$ of the $\eta$-metric is bounded above on every horizontal ray in $(1/2, 2]$, then \texttt{riemann\_\allowbreak{}hypothesis} and \texttt{critical\_\allowbreak{}line\_\allowbreak{}eta} hold.
+
 \begin{lstlisting}
 Theorem tensor_connection_bound_closes_rh :
   forall (E D V : R -> R -> C) (phi Vr_s Vi_s : R -> R -> R),
@@ -75,9 +164,13 @@ Theorem tensor_connection_bound_closes_rh :
     riemann_hypothesis /\ critical_line_eta /\
     (forall s t, cf_gauss_K (eta_conf_field phi V Vr_s Vi_s) s t = 0).
 \end{lstlisting}
-\textbf{N5 Off-line zero forces unbounded connection.} \texttt{P121\_\allowbreak{}TensorGeometryGrh.off\_\allowbreak{}line\_\allowbreak{}zero\_\allowbreak{}forces\_\allowbreak{}unbounded\_\allowbreak{}connection} (\texttt{engine/P121\_\allowbreak{}TensorGeometryGrh.v}:200; stdlib axioms only). Uses: N4.
+\medskip
+
+\noindent\textbf{N5. Off-line zero forces unbounded connection} (\cn{P121_TensorGeometryGrh.off_line_zero_forces_unbounded_connection}, \cn{engine/P121_TensorGeometryGrh.v}:200).\\
+{\small\emph{Prerequisites:} N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Converse: any off-line zero of $\eta$ forces the radial Christoffel symbol to be unbounded above on some horizontal ray.
+
 \begin{lstlisting}
 Theorem off_line_zero_forces_unbounded_connection :
   forall (E D V : R -> R -> C) (phi Vr_s Vi_s : R -> R -> R),
@@ -87,23 +180,80 @@ Theorem off_line_zero_forces_unbounded_connection :
     ~ critical_line_eta ->
     ~ eta_connection_bounded_on_rays phi V Vr_s Vi_s.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Conformal L-metric flatness and Christoffel identity}
-\paragraph{72.1 Why the conformal L-metric has zero Gauss curvature.} {\small (Coq: \texttt{P121\_\allowbreak{}TensorGeometryGrh.l\_\allowbreak{}metric\_\allowbreak{}flat}, \texttt{P121\_\allowbreak{}TensorGeometryGrh.l\_\allowbreak{}metric\_\allowbreak{}radial\_\allowbreak{}christoffel})}
+\medskip
 
-Verify that \texttt{cf\_\allowbreak{}lap (l\_\allowbreak{}conf\_\allowbreak{}field phi Vr Vi Vr\_\allowbreak{}s Vi\_\allowbreak{}s) s t = 0} and $\Gamma^0_{00} = -V_r$.
+\section{Guided Verification Exercises and Complete Solutions}
 
-\emph{Hint.} Use the Cauchy-Riemann relations $\phi_{\sigma\sigma} = -V_{r,\sigma}$ and $\phi_{tt} = +V_{r,\sigma}$.
+\subsection{Part 1: Cauchy-Riemann conformal jet and identical curvature vanishing}
 
-\emph{Solution.} The harmonicity $\Delta \phi = \phi_{\sigma\sigma} + \phi_{tt} = -V_{r,\sigma} + V_{r,\sigma} = 0$ makes $K = -e^{-2\phi}\Delta\phi = 0$, while \texttt{cf\_\allowbreak{}christoffel\_\allowbreak{}eq} gives $\Gamma^0_{00} = \phi_\sigma = -V_r$.
+\begin{exercise}[72.1: Deriving the Cauchy-Riemann second-jet signs in l\_\allowbreak{}conf\_\allowbreak{}field]
+{\small\emph{Verified Coq anchors:} \cn{P121_TensorGeometryGrh.l_metric_flat}.}\\[3pt]
+Let $L(s)$ be holomorphic and nonvanishing with $L'(s) = -V(s)L(s)$, $V = V_r + i V_i$, and $\phi(\sigma, t) = \ln|L(\sigma + it)|$. Derive the exact 5-component jet $(\phi_\sigma, \phi_t, \phi_{\sigma\sigma}, \phi_{\sigma t}, \phi_{tt}) = (-V_r, V_i, -V_{r,\sigma}, V_{i,\sigma}, +V_{r,\sigma})$ encoded in \texttt{l\_\allowbreak{}conf\_\allowbreak{}field}.
+\end{exercise}
 
-\subsection*{Part 2. Conditional RH/GRH closure and off-line converse}
-\paragraph{72.2 Connection bound iff no off-line zeros.} {\small (Coq: \texttt{P121\_\allowbreak{}TensorGeometryGrh.tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}rh}, \texttt{P121\_\allowbreak{}TensorGeometryGrh.off\_\allowbreak{}line\_\allowbreak{}zero\_\allowbreak{}forces\_\allowbreak{}unbounded\_\allowbreak{}connection})}
+\noindent\emph{Hint.} Recall $\frac{d}{ds}\ln L = \partial_\sigma \phi - i\,\partial_t \phi = -V_r - i V_i$, and apply the Cauchy-Riemann equations $\partial_t V_i = \partial_\sigma V_r$ to $\phi_{tt} = \partial_t V_i$.
 
-Explain how \texttt{l\_\allowbreak{}metric\_\allowbreak{}nondegenerate\_\allowbreak{}on\_\allowbreak{}ray} yields both \texttt{tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}rh} and its converse \texttt{off\_\allowbreak{}line\_\allowbreak{}zero\_\allowbreak{}forces\_\allowbreak{}unbounded\_\allowbreak{}connection}.
+\begin{proof}[Solution]
+On any local branch of $\ln L = \phi + i\arg L$, holomorphicity gives $L'/L = \partial_\sigma \phi - i\,\partial_t \phi = -V_r - i V_i$, so $\phi_\sigma = -V_r$ and $\phi_t = +V_i$. Differentiating with respect to $\sigma$ gives $\phi_{\sigma\sigma} = -V_{r,\sigma}$ and $\phi_{\sigma t} = \partial_\sigma(\phi_t) = V_{i,\sigma}$. Because $V = -L'/L$ is holomorphic, Cauchy-Riemann gives $\partial_t V_i = \partial_\sigma V_r = V_{r,\sigma}$, hence $\phi_{tt} = \partial_t V_i = +V_{r,\sigma}$.
+\end{proof}
 
-\emph{Hint.} Apply Gronwall's lower bound on $|L|^2$ along horizontal rays from $\sigma = 2$ into $(1/2, 2]$.
+\begin{exercise}[72.2: Identical vanishing of Gauss, scalar, and Ricci curvatures]
+{\small\emph{Verified Coq anchors:} \cn{P121_TensorGeometryGrh.l_metric_flat}.}\\[3pt]
+From \texttt{l\_\allowbreak{}conf\_\allowbreak{}field}, show that $\Delta \phi = 0$ (\texttt{l\_\allowbreak{}metric\_\allowbreak{}laplacian\_\allowbreak{}zero}), $K(g_L) = 0$ (\texttt{l\_\allowbreak{}metric\_\allowbreak{}flat}), and deduce why both scalar curvature $R(g_L)$ and all four Ricci components $\operatorname{Ric}_{jk}(g_L)$ vanish in dimension $2$.
+\end{exercise}
 
-\emph{Solution.} An upper bound $\Gamma^0_{00} \le M$ gives $|L(u, t)|^2 \ge |L(2, t)|^2 e^{-2M(2-u)} > 0$, excluding zeros on $(1/2, 2]$; contrapositively, an off-line zero makes $|L| = 0$, contradicting any uniform upper bound $M$.
+\noindent\emph{Hint.} In 2D Riemannian geometry (\texttt{N33\_\allowbreak{}TensorGeometryLine}), $K = -e^{-2\phi}(\phi_{\sigma\sigma} + \phi_{tt})$, $R = 2K$ (\texttt{cf\_\allowbreak{}scalar\_\allowbreak{}eq\_\allowbreak{}2K}), and $\operatorname{Ric}_{jk} = K g_{jk}$ (\texttt{cf\_\allowbreak{}ricci\_\allowbreak{}eq\_\allowbreak{}K\_\allowbreak{}metric}).
+
+\begin{proof}[Solution]
+Evaluating \texttt{cf\_\allowbreak{}lap} on \texttt{l\_\allowbreak{}conf\_\allowbreak{}field} adds $\phi_{\sigma\sigma} + \phi_{tt} = -V_{r,\sigma} + V_{r,\sigma} = 0$ identically by \texttt{ring}. Hence Gauss curvature $K = -e^{-2\phi}\Delta\phi = -e^{-2\phi} \cdot 0 = 0$ (\texttt{l\_\allowbreak{}metric\_\allowbreak{}flat}). In dimension $2$, the Riemann curvature tensor has only one independent component governed by $K$, so scalar curvature satisfies $R = 2K = 0$ and the Ricci tensor satisfies $\operatorname{Ric}_{jk} = K g_{jk} = 0$ for all $j, k \in \{0, 1\}$.
+\end{proof}
+
+\subsection{Part 2: Radial Christoffel connection and non-circular ray Gronwall barrier}
+
+\begin{exercise}[72.3: Levi-Civita radial Christoffel symbol and one-sided sign flip]
+{\small\emph{Verified Coq anchors:} \cn{P121_TensorGeometryGrh.l_metric_radial_christoffel}.}\\[3pt]
+Compute $\Gamma^0_{00}(\sigma, t)$ from the Levi-Civita formula $\Gamma^k_{ij} = \frac{1}{2} g^{km}(\partial_i g_{mj} + \partial_j g_{im} - \partial_m g_{ij})$ for $g = e^{2\phi}\delta_{ij}$, and verify \texttt{christoffel\_\allowbreak{}bound\_\allowbreak{}iff\_\allowbreak{}logderiv\_\allowbreak{}bound}: $\Gamma^0_{00} \le M \iff -M \le V_r$.
+\end{exercise}
+
+\noindent\emph{Hint.} Substitute $g_{00} = e^{2\phi}$, $g^{00} = e^{-2\phi}$, $g_{01} = 0$, and $\phi_\sigma = -V_r$.
+
+\begin{proof}[Solution]
+For $i = j = k = 0$ and diagonal metric $g_{00} = g_{11} = e^{2\phi}$, $g_{01} = 0$, only $m = 0$ contributes: $\Gamma^0_{00} = \frac{1}{2} g^{00}(\partial_\sigma g_{00} + \partial_\sigma g_{00} - \partial_\sigma g_{00}) = \frac{1}{2} e^{-2\phi}(2 \phi_\sigma e^{2\phi}) = \phi_\sigma = -V_r$ (\texttt{l\_\allowbreak{}metric\_\allowbreak{}radial\_\allowbreak{}christoffel}). Negating inequalities immediately gives $-V_r \le M \iff -M \le V_r$, so an upper bound on $\Gamma^0_{00}$ is equivalent to a lower bound on $V_r = -\operatorname{Re}(L'/L)$.
+\end{proof}
+
+\begin{exercise}[72.4: Backward complex-ray Gronwall barrier without prior non-vanishing]
+{\small\emph{Verified Coq anchors:} \cn{P121_TensorGeometryGrh.l_metric_radial_christoffel}, \cn{P121_TensorGeometryGrh.l_metric_nondegenerate_on_ray}.}\\[3pt]
+Prove \texttt{l\_\allowbreak{}metric\_\allowbreak{}nondegenerate\_\allowbreak{}on\_\allowbreak{}ray}: if $L_r' = -(V_r L_r - V_i L_i)$, $L_i' = -(V_r L_i + V_i L_r)$, and $\Gamma^0_{00}(u, t) \le M$ on $[a, b]$ with $y(b) = L_r(b)^2 + L_i(b)^2 > 0$, show $y(u) \ge y(b)e^{-2M(b-u)} > 0$ for all $u \in [a, b]$ without ever taking $\ln|L|$.
+\end{exercise}
+
+\noindent\emph{Hint.} Differentiate $g(u) = y(u) e^{-2Mu}$ on $[a, b]$, verify that the $V_i$ terms cancel in $y'(u) = -2 V_r(u) y(u)$, and apply the Mean Value Theorem on $[u, b]$.
+
+\begin{proof}[Solution]
+Differentiating $y(u) = L_r(u)^2 + L_i(u)^2$ gives $y' = 2(L_r L_r' + L_i L_i') = -2 V_r(L_r^2 + L_i^2) + 2 V_i(L_r L_i - L_i L_r) = -2 V_r(u) y(u)$, without dividing by $L$! Since $\Gamma^0_{00} = -V_r \le M$, we have $V_r(u) + M \ge 0$. Thus $g(u) = y(u)e^{-2Mu}$ satisfies $g'(u) = -2(V_r(u) + M)y(u)e^{-2Mu} \le 0$ on $[a, b]$. By MVT on $[u, b]$, $g(b) \le g(u)$, so $y(u) \ge y(b)e^{-2M(b-u)} > 0$, forcing $(L_r(u), L_i(u)) \ne (0,0)$.
+\end{proof}
+
+\subsection{Part 3: Conditional RH closure and off-line connection blow-up converse}
+
+\begin{exercise}[72.5: From right-anchor eta(2 + it) != 0 and ray bounds to full RH]
+{\small\emph{Verified Coq anchors:} \cn{P121_TensorGeometryGrh.l_metric_nondegenerate_on_ray}, \cn{P121_TensorGeometryGrh.tensor_connection_bound_closes_rh}.}\\[3pt]
+Explain how \texttt{tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}rh} combines \texttt{eta\_\allowbreak{}connection\_\allowbreak{}bounded\_\allowbreak{}on\_\allowbreak{}rays} on $(1/2, 2]$ with non-vanishing at the right anchor $\sigma = 2$ and functional-equation mirror symmetry across $\sigma = 1/2$ to establish \texttt{critical\_\allowbreak{}line\_\allowbreak{}eta} and \texttt{riemann\_\allowbreak{}hypothesis}.
+\end{exercise}
+
+\noindent\emph{Hint.} At $\sigma = 2$, $|\eta(2 + it)| \ge 1 - \sum_{n=2}^\infty n^{-2} = 2 - \pi^2/6 > 0$ (or Euler product nonvanishing), and any zero in $(0, 1/2)$ reflects to $(1/2, 1)$.
+
+\begin{proof}[Solution]
+At the right anchor $b = 2$, $\eta(2 + it) = (1 - 2^{-1-it})\zeta(2 + it) \ne 0$, providing $y(2) = |\eta(2 + it)|^2 > 0$. For any candidate strip point $s = (\sigma, t)$ with $1/2 < \sigma < 1$, instantiating \texttt{eta\_\allowbreak{}connection\_\allowbreak{}bounded\_\allowbreak{}on\_\allowbreak{}rays} at $a = \sigma$ bounds $\Gamma^0_{00}(u, t) \le M$ on $[\sigma, 2]$, so \texttt{l\_\allowbreak{}metric\_\allowbreak{}nondegenerate\_\allowbreak{}on\_\allowbreak{}ray} forces $\eta(\sigma + it) \ne 0$. Functional-equation reflection $\sigma \leftrightarrow 1 - \sigma$ then rules out $(0, 1/2)$, locking every strip zero to $\sigma = 1/2$.
+\end{proof}
+
+\begin{exercise}[72.6: Asymptotic pole direction at an off-line zero in the converse theorem]
+{\small\emph{Verified Coq anchors:} \cn{P121_TensorGeometryGrh.tensor_connection_bound_closes_rh}, \cn{P121_TensorGeometryGrh.off_line_zero_forces_unbounded_connection}.}\\[3pt]
+Prove \texttt{off\_\allowbreak{}line\_\allowbreak{}zero\_\allowbreak{}forces\_\allowbreak{}unbounded\_\allowbreak{}connection} from \texttt{tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}rh}, and verify analytically why a zero of multiplicity $m \ge 1$ at $\rho_0 = \sigma_0 + i t_0$ ($\sigma_0 \in (1/2, 1)$) makes $\Gamma^0_{00}(u, t_0) \to +\infty$ (not $-\infty$!) as $u \downarrow \sigma_0$.
+\end{exercise}
+
+\noindent\emph{Hint.} Write $L(s) = (s - \rho_0)^m h(s)$ with $h(\rho_0) \ne 0$, compute $\Gamma^0_{00}(u, t_0) = \operatorname{Re}(L'/L)(u + it_0)$ for $u > \sigma_0$, and check the sign of $m/(u - \sigma_0)$.
+
+\begin{proof}[Solution]
+\texttt{off\_\allowbreak{}line\_\allowbreak{}zero\_\allowbreak{}forces\_\allowbreak{}unbounded\_\allowbreak{}connection} is the contrapositive of \texttt{tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}rh}: assuming \texttt{\textasciitilde{} critical\_\allowbreak{}line\_\allowbreak{}eta} and \texttt{eta\_\allowbreak{}connection\_\allowbreak{}bounded\_\allowbreak{}on\_\allowbreak{}rays} yields \texttt{critical\_\allowbreak{}line\_\allowbreak{}eta}, a contradiction. Near an order-$m$ zero $\rho_0 = \sigma_0 + i t_0$, $L'(s)/L(s) = m/(s - \rho_0) + O(1)$. Approaching along $s = u + i t_0$ from the right ($u \downarrow \sigma_0^+$), $\Gamma^0_{00}(u, t_0) = \operatorname{Re}(L'/L) = +\frac{m}{u - \sigma_0} + O(1) \to +\infty$, exceeding every ceiling $M$.
+\end{proof}
 
 \end{document}

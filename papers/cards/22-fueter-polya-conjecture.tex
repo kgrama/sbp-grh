@@ -1,87 +1,192 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Skolem \& Combinatorics, FueterPolyaConjecture}
+\title[FueterPolyaConjecture]{Fueter-Polya conjecture on polynomial pairing functions\\[4pt]{\normalsize\normalfont Statement Card \#22 \textperiodcentered{} Skolem \& Combinatorics \textperiodcentered{} Stated only}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries Fueter-Polya conjecture on polynomial pairing functions}\\[2pt]
-{\small Card \#22 \textperiodcentered{} Skolem \& Combinatorics \textperiodcentered{} Stated only}
+\begin{abstract}
+The engine proves that \texttt{cantor\_\allowbreak{}pair} is injective and surjective, hence a bijection $\mathbb{N}\times\mathbb{N}\to\mathbb{N}$ (\texttt{cantor\_\allowbreak{}pair\_\allowbreak{}injective}, \texttt{cantor\_\allowbreak{}pair\_\allowbreak{}surjective}), that the swapped map is a bijection (\texttt{cantor\_\allowbreak{}swap\_\allowbreak{}bijective}), and the identity $2\,\mathrm{cantor\_pair}(x,y)=(x+y)(x+y+1)+2y$ (\texttt{cantor\_\allowbreak{}pair\_\allowbreak{}double}). No declaration states that another polynomial is not a pairing function, so the uniqueness half of the classical statement is absent. Stated only: no declaration proves the classification. \texttt{cantor\_\allowbreak{}pair\_\allowbreak{}surjective} (P202g\_\allowbreak{}FueterPolya.v:67) and \texttt{cantor\_\allowbreak{}pair\_\allowbreak{}injective} give the pairing property for the Cantor polynomial, and \texttt{cantor\_\allowbreak{}swap\_\allowbreak{}bijective} (P202g\_\allowbreak{}FueterPolya.v:83) for its swap, but these are two specific pairings, not the uniqueness claim. \texttt{usb\_\allowbreak{}unconditional\_\allowbreak{}skolem\_\allowbreak{}and\_\allowbreak{}fueter\_\allowbreak{}polya} (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:144) packs them with no hypotheses.
+\end{abstract}
 
-\section*{Classical statement}
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
 Fueter and Polya (1923) proved that the only quadratic polynomial pairing functions $\mathbb{N}\times\mathbb{N}\to\mathbb{N}$ are the two Cantor polynomials $\frac{(x+y)(x+y+1)}{2}+y$ and $\frac{(x+y)(x+y+1)}{2}+x$. For polynomials of degree at least $3$ (Lew and Rosenberg 1978 ruled out degrees $3$ and $4$), the existence question remains open in general.
-\paragraph{Literature.} Fueter and Polya (1923, Vierteljschr. Naturforsch. Ges. Zurich 68:380-386) proved Cantor polynomials are the unique quadratic pairing polynomials $\mathbb{N}^2 \to \mathbb{N}$; Lew and Rosenberg (1978, SIAM J. Math. Anal. 9) ruled out degrees $3$ and $4$.
-\section*{What the Coq engine proves}
-The engine proves that \texttt{cantor\_\allowbreak{}pair} is injective and surjective, hence a bijection $\mathbb{N}\times\mathbb{N}\to\mathbb{N}$ (\texttt{cantor\_\allowbreak{}pair\_\allowbreak{}injective}, \texttt{cantor\_\allowbreak{}pair\_\allowbreak{}surjective}), that the swapped map is a bijection (\texttt{cantor\_\allowbreak{}swap\_\allowbreak{}bijective}), and the identity $2\,\mathrm{cantor\_pair}(x,y)=(x+y)(x+y+1)+2y$ (\texttt{cantor\_\allowbreak{}pair\_\allowbreak{}double}). No declaration states that another polynomial is not a pairing function, so the uniqueness half of the classical statement is absent.
 
-Stated only: no declaration proves the classification. \texttt{cantor\_\allowbreak{}pair\_\allowbreak{}surjective} (P202g\_\allowbreak{}FueterPolya.v:67) and \texttt{cantor\_\allowbreak{}pair\_\allowbreak{}injective} give the pairing property for the Cantor polynomial, and \texttt{cantor\_\allowbreak{}swap\_\allowbreak{}bijective} (P202g\_\allowbreak{}FueterPolya.v:83) for its swap, but these are two specific pairings, not the uniqueness claim. \texttt{usb\_\allowbreak{}unconditional\_\allowbreak{}skolem\_\allowbreak{}and\_\allowbreak{}fueter\_\allowbreak{}polya} (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:144) packs them with no hypotheses.
-\paragraph{Deciding Coq declaration.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}swap\_\allowbreak{}bijective} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:85; no axioms).
-\paragraph{Difference from the classical statement.} The engine shows that two specific polynomials are pairing functions. It does not show that no other quadratic polynomial, and no polynomial of degree at least 3, is a pairing function, so the uniqueness statement is not formalized. Instantiation: the two Cantor polynomials only.
-\paragraph{Scope for specialist expansion.} Areas: combinatorics, Coq formalization.
-\begin{itemize}
-\item Formalize the uniqueness statement: every quadratic polynomial pairing function is one of the two Cantor polynomials. No declaration in P202g\_\allowbreak{}FueterPolya.v states it; the cited bijections are at P202g\_\allowbreak{}FueterPolya.v:48, 67 and 83.
-\item Formalize the degree-3-and-higher question. No declaration in the engine addresses polynomials of degree at least 3; cantor\_\allowbreak{}pair is defined at P202g\_\allowbreak{}FueterPolya.v:27-28 only.
+\begin{remark}[Bibliographic and Historical Context]
+Fueter and Polya (1923, Vierteljschr. Naturforsch. Ges. Zurich 68:380-386) proved Cantor polynomials are the unique quadratic pairing polynomials $\mathbb{N}^2 \to \mathbb{N}$; Lew and Rosenberg (1978, SIAM J. Math. Anal. 9) ruled out degrees $3$ and $4$.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P202g_FueterPolya.cantor_swap_bijective} (\cn{engine/P202g_FueterPolya.v}, line~85; assumption footprint: \emph{no axioms}). The verified dependency closure spans 8 machine-checked declaration(s) across \cn{P202g_FueterPolya.v}, \cn{P202j_Alpoge41StructuralCollapse.v}, \cn{P120d_UniversalWitness_AlpogeRemaining.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+The engine shows that two specific polynomials are pairing functions. It does not show that no other quadratic polynomial, and no polynomial of degree at least 3, is a pairing function, so the uniqueness statement is not formalized. Instantiation: the two Cantor polynomials only.
+\end{remark}
+
+\subsection{Open Specialist Expansion Targets}
+Target specialist domains: \emph{combinatorics, Coq formalization}.
+\begin{itemize}[leftmargin=1.8em]
+  \item Formalize the uniqueness statement: every quadratic polynomial pairing function is one of the two Cantor polynomials. No declaration in P202g\_\allowbreak{}FueterPolya.v states it; the cited bijections are at P202g\_\allowbreak{}FueterPolya.v:48, 67 and 83.
+  \item Formalize the degree-3-and-higher question. No declaration in the engine addresses polynomials of degree at least 3; cantor\_\allowbreak{}pair is defined at P202g\_\allowbreak{}FueterPolya.v:27-28 only.
 \end{itemize}
-\paragraph{Coq modules.} \texttt{P202g\_\allowbreak{}FueterPolya.v}, \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}, \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}
-\section*{Dependency chain}
-\subsection*{1. Definitions}
-\textbf{N1 Cantor pairing polynomial.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:29; no axioms). Uses: none.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#22.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P202g_FueterPolya.cantor_pair} & \cn{engine/P202g_FueterPolya.v}:29 & no axioms \\
+\addlinespace[2pt]
+N2 & \cn{P202g_FueterPolya.mul_succ_even} & \cn{engine/P202g_FueterPolya.v}:32 & no axioms \\
+\addlinespace[2pt]
+N3 & \cn{P202g_FueterPolya.cantor_pair_double} & \cn{engine/P202g_FueterPolya.v}:40 & no axioms \\
+\addlinespace[2pt]
+N4 & \cn{P202g_FueterPolya.cantor_pair_injective} & \cn{engine/P202g_FueterPolya.v}:50 & no axioms \\
+\addlinespace[2pt]
+N5 & \cn{P202g_FueterPolya.cantor_pair_surjective} & \cn{engine/P202g_FueterPolya.v}:69 & no axioms \\
+\addlinespace[2pt]
+N6 & \cn{P202g_FueterPolya.cantor_swap_bijective} & \cn{engine/P202g_FueterPolya.v}:85 & no axioms \\
+\addlinespace[2pt]
+N7 & \cn{P202j_Alpoge41StructuralCollapse.alpoge41_unconditional_sbp_closures} & \cn{engine/P202j_Alpoge41StructuralCollapse.v}:172 & no axioms \\
+\addlinespace[2pt]
+N8 & \cn{P202g_FueterPolya.im_fueter_polya_4term} & \cn{engine/P202g_FueterPolya.v}:101 & no axioms \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{Definitions}
+
+\noindent\textbf{N1. Cantor pairing polynomial} (\cn{P202g_FueterPolya.cantor_pair}, \cn{engine/P202g_FueterPolya.v}:29).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The Cantor pairing $(x,y)\mapsto\frac{(x+y)(x+y+1)}{2}+y$ as a natural number function, computed with the natural division by $2$.
+
 \begin{lstlisting}
 Definition cantor_pair (x y : nat) : nat :=
   ((x + y) * (x + y + 1)) / 2 + y.
 \end{lstlisting}
-\textbf{N2 Product of consecutive integers is even.} \texttt{P202g\_\allowbreak{}FueterPolya.mul\_\allowbreak{}succ\_\allowbreak{}even} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:32; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N2. Product of consecutive integers is even} (\cn{P202g_FueterPolya.mul_succ_even}, \cn{engine/P202g_FueterPolya.v}:32).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For every natural $k$ there is $m$ with $k(k+1)=2m$.
+
 \begin{lstlisting}
 Lemma mul_succ_even : forall k : nat,
   exists m : nat, k * (k + 1) = 2 * m.
 \end{lstlisting}
-\textbf{N3 Doubled Cantor pairing.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair\_\allowbreak{}double} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:40; no axioms). Uses: N2.
+\medskip
+
+\noindent\textbf{N3. Doubled Cantor pairing} (\cn{P202g_FueterPolya.cantor_pair_double}, \cn{engine/P202g_FueterPolya.v}:40).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 $2\,\mathrm{cantor\_pair}(x,y)=(x+y)(x+y+1)+2y$ for all naturals $x,y$. This identity avoids the division by $2$ in the proofs.
+
 \begin{lstlisting}
 Lemma cantor_pair_double : forall x y : nat,
   2 * cantor_pair x y = (x + y) * (x + y + 1) + 2 * y.
 \end{lstlisting}
-\subsection*{2. Bijection lemmas}
-\textbf{N4 Cantor pairing is injective.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair\_\allowbreak{}injective} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:50; no axioms). Uses: N3.
+\medskip
+
+\subsection{Bijection lemmas}
+
+\noindent\textbf{N4. Cantor pairing is injective} (\cn{P202g_FueterPolya.cantor_pair_injective}, \cn{engine/P202g_FueterPolya.v}:50).\\
+{\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 If $\mathrm{cantor\_pair}(x_1,y_1)=\mathrm{cantor\_pair}(x_2,y_2)$ then $x_1=x_2$ and $y_1=y_2$.
+
 \begin{lstlisting}
 Theorem cantor_pair_injective : forall x1 y1 x2 y2 : nat,
   cantor_pair x1 y1 = cantor_pair x2 y2 ->
   x1 = x2 /\ y1 = y2.
 \end{lstlisting}
-\textbf{N5 Cantor pairing is surjective.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair\_\allowbreak{}surjective} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:69; no axioms). Uses: N3.
+\medskip
+
+\noindent\textbf{N5. Cantor pairing is surjective} (\cn{P202g_FueterPolya.cantor_pair_surjective}, \cn{engine/P202g_FueterPolya.v}:69).\\
+{\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Every natural number $n$ is $\mathrm{cantor\_pair}(x,y)$ for some naturals $x,y$.
+
 \begin{lstlisting}
 Theorem cantor_pair_surjective : forall n : nat,
   exists x y : nat, cantor_pair x y = n.
 \end{lstlisting}
-\textbf{N6 Swapped Cantor pairing is a bijection.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}swap\_\allowbreak{}bijective} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:85; no axioms). Uses: N4, N5.
+\medskip
+
+\noindent\textbf{N6. Swapped Cantor pairing is a bijection} (\cn{P202g_FueterPolya.cantor_swap_bijective}, \cn{engine/P202g_FueterPolya.v}:85).\\
+{\small\emph{Prerequisites:} N4, N5 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The map $(x,y)\mapsto\mathrm{cantor\_pair}(y,x)$ is injective and surjective onto the naturals. The Coq statement is a conjunction of these two clauses.
+
 \begin{lstlisting}
 Corollary cantor_swap_bijective :
   (forall x1 y1 x2 y2, cantor_pair y1 x1 = cantor_pair y2 x2 -> x1 = x2 /\ y1 = y2) /\
   (forall n, exists x y, cantor_pair y x = n).
 \end{lstlisting}
-\subsection*{3. Bundled closures}
-\textbf{N7 Bundled Cantor and sum-product closures.} \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.alpoge41\_\allowbreak{}unconditional\_\allowbreak{}sbp\_\allowbreak{}closures} (\texttt{engine/P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}:172; no axioms). Uses: N4, N5.
+\medskip
+
+\subsection{Bundled closures}
+
+\noindent\textbf{N7. Bundled Cantor and sum-product closures} (\cn{P202j_Alpoge41StructuralCollapse.alpoge41_unconditional_sbp_closures}, \cn{engine/P202j_Alpoge41StructuralCollapse.v}:172).\\
+{\small\emph{Prerequisites:} N4, N5 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 A conjunction of closed statements in the Alpoge file. Clause (2) is the injectivity and surjectivity of \texttt{cantor\_\allowbreak{}pair}, next to the Skolem positivity clause, the sum-product clauses for progressions, a hypersurface degree clause (P202j\_\allowbreak{}Alpoge41StructuralCollapse.v:183) and a Selmer-cylinder torsion bound (P202j\_\allowbreak{}Alpoge41StructuralCollapse.v:185-189).
+
 \begin{lstlisting}
 Theorem alpoge41_unconditional_sbp_closures :
   (* (1) Rank-2 Skolem positivity over Z *)
@@ -104,80 +209,114 @@ Theorem alpoge41_unconditional_sbp_closures :
      Forall (in_selmer_cylinder m_sel mulG chi locals) cs ->
      (length cs <= (Z.to_nat m_sel) ^ (length active_gens))%nat).
 \end{lstlisting}
-\textbf{N8 Four-term relation (different equation).} \texttt{P202g\_\allowbreak{}FueterPolya.im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:101; no axioms). Uses: none.
+\medskip
+
+\noindent\textbf{N8. Four-term relation (different equation)} (\cn{P202g_FueterPolya.im_fueter_polya_4term}, \cn{engine/P202g_FueterPolya.v}:101).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 A definition, not a theorem: for a natural $n$ (a parameter), the relation $\mathrm{im\_n}(\mathrm{im\_euler\_pow}\,n\,x)+3\,\mathrm{im\_n}(\mathrm{im\_euler\_pow}\,n\,y)=\mathrm{im\_n}(\mathrm{im\_euler\_pow}\,n\,u)+3\,\mathrm{im\_n}(\mathrm{im\_euler\_pow}\,n\,v)$ on integer master states. It is not a pairing function. It is used only by the card 23 declarations in \texttt{P203\_\allowbreak{}ExplicitCardClosures}, not by any pairing result.
+
 \begin{lstlisting}
 Definition im_fueter_polya_4term (n : nat) (mx my mu mv : int_master) : Prop :=
   im_n (im_euler_pow n mx) + 3 * im_n (im_euler_pow n my) =
   im_n (im_euler_pow n mu) + 3 * im_n (im_euler_pow n mv).
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Cantor formula}
-\paragraph{1.1 Doubled Cantor value.} {\small (Coq: \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair}, \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair\_\allowbreak{}double})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Cantor formula}
+
+\begin{exercise}[1.1: Doubled Cantor value]
+{\small\emph{Verified Coq anchors:} \cn{P202g_FueterPolya.cantor_pair}, \cn{P202g_FueterPolya.cantor_pair_double}.}\\[3pt]
 Show that $2\,\mathrm{cantor\_pair}(x,y)=(x+y)(x+y+1)+2y$ for all $x,y\in\mathbb{N}$.
+\end{exercise}
 
-\emph{Hint.} Write $s=x+y$ and compare with the definition $\frac{s(s+1)}{2}+y$.
+\noindent\emph{Hint.} Write $s=x+y$ and compare with the definition $\frac{s(s+1)}{2}+y$.
 
-\emph{Solution.} Put $s=x+y$. By definition $\mathrm{cantor\_pair}(x,y)=\frac{s(s+1)}{2}+y$. Since $s(s+1)$ is even (Exercise 1.2), the number $\frac{s(s+1)}{2}$ is an integer and $2\cdot\frac{s(s+1)}{2}=s(s+1)$. Doubling gives $2\,\mathrm{cantor\_pair}(x,y)=s(s+1)+2y=(x+y)(x+y+1)+2y$.
+\begin{proof}[Solution]
+Put $s=x+y$. By definition $\mathrm{cantor\_pair}(x,y)=\frac{s(s+1)}{2}+y$. Since $s(s+1)$ is even (Exercise 1.2), the number $\frac{s(s+1)}{2}$ is an integer and $2\cdot\frac{s(s+1)}{2}=s(s+1)$. Doubling gives $2\,\mathrm{cantor\_pair}(x,y)=s(s+1)+2y=(x+y)(x+y+1)+2y$.
+\end{proof}
 
-\paragraph{1.2 Parity of consecutive products.} {\small (Coq: \texttt{P202g\_\allowbreak{}FueterPolya.mul\_\allowbreak{}succ\_\allowbreak{}even})}
-
+\begin{exercise}[1.2: Parity of consecutive products]
+{\small\emph{Verified Coq anchors:} \cn{P202g_FueterPolya.mul_succ_even}.}\\[3pt]
 Show that $s(s+1)$ is even for every natural number $s$.
+\end{exercise}
 
-\emph{Hint.} Split into the cases $s$ even and $s$ odd.
+\noindent\emph{Hint.} Split into the cases $s$ even and $s$ odd.
 
-\emph{Solution.} If $s$ is even, then $s$ is an even factor of $s(s+1)$. If $s$ is odd, then $s+1$ is even and is a factor. In either case one factor is even, so the product is even.
+\begin{proof}[Solution]
+If $s$ is even, then $s$ is an even factor of $s(s+1)$. If $s$ is odd, then $s+1$ is even and is a factor. In either case one factor is even, so the product is even.
+\end{proof}
 
-\subsection*{Part 2. Bijection}
-\paragraph{2.1 Triangular numbers and the Cantor value.} {\small (Coq: \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair})}
+\subsection{Part 2: Bijection}
 
+\begin{exercise}[2.1: Triangular numbers and the Cantor value]
+{\small\emph{Verified Coq anchors:} \cn{P202g_FueterPolya.cantor_pair}.}\\[3pt]
 Let $T(s)=s(s+1)/2$. For $x+y=s$ and $0\le y\le s$, show that $T(s)\le\mathrm{cantor\_pair}(x,y)<T(s+1)$.
+\end{exercise}
 
-\emph{Hint.} Use $T(s+1)=T(s)+s+1$.
+\noindent\emph{Hint.} Use $T(s+1)=T(s)+s+1$.
 
-\emph{Solution.} By definition $\mathrm{cantor\_pair}(x,y)=T(s)+y$, because $s(s+1)$ is even and the division is exact. Since $0\le y\le s$, we get $T(s)\le T(s)+y\le T(s)+s<T(s)+s+1=T(s+1)$.
+\begin{proof}[Solution]
+By definition $\mathrm{cantor\_pair}(x,y)=T(s)+y$, because $s(s+1)$ is even and the division is exact. Since $0\le y\le s$, we get $T(s)\le T(s)+y\le T(s)+s<T(s)+s+1=T(s+1)$.
+\end{proof}
 
-\paragraph{2.2 Injectivity of the Cantor pairing.} {\small (Coq: \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair\_\allowbreak{}injective}, \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair})}
-
+\begin{exercise}[2.2: Injectivity of the Cantor pairing]
+{\small\emph{Verified Coq anchors:} \cn{P202g_FueterPolya.cantor_pair_injective}, \cn{P202g_FueterPolya.cantor_pair}.}\\[3pt]
 Show that $\mathrm{cantor\_pair}(x,y)=\mathrm{cantor\_pair}(x',y')$ implies $(x,y)=(x',y')$.
+\end{exercise}
 
-\emph{Hint.} Use Exercise 2.1 to recover $s=x+y$ as the unique $s$ with $T(s)\le n<T(s+1)$.
+\noindent\emph{Hint.} Use Exercise 2.1 to recover $s=x+y$ as the unique $s$ with $T(s)\le n<T(s+1)$.
 
-\emph{Solution.} Let $n$ be the common value, $s=x+y$ and $s'=x'+y'$. By Exercise 2.1 both $T(s)\le n<T(s+1)$ and $T(s')\le n<T(s'+1)$. If $s<s'$ then $T(s+1)\le T(s')\le n$, contradicting $n<T(s+1)$; symmetrically $s'<s$ is impossible, so $s=s'$. Then $y=n-T(s)=y'$, and $x=s-y=x'$.
+\begin{proof}[Solution]
+Let $n$ be the common value, $s=x+y$ and $s'=x'+y'$. By Exercise 2.1 both $T(s)\le n<T(s+1)$ and $T(s')\le n<T(s'+1)$. If $s<s'$ then $T(s+1)\le T(s')\le n$, contradicting $n<T(s+1)$; symmetrically $s'<s$ is impossible, so $s=s'$. Then $y=n-T(s)=y'$, and $x=s-y=x'$.
+\end{proof}
 
-\paragraph{2.3 Surjectivity of the Cantor pairing.} {\small (Coq: \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair\_\allowbreak{}surjective})}
-
+\begin{exercise}[2.3: Surjectivity of the Cantor pairing]
+{\small\emph{Verified Coq anchors:} \cn{P202g_FueterPolya.cantor_pair_surjective}.}\\[3pt]
 For every $n\in\mathbb{N}$ find $x,y$ with $\mathrm{cantor\_pair}(x,y)=n$.
+\end{exercise}
 
-\emph{Hint.} Take $s$ maximal with $T(s)\le n$.
+\noindent\emph{Hint.} Take $s$ maximal with $T(s)\le n$.
 
-\emph{Solution.} The set of $s$ with $T(s)\le n$ contains $0$ and is bounded, since $T$ is strictly increasing. Let $s$ be its maximum, so $T(s)\le n<T(s+1)=T(s)+s+1$. Put $y=n-T(s)$. Then $0\le y\le s$. Put $x=s-y$. Then $x+y=s$ and $\mathrm{cantor\_pair}(x,y)=T(s)+y=n$.
+\begin{proof}[Solution]
+The set of $s$ with $T(s)\le n$ contains $0$ and is bounded, since $T$ is strictly increasing. Let $s$ be its maximum, so $T(s)\le n<T(s+1)=T(s)+s+1$. Put $y=n-T(s)$. Then $0\le y\le s$. Put $x=s-y$. Then $x+y=s$ and $\mathrm{cantor\_pair}(x,y)=T(s)+y=n$.
+\end{proof}
 
-\subsection*{Part 3. Bundled closure and gap}
-\paragraph{3.1 Swapped Cantor pairing is bijective.} {\small (Coq: \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}swap\_\allowbreak{}bijective}, \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair\_\allowbreak{}injective}, \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair\_\allowbreak{}surjective})}
+\subsection{Part 3: Bundled closure and gap}
 
+\begin{exercise}[3.1: Swapped Cantor pairing is bijective]
+{\small\emph{Verified Coq anchors:} \cn{P202g_FueterPolya.cantor_swap_bijective}, \cn{P202g_FueterPolya.cantor_pair_injective}, \cn{P202g_FueterPolya.cantor_pair_surjective}.}\\[3pt]
 Show that $(x,y)\mapsto\mathrm{cantor\_pair}(y,x)$ is a bijection $\mathbb{N}\times\mathbb{N}\to\mathbb{N}$.
+\end{exercise}
 
-\emph{Hint.} The swap $(x,y)\mapsto(y,x)$ is its own inverse.
+\noindent\emph{Hint.} The swap $(x,y)\mapsto(y,x)$ is its own inverse.
 
-\emph{Solution.} The swap $\sigma(x,y)=(y,x)$ is a bijection of $\mathbb{N}\times\mathbb{N}$ with $\sigma\circ\sigma=\mathrm{id}$. The composition $\mathrm{cantor\_pair}\circ\sigma$ is a composition of two bijections, hence a bijection. Injectivity and surjectivity of the composition therefore follow from Exercises 2.2 and 2.3.
+\begin{proof}[Solution]
+The swap $\sigma(x,y)=(y,x)$ is a bijection of $\mathbb{N}\times\mathbb{N}$ with $\sigma\circ\sigma=\mathrm{id}$. The composition $\mathrm{cantor\_pair}\circ\sigma$ is a composition of two bijections, hence a bijection. Injectivity and surjectivity of the composition therefore follow from Exercises 2.2 and 2.3.
+\end{proof}
 
-\paragraph{3.2 Small values of the Cantor pairing.} {\small (Coq: \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair})}
-
+\begin{exercise}[3.2: Small values of the Cantor pairing]
+{\small\emph{Verified Coq anchors:} \cn{P202g_FueterPolya.cantor_pair}.}\\[3pt]
 Compute $\mathrm{cantor\_pair}(x,y)$ for $(x,y)\in\{(0,0),(1,0),(0,1),(2,0),(1,1),(0,2)\}$.
+\end{exercise}
 
-\emph{Hint.} Compute $s=x+y$ and then $T(s)+y$.
+\noindent\emph{Hint.} Compute $s=x+y$ and then $T(s)+y$.
 
-\emph{Solution.} $(0,0)\mapsto T(0)+0=0$; $(1,0)\mapsto T(1)+0=1$; $(0,1)\mapsto T(1)+1=2$; $(2,0)\mapsto T(2)+0=3$; $(1,1)\mapsto T(2)+1=4$; $(0,2)\mapsto T(2)+2=5$. These six values are $0,\dots,5$, consistent with Exercises 2.2 and 2.3.
+\begin{proof}[Solution]
+$(0,0)\mapsto T(0)+0=0$; $(1,0)\mapsto T(1)+0=1$; $(0,1)\mapsto T(1)+1=2$; $(2,0)\mapsto T(2)+0=3$; $(1,1)\mapsto T(2)+1=4$; $(0,2)\mapsto T(2)+2=5$. These six values are $0,\dots,5$, consistent with Exercises 2.2 and 2.3.
+\end{proof}
 
-\paragraph{3.3 What the bundle does not decide.} {\small (Coq: \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.alpoge41\_\allowbreak{}unconditional\_\allowbreak{}sbp\_\allowbreak{}closures}, \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}swap\_\allowbreak{}bijective})}
-
+\begin{exercise}[3.3: What the bundle does not decide]
+{\small\emph{Verified Coq anchors:} \cn{P202j_Alpoge41StructuralCollapse.alpoge41_unconditional_sbp_closures}, \cn{P202g_FueterPolya.cantor_swap_bijective}.}\\[3pt]
 Explain why the bijection results of Exercises 2.2 and 2.3 do not prove the Fueter-Polya uniqueness statement.
+\end{exercise}
 
-\emph{Hint.} Compare the set of polynomials proved to be pairings with the set in the classical statement.
+\noindent\emph{Hint.} Compare the set of polynomials proved to be pairings with the set in the classical statement.
 
-\emph{Solution.} The lemmas show that one specific polynomial, Cantor's, gives a bijection, and the swapped form does too. The uniqueness statement says that every other quadratic polynomial pairing is one of the two Cantor polynomials. No lemma in the engine treats another polynomial, so the uniqueness claim is outside what the cited declarations prove. The bundle \texttt{alpoge41\_\allowbreak{}unconditional\_\allowbreak{}sbp\_\allowbreak{}closures} includes the Cantor clauses among other closures, and it has no uniqueness clause.
+\begin{proof}[Solution]
+The lemmas show that one specific polynomial, Cantor's, gives a bijection, and the swapped form does too. The uniqueness statement says that every other quadratic polynomial pairing is one of the two Cantor polynomials. No lemma in the engine treats another polynomial, so the uniqueness claim is outside what the cited declarations prove. The bundle \texttt{alpoge41\_\allowbreak{}unconditional\_\allowbreak{}sbp\_\allowbreak{}closures} includes the Cantor clauses among other closures, and it has no uniqueness clause.
+\end{proof}
 
 \end{document}

@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<!-- License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+     Copyright (c) 2026 kgrama. No patent license is granted. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Input &amp; Function Discretization in the Critical Strip &middot; Deep SBP Workbook</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root{
+    --bg:#f8fafc; --page:#ffffff; --ink:#0f172a; --ink2:#475569; --muted:#64748b;
+    --line:#e2e8f0; --hair:#cbd5e1; --accent:#0f766e; --accent-bg:#f0fdfa; --accent-bd:#99f6e4;
+    --ok-bg:#dcfce7; --ok-ink:#166534; --ok-bd:#86efac;
+    --warn-bg:#fef3c7; --warn-ink:#92400e; --warn-bd:#fde68a;
+    --rev-bg:#eff6ff; --rev-ink:#1e40af; --rev-bd:#bfdbfe;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15.5px;line-height:1.6}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  .topbar{background:var(--page);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+  .topbar-in{max-width:980px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .crumb{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:12.5px;font-weight:500;color:var(--ink2);cursor:pointer;text-decoration:none}
+  .pill:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+  .pill.pri{background:var(--accent-bg);border-color:var(--accent-bd);color:var(--accent)}
+  main{max-width:980px;margin:0 auto;padding:24px 20px 64px}
+  .hero{background:var(--page);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin-bottom:18px;border-top:3px solid #0d9488}
+  h1{margin:0 0 8px;font-size:24px;line-height:1.25}
+  .hero-sub{color:var(--ink2);font-size:14.5px;margin:0 0 14px}
+  .meta-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .chip{display:inline-block;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:600;border:1px solid var(--accent-bd);background:var(--accent-bg);color:var(--accent)}
+  .chip.slate{border-color:var(--line);background:var(--bg);color:var(--ink2);font-weight:500}
+  .attr{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+  .prog-card{background:var(--page);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:18px}
+  .prog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  .prog-track{height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:12px}
+  .prog-fill{height:100%;width:0%;background:linear-gradient(90deg,#0d9488,#059669);transition:width .25s ease}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .filter-group{display:flex;flex-wrap:wrap;gap:6px}
+  .fbtn{padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:12.5px;color:var(--ink2);cursor:pointer}
+  .fbtn.active{background:var(--accent-bg);border-color:var(--accent-bd);color:var(--accent);font-weight:600}
+  .part-pills{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;margin-top:10px}
+  .math-block{background:var(--page);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin-bottom:22px}
+  .math-block h2{margin:0 0 10px;font-size:16px;color:var(--ink)}
+  .formula-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:10px}
+  .fcard{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13.5px}
+  .fcard strong{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--accent);margin-bottom:4px}
+  .audit-wrap{overflow-x:auto;margin-top:10px}
+  table.audit{width:100%;border-collapse:collapse;font-size:13px}
+  table.audit th,table.audit td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  table.audit th{background:var(--bg);font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--ink2)}
+  table.audit code{font-size:11.5px}
+  section.part{margin-bottom:26px}
+  .part-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid var(--line);padding-bottom:6px;margin-bottom:10px}
+  .part-head h2{margin:0;font-size:18.5px}
+  .part-count{font-size:12.5px;font-weight:600;color:var(--muted);background:var(--page);border:1px solid var(--line);padding:2px 9px;border-radius:999px}
+  .part-intro{color:var(--ink2);font-size:14px;margin:0 0 14px}
+  article.prob{background:var(--page);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:12px;transition:border-color .15s,background .15s}
+  article.prob.solved{border-color:var(--ok-bd);background:#f7fee7}
+  article.prob.review{border-left:3px solid #2563eb}
+  .prob-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .prob-title-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  label.prob-check{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px;cursor:pointer}
+  label.prob-check input{width:17px;height:17px;accent-color:#0d9488;cursor:pointer}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;border:1px solid var(--line);background:var(--bg);color:var(--ink2)}
+  .tag.lookback{background:var(--rev-bg);border-color:var(--rev-bd);color:var(--rev-ink);font-weight:600}
+  .tag.coq{background:var(--accent-bg);border-color:var(--accent-bd);color:var(--accent);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
+  .tag.done-pill{display:none;background:var(--ok-bg);border-color:var(--ok-bd);color:var(--ok-ink);font-weight:600}
+  article.prob.solved .done-pill{display:inline-block}
+  .prob-body{font-size:14.5px;color:var(--ink)}
+  .prob-body p{margin:6px 0}
+  details.fold{margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+  details.fold summary{padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink2);user-select:none}
+  details.fold.hint summary{color:var(--warn-ink)}
+  details.fold.sol summary{color:var(--accent)}
+  .fold-inner{padding:8px 14px 12px;border-top:1px solid var(--line);background:var(--page);border-radius:0 0 8px 8px;font-size:14px}
+  .fold-inner p{margin:6px 0}
+</style>
+<link rel="stylesheet" href="cards/assets/pattern.css">
+<script defer src="cards/assets/companion.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="crumb">
+      <a href="../index.html">GRH &amp; Alp&ouml;ge-41 Map</a>
+      <span>/</span>
+      <strong>RH Discretization Monograph Workbook</strong>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="pill" href="rh-discretization-monograph.pdf">PDF Monograph (13 pp.)</a>
+      <a class="pill pri" href="rh-disc-flowchart.html">Interactive Flowchart (16 nodes)</a>
+      <a class="pill" href="rh-discretization-monograph.tex">LaTeX Source</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="meta-row">
+      <span class="chip">Standalone Monograph</span>
+      <span class="chip slate">20 Exercises &middot; 5 Parts</span>
+      <span class="chip">#70 Selberg Counterexamples</span>
+      <span class="chip">#71 4-Proof Synthesis</span>
+      <span class="chip">#72 Conformal L-Metric</span>
+    </div>
+    <h1>Input and Function Discretization in the Critical Strip: Selberg-Class Counterexamples, Conformal $L$-Metrics, and Machine-Checked Equivalents of RH</h1>
+    <p class="hero-sub">Companion workbook to <code>rh-discretization-monograph.pdf</code>: prove step-by-step why critical-line confinement fails unless both <em>input discretization</em> ($\chi_5$ additive truncation vs. Euler sieve vs. Hermitian Gray-mirror Kuttaka operator) and <em>function discretization</em> (Selberg-class degree/orthogonality and conformal $L$-metric radial Christoffel / unforced enstrophy bounds) are controlled.</p>
+    <div class="attr">
+      <strong>Author:</strong> K. Grama &middot; <strong>Formal Proof Engine:</strong> Rocq/Coq 9.1.1 in <code>engine/</code> (332 <code>.v</code> files, zero <code>Admitted</code>, zero custom axioms) &middot; Progress saves locally in your browser under <code>rh_disc_workbook_v1</code> and syncs live with <a href="rh-disc-flowchart.html">rh-disc-flowchart.html</a>.
+    </div>
+  </div>
+
+  <div class="prog-card">
+    <div class="prog-head">
+      <div>
+        <strong id="prog-text">0 / 20 solved</strong>
+        <span id="prog-pct" style="color:var(--muted);font-size:13px;margin-left:6px">(0%)</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="pill pri" id="btn-continue" type="button">Continue next unsolved</button>
+        <button class="pill" id="btn-hints" type="button">Show all hints</button>
+        <button class="pill" id="btn-reset" type="button">Reset progress</button>
+      </div>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="prog-bar"></div></div>
+    <div class="controls">
+      <div class="filter-group">
+        <button class="fbtn active" data-filter="all" type="button">All (20)</button>
+        <button class="fbtn" data-filter="todo" type="button">Unsolved</button>
+        <button class="fbtn" data-filter="done" type="button">Solved</button>
+        <button class="fbtn" data-filter="review" type="button">Looking back</button>
+      </div>
+    </div>
+    <div class="part-pills" id="part-pills"></div>
+  </div>
+
+  <div class="math-block">
+    <h2>Formal Verification &amp; <code>Print Assumptions</code> Scope Audit</h2>
+    <p style="margin:0;font-size:13.5px;color:var(--ink2)">Audited mechanically via <code>coqtop -q -R . SBP</code> under Rocq 9.1.1 across 332 compiled <code>.v</code> files (zero <code>Admitted</code>, zero custom axioms, zero <code>Parameter</code> hooks). Standard classical real axioms denote <code>ClassicalDedekindReals.sig_forall_dec</code>, <code>sig_not_dec</code>, and <code>functional_extensionality_dep</code>:</p>
+    <div class="audit-wrap">
+      <table class="audit">
+        <thead>
+          <tr><th>Rocq Module</th><th>Flagship Verified Declarations</th><th>Logical Status &amp; Scope Boundary</th><th>Axiom Footprint</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>N25_LogDerivRayLine.v</code></td>
+            <td><code>abel_ray_converges_of_partial_decay</code>, <code>ray_linear_ode_no_zero_from_endpoint</code></td>
+            <td>Unconditional 1D analysis; propagates non-vanishing along $[a,b]$ without prior $\ln|L|$ circularity.</td>
+            <td>Stdlib classical $\mathbb{R}$ only</td>
+          </tr>
+          <tr>
+            <td><code>P108h_CfKuttakaSpectralOp.v</code></td>
+            <td><code>cf_kuttaka_op_hermitian</code>, <code>cf_kuttaka_const_eigenmodes</code></td>
+            <td>Unconditional finite $W$-bit Hermitian spectral theory &amp; split real modes $v_0 \pm \alpha$.</td>
+            <td>Stdlib classical $\mathbb{R}$ only</td>
+          </tr>
+          <tr>
+            <td><code>P118b_ErhDiscretizationDependence.v</code></td>
+            <td><code>additive_chi5_N3_has_exact_offline_strip_zero</code>, <code>multiplicative_euler_discretization_zero_free</code>, <code>erh_solution_depends_on_how_discretized</code></td>
+            <td>Unconditional input-discretization dichotomy on $\chi_5 = (\cdot/5)$ and projective rebase suppression.</td>
+            <td>Stdlib classical $\mathbb{R}$ + <code>classic</code></td>
+          </tr>
+          <tr>
+            <td><code>P122_SelbergClassCounterexamples.v</code></td>
+            <td><code>selberg_local_factor_nonzero</code>, <code>zenodo_25395862_deg_ge_5_prime_sum_violation</code>, <code>zenodo_25395862_deg_ge_11_orthogonality_failure</code>, <code>zenodo_25395862_real_deg_gt_3_density</code>, <code>zenodo_25395862_degree_conjecture_fails</code></td>
+            <td>Unconditional local $S^1$ Euler non-vanishing, prime-sum inner-product violations, &amp; $d=7/2$ density/parity proofs; infinite-series $\mathcal{S}$ continuation cited from Gu &amp; Iskander (Zenodo 25395862).</td>
+            <td>Stdlib classical $\mathbb{R}$ (closed of <code>classic</code> on core lemmas)</td>
+          </tr>
+          <tr>
+            <td><code>P121_TensorGeometryGrh.v</code></td>
+            <td><code>l_metric_flat</code>, <code>l_metric_radial_christoffel</code>, <code>l_metric_nondegenerate_on_ray</code>, <code>tensor_connection_bound_closes_rh</code>, <code>off_line_zero_forces_unbounded_connection</code></td>
+            <td>Unconditional $K=R=\operatorname{Ric}=0$ &amp; $\Gamma^0_{00}=-V_r$; RH/quadratic-GRH conditional on explicit ray hypothesis <code>eta_connection_bounded_on_rays</code>.</td>
+            <td>Stdlib classical $\mathbb{R}$ + <code>classic</code></td>
+          </tr>
+          <tr>
+            <td><code>P120b</code> / <code>P116j</code></td>
+            <td><code>usb_erh_witness_iff_unforced_ns_and_closes_full_erh</code>, <code>unforced_subcritical_prime_confinement_iff_no_blowup</code></td>
+            <td>Unconditional bidirectional iff between ERH and subcritical prime-enstrophy <code>DomainAffineWitness</code> confinement below $\Omega_\star$.</td>
+            <td>Stdlib classical $\mathbb{R}$ + <code>classic</code></td>
+          </tr>
+          <tr>
+            <td><code>P123_RhDiscretizationGeneralCase.v</code></td>
+            <td><code>rh_is_a_discretization_problem_over_inputs_and_function</code></td>
+            <td>Unconditional 4-part master synthesis combining <code>P118b</code>, <code>P122</code>, and <code>P121</code> with zero hypotheses.</td>
+            <td>Stdlib classical $\mathbb{R}$ + <code>classic</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="math-block">
+    <h2>Core Monograph Formulas &amp; Discretization Reference</h2>
+    <p style="margin:0;font-size:13.5px;color:var(--ink2)">Key equations linking input approximations, Selberg-class counterexamples, and conformal $L$-metric regularity:</p>
+    <div class="formula-grid">
+      <div class="fcard"><strong>Input Dichotomy on $\chi_5$ (<code>P118b</code>)</strong>$$L_3(\sigma,\chi_5) = 1 - 2^{-\sigma} - 3^{-\sigma} = 0 \text{ at } \sigma_\star \in (\tfrac{1}{2},1)$$ while $D_{[3;2]}(s,\chi_5) = (1+3^{-s})(1+2^{-s}) \neq 0$ on $\operatorname{Re}(s)>0$.</div>
+      <div class="fcard"><strong>Local Euler vs. Prime Sums (<code>P122</code>)</strong>$$E_{d,j}(p,s) = 1 - e^{2\pi i j/d} p^{-s} \neq 0 \quad (\operatorname{Re} s > 0)$$ yet $\langle a_d, b_d\rangle_{[p]} = \frac{1 - d^{-2}}{p} > 0$ for $d \ge 5, 11$.</div>
+      <div class="fcard"><strong>Real Degree $d > 3$ Saturation (<code>P122</code>)</strong>$$\theta_d(\sigma) = \min\bigl\{1,\, d(1-\sigma)\bigr\},\quad \sigma_0(d) = 1 - \frac{1}{d} \in (\tfrac{1}{2},1)$$ At $d = \tfrac{7}{2} \notin \mathbb{N}$: $\sigma_0 = \tfrac{5}{7}$ and $\theta_{7/2}(\tfrac{5}{7}) = 1$.</div>
+      <div class="fcard"><strong>Conformal $L$-Metric &amp; Enstrophy (<code>P121</code>)</strong>$$g_L = |L|^2(d\sigma^2 + dt^2) \implies K \equiv 0,\; \Gamma^0_{00} = -V_r$$ $\Gamma^0_{00} \le M \implies |L(u+it)|^2 \ge |L(2+it)|^2 e^{-2M(2-u)} > 0$.</div>
+    </div>
+  </div>
+
+  <section class="part" id="part-1">
+    <div class="part-head">
+      <h2>Part I. Input Discretization Sensitivity on $\chi_5$ (<code>P118b</code>)</h2>
+      <span class="part-count" data-part-count="part-1">0 / 4</span>
+    </div>
+    <p class="part-intro">Prove how three standard finite discretizations of the same primitive quadratic character $\chi_5(n) = (n/5)$ produce three incompatible critical-strip zero regimes, and contrast affine continued-fraction poles with projective Kuttaka rebasing.</p>
+
+    <article class="prob" id="p1-1" data-part="part-1">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p1-1"> Problem 1.1 &middot; Exact off-line real zero of the $N=3$ additive truncation $L_3(s,\chi_5)$</label>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">P118b.additive_chi5_N3_has_exact_offline_strip_zero</span>
+          <a class="tag" href="rh-disc-flowchart.html#D1">Flowchart D1</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>Let $\chi_5(n) = \left(\frac{n}{5}\right)$ be the Legendre symbol modulo $5$, and let $L_3(s,\chi_5) = \sum_{n=1}^3 \chi_5(n)n^{-s}$ denote its $3$-term additive Dirichlet partial sum. Restricting to the real axis $s = (\sigma, 0)$, prove using purely rational square comparisons (without decimal tables) that $f(\sigma) = \operatorname{Re} L_3((\sigma,0),\chi_5)$ satisfies $f(1/2) &lt; -1/5 &lt; 0$ and $f(1) = 1/6 &gt; 0$, and deduce via the Intermediate Value Theorem that $L_3(s,\chi_5)$ possesses a unique real zero $\sigma_\star \in (1/2, 1)$ violating critical-line confinement.</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Verify $\chi_5(1)=1$, $\chi_5(2)=-1$, $\chi_5(3)=-1$ mod $5$. Set $u = e^{-\frac{1}{2}\ln 2} &gt; 0$ and $v = e^{-\frac{1}{2}\ln 3} &gt; 0$, compare $u^2 = 1/2$ against $(7/10)^2 = 49/100$ and $v^2 = 1/3$ against $(1/2)^2 = 1/4$, and check $f'(\sigma) &gt; 0$.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>Modulo $5$, quadratic residues satisfy $1^2 \equiv 1$, $2^{(5-1)/2} = 4 \equiv -1$, and $3^2 = 9 \equiv -1 \pmod 5$, so $\chi_5(1)=1$ and $\chi_5(2)=\chi_5(3)=-1$ (<code>qleg_5_123</code>). Along $t = 0$, $n^{-(\sigma,0)} = (e^{-\sigma\ln n}, 0)$, reducing $L_3((\sigma,0),\chi_5)$ to $(f(\sigma), 0)$ where $f(\sigma) = 1 - e^{-\sigma\ln 2} - e^{-\sigma\ln 3}$ is everywhere continuous and differentiable.</p><p>At $\sigma = 1/2$, set $u = e^{-\frac{1}{2}\ln 2} &gt; 0$ and $v = e^{-\frac{1}{2}\ln 3} &gt; 0$. Then $u^2 = e^{-\ln 2} = 1/2 = 50/100 &gt; 49/100 = (7/10)^2$ and $v^2 = e^{-\ln 3} = 1/3 &gt; 1/4 = (1/2)^2$; positivity of $u,v$ forces $u &gt; 7/10$ and $v &gt; 1/2$, yielding $f(1/2) = 1 - u - v &lt; 1 - 7/10 - 1/2 = -1/5 &lt; 0$ (<code>chi5_add3_real_half_neg</code>). At $\sigma = 1$, $f(1) = 1 - 1/2 - 1/3 = 1/6 &gt; 0$ (<code>chi5_add3_real_one_pos</code>). By <code>IVT</code> on $[1/2, 1]$, there exists $\sigma_\star \in [1/2, 1]$ with $f(\sigma_\star) = 0$; strict opposite signs at the endpoints enforce $1/2 &lt; \sigma_\star &lt; 1$, and $f'(\sigma) = (\ln 2)2^{-\sigma} + (\ln 3)3^{-\sigma} &gt; 0$ guarantees uniqueness ($\sigma_\star \approx 0.787885$).</p></div></details>
+    </article>
+
+    <article class="prob" id="p1-2" data-part="part-1">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p1-2"> Problem 1.2 &middot; Multiplicative Euler-sieve non-vanishing on $\operatorname{Re}(s) &gt; 0$</label>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">P118b.multiplicative_euler_discretization_zero_free</span>
+          <a class="tag" href="rh-disc-flowchart.html#D2">Flowchart D2</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>For any descending prime list $\mathcal{P}_0 = [p_1; \dots; p_m]$ (<code>PrimeDescList</code>) and cylinder Dirichlet character $\phi$ of conductor $f \ge 1$ ($|\phi(n)| \in \{0, 1\}$), define recursively $D_{[]}(s,\phi) = (1,0)$ and $D_{p::\mathcal{P}'}(s,\phi) = (1 - \tilde{\phi}_{\mathcal{P}'}(p)p^{-s}) D_{\mathcal{P}'}(s,\phi)$. Prove by structural induction on $\mathcal{P}_0$ that $D_{\mathcal{P}_0}(s,\phi) \neq (0,0)$ for every $s \in \mathbb{C}$ with $\operatorname{Re}(s) &gt; 0$, and explain which $3$-smooth composite terms separate $D_{[3;2]}(\sigma_\star,\chi_5)^{-1}$ from $L_3(\sigma_\star,\chi_5) = 0$.</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Show $N(\tilde{\phi}(p)p^{-s}) = |\tilde{\phi}(p)|^2 e^{-2\sigma\ln p} \le e^{-2\sigma\ln p} &lt; 1$ whenever $p \ge 2$ and $\sigma &gt; 0$, invoke <code>c_mul_zero_iff</code>, and expand $(1+2^{-\sigma})^{-1}(1+3^{-\sigma})^{-1}$ into a geometric series.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>Base case $\mathcal{P}_0 = []$: $D_{[]}(s,\phi) = (1,0) \neq (0,0)$. Inductive step $\mathcal{P}_0 = p :: \mathcal{P}'$: certified primality implies $p \ge 2 &gt; 1$, so $\ln p &gt; 0$. Since $|\tilde{\phi}_{\mathcal{P}'}(p)|^2 \in \{0,1\}$ and $\sigma = \operatorname{Re}(s) &gt; 0$, we have $-2\sigma\ln p &lt; 0$, whence $N(\tilde{\phi}_{\mathcal{P}'}(p)p^{-s}) = |\tilde{\phi}_{\mathcal{P}'}(p)|^2 e^{-2\sigma\ln p} \le e^{-2\sigma\ln p} &lt; e^0 = 1$. Therefore $\tilde{\phi}_{\mathcal{P}'}(p)p^{-s} \neq (1,0)$ and the leading factor $1 - \tilde{\phi}_{\mathcal{P}'}(p)p^{-s}$ is nonzero (<code>euler_factor_cyl_nonzero_re_pos</code>). Combining with the inductive hypothesis $D_{\mathcal{P}'}(s,\phi) \neq (0,0)$ and the absence of zero divisors in $\mathbb{C}$ (<code>c_mul_zero_iff</code>) yields $D_{p::\mathcal{P}'}(s,\phi) \neq (0,0)$.</p><p>At $s = (\sigma_\star, 0)$ for $\phi = \chi_5$ and $\mathcal{P}_0 = [3;2]$, $D_{[3;2]}(\sigma_\star,\chi_5) = (1 + 3^{-\sigma_\star})(1 + 2^{-\sigma_\star}) &gt; 1$. Its reciprocal expands on $\sigma &gt; 0$ as $1 - 2^{-\sigma} - 3^{-\sigma} + (4^{-\sigma} + 6^{-\sigma} + 9^{-\sigma} - 8^{-\sigma} - \dots)$: additive truncation at $N=3$ drops all compensating even-parity $3$-smooth composites $4^{-\sigma} + 6^{-\sigma} + 9^{-\sigma}$, creating the spurious zero at $\sigma_\star$.</p></div></details>
+    </article>
+
+    <article class="prob" id="p1-3" data-part="part-1">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p1-3"> Problem 1.3 &middot; Hermitian Gray-mirror Kuttaka operator &amp; spectral lock at $\operatorname{Re}(s) = 1/2$</label>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">P118b.hermitian_gray_kuttaka_discretization_locks_critical_line</span>
+          <a class="tag" href="rh-disc-flowchart.html#D3">Flowchart D3</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>Let $W \ge 1$, $\tau_W(g) = g \oplus 2^{W-1}$ (<code>not_msb W g</code>), and let $\mathcal{G}_W(S)$ be a nonempty mirror-paired grid closed under $\tau_W$. For $V : \mathbb{Z} \to \mathbb{R}$ and $\alpha \in \mathbb{R}$, define $(\mathcal{H}_{W,\alpha,V} f)(g) = V(g)f(g) + \alpha f(\tau_W(g))$. Prove that (i) $\mathcal{H}_{W,\alpha,V}$ is Hermitian under $\langle f, h\rangle = \sum_{g \in \mathcal{G}_W(S)} f(g)\overline{h(g)}$, (ii) every nonzero eigenmode $\mathcal{H}f = \lambda f$ satisfies $\operatorname{Im}\lambda = 0$ and $|\frac{\lambda - i}{\lambda + i}|^2 = 1$, locking $s = (u_{\mathrm{mirror}}, \operatorname{Re}\lambda)$ to $\operatorname{Re}(s) = 1/2$, and (iii) constant potential $V \equiv v_0$ exhibits explicit split real eigenvalues $\lambda_\pm = v_0 \pm \alpha$.</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Use $\tau_W(\tau_W(g)) = g$ and $\tau_W(g) \neq g$ (since $2^{W-1} &gt; 0$ for $W \ge 1$). Test $f_+(g) = 1$ and $f_-(g) = +1$ if $g &lt; \tau_W(g)$ else $-1$.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>(i) Because $V(g) \in \mathbb{R}$, $\sum_g V(g)f(g)\overline{h(g)} = \sum_g f(g)\overline{V(g)h(g)}$. Since $\tau_W$ is an involution ($\tau_W^2 = \mathrm{id}$) bijecting $\mathcal{G}_W(S)$ onto itself and $\alpha \in \mathbb{R}$, re-indexing $g \mapsto \tau_W(g)$ gives $\sum_g \alpha f(\tau_W(g))\overline{h(g)} = \sum_g f(g)\overline{\alpha h(\tau_W(g))}$, proving $\langle \mathcal{H}f, h\rangle = \langle f, \mathcal{H}h\rangle$ (<code>cf_kuttaka_op_hermitian</code>).</p><p>(ii) If $\mathcal{H}f = \lambda f$ with $\langle f, f\rangle &gt; 0$, then $\lambda\langle f, f\rangle = \langle \mathcal{H}f, f\rangle = \langle f, \mathcal{H}f\rangle = \bar{\lambda}\langle f, f\rangle$, forcing $\lambda = \bar{\lambda}$ ($\operatorname{Im}\lambda = 0$). For real $\lambda$, $|\lambda - i|^2 = \lambda^2 + 1 = |\lambda + i|^2 &gt; 0$, so $|\mathcal{C}(\lambda)|^2 = 1$, and $u_{\mathrm{mirror}} = 1/2$ maps to $e^{2\pi i(1/2)} = (-1, 0)$.</p><p>(iii) Since $W \ge 1$, $2^{W-1} \ge 1$, so $\tau_W(g) = g \oplus 2^{W-1} \neq g$ (<code>not_msb_neq_self</code>). Thus $f_+(g) = (1,0)$ obeys $f_+(\tau_W(g)) = f_+(g)$ with eigenvalue $v_0 + \alpha$, while $f_-(g) = (\operatorname{sgn}(\tau_W(g) - g), 0)$ reverses sign under $\tau_W$, giving $\mathcal{H}f_- = (v_0 - \alpha)f_-$ with strictly positive norm $|\mathcal{G}_W(S)| &gt; 0$ (<code>cf_kuttaka_const_eigenmodes</code>).</p></div></details>
+    </article>
+
+    <article class="prob review" id="p1-4" data-part="part-1" data-review="1">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p1-4"> Problem 1.4 &middot; Looking back: affine continued-fraction poles vs. projective Kuttaka rebasing</label>
+          <span class="tag lookback">Looking back</span>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">P118b.erh_solution_depends_on_how_discretized</span>
+          <a class="tag" href="rh-disc-flowchart.html#D4">Flowchart D4</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>Examine Clause 5 of <code>erh_solution_depends_on_how_discretized</code>: for constant step $b &gt; 0$ in $Q_{k+2} = b Q_{k+1} + a Q_k$ ($Q_0 = 1, Q_1 = b$) and $P_0 = 0, P_1 = a_0 = -b^2, P_{k+2} = b P_{k+1} + a P_k$, compute $Q_2$ and $P_2$ for signed supercritical coupling $a = -b^2$ ($\rho = 1 &gt; 1/4$), prove $Q_k \ge b^k &gt; 0$ for Stieltjes coupling $a = +b^2$ ($\rho = -1$), and prove that projective Kuttaka rebasing $|\mathcal{R}(\mathcal{F}_{5,\varepsilon}(t), 1)| \le 1$ suppresses blow-up globally for all $\varepsilon, t \in \mathbb{R}$.</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Evaluate $Q_2 = b Q_1 + a Q_0$ and $P_2 = b P_1 + a P_0$ at $a = -b^2$; induct on $k$ for $a = +b^2$; and check $\mathcal{R}(x, 1) = x$ for $|x|\le 1$ versus $1/x$ (or $-1/x$) for $|x| &gt; 1$.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>For signed supercritical coupling $a = -b^2$ ($b &gt; 0$), $Q_2 = b \cdot b + (-b^2)\cdot 1 = 0$ while $P_2 = b(-b^2) + (-b^2)\cdot 0 = -b^3 \neq 0$, hitting an exact affine division-by-zero pole $P_2 / Q_2$ at step $2$. Conversely, for Stieltjes coupling $a = +b^2$, $Q_0 = 1 = b^0 &gt; 0$, $Q_1 = b \ge b^1 &gt; 0$, and inductively $Q_{k+2} = b Q_{k+1} + b^2 Q_k &gt; b \cdot b^{k+1} + 0 = b^{k+2} &gt; 0$ for all $k \in \mathbb{N}$.</p><p>Finally, for any real prime-fluctuation observable $x = \mathcal{F}_{5,\varepsilon}(t)$, the pair $(x, 1)$ is never $(0, 0)$ because $1 \neq 0$. Thus <code>kuttaka_rebase_val x 1</code> evaluates to $x / 1 = x$ when $|x| \le 1$ and flips to the reciprocal chart $1 / x$ when $|x| &gt; 1$, guaranteeing $|\mathcal{R}(\mathcal{F}_{5,\varepsilon}(t), 1)| \le 1$ everywhere and refuting <code>ns_blowup_dual_pinpoint</code> unconditionally.</p></div></details>
+    </article>
+  </section>
+
+  <section class="part" id="part-2">
+    <div class="part-head">
+      <h2>Part II. Integer-Degree Selberg-Class Violations ($d \ge 5, 11$, <code>P122</code>)</h2>
+      <span class="part-count" data-part-count="part-2">0 / 4</span>
+    </div>
+    <p class="part-intro">Establish strict non-vanishing of unimodular $S^1$ local Euler factors across $\operatorname{Re}(s) &gt; 0$ and prove the algebraic prime-sum inner-product violations corresponding to Gu and Iskander's integer-degree Selberg-class counterexamples.</p>
+
+    <article class="prob" id="p2-1" data-part="part-2">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p2-1"> Problem 2.1 &middot; Unimodularity on $S^1$ &amp; non-vanishing of local Euler factors on $\operatorname{Re}(s) &gt; 0$</label>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">P122.selberg_local_factor_nonzero</span>
+          <a class="tag" href="rh-disc-flowchart.html#D5">Flowchart D5</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>For $d, j \in \mathbb{N}$, define $\alpha_{d,j} = (\cos\frac{2\pi j}{d}, \sin\frac{2\pi j}{d})$ and $E_{d,j}(p, s) = 1 - \alpha_{d,j} p^{-s}$ where $p^{-s} = (e^{-\sigma\ln p}\cos(t\ln p), -e^{-\sigma\ln p}\sin(t\ln p))$. Prove completely that $N(\alpha_{d,j}) = 1$ and $E_{d,j}(p, s) \neq (0, 0)$ for every integer $p \ge 2$ and every $s = (\sigma, t)$ with $\sigma &gt; 0$. Where does your proof break if $\sigma = 0$?</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Use multiplicativity $N(z w) = N(z)N(w)$, monotonicity of $\ln$ on $p \ge 2 &gt; 1$, and monotonicity of $\exp$ on $-2\sigma\ln p &lt; 0$. At $\sigma = 0$, solve $t \ln p \equiv 2\pi j / d \pmod{2\pi}$.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>By <code>sin2_cos2</code>, $N(\alpha_{d,j}) = \cos^2(2\pi j/d) + \sin^2(2\pi j/d) = 1$ (<code>selberg_param_unimodular</code>). By multiplicativity of the squared complex modulus (<code>c_norm2_mul</code>), $N(\alpha_{d,j} p^{-s}) = N(\alpha_{d,j}) N(p^{-s}) = 1 \cdot e^{-2\sigma\ln p}(\cos^2(t\ln p) + \sin^2(t\ln p)) = e^{-2\sigma\ln p}$. Because $p \ge 2 &gt; 1$ and $\ln$ is strictly increasing on $(0, \infty)$, $\ln p &gt; \ln 1 = 0$. Since $\sigma &gt; 0$, $-2\sigma\ln p &lt; 0$, and strict monotonicity of $\exp$ gives $N(\alpha_{d,j} p^{-s}) &lt; e^0 = 1$. If $E_{d,j}(p, s) = (0, 0)$, then $\alpha_{d,j} p^{-s} = (1, 0)$, forcing $N(\alpha_{d,j} p^{-s}) = 1$, a contradiction.</p><p>At $\sigma = 0$, $N(\alpha_{d,j} p^{-it}) = e^0 = 1$, and $E_{d,j}(p, it) = 0$ occurs along the imaginary axis whenever $t_k = \frac{2\pi(j/d + k)}{\ln p}$ ($k \in \mathbb{Z}$), demonstrating that $\operatorname{Re}(s) &gt; 0$ is sharp.</p></div></details>
+    </article>
+
+    <article class="prob" id="p2-2" data-part="part-2">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p2-2"> Problem 2.2 &middot; Prime-sum inner product positivity &amp; $d \ge 5$ Selberg A/B violation</label>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">P122.zenodo_25395862_deg_ge_5_prime_sum_violation</span>
+          <a class="tag" href="rh-disc-flowchart.html#D6">Flowchart D6</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>For coefficient sequences $a, b : \mathbb{N} \to \mathbb{R}$ and prime list $\mathcal{P}_0$, let $\langle a, b\rangle_{\mathcal{P}_0} = \sum_{p \in \mathcal{P}_0} \frac{a(p)b(p)}{p}$ (<code>prime_sum_inner</code>). First prove $\langle a, a\rangle_{\mathcal{P}_0} \ge 0$ whenever every $p \in \mathcal{P}_0$ satisfies $p \ge 2$. Next, for $d \ge 5$, set $a_d(p) = 1 + 1/d$ and $b_d(p) = 1 - 1/d$, and prove for every $p \ge 2$ that $a_d(p) \neq b_d(p)$, $\langle a_d, b_d\rangle_{[p]} \ge \frac{24}{25 p} &gt; 0$, and $\langle 1, 1\rangle_{[p]} &lt; \langle a_d, a_d\rangle_{[p]}$.</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Induct on $\mathcal{P}_0$ using $a(p)^2 \ge 0$ and $1/p &gt; 0$. For $d \ge 5$, use $0 &lt; 1/d \le 1/5$ to bound $1 - d^{-2}$ from below and $(1 + d^{-1})^2$ strictly above $1$.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>By induction on $\mathcal{P}_0$: for $[]$, $\langle a, a\rangle_{[]} = 0 \ge 0$; for $p :: \mathcal{P}'$, $p \ge 2 \implies p &gt; 0 \implies p^{-1} &gt; 0$, and $a(p)^2 \ge 0$, so $a(p)^2/p + \langle a, a\rangle_{\mathcal{P}'} \ge 0$ (<code>prime_sum_inner_nonneg_diag</code>).</p><p>Now let $d \ge 5$ and $p \ge 2$. Then $0 &lt; 1/d \le 1/5 &lt; 1$, so $a_d(p) - b_d(p) = 2/d \ge 2/5 &gt; 0$, proving $a_d(p) \neq b_d(p)$. Evaluating on $[p]$: (1) $\langle a_d, b_d\rangle_{[p]} = \frac{(1 + 1/d)(1 - 1/d)}{p} = \frac{1 - 1/d^2}{p} \ge \frac{24}{25 p} &gt; 0$, violating mixed orthogonality; and (2) $\langle a_d, a_d\rangle_{[p]} = \frac{1 + 2/d + 1/d^2}{p} &gt; \frac{1}{p} = \langle 1, 1\rangle_{[p]}$, strictly exceeding the unit Selberg Conjecture A diagonal weight.</p></div></details>
+    </article>
+
+    <article class="prob" id="p2-3" data-part="part-2">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p2-3"> Problem 2.3 &middot; Simultaneous diagonal and mixed $\ln\ln x$ growth for $d \ge 11$</label>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">P122.zenodo_25395862_deg_ge_11_orthogonality_failure</span>
+          <a class="tag" href="rh-disc-flowchart.html#D7">Flowchart D7</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>Prove <code>zenodo_25395862_deg_ge_11_orthogonality_failure</code>: for every integer $d \ge 11$ and prime $p \ge 2$, show that all three inner products $\langle a_d, a_d\rangle_{[p]}$, $\langle b_d, b_d\rangle_{[p]}$, and $\langle a_d, b_d\rangle_{[p]}$ are strictly positive, compute the Cauchy-Schwarz correlation cosine between $a_d$ and $b_d$ over any nonempty prime set $\mathcal{P}_0$, and compare with Gu and Iskander's $d \ge 11$ asymptotic $\sum_{p \le x} a_{F_i}(p)\overline{a_{F_j}(p)}/p = \ln\ln x + O(1)$.</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Factor $S(\mathcal{P}_0) = \sum_{p \in \mathcal{P}_0} 1/p &gt; 0$ out of all three inner products and evaluate $\frac{\langle a_d, b_d\rangle}{\sqrt{\langle a_d, a_d\rangle \langle b_d, b_d\rangle}}$.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>For $d \ge 11$, $0 &lt; 1/d \le 1/11 &lt; 1$, so $1 + 1/d &gt; 0$, $1 - 1/d \ge 10/11 &gt; 0$, and $1 - 1/d^2 \ge 120/121 &gt; 0$. Multiplying by $1/p &gt; 0$ yields strict positivity of $\langle a_d, a_d\rangle_{[p]}$, $\langle b_d, b_d\rangle_{[p]}$, and $\langle a_d, b_d\rangle_{[p]}$. Over any nonempty finite prime set $\mathcal{P}_0$ with $S = \sum_{p \in \mathcal{P}_0} p^{-1} &gt; 0$, we have $\langle a_d, a_d\rangle_{\mathcal{P}_0} = (1+d^{-1})^2 S$, $\langle b_d, b_d\rangle_{\mathcal{P}_0} = (1-d^{-1})^2 S$, and $\langle a_d, b_d\rangle_{\mathcal{P}_0} = (1-d^{-2})S$, giving normalized correlation cosine $\frac{(1-d^{-2})S}{(1+d^{-1})(1-d^{-1})S} = 1$ (collinear constant profiles) and asymptotic growth $\propto \ln\ln x$ by Mertens's theorem.</p><p>In Gu and Iskander's full Selberg-class theorem for $d \ge 11$ (Theorem 3.2(iii)), two genuinely distinct primitive functions $F_1 \neq F_2 \in \mathcal{S}$ achieve exact coefficient-1 growth $\sum_{p \le x} a_{F_i}(p)\overline{a_{F_j}(p)}/p = \ln\ln x + O(1)$ for all $i,j \in \{1,2\}$ simultaneously—meaning $F_1$ and $F_2$ behave asymptotically as parallel unit vectors in prime-sum space despite being distinct primitive Euler products!</p></div></details>
+    </article>
+
+    <article class="prob review" id="p2-4" data-part="part-2" data-review="1">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p2-4"> Problem 2.4 &middot; Looking back: why finite Euler products never vanish while infinite $\mathcal{S}$-products violate RH</label>
+          <span class="tag lookback">Looking back</span>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">P122 / Zenodo 25395862</span>
+          <a class="tag" href="rh-disc-flowchart.html#D7">Flowchart D7</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>Resolve the apparent paradox between Problem 2.1 and Theorem 3.2: if every local degree-$d$ Euler factor $\prod_{j=0}^{d-1} (1 - \alpha_{d,j}(p)p^{-s})^{-1}$ with $|\alpha_{d,j}(p)| = 1$ is holomorphic and non-vanishing on all of $\operatorname{Re}(s) &gt; 0$, how can an infinite product $F(s) = \prod_p \prod_{j=0}^{d-1} (1 - \alpha_{d,j}(p)p^{-s})^{-1} \in \mathcal{S}$ ($d \ge 5$) acquire zeros in $1/2 &lt; \operatorname{Re}(s) &lt; 1$ and violate Piatetski-Shapiro's converse conjecture ($d \ge 9$)?</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Recall Hurwitz's theorem and infinite-product convergence: $\prod_p (1 - \alpha p^{-s})^{-1}$ converges to a non-vanishing limit only where $\sum_p |\alpha p^{-s}|$ (or $\sum_p \alpha p^{-s}$) converges without conditionally divergent analytic continuation.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>An infinite product $\prod_{n=1}^\infty (1 - u_n)$ is guaranteed to be non-vanishing by its factors only on domains where $\sum_{n=1}^\infty |u_n| &lt; \infty$. For unimodular local parameters $|\alpha_{d,j}(p)| = 1$, $\sum_p \sum_{j=0}^{d-1} |\alpha_{d,j}(p)p^{-s}| = d \sum_p p^{-\sigma}$ converges absolutely strictly for $\sigma &gt; 1$ and diverges for $\sigma \le 1$.</p><p>Inside the critical strip $0 &lt; \sigma &lt; 1$, $F(s)$ is defined not by the divergent Euler product, but by meromorphic/entire analytic continuation from $\sigma &gt; 1$. By Hurwitz's theorem, even if finite partial products $F_N(s)$ are zero-free on $\sigma &gt; 0$, they fail to converge uniformly on $(1/2, 1]$ unless prime-sum cancellation holds! For $d \ge 5$ (and $d \ge 9$ against Piatetski-Shapiro's $\mathrm{GL}_d$ converse criterion), the Selberg axioms leave enough continuous freedom in the global Gamma/Dirichlet assembly without automorphic Hecke relations to place zeros inside $(1/2, 1)$.</p></div></details>
+    </article>
+  </section>
+
+  <section class="part" id="part-3">
+    <div class="part-head">
+      <h2>Part III. Real Degree $d &gt; 3, d = 7/2$ &amp; Critical-Line Evacuation (<code>P122</code>)</h2>
+      <span class="part-count" data-part-count="part-3">0 / 4</span>
+    </div>
+    <p class="part-intro">Prove the real-degree zero-density saturation law $\theta_d(\sigma) = \min\{1, d(1-\sigma)\}$, verify constructively that $d = 7/2 \notin \mathbb{N}$ refutes the Degree Conjecture, and derive the axiomatic barrier against pure Selberg-class proofs of RH.</p>
+
+    <article class="prob" id="p3-1" data-part="part-3">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p3-1"> Problem 3.1 &middot; Transition abscissa $\sigma_0(d) = 1 - 1/d$ and zero-density plateau for $d &gt; 3$</label>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">P122.zenodo_25395862_real_deg_gt_3_density</span>
+          <a class="tag" href="rh-disc-flowchart.html#D8">Flowchart D8</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>For real degree $d &gt; 3$ and $\sigma \in [1/2, 1)$, define $\theta_d(\sigma) = \min\{1, d(1 - \sigma)\}$ (<code>selberg_zero_density_exp</code>) and $\sigma_0(d) = 1 - 1/d$. Prove all three statements of <code>zenodo_25395862_real_deg_gt_3_density</code>: (i) $1/2 &lt; 2/3 &lt; \sigma_0(d) &lt; 1$, (ii) $0 &lt; \theta_d(\sigma) \le 1$ for all $\sigma \in [1/2, 1)$, and (iii) $\theta_d(\sigma) = 1$ across the entire plateau $\sigma \in [1/2, \sigma_0(d)]$, violating the Density Hypothesis $\theta(\sigma) \le 2(1 - \sigma)$ whenever $\sigma_0(d) &gt; 1/2$.</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Apply contravariance of $x \mapsto 1/x$ on $0 &lt; 2 &lt; 3 &lt; d$, solve $d(1 - \sigma) \ge 1$ for $\sigma$, and compare $\theta_d(\sigma_0) = 1$ against $2(1 - \sigma_0) = 2/d$.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>(i) Since $0 &lt; 2 &lt; 3 &lt; d$, inversion on $(0,\infty)$ (<code>Rinv_lt_contravar</code>) yields $0 &lt; 1/d &lt; 1/3 &lt; 1/2$. Negating and adding $1$ gives $1/2 &lt; 2/3 &lt; 1 - 1/d = \sigma_0(d) &lt; 1$.</p><p>(ii) On $\sigma \in [1/2, 1)$, $1 - \sigma &gt; 0$ and $d &gt; 3 &gt; 0$ give $d(1 - \sigma) &gt; 0$; since $1 &gt; 0$, $\theta_d(\sigma) = \min\{1, d(1-\sigma)\}$ satisfies $0 &lt; \theta_d(\sigma) \le 1$.</p><p>(iii) For any $\sigma \in [1/2, \sigma_0(d)]$, we have $1 - \sigma \ge 1 - \sigma_0(d) = 1/d$, so $d(1 - \sigma) \ge 1$ and $\theta_d(\sigma) = \min\{1, d(1-\sigma)\} = 1$. At $\sigma = \sigma_0(d)$, the classical Density Hypothesis upper bound is $2(1 - \sigma_0(d)) = 2/d &lt; 2/3 &lt; 1 = \theta_d(\sigma_0(d))$, proving an unconditional density-hypothesis failure of margin $1 - 2/d &gt; 1/3$.</p></div></details>
+    </article>
+
+    <article class="prob" id="p3-2" data-part="part-3">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p3-2"> Problem 3.2 &middot; Constructive parity proof refuting the Degree Conjecture at $d = 7/2$</label>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">P122.zenodo_25395862_degree_conjecture_fails</span>
+          <a class="tag" href="rh-disc-flowchart.html#D9">Flowchart D9</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>Reproduce the exact constructive proof of <code>zenodo_25395862_degree_conjecture_fails</code> in Rocq: prove for $d = 7/2 \in \mathbb{R}$ that $3 &lt; d$, $\forall n : \mathbb{N},\; \operatorname{INR}(n) \neq 7/2$ (transferring the real equation back to $\mathbb{N}$ via <code>mult_INR</code> and <code>INR_eq</code>), and evaluate $\sigma_0(7/2)$ and $\theta_{7/2}(\sigma_0(7/2))$.</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Assume $\operatorname{INR}(n) = 7/2$, multiply by $2$ in $\mathbb{R}$ to get $2\operatorname{INR}(n) = 7$, rewrite as $\operatorname{INR}(2n) = \operatorname{INR}(7)$, apply injectivity of $\operatorname{INR}$, and conclude by parity in Peano arithmetic.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>First, $7/2 = 3.5 &gt; 3$ holds by linear real arithmetic (<code>lra</code>). Next, suppose $\operatorname{INR}(n) = 7/2$ for some $n \in \mathbb{N}$. Multiplying by $2$ in $\mathbb{R}$ yields $2 \cdot \operatorname{INR}(n) = 7$. Because $\operatorname{INR} : \mathbb{N} \to \mathbb{R}$ is a semiring homomorphism (<code>mult_INR</code>) with $\operatorname{INR}(2) = 2$ and $\operatorname{INR}(7) = 7$, this becomes $\operatorname{INR}(2n) = \operatorname{INR}(7)$. Applying injectivity <code>INR_eq</code> produces the exact natural-number equation $2n = 7$, which is refuted over $\mathbb{N}$ by Presburger parity (<code>lia</code>: an even integer cannot equal $7$).</p><p>Finally, instantiating Problem 3.1 at $d = 7/2 &gt; 3$ gives transition abscissa $\sigma_0(7/2) = 1 - \frac{2}{7} = \frac{5}{7} \in (\frac{1}{2}, 1)$ with saturated zero-density exponent $\theta_{7/2}(5/7) = \min\{1, \frac{7}{2}(1 - \frac{5}{7})\} = \min\{1, 1\} = 1$.</p></div></details>
+    </article>
+
+    <article class="prob" id="p3-3" data-part="part-3">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p3-3"> Problem 3.3 &middot; Critical-line evacuation vs. Riemann&ndash;von Mangoldt vertical zero budget</label>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">P122.selberg_zero_density_exp</span>
+          <a class="tag" href="rh-disc-flowchart.html#D9">Flowchart D9</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>For any $F \in \mathcal{S}$ of degree $d_F = d &gt; 0$, the total number of zeros in the critical strip up to height $T$ obeys the Riemann&ndash;von Mangoldt law $N_F(T) = \frac{d}{\pi} T \ln T + c_F T + O(\ln T)$, so no off-line zero-density exponent $\theta_d(\sigma) = \limsup_{T\to\infty} \frac{\ln N_F(\sigma, T)}{\ln T}$ can exceed $1$. Explain how Gu and Iskander's $F_{7/2} \in \mathcal{S}$ places <em>zero</em> roots on $\sigma = 1/2$ while still obeying functional-equation symmetry $\rho \leftrightarrow 1 - \bar{\rho}$ and saturating $\theta_{7/2}(\sigma) = 1$ for $1/2 \le \sigma \le 5/7$.</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Notice functional-equation reflection pairs off-line zeros in $(\frac{1}{2}, 1)$ bijectively with reflected zeros in $(0, \frac{1}{2})$ without fixing any point on $\sigma = 1/2$! Compare $T^{1 - o(1)}$ at $\sigma \ge 5/7$ against the remaining $\frac{d}{\pi}T\ln T$ strip zeros in $(0, 5/7) \setminus \{1/2\}$.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>Under the Selberg functional equation $\Phi(s) = \omega\overline{\Phi(1 - \bar{s})}$, every non-trivial zero $\rho = \beta + i\gamma$ with $\beta \neq 1/2$ pairs with its distinct mirror partner $1 - \bar{\rho} = (1 - \beta) + i\gamma$. Crucially, reflection symmetry across $\sigma = 1/2$ only requires off-line zeros to occur in symmetric pairs $\{\beta + i\gamma, (1-\beta) + i\gamma\}$; it never forces any zero to sit on the fixed line $\beta = 1/2$ itself!</p><p>In $F_{7/2}$, the critical line $\beta = 1/2$ is completely empty, all $\frac{7}{2\pi}T\ln T + O(T)$ strip zeros split into symmetric left/right halves $(0, 1/2) \cup (1/2, 1)$, and the off-line tail $N_{F_{7/2}}(\sigma, T)$ scales like $T^{\min(1, \frac{7}{2}(1-\sigma)) \pm o(1)}$—reaching $T^{1 - o(1)}$ throughout $\sigma \in [1/2, 5/7]$ without exceeding the global $\frac{7}{2\pi}T\ln T$ ceiling.</p></div></details>
+    </article>
+
+    <article class="prob review" id="p3-4" data-part="part-3" data-review="1">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p3-4"> Problem 3.4 &middot; Looking back: the Gu&ndash;Iskander axiomatic barrier for RH proof strategies</label>
+          <span class="tag lookback">Looking back</span>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">Remark 3.6 &middot; P122 Barrier</span>
+          <a class="tag" href="rh-disc-flowchart.html#D10">Flowchart D10</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>State and prove the meta-mathematical barrier of Remark 3.6: suppose a proposed proof of the Riemann Hypothesis for $\zeta(s)$ invokes only (1) absolute convergence of a Dirichlet series on $\sigma &gt; 1$ with finite-order analytic continuation $(s-1)^m F(s)$, (2) a Riemann/Selberg $\Gamma$-factor functional equation $\Phi(s) = \omega\overline{\Phi(1-\bar{s})}$, and (3) a Ramanujan-bounded Euler product whose local factors are non-vanishing on $\sigma &gt; 0$. Why must that proof contain a gap?</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Test every premise of the proposed proof on the Gu&ndash;Iskander degree-$5$ primitive witness $F_5 \in \mathcal{S}$ (or $F_{7/2} \in \mathcal{S}$).</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>Every primitive counterexample $F_5 \in \mathcal{S}$ (integer degree $d = 5$, with $5$ unimodular Satake parameters $|\alpha_{5,j}(p)| = 1$ at every prime) and $F_{7/2} \in \mathcal{S}$ (real degree $d = 7/2$) satisfies axioms (S1) analytic continuation, (S2) functional equation $\Phi(s) = \omega\overline{\Phi(1-\bar{s})}$, and (S3) Ramanujan bound + prime-power Euler product with strictly non-vanishing local factors on $\operatorname{Re}(s) &gt; 0$ (Theorem 3.1).</p><p>If hypotheses (1)&ndash;(3) logically entailed critical-line confinement of strip zeros, then $F_5$ and $F_{7/2}$ would satisfy RH; instead, $F_5$ violates RH and $F_{7/2}$ has <em>zero</em> roots on $\operatorname{Re}(s) = 1/2$ with off-line zeros out to $\sigma \ge 5/7$. Therefore, any valid proof of RH for $\zeta(s)$ or Dirichlet $L(s,\chi)$ MUST invoke a sharper arithmetic or differential-geometric invariant specific to degree-$1$ characters (or automorphic $\mathrm{GL}_n$ representations)—such as the one-sided radial Christoffel / subcritical enstrophy bound of Part IV.</p></div></details>
+    </article>
+  </section>
+
+  <section class="part" id="part-4">
+    <div class="part-head">
+      <h2>Part IV. Conformal $L$-Metrics, Christoffel Bounds &amp; Enstrophy (<code>N25</code>, <code>P121</code>, <code>P120b</code>)</h2>
+      <span class="part-count" data-part-count="part-4">0 / 4</span>
+    </div>
+    <p class="part-intro">Develop the non-circular complex-ray Gr&ouml;nwall zero-barrier, prove identical flatness and the radial Christoffel connection identity on $g_L = |L|^2(d\sigma^2 + dt^2)$, and establish equivalence with subcritical unforced Navier&ndash;Stokes enstrophy confinement.</p>
+
+    <article class="prob" id="p4-1" data-part="part-4">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p4-1"> Problem 4.1 &middot; Non-circular backward complex-ray Gr&ouml;nwall zero-barrier</label>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">N25.ray_linear_ode_no_zero_from_endpoint</span>
+          <a class="tag" href="rh-disc-flowchart.html#D11">Flowchart D11</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>Why is writing $\ln|L(\sigma+it)| = \ln|L(2+it)| - \int_\sigma^2 \operatorname{Re}(L'/L)(u+it)\,du$ circular as a zero-freeness proof? Remove this circularity by proving Lemma 4.1 (<code>ray_linear_ode_no_zero_from_endpoint</code>): let $L_r, L_i$ be differentiable on $[a, b]$ with $L_r' = -(V_r L_r - V_i L_i)$, $L_i' = -(V_r L_i + V_i L_r)$, $y(b) = L_r(b)^2 + L_i(b)^2 &gt; 0$, and $V_r(u) \ge -M$ on $[a, b]$. Prove directly via the Mean Value Theorem on $g(u) = e^{-2Mu} y(u)$ that $y(u) \ge y(b) e^{-2M(b - u)} &gt; 0$ for all $u \in [a, b]$.</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Compute $y'(u) = 2 L_r L_r' + 2 L_i L_i'$, observe the exact cancellation of $\pm 2 V_i L_r L_i$, and show $g'(u) = -2 e^{-2Mu}(V_r(u) + M)y(u) \le 0$.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>Integrating $\partial_u \ln|L|$ presupposes $L(u+it) \neq 0$ across $[\sigma, 2]$ so that $\ln|L|$ is finite and differentiable—the very conclusion being proved! Instead, working with the linear ODE $L' = -V L$ on $y(u) = L_r(u)^2 + L_i(u)^2 \ge 0$ requires no division by $L$:</p><p>$$y'(u) = 2 L_r(u) L_r'(u) + 2 L_i(u) L_i'(u) = -2 V_r(u)\bigl(L_r(u)^2 + L_i(u)^2\bigr) + 2 V_i(u)\bigl(L_r L_i - L_i L_r\bigr) = -2 V_r(u) y(u).$$</p><p>Differentiating $g(u) = e^{-2Mu} y(u)$ on $[a, b]$ yields $g'(u) = e^{-2Mu}(y'(u) - 2M y(u)) = -2 e^{-2Mu}(V_r(u) + M)y(u)$. Since $e^{-2Mu} &gt; 0$, $y(u) \ge 0$, and $V_r(u) + M \ge 0$ by hypothesis, $g'(u) \le 0$ everywhere on $[a, b]$. For any $u \in [a, b)$, applying Rocq's <code>MVT_cor2</code> to $g$ on $[u, b]$ gives $g(b) - g(u) = g'(c)(b - u) \le 0$, so $e^{-2Mb} y(b) \le e^{-2Mu} y(u)$, i.e., $y(u) \ge y(b) e^{-2M(b - u)} &gt; 0$.</p></div></details>
+    </article>
+
+    <article class="prob" id="p4-2" data-part="part-4">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p4-2"> Problem 4.2 &middot; Identical flatness ($K = R = \operatorname{Ric} = 0$) &amp; radial Christoffel symbol on $g_L$</label>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">P121.l_metric_flat &middot; l_metric_radial_christoffel</span>
+          <a class="tag" href="rh-disc-flowchart.html#D12">Flowchart D12</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>Equip a zero-free domain of $L(\sigma + it)$ ($L' = -(V_r + i V_i)L$) with the conformal Riemannian metric $g_L = e^{2\phi}(d\sigma^2 + dt^2)$, $\phi = \ln|L|$. Using Cauchy&ndash;Riemann holomorphicity of $V$, derive the 2-jet $(\phi_\sigma, \phi_t, \phi_{\sigma\sigma}, \phi_{\sigma t}, \phi_{tt})$ in <code>l_conf_field</code>, prove that $\Delta\phi = 0$, $K(g_L) = 0$, $R(g_L) = 0$, and $\operatorname{Ric}_{jk}(g_L) = 0$, and compute the Levi-Civita component $\Gamma^0_{00}(\sigma, t)$.</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Write $\frac{d}{ds}\ln L = \phi_\sigma - i\phi_t = -V_r - i V_i$, apply $\partial_t V_i = \partial_\sigma V_r$ to $\phi_{tt}$, and compute $\Gamma^0_{00} = \frac{1}{2}g^{00}\partial_\sigma g_{00}$.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>On any local holomorphic branch $\ln L = \phi + i\arg L$, the complex derivative is $L'/L = \partial_\sigma\phi - i\partial_t\phi = -V_r - i V_i$, giving $\phi_\sigma = -V_r$ and $\phi_t = V_i$. Differentiating in $\sigma$ gives $\phi_{\sigma\sigma} = -V_{r,\sigma}$ and $\phi_{\sigma t} = V_{i,\sigma}$; since $V = V_r + i V_i$ is holomorphic, Cauchy&ndash;Riemann gives $\partial_t V_i = \partial_\sigma V_r = V_{r,\sigma}$, so $\phi_{tt} = \partial_t(\phi_t) = +V_{r,\sigma}$ (<code>l_conf_field</code>).</p><p>Consequently, $\Delta\phi = \phi_{\sigma\sigma} + \phi_{tt} = -V_{r,\sigma} + V_{r,\sigma} = 0$ identically (<code>l_metric_laplacian_zero</code>). For a 2D conformal metric $g_{ij} = e^{2\phi}\delta_{ij}$, Gauss curvature is $K = -e^{-2\phi}\Delta\phi = 0$ (<code>l_metric_flat</code>), scalar curvature is $R = 2K = 0$, and Ricci curvature is $\operatorname{Ric}_{jk} = K g_{jk} = 0$ (<code>l_metric_scalar_and_ricci_vanish</code>). Finally, the radial Levi-Civita Christoffel symbol is $\Gamma^0_{00} = \frac{1}{2}g^{00}(\partial_\sigma g_{00} + \partial_\sigma g_{00} - \partial_\sigma g_{00}) = \frac{1}{2}e^{-2\phi}(2\phi_\sigma e^{2\phi}) = \phi_\sigma = -V_r$ (<code>l_metric_radial_christoffel</code>).</p></div></details>
+    </article>
+
+    <article class="prob" id="p4-3" data-part="part-4">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p4-3"> Problem 4.3 &middot; Conditional RH closure from ray connection bounds &amp; off-line blow-up converse</label>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">P121.tensor_connection_bound_closes_rh</span>
+          <a class="tag" href="rh-disc-flowchart.html#D13">Flowchart D13</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>First verify unconditionally that $|\eta(2 + it)| \ge 2 - \pi^2/6 &gt; 0$ for all $t \in \mathbb{R}$, where $\eta(s) = \sum_{n=1}^\infty (-1)^{n-1} n^{-s} = (1 - 2^{1-s})\zeta(s)$. Then prove Theorem 4.2(iii)&ndash;(iv): if for every $a \in (1/2, 1)$ and $t \in \mathbb{R}$ there exists $M_{a,t}$ with $\Gamma^0_{00}(u, t) \le M_{a,t}$ on $[a, 2]$ (<code>eta_connection_bounded_on_rays</code>), then <code>critical_line_eta</code> and <code>riemann_hypothesis</code> hold; contrapositively, any off-line zero $\rho_0 = \sigma_0 + i t_0$ forces $\Gamma^0_{00}$ to blow up to $+\infty$ on some ray.</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Triangle inequality gives $|\eta(2+it)| \ge 1 - \sum_{n=2}^\infty n^{-2} = 2 - \pi^2/6 &gt; 0$. Propagate leftward to $\sigma \in (1/2, 1)$ via Problem 4.1, reflect to $(0, 1/2)$ via $\eta$-zero mirror symmetry, and check $\operatorname{Re}(\eta'/\eta)(u + it_0) = +m/(u - \sigma_0) + O(1)$ as $u \downarrow \sigma_0^+$.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>At $\sigma = 2$, $|(-1)^{n-1}n^{-2-it}| = n^{-2}$, so $|\eta(2+it)| \ge 1 - \sum_{n=2}^\infty n^{-2} = 1 - (\frac{\pi^2}{6} - 1) = 2 - \frac{\pi^2}{6} \approx 0.355 &gt; 0$. Note also $1 - 2^{1 - (2+it)} = 1 - \frac{1}{2}e^{-it} \neq 0$, and inside $0 &lt; \sigma &lt; 1$ the prefactor $1 - 2^{1-s}$ vanishes only on $\sigma = 1$, so strip zeros of $\zeta$ and $\eta$ coincide (modulo simple $\sigma=1$ check) and reflect across $\sigma = 1/2$.</p><p>Given <code>eta_connection_bounded_on_rays</code>, for any $1/2 &lt; \sigma &lt; 1$ and $t \in \mathbb{R}$, choosing $a = \sigma$ gives $\Gamma^0_{00}(u, t) = -V_r(u, t) \le M_{\sigma,t} \iff V_r(u,t) \ge -M_{\sigma,t}$ on $[\sigma, 2]$. Problem 4.1 with $b = 2$ yields $|\eta(\sigma + it)|^2 \ge |\eta(2+it)|^2 e^{-2M_{\sigma,t}(2-\sigma)} &gt; 0$, ruling out zeros in $(1/2, 1)$. Functional-equation mirror reflection $\sigma \mapsto 1 - \sigma$ rules out $(0, 1/2)$, establishing <code>critical_line_eta</code> and <code>riemann_hypothesis</code>. Contrapositively, an off-line strip zero gives a zero $\rho_0 = \sigma_0 + it_0$ in $(1/2, 1)$ (after reflecting if $\sigma_0 &lt; 1/2$), where $\Gamma^0_{00}(u, t_0) = \operatorname{Re}(\eta'/\eta) = +\frac{m}{u - \sigma_0} + O(1) \to +\infty$ as $u \downarrow \sigma_0^+$.</p></div></details>
+    </article>
+
+    <article class="prob review" id="p4-4" data-part="part-4" data-review="1">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p4-4"> Problem 4.4 &middot; Looking back: bidirectional equivalence with unforced Navier&ndash;Stokes enstrophy</label>
+          <span class="tag lookback">Looking back</span>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">P120b.usb_erh_witness_iff_unforced_ns_and_closes_full_erh</span>
+          <a class="tag" href="rh-disc-flowchart.html#D14">Flowchart D14</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>In Theorem 4.4 (<code>P116j</code> / <code>P120b</code>), let $G_{q,\varepsilon}(X) \ge 0$ be the $X^{-1/2-\varepsilon}$-normalized prime-remainder gain, $\Omega_{q,\varepsilon}(X) = G_{q,\varepsilon}(X)^2$, and $(P(X), Q(X)) = (G_{q,\varepsilon}(X), \nu\lambda_1/C_S)$ in <code>erh_prime_usb</code>. Prove the equivalence of: (a) <code>DomainAffineWitness</code> ($|P(X)| \le Q(X)$), (b) $\Omega_{q,\varepsilon}(X) \le \Omega_\star = (\nu\lambda_1/C_S)^2$, (c) $C_S\Omega_{q,\varepsilon}(X)^{3/2} - \nu\lambda_1\Omega_{q,\varepsilon}(X) \le 0$, and (d) $\nu_{\mathrm{crit}}(X) \le \nu$; and trace the quantifier order in the converse when <code>~ critical_line_eta</code> holds.</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Use strict monotonicity of $x \mapsto x^2$ on $[0, \infty)$ and factor $C_S\Omega^{3/2} - \nu\lambda_1\Omega = C_S\Omega(\sqrt{\Omega} - \nu\lambda_1/C_S)$. In the converse, note $\exists \varepsilon &gt; 0,\; \forall (\nu,\lambda_1,C_S) &gt; 0,\; \exists X \ge 1$.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>Because $G_{q,\varepsilon}(X) \ge 0$ and $\sqrt{\Omega_\star} = \nu\lambda_1/C_S &gt; 0$, squaring on $[0,\infty)$ gives $|P(X)| \le Q(X) \iff G_{q,\varepsilon}(X) \le \nu\lambda_1/C_S \iff \Omega_{q,\varepsilon}(X) \le \Omega_\star$, proving (a) $\iff$ (b). Factoring $C_S\Omega^{3/2} - \nu\lambda_1\Omega = C_S\Omega(\sqrt{\Omega} - \sqrt{\Omega_\star})$ shows this is $\le 0$ for $\Omega \ge 0$ iff $\Omega = 0$ or $\sqrt{\Omega} \le \sqrt{\Omega_\star}$, i.e., $\Omega \le \Omega_\star$, proving (b) $\iff$ (c). Similarly, $\nu_{\mathrm{crit}} = C_S\sqrt{\Omega}/\lambda_1 \le \nu \iff \sqrt{\Omega} \le \nu\lambda_1/C_S \iff \Omega \le \Omega_\star$, proving (b) $\iff$ (d).</p><p>In the converse, <code>~ critical_line_eta</code> violates the Landau prime-remainder bound at ONE fixed margin $\varepsilon_0 &gt; 0$ so that $\sup_{X \ge 1} G_{q,\varepsilon_0}(X) = +\infty$ prior to choosing fluid parameters. Consequently, for EVERY triple $(\nu,\lambda_1,C_S) \in \mathbb{R}_{&gt;0}^3$, some cutoff $X \ge 1$ satisfies $G_{q,\varepsilon_0}(X) &gt; \nu\lambda_1/C_S$, setting <code>kuttaka_rebase_is_affine = false</code>, exceeding both $\Omega_{\mathrm{fold}} = \frac{4}{9}\Omega_\star$ and $\Omega_\star$, and launching finite-time blow-up.</p></div></details>
+    </article>
+  </section>
+
+  <section class="part" id="part-5">
+    <div class="part-head">
+      <h2>Part V. Master Two-Sided Discretization Synthesis &amp; Scope Audit (<code>P123</code>)</h2>
+      <span class="part-count" data-part-count="part-5">0 / 4</span>
+    </div>
+    <p class="part-intro">Unify Parts I&ndash;IV into the single unconditional Rocq theorem <code>rh_is_a_discretization_problem_over_inputs_and_function</code> and audit the exact logical boundary between verified theorems, conditional closures, and open analytic problems.</p>
+
+    <article class="prob" id="p5-1" data-part="part-5">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p5-1"> Problem 5.1 &middot; Constructing the 4-part master synthesis in <code>P123</code></label>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">P123.rh_is_a_discretization_problem_over_inputs_and_function</span>
+          <a class="tag" href="rh-disc-flowchart.html#D15">Flowchart D15</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>Write out the four top-level conjuncts of Theorem 5.1 (<code>rh_is_a_discretization_problem_over_inputs_and_function</code> in <code>P123_RhDiscretizationGeneralCase.v:41-78</code>) and verify step-by-step how each conjunct is proved unconditionally from <code>P118b</code>, <code>P122</code>, and <code>P121</code> with zero external hypotheses.</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Check how Conjunct 1 feeds the witness $\sigma_\star \in (1/2, 1)$ of <code>additive_chi5_N3_has_exact_offline_strip_zero</code> directly into <code>multiplicative_euler_discretization_zero_free</code> at `[3; 2]`.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>The master theorem proves four simultaneous unconditional clauses:</p><p>(1) <em>Input dichotomy on $\chi_5$</em>: Destructuring <code>additive_chi5_N3_has_exact_offline_strip_zero</code> extracts $\sigma_\star \in (1/2, 1)$ with $L_3((\sigma_\star, 0), \chi_5) = (0, 0)$, and instantiating <code>multiplicative_euler_discretization_zero_free</code> on <code>primes_3_2_PrimeDescList</code>, $f = 5$, and <code>qleg_cyl_is_dirichlet 5</code> (using $\sigma_\star &gt; 1/2 &gt; 0$) proves $D_{[3;2]}((\sigma_\star, 0), \chi_5) \neq (0, 0)$.</p><p>(2) <em>Local $S^1$ non-vanishing vs. prime-sum correlation</em>: Pairs <code>selberg_local_factor_nonzero</code> ($\forall d, j, p \ge 2, \operatorname{Re} s &gt; 0$) with the third conjunct of <code>zenodo_25395862_deg_ge_5_prime_sum_violation</code> ($0 &lt; \langle a_d, b_d\rangle_{[p]}$ for $d \ge 5$).</p><p>(3) <em>Degree Conjecture refutation &amp; density saturation</em>: Invokes <code>zenodo_25395862_degree_conjecture_fails</code> at $d = 7/2 &gt; 3$ ($\forall n,\; \operatorname{INR}(n) \neq 7/2$ and $\theta_{7/2}(5/7) = 1$).</p><p>(4) <em>Flat conformal $L$-metric &amp; Christoffel identity</em>: Pairs <code>l_metric_flat</code> ($K(g_L) = 0$) and <code>l_metric_radial_christoffel</code> ($\Gamma^0_{00} = -V_r$) for arbitrary <code>l_conf_field</code> potentials.</p></div></details>
+    </article>
+
+    <article class="prob" id="p5-2" data-part="part-5">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p5-2"> Problem 5.2 &middot; Diagnosing Gu&ndash;Iskander's $F_{7/2}$ in the conformal $L$-metric $g_{F_{7/2}}$</label>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">Remark 4.3 &middot; P121 + P122</span>
+          <a class="tag" href="rh-disc-flowchart.html#D15">Flowchart D15</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>Apply Part IV's differential geometry to Part III's counterexample $F_{7/2} \in \mathcal{S}$: compute the Gauss curvature $K(g_{F_{7/2}})$ away from zeros, determine the exact asymptotic behavior of the radial Christoffel symbol $\Gamma^0_{00}(u, t_0)$ as a horizontal ray approaches the rightmost off-line simple zero $\rho_0 = \sigma_0 + i t_0$ ($\sigma_0 \in (1/2, 1)$) from $u = 2$, and explain why a two-sided bound $|\Gamma^0_{00}| \le M$ is unnecessary when $\Gamma^0_{00} \le M$ suffices.</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Near a simple zero $\rho_0$, $F_{7/2}(s) = (s - \rho_0) h(s)$ with $h(\rho_0) \neq 0$. Check the sign of $\operatorname{Re}\frac{1}{(u - \sigma_0) + 0i}$ for $u &gt; \sigma_0$ vs. $u &lt; \sigma_0$!</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>Away from zeros of $F_{7/2}$, $F_{7/2}$ is holomorphic and non-vanishing, so $\phi = \ln|F_{7/2}|$ is harmonic and $K(g_{F_{7/2}}) = -e^{-2\phi}\Delta\phi \equiv 0$ identically—proving that conformal curvature cannot distinguish $\zeta(s)$ from $F_{7/2}(s)$!</p><p>However, along the horizontal ray $s = u + i t_0$ moving leftward from $u = 2$ toward the rightmost off-line simple zero $\rho_0 = \sigma_0 + i t_0$ ($\sigma_0 &gt; 1/2$), we have $F'_{7/2}(s)/F_{7/2}(s) = (s - \rho_0)^{-1} + O(1)$. For $u &gt; \sigma_0$, $\Gamma^0_{00}(u, t_0) = \operatorname{Re}(F'_{7/2}/F_{7/2})(u + it_0) = +\frac{1}{u - \sigma_0} + O(1) \to +\infty$ as $u \downarrow \sigma_0^+$. Notice the sign: approaching from the right ($u &gt; \sigma_0$) ALWAYS produces $+\infty$ blow-up (whereas $u \uparrow \sigma_0^-$ from the left gives $-\infty$), which is why a one-sided upper bound $\Gamma^0_{00} \le M$ along $[a, 2]$ completely blocks zeros without needing a lower bound on $\Gamma^0_{00}$.</p></div></details>
+    </article>
+
+    <article class="prob" id="p5-3" data-part="part-5">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p5-3"> Problem 5.3 &middot; Transitive <code>Print Assumptions</code> audit across <code>N25</code>&ndash;<code>P123</code></label>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">Table 1 &middot; coqtop Print Assumptions</span>
+          <a class="tag" href="rh-disc-flowchart.html#D16">Flowchart D16</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>Inspect the Formal Verification &amp; <code>Print Assumptions</code> Scope Audit table above: explain why <code>N25_LogDerivRayLine</code> and <code>P108h_CfKuttakaSpectralOp</code> depend only on Rocq's three <code>Stdlib.Reals</code> Dedekind/extensionality axioms (without <code>Classical_Prop.classic</code>), where <code>Classical_Prop.classic</code> enters in <code>P118b</code>/<code>P121</code>/<code>P123</code>, and how you verify mechanically that zero custom axioms or <code>Admitted</code> lemmas exist in the transitive closure.</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Rocq's <code>Stdlib.Reals</code> axiomatizes $\mathbb{R}$ via <code>ClassicalDedekindReals</code>; <code>IVT</code> in <code>Rtopology</code> and contrapositive proofs (<code>~ critical_line_eta -&gt; ...</code>) invoke <code>Classical_Prop.classic</code>, whereas direct algebraic/MVT proofs in <code>N25</code> and <code>P108h</code> do not.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>In Rocq 9.1.1 (<code>rocq-stdlib 9.1.0</code>), the real numbers <code>Stdlib.Reals</code> are constructed via Dedekind cuts using three standard library axioms: <code>ClassicalDedekindReals.sig_forall_dec</code>, <code>ClassicalDedekindReals.sig_not_dec</code>, and <code>FunctionalExtensionality.functional_extensionality_dep</code>. Modules <code>N25</code> (Abel summation and MVT Gr&ouml;nwall inequality) and <code>P108h</code> (finite matrix-free Hermiticity and $\pm 1$ eigenmodes) use direct constructive manipulations over <code>Stdlib.Reals</code> without excluded middle on arbitrary <code>Prop</code>.</p><p>By contrast, <code>Stdlib.Reals.Rtopology.IVT</code> (used in <code>P118b</code> to extract $\sigma_\star \in (1/2, 1)$ via compact connectedness) and classical contrapositives in the ERH comparison bridge pull in <code>Classical_Prop.classic</code> ($\forall P : \mathrm{Prop},\; P \vee \neg P$). Running <code>Print Assumptions SBP.P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function.</code> in <code>coqtop -q -R . SBP</code> prints the exact closed set of transitive axioms across all imported <code>.vo</code> files, certifying zero custom <code>Axiom</code>, zero <code>Parameter</code>, and zero <code>Admitted</code> declarations.</p></div></details>
+    </article>
+
+    <article class="prob review" id="p5-4" data-part="part-5" data-review="1">
+      <div class="prob-top">
+        <div class="prob-title-wrap">
+          <label class="prob-check"><input type="checkbox" data-prob="p5-4"> Problem 5.4 &middot; Looking back: complete two-sided discretization synthesis</label>
+          <span class="tag lookback">Looking back</span>
+          <span class="tag done-pill">Solved</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="tag coq">P123 &middot; Section 6 Conclusion</span>
+          <a class="tag" href="rh-disc-flowchart.html#D16">Flowchart D16</a>
+        </div>
+      </div>
+      <div class="prob-body">
+        <p>Synthesize the entire 13-page monograph into a two-axis classification: (A) on the <em>input-discretization axis</em>, contrast additive Dirichlet sums, multiplicative Euler sieves, Hermitian Gray-mirror Kuttaka operators, and projective Kuttaka continued-fraction charts; (B) on the <em>function-discretization axis</em>, contrast general Selberg-class elements ($d \ge 5$, $d = 7/2$) with conformal $L$-metric curvature ($K \equiv 0$) and the exact open condition required to close classical RH for $\zeta(s)$.</p>
+      </div>
+      <details class="fold hint"><summary>Hint</summary><div class="fold-inner"><p>Pair each axis with its proved Rocq theorem (<code>P118b</code> on inputs; <code>P122</code> + <code>P121</code> + <code>P120b</code> on functions) and verify that failure on either axis produces off-line zeros or blow-up.</p></div></details>
+      <details class="fold sol"><summary>Solution</summary><div class="fold-inner"><p>(A) <strong>Input Discretization (<code>P118b</code>, <code>P108h</code>, <code>P116f</code>)</strong>: Even for a fixed degree-$1$ arithmetic character $\chi_5$, additive truncation $L_3(s,\chi_5)$ breaks Euler factorization and introduces an off-line zero $\sigma_\star \in (1/2, 1)$ (and signed affine CF hits $Q_2 = 0$), whereas multiplicative Euler sieves $D_{\mathcal{P}_0}(s,\chi_5)$ stay zero-free on $\operatorname{Re}(s) &gt; 0$, Hermitian Gray-mirror Kuttaka operators $\mathcal{H}_{W,\alpha,V}$ lock spectral eigenvalues to $\operatorname{Re}(s) = 1/2$, and projective <code>kuttaka_rebase</code> stays globally bounded by $1$.</p><p>(B) <strong>Function Discretization (<code>P122</code>, <code>P121</code>, <code>P120b</code>)</strong>: Passing to the continuum limit under Selberg's axioms (S1)&ndash;(S3) with unimodular local Euler factors still fails RH for integer degrees $d \ge 5$ (violating prime-sum orthogonality) and real degrees $d &gt; 3$ such as $d = 7/2 \notin \mathbb{N}$ (evacuating $\sigma = 1/2$ completely with $\theta_{7/2}(5/7) = 1$), while conformal curvature $K(g_L) \equiv 0$ vanishes identically. Critical-line confinement for $\zeta(s)$ is equivalent to—and remains open precisely at—establishing the one-sided radial Christoffel ceiling $\Gamma^0_{00} = -V_r \le M_{a,t}$ on $(1/2, 2]$ (equivalently subcritical <code>DomainAffineWitness</code> prime-enstrophy confinement below $\Omega_\star$).</p></div></details>
+    </article>
+  </section>
+</main>
+
+<script>
+const STORAGE_KEY = "rh_disc_workbook_v1";
+const PARTS = [
+  { id: "part-1", short: "Part I" },
+  { id: "part-2", short: "Part II" },
+  { id: "part-3", short: "Part III" },
+  { id: "part-4", short: "Part IV" },
+  { id: "part-5", short: "Part V" }
+];
+
+let solved = {};
+try {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) solved = JSON.parse(raw) || {};
+} catch (_) { solved = {}; }
+
+let currentFilter = "all";
+let hintsOpen = false;
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(solved)); } catch (_) {}
+}
+
+function updateUI() {
+  const probs = Array.from(document.querySelectorAll(".prob"));
+  let totalDone = 0;
+  const partCounts = new Map(PARTS.map((p) => [p.id, { done: 0, total: 0 }]));
+
+  for (const el of probs) {
+    const id = el.id;
+    const isDone = !!solved[id];
+    const cb = el.querySelector('input[type="checkbox"]');
+    if (cb) cb.checked = isDone;
+    el.classList.toggle("solved", isDone);
+    if (isDone) totalDone++;
+    const pc = partCounts.get(el.dataset.part);
+    if (pc) {
+      pc.total++;
+      if (isDone) pc.done++;
+    }
+    const isReview = el.dataset.review === "1";
+    const show =
+      currentFilter === "all" ||
+      (currentFilter === "todo" && !isDone) ||
+      (currentFilter === "done" && isDone) ||
+      (currentFilter === "review" && isReview);
+    el.hidden = !show;
+  }
+
+  const total = probs.length;
+  const pct = total ? Math.round((totalDone / total) * 100) : 0;
+  document.getElementById("prog-text").textContent = `${totalDone} / ${total} solved`;
+  document.getElementById("prog-pct").textContent = `(${pct}%)`;
+  document.getElementById("prog-bar").style.width = `${pct}%`;
+
+  for (const p of PARTS) {
+    const c = partCounts.get(p.id);
+    const badge = document.querySelector(`[data-part-count="${p.id}"]`);
+    if (badge && c) badge.textContent = `${c.done} / ${c.total}`;
+  }
+
+  document.getElementById("part-pills").innerHTML = PARTS.map((p) => {
+    const c = partCounts.get(p.id);
+    const allOk = c && c.done === c.total;
+    const style = allOk
+      ? "background:var(--ok-bg);border-color:var(--ok-bd);color:var(--ok-ink);font-weight:600"
+      : "background:var(--page);border-color:var(--hair);color:var(--ink2)";
+    return `<a href="#${p.id}" style="text-decoration:none;border:1px solid;border-radius:999px;padding:1px 8px;${style}">${p.short}: ${c.done}/${c.total}</a>`;
+  }).join("");
+}
+
+document.addEventListener("change", (e) => {
+  const cb = e.target.closest('input[data-prob]');
+  if (!cb) return;
+  solved[cb.dataset.prob] = cb.checked;
+  saveState();
+  updateUI();
+});
+
+document.querySelectorAll("[data-filter]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    currentFilter = btn.dataset.filter;
+    document.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+    updateUI();
+  });
+});
+
+document.getElementById("btn-continue").addEventListener("click", () => {
+  const next = Array.from(document.querySelectorAll(".prob")).find((el) => !solved[el.id]);
+  if (next) {
+    if (next.hidden) {
+      currentFilter = "all";
+      document.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+      updateUI();
+    }
+    next.scrollIntoView({ behavior: "smooth", block: "center" });
+    history.replaceState(null, "", `#${next.id}`);
+  }
+});
+
+document.getElementById("btn-hints").addEventListener("click", () => {
+  hintsOpen = !hintsOpen;
+  document.querySelectorAll("details.hint").forEach((d) => { d.open = hintsOpen; });
+  document.getElementById("btn-hints").textContent = hintsOpen ? "Hide all hints" : "Show all hints";
+});
+
+document.getElementById("btn-reset").addEventListener("click", () => {
+  solved = {};
+  saveState();
+  updateUI();
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  updateUI();
+  if (window.renderMathInElement) {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ],
+      throwOnError: false
+    });
+  }
+});
+</script>
+</body>
+</html>

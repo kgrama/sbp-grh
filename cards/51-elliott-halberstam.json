@@ -9,7 +9,7 @@
   "status": "conditional",
   "status_note": "Conditional framework: `elliott_halberstam_pinpoint_iff_bound` (P116b_ClassicNTFrameworks.v:149-189) proves that feasibility of the 3D `P03e` polyhedron for all $0 < \\theta < 1$ and $A > 0$ is equivalent to the classical error bound, and `elliott_halberstam_implies_bv_slice` derives Bombieri-Vinogradov unconditionally from EH. The truth of `elliott_halberstam_pinpoint` for the true Chebyshev progression error $\\theta > 1/2$ remains open.",
   "gap": "A formalization of the large-sieve proof of Bombieri-Vinogradov (`bombieri_vinogradov_slice` at $\\theta < 1/2$) is not yet instantiated directly for the concrete arithmetic progression sum, and `elliott_halberstam_pinpoint` itself for $\\theta \\in (1/2, 1)$ is an open conjecture.",
-  "literature": "Elliott and Halberstam, Symposia Mathematica IV (INDAM, Rome, 1968/69), 59-72; Bombieri, Mathematika 12 (1965), 201-225; Vinogradov, Izv. Akad. Nauk SSSR (1965). Attributions not web-checked.",
+  "literature": "P. D. T. A. Elliott and H. Halberstam, Symposia Mathematica IV (INDAM, Rome, 1968/69), 59-72; E. Bombieri, Mathematika 12 (1965), 201-225; A. I. Vinogradov, Izv. Akad. Nauk SSSR Ser. Mat. 29 (1965), 903-934.",
   "expansion": {
     "scope": true,
     "areas": ["analytic number theory", "primes in progressions", "sieve methods"],
@@ -89,34 +89,88 @@
   ],
   "main_node": "N4",
   "parts": [
-    "Polyhedral equivalence of Elliott-Halberstam",
-    "Bombieri-Vinogradov slice and contraction bridges"
+    "Logarithmic error polyhedron and halfspace feasibility",
+    "Pinpoint equivalence and the Bombieri-Vinogradov slice",
+    "Ricci contraction, Fejer relaxation, and scope boundary"
   ],
   "exercises": [
     {
       "id": "51.1",
       "part": 0,
-      "title": "Translating logarithmic halfspaces into X / (ln X)^A",
+      "title": "Halfspace normals and canonical witness in the 3D EH polyhedron",
       "coq": [
-        "P116b_ClassicNTFrameworks.elliott_halberstam_polyhedron_feasible_iff",
-        "P116b_ClassicNTFrameworks.elliott_halberstam_pinpoint_iff_bound"
+        "P116b_ClassicNTFrameworks.elliott_halberstam_polyhedron"
       ],
-      "node": "N4",
-      "statement": "Explain why feasibility of `[u_err; u_X; u_lX]` in `elliott_halberstam_polyhedron err_sum X C0 A` matches $E \\le C_0 X / (\\ln X)^A$.",
-      "hint": "Eliminate `u_err >= ln err`, `u_X <= ln X`, `u_lX >= ln(ln X)` in `u_err - u_X + A*u_lX <= ln C0` and exponentiate.",
-      "solution": "Because $A \\ge 0$, combining $\\ln E \\le u_{\\mathrm{err}}$, $u_{\\mathrm{err}} - u_X + A u_{\\ln X} \\le \\ln C_0$, $-u_X \\ge -\\ln X$, and $A u_{\\ln X} \\ge A\\ln\\ln X$ gives $\\ln E \\le \\ln C_0 + \\ln X - A\\ln\\ln X = \\ln(C_0 X / (\\ln X)^A)$. Conversely, setting $u = (\\ln E, \\ln X, \\ln\\ln X)$ satisfies all four halfspaces."
+      "node": "N1",
+      "statement": "Write out the four linear inequalities defining `in_polyhedron (elliott_halberstam_polyhedron E X C0 A) [u_err; u_X; u_lX]` and verify that the canonical logarithmic vector $(\\ln E, \\ln X, \\ln(\\ln X))$ satisfies the last three halfspaces with zero slack.",
+      "hint": "Evaluate `rdot a [u_err; u_X; u_lX] <= rhs` for the normals `[1; -1; A]`, `[-1; 0; 0]`, `[0; 1; 0]`, and `[0; 0; -1]`.",
+      "solution": "Expanding `rdot` on the four `HalfSpace` records yields: (1) $u_{\\mathrm{err}} - u_X + A u_{\\ln X} \\le \\ln C_0$, (2) $-u_{\\mathrm{err}} \\le -\\ln E$ (so $\\ln E \\le u_{\\mathrm{err}}$), (3) $u_X \\le \\ln X$, and (4) $-u_{\\ln X} \\le -\\ln(\\ln X)$ (so $\\ln(\\ln X) \\le u_{\\ln X}$). Substituting $(u_{\\mathrm{err}}, u_X, u_{\\ln X}) = (\\ln E, \\ln X, \\ln(\\ln X))$ makes inequalities (2), (3), and (4) hold with exact equality $0 \\le 0$, reducing membership in the polyhedron to $\\ln E - \\ln X + A\\ln(\\ln X) \\le \\ln C_0$."
     },
     {
       "id": "51.2",
-      "part": 1,
-      "title": "Bombieri-Vinogradov as a boundary slice of EH",
+      "part": 0,
+      "title": "Fourier-Motzkin elimination and nonnegativity of A",
       "coq": [
-        "P116b_ClassicNTFrameworks.elliott_halberstam_implies_bv_slice"
+        "P116b_ClassicNTFrameworks.elliott_halberstam_polyhedron_feasible_iff",
+        "P116b_ClassicNTFrameworks.elliott_halberstam_polyhedron"
+      ],
+      "node": "N2",
+      "statement": "Prove `elliott_halberstam_polyhedron_feasible_iff` for $A \\ge 0$ by eliminating $(u_{\\mathrm{err}}, u_X, u_{\\ln X})$, and demonstrate why the equivalence fails if $A < 0$.",
+      "hint": "Take the nonnegative combination $1 \\cdot H_1 + 1 \\cdot H_2 + 1 \\cdot H_3 + A \\cdot H_4$; for $A < 0$, let $u_{\\ln X} \\to +\\infty$.",
+      "solution": "When $A \\ge 0$, multiplying the fourth halfspace $-u_{\\ln X} \\le -\\ln(\\ln X)$ by $A$ preserves the inequality sign, giving $-A u_{\\ln X} \\le -A\\ln(\\ln X)$. Adding this to $u_{\\mathrm{err}} - u_X + A u_{\\ln X} \\le \\ln C_0$, $-u_{\\mathrm{err}} \\le -\\ln E$, and $u_X \\le \\ln X$ cancels all three coordinates and yields $\\ln E - \\ln X - A\\ln(\\ln X) \\le \\ln C_0$. Conversely, $(\\ln E, \\ln X, \\ln(\\ln X))$ witnesses feasibility. If $A < 0$, sending $u_{\\ln X} \\to +\\infty$ makes $A u_{\\ln X} \\to -\\infty$, so the polyhedron is feasible for every $E > 0$ regardless of the target bound."
+    },
+    {
+      "id": "51.3",
+      "part": 1,
+      "title": "Exponentiating the log-polyhedron bound to X / (ln X)^A",
+      "coq": [
+        "P116b_ClassicNTFrameworks.elliott_halberstam_pinpoint",
+        "P116b_ClassicNTFrameworks.elliott_halberstam_pinpoint_iff_bound",
+        "P116b_ClassicNTFrameworks.elliott_halberstam_polyhedron_feasible_iff"
+      ],
+      "node": "N4",
+      "statement": "Trace how `elliott_halberstam_pinpoint_iff_bound` uses the domain guards $X \\ge 2$, $C_0 > 0$, and $\\mathrm{err}(\\theta, X) > 0$ to prove equivalence between `elliott_halberstam_pinpoint` and $\\mathrm{err}(\\theta, X) \\le C_0 X / (\\ln X)^A$.",
+      "hint": "Check positivity of $\\ln X$ from $X \\ge 2 > 1$ via `ln_increasing` and expand `Rpower (ln X) A := exp (A * ln (ln X))`.",
+      "solution": "Since $X \\ge 2 > 1$, strict monotonicity of $\\ln$ gives $\\ln X > \\ln 1 = 0$, so $\\ln(\\ln X)$ is well-defined and $(\\ln X)^A = \\exp(A\\ln(\\ln X)) > 0$. With $C_0 > 0$ and $E = \\mathrm{err}(\\theta, X) > 0$, `elliott_halberstam_polyhedron_feasible_iff` equates polyhedron feasibility (since $A > 0 \\implies A \\ge 0$) to $\\ln E \\le \\ln C_0 + \\ln X - A\\ln(\\ln X)$. Exponentiating both sides via `exp_plus`, `exp_Ropp`, and `exp_ln` gives $E \\le C_0 X / (\\ln X)^A$, and taking `ln` reverses the step because both sides are strictly positive."
+    },
+    {
+      "id": "51.4",
+      "part": 1,
+      "title": "Extracting the Bombieri-Vinogradov slice at theta = 1/2",
+      "coq": [
+        "P116b_ClassicNTFrameworks.elliott_halberstam_implies_bv_slice",
+        "P116b_ClassicNTFrameworks.elliott_halberstam_pinpoint_iff_bound"
       ],
       "node": "N5",
-      "statement": "Check how `elliott_halberstam_implies_bv_slice` extracts `bombieri_vinogradov_slice` and identify what remains unproven beyond $\\theta = 1/2$.",
-      "hint": "Instantiate $\\theta = 1/2 \\in (0, 1)$ in `elliott_halberstam_pinpoint_iff_bound`.",
-      "solution": "Since $0 < 1/2 < 1$, `elliott_halberstam_pinpoint` immediately yields the `theta = 1/2` bound for all $A > 0$. Unconditionally, Bombieri-Vinogradov holds for every $\\theta < 1/2$ via the large sieve, while extending the level of distribution past $\\theta = 1/2$ (EH for $\\theta \\in (1/2, 1)$) remains open."
+      "statement": "Verify how `elliott_halberstam_implies_bv_slice` derives `bombieri_vinogradov_slice err_of` at $\\theta = 1/2$, and explain the subtlety between the $\\theta = 1/2$ slice and the classical Bombieri-Vinogradov theorem.",
+      "hint": "Instantiate $\\theta = 1/2 \\in (0, 1)$ in `elliott_halberstam_pinpoint_iff_bound` and compare $Q = X^{1/2}$ against $Q = X^{1/2}/(\\ln X)^B$.",
+      "solution": "In `elliott_halberstam_implies_bv_slice`, given $A > 0$, one instantiates `elliott_halberstam_pinpoint_iff_bound` at $\\theta = 1/2$, discharging $0 < 1/2$ and $1/2 < 1$ by `lra` to obtain $C_0 > 0$ such that $\\mathrm{err}(1/2, X) \\le C_0 X / (\\ln X)^A$ for all $X \\ge 2$ with $\\mathrm{err}(1/2, X) > 0$. Classically, Bombieri-Vinogradov proves the bound up to $Q = X^{1/2} / (\\ln X)^{B(A)}$ (hence for every fixed $\\theta < 1/2$), whereas the pure $Q = X^{1/2}$ slice without logarithmic loss and all levels $\\theta \\in (1/2, 1)$ remain open."
+    },
+    {
+      "id": "51.5",
+      "part": 2,
+      "title": "Ricci pinching and Fejer projection on the EH polyhedron",
+      "coq": [
+        "P116b_ClassicNTFrameworks.eh_poincare_sub_discharges_bound",
+        "P116b_ClassicNTFrameworks.classic_nt_eh_relax_bridge"
+      ],
+      "node": "N6",
+      "statement": "Compute the squared Euclidean norms $\\|a_i\\|^2$ of all four halfspace normals in `elliott_halberstam_polyhedron` to verify the non-degeneracy side-condition in `classic_nt_eh_relax_bridge`, and compare this with `eh_poincare_sub_discharges_bound`.",
+      "hint": "Evaluate `rdot a a` on `[1; -1; A]`, `[-1; 0; 0]`, `[0; 1; 0]`, and `[0; 0; -1]`.",
+      "solution": "In `eh_poincare_sub_discharges_bound`, `ricci_flow_pinches_polyhedron` converts `polyhedron_ricci_contracted` directly into `in_polyhedron`, which yields $\\ln E \\le \\ln C_0 + \\ln X - A\\ln(\\ln X)$ for $A \\ge 0$. Conversely, when this bound holds, `classic_nt_eh_relax_bridge` constructs $x^* \\in H \\subset \\mathbb{R}^3$. Because the four normals have squared norms $\\|a_1\\|^2 = 1 + 1 + A^2 = 2 + A^2 \\ge 2 > 0$ and $\\|a_2\\|^2 = \\|a_3\\|^2 = \\|a_4\\|^2 = 1 > 0$, orthogonal projection `proj_halfspace` is well-defined and satisfies $\\|P_{H_i}(x) - x^*\\|^2 \\le \\|x - x^*\\|^2 - \\mathrm{defect}(x)^2 / \\|a_i\\|^2$."
+    },
+    {
+      "id": "51.6",
+      "part": 2,
+      "title": "Scope boundary of the abstract progression error functional",
+      "coq": [
+        "P116b_ClassicNTFrameworks.elliott_halberstam_pinpoint",
+        "P116b_ClassicNTFrameworks.classic_nt_eh_relax_bridge"
+      ],
+      "node": "N7",
+      "statement": "Show that the toy error functional $\\mathrm{err}_0(\\theta, X) = 1$ satisfies `elliott_halberstam_pinpoint err_0` for all $\\theta \\in (0, 1)$ and $A > 0$, and explain what arithmetic definitions are absent from `P116b_ClassicNTFrameworks`.",
+      "hint": "Note that $X / (\\ln X)^A$ is bounded below by a positive constant $m_A > 0$ on $[2, \\infty)$, so take $C_0 = 1 / m_A$.",
+      "solution": "For fixed $A > 0$, the continuous positive function $f_A(X) = X / (\\ln X)^A$ satisfies $\\lim_{X \\to \\infty} f_A(X) = +\\infty$ and $f_A(X) > 0$ on $[2, \\infty)$, hence attains a global minimum $m_A > 0$ on $[2, \\infty)$ (explicitly, $f_A'(X) = 0$ at $\\ln X = A$). Choosing $C_0 = 1 / m_A > 0$ gives $1 \\le C_0 X / (\\ln X)^A$ for all $X \\ge 2$, so `elliott_halberstam_pinpoint` holds for $\\mathrm{err}_0$. This confirms that `P116b` formalizes the polyhedral and relaxation equivalence over an abstract `err_of : R -> R -> R`, while Chebyshev's $\\psi(X; q, a)$ and the large sieve are not yet instantiated."
     }
   ]
 }

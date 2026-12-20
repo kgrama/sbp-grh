@@ -1,50 +1,129 @@
-\documentclass[11pt]{article}
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings,xcolor}
-\usepackage[hidelinks]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
-  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
   extendedchars=true,inputencoding=utf8,
-  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, SBP Explainers, SbpComplexNumberLine}
+\title[SbpComplexNumberLine]{The 1D Complex Number Line L\_\allowbreak{}C: Spiral Order, Unit-Circle Mirror, and Bitwise Symmetries\\[4pt]{\normalsize\normalfont SBP Explainer E02 \textperiodcentered{} SBP Explainers \textperiodcentered{} Proved in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
 \begin{document}
 \sloppy
-{\Large\bfseries The 1D Complex Number Line L\_\allowbreak{}C: Spiral Order, Unit-Circle Mirror, and Bitwise Symmetries}\\[2pt]
-{\small SBP Explainer E02 \textperiodcentered{} SBP Explainers \textperiodcentered{} Proved in Coq}
+\begin{abstract}
+Module \texttt{N07\_\allowbreak{}ComplexLine} (composing \texttt{N02\_\allowbreak{}RadialLogLine}, \texttt{N03\_\allowbreak{}PhaseCircleLine}, \texttt{N04\_\allowbreak{}GrayLine}, \texttt{N06\_\allowbreak{}RebaseLine}) formalizes exact packing/unpacking (\texttt{cx\_\allowbreak{}word\_\allowbreak{}decompose}, \texttt{cx\_\allowbreak{}word\_\allowbreak{}roundtrip}), proves exact finite-state partitioning into disk $0 < |z| < 1$, exterior $|z| > 1$, and $4 F_t$ sentinels (\texttt{cx\_\allowbreak{}line\_\allowbreak{}partition}, \texttt{cx\_\allowbreak{}state\_\allowbreak{}accounting}), places the unit circle $|z| = 1$ at the central half-integer mirror $H_c - 1/2$ (\texttt{cx\_\allowbreak{}unit\_\allowbreak{}circle\_\allowbreak{}mirror\_\allowbreak{}virtual}), proves spiral stepping carries smoothly across phase wraparound (\texttt{cx\_\allowbreak{}spiral\_\allowbreak{}step}), establishes the commuting $(\mathbb{Z}_2)^3$ group of pure bitmask XOR symmetries (\texttt{cx\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group8}, \texttt{cx\_\allowbreak{}recip\_\allowbreak{}exact}, \texttt{cx\_\allowbreak{}conj\_\allowbreak{}exact}, \texttt{cx\_\allowbreak{}rad\_\allowbreak{}exact}, \texttt{cx\_\allowbreak{}neg\_\allowbreak{}exact}, \texttt{cx\_\allowbreak{}imag\_\allowbreak{}exact}, \texttt{cx\_\allowbreak{}rot90\_\allowbreak{}exact}), proves base-change power scaling (\texttt{cx\_\allowbreak{}rebase\_\allowbreak{}power\_\allowbreak{}law}), and proves single-word Gray spiral stepping changes literally 1 bit at every step (\texttt{cx\_\allowbreak{}gray\_\allowbreak{}1bit\_\allowbreak{}spiral\_\allowbreak{}step}). Proved unconditionally in Coq: all topology, bitmask group, exact 0-ULP complex semantics, rebase power-law, and 1-bit Gray spiral theorems in \texttt{N07\_\allowbreak{}ComplexLine.v} compile cleanly (\texttt{cx\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group8} at N07:280, \texttt{cx\_\allowbreak{}recip\_\allowbreak{}exact} at N07:510, \texttt{cx\_\allowbreak{}gray\_\allowbreak{}1bit\_\allowbreak{}spiral\_\allowbreak{}step} at N07:634) with zero custom axioms.
+\end{abstract}
 
-\section*{Concept and architecture}
+\maketitle
+
+\section{Architecture and Mathematical Formulation}
+
 Instead of storing a complex number $z \in \mathbb{C} \setminus \{0\}$ as a pair of separate words $(x, y)$ or $(r, \theta)$, the SBP complex number line $L_{\mathbb{C}}$ packs radial log-magnitude $\rho$ ($W_r \ge 3$ bits) and wrapped phase $\theta$ ($W_t \ge 2$ bits) into a single $(W_r + W_t)$-bit integer word $w = \rho \cdot 2^{W_t} + \theta \in [0, 2^{W_c})$. The sign mirror of the real line becomes the virtual unit circle $|z| = 1$, and incrementing $w \mapsto w + 1$ traces an Archimedean-logarithmic spiral out through $\mathbb{C}$.
-\section*{What the Coq engine proves}
-Module \texttt{N07\_\allowbreak{}ComplexLine} (composing \texttt{N02\_\allowbreak{}RadialLogLine}, \texttt{N03\_\allowbreak{}PhaseCircleLine}, \texttt{N04\_\allowbreak{}GrayLine}, \texttt{N06\_\allowbreak{}RebaseLine}) formalizes exact packing/unpacking (\texttt{cx\_\allowbreak{}word\_\allowbreak{}decompose}, \texttt{cx\_\allowbreak{}word\_\allowbreak{}roundtrip}), proves exact finite-state partitioning into disk $0 < |z| < 1$, exterior $|z| > 1$, and $4 F_t$ sentinels (\texttt{cx\_\allowbreak{}line\_\allowbreak{}partition}, \texttt{cx\_\allowbreak{}state\_\allowbreak{}accounting}), places the unit circle $|z| = 1$ at the central half-integer mirror $H_c - 1/2$ (\texttt{cx\_\allowbreak{}unit\_\allowbreak{}circle\_\allowbreak{}mirror\_\allowbreak{}virtual}), proves spiral stepping carries smoothly across phase wraparound (\texttt{cx\_\allowbreak{}spiral\_\allowbreak{}step}), establishes the commuting $(\mathbb{Z}_2)^3$ group of pure bitmask XOR symmetries (\texttt{cx\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group8}, \texttt{cx\_\allowbreak{}recip\_\allowbreak{}exact}, \texttt{cx\_\allowbreak{}conj\_\allowbreak{}exact}, \texttt{cx\_\allowbreak{}rad\_\allowbreak{}exact}, \texttt{cx\_\allowbreak{}neg\_\allowbreak{}exact}, \texttt{cx\_\allowbreak{}imag\_\allowbreak{}exact}, \texttt{cx\_\allowbreak{}rot90\_\allowbreak{}exact}), proves base-change power scaling (\texttt{cx\_\allowbreak{}rebase\_\allowbreak{}power\_\allowbreak{}law}), and proves single-word Gray spiral stepping changes literally 1 bit at every step (\texttt{cx\_\allowbreak{}gray\_\allowbreak{}1bit\_\allowbreak{}spiral\_\allowbreak{}step}).
 
-Proved unconditionally in Coq: all topology, bitmask group, exact 0-ULP complex semantics, rebase power-law, and 1-bit Gray spiral theorems in \texttt{N07\_\allowbreak{}ComplexLine.v} compile cleanly (\texttt{cx\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group8} at N07:280, \texttt{cx\_\allowbreak{}recip\_\allowbreak{}exact} at N07:510, \texttt{cx\_\allowbreak{}gray\_\allowbreak{}1bit\_\allowbreak{}spiral\_\allowbreak{}step} at N07:634) with zero custom axioms.
-\subsection*{Step-by-step architecture guide}
+\subsection{Step-by-Step Architectural Specification}
+
 Packing \texttt{(rho, theta)} into one contiguous unsigned integer \texttt{w = rho * 2\textasciicircum{}Wt + theta} turns the entire punctured complex plane $\mathbb{C} \setminus \{0\}$ into a single totally ordered 1D number line. Its central virtual boundary between \texttt{Hc - 1} and \texttt{Hc} IS the unit circle $|z| = 1$: every code in $[2 F_t, H_c - 1]$ satisfies $0 < |z| < 1$ (inside the unit disk), and every code in $[H_c, F_c - 2 F_t - 1]$ satisfies $|z| > 1$ (outside the unit disk).
 
 Remarkably, every fundamental complex involution collapses to a carry-free single-word bitwise XOR (\texttt{N07.cx\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group8}). Flipping all $W_c$ bits (\texttt{cx\_\allowbreak{}recip}) computes $z \mapsto 1/z$; flipping only the low $W_t$ phase bits (\texttt{cx\_\allowbreak{}conj}) computes $\bar z$; flipping only the high $W_r$ radial bits (\texttt{cx\_\allowbreak{}rad}) computes $z / |z|^2$; and flipping single bit $2^{W_t - 1}$ (\texttt{cx\_\allowbreak{}neg}) computes $-z$ in 1 XOR gate. Quarter-turn multiplication by $i$ (\texttt{cx\_\allowbreak{}rot90}) rotates only the top two phase bits by $2^{W_t-2}$ with zero radial carry.
 
 Because the phase field sits in the low $W_t$ bits, unsigned integer increment \texttt{w + 1} steps counterclockwise around the current circle and wraps cleanly from $\theta = F_t - 1$ into $(\rho + 1, 0)$ (\texttt{cx\_\allowbreak{}spiral\_\allowbreak{}step}), ordering all of $\mathbb{C}$ by $|z|$ then phase (\texttt{cx\_\allowbreak{}order\_\allowbreak{}by\_\allowbreak{}mag}). Under single-word Gray encoding (\texttt{gray\_\allowbreak{}encode w}), every \texttt{+1} spiral step --- even when crossing the unit circle $|z|=1$ at \texttt{Hc - 1 -\textgreater{} Hc} --- flips exactly one bit (\texttt{cx\_\allowbreak{}gray\_\allowbreak{}1bit\_\allowbreak{}spiral\_\allowbreak{}step}).
 
-\paragraph{Deciding Coq declaration.} \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group8} (\texttt{engine/N07\_\allowbreak{}ComplexLine.v}:282; no axioms).
-\paragraph{Scope and bridge to open problems.} Explainer overview card: bridges 1D discrete words (\texttt{E01}) to continuous/analytic complex lines (\texttt{E03}) and 2D polar/rebase cylinders (\texttt{E04}--\texttt{E06}).
-\paragraph{Coq modules.} \texttt{N07\_\allowbreak{}ComplexLine.v}, \texttt{N02\_\allowbreak{}RadialLogLine.v}, \texttt{N03\_\allowbreak{}PhaseCircleLine.v}, \texttt{N04\_\allowbreak{}GrayLine.v}, \texttt{N06\_\allowbreak{}RebaseLine.v}
-\section*{Dependency chain}
-\subsection*{1. 1D Packing, Unit-Circle Mirror \& Spiral Step}
-\textbf{N1 Single-word decomposition.} \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}word\_\allowbreak{}decompose} (\texttt{engine/N07\_\allowbreak{}ComplexLine.v}:102; no axioms). Uses: none.
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{N07_ComplexLine.cx_not_boolean_group8} (\cn{engine/N07_ComplexLine.v}, line~282; assumption footprint: \emph{no axioms}). The verified dependency closure spans 8 machine-checked declaration(s) across \cn{N07_ComplexLine.v}, \cn{N02_RadialLogLine.v}, \cn{N03_PhaseCircleLine.v}, \cn{N04_GrayLine.v}, \cn{N06_RebaseLine.v}.
+
+\begin{remark}[Scope and Bridge to Open Problems]
+Explainer overview card: bridges 1D discrete words (\texttt{E01}) to continuous/analytic complex lines (\texttt{E03}) and 2D polar/rebase cylinders (\texttt{E04}--\texttt{E06}).
+\end{remark}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for SBP Explainer E02.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{N07_ComplexLine.cx_word_decompose} & \cn{engine/N07_ComplexLine.v}:102 & no axioms \\
+\addlinespace[2pt]
+N2 & \cn{N07_ComplexLine.cx_state_accounting} & \cn{engine/N07_ComplexLine.v}:157 & no axioms \\
+\addlinespace[2pt]
+N3 & \cn{N07_ComplexLine.cx_unit_circle_mirror_virtual} & \cn{engine/N07_ComplexLine.v}:206 & no axioms \\
+\addlinespace[2pt]
+N4 & \cn{N07_ComplexLine.cx_spiral_step} & \cn{engine/N07_ComplexLine.v}:231 & no axioms \\
+\addlinespace[2pt]
+N5 & \cn{N07_ComplexLine.cx_not_boolean_group8} & \cn{engine/N07_ComplexLine.v}:282 & no axioms \\
+\addlinespace[2pt]
+N6 & \cn{N07_ComplexLine.cx_recip_exact} & \cn{engine/N07_ComplexLine.v}:512 & stdlib axioms only \\
+\addlinespace[2pt]
+N7 & \cn{N07_ComplexLine.cx_rebase_power_law} & \cn{engine/N07_ComplexLine.v}:598 & stdlib axioms only \\
+\addlinespace[2pt]
+N8 & \cn{N07_ComplexLine.cx_gray_1bit_spiral_step} & \cn{engine/N07_ComplexLine.v}:636 & no axioms \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{1D Packing, Unit-Circle Mirror \& Spiral Step}
+
+\noindent\textbf{N1. Single-word decomposition} (\cn{N07_ComplexLine.cx_word_decompose}, \cn{engine/N07_ComplexLine.v}:102).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves every integer \texttt{w} splits uniquely as \texttt{cx\_\allowbreak{}word (cx\_\allowbreak{}rho w) (cx\_\allowbreak{}theta w)} with \texttt{0 \textless{}= theta \textless{} Ft Wt}.
+
 \begin{lstlisting}
   Theorem cx_word_decompose : forall w,
     w = cx_word (cx_rho w) (cx_theta w) /\
     0 <= cx_theta w < Ft Wt.
 \end{lstlisting}
-\textbf{N2 Disk / exterior / sentinel count.} \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}state\_\allowbreak{}accounting} (\texttt{engine/N07\_\allowbreak{}ComplexLine.v}:157; no axioms). Uses: N1.
+\medskip
+
+\noindent\textbf{N2. Disk / exterior / sentinel count} (\cn{N07_ComplexLine.cx_state_accounting}, \cn{engine/N07_ComplexLine.v}:157).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves $4 F_t + (H_r - 2) F_t + (H_r - 2) F_t = F_c$: equal balanced code counts inside $|z| < 1$ and outside $|z| > 1$.
+
 \begin{lstlisting}
   Theorem cx_state_accounting :
     let disk_card := (Hr Wr - 2) * Ft Wt in
@@ -55,18 +134,26 @@ Proves $4 F_t + (H_r - 2) F_t + (H_r - 2) F_t = F_c$: equal balanced code counts
     ext_card = (Fc - 2 * Ft Wt - 1) - Hc + 1 /\
     disk_card + ext_card + sent_card = Fc.
 \end{lstlisting}
-\textbf{N3 Unit circle as virtual mirror.} \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}unit\_\allowbreak{}circle\_\allowbreak{}mirror\_\allowbreak{}virtual} (\texttt{engine/N07\_\allowbreak{}ComplexLine.v}:206; no axioms). Uses: N2.
+\medskip
+
+\noindent\textbf{N3. Unit circle as virtual mirror} (\cn{N07_ComplexLine.cx_unit_circle_mirror_virtual}, \cn{engine/N07_ComplexLine.v}:206).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves the central radial displacement is always odd and nonzero, so no discrete word sits on $|z| = 1$.
+
 \begin{lstlisting}
   Theorem cx_unit_circle_mirror_virtual : forall w,
     disp2 Hc w <> 0 /\ Z.odd (disp2 Hc w) = true /\
     (is_cx_disk w -> w < Hc) /\
     (is_cx_exterior w -> Hc <= w).
 \end{lstlisting}
-\textbf{N4 Spiral step \& carry across wrap.} \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}spiral\_\allowbreak{}step} (\texttt{engine/N07\_\allowbreak{}ComplexLine.v}:231; no axioms). Uses: N1.
+\medskip
+
+\noindent\textbf{N4. Spiral step \& carry across wrap} (\cn{N07_ComplexLine.cx_spiral_step}, \cn{engine/N07_ComplexLine.v}:231).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves \texttt{w + 1} advances \texttt{theta} modulo \texttt{Ft Wt} and increments \texttt{cx\_\allowbreak{}rho} by \texttt{1} precisely at \texttt{theta = Ft Wt - 1}.
+
 \begin{lstlisting}
   Theorem cx_spiral_step : forall w,
     (cx_theta w < Ft Wt - 1 ->
@@ -74,10 +161,15 @@ Proves \texttt{w + 1} advances \texttt{theta} modulo \texttt{Ft Wt} and incremen
     (cx_theta w = Ft Wt - 1 ->
        cx_rho (w + 1) = cx_rho w + 1 /\ cx_theta (w + 1) = 0).
 \end{lstlisting}
-\subsection*{2. Bitmask Symmetry Group \& Exact 0-ULP Semantics}
-\textbf{N5 (Z\_\allowbreak{}2)\textasciicircum{}3 bitmask XOR group.} \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group8} (\texttt{engine/N07\_\allowbreak{}ComplexLine.v}:282; no axioms). Uses: N1.
+\medskip
+
+\subsection{Bitmask Symmetry Group \& Exact 0-ULP Semantics}
+
+\noindent\textbf{N5. (Z\_\allowbreak{}2)\textasciicircum{}3 bitmask XOR group} (\cn{N07_ComplexLine.cx_not_boolean_group8}, \cn{engine/N07_ComplexLine.v}:282).\\
+{\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves \texttt{\{id, cx\_\allowbreak{}recip, cx\_\allowbreak{}conj, cx\_\allowbreak{}rad, cx\_\allowbreak{}neg, cx\_\allowbreak{}imag, ...\}} form an 8-element commuting Boolean group on all \texttt{w : Z}.
+
 \begin{lstlisting}
 Theorem cx_not_boolean_group8 : forall Wr Wt w,
   1 <= Wr -> 1 <= Wt ->
@@ -92,9 +184,13 @@ Theorem cx_not_boolean_group8 : forall Wr Wt w,
   cx_neg   Wt (cx_conj  Wt w) = cx_imag Wt w /\
   cx_conj  Wt (cx_imag  Wt w) = cx_neg Wt w.
 \end{lstlisting}
-\textbf{N6 Exact 0-ULP z -\textgreater{} 1/z reciprocal.} \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}recip\_\allowbreak{}exact} (\texttt{engine/N07\_\allowbreak{}ComplexLine.v}:512; stdlib axioms only). Uses: N5.
+\medskip
+
+\noindent\textbf{N6. Exact 0-ULP z -\textgreater{} 1/z reciprocal} (\cn{N07_ComplexLine.cx_recip_exact}, \cn{engine/N07_ComplexLine.v}:512).\\
+{\small\emph{Prerequisites:} N5 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves full-word bitwise NOT computes exact complex reciprocal $(\operatorname{Re}(1/z), \operatorname{Im}(1/z))$ with zero rounding error (\texttt{0-ULP}).
+
 \begin{lstlisting}
   Theorem cx_recip_exact : forall w,
     is_cx_code Wr Wt w ->
@@ -102,65 +198,94 @@ Proves full-word bitwise NOT computes exact complex reciprocal $(\operatorname{R
     cx_re (cx_recip Wr Wt w) = cx_re w / m2 /\
     cx_im (cx_recip Wr Wt w) = - cx_im w / m2.
 \end{lstlisting}
-\subsection*{3. Rebase Action \& 1-Bit Gray Spiral}
-\textbf{N7 Rebase power law |z|\textasciicircum{}alpha.} \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}rebase\_\allowbreak{}power\_\allowbreak{}law} (\texttt{engine/N07\_\allowbreak{}ComplexLine.v}:598; stdlib axioms only). Uses: N6.
+\medskip
+
+\subsection{Rebase Action \& 1-Bit Gray Spiral}
+
+\noindent\textbf{N7. Rebase power law |z|\textasciicircum{}alpha} (\cn{N07_ComplexLine.cx_rebase_power_law}, \cn{engine/N07_ComplexLine.v}:598).\\
+{\small\emph{Prerequisites:} N6 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Proves \texttt{N06\_\allowbreak{}RebaseLine} base scaling acts radially as $|z| \mapsto |z|^{\alpha(\beta)}$ while keeping phase strictly invariant.
+
 \begin{lstlisting}
   Theorem cx_rebase_power_law : forall Qb lnBb Wb w beta,
     cyl_mag Q (rebase_lnB Qb lnBb Wb lnB beta) Wr (cx_rho Wt w) =
       exp (rebase_alpha Qb lnBb Wb beta * ln (cx_mag w)).
 \end{lstlisting}
-\textbf{N8 1-bit Gray spiral across |z|=1.} \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}gray\_\allowbreak{}1bit\_\allowbreak{}spiral\_\allowbreak{}step} (\texttt{engine/N07\_\allowbreak{}ComplexLine.v}:636; no axioms). Uses: N4.
+\medskip
+
+\noindent\textbf{N8. 1-bit Gray spiral across |z|=1} (\cn{N07_ComplexLine.cx_gray_1bit_spiral_step}, \cn{engine/N07_ComplexLine.v}:636).\\
+{\small\emph{Prerequisites:} N4 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves every \texttt{+1} step along $L_{\mathbb{C}}$ flips exactly 1 bit in single-word Gray encoding, including the $|z|=1$ mirror crossing.
+
 \begin{lstlisting}
   Theorem cx_gray_1bit_spiral_step : forall w,
     0 <= w ->
     let d := Z.lxor (gray_encode w) (gray_encode (w + 1)) in
     d <> 0 /\ Z.land d (d - 1) = 0.
 \end{lstlisting}
-\section*{Exercises}
-\subsection*{Part 1. Packing C into one line and the virtual unit circle}
-\paragraph{E02.1 Reading disk vs. exterior directly from the MSB.} {\small (Coq: \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}word\_\allowbreak{}decompose}, \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}state\_\allowbreak{}accounting}, \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}unit\_\allowbreak{}circle\_\allowbreak{}mirror\_\allowbreak{}virtual})}
+\medskip
 
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Packing C into one line and the virtual unit circle}
+
+\begin{exercise}[E02.1: Reading disk vs. exterior directly from the MSB]
+{\small\emph{Verified Coq anchors:} \cn{N07_ComplexLine.cx_word_decompose}, \cn{N07_ComplexLine.cx_state_accounting}, \cn{N07_ComplexLine.cx_unit_circle_mirror_virtual}.}\\[3pt]
 Explain why the MSB of \texttt{w = cx\_\allowbreak{}word rho theta} alone separates finite codes with $|z| < 1$ from finite codes with $|z| > 1$, and count the sentinels.
+\end{exercise}
 
-\emph{Hint.} Notice \texttt{Hc = Hr * Ft} where \texttt{Hr = 2\textasciicircum{}(Wr - 1)} is the midpoint of the radial word.
+\noindent\emph{Hint.} Notice \texttt{Hc = Hr * Ft} where \texttt{Hr = 2\textasciicircum{}(Wr - 1)} is the midpoint of the radial word.
 
-\emph{Solution.} Since \texttt{0 \textless{}= theta \textless{} Ft}, \texttt{w \textless{} Hc} holds iff \texttt{rho \textless{} Hr} (finite disk $0 < |z| < 1$ once $\rho \ge 2$), while \texttt{Hc \textless{}= w} holds iff \texttt{Hr \textless{}= rho} (finite exterior $|z| > 1$ for $\rho \le F_r - 3$). Exactly \texttt{2 * Ft} lower codes and \texttt{2 * Ft} upper codes serve as zero/infinity/NaN rings (\texttt{4 * Ft} total sentinels).
+\begin{proof}[Solution]
+Since \texttt{0 \textless{}= theta \textless{} Ft}, \texttt{w \textless{} Hc} holds iff \texttt{rho \textless{} Hr} (finite disk $0 < |z| < 1$ once $\rho \ge 2$), while \texttt{Hc \textless{}= w} holds iff \texttt{Hr \textless{}= rho} (finite exterior $|z| > 1$ for $\rho \le F_r - 3$). Exactly \texttt{2 * Ft} lower codes and \texttt{2 * Ft} upper codes serve as zero/infinity/NaN rings (\texttt{4 * Ft} total sentinels).
+\end{proof}
 
-\paragraph{E02.2 Spiral carry from theta = F\_\allowbreak{}t - 1 into the next radial ring.} {\small (Coq: \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}spiral\_\allowbreak{}step})}
-
+\begin{exercise}[E02.2: Spiral carry from theta = F\_\allowbreak{}t - 1 into the next radial ring]
+{\small\emph{Verified Coq anchors:} \cn{N07_ComplexLine.cx_spiral_step}.}\\[3pt]
 Compute \texttt{(cx\_\allowbreak{}rho (w + 1), cx\_\allowbreak{}theta (w + 1))} in the two cases \texttt{cx\_\allowbreak{}theta w \textless{} Ft Wt - 1} and \texttt{cx\_\allowbreak{}theta w = Ft Wt - 1}.
+\end{exercise}
 
-\emph{Hint.} Write \texttt{w + 1 = r * Ft + (t + 1)}, which equals \texttt{(r + 1) * Ft + 0} when \texttt{t = Ft - 1}.
+\noindent\emph{Hint.} Write \texttt{w + 1 = r * Ft + (t + 1)}, which equals \texttt{(r + 1) * Ft + 0} when \texttt{t = Ft - 1}.
 
-\emph{Solution.} When $t < F_t - 1$, $t + 1 < F_t$ stays within the same radial shell: \texttt{cx\_\allowbreak{}rho (w + 1) = r} and \texttt{cx\_\allowbreak{}theta (w + 1) = t + 1}. When $t = F_t - 1$, \texttt{w + 1 = (r + 1) * Ft + 0}, seamlessly carrying into phase $0$ of radial ring $r + 1$ with a single \texttt{+1} integer add (\texttt{cx\_\allowbreak{}spiral\_\allowbreak{}step}).
+\begin{proof}[Solution]
+When $t < F_t - 1$, $t + 1 < F_t$ stays within the same radial shell: \texttt{cx\_\allowbreak{}rho (w + 1) = r} and \texttt{cx\_\allowbreak{}theta (w + 1) = t + 1}. When $t = F_t - 1$, \texttt{w + 1 = (r + 1) * Ft + 0}, seamlessly carrying into phase $0$ of radial ring $r + 1$ with a single \texttt{+1} integer add (\texttt{cx\_\allowbreak{}spiral\_\allowbreak{}step}).
+\end{proof}
 
-\subsection*{Part 2. Bitmask complex symmetries, rebase, and 1-bit Gray spiral}
-\paragraph{E02.3 Three commuting generators of the complex symmetry group.} {\small (Coq: \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group8})}
+\subsection{Part 2: Bitmask complex symmetries, rebase, and 1-bit Gray spiral}
 
+\begin{exercise}[E02.3: Three commuting generators of the complex symmetry group]
+{\small\emph{Verified Coq anchors:} \cn{N07_ComplexLine.cx_not_boolean_group8}.}\\[3pt]
 Identify the three independent XOR masks generating \texttt{cx\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group8} and express \texttt{cx\_\allowbreak{}recip}, \texttt{cx\_\allowbreak{}rad}, and \texttt{-conj z} as products of them.
+\end{exercise}
 
-\emph{Hint.} The three masks act on high radial bits (\texttt{cx\_\allowbreak{}rad}), top 1 phase bit (\texttt{cx\_\allowbreak{}neg}), and low \texttt{Wt - 1} phase bits (\texttt{cx\_\allowbreak{}imag}).
+\noindent\emph{Hint.} The three masks act on high radial bits (\texttt{cx\_\allowbreak{}rad}), top 1 phase bit (\texttt{cx\_\allowbreak{}neg}), and low \texttt{Wt - 1} phase bits (\texttt{cx\_\allowbreak{}imag}).
 
-\emph{Solution.} Because bitmask XOR is associative, commutative, and order-2, any three disjoint bit-masks --- high $W_r$ radial bits (\texttt{cx\_\allowbreak{}rad}), single sign-of-$z$ phase bit (\texttt{cx\_\allowbreak{}neg}), and remaining $W_t - 1$ phase bits (\texttt{cx\_\allowbreak{}imag}) --- generate a $(\mathbb{Z}_2)^3$ group. Combining \texttt{cx\_\allowbreak{}neg} with \texttt{cx\_\allowbreak{}imag} gives \texttt{cx\_\allowbreak{}conj} (all low $W_t$ bits), and combining \texttt{cx\_\allowbreak{}rad} with \texttt{cx\_\allowbreak{}conj} gives full-word NOT \texttt{cx\_\allowbreak{}recip}.
+\begin{proof}[Solution]
+Because bitmask XOR is associative, commutative, and order-2, any three disjoint bit-masks --- high $W_r$ radial bits (\texttt{cx\_\allowbreak{}rad}), single sign-of-$z$ phase bit (\texttt{cx\_\allowbreak{}neg}), and remaining $W_t - 1$ phase bits (\texttt{cx\_\allowbreak{}imag}) --- generate a $(\mathbb{Z}_2)^3$ group. Combining \texttt{cx\_\allowbreak{}neg} with \texttt{cx\_\allowbreak{}imag} gives \texttt{cx\_\allowbreak{}conj} (all low $W_t$ bits), and combining \texttt{cx\_\allowbreak{}rad} with \texttt{cx\_\allowbreak{}conj} gives full-word NOT \texttt{cx\_\allowbreak{}recip}.
+\end{proof}
 
-\paragraph{E02.4 Zero-ULP exactness of bitwise NOT for 1/z.} {\small (Coq: \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}recip\_\allowbreak{}exact})}
-
+\begin{exercise}[E02.4: Zero-ULP exactness of bitwise NOT for 1/z]
+{\small\emph{Verified Coq anchors:} \cn{N07_ComplexLine.cx_recip_exact}.}\\[3pt]
 Why does full-word NOT \texttt{w |-\textgreater{} Fc - 1 - w} negate both the radial offset \texttt{rho + 1/2 - Hr} and the midpoint phase angle \texttt{theta + 1/2} simultaneously?
+\end{exercise}
 
-\emph{Hint.} Split \texttt{Fc - 1 - (r * Ft + t) = (Fr - 1 - r) * Ft + (Ft - 1 - t)}.
+\noindent\emph{Hint.} Split \texttt{Fc - 1 - (r * Ft + t) = (Fr - 1 - r) * Ft + (Ft - 1 - t)}.
 
-\emph{Solution.} Complementing a packed radix-\texttt{Ft} pair reverses both coordinates symmetrically: \texttt{(Fr - 1 - r) + 1/2 - Hr = -(r + 1/2 - Hr)} negates $\ln |z|$, while \texttt{2*pi*((Ft - 1 - t) + 1/2)/Ft = 2*pi - angle(t)} negates $\theta$. Thus $z \mapsto e^{-\ln |z|} e^{-i\theta} = 1/z$ is 0-ULP exact (\texttt{cx\_\allowbreak{}recip\_\allowbreak{}exact}).
+\begin{proof}[Solution]
+Complementing a packed radix-\texttt{Ft} pair reverses both coordinates symmetrically: \texttt{(Fr - 1 - r) + 1/2 - Hr = -(r + 1/2 - Hr)} negates $\ln |z|$, while \texttt{2*pi*((Ft - 1 - t) + 1/2)/Ft = 2*pi - angle(t)} negates $\theta$. Thus $z \mapsto e^{-\ln |z|} e^{-i\theta} = 1/z$ is 0-ULP exact (\texttt{cx\_\allowbreak{}recip\_\allowbreak{}exact}).
+\end{proof}
 
-\paragraph{E02.5 Base-change invariance of phase and 1-bit Gray spiral crossings.} {\small (Coq: \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}rebase\_\allowbreak{}power\_\allowbreak{}law}, \texttt{N07\_\allowbreak{}ComplexLine.cx\_\allowbreak{}gray\_\allowbreak{}1bit\_\allowbreak{}spiral\_\allowbreak{}step})}
-
+\begin{exercise}[E02.5: Base-change invariance of phase and 1-bit Gray spiral crossings]
+{\small\emph{Verified Coq anchors:} \cn{N07_ComplexLine.cx_rebase_power_law}, \cn{N07_ComplexLine.cx_gray_1bit_spiral_step}.}\\[3pt]
 Verify why scaling the logarithmic base by $\alpha(\beta)$ leaves $\theta$ untouched while raising $|z| \mapsto |z|^{\alpha(\beta)}$, and explain why crossing \texttt{Hc - 1 -\textgreater{} Hc} only flips 1 Gray bit.
+\end{exercise}
 
-\emph{Hint.} Rebase multiplies only the radial displacement \texttt{(rho - Hr)}, and adjacent integers \texttt{w} and \texttt{w + 1} always differ by Hamming distance 1 in \texttt{gray\_\allowbreak{}encode}.
+\noindent\emph{Hint.} Rebase multiplies only the radial displacement \texttt{(rho - Hr)}, and adjacent integers \texttt{w} and \texttt{w + 1} always differ by Hamming distance 1 in \texttt{gray\_\allowbreak{}encode}.
 
-\emph{Solution.} Base scaling multiplies $\ln |z|$ by $\alpha$ without altering $\theta$, transforming $z = r e^{i\theta}$ into $r^\alpha e^{i\theta}$ (\texttt{cx\_\allowbreak{}rebase\_\allowbreak{}power\_\allowbreak{}law}). Meanwhile, \texttt{gray\_\allowbreak{}encode w = w XOR (w / 2)} flips only the position of the trailing-ones run + 1 on increment (\texttt{N04\_\allowbreak{}GrayLine}), so stepping along the entire $L_{\mathbb{C}}$ spiral flips 1 bit even across the $|z|=1$ boundary (\texttt{cx\_\allowbreak{}gray\_\allowbreak{}1bit\_\allowbreak{}spiral\_\allowbreak{}step}).
+\begin{proof}[Solution]
+Base scaling multiplies $\ln |z|$ by $\alpha$ without altering $\theta$, transforming $z = r e^{i\theta}$ into $r^\alpha e^{i\theta}$ (\texttt{cx\_\allowbreak{}rebase\_\allowbreak{}power\_\allowbreak{}law}). Meanwhile, \texttt{gray\_\allowbreak{}encode w = w XOR (w / 2)} flips only the position of the trailing-ones run + 1 on increment (\texttt{N04\_\allowbreak{}GrayLine}), so stepping along the entire $L_{\mathbb{C}}$ spiral flips 1 bit even across the $|z|=1$ boundary (\texttt{cx\_\allowbreak{}gray\_\allowbreak{}1bit\_\allowbreak{}spiral\_\allowbreak{}step}).
+\end{proof}
 
 \end{document}

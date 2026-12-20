@@ -4,6 +4,12 @@
   "slug": "70-selberg-class-counterexamples",
   "title": "Selberg-class local Euler factors, prime-sum orthogonality & degree conjecture (Zenodo 25395862)",
   "cluster": "Analytic & ERH",
+  "classical_paper": {
+    "title": "Input and Function Discretization in the Critical Strip: Selberg-Class Counterexamples, Conformal L-Metrics, and Machine-Checked Equivalents of the Riemann Hypothesis",
+    "pdf": "papers/rh-discretization-monograph.pdf",
+    "wb": "papers/rh-disc-workbook.html",
+    "fc": "papers/rh-disc-flowchart.html"
+  },
   "classical_statement": "Gu and Iskander (Zenodo 25395862, 2026) construct primitive functions in the Selberg class violating Selberg's Conjectures A and B, the Riemann Hypothesis, the Lindelof and density hypotheses (for every integer $d \\ge 5$), orthogonality ($d \\ge 11$), and the Degree Conjecture (for every real $d > 3$, with off-line zero-density exponent $\\min(1, d(1-\\sigma))$).",
   "coq_summary": "Module `P122_SelbergClassCounterexamples` builds concrete analytic objects on `P85f_ComplexDirichlet`, `P87k_DirichletCylinderL`, and `P00R_CylinderEquivalence`: (1) unimodular local Euler factors `selberg_local_factor d j p s = 1 - alpha_{d,j} p^{-s}` proved strictly nonzero on $\\operatorname{Re}(s) > 0$ (`selberg_local_factor_nonzero`), (2) concrete finite prime-sum inner products `prime_sum_inner a b ps` with distinct degree-$d$ coefficient families violating Selberg A & B (`zenodo_25395862_deg_ge_5_prime_sum_violation`, `zenodo_25395862_deg_ge_11_orthogonality_failure`), and (3) real-degree $d > 3$ zero-density exponent saturation (`zenodo_25395862_real_deg_gt_3_density`) and non-integrality of $d = 7/2$ (`zenodo_25395862_degree_conjecture_fails`).",
   "status": "proved",
@@ -64,34 +70,84 @@
   ],
   "main_node": "N1",
   "parts": [
-    "Unimodular Euler factors & prime-sum inner products",
-    "Real-degree d > 3 and zero-density exponent"
+    "Unimodular local Euler factors on Re(s) > 0",
+    "Prime-sum inner products and integer-degree violations (d >= 5, 11)",
+    "Real degrees d > 3, zero-density saturation, and d = 7/2"
   ],
   "exercises": [
     {
       "id": "70.1",
       "part": 0,
-      "title": "Why every unimodular local Euler factor is nonzero on Re(s) > 0",
+      "title": "Squared-modulus proof of selberg_local_factor_nonzero",
       "coq": [
         "P122_SelbergClassCounterexamples.selberg_local_factor_nonzero"
       ],
       "node": "N1",
-      "statement": "Prove that `c_norm2 (c_mul (selberg_param d j) (nat_cpow_neg p s)) < 1` for $p \\ge 2$ and $\\operatorname{Re}(s) > 0$.",
-      "hint": "Combine `c_norm2_mul`, `selberg_param_unimodular`, `ccx_0_1_norm2`, and `exp_increasing`.",
-      "solution": "Since $|\\alpha_{d,j}|^2 = 1$ and $|p^{-s}|^2 = e^{-2\\sigma\\ln p} < 1$ for $p \\ge 2, \\sigma > 0$, their product has norm $< 1$, so $1 - \\alpha_{d,j} p^{-s} \\ne 0$."
+      "statement": "Let $\\alpha_{d,j} = (\\cos(2\\pi j/d), \\sin(2\\pi j/d))$ and $s = (\\sigma, t)$ with $\\sigma > 0$, $p \\ge 2$. Reproduce the proof of `selberg_local_factor_nonzero`: show $N(\\alpha_{d,j} p^{-s}) = e^{-2\\sigma\\ln p} < 1$ and deduce $1 - \\alpha_{d,j} p^{-s} \\ne (0, 0)$.",
+      "hint": "Combine `sin2_cos2`, `c_norm2_mul`, `ccx_0_1_norm2`, `ln_increasing` on $1 < p$, and `exp_increasing` on $-2\\sigma\\ln p < 0$.",
+      "solution": "By `sin2_cos2`, $N(\\alpha_{d,j}) = \\cos^2(2\\pi j/d) + \\sin^2(2\\pi j/d) = 1$. Using `c_norm2_mul` and the cylinder evaluation $N(p^{-s}) = e^{-2\\sigma\\ln p}$, we obtain $N(\\alpha_{d,j} p^{-s}) = e^{-2\\sigma\\ln p}$. Since $p \\ge 2 > 1$, `ln_increasing` gives $\\ln p > \\ln 1 = 0$, so $-2\\sigma\\ln p < 0$ for $\\sigma > 0$, and `exp_increasing` yields $N(\\alpha_{d,j} p^{-s}) < e^0 = 1$. If $1 - \\alpha_{d,j} p^{-s} = (0,0)$, then $\\alpha_{d,j} p^{-s} = (1,0)$ of norm $1$, contradiction."
     },
     {
       "id": "70.2",
+      "part": 0,
+      "title": "Local non-vanishing versus global off-line zeros in the Selberg class",
+      "coq": [
+        "P122_SelbergClassCounterexamples.selberg_local_factor_nonzero"
+      ],
+      "node": "N1",
+      "statement": "Using `selberg_local_factor_nonzero`, prove by induction on $m$ and `d` that any finite Euler product $\\prod_{p \\in \\mathcal{P}_0} \\prod_{j=0}^{d-1} (1 - \\alpha_{d,j} p^{-s})^{-1}$ has neither zeros nor poles in $\\operatorname{Re}(s) > 0$. Why can an infinite Selberg-class product $F \\in \\mathcal{S}$ still vanish inside $1/2 < \\operatorname{Re}(s) < 1$?",
+      "hint": "In $\\mathbb{C}$ without zero divisors, finite products of nonzero numbers are nonzero, whereas infinite products only converge absolutely on $\\operatorname{Re}(s) > 1$.",
+      "solution": "By `selberg_local_factor_nonzero`, every individual factor $E_{d,j}(p, s) = 1 - \\alpha_{d,j} p^{-s}$ is nonzero throughout $\\operatorname{Re}(s) > 0$; because $\\mathbb{C}$ is an integral domain, every finite product over $p \\in \\mathcal{P}_0$ and $0 \\le j < d$ is nonzero and invertible on $\\operatorname{Re}(s) > 0$. However, $\\sum_p |p^{-s}| = \\sum_p p^{-\\sigma}$ diverges for $\\sigma \\le 1$, so analytic continuation across $\\sigma = 1$ no longer equals a convergent product of nonzero factors, permitting off-line zeros in $(1/2, 1)$."
+    },
+    {
+      "id": "70.3",
       "part": 1,
-      "title": "Saturation of the zero-density exponent at sigma = 1 - 1/d",
+      "title": "Diagonal excess and mixed correlation for d >= 5",
+      "coq": [
+        "P122_SelbergClassCounterexamples.zenodo_25395862_deg_ge_5_prime_sum_violation"
+      ],
+      "node": "N2",
+      "statement": "For $d \\ge 5$ and $p \\ge 2$, evaluate `prime_sum_inner` on `selberg_coeff_a d` ($a_d(p) = 1 + 1/d$) and `selberg_coeff_b d` ($b_d(p) = 1 - 1/d$) at `[p]`, proving $a_d(p) \\ne b_d(p)$, $\\langle a_d, b_d\\rangle_{[p]} \\ge \\frac{24}{25 p} > 0$, and $\\langle 1, 1\\rangle_{[p]} < \\langle a_d, a_d\\rangle_{[p]}$.",
+      "hint": "Use $0 < 1/d \\le 1/5 < 1$ to evaluate $(1 + 1/d)(1 - 1/d) = 1 - 1/d^2$ and $(1 + 1/d)^2 = 1 + 2/d + 1/d^2$.",
+      "solution": "Since $d \\ge 5$, $0 < 1/d \\le 1/5$, so $a_d(p) - b_d(p) = 2/d > 0$ (`a_d p <> b_d p`). On the singleton prime list `[p]` ($p \\ge 2$), the mixed inner product is $\\langle a_d, b_d\\rangle_{[p]} = (1 + d^{-1})(1 - d^{-1})/p = (1 - d^{-2})/p \\ge \\frac{24}{25 p} > 0$, violating Selberg-B orthogonality. Simultaneously, the diagonal inner product is $\\langle a_d, a_d\\rangle_{[p]} = (1 + 2 d^{-1} + d^{-2})/p > 1/p = \\langle 1, 1\\rangle_{[p]}$, exceeding the unit Selberg-A baseline."
+    },
+    {
+      "id": "70.4",
+      "part": 1,
+      "title": "Simultaneous positivity of diagonal and mixed prime sums for d >= 11",
+      "coq": [
+        "P122_SelbergClassCounterexamples.zenodo_25395862_deg_ge_5_prime_sum_violation",
+        "P122_SelbergClassCounterexamples.zenodo_25395862_deg_ge_11_orthogonality_failure"
+      ],
+      "node": "N3",
+      "statement": "Extend `zenodo_25395862_deg_ge_11_orthogonality_failure` from a single prime `[p]` to any nonempty finite prime list $\\mathcal{P}_0 = [p_1; \\dots; p_m]$ ($p_i \\ge 2$), computing the exact ratio of $\\langle a_d, b_d\\rangle_{\\mathcal{P}_0}$ to $\\sum_{p \\in \\mathcal{P}_0} 1/p$ at $d = 11$.",
+      "hint": "Factor the constant $(1 - d^{-2})$ out of `prime_sum_inner (selberg_coeff_a d) (selberg_coeff_b d) ps`, and recall $\\sum_{p \\le x} 1/p = \\ln\\ln x + O(1)$.",
+      "solution": "By linearity of `prime_sum_inner` over `ps`, for $d \\ge 11$ we get $\\langle a_d, a_d\\rangle_{\\mathcal{P}_0} = (1 + d^{-1})^2 S > 0$, $\\langle b_d, b_d\\rangle_{\\mathcal{P}_0} = (1 - d^{-1})^2 S > 0$, and $\\langle a_d, b_d\\rangle_{\\mathcal{P}_0} = (1 - d^{-2}) S > 0$ ($\\frac{120}{121} S$ at $d = 11$), where $S = \\sum_{p \\in \\mathcal{P}_0} p^{-1}$. As $\\mathcal{P}_0 = \\{p \\le x\\}$ grows, Mertens's law $S = \\ln\\ln x + O(1)$ gives $\\Theta(\\ln\\ln x)$ divergence, matching Gu-Iskander's $d \\ge 11$ theorem."
+    },
+    {
+      "id": "70.5",
+      "part": 2,
+      "title": "Saturation abscissa sigma_0 = 1 - 1/d for real degrees d > 3",
+      "coq": [
+        "P122_SelbergClassCounterexamples.zenodo_25395862_real_deg_gt_3_density"
+      ],
+      "node": "N4",
+      "statement": "For any real $d > 3$, prove all three conjuncts of `zenodo_25395862_real_deg_gt_3_density`: (i) $1/2 < 1 - 1/d < 1$, (ii) $0 < \\min(1, d(1 - \\sigma)) \\le 1$ for all $\\sigma \\in [1/2, 1)$, and (iii) identifying the exact plateau interval where $\\theta_d(\\sigma) = 1$.",
+      "hint": "Check when $d(1 - \\sigma) \\ge 1 \\iff \\sigma \\le 1 - 1/d$, and note $d > 3 > 2 \\implies 1 - 1/d > 1 - 1/2 = 1/2$.",
+      "solution": "Since $d > 3 > 2 > 0$, `Rinv_lt_contravar` gives $0 < 1/d < 1/3 < 1/2$, whence $1/2 < 2/3 < 1 - 1/d = \\sigma_0 < 1$. For $\\sigma \\in [1/2, 1)$, both $1 > 0$ and $d(1 - \\sigma) > 0$, so $0 < \\theta_d(\\sigma) = \\min(1, d(1 - \\sigma)) \\le 1$. Moreover, $d(1 - \\sigma) \\ge 1 \\iff 1 - \\sigma \\ge 1/d \\iff \\sigma \\le 1 - 1/d = \\sigma_0$, so $\\theta_d(\\sigma)$ is identically saturated at $1$ across the entire sub-strip $[1/2, 1 - 1/d]$ and decays linearly as $d(1 - \\sigma)$ on $(1 - 1/d, 1)$."
+    },
+    {
+      "id": "70.6",
+      "part": 2,
+      "title": "Constructive parity refutation of integrality at d = 7/2",
       "coq": [
         "P122_SelbergClassCounterexamples.zenodo_25395862_real_deg_gt_3_density",
         "P122_SelbergClassCounterexamples.zenodo_25395862_degree_conjecture_fails"
       ],
-      "node": "N4",
-      "statement": "Show that for $d > 3$, $\\sigma = 1 - 1/d \\in (1/2, 1)$ and `selberg_zero_density_exp d (1 - 1/d) = 1`.",
-      "hint": "Use $d > 3 > 2 \\implies 0 < 1/d < 1/2$ and substitute $\\sigma = 1 - 1/d$ into $d(1 - \\sigma)$.",
-      "solution": "Since $d > 3$, $0 < 1/d < 1/2$, so $1/2 < 1 - 1/d < 1$, and $d(1 - (1 - 1/d)) = 1$, hence $\\min(1, 1) = 1$."
+      "node": "N5",
+      "statement": "Reproduce the constructive Rocq proof in `zenodo_25395862_degree_conjecture_fails` that $\\forall n : \\mathbb{N},\\; \\operatorname{INR}(n) \\ne 7/2$, compute $\\sigma_0(7/2)$, and state why Gu-Iskander's $F_{7/2} \\in \\mathcal{S}$ blocks any RH proof based solely on Selberg axioms (S1)-(S3).",
+      "hint": "Multiply $\\operatorname{INR}(n) = 7/2$ by $2$, rewrite $2 \\cdot \\operatorname{INR}(n) = \\operatorname{INR}(2n)$ and $7 = \\operatorname{INR}(7)$, and apply `INR_eq` + `lia`.",
+      "solution": "Assuming $\\operatorname{INR}(n) = 7/2$ gives $2\\operatorname{INR}(n) = 7$. By `mult_INR`, $\\operatorname{INR}(2n) = \\operatorname{INR}(7)$, and injectivity `INR_eq` transfers the real equality to the natural-number equation $2n = 7$, which `lia` refutes by parity! Because $7/2 > 3$, $\\sigma_0 = 1 - 2/7 = 5/7 \\in (1/2, 1)$ has $\\theta_{7/2}(5/7) = 1$. Since $F_{7/2} \\in \\mathcal{S}$ satisfies (S1)-(S3) with zero roots on $\\sigma = 1/2$ and full density $1$ at $\\sigma = 5/7$, (S1)-(S3) alone cannot prove RH."
     }
   ]
 }

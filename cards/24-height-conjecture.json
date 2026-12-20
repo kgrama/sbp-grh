@@ -214,7 +214,7 @@
       "node": "N7",
       "statement": "Show that $\\mathrm{ec\\_point\\_height}(\\mathrm{ECInf})=0$ and $\\mathrm{ec\\_point\\_height}(\\mathrm{ECAff}\\,0\\,0)=0$.",
       "hint": "Unfold the definition in both cases.",
-      "solution": "For `ECInf` the definition returns $0$. For `ECAff 0 0` it returns $\\ln(1+0\\cdot 0+0\\cdot 0)=\\ln 1=0$."
+      "solution": "Pattern-matching on `P : ECPoint` in `ec_point_height` returns $0$ directly on the point-at-infinity branch `ECInf`. On the affine branch `ECAff x y`, `ec_point_height` evaluates $\\ln(1 + x \\cdot x + y \\cdot y)$; substituting $x = 0$ and $y = 0$ simplifies the argument to $1 + 0 \\cdot 0 + 0 \\cdot 0 = 1$, and `ln_1` yields $\\ln 1 = 0$."
     },
     {
       "id": "1.2",
@@ -227,7 +227,7 @@
       "node": "N8",
       "statement": "Show that $\\mathrm{ec\\_point\\_height}(P)\\ge 0$ for every point $P$.",
       "hint": "For an affine point the argument of the logarithm is at least $1$.",
-      "solution": "For `ECInf` the value is $0$. For `ECAff x y` the argument satisfies $1+x^2+y^2\\ge 1$, and $\\ln$ is increasing with $\\ln 1=0$, so $\\ln(1+x^2+y^2)\\ge 0$."
+      "solution": "Case-splitting on `P : ECPoint`: if `P = ECInf`, then `ec_point_height ECInf = 0 >= 0`. If `P = ECAff x y`, squares of real numbers are nonnegative ($x^2 \\ge 0$ and $y^2 \\ge 0$), so $u = 1 + x^2 + y^2 \\ge 1 > 0$. Either $x^2 + y^2 = 0$, giving $\\ln 1 = 0$, or $x^2 + y^2 > 0$, so $1 < u$ and strict monotonicity `ln_increasing` gives $0 = \\ln 1 < \\ln u$; in both subcases $\\mathrm{ec\\_point\\_height}(P) \\ge 0$."
     },
     {
       "id": "1.3",
@@ -240,7 +240,7 @@
       "node": "N11",
       "statement": "Let $E$ be an `EllipticCurveR` with $A=1$ and $B=1$. Show that `ec_on_curve E (ECAff 0 1)` holds.",
       "hint": "Substitute $x=0$, $y=1$ into $y^2=x^3+Ax+B$.",
-      "solution": "The condition is $y\\cdot y=x\\cdot x\\cdot x+A\\,x+B$. With $x=0$, $y=1$, $A=1$, $B=1$ the left side is $1$ and the right side is $0+0+1=1$."
+      "solution": "For an `EllipticCurveR` $E$ with `ec_A E = 1` and `ec_B E = 1` (valid since $4 \\cdot 1^3 + 27 \\cdot 1^2 = 31 \\ne 0$), unfolding `ec_on_curve E (ECAff x y)` requires the real Weierstrass equation $y \\cdot y = x \\cdot x \\cdot x + \\mathrm{ec\\_A}(E) \\cdot x + \\mathrm{ec\\_B}(E)$. Substituting $x = 0$ and $y = 1$ gives $1 \\cdot 1 = 1$ on the left-hand side and $0 \\cdot 0 \\cdot 0 + 1 \\cdot 0 + 1 = 1$ on the right-hand side."
     },
     {
       "id": "1.4",
@@ -253,7 +253,7 @@
       "node": "N12",
       "statement": "Let $E$ be an `EllipticCurveR` with $A=1$ and $B=1$. Show that $\\mathrm{ec\\_disc}(E)=-496$.",
       "hint": "Use $\\Delta=-16(4A^3+27B^2)$.",
-      "solution": "$4\\cdot 1^3+27\\cdot 1^2=31$, so $\\Delta=-16\\cdot 31=-496$."
+      "solution": "By definition in `N30_EllipticLine`, $\\mathrm{ec\\_disc}(E) = -16 \\cdot (4 \\cdot A^3 + 27 \\cdot B^2)$ where $A = \\mathrm{ec\\_A}(E)$ and $B = \\mathrm{ec\\_B}(E)$. Substituting $A = 1$ and $B = 1$ evaluates the non-zero discriminant core to $4 \\cdot 1^3 + 27 \\cdot 1^2 = 4 + 27 = 31$, and multiplying by $-16$ gives $\\mathrm{ec\\_disc}(E) = -16 \\cdot 31 = -496$."
     },
     {
       "id": "2.1",
@@ -278,7 +278,7 @@
       "node": "N4",
       "statement": "With $c=0$, show that the polyhedron of Exercise 2.1 has a point if and only if $c_2\\le h$.",
       "hint": "Set $c=0$ in Exercise 2.1.",
-      "solution": "With $c=0$ the condition $c\\ln\\Delta+c_2\\le h$ reads $c_2\\le h$. Since $c=0\\ge 0$, Exercise 2.1 applies."
+      "solution": "Setting $c = 0$ satisfies the nonnegativity hypothesis $0 \\le c$ of `lang_silverman_polyhedron_feasible_iff`. At $c = 0$, the first halfspace $-u_h + 0 \\cdot u_D \\le -c_2$ decouples completely from $u_D$ and reduces to $c_2 \\le u_h$, while $u_h \\le h$ and $-u_D \\le -\\ln\\Delta$ remain satisfiable via $u_D = \\ln\\Delta$. Thus `lang_silverman_polyhedron_feasible_iff` simplifies $0 \\cdot \\ln\\Delta + c_2 \\le h$ directly to $c_2 \\le h$."
     },
     {
       "id": "3.1",
