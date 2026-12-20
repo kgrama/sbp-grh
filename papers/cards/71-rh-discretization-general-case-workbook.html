@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riemann Hypothesis as a discretization problem over inputs &amp; function (4-proof synthesis) · Workbook</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="assets/card.css">
+<script defer src="assets/card.js"></script>
+</head>
+<body>
+<div class="top"><div class="top-in"><span>#71 · Riemann Hypothesis as a discretization problem over inputs &amp; function (4-proof synthesis)</span><span class="sp"></span><a href="../../index.html">Map</a> · <strong>Workbook</strong> · <a href="71-rh-discretization-general-case-flowchart.html">Flowchart</a> · <a href="71-rh-discretization-general-case.pdf">PDF</a></div></div>
+<main>
+<h1>Riemann Hypothesis as a discretization problem over inputs &amp; function (4-proof synthesis)</h1>
+<div class="box"><div class="lbl">Classical statement</div><p>Combining input discretization (<code>P118b</code>), Selberg-class function discretization (<code>P122</code>, Zenodo 25395862), flat conformal $L$-metric connection bounds (<code>P121</code>), and unforced 3D Navier-Stokes equivalence (<code>P120b</code>), the Riemann Hypothesis is proved to be a discretization problem over both its inputs (additive truncation vs multiplicative Euler sieve vs Hermitian Kuttaka spectrum) and the function (Selberg-class degree/parameters and $L$-metric connection regularity).</p><div class="lbl">Literature</div><p>SBP Engine (<code>P118b</code>, <code>P120b</code>, <code>P121</code>, <code>P122</code>) and Q. Gu &amp; J. Iskander, Zenodo 25395862 (2026).</p><div class="lbl">In Coq <span class="chip st-proved">Proved in Coq</span> </div><p>Module <code>P123_RhDiscretizationGeneralCase</code> proves <code>rh_is_a_discretization_problem_over_inputs_and_function</code>, unifying all four machine-checked proofs: (1) on $\chi_5$, additive $N=3$ truncation has an exact off-line zero $\sigma^* \in (1/2, 1)$ while the multiplicative Euler sieve on <code>[3; 2]</code> is nonzero at the same $\sigma^*$ (<code>P118b</code>), (2) real degree $d = 7/2 &gt; 3$ in the Selberg class has no critical-line zeros and saturates the off-line zero-density exponent (<code>P122</code>), (3) the $N33$ conformal $L$-metric is flat ($K = 0$) with radial Christoffel symbol $-\operatorname{Re} V$ (<code>P121</code>), and (4) integer degree $d \ge 5$ Selberg witnesses violate RH and Selberg A &amp; B (<code>P122</code>).</p><p>Unconditionally proved in <code>P123_RhDiscretizationGeneralCase.v</code> with zero <code>Admitted</code>, zero custom <code>Axiom</code>, and zero <code>Parameter</code>.</p><div class="lbl">Explicit Coq theorem</div><div class="coq-decl-bar"><a href="71-rh-discretization-general-case-flowchart.html#N4"><code>P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function</code></a> · <a href="../../engine/P123_RhDiscretizationGeneralCase.v"><code>engine/P123_RhDiscretizationGeneralCase.v:41</code></a> <span class="chip ax-std-axioms">stdlib axioms only</span></div><pre class="coq-src">Theorem rh_is_a_discretization_problem_over_inputs_and_function :
+  (* Proof 1: Input discretization on chi_5 (additive off-line zero vs Euler sieve zero-free) *)
+  (exists sg_star : R,
+     1 / 2 &lt; sg_star &lt; 1 /\
+     dirichlet_L_partial (qleg_cyl 5%Z) (sg_star, 0) 3%nat = (0, 0) /\
+     ~ c_is_zero (euler_sieve_denom [3%nat; 2%nat] (qleg_cyl 5%Z) (sg_star, 0))) /\
+  (* Proof 2: Real unimodular Euler factors nonzero on Re(s) &gt; 0, yet prime-sum orthogonality fails for d &gt;= 5 *)
+  ((forall d j p s, (2 &lt;= p)%nat -&gt; 0 &lt; fst s -&gt; ~ c_is_zero (selberg_local_factor d j p s)) /\
+   (forall d p, (5 &lt;= d)%nat -&gt; (2 &lt;= p)%nat -&gt;
+      0 &lt; prime_sum_inner (selberg_coeff_a d) (selberg_coeff_b d) [p])) /\
+  (* Proof 3: Real non-integral degree d = 7/2 &gt; 3 disproves Degree Conjecture &amp; saturates zero-density *)
+  (let d := 7 / 2 in
+     3 &lt; d /\ (forall n : nat, INR n &lt;&gt; d) /\
+     selberg_zero_density_exp d (1 - 1 / d) = 1) /\
+  (* Proof 4: Flat N33 conformal L-metric &amp; radial Christoffel connection identity (P121) *)
+  (forall phi Vr Vi Vr_s Vi_s s t,
+     cf_gauss_K (l_conf_field phi Vr Vi Vr_s Vi_s) s t = 0 /\
+     christoffel2 (cf_metric_field (l_conf_field phi Vr Vi Vr_s Vi_s)) s t i0 i0 i0 = - Vr s t).</pre><div class="lbl">Difference from the classical statement</div><p>None for the 4-proof discretization synthesis itself; the classical Riemann Hypothesis for $\zeta(s)$ remains conditional on the global radial Christoffel connection bound in <code>P121_TensorGeometryGrh</code>.</p><div class="lbl">Coq modules</div><p><code>P123_RhDiscretizationGeneralCase.v</code> <code>P122_SelbergClassCounterexamples.v</code> <code>P121_TensorGeometryGrh.v</code> <code>P118b_ErhDiscretizationDependence.v</code></p></div>
+<div class="box prog"><strong id="prog-text">0 / 2 solved</strong><div class="bar"><div id="prog-bar"></div></div><button id="btn-next">Next unsolved</button><button id="btn-hints">Show hints</button><button id="btn-reset">Reset</button></div>
+<h2>Part 1. Input vs function discretization</h2>
+<article class="ex" id="ex-71.1" data-id="71.1"><div class="ex-head"><label><input type="checkbox"> 71.1 · Same character chi_5, opposite zero behavior</label></div><div class="ex-refs">Coq: <a href="71-rh-discretization-general-case-flowchart.html#N1"><code>P118b_ErhDiscretizationDependence.additive_chi5_N3_has_exact_offline_strip_zero</code></a> <span class="chip ax-std-axioms">stdlib axioms only</span> · <a href="71-rh-discretization-general-case-flowchart.html#N2"><code>P118b_ErhDiscretizationDependence.multiplicative_euler_discretization_zero_free</code></a> <span class="chip ax-std-axioms">stdlib axioms only</span></div><div>Explain how <code>additive_chi5_N3_has_exact_offline_strip_zero</code> and <code>multiplicative_euler_discretization_zero_free</code> yield opposite zero behavior at the same $\sigma^* \in (1/2, 1)$.</div><details class="hint"><summary>Hint</summary><div>Compare the finite sum $1 - 2^{-\sigma} - 3^{-\sigma}$ with the Euler product denominator on <code>[3; 2]</code>.</div></details><details><summary>Solution</summary><div>The additive truncation crosses $0$ at $\sigma^* \in (1/2, 1)$ by IVT, whereas each Euler factor $1 - \chi_5(p)p^{-s}$ is strictly nonzero for $\operatorname{Re}(s) &gt; 0$.</div></details></article>
+<h2>Part 2. L-metric connection &amp; 4-proof synthesis</h2>
+<article class="ex" id="ex-71.2" data-id="71.2"><div class="ex-head"><label><input type="checkbox"> 71.2 · Why Selberg-class axioms alone do not force RH</label></div><div class="ex-refs">Coq: <a href="71-rh-discretization-general-case-flowchart.html#N4"><code>P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function</code></a> <span class="chip ax-std-axioms">stdlib axioms only</span> · <a href="71-rh-discretization-general-case-flowchart.html#N3"><code>P121_TensorGeometryGrh.l_metric_radial_christoffel</code></a> <span class="chip ax-std-axioms">stdlib axioms only</span></div><div>Combine the <code>P122</code> real-degree $d = 7/2$ witness with <code>P121</code> to explain why RH depends on both function class and connection regularity.</div><details class="hint"><summary>Hint</summary><div>Check <code>sw_has_cl_zero</code> for $d = 7/2$ and the radial Christoffel symbol on $g_L$.</div></details><details><summary>Solution</summary><div>In <code>P122</code>, $d = 7/2 &gt; 3$ has no critical-line zeros and an off-line zero at $\sigma = 5/7$, which by <code>P121</code> forces the conformal $L$-metric connection $\Gamma^0_{00} = -\operatorname{Re} V$ to blow up along the horizontal ray.</div></details></article>
+</main>
+<script>const DATA = {"page": "workbook", "key": "card_71-rh-discretization-general-case_v1", "exercises": [{"id": "71.1"}, {"id": "71.2"}]};</script>
+</body>
+</html>

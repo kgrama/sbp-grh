@@ -23,7 +23,7 @@ Ridout's theorem: let $\alpha$ be a real algebraic number, $S$ a finite set of p
 The engine defines the Ridout polyhedron \texttt{ridout\_\allowbreak{}polyhedron} and the pinpoint \texttt{ridout\_\allowbreak{}pinpoint}, and proves that the pinpoint is equivalent to an inequality with constant \texttt{C0\_\allowbreak{}of}. The Ridout inequality for $\alpha=m^{1/n}$ with $m,n\ge2$ and denominators of bounded radical is proved from the premise \texttt{abc\_\allowbreak{}conjecture}. The witness route \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}ridout} takes a domain affine witness for each $\varepsilon$ as a premise, and the Subspace route \texttt{subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective} takes a Subspace pinpoint as a premise.
 
 Conditional: \texttt{abc\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}nth\_\allowbreak{}root} (P202e\_\allowbreak{}SbpRidout.v) takes \texttt{abc\_\allowbreak{}conjecture} as a premise, and \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}ridout} (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:179-207) takes a DomainAffineWitness per $\varepsilon$. No Ridout bound is proved without a premise.
-\paragraph{Deciding Coq declaration.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}ridout} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:179; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}ridout} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:181; stdlib axioms only).
 \paragraph{Difference from the classical statement.} The proved denominators are those with rad q at most $R_S$. This radical bound contains every S-smooth q when $R_S$ is the product of S, but it is not itself a prime-set condition. The constant is only asserted to exist, not computed. The pinpoint takes \texttt{C0\_\allowbreak{}of} and \texttt{is\_\allowbreak{}S\_\allowbreak{}smooth} as free parameters. If \texttt{is\_\allowbreak{}S\_\allowbreak{}smooth} is the predicate that is always false, \texttt{ridout\_\allowbreak{}pinpoint} holds with $C_0$ the constant $1$, so the pinpoint says nothing for such predicates.
 \paragraph{Scope for specialist expansion.} Areas: Diophantine approximation, Coq formalization.
 \begin{itemize}
@@ -34,21 +34,21 @@ Conditional: \texttt{abc\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak
 \paragraph{Coq modules.} \texttt{P109\_\allowbreak{}ABC.v}, \texttt{N16\_\allowbreak{}RadicalLine.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{P115c\_\allowbreak{}VariantPinpoints.v}, \texttt{P202e\_\allowbreak{}SbpRidout.v}, \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}, \texttt{P202n\_\allowbreak{}FrontierCrossClosures.v}, \texttt{P110\_\allowbreak{}Roth.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}
 \section*{Dependency chain}
 \subsection*{1. Definitions}
-\textbf{N1 Triple of positive integers with sum c.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}triple} (\texttt{engine/P109\_\allowbreak{}ABC.v}:62; no axioms). Uses: none.
+\textbf{N1 Triple of positive integers with sum c.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}triple} (\texttt{engine/P109\_\allowbreak{}ABC.v}:64; no axioms). Uses: none.
 
 Integers $a,b\ge1$ with $a+b=c$ and $\gcd(a,b)=1$.
 \begin{lstlisting}
 Definition abc_triple (a b c : nat) : Prop :=
   (1 <= a)%nat /\ (1 <= b)%nat /\ (a + b = c)%nat /\ Nat.gcd a b = 1%nat.
 \end{lstlisting}
-\textbf{N2 Radical of an integer.} \texttt{N16\_\allowbreak{}RadicalLine.rad} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:55; no axioms). Uses: none.
+\textbf{N2 Radical of an integer.} \texttt{N16\_\allowbreak{}RadicalLine.rad} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:57; no axioms). Uses: none.
 
 $\mathrm{rad}(n)$ is the product of the distinct primes dividing $n$.
 \begin{lstlisting}
 Definition rad (n : nat) : nat :=
   nat_prod (prime_factors n).
 \end{lstlisting}
-\textbf{N3 ABC conjecture.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture} (\texttt{engine/P109\_\allowbreak{}ABC.v}:503; stdlib axioms only). Uses: N1, N2.
+\textbf{N3 ABC conjecture.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture} (\texttt{engine/P109\_\allowbreak{}ABC.v}:505; stdlib axioms only). Uses: N1, N2.
 
 For every $\varepsilon>0$ there is $K>0$ with $c\le K\,\mathrm{rad}(abc)^{1+\varepsilon}$ for all abc triples. The Coq file marks it as an open problem.
 \begin{lstlisting}
@@ -58,28 +58,28 @@ Definition abc_conjecture : Prop :=
       forall a b c : nat, abc_triple a b c ->
         INR c <= K * Rpower (INR (rad (a * b * c)%nat)) (1 + eps).
 \end{lstlisting}
-\textbf{N4 Half-space polyhedron.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:64; stdlib axioms only). Uses: none.
+\textbf{N4 Half-space polyhedron.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:66; stdlib axioms only). Uses: none.
 
 A point $x$ lies in a list of half-spaces $\mathrm{rdot}(a,x)\le r$ when it satisfies every one of them.
 \begin{lstlisting}
 Definition in_polyhedron (Hs : list HalfSpace) (x : list R) : Prop :=
   Forall (fun H => in_halfspace H x) Hs.
 \end{lstlisting}
-\textbf{N5 Two-variable slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:18; stdlib axioms only). Uses: N4.
+\textbf{N5 Two-variable slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:20; stdlib axioms only). Uses: N4.
 
 Three half-spaces in $(u_1,u_2)$: $u_1-\lambda u_2\le c$, $u_1\ge L$ and $u_2\le R$, for parameters $L$, $R$, $\lambda$, $c$.
 \begin{lstlisting}
 Definition slope_polyhedron_2 (lhs rhs slope offset : R) : list HalfSpace :=
   [ mk_halfspace [1; - slope] offset; mk_halfspace [- 1; 0] (- lhs); mk_halfspace [0; 1] rhs ].
 \end{lstlisting}
-\textbf{N7 Ridout polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.ridout\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:116; stdlib axioms only). Uses: N5.
+\textbf{N7 Ridout polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.ridout\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:118; stdlib axioms only). Uses: N5.
 
 The slope polyhedron with $L=\ln(1/|\alpha-p/q|)$, $R=\ln q$, slope $1+\varepsilon$ and offset $-\ln C_0$.
 \begin{lstlisting}
 Definition ridout_polyhedron (alpha : R) (p : Z) (q : nat) (C0 eps : R) : list HalfSpace :=
   slope_polyhedron_2 (ln (/ Rabs (alpha - IZR p / INR q))) (ln (INR q)) (1 + eps) (- ln C0).
 \end{lstlisting}
-\textbf{N8 Ridout pinpoint.} \texttt{P115c\_\allowbreak{}VariantPinpoints.ridout\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:118; stdlib axioms only). Uses: N7, N4.
+\textbf{N8 Ridout pinpoint.} \texttt{P115c\_\allowbreak{}VariantPinpoints.ridout\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:120; stdlib axioms only). Uses: N7, N4.
 
 For each $\varepsilon>0$, $C_0(\varepsilon)>0$ and the Ridout polyhedron is feasible at every $(p,q)$ with $q\ge1$, $S(q)$ and $\alpha\ne p/q$. The predicate $S$ and the function $C_0$ are parameters.
 \begin{lstlisting}
@@ -87,7 +87,7 @@ Definition ridout_pinpoint (alpha : R) (is_S_smooth : nat -> Prop) (C0_of : R ->
   forall eps : R, 0 < eps -> 0 < C0_of eps /\ forall (p : Z) (q : nat), (1 <= q)%nat -> is_S_smooth q -> alpha <> IZR p / INR q ->
     exists u_err u_q, in_polyhedron (ridout_polyhedron alpha p q (C0_of eps) eps) [u_err; u_q].
 \end{lstlisting}
-\textbf{N13 Roth-type statement.} \texttt{P110\_\allowbreak{}Roth.roth\_\allowbreak{}statement} (\texttt{engine/P110\_\allowbreak{}Roth.v}:50; stdlib axioms only). Uses: none.
+\textbf{N13 Roth-type statement.} \texttt{P110\_\allowbreak{}Roth.roth\_\allowbreak{}statement} (\texttt{engine/P110\_\allowbreak{}Roth.v}:52; stdlib axioms only). Uses: none.
 
 For each $\varepsilon>0$ there is $C>0$ with $C/q^{2+\varepsilon}\le|\alpha-p/q|$ for all $p$ and $q\ge1$ with $\alpha\ne p/q$.
 \begin{lstlisting}
@@ -98,7 +98,7 @@ Definition roth_statement (alpha : R) : Prop :=
         alpha <> IZR p / INR q ->
         C / Rpower (INR q) (2 + eps) <= Rabs (alpha - IZR p / INR q).
 \end{lstlisting}
-\textbf{N14 Domain affine witness.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:87; stdlib axioms only). Uses: none.
+\textbf{N14 Domain affine witness.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:89; stdlib axioms only). Uses: none.
 
 A proposition with two fields. For admissible $x$ it requires $0 < Q(x)$ and \texttt{kuttaka\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}affine} $(P(x), Q(x)) = $ true.
 \begin{lstlisting}
@@ -109,14 +109,14 @@ Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) :
 }.
 \end{lstlisting}
 \subsection*{2. Core lemmas}
-\textbf{N6 Feasibility of the slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:23; stdlib axioms only). Uses: N5, N4.
+\textbf{N6 Feasibility of the slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:25; stdlib axioms only). Uses: N5, N4.
 
 For $\lambda\ge0$ the polyhedron has a point iff $L\le\lambda R+c$.
 \begin{lstlisting}
 Lemma slope_polyhedron_2_feasible_iff : forall lhs rhs slope offset : R, 0 <= slope ->
   (exists u_1 u_2, in_polyhedron (slope_polyhedron_2 lhs rhs slope offset) [u_1; u_2]) <-> lhs <= slope * rhs + offset.
 \end{lstlisting}
-\textbf{N9 Pinpoint equals the Ridout inequality.} \texttt{P115c\_\allowbreak{}VariantPinpoints.ridout\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:121; stdlib axioms only). Uses: N8, N7.
+\textbf{N9 Pinpoint equals the Ridout inequality.} \texttt{P115c\_\allowbreak{}VariantPinpoints.ridout\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:123; stdlib axioms only). Uses: N8, N7.
 
 For each $\varepsilon>0$, the pinpoint holds iff $C_0(\varepsilon)>0$ and $C_0(\varepsilon)/q^{1+\varepsilon}\le|\alpha-p/q|$ for all admissible $p$ and $q$.
 \begin{lstlisting}
@@ -125,7 +125,7 @@ Theorem ridout_pinpoint_iff : forall alpha is_S_smooth C0_of, ridout_pinpoint al
      C0_of eps / Rpower (INR q) (1 + eps) <= Rabs (alpha - IZR p / INR q)).
 \end{lstlisting}
 \subsection*{3. Main results}
-\textbf{N10 Ridout bound from ABC for n-th roots.} \texttt{P202e\_\allowbreak{}SbpRidout.abc\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}nth\_\allowbreak{}root} (\texttt{engine/P202e\_\allowbreak{}SbpRidout.v}:83; stdlib axioms only). Uses: N3, N2.
+\textbf{N10 Ridout bound from ABC for n-th roots.} \texttt{P202e\_\allowbreak{}SbpRidout.abc\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}nth\_\allowbreak{}root} (\texttt{engine/P202e\_\allowbreak{}SbpRidout.v}:85; stdlib axioms only). Uses: N3, N2.
 
 Assuming \texttt{abc\_\allowbreak{}conjecture}, for $\alpha=m^{1/n}$ with $m,n\ge2$, $R_S\ge1$ and $\alpha\ne p/q$ for all $p$ and $q\ge1$, each $\varepsilon>0$ gives $C>0$ with $C/q^{1+\varepsilon}\le|\alpha-p/q|$ and $C/q^{2+\varepsilon}\le|\alpha-p/q|/q$ for all $p$ and $q\ge1$ with $\mathrm{rad}(q)\le R_S$.
 \begin{lstlisting}
@@ -141,7 +141,7 @@ Theorem abc_implies_ridout_nth_root : forall (m n R_S : nat),
         C / Rpower (INR q) (1 + eps) <= Rabs (alpha - IZR p / INR q) /\
         C / Rpower (INR q) (2 + eps) <= Rabs (alpha - IZR p / INR q) * (/ INR q).
 \end{lstlisting}
-\textbf{N11 Ridout pinpoint from a witness family.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}ridout} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:179; stdlib axioms only). Uses: N8, N14.
+\textbf{N11 Ridout pinpoint from a witness family.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}ridout} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:181; stdlib axioms only). Uses: N8, N14.
 
 If each $\varepsilon>0$ has a domain affine witness for the Ridout family, then \texttt{ridout\_\allowbreak{}pinpoint} holds. The witness is a premise.
 \begin{lstlisting}
@@ -153,7 +153,7 @@ Theorem usb_witness_closes_ridout :
        (fun '(p, q) => (1 <= q)%nat /\ is_S_smooth q /\ alpha <> IZR p / INR q)) ->
   ridout_pinpoint alpha is_S_smooth C0_of.
 \end{lstlisting}
-\textbf{N12 Ridout bound from a Subspace pinpoint.} \texttt{P202n\_\allowbreak{}FrontierCrossClosures.subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective} (\texttt{engine/P202n\_\allowbreak{}FrontierCrossClosures.v}:248; stdlib axioms only). Uses: N7.
+\textbf{N12 Ridout bound from a Subspace pinpoint.} \texttt{P202n\_\allowbreak{}FrontierCrossClosures.subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective} (\texttt{engine/P202n\_\allowbreak{}FrontierCrossClosures.v}:250; stdlib axioms only). Uses: N7.
 
 Assuming $\alpha$ irrational (in the sense of \texttt{is\_\allowbreak{}irrational}: $\alpha\ne p/q$ for all $p$ and $q\ge1$) and the Subspace pinpoint for the forms $q|\alpha-p/q|$ with norm $q$, the Ridout bound with exponent $1+\varepsilon$ holds for every $q$ with \texttt{is\_\allowbreak{}S\_\allowbreak{}smooth}. The Subspace pinpoint is a premise.
 \begin{lstlisting}

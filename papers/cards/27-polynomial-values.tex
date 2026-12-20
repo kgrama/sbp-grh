@@ -23,7 +23,7 @@ Granville (1998) and Langevin: for an integer polynomial $f$ with at least two d
 Assuming \texttt{abc\_\allowbreak{}conjecture}, \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}n\_\allowbreak{}Sn} (P115a\_\allowbreak{}ArithmeticPinpoints) bounds $n+1$, and \texttt{P203\_\allowbreak{}ExplicitCardClosures} upgrades this to direct proofs of \texttt{polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint} for two concrete polynomials: \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}n\_\allowbreak{}Sn} ($f(n) = n(n+1)$ with \texttt{deg\_\allowbreak{}eff = 1}) and \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}cubic} ($f(n) = n(n^2-1)$ with \texttt{deg\_\allowbreak{}eff = 2}).
 
 Conditional: assuming \texttt{abc\_\allowbreak{}conjecture}, \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}n\_\allowbreak{}Sn} and \texttt{abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}cubic} (P203\_\allowbreak{}ExplicitCardClosures) formally conclude \texttt{polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint} for $f(n)=n(n+1)$ (\texttt{deg\_\allowbreak{}eff = 1}) and $f(n)=n(n^2-1)$ (\texttt{deg\_\allowbreak{}eff = 2}), turning the earlier Exercise 4.7 argument into machine-checked Coq theorems.
-\paragraph{Deciding Coq declaration.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}n\_\allowbreak{}Sn} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:62; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}n\_\allowbreak{}Sn} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:64; stdlib axioms only).
 \paragraph{Difference from the classical statement.} Both closures remain conditional on \texttt{abc\_\allowbreak{}conjecture}, and only the families $n(n+1)$ and $n(n^2-1)$ are closed rather than an arbitrary squarefree polynomial $f \in \mathbb{Z}[x]$ with at least two distinct roots.
 \paragraph{Scope for specialist expansion.} Areas: analytic number theory (ABC conjecture), Coq formalization.
 \begin{itemize}
@@ -33,7 +33,7 @@ Conditional: assuming \texttt{abc\_\allowbreak{}conjecture}, \texttt{abc\_\allow
 \paragraph{Coq modules.} \texttt{P109\_\allowbreak{}ABC.v}, \texttt{N16\_\allowbreak{}RadicalLine.v}, \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.v}, \texttt{P203\_\allowbreak{}ExplicitCardClosures.v}
 \section*{Dependency chain}
 \subsection*{1. Definitions}
-\textbf{N1 Polynomial-values radical pinpoint.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:246; stdlib axioms only). Uses: N5.
+\textbf{N1 Polynomial-values radical pinpoint.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:248; stdlib axioms only). Uses: N5.
 
 For each $\varepsilon>0$ there is $C_0>0$ with $C_0\,n^{\delta-\varepsilon}\le\mathrm{rad}(f(n))$ for all $n\ge2$. Here $\delta$ is a free real parameter \texttt{deg\_\allowbreak{}eff}.
 \begin{lstlisting}
@@ -43,7 +43,7 @@ Definition polynomial_values_rad_pinpoint (f : nat -> nat) (deg_eff : R) : Prop 
       forall n : nat, (2 <= n)%nat ->
         C0 * Rpower (INR n) (deg_eff - eps) <= INR (rad (f n)).
 \end{lstlisting}
-\textbf{N3 ABC conjecture.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture} (\texttt{engine/P109\_\allowbreak{}ABC.v}:503; stdlib axioms only). Uses: N4, N5.
+\textbf{N3 ABC conjecture.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture} (\texttt{engine/P109\_\allowbreak{}ABC.v}:505; stdlib axioms only). Uses: N4, N5.
 
 For every $\varepsilon>0$ there is $K>0$ with $c\le K\,\mathrm{rad}(abc)^{1+\varepsilon}$ for all abc triples. The Coq file marks it as an open problem.
 \begin{lstlisting}
@@ -53,14 +53,14 @@ Definition abc_conjecture : Prop :=
       forall a b c : nat, abc_triple a b c ->
         INR c <= K * Rpower (INR (rad (a * b * c)%nat)) (1 + eps).
 \end{lstlisting}
-\textbf{N4 ABC triple.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}triple} (\texttt{engine/P109\_\allowbreak{}ABC.v}:62; no axioms). Uses: none.
+\textbf{N4 ABC triple.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}triple} (\texttt{engine/P109\_\allowbreak{}ABC.v}:64; no axioms). Uses: none.
 
 Integers $a,b\ge1$ with $a+b=c$ and $\gcd(a,b)=1$.
 \begin{lstlisting}
 Definition abc_triple (a b c : nat) : Prop :=
   (1 <= a)%nat /\ (1 <= b)%nat /\ (a + b = c)%nat /\ Nat.gcd a b = 1%nat.
 \end{lstlisting}
-\textbf{N5 Radical of an integer.} \texttt{N16\_\allowbreak{}RadicalLine.rad} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:55; no axioms). Uses: none.
+\textbf{N5 Radical of an integer.} \texttt{N16\_\allowbreak{}RadicalLine.rad} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:57; no axioms). Uses: none.
 
 $\mathrm{rad}(n)$ is the product of the distinct primes dividing $n$.
 \begin{lstlisting}
@@ -68,19 +68,19 @@ Definition rad (n : nat) : nat :=
   nat_prod (prime_factors n).
 \end{lstlisting}
 \subsection*{2. Core lemmas}
-\textbf{N6 Radical is positive.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}pos} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:109; no axioms). Uses: N5.
+\textbf{N6 Radical is positive.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}pos} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:111; no axioms). Uses: N5.
 
 $\mathrm{rad}(n)\ge1$ for every natural number $n$.
 \begin{lstlisting}
 Theorem rad_pos : forall n, 1 <= rad n.
 \end{lstlisting}
-\textbf{N7 Radical is at most the integer.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}le} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:184; no axioms). Uses: N5.
+\textbf{N7 Radical is at most the integer.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}le} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:186; no axioms). Uses: N5.
 
 For $n\ge1$, $\mathrm{rad}(n)\le n$.
 \begin{lstlisting}
 Theorem rad_le : forall n, 1 <= n -> rad n <= n.
 \end{lstlisting}
-\textbf{N8 Radical of coprime product.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}coprime\_\allowbreak{}mul} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:273; no axioms). Uses: N5.
+\textbf{N8 Radical of coprime product.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}coprime\_\allowbreak{}mul} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:275; no axioms). Uses: N5.
 
 If $a,b\ge1$ and $\gcd(a,b)=1$ then $\mathrm{rad}(ab)=\mathrm{rad}(a)\,\mathrm{rad}(b)$.
 \begin{lstlisting}
@@ -89,7 +89,7 @@ Theorem rad_coprime_mul : forall a b,
   rad (a * b) = rad a * rad b.
 \end{lstlisting}
 \subsection*{3. Main results}
-\textbf{N2 ABC bound for n(n+1).} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}n\_\allowbreak{}Sn} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:255; stdlib axioms only). Uses: N3, N4, N5.
+\textbf{N2 ABC bound for n(n+1).} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}n\_\allowbreak{}Sn} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:257; stdlib axioms only). Uses: N3, N4, N5.
 
 Assuming \texttt{abc\_\allowbreak{}conjecture}, for each $\varepsilon>0$ there is $K>0$ with $n+1\le K\,\mathrm{rad}(n(n+1))^{1+\varepsilon}$ for all $n\ge1$.
 \begin{lstlisting}
@@ -100,7 +100,7 @@ Theorem abc_implies_poly_values_n_Sn :
       forall n : nat, (1 <= n)%nat ->
         INR (n + 1) <= K * Rpower (INR (rad (n * (n + 1))%nat)) (1 + eps).
 \end{lstlisting}
-\textbf{N9 Pinpoint for n(n+1) from ABC (deg\_\allowbreak{}eff = 1).} \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}n\_\allowbreak{}Sn} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:62; stdlib axioms only). Uses: N1, N2, N3, N6.
+\textbf{N9 Pinpoint for n(n+1) from ABC (deg\_\allowbreak{}eff = 1).} \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}n\_\allowbreak{}Sn} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:64; stdlib axioms only). Uses: N1, N2, N3, N6.
 
 Assuming \texttt{abc\_\allowbreak{}conjecture}, proves \texttt{polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint (fun n =\textgreater{} n * (n + 1)) 1}, realizing Granville-Langevin exponent $1$.
 \begin{lstlisting}
@@ -108,7 +108,7 @@ Theorem abc_implies_poly_values_pinpoint_n_Sn :
   abc_conjecture ->
   polynomial_values_rad_pinpoint (fun n => (n * (n + 1))%nat) 1.
 \end{lstlisting}
-\textbf{N10 Pinpoint for n(n\textasciicircum{}2-1) from ABC (deg\_\allowbreak{}eff = 2).} \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}cubic} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:142; stdlib axioms only). Uses: N1, N3, N4, N8.
+\textbf{N10 Pinpoint for n(n\textasciicircum{}2-1) from ABC (deg\_\allowbreak{}eff = 2).} \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}poly\_\allowbreak{}values\_\allowbreak{}pinpoint\_\allowbreak{}cubic} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:144; stdlib axioms only). Uses: N1, N3, N4, N8.
 
 Assuming \texttt{abc\_\allowbreak{}conjecture}, proves \texttt{polynomial\_\allowbreak{}values\_\allowbreak{}rad\_\allowbreak{}pinpoint (fun n =\textgreater{} n * (n * n - 1)) 2} via the triple $(1, n^2-1, n^2)$, using that $n^2-1$ is coprime to $n^2$ and $\mathrm{rad}(n^2)=\mathrm{rad}(n)$.
 \begin{lstlisting}

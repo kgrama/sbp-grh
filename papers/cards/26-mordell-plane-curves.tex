@@ -23,7 +23,7 @@ Let $d \ge 4$ and let $C$ run over smooth plane curves of degree $d$ over a numb
 The engine defines \texttt{mordell\_\allowbreak{}plane\_\allowbreak{}curves\_\allowbreak{}pinpoint} over abstract functions \texttt{deg}, \texttt{rk} and \texttt{pt\_\allowbreak{}count} on the curve index. \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}implies\_\allowbreak{}plane\_\allowbreak{}curves} proves it from the uniform count pinpoint, given the genus identity $\mathrm{genus}(C) = \mathrm{plane\_curve\_genus}(\deg C)$ for $\deg C \ge 4$. The second conjunct of \texttt{usb\_\allowbreak{}mordell\_\allowbreak{}uniform\_\allowbreak{}and\_\allowbreak{}zp\_\allowbreak{}chains} gives it from the sharp uniform count pinpoint. \texttt{abc\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}effective\_\allowbreak{}mordell} gives a uniform bound for Fermat solutions only, from the abc conjecture.
 
 Conditional: \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}implies\_\allowbreak{}plane\_\allowbreak{}curves} (P115c\_\allowbreak{}VariantPinpoints.v:284-291) takes the genus formula and the uniform count pinpoint as hypotheses, and \texttt{usb\_\allowbreak{}mordell\_\allowbreak{}uniform\_\allowbreak{}and\_\allowbreak{}zp\_\allowbreak{}chains} (second conjunct, P120e:379-383) takes the genus identity and the sharp uniform pinpoint.
-\paragraph{Deciding Coq declaration.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}implies\_\allowbreak{}plane\_\allowbreak{}curves} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:284; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}implies\_\allowbreak{}plane\_\allowbreak{}curves} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:286; stdlib axioms only).
 \paragraph{Difference from the classical statement.} The predicate is about abstract index types with functions \texttt{deg}, \texttt{rk} and \texttt{pt\_\allowbreak{}count}; there is no curve, field or point set in the engine. The genus of a plane curve enters only through \texttt{plane\_\allowbreak{}curve\_\allowbreak{}genus}, and the theorem takes the genus identity for $\deg C \ge 4$ as a hypothesis. The Fermat result covers only the curves $x^n + y^n = z^n$, and only for coprime solutions with $n \ge 4$.
 \paragraph{Scope for specialist expansion.} Areas: arithmetic geometry (Mordell-Weil rank, Jacobians), Coq formalization.
 \begin{itemize}
@@ -34,20 +34,20 @@ Conditional: \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}implies\_\allow
 \paragraph{Coq modules.} \texttt{P115c\_\allowbreak{}VariantPinpoints.v}, \texttt{P115b\_\allowbreak{}HigherAGPinpoints.v}, \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}, \texttt{P202b\_\allowbreak{}PlaneCurveGenus.v}, \texttt{P111\_\allowbreak{}MordellShafarevich.v}
 \section*{Dependency chain}
 \subsection*{1. Definitions}
-\textbf{N1 Genus of a plane curve of degree d.} \texttt{P115c\_\allowbreak{}VariantPinpoints.plane\_\allowbreak{}curve\_\allowbreak{}genus} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:258; no axioms). Uses: none.
+\textbf{N1 Genus of a plane curve of degree d.} \texttt{P115c\_\allowbreak{}VariantPinpoints.plane\_\allowbreak{}curve\_\allowbreak{}genus} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:260; no axioms). Uses: none.
 
 The natural number $\lfloor (d-1)(d-2)/2 \rfloor$, written as \texttt{Nat.div ((d - 1) * (d - 2)) 2}. That this is the genus of a smooth plane curve of degree $d$ is a textbook fact; the engine does not prove it.
 \begin{lstlisting}
 Definition plane_curve_genus (d : nat) : nat := Nat.div ((d - 1) * (d - 2)) 2.
 \end{lstlisting}
-\textbf{N2 Smooth plane genus in the P202b file.} \texttt{P202b\_\allowbreak{}PlaneCurveGenus.smooth\_\allowbreak{}plane\_\allowbreak{}genus} (\texttt{engine/P202b\_\allowbreak{}PlaneCurveGenus.v}:24; no axioms). Uses: none.
+\textbf{N2 Smooth plane genus in the P202b file.} \texttt{P202b\_\allowbreak{}PlaneCurveGenus.smooth\_\allowbreak{}plane\_\allowbreak{}genus} (\texttt{engine/P202b\_\allowbreak{}PlaneCurveGenus.v}:26; no axioms). Uses: none.
 
 The same formula in natural numbers, \texttt{Nat.div ((d - 1) * (d - 2)) 2}, defined separately in P202b. Its body is the same term as \texttt{plane\_\allowbreak{}curve\_\allowbreak{}genus}, so the two agree by unfolding.
 \begin{lstlisting}
 Definition smooth_plane_genus (d : nat) : nat :=
   (((d - 1) * (d - 2)) / 2)%nat.
 \end{lstlisting}
-\textbf{N6 Mordell plane curves pinpoint predicate.} \texttt{P115c\_\allowbreak{}VariantPinpoints.mordell\_\allowbreak{}plane\_\allowbreak{}curves\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:262; stdlib axioms only). Uses: none.
+\textbf{N6 Mordell plane curves pinpoint predicate.} \texttt{P115c\_\allowbreak{}VariantPinpoints.mordell\_\allowbreak{}plane\_\allowbreak{}curves\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:264; stdlib axioms only). Uses: none.
 
 For every $d \ge 4$ and every $R$ there is $B$ such that every $C$ with $\deg C = d$ and $\mathrm{rk}\,C \le R$ has a feasible point of \texttt{mordell\_\allowbreak{}plane\_\allowbreak{}curves\_\allowbreak{}polyhedron} for $\#C \le B$. That polyhedron is the height ceiling polyhedron with $h = \mathrm{pt\_count}(C)$.
 \begin{lstlisting}
@@ -55,7 +55,7 @@ Definition mordell_plane_curves_pinpoint (deg rk pt_count : nat -> nat) : Prop :
   forall d Rmax : nat, (4 <= d)%nat -> exists B : nat, forall C : nat, deg C = d -> (rk C <= Rmax)%nat ->
     exists u, in_polyhedron (mordell_plane_curves_polyhedron (pt_count C) B) [u].
 \end{lstlisting}
-\textbf{N8 Uniform count pinpoint predicate.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:247; stdlib axioms only). Uses: none.
+\textbf{N8 Uniform count pinpoint predicate.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:249; stdlib axioms only). Uses: none.
 
 For every $g \ge 2$ and every $R$ there is $B$ such that every $C$ of genus $g$ with rank at most $R$ has a feasible point of the height ceiling polyhedron for $\#C \le B$.
 \begin{lstlisting}
@@ -63,7 +63,7 @@ Definition uniform_mordell_count_pinpoint (genus rk pt_count : nat -> nat) : Pro
   forall g Rmax : nat, (2 <= g)%nat -> exists B : nat, forall C : nat, genus C = g -> (rk C <= Rmax)%nat ->
     exists u, in_polyhedron (uniform_mordell_count_polyhedron (pt_count C) B) [u].
 \end{lstlisting}
-\textbf{N9 Uniform sharp count pinpoint predicate.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:230; stdlib axioms only). Uses: none.
+\textbf{N9 Uniform sharp count pinpoint predicate.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:232; stdlib axioms only). Uses: none.
 
 For every $g \ge 2$ there is $c_{\mathrm{base}} \ge 1$ such that every $C$ of genus $g$ with at least one point has a feasible point of the sharp count slope polyhedron with lhs $\ln \#C$, slope $\ln c_{\mathrm{base}}$, rhs $1 + \mathrm{rk}\,C$ and offset $0$. By \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint\_\allowbreak{}iff} this is $\#C \le c_{\mathrm{base}}^{\,1+\mathrm{rk}\,C}$.
 \begin{lstlisting}
@@ -72,33 +72,33 @@ Definition uniform_mordell_count_sharp_pinpoint (genus rk pt_count : nat -> nat)
     exists u_N u_r, in_polyhedron (uniform_mordell_count_sharp_polyhedron (pt_count C) (rk C) c_base) [u_N; u_r].
 \end{lstlisting}
 \subsection*{2. Core lemmas}
-\textbf{N3 Degree at least 4 gives genus at least 2.} \texttt{P115c\_\allowbreak{}VariantPinpoints.plane\_\allowbreak{}curve\_\allowbreak{}genus\_\allowbreak{}ge\_\allowbreak{}2} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:259; no axioms). Uses: N1.
+\textbf{N3 Degree at least 4 gives genus at least 2.} \texttt{P115c\_\allowbreak{}VariantPinpoints.plane\_\allowbreak{}curve\_\allowbreak{}genus\_\allowbreak{}ge\_\allowbreak{}2} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:261; no axioms). Uses: N1.
 
 If $d \ge 4$ then \texttt{plane\_\allowbreak{}curve\_\allowbreak{}genus} $d \ge 2$. This is the condition under which the uniform count pinpoint applies.
 \begin{lstlisting}
 Lemma plane_curve_genus_ge_2 : forall d : nat, (4 <= d)%nat -> (2 <= plane_curve_genus d)%nat.
 \end{lstlisting}
-\textbf{N4 Count ceiling feasibility.} \texttt{P115c\_\allowbreak{}VariantPinpoints.count\_\allowbreak{}ceiling\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:71; stdlib axioms only). Uses: N5.
+\textbf{N4 Count ceiling feasibility.} \texttt{P115c\_\allowbreak{}VariantPinpoints.count\_\allowbreak{}ceiling\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:73; stdlib axioms only). Uses: N5.
 
 For natural numbers $a$ and $b$, the height ceiling polyhedron with $h = a$ and $B = b$ (as reals) has a feasible point if and only if $a \le b$.
 \begin{lstlisting}
 Lemma count_ceiling_feasible_iff : forall a b : nat, (exists u, in_polyhedron (height_ceiling_polyhedron (INR a) (INR b)) [u]) <-> (a <= b)%nat.
 \end{lstlisting}
-\textbf{N5 Height ceiling feasibility.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:92; stdlib axioms only). Uses: none.
+\textbf{N5 Height ceiling feasibility.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:94; stdlib axioms only). Uses: none.
 
 The one-variable polyhedron with constraints $u \le B$ and $-u \le -h$ is feasible if and only if $h \le B$.
 \begin{lstlisting}
 Theorem height_ceiling_polyhedron_feasible_iff : forall hP B : R,
   (exists u, in_polyhedron (height_ceiling_polyhedron hP B) [u]) <-> hP <= B.
 \end{lstlisting}
-\textbf{N7 Pinpoint is the bound.} \texttt{P115c\_\allowbreak{}VariantPinpoints.mordell\_\allowbreak{}plane\_\allowbreak{}curves\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:265; stdlib axioms only). Uses: N4, N6.
+\textbf{N7 Pinpoint is the bound.} \texttt{P115c\_\allowbreak{}VariantPinpoints.mordell\_\allowbreak{}plane\_\allowbreak{}curves\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:267; stdlib axioms only). Uses: N4, N6.
 
 The predicate holds if and only if for every $d \ge 4$ and $R$ there is $B$ with $\#C(K) \le B$ for all $C$ of degree $d$ and rank at most $R$. Here $\#C(K)$ stands for the abstract value \texttt{pt\_\allowbreak{}count C}.
 \begin{lstlisting}
 Theorem mordell_plane_curves_pinpoint_iff : forall deg rk pt_count, mordell_plane_curves_pinpoint deg rk pt_count <->
   (forall d Rmax : nat, (4 <= d)%nat -> exists B : nat, forall C : nat, deg C = d -> (rk C <= Rmax)%nat -> (pt_count C <= B)%nat).
 \end{lstlisting}
-\textbf{N14 Fermat power ceiling from abc.} \texttt{P111\_\allowbreak{}MordellShafarevich.abc\_\allowbreak{}fermat\_\allowbreak{}power\_\allowbreak{}ceiling} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:222; stdlib axioms only). Uses: none.
+\textbf{N14 Fermat power ceiling from abc.} \texttt{P111\_\allowbreak{}MordellShafarevich.abc\_\allowbreak{}fermat\_\allowbreak{}power\_\allowbreak{}ceiling} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:224; stdlib axioms only). Uses: none.
 
 Assuming the abc conjecture, there is $K > 0$ with $z^{\,n - 7/2} \le K$ for every coprime positive solution of $x^n + y^n = z^n$ with $n \ge 4$.
 \begin{lstlisting}
@@ -111,14 +111,14 @@ Theorem abc_fermat_power_ceiling :
       Rpower (INR z) (INR n - 7 / 2) <= K.
 \end{lstlisting}
 \subsection*{3. Main results}
-\textbf{N10 Sharp uniform count implies uniform count.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}implies\_\allowbreak{}uniform} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:273; stdlib axioms only). Uses: N8, N9.
+\textbf{N10 Sharp uniform count implies uniform count.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}implies\_\allowbreak{}uniform} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:275; stdlib axioms only). Uses: N8, N9.
 
 The sharp uniform count pinpoint implies the uniform count pinpoint. The proof takes $B = \max(1, \lfloor c_{\mathrm{base}}^{\,1+R} \rfloor + 1)$ for the given rank ceiling $R$.
 \begin{lstlisting}
 Theorem uniform_mordell_sharp_implies_uniform : forall genus rk pt_count,
   uniform_mordell_count_sharp_pinpoint genus rk pt_count -> uniform_mordell_count_pinpoint genus rk pt_count.
 \end{lstlisting}
-\textbf{N11 Uniform count implies plane curves.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}implies\_\allowbreak{}plane\_\allowbreak{}curves} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:284; stdlib axioms only). Uses: N1, N3, N6, N7, N8.
+\textbf{N11 Uniform count implies plane curves.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}implies\_\allowbreak{}plane\_\allowbreak{}curves} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:286; stdlib axioms only). Uses: N1, N3, N6, N7, N8.
 
 If $\mathrm{genus}(C) = \mathrm{plane\_curve\_genus}(\deg C)$ whenever $\deg C \ge 4$, then the uniform count pinpoint implies \texttt{mordell\_\allowbreak{}plane\_\allowbreak{}curves\_\allowbreak{}pinpoint}.
 \begin{lstlisting}
@@ -126,7 +126,7 @@ Theorem uniform_mordell_implies_plane_curves : forall deg genus rk pt_count,
   (forall C : nat, (4 <= deg C)%nat -> genus C = plane_curve_genus (deg C)) ->
   uniform_mordell_count_pinpoint genus rk pt_count -> mordell_plane_curves_pinpoint deg rk pt_count.
 \end{lstlisting}
-\textbf{N12 Chained closure from the sharp hypothesis.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}mordell\_\allowbreak{}uniform\_\allowbreak{}and\_\allowbreak{}zp\_\allowbreak{}chains} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:368; stdlib axioms only). Uses: N6, N9, N10, N11.
+\textbf{N12 Chained closure from the sharp hypothesis.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}mordell\_\allowbreak{}uniform\_\allowbreak{}and\_\allowbreak{}zp\_\allowbreak{}chains} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:370; stdlib axioms only). Uses: N6, N9, N10, N11.
 
 Second conjunct: for all \texttt{deg}, \texttt{genus}, \texttt{rk}, \texttt{pt\_\allowbreak{}count} with the genus identity for $\deg C \ge 4$, the sharp uniform count pinpoint, taken as a hypothesis, gives both the uniform count pinpoint and \texttt{mordell\_\allowbreak{}plane\_\allowbreak{}curves\_\allowbreak{}pinpoint}.
 \begin{lstlisting}
@@ -156,7 +156,7 @@ Theorem usb_mordell_uniform_and_zp_chains :
       (forall B : R, exists xs : list Pt, forall P : Pt, h_pt P <= B -> In P xs) ->
       zilber_pink_pinpoint in_atypical is_proper_special)).
 \end{lstlisting}
-\textbf{N13 Fermat effective Mordell from abc.} \texttt{P111\_\allowbreak{}MordellShafarevich.abc\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}effective\_\allowbreak{}mordell} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:279; stdlib axioms only). Uses: N14.
+\textbf{N13 Fermat effective Mordell from abc.} \texttt{P111\_\allowbreak{}MordellShafarevich.abc\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}effective\_\allowbreak{}mordell} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:281; stdlib axioms only). Uses: N14.
 
 Assuming the abc conjecture, there is $Z_{\max} > 0$ with $x < Z_{\max}$, $y < Z_{\max}$ and $z \le Z_{\max}$ for every coprime positive solution of $x^n + y^n = z^n$ with $n \ge 4$.
 \begin{lstlisting}

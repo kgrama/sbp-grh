@@ -23,7 +23,7 @@ For every level $\theta \in (0, 1)$ and every $A > 0$, the average error in the 
 Module \texttt{P116b\_\allowbreak{}ClassicNTFrameworks} formalizes the Elliott-Halberstam logarithmic error polyhedron \texttt{elliott\_\allowbreak{}halberstam\_\allowbreak{}polyhedron}, characterizes feasibility via \texttt{elliott\_\allowbreak{}halberstam\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} ($\ln E \le \ln C_0 + \ln X - A\ln\ln X$), defines \texttt{elliott\_\allowbreak{}halberstam\_\allowbreak{}pinpoint}, proves equivalence to the classical bound (\texttt{elliott\_\allowbreak{}halberstam\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound}), unconditionally specializes any EH witness to the Bombieri-Vinogradov level slice $\theta = 1/2$ (\texttt{bombieri\_\allowbreak{}vinogradov\_\allowbreak{}slice}, \texttt{elliott\_\allowbreak{}halberstam\_\allowbreak{}implies\_\allowbreak{}bv\_\allowbreak{}slice}), and connects it to Ricci contraction (\texttt{eh\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}bound}) and damped Fejer relaxation (\texttt{classic\_\allowbreak{}nt\_\allowbreak{}eh\_\allowbreak{}relax\_\allowbreak{}bridge}).
 
 Conditional framework: \texttt{elliott\_\allowbreak{}halberstam\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (P116b\_\allowbreak{}ClassicNTFrameworks.v:149-189) proves that feasibility of the 3D \texttt{P03e} polyhedron for all $0 < \theta < 1$ and $A > 0$ is equivalent to the classical error bound, and \texttt{elliott\_\allowbreak{}halberstam\_\allowbreak{}implies\_\allowbreak{}bv\_\allowbreak{}slice} derives Bombieri-Vinogradov unconditionally from EH. The truth of \texttt{elliott\_\allowbreak{}halberstam\_\allowbreak{}pinpoint} for the true Chebyshev progression error $\theta > 1/2$ remains open.
-\paragraph{Deciding Coq declaration.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.elliott\_\allowbreak{}halberstam\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:149; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.elliott\_\allowbreak{}halberstam\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:151; stdlib axioms only).
 \paragraph{Difference from the classical statement.} A formalization of the large-sieve proof of Bombieri-Vinogradov (\texttt{bombieri\_\allowbreak{}vinogradov\_\allowbreak{}slice} at $\theta < 1/2$) is not yet instantiated directly for the concrete arithmetic progression sum, and \texttt{elliott\_\allowbreak{}halberstam\_\allowbreak{}pinpoint} itself for $\theta \in (1/2, 1)$ is an open conjecture.
 \paragraph{Scope for specialist expansion.} Areas: analytic number theory, primes in progressions, sieve methods.
 \begin{itemize}
@@ -33,7 +33,7 @@ Conditional framework: \texttt{elliott\_\allowbreak{}halberstam\_\allowbreak{}pi
 \paragraph{Coq modules.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{P87ae\_\allowbreak{}EulerRamanujanKuttaka.v}
 \section*{Dependency chain}
 \subsection*{1. Error Polyhedron \& Feasibility}
-\textbf{N1 EH log-error polyhedron.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.elliott\_\allowbreak{}halberstam\_\allowbreak{}polyhedron} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:108; stdlib axioms only). Uses: none.
+\textbf{N1 EH log-error polyhedron.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.elliott\_\allowbreak{}halberstam\_\allowbreak{}polyhedron} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:110; stdlib axioms only). Uses: none.
 
 4-halfspace polyhedron in $(u_{\mathrm{err}}, u_X, u_{\ln X})$ encoding $u_{\mathrm{err}} - u_X + A\,u_{\ln X} \le \ln C_0$ together with logarithmic coordinate pins.
 \begin{lstlisting}
@@ -43,7 +43,7 @@ Definition elliott_halberstam_polyhedron (err_sum X C0 A : R) : list HalfSpace :
     mk_halfspace [0; 1; 0] (ln X);
     mk_halfspace [0; 0; - 1] (- ln (ln X)) ].
 \end{lstlisting}
-\textbf{N2 Feasibility iff log bound.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.elliott\_\allowbreak{}halberstam\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:114; stdlib axioms only). Uses: N1.
+\textbf{N2 Feasibility iff log bound.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.elliott\_\allowbreak{}halberstam\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:116; stdlib axioms only). Uses: N1.
 
 Proves that \texttt{(exists u\_\allowbreak{}err u\_\allowbreak{}X u\_\allowbreak{}lX, in\_\allowbreak{}polyhedron ...)} is equivalent to $\ln(\mathrm{err}) \le \ln C_0 + \ln X - A\ln(\ln X)$ for $A \ge 0$.
 \begin{lstlisting}
@@ -56,7 +56,7 @@ Theorem elliott_halberstam_polyhedron_feasible_iff :
   ln err_sum <= ln C0 + ln X - A * ln (ln X).
 \end{lstlisting}
 \subsection*{2. EH Pinpoint \& Classical Bound}
-\textbf{N3 EH pinpoint predicate.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.elliott\_\allowbreak{}halberstam\_\allowbreak{}pinpoint} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:141; stdlib axioms only). Uses: N1.
+\textbf{N3 EH pinpoint predicate.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.elliott\_\allowbreak{}halberstam\_\allowbreak{}pinpoint} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:143; stdlib axioms only). Uses: N1.
 
 States feasibility of \texttt{elliott\_\allowbreak{}halberstam\_\allowbreak{}polyhedron} for all $\theta \in (0, 1)$, $A > 0$, and $X \ge 2$ with uniform $C_0(\theta, A) > 0$.
 \begin{lstlisting}
@@ -68,7 +68,7 @@ Definition elliott_halberstam_pinpoint (err_of : R -> R -> R) : Prop :=
           in_polyhedron (elliott_halberstam_polyhedron (err_of theta X) X C0 A)
                         [u_err; u_X; u_lX].
 \end{lstlisting}
-\textbf{N4 Equivalence to X / (ln X)\textasciicircum{}A.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.elliott\_\allowbreak{}halberstam\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:149; stdlib axioms only). Uses: N2, N3.
+\textbf{N4 Equivalence to X / (ln X)\textasciicircum{}A.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.elliott\_\allowbreak{}halberstam\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:151; stdlib axioms only). Uses: N2, N3.
 
 Exponentiates \texttt{elliott\_\allowbreak{}halberstam\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} to prove equivalence between \texttt{elliott\_\allowbreak{}halberstam\_\allowbreak{}pinpoint} and $\mathrm{err}(\theta, X) \le C_0 X / (\ln X)^A$.
 \begin{lstlisting}
@@ -81,7 +81,7 @@ Theorem elliott_halberstam_pinpoint_iff_bound :
          err_of theta X <= C0 * X / Rpower (ln X) A).
 \end{lstlisting}
 \subsection*{3. Bombieri-Vinogradov Slice}
-\textbf{N5 Bombieri-Vinogradov slice (theta = 1/2).} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.elliott\_\allowbreak{}halberstam\_\allowbreak{}implies\_\allowbreak{}bv\_\allowbreak{}slice} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:200; stdlib axioms only). Uses: N4.
+\textbf{N5 Bombieri-Vinogradov slice (theta = 1/2).} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.elliott\_\allowbreak{}halberstam\_\allowbreak{}implies\_\allowbreak{}bv\_\allowbreak{}slice} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:202; stdlib axioms only). Uses: N4.
 
 Specializes \texttt{elliott\_\allowbreak{}halberstam\_\allowbreak{}pinpoint} at $\theta = 1/2$ to obtain \texttt{bombieri\_\allowbreak{}vinogradov\_\allowbreak{}slice err\_\allowbreak{}of} unconditionally from EH.
 \begin{lstlisting}
@@ -91,7 +91,7 @@ Theorem elliott_halberstam_implies_bv_slice :
   bombieri_vinogradov_slice err_of.
 \end{lstlisting}
 \subsection*{4. Ricci \& Fejer Discharge Bridges}
-\textbf{N6 Ricci contraction discharges EH.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.eh\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:337; stdlib axioms only). Uses: N2.
+\textbf{N6 Ricci contraction discharges EH.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.eh\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:339; stdlib axioms only). Uses: N2.
 
 Applies Poincare Ricci-flow contraction on \texttt{elliott\_\allowbreak{}halberstam\_\allowbreak{}polyhedron} to discharge the logarithmic error bound.
 \begin{lstlisting}
@@ -102,7 +102,7 @@ Theorem eh_poincare_sub_discharges_bound :
     (elliott_halberstam_polyhedron err_sum X C0 A) [u_e; u_x; u_l] ->
   ln err_sum <= ln C0 + ln X - A * ln (ln X).
 \end{lstlisting}
-\textbf{N7 Damped Fejer relaxation bridge.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.classic\_\allowbreak{}nt\_\allowbreak{}eh\_\allowbreak{}relax\_\allowbreak{}bridge} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:400; stdlib axioms only). Uses: N2.
+\textbf{N7 Damped Fejer relaxation bridge.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.classic\_\allowbreak{}nt\_\allowbreak{}eh\_\allowbreak{}relax\_\allowbreak{}bridge} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:402; stdlib axioms only). Uses: N2.
 
 Constructs an explicit feasible point $x^*$ of the EH polyhedron together with geometric defect decay and Fejer-monotone projection estimates.
 \begin{lstlisting}

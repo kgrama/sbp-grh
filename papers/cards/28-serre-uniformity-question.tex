@@ -23,7 +23,7 @@ Serre's uniformity question (open): there is a constant $P_0$ such that for ever
 Alongside \texttt{serre\_\allowbreak{}uniformity\_\allowbreak{}pinpoint} (P115a\_\allowbreak{}ArithmeticPinpoints), \texttt{P203\_\allowbreak{}ExplicitCardClosures} formalizes concrete rational short Weierstrass curves \texttt{WeierstrassCurveQ} (with \texttt{wc\_\allowbreak{}disc \textless{}\textgreater{} 0}, \texttt{wc\_\allowbreak{}j\_\allowbreak{}num}/\texttt{wc\_\allowbreak{}j\_\allowbreak{}den}, \texttt{E11\_\allowbreak{}short}, and scaling $j$-invariance \texttt{wc\_\allowbreak{}scale\_\allowbreak{}j\_\allowbreak{}invariant}), mod-$p$ matrices \texttt{Mat2Z} (\texttt{in\_\allowbreak{}GL2\_\allowbreak{}mod}, \texttt{in\_\allowbreak{}borel\_\allowbreak{}mod}, Borel subgroup closure \texttt{borel\_\allowbreak{}mod\_\allowbreak{}closed\_\allowbreak{}mul}, a non-membership witness in \texttt{borel\_\allowbreak{}strict\_\allowbreak{}subset\_\allowbreak{}GL2}), and explicit closure/structural theorems \texttt{serre\_\allowbreak{}uniformity\_\allowbreak{}from\_\allowbreak{}bad\_\allowbreak{}prime\_\allowbreak{}ceiling}, \texttt{serre\_\allowbreak{}37\_\allowbreak{}ceiling\_\allowbreak{}closes\_\allowbreak{}pinpoint}, and \texttt{serre\_\allowbreak{}surjective\_\allowbreak{}excludes\_\allowbreak{}borel}.
 
 Conditional: \texttt{serre\_\allowbreak{}uniformity\_\allowbreak{}from\_\allowbreak{}bad\_\allowbreak{}prime\_\allowbreak{}ceiling} (P203\_\allowbreak{}ExplicitCardClosures) proves \texttt{serre\_\allowbreak{}uniformity\_\allowbreak{}pinpoint} from any bad-prime ceiling, \texttt{serre\_\allowbreak{}37\_\allowbreak{}ceiling\_\allowbreak{}closes\_\allowbreak{}pinpoint} proves it with $P_0=37$ from surjectivity for $p>37$ taken as a hypothesis, and \texttt{WeierstrassCurveQ} + \texttt{Mat2Z} + \texttt{borel\_\allowbreak{}strict\_\allowbreak{}subset\_\allowbreak{}GL2} + \texttt{serre\_\allowbreak{}surjective\_\allowbreak{}excludes\_\allowbreak{}borel} realize concrete Weierstrass models and mod-$p$ Borel subgroups, while the Galois representation $\bar\rho_{E,p}$ from $E[p]$ is not yet constructed in Coq.
-\paragraph{Deciding Coq declaration.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.serre\_\allowbreak{}37\_\allowbreak{}ceiling\_\allowbreak{}closes\_\allowbreak{}pinpoint} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:535; no axioms).
+\paragraph{Deciding Coq declaration.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.serre\_\allowbreak{}37\_\allowbreak{}ceiling\_\allowbreak{}closes\_\allowbreak{}pinpoint} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:537; no axioms).
 \paragraph{Difference from the classical statement.} The engine formalizes \texttt{WeierstrassCurveQ} (including $E_{11}$ and $j$-invariance under scaling) and mod-$p$ $\mathrm{GL}_2$ / Borel subgroups, and closes \texttt{serre\_\allowbreak{}uniformity\_\allowbreak{}pinpoint} under a prime ceiling such as $37$, but does not construct $p$-torsion points $E[p]$ or the absolute Galois action $\bar\rho_{E,p} : G_{\mathbb{Q}} \to \mathrm{GL}_2(\mathbb{F}_p)$.
 \paragraph{Scope for specialist expansion.} Areas: arithmetic geometry (elliptic curves, Galois representations), Coq formalization.
 \begin{itemize}
@@ -33,7 +33,7 @@ Conditional: \texttt{serre\_\allowbreak{}uniformity\_\allowbreak{}from\_\allowbr
 \paragraph{Coq modules.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.v}, \texttt{P203\_\allowbreak{}ExplicitCardClosures.v}
 \section*{Dependency chain}
 \subsection*{1. Curves and mod-p matrices}
-\textbf{N1 Serre uniformity pinpoint.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.serre\_\allowbreak{}uniformity\_\allowbreak{}pinpoint} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:141; no axioms). Uses: none.
+\textbf{N1 Serre uniformity pinpoint.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.serre\_\allowbreak{}uniformity\_\allowbreak{}pinpoint} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:143; no axioms). Uses: none.
 
 There is $P_0$ such that for all $E,p$: if \texttt{is\_\allowbreak{}non\_\allowbreak{}cm E} and $p$ is prime with $P_0<p$, then \texttt{rho\_\allowbreak{}surj E p}.
 \begin{lstlisting}
@@ -43,7 +43,7 @@ Definition serre_uniformity_pinpoint
     forall E p : nat,
       is_non_cm E -> Z.prime (Z.of_nat p) -> (P0 < p)%nat -> rho_surj E p.
 \end{lstlisting}
-\textbf{N2 Rational short Weierstrass curve record.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.WeierstrassCurveQ} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:404; no axioms). Uses: none.
+\textbf{N2 Rational short Weierstrass curve record.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.WeierstrassCurveQ} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:406; no axioms). Uses: none.
 
 Explicit curve $y^2 = x^3 + A x + B$ over $\mathbb{Z}$ with nonzero discriminant core $4A^3 + 27B^2 \ne 0$.
 \begin{lstlisting}
@@ -53,14 +53,14 @@ Record WeierstrassCurveQ := mk_weierstrass_q {
   wc_disc_nz : 4 * (wc_A * wc_A * wc_A) + 27 * (wc_B * wc_B) <> 0
 }.
 \end{lstlisting}
-\textbf{N5 Invertible 2x2 matrices mod p.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.in\_\allowbreak{}GL2\_\allowbreak{}mod} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:480; no axioms). Uses: none.
+\textbf{N5 Invertible 2x2 matrices mod p.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.in\_\allowbreak{}GL2\_\allowbreak{}mod} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:482; no axioms). Uses: none.
 
 Predicate \texttt{Z.gcd (mat2\_\allowbreak{}det M) p = 1} on integer $2\times 2$ matrices \texttt{Mat2Z}, i.e. $\det M$ is a unit mod $p$.
 \begin{lstlisting}
 Definition in_GL2_mod (p : Z) (M : Mat2Z) : Prop :=
   Z.gcd (mat2_det M) p = 1.
 \end{lstlisting}
-\textbf{N6 Upper-triangular Borel matrices mod p.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.in\_\allowbreak{}borel\_\allowbreak{}mod} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:483; no axioms). Uses: N5.
+\textbf{N6 Upper-triangular Borel matrices mod p.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.in\_\allowbreak{}borel\_\allowbreak{}mod} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:485; no axioms). Uses: N5.
 
 Predicate $m_{21} \equiv 0 \pmod p$ on \texttt{Mat2Z}, with no invertibility condition in the Coq definition. The reading as the stabilizer of a rational $p$-isogeny is informal and not formalized.
 \begin{lstlisting}
@@ -68,13 +68,13 @@ Definition in_borel_mod (p : Z) (M : Mat2Z) : Prop :=
   m21 M mod p = 0.
 \end{lstlisting}
 \subsection*{2. Subgroups and invariance}
-\textbf{N3 Concrete conductor-11 curve E11.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.E11\_\allowbreak{}short\_\allowbreak{}disc\_\allowbreak{}neg496} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:424; no axioms). Uses: N2.
+\textbf{N3 Concrete conductor-11 curve E11.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.E11\_\allowbreak{}short\_\allowbreak{}disc\_\allowbreak{}neg496} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:426; no axioms). Uses: N2.
 
 Concrete short Weierstrass model \texttt{E11\_\allowbreak{}short} ($A = 1$, $B = 1$) with \texttt{wc\_\allowbreak{}disc} $= -16 \cdot 31 = -496$. The core $4A^3+27B^2$ equals $31$.
 \begin{lstlisting}
 Theorem E11_short_disc_neg496 : wc_disc E11_short = -496.
 \end{lstlisting}
-\textbf{N4 Scaling preserves j-invariant.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.wc\_\allowbreak{}scale\_\allowbreak{}j\_\allowbreak{}invariant} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:459; no axioms). Uses: N2.
+\textbf{N4 Scaling preserves j-invariant.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.wc\_\allowbreak{}scale\_\allowbreak{}j\_\allowbreak{}invariant} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:461; no axioms). Uses: N2.
 
 Rescaling $(A,B) \mapsto (u^4 A, u^6 B)$ ($u \ne 0$) satisfies the cross-multiplied invariance \texttt{wc\_\allowbreak{}j\_\allowbreak{}num(E\textquotesingle{}) * wc\_\allowbreak{}j\_\allowbreak{}den(E) = wc\_\allowbreak{}j\_\allowbreak{}num(E) * wc\_\allowbreak{}j\_\allowbreak{}den(E\textquotesingle{})}.
 \begin{lstlisting}
@@ -82,7 +82,7 @@ Theorem wc_scale_j_invariant : forall u (Hu : u <> 0) E,
   wc_j_num (wc_scale u Hu E) * wc_j_den E =
   wc_j_num E * wc_j_den (wc_scale u Hu E).
 \end{lstlisting}
-\textbf{N7 Borel subgroup is closed under multiplication.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.borel\_\allowbreak{}mod\_\allowbreak{}closed\_\allowbreak{}mul} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:493; no axioms). Uses: N6.
+\textbf{N7 Borel subgroup is closed under multiplication.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.borel\_\allowbreak{}mod\_\allowbreak{}closed\_\allowbreak{}mul} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:495; no axioms). Uses: N6.
 
 If $A$ and $B$ lie in \texttt{in\_\allowbreak{}borel\_\allowbreak{}mod p} ($p > 1$), so does their product \texttt{mat2\_\allowbreak{}mul A B}.
 \begin{lstlisting}
@@ -91,7 +91,7 @@ Theorem borel_mod_closed_mul : forall p A B,
   in_borel_mod p A -> in_borel_mod p B ->
   in_borel_mod p (mat2_mul A B).
 \end{lstlisting}
-\textbf{N8 Borel is strict inside GL2 mod p.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.borel\_\allowbreak{}strict\_\allowbreak{}subset\_\allowbreak{}GL2} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:505; no axioms). Uses: N5, N6.
+\textbf{N8 Borel is strict inside GL2 mod p.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.borel\_\allowbreak{}strict\_\allowbreak{}subset\_\allowbreak{}GL2} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:507; no axioms). Uses: N5, N6.
 
 Shows that \texttt{lower\_\allowbreak{}unipotent\_\allowbreak{}mat2} $(1,0,1,1)$ lies in \texttt{in\_\allowbreak{}GL2\_\allowbreak{}mod p} but not in \texttt{in\_\allowbreak{}borel\_\allowbreak{}mod p} for $p \ge 2$. It does not prove that the Borel set lies inside \texttt{in\_\allowbreak{}GL2\_\allowbreak{}mod p}, so a strict-subgroup relation is not established.
 \begin{lstlisting}
@@ -100,7 +100,7 @@ Theorem borel_strict_subset_GL2 : forall p : Z,
   in_GL2_mod p lower_unipotent_mat2 /\ ~ in_borel_mod p lower_unipotent_mat2.
 \end{lstlisting}
 \subsection*{3. Uniformity closures}
-\textbf{N9 Surjectivity excludes Borel containment.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.serre\_\allowbreak{}surjective\_\allowbreak{}excludes\_\allowbreak{}borel} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:543; no axioms). Uses: N5, N6, N8.
+\textbf{N9 Surjectivity excludes Borel containment.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.serre\_\allowbreak{}surjective\_\allowbreak{}excludes\_\allowbreak{}borel} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:545; no axioms). Uses: N5, N6, N8.
 
 If a set \texttt{rho\_\allowbreak{}im} contains every element of \texttt{in\_\allowbreak{}GL2\_\allowbreak{}mod p}, then it contains a matrix outside \texttt{in\_\allowbreak{}borel\_\allowbreak{}mod p}, namely \texttt{lower\_\allowbreak{}unipotent\_\allowbreak{}mat2}. The link to rational $p$-isogenies is informal and not in Coq.
 \begin{lstlisting}
@@ -110,7 +110,7 @@ Theorem serre_surjective_excludes_borel :
   (forall M, in_GL2_mod p M -> rho_im M) ->
   exists M, rho_im M /\ ~ in_borel_mod p M.
 \end{lstlisting}
-\textbf{N10 Bad-prime ceiling closes Serre pinpoint.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.serre\_\allowbreak{}uniformity\_\allowbreak{}from\_\allowbreak{}bad\_\allowbreak{}prime\_\allowbreak{}ceiling} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:524; stdlib axioms only). Uses: N1.
+\textbf{N10 Bad-prime ceiling closes Serre pinpoint.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.serre\_\allowbreak{}uniformity\_\allowbreak{}from\_\allowbreak{}bad\_\allowbreak{}prime\_\allowbreak{}ceiling} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:526; stdlib axioms only). Uses: N1.
 
 If every prime $p$ where \texttt{rho\_\allowbreak{}surj E p} fails satisfies $p \le P_0$, then \texttt{serre\_\allowbreak{}uniformity\_\allowbreak{}pinpoint is\_\allowbreak{}non\_\allowbreak{}cm rho\_\allowbreak{}surj} holds.
 \begin{lstlisting}
@@ -119,7 +119,7 @@ Theorem serre_uniformity_from_bad_prime_ceiling :
   (forall E p : nat, is_non_cm E -> Z.prime (Z.of_nat p) -> ~ rho_surj E p -> (p <= P0)%nat) ->
   serre_uniformity_pinpoint is_non_cm rho_surj.
 \end{lstlisting}
-\textbf{N11 P0 = 37 ceiling closes Serre pinpoint.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.serre\_\allowbreak{}37\_\allowbreak{}ceiling\_\allowbreak{}closes\_\allowbreak{}pinpoint} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:535; no axioms). Uses: N1, N10.
+\textbf{N11 P0 = 37 ceiling closes Serre pinpoint.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.serre\_\allowbreak{}37\_\allowbreak{}ceiling\_\allowbreak{}closes\_\allowbreak{}pinpoint} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:537; no axioms). Uses: N1, N10.
 
 Specialization at Serre's conjectured optimal bound $P_0 = 37$: surjectivity for $p > 37$ implies \texttt{serre\_\allowbreak{}uniformity\_\allowbreak{}pinpoint}.
 \begin{lstlisting}

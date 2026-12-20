@@ -23,7 +23,7 @@ Are there infinitely many primes of the form $p = n^2 + 1$? Equivalently, is $n^
 Module \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems} defines \texttt{landau4\_\allowbreak{}pinpoint} ($\forall N, \exists n \ge N, \mathrm{prime}(n^2 + 1)$), proves small witnesses for $n \in \{1, 2, 4, 6, 10, 14\}$ (\texttt{landau4\_\allowbreak{}small\_\allowbreak{}witnesses}), proves elementary arithmetic properties unconditionally --- every prime $n^2 + 1$ with $n > 1$ has $n$ even (\texttt{landau4\_\allowbreak{}gt\_\allowbreak{}1\_\allowbreak{}forces\_\allowbreak{}even}), hence $n^2 + 1 \equiv 1 \pmod 4$ (\texttt{landau4\_\allowbreak{}prime\_\allowbreak{}mod\_\allowbreak{}4}), and $3$ never divides $n^2 + 1$ for any $n$ (\texttt{landau4\_\allowbreak{}not\_\allowbreak{}div\_\allowbreak{}by\_\allowbreak{}3}) --- and characterizes the $P02b$ log-cylinder polyhedron (\texttt{landau4\_\allowbreak{}cylinder\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}).
 
 Congruence constraints and small witnesses proved: \texttt{landau4\_\allowbreak{}small\_\allowbreak{}witnesses} (P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v:513-526) verifies primes $2, 5, 17, 37, 101, 197$, \texttt{landau4\_\allowbreak{}prime\_\allowbreak{}mod\_\allowbreak{}4} proves $p \equiv 1 \pmod 4$ for $n > 1$, and \texttt{landau4\_\allowbreak{}not\_\allowbreak{}div\_\allowbreak{}by\_\allowbreak{}3} proves \texttt{\textasciitilde{} Nat.divide 3 (n * n + 1)} unconditionally for all $n$. Infinitude (\texttt{landau4\_\allowbreak{}pinpoint}) remains open.
-\paragraph{Deciding Coq declaration.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.landau4\_\allowbreak{}prime\_\allowbreak{}mod\_\allowbreak{}4} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:542; no axioms).
+\paragraph{Deciding Coq declaration.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.landau4\_\allowbreak{}prime\_\allowbreak{}mod\_\allowbreak{}4} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:544; no axioms).
 \paragraph{Difference from the classical statement.} Iwaniec's $P_2$ sieve theorem (infinitely many $n$ with $\Omega(n^2+1) \le 2$), Friedlander-Iwaniec $a^2 + b^4$ / Heath-Brown $x^3 + 2y^3$ sparse polynomial prime results, and \texttt{landau4\_\allowbreak{}pinpoint} itself are not formalized in \texttt{engine/}.
 \paragraph{Scope for specialist expansion.} Areas: polynomial prime values, sieve theory, Gaussian primes.
 \begin{itemize}
@@ -33,7 +33,7 @@ Congruence constraints and small witnesses proved: \texttt{landau4\_\allowbreak{
 \paragraph{Coq modules.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}, \texttt{P02b\_\allowbreak{}PrimePositionCylinder.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
 \section*{Dependency chain}
 \subsection*{1. Landau4 Pinpoint \& Witnesses}
-\textbf{N1 Landau 4 pinpoint \& witnesses.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.landau4\_\allowbreak{}small\_\allowbreak{}witnesses} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:513; no axioms). Uses: none.
+\textbf{N1 Landau 4 pinpoint \& witnesses.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.landau4\_\allowbreak{}small\_\allowbreak{}witnesses} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:515; no axioms). Uses: none.
 
 Defines \texttt{landau4\_\allowbreak{}pinpoint} ($\forall N, \exists n \ge N, \mathrm{prime}(n^2+1)$) and certifies $n = 1, 2, 4, 6, 10, 14$ ($2, 5, 17, 37, 101, 197$).
 \begin{lstlisting}
@@ -45,14 +45,14 @@ Theorem landau4_small_witnesses :
   Z.prime (Z.of_nat (10 * 10 + 1)).
 \end{lstlisting}
 \subsection*{2. Modular Obstructions (Mod 4 \& Mod 3)}
-\textbf{N2 Evenness \& 1 mod 4 law.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.landau4\_\allowbreak{}prime\_\allowbreak{}mod\_\allowbreak{}4} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:542; no axioms). Uses: N1.
+\textbf{N2 Evenness \& 1 mod 4 law.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.landau4\_\allowbreak{}prime\_\allowbreak{}mod\_\allowbreak{}4} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:544; no axioms). Uses: N1.
 
 Proves \texttt{landau4\_\allowbreak{}gt\_\allowbreak{}1\_\allowbreak{}forces\_\allowbreak{}even} ($n > 1$ prime $n^2+1 \implies 2 \mid n$) and deduces $n^2 + 1 \equiv 1 \pmod 4$.
 \begin{lstlisting}
 Theorem landau4_prime_mod_4 : forall n : nat,
   (2 <= n)%nat -> Z.prime (Z.of_nat (n * n + 1)) -> ((n * n + 1) mod 4 = 1)%nat.
 \end{lstlisting}
-\textbf{N3 3 never divides n\textasciicircum{}2 + 1.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.landau4\_\allowbreak{}not\_\allowbreak{}div\_\allowbreak{}by\_\allowbreak{}3} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:553; no axioms). Uses: N1.
+\textbf{N3 3 never divides n\textasciicircum{}2 + 1.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.landau4\_\allowbreak{}not\_\allowbreak{}div\_\allowbreak{}by\_\allowbreak{}3} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:555; no axioms). Uses: N1.
 
 Proves unconditionally that \texttt{\textasciitilde{} Nat.divide 3 (n * n + 1)} for all $n \in \mathbb{N}$ because $n^2 \equiv 0, 1 \pmod 3$, so $n^2 + 1 \equiv 1, 2 \pmod 3$.
 \begin{lstlisting}
@@ -60,7 +60,7 @@ Theorem landau4_not_div_by_3 : forall n : nat,
   ~ Nat.divide 3%nat (n * n + 1)%nat.
 \end{lstlisting}
 \subsection*{3. P02b Position Cylinder Polyhedron}
-\textbf{N4 Prime-position log cylinder.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.landau4\_\allowbreak{}cylinder\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:571; stdlib axioms only). Uses: N1.
+\textbf{N4 Prime-position log cylinder.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.landau4\_\allowbreak{}cylinder\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:573; stdlib axioms only). Uses: N1.
 
 Couples \texttt{landau4\_\allowbreak{}cylinder\_\allowbreak{}polyhedron} to \texttt{P02b\_\allowbreak{}PrimePositionCylinder} in logarithmic \texttt{P03e} coordinates.
 \begin{lstlisting}

@@ -23,7 +23,7 @@ Borsuk (1933) asked whether every bounded set $S \subset \mathbb{R}^d$ of diamet
 Module \texttt{P116p\_\allowbreak{}GeometryOpenProblems2} formalizes Euclidean diameter bounds (\texttt{set\_\allowbreak{}diam\_\allowbreak{}le}, \texttt{set\_\allowbreak{}diam\_\allowbreak{}strict\_\allowbreak{}lt1}) and Borsuk's partition predicate (\texttt{borsuk\_\allowbreak{}partitionable d k}, \texttt{borsuk\_\allowbreak{}conjecture\_\allowbreak{}at d}). It proves unconditionally that Borsuk holds in dimension $1$ (\texttt{borsuk\_\allowbreak{}1d\_\allowbreak{}true}, using \texttt{completeness} to split a diameter-1 set at its midpoint \texttt{(sup S + inf S)/2}), proves the sharp 2D geometry lemma covering the unit-width regular hexagon by $3$ congruent $120^\circ$-rotated kites (\texttt{hex\_\allowbreak{}kite0}, \texttt{rot120\_\allowbreak{}preserves\_\allowbreak{}dist2}, \texttt{rot120\_\allowbreak{}preserves\_\allowbreak{}hex}, \texttt{hex\_\allowbreak{}kite0\_\allowbreak{}diam}, \texttt{borsuk\_\allowbreak{}2d\_\allowbreak{}hexagon\_\allowbreak{}3\_\allowbreak{}cover}) each having diameter $\le \sqrt{19/20} < 1$, and defines the open-dimension \texttt{P03e} interval \texttt{borsuk\_\allowbreak{}open\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} ($4 \le d \le 63$).
 
 1D Borsuk and 2D hexagon cover proved: \texttt{borsuk\_\allowbreak{}1d\_\allowbreak{}true} (P116p\_\allowbreak{}GeometryOpenProblems2.v:673-720) proves Borsuk's conjecture unconditionally for $d = 1$ using Dedekind completeness, and \texttt{borsuk\_\allowbreak{}2d\_\allowbreak{}hexagon\_\allowbreak{}3\_\allowbreak{}cover} (P116p\_\allowbreak{}GeometryOpenProblems2.v:779-838) partitions any point in the width-1 regular hexagon into 3 congruent rotated kites of squared diameter $\le 19/20 < 1$. Higher dimensions $4 \le d \le 63$ remain open and Kahn-Kalai's finite-set counterexample is outside this module.
-\paragraph{Deciding Coq declaration.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.borsuk\_\allowbreak{}2d\_\allowbreak{}hexagon\_\allowbreak{}3\_\allowbreak{}cover} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:779; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.borsuk\_\allowbreak{}2d\_\allowbreak{}hexagon\_\allowbreak{}3\_\allowbreak{}cover} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:781; stdlib axioms only).
 \paragraph{Difference from the classical statement.} The full 2D theorem for arbitrary planar sets (inscribing any width-1 planar set inside a regular hexagon via Helly/Jung's theorem) and the 3D Eggleston/Heppes theorem, as well as Bondarenko's strongly regular graph counterexample in dimension $64$, are not formalized; dimensions $4 \le d \le 63$ are open in mathematics.
 \paragraph{Scope for specialist expansion.} Areas: convex geometry, discrete geometry, combinatorial counterexamples.
 \begin{itemize}
@@ -33,7 +33,7 @@ Module \texttt{P116p\_\allowbreak{}GeometryOpenProblems2} formalizes Euclidean d
 \paragraph{Coq modules.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
 \section*{Dependency chain}
 \subsection*{1. Diameter \& Partition Conjecture}
-\textbf{N1 Borsuk partition predicate.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.borsuk\_\allowbreak{}conjecture\_\allowbreak{}at} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:670; stdlib axioms only). Uses: none.
+\textbf{N1 Borsuk partition predicate.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.borsuk\_\allowbreak{}conjecture\_\allowbreak{}at} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:672; stdlib axioms only). Uses: none.
 
 Defines \texttt{set\_\allowbreak{}diam\_\allowbreak{}strict\_\allowbreak{}lt1} (strict uniform upper bound $D < 1$), \texttt{borsuk\_\allowbreak{}partitionable d k}, and \texttt{borsuk\_\allowbreak{}conjecture\_\allowbreak{}at d} ($k = d + 1$).
 \begin{lstlisting}
@@ -41,14 +41,14 @@ Definition borsuk_conjecture_at (d : nat) : Prop :=
   borsuk_partitionable d (d + 1)%nat.
 \end{lstlisting}
 \subsection*{2. 1D Completeness Proof}
-\textbf{N2 1D Borsuk via completeness.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.borsuk\_\allowbreak{}1d\_\allowbreak{}true} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:673; stdlib axioms only). Uses: N1.
+\textbf{N2 1D Borsuk via completeness.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.borsuk\_\allowbreak{}1d\_\allowbreak{}true} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:675; stdlib axioms only). Uses: N1.
 
 Splits any nonempty bounded 1D set of diameter $\le 1$ at the midpoint $m = (\sup S + \inf S)/2$ using Rocq's \texttt{completeness}, proving both pieces have diameter $\le 1/2 < 1$.
 \begin{lstlisting}
 Theorem borsuk_1d_true : borsuk_conjecture_at 1%nat.
 \end{lstlisting}
 \subsection*{3. 2D Hexagon 3-Kite Partition \& Open Window}
-\textbf{N3 2D hexagon 3-kite cover (diam\textasciicircum{}2 \textless{}= 19/20).} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.borsuk\_\allowbreak{}2d\_\allowbreak{}hexagon\_\allowbreak{}3\_\allowbreak{}cover} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:779; stdlib axioms only). Uses: N1.
+\textbf{N3 2D hexagon 3-kite cover (diam\textasciicircum{}2 \textless{}= 19/20).} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.borsuk\_\allowbreak{}2d\_\allowbreak{}hexagon\_\allowbreak{}3\_\allowbreak{}cover} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:781; stdlib axioms only). Uses: N1.
 
 Covers the width-1 regular hexagon \texttt{in\_\allowbreak{}width1\_\allowbreak{}hex} by \texttt{hex\_\allowbreak{}kite0} and its two $120^\circ$ rotations \texttt{rot120}, proving isometric squared diameter $\le 19/20 < 1$.
 \begin{lstlisting}
@@ -58,7 +58,7 @@ Theorem borsuk_2d_hexagon_3_cover :
     (forall K, (K = K0 \/ K = K1 \/ K = K2) ->
        forall p q, K p -> K q -> dist2_R2 p q <= (19 / 20) * (19 / 20)).
 \end{lstlisting}
-\textbf{N4 Open dimension window [4, 63].} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.borsuk\_\allowbreak{}open\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:845; stdlib axioms only). Uses: N2, N3.
+\textbf{N4 Open dimension window [4, 63].} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.borsuk\_\allowbreak{}open\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:847; stdlib axioms only). Uses: N2, N3.
 
 Encodes the unsettled dimensional interval $4 \le d \le 63$ in \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron}.
 \begin{lstlisting}

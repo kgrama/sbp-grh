@@ -29,65 +29,65 @@ Second, inside the positive half $[\mathrm{msb}, \mathrm{top}]$, the multiplicat
 
 Because every finite positive code follows the exact exponential law $v(w+1) = e^{1/2^L} v(w)$, there is no subnormal grid collapse near zero: \texttt{P00B\_\allowbreak{}NoSubnormals.relative\_\allowbreak{}step\_\allowbreak{}uniform} proves the relative spacing $(v(w+1) - v(w)) / v(w) = e^{1/2^L} - 1$ is constant everywhere, while \texttt{W.sbp32\_\allowbreak{}covers\_\allowbreak{}f32} proves 32-bit \texttt{9:23} covers both IEEE \texttt{binary32} normal and subnormal ranges. \texttt{P00F\_\allowbreak{}TwoReadings} formalizes the dual geometric (\texttt{exp}) vs. linear (\texttt{offset}) readings on one displacement, and \texttt{P00D\_\allowbreak{}GrayAdder} proves exact negation cancellation directly on Gray-coded words.
 
-\paragraph{Deciding Coq declaration.} \texttt{P00A\_\allowbreak{}WordStructure.W.val\_\allowbreak{}mul} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:255; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P00A\_\allowbreak{}WordStructure.W.val\_\allowbreak{}mul} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:257; stdlib axioms only).
 \paragraph{Scope and bridge to open problems.} Explainer overview card: introduces the discrete bitwise word geometry upon which all SBP 1D number lines (\texttt{N01}--\texttt{N33}), multi-line cylinders (\texttt{P00J}--\texttt{P03g}), and universal solver witnesses (\texttt{P120}--\texttt{P120g}) are built.
 \paragraph{Coq modules.} \texttt{P00A\_\allowbreak{}WordStructure.v}, \texttt{P00B\_\allowbreak{}NoSubnormals.v}, \texttt{P00\_\allowbreak{}NumberLine.v}, \texttt{P00D\_\allowbreak{}GrayAdder.v}, \texttt{P00F\_\allowbreak{}TwoReadings.v}
 \section*{Dependency chain}
 \subsection*{1. Sign Mirror \& One's Complement}
-\textbf{N1 Virtual sign mirror.} \texttt{P00A\_\allowbreak{}WordStructure.W.sign\_\allowbreak{}mirror\_\allowbreak{}virtual} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:111; no axioms). Uses: none.
+\textbf{N1 Virtual sign mirror.} \texttt{P00A\_\allowbreak{}WordStructure.W.sign\_\allowbreak{}mirror\_\allowbreak{}virtual} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:113; no axioms). Uses: none.
 
 Proves \texttt{2 * w \textless{}\textgreater{} full - 1} for every word \texttt{w}, placing the sign mirror strictly at the half-integer axis $2^{I+L-1} - 1/2$.
 \begin{lstlisting}
 Theorem sign_mirror_virtual : forall w, 2 * w <> full - 1.
 \end{lstlisting}
-\textbf{N2 Codes flanking sign mirror.} \texttt{P00A\_\allowbreak{}WordStructure.W.sign\_\allowbreak{}mirror\_\allowbreak{}flanks} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:119; no axioms). Uses: N1.
+\textbf{N2 Codes flanking sign mirror.} \texttt{P00A\_\allowbreak{}WordStructure.W.sign\_\allowbreak{}mirror\_\allowbreak{}flanks} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:121; no axioms). Uses: N1.
 
 Proves \texttt{msb - 1 = word (half - 1) (rdx - 1)} (smallest-magnitude negative) and \texttt{msb = word half 0} (smallest positive).
 \begin{lstlisting}
 Theorem sign_mirror_flanks :
   msb - 1 = word (half - 1) (rdx - 1) /\ msb = word half 0.
 \end{lstlisting}
-\textbf{N3 Involutive NOT negation.} \texttt{P00A\_\allowbreak{}WordStructure.W.complement\_\allowbreak{}involutive} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:125; no axioms). Uses: N1.
+\textbf{N3 Involutive NOT negation.} \texttt{P00A\_\allowbreak{}WordStructure.W.complement\_\allowbreak{}involutive} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:127; no axioms). Uses: N1.
 
 Proves \texttt{full - 1 - (full - 1 - w) = w}, reflecting every word cleanly across the virtual sign mirror without carries.
 \begin{lstlisting}
 Theorem complement_involutive : forall w, full - 1 - (full - 1 - w) = w.
 \end{lstlisting}
 \subsection*{2. 1.0 Anchor, Multiplication \& IEEE Coverage}
-\textbf{N4 Unit 1.0 at three quarters.} \texttt{P00A\_\allowbreak{}WordStructure.W.one\_\allowbreak{}is\_\allowbreak{}three\_\allowbreak{}quarters} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:159; no axioms). Uses: N2.
+\textbf{N4 Unit 1.0 at three quarters.} \texttt{P00A\_\allowbreak{}WordStructure.W.one\_\allowbreak{}is\_\allowbreak{}three\_\allowbreak{}quarters} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:161; no axioms). Uses: N2.
 
 Proves \texttt{4 * one = 3 * full}, placing \texttt{1.0} (\texttt{0xC0..0} at every width) right at the midpoint of the positive half-line.
 \begin{lstlisting}
 Theorem one_is_three_quarters : 4 * one = 3 * full.
 \end{lstlisting}
-\textbf{N5 Word addition is multiplication.} \texttt{P00A\_\allowbreak{}WordStructure.W.val\_\allowbreak{}mul} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:255; stdlib axioms only). Uses: N4.
+\textbf{N5 Word addition is multiplication.} \texttt{P00A\_\allowbreak{}WordStructure.W.val\_\allowbreak{}mul} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:257; stdlib axioms only). Uses: N4.
 
 Proves \texttt{val (a + b - one) = val a * val b} directly from exponential geometric interpolation between \texttt{idx} anchors.
 \begin{lstlisting}
 Theorem val_mul : forall a b, val (a + b - one) = val a * val b.
 \end{lstlisting}
-\textbf{N6 SBP32 covers IEEE f32 range.} \texttt{P00A\_\allowbreak{}WordStructure.W.sbp32\_\allowbreak{}covers\_\allowbreak{}f32} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:591; stdlib axioms only). Uses: N5.
+\textbf{N6 SBP32 covers IEEE f32 range.} \texttt{P00A\_\allowbreak{}WordStructure.W.sbp32\_\allowbreak{}covers\_\allowbreak{}f32} (\texttt{engine/P00A\_\allowbreak{}WordStructure.v}:593; stdlib axioms only). Uses: N5.
 
 Proves the 32-bit \texttt{9:23} SBP layout strictly brackets the entire \texttt{binary32} normal and subnormal finite range.
 \begin{lstlisting}
 Theorem sbp32_covers_f32 : covers 9 23.
 \end{lstlisting}
 \subsection*{3. Uniform Relative Step, Two Readings \& Gray Adder}
-\textbf{N7 Uniform relative precision step.} \texttt{P00B\_\allowbreak{}NoSubnormals.relative\_\allowbreak{}step\_\allowbreak{}uniform} (\texttt{engine/P00B\_\allowbreak{}NoSubnormals.v}:59; stdlib axioms only). Uses: N5.
+\textbf{N7 Uniform relative precision step.} \texttt{P00B\_\allowbreak{}NoSubnormals.relative\_\allowbreak{}step\_\allowbreak{}uniform} (\texttt{engine/P00B\_\allowbreak{}NoSubnormals.v}:61; stdlib axioms only). Uses: N5.
 
 Proves \texttt{(val (w+1) - val w) / val w = exp (/ IZR (W.rdx L)) - 1} identically at every finite code, eliminating subnormal precision loss.
 \begin{lstlisting}
 Theorem relative_step_uniform : forall w,
   (W.val I L (w + 1) - W.val I L w) / W.val I L w = exp (/ R_) - 1.
 \end{lstlisting}
-\textbf{N8 Two readings of one displacement.} \texttt{P00F\_\allowbreak{}TwoReadings.one\_\allowbreak{}op\_\allowbreak{}two\_\allowbreak{}readings} (\texttt{engine/P00F\_\allowbreak{}TwoReadings.v}:59; stdlib axioms only). Uses: N5.
+\textbf{N8 Two readings of one displacement.} \texttt{P00F\_\allowbreak{}TwoReadings.one\_\allowbreak{}op\_\allowbreak{}two\_\allowbreak{}readings} (\texttt{engine/P00F\_\allowbreak{}TwoReadings.v}:61; stdlib axioms only). Uses: N5.
 
 Proves one displacement update \texttt{(da + db)} simultaneously acts as geometric multiplication \texttt{geo da * geo db} and offset addition \texttt{off da + off db}.
 \begin{lstlisting}
   Theorem one_op_two_readings : forall da db,
     geo (da + db) = geo da * geo db /\ off (da + db) = off da + off db.
 \end{lstlisting}
-\textbf{N9 Gray adder complement cancels.} \texttt{P00D\_\allowbreak{}GrayAdder.gray\_\allowbreak{}adder\_\allowbreak{}sbp\_\allowbreak{}complement\_\allowbreak{}cancels} (\texttt{engine/P00D\_\allowbreak{}GrayAdder.v}:149; no axioms). Uses: N3.
+\textbf{N9 Gray adder complement cancels.} \texttt{P00D\_\allowbreak{}GrayAdder.gray\_\allowbreak{}adder\_\allowbreak{}sbp\_\allowbreak{}complement\_\allowbreak{}cancels} (\texttt{engine/P00D\_\allowbreak{}GrayAdder.v}:151; no axioms). Uses: N3.
 
 Proves carry-preserving addition directly in reflected Gray code cancels a word and its SBP complement back to zero.
 \begin{lstlisting}

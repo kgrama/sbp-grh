@@ -23,7 +23,7 @@ The matrix multiplication exponent $\omega$ is the infimum of all real exponents
 Module \texttt{P116n\_\allowbreak{}MatrixMultiplication} formalizes bilinear algorithms (\texttt{BilinearMM}, \texttt{bilinear\_\allowbreak{}eval}, \texttt{bilinear\_\allowbreak{}mm\_\allowbreak{}valid}, \texttt{mm\_\allowbreak{}rank\_\allowbreak{}le}), exponent upper bounds (\texttt{omega\_\allowbreak{}upper\_\allowbreak{}bound}), and the open conjecture \texttt{mm\_\allowbreak{}omega\_\allowbreak{}eq\_\allowbreak{}2\_\allowbreak{}conjecture} (\texttt{omega\_\allowbreak{}upper\_\allowbreak{}bound 2}). It proves linearity in matrix entries (\texttt{bilinear\_\allowbreak{}eval\_\allowbreak{}linear\_\allowbreak{}in\_\allowbreak{}A}), the naive $n^3$ bound (\texttt{mm\_\allowbreak{}naive\_\allowbreak{}rank\_\allowbreak{}le}), Strassen's explicit $7$-product algorithm matching \texttt{N13a\_\allowbreak{}KuttakaSolverLine.rmat2\_\allowbreak{}mul} (\texttt{strassen\_\allowbreak{}2x2\_\allowbreak{}valid}, \texttt{mm\_\allowbreak{}rank\_\allowbreak{}2x2\_\allowbreak{}le\_\allowbreak{}7}, \texttt{strassen\_\allowbreak{}matches\_\allowbreak{}rmat2\_\allowbreak{}mul}), Kronecker submultiplicativity (\texttt{mm\_\allowbreak{}rank\_\allowbreak{}submult}, \texttt{mm\_\allowbreak{}rank\_\allowbreak{}pow\_\allowbreak{}le}, \texttt{strassen\_\allowbreak{}pow2\_\allowbreak{}rank}), rank monotonicity (\texttt{mm\_\allowbreak{}rank\_\allowbreak{}mono}), Strassen's exponent theorem \texttt{strassen\_\allowbreak{}omega\_\allowbreak{}upper\_\allowbreak{}bound} (\texttt{omega\_\allowbreak{}upper\_\allowbreak{}bound (ln 7 / ln 2)}) with rational bounds $2 < \ln 7 / \ln 2 < 31/11 < 3$ (\texttt{strassen\_\allowbreak{}exponent\_\allowbreak{}bounds}), the Gaussian-elimination lower bound \texttt{mm\_\allowbreak{}rank\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}n2} ($n^2 \le r$) and \texttt{omega\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}2} ($2 \le w$), and the \texttt{P03e} feasibility polyhedron \texttt{mm\_\allowbreak{}omega\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} ($2 \le w \le \ln 7 / \ln 2$).
 
 Special case: \texttt{strassen\_\allowbreak{}omega\_\allowbreak{}upper\_\allowbreak{}bound} (P116n\_\allowbreak{}MatrixMultiplication.v:590-632) unconditionally proves \texttt{omega\_\allowbreak{}upper\_\allowbreak{}bound (ln 7 / ln 2)} and \texttt{omega\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}2} (P116n\_\allowbreak{}MatrixMultiplication.v:791-832) proves \texttt{2 \textless{}= w} for every valid exponent $w$. No theorem proves the open conjecture \texttt{mm\_\allowbreak{}omega\_\allowbreak{}eq\_\allowbreak{}2\_\allowbreak{}conjecture} (\texttt{omega\_\allowbreak{}upper\_\allowbreak{}bound 2}).
-\paragraph{Deciding Coq declaration.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.strassen\_\allowbreak{}omega\_\allowbreak{}upper\_\allowbreak{}bound} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:593; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.strassen\_\allowbreak{}omega\_\allowbreak{}upper\_\allowbreak{}bound} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:595; stdlib axioms only).
 \paragraph{Difference from the classical statement.} Improved laser-method bounds tightening the exponent below $\log_2 7 \approx 2.8074$ (Coppersmith-Winograd 1990 at $2.3755$, Williams 2012, Le Gall 2014, Duan-Wu-Zhou 2023, and Williams-Xu-Xu-Zhou 2024 at $\approx 2.371552$) and Alder-Strassen / Blaser $2.5n^2 - o(n^2)$ bilinear rank lower bounds are not formalized in Coq; and \texttt{mm\_\allowbreak{}omega\_\allowbreak{}eq\_\allowbreak{}2\_\allowbreak{}conjecture} remains completely open.
 \paragraph{Scope for specialist expansion.} Areas: algebraic complexity, tensor rank, Coq formalization.
 \begin{itemize}
@@ -33,33 +33,33 @@ Special case: \texttt{strassen\_\allowbreak{}omega\_\allowbreak{}upper\_\allowbr
 \paragraph{Coq modules.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.v}, \texttt{N13a\_\allowbreak{}KuttakaSolverLine.v}, \texttt{N33\_\allowbreak{}TensorGeometryLine.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
 \section*{Dependency chain}
 \subsection*{1. Bilinear Tensor Rank Model}
-\textbf{N1 Bilinear MM tensor rank.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}rank\_\allowbreak{}le} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:136; stdlib axioms only). Uses: none.
+\textbf{N1 Bilinear MM tensor rank.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}rank\_\allowbreak{}le} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:138; stdlib axioms only). Uses: none.
 
 Existence of rank-$r$ rank-one decomposition \texttt{(U\_\allowbreak{}t, V\_\allowbreak{}t, W\_\allowbreak{}t)} computing $n\times n$ \texttt{mat\_\allowbreak{}mul} via \texttt{bilinear\_\allowbreak{}eval} for all inputs $A, B$.
 \begin{lstlisting}
 Definition mm_rank_le (n r : nat) : Prop :=
   exists alg : BilinearMM, bilinear_mm_valid n r alg.
 \end{lstlisting}
-\textbf{N2 Exponent omega = 2 conjecture.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}omega\_\allowbreak{}eq\_\allowbreak{}2\_\allowbreak{}conjecture} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:145; stdlib axioms only). Uses: N1.
+\textbf{N2 Exponent omega = 2 conjecture.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}omega\_\allowbreak{}eq\_\allowbreak{}2\_\allowbreak{}conjecture} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:147; stdlib axioms only). Uses: N1.
 
 Defines \texttt{omega\_\allowbreak{}upper\_\allowbreak{}bound 2}: for every $\varepsilon > 0$ there is $C > 0$ with $R(\langle n,n,n\rangle) \le C\,n^{2+\varepsilon}$.
 \begin{lstlisting}
 Definition mm_omega_eq_2_conjecture : Prop := omega_upper_bound 2.
 \end{lstlisting}
-\textbf{N3 Schoolbook O(n\textasciicircum{}3) rank.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}naive\_\allowbreak{}rank\_\allowbreak{}le} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:201; stdlib axioms only). Uses: N1.
+\textbf{N3 Schoolbook O(n\textasciicircum{}3) rank.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}naive\_\allowbreak{}rank\_\allowbreak{}le} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:203; stdlib axioms only). Uses: N1.
 
 Constructs \texttt{naive\_\allowbreak{}mm\_\allowbreak{}alg n} proving \texttt{mm\_\allowbreak{}rank\_\allowbreak{}le n (n * n * n)} for every $n \in \mathbb{N}$.
 \begin{lstlisting}
 Theorem mm_naive_rank_le : forall n : nat, mm_rank_le n (n * n * n)%nat.
 \end{lstlisting}
 \subsection*{2. Strassen 2x2 Algorithm \& N13a Bridge}
-\textbf{N4 Strassen 2x2 rank \textless{}= 7.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}rank\_\allowbreak{}2x2\_\allowbreak{}le\_\allowbreak{}7} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:323; stdlib axioms only). Uses: N1.
+\textbf{N4 Strassen 2x2 rank \textless{}= 7.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}rank\_\allowbreak{}2x2\_\allowbreak{}le\_\allowbreak{}7} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:325; stdlib axioms only). Uses: N1.
 
 Verifies \texttt{strassen\_\allowbreak{}2x2\_\allowbreak{}valid} for \texttt{strassen\_\allowbreak{}alg} using 7 multiplications ($M_1, \dots, M_7$) on $2\times 2$ blocks.
 \begin{lstlisting}
 Theorem mm_rank_2x2_le_7 : mm_rank_le 2%nat 7%nat.
 \end{lstlisting}
-\textbf{N5 Agreement with N13a.rmat2\_\allowbreak{}mul.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.strassen\_\allowbreak{}matches\_\allowbreak{}rmat2\_\allowbreak{}mul} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:337; stdlib axioms only). Uses: N4.
+\textbf{N5 Agreement with N13a.rmat2\_\allowbreak{}mul.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.strassen\_\allowbreak{}matches\_\allowbreak{}rmat2\_\allowbreak{}mul} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:339; stdlib axioms only). Uses: N4.
 
 Proves \texttt{bilinear\_\allowbreak{}eval 2 7 strassen\_\allowbreak{}alg} agrees identically on entries with \texttt{N13a\_\allowbreak{}KuttakaSolverLine.rmat2\_\allowbreak{}mul}.
 \begin{lstlisting}
@@ -72,21 +72,21 @@ Theorem strassen_matches_rmat2_mul : forall A B : rmat2,
   rmat2_mul A B.
 \end{lstlisting}
 \subsection*{3. Kronecker Lifting \& Upper Bound}
-\textbf{N6 Kronecker rank submultiplicativity.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}rank\_\allowbreak{}submult} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:385; stdlib axioms only). Uses: N1.
+\textbf{N6 Kronecker rank submultiplicativity.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}rank\_\allowbreak{}submult} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:387; stdlib axioms only). Uses: N1.
 
 Proves \texttt{mm\_\allowbreak{}rank\_\allowbreak{}le n r -\textgreater{} mm\_\allowbreak{}rank\_\allowbreak{}le m s -\textgreater{} mm\_\allowbreak{}rank\_\allowbreak{}le (n * m) (r * s)} by tensoring \texttt{alg1} and \texttt{alg2}, yielding \texttt{mm\_\allowbreak{}rank\_\allowbreak{}le (2\textasciicircum{}k) (7\textasciicircum{}k)}.
 \begin{lstlisting}
 Theorem mm_rank_submult : forall n m r s : nat,
   mm_rank_le n r -> mm_rank_le m s -> mm_rank_le (n * m)%nat (r * s)%nat.
 \end{lstlisting}
-\textbf{N7 Strassen exponent omega \textless{}= ln 7 / ln 2.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.strassen\_\allowbreak{}omega\_\allowbreak{}upper\_\allowbreak{}bound} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:593; stdlib axioms only). Uses: N4, N6.
+\textbf{N7 Strassen exponent omega \textless{}= ln 7 / ln 2.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.strassen\_\allowbreak{}omega\_\allowbreak{}upper\_\allowbreak{}bound} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:595; stdlib axioms only). Uses: N4, N6.
 
 Combines \texttt{mm\_\allowbreak{}rank\_\allowbreak{}mono}, \texttt{strassen\_\allowbreak{}pow2\_\allowbreak{}rank}, and $2^k < 2n$ to prove \texttt{omega\_\allowbreak{}upper\_\allowbreak{}bound (ln 7 / ln 2)} and $2 < \ln 7 / \ln 2 < 31/11 < 3$.
 \begin{lstlisting}
 Theorem strassen_omega_upper_bound : omega_upper_bound (ln 7 / ln 2).
 \end{lstlisting}
 \subsection*{4. Gaussian Lower Bound \& Polyhedron}
-\textbf{N8 Linear dependence annihilator.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.lin\_\allowbreak{}dep\_\allowbreak{}gt\_\allowbreak{}dim} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:675; stdlib axioms only). Uses: none.
+\textbf{N8 Linear dependence annihilator.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.lin\_\allowbreak{}dep\_\allowbreak{}gt\_\allowbreak{}dim} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:677; stdlib axioms only). Uses: none.
 
 Constructive Gaussian elimination proving that any $r \times m$ real matrix with $r < m$ has a nonzero kernel vector.
 \begin{lstlisting}
@@ -96,14 +96,14 @@ Lemma lin_dep_gt_dim : forall (r m : nat) (M : nat -> nat -> R),
     (exists j : nat, (j < m)%nat /\ c j <> 0) /\
     forall i : nat, (i < r)%nat -> sum_fin m (fun j => c j * M i j) = 0.
 \end{lstlisting}
-\textbf{N9 Rank lower bound n\textasciicircum{}2 and omega \textgreater{}= 2.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.omega\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}2} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:775; stdlib axioms only). Uses: N1, N8.
+\textbf{N9 Rank lower bound n\textasciicircum{}2 and omega \textgreater{}= 2.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.omega\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}2} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:777; stdlib axioms only). Uses: N1, N8.
 
 Applies \texttt{lin\_\allowbreak{}dep\_\allowbreak{}gt\_\allowbreak{}dim} to prove \texttt{mm\_\allowbreak{}rank\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}n2} ($n^2 \le r$) and unboundedness of $n^\varepsilon$ to conclude $2 \le w$ for any valid \texttt{omega\_\allowbreak{}upper\_\allowbreak{}bound w}.
 \begin{lstlisting}
 Theorem omega_lower_bound_2 : forall w : R,
   omega_upper_bound w -> 2 <= w.
 \end{lstlisting}
-\textbf{N10 Exponent P03e polyhedron.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}omega\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:829; stdlib axioms only). Uses: N7, N9.
+\textbf{N10 Exponent P03e polyhedron.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}omega\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:831; stdlib axioms only). Uses: N7, N9.
 
 Characterizes feasibility of \texttt{mm\_\allowbreak{}omega\_\allowbreak{}polyhedron w} in \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron} as the exact interval $2 \le w \le \ln 7 / \ln 2$.
 \begin{lstlisting}

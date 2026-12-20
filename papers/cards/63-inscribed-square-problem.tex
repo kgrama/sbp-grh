@@ -23,7 +23,7 @@ Does every simple closed plane curve (Jordan curve $\gamma : S^1 \hookrightarrow
 Module \texttt{P116p\_\allowbreak{}GeometryOpenProblems2} defines squared Euclidean distance \texttt{dist2\_\allowbreak{}R2}, the planar square predicate \texttt{is\_\allowbreak{}square\_\allowbreak{}R2 p1 p2 p3 p4} (equal side lengths $s^2 > 0$, equal diagonal lengths $2s^2$, and perpendicular diagonals), and the universal conjecture \texttt{toeplitz\_\allowbreak{}inscribed\_\allowbreak{}square\_\allowbreak{}conjecture}. It proves unconditionally the existence of inscribed squares on circles (\texttt{inscribed\_\allowbreak{}square\_\allowbreak{}circle}), ellipses (\texttt{inscribed\_\allowbreak{}square\_\allowbreak{}ellipse} at $\pm 45^\circ$), and every continuous centrally symmetric star-shaped curve $r(\theta) > 0$ (\texttt{inscribed\_\allowbreak{}square\_\allowbreak{}centrally\_\allowbreak{}symmetric\_\allowbreak{}star}) using Rocq's Intermediate Value Theorem (\texttt{IVT}) on $g(\theta) = r(\theta) - r(\theta + \pi/2)$.
 
 Circles, ellipses, and centrally symmetric star curves proved: \texttt{inscribed\_\allowbreak{}square\_\allowbreak{}centrally\_\allowbreak{}symmetric\_\allowbreak{}star} (P116p\_\allowbreak{}GeometryOpenProblems2.v:418-498) proves unconditionally via \texttt{IVT} that every continuous positive radial curve with $r(\theta + \pi) = r(\theta)$ admits a non-degenerate inscribed square, specializing to \texttt{inscribed\_\allowbreak{}square\_\allowbreak{}circle} and \texttt{inscribed\_\allowbreak{}square\_\allowbreak{}ellipse}. Arbitrary continuous Jordan curves (\texttt{toeplitz\_\allowbreak{}inscribed\_\allowbreak{}square\_\allowbreak{}conjecture}) remain open.
-\paragraph{Deciding Coq declaration.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.inscribed\_\allowbreak{}square\_\allowbreak{}centrally\_\allowbreak{}symmetric\_\allowbreak{}star} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:418; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.inscribed\_\allowbreak{}square\_\allowbreak{}centrally\_\allowbreak{}symmetric\_\allowbreak{}star} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:420; stdlib axioms only).
 \paragraph{Difference from the classical statement.} Stromquist's theorem for locally monotone curves, topological degree / Klein-bottle Möbius-strip proofs for smooth Jordan curves (Schnirelmann / Tao / Matschke), and Greene-Lobb's inscribed-rectangle theorem via symplectic Lagrangian embeddings are not formalized, and general continuous Jordan curves remain open.
 \paragraph{Scope for specialist expansion.} Areas: planar topology, convex geometry, symplectic geometry.
 \begin{itemize}
@@ -33,7 +33,7 @@ Circles, ellipses, and centrally symmetric star curves proved: \texttt{inscribed
 \paragraph{Coq modules.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.v}
 \section*{Dependency chain}
 \subsection*{1. Planar Square Predicate \& Conjecture}
-\textbf{N1 Planar square \& Toeplitz statement.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.toeplitz\_\allowbreak{}inscribed\_\allowbreak{}square\_\allowbreak{}conjecture} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:370; stdlib axioms only). Uses: none.
+\textbf{N1 Planar square \& Toeplitz statement.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.toeplitz\_\allowbreak{}inscribed\_\allowbreak{}square\_\allowbreak{}conjecture} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:372; stdlib axioms only). Uses: none.
 
 Defines \texttt{dist2\_\allowbreak{}R2}, \texttt{is\_\allowbreak{}square\_\allowbreak{}R2} (equal sides $s^2 > 0$, equal diagonals $2s^2$, perpendicularity), and quantifies universally over continuous closed embeddings \texttt{gamma : R -\textgreater{} R * R}.
 \begin{lstlisting}
@@ -47,7 +47,7 @@ Definition toeplitz_inscribed_square_conjecture : Prop :=
       is_square_R2 (gamma t1) (gamma t2) (gamma t3) (gamma t4).
 \end{lstlisting}
 \subsection*{2. Conics: Circle \& Ellipse Witnesses}
-\textbf{N2 Circle inscribed square.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.inscribed\_\allowbreak{}square\_\allowbreak{}circle} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:379; stdlib axioms only). Uses: N1.
+\textbf{N2 Circle inscribed square.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.inscribed\_\allowbreak{}square\_\allowbreak{}circle} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:381; stdlib axioms only). Uses: N1.
 
 Unconditionally witnesses \texttt{(r,0), (0,r), (-r,0), (0,-r)} on every circle of radius $r > 0$.
 \begin{lstlisting}
@@ -57,7 +57,7 @@ Theorem inscribed_square_circle : forall r : R,
     (forall p, In p [p1; p2; p3; p4] -> fst p * fst p + snd p * snd p = r * r) /\
     is_square_R2 p1 p2 p3 p4.
 \end{lstlisting}
-\textbf{N3 Ellipse inscribed square.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.inscribed\_\allowbreak{}square\_\allowbreak{}ellipse} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:391; stdlib axioms only). Uses: N1.
+\textbf{N3 Ellipse inscribed square.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.inscribed\_\allowbreak{}square\_\allowbreak{}ellipse} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:393; stdlib axioms only). Uses: N1.
 
 Constructs the exact inscribed square on $(x/a)^2 + (y/b)^2 = 1$ at $\pm x_0, \pm x_0$ with $x_0 = a b / \sqrt{a^2 + b^2}$.
 \begin{lstlisting}
@@ -68,7 +68,7 @@ Theorem inscribed_square_ellipse : forall a b : R,
     is_square_R2 p1 p2 p3 p4.
 \end{lstlisting}
 \subsection*{3. Centrally Symmetric Curves via IVT}
-\textbf{N4 Centrally symmetric star curves via IVT.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.inscribed\_\allowbreak{}square\_\allowbreak{}centrally\_\allowbreak{}symmetric\_\allowbreak{}star} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:418; stdlib axioms only). Uses: N1.
+\textbf{N4 Centrally symmetric star curves via IVT.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.inscribed\_\allowbreak{}square\_\allowbreak{}centrally\_\allowbreak{}symmetric\_\allowbreak{}star} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:420; stdlib axioms only). Uses: N1.
 
 Applies \texttt{IVT} to $g(\theta) = r(\theta) - r(\theta + \pi/2)$ on $[0, \pi/2]$ (\texttt{g(0) = -g(pi/2)}) to find perpendicular equal-radius chords forming an inscribed square.
 \begin{lstlisting}

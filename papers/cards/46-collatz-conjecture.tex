@@ -23,7 +23,7 @@ Define $T(n) = n/2$ if $n$ is even and $T(n) = 3n + 1$ if $n$ is odd. The Collat
 Module \texttt{P116b\_\allowbreak{}ClassicNTFrameworks} defines \texttt{collatz\_\allowbreak{}step}, \texttt{collatz\_\allowbreak{}iter}, \texttt{collatz\_\allowbreak{}reaches\_\allowbreak{}1}, and \texttt{collatz\_\allowbreak{}pinpoint} ($\forall n \ge 1$, \texttt{collatz\_\allowbreak{}reaches\_\allowbreak{}1 n}), proving \texttt{collatz\_\allowbreak{}small\_\allowbreak{}cases} ($n = 1 \dots 8$). Module \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes} adds the trivial cycle \texttt{collatz\_\allowbreak{}cycle\_\allowbreak{}1\_\allowbreak{}4\_\allowbreak{}2} and \texttt{collatz\_\allowbreak{}iter\_\allowbreak{}cycle\_\allowbreak{}1}, the compressed Syracuse identity \texttt{collatz\_\allowbreak{}two\_\allowbreak{}step\_\allowbreak{}odd} ($T^2(2k+1) = 3k+2$), the infinite family theorem \texttt{collatz\_\allowbreak{}pow2\_\allowbreak{}reaches\_\allowbreak{}1} ($\forall k, T^k(2^k) = 1$), step invariance \texttt{collatz\_\allowbreak{}reaches\_\allowbreak{}1\_\allowbreak{}step\_\allowbreak{}iff}, non-trivial cycle exclusion \texttt{collatz\_\allowbreak{}pinpoint\_\allowbreak{}no\_\allowbreak{}nontrivial\_\allowbreak{}cycle}, and the logarithmic drift polyhedron \texttt{collatz\_\allowbreak{}drift\_\allowbreak{}polyhedron} ($k\ln 3 \le m\ln 2$).
 
 Special case: \texttt{collatz\_\allowbreak{}pow2\_\allowbreak{}reaches\_\allowbreak{}1} (P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v:158-169) and \texttt{collatz\_\allowbreak{}small\_\allowbreak{}cases} (P116b\_\allowbreak{}ClassicNTFrameworks.v:320-330) prove termination for the infinite power-of-two family $2^k$ and the base integers $1 \dots 8$, while \texttt{collatz\_\allowbreak{}pinpoint\_\allowbreak{}no\_\allowbreak{}nontrivial\_\allowbreak{}cycle} proves cycle elimination conditionally on \texttt{collatz\_\allowbreak{}pinpoint}. No theorem proves \texttt{collatz\_\allowbreak{}pinpoint} for all $n \ge 1$.
-\paragraph{Deciding Coq declaration.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.collatz\_\allowbreak{}pow2\_\allowbreak{}reaches\_\allowbreak{}1} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:175; no axioms).
+\paragraph{Deciding Coq declaration.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.collatz\_\allowbreak{}pow2\_\allowbreak{}reaches\_\allowbreak{}1} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:177; no axioms).
 \paragraph{Difference from the classical statement.} No theorem closes \texttt{collatz\_\allowbreak{}pinpoint} for arbitrary positive integers $n$. Tao's almost-all logarithmic bound ($\liminf f(n) = \infty$), Simons-de Weger cycle bounds via Baker's linear forms in logarithms, and computational verifications beyond $n = 8$ are not formalized.
 \paragraph{Scope for specialist expansion.} Areas: discrete dynamical systems, transcendence theory, Coq formalization.
 \begin{itemize}
@@ -33,21 +33,21 @@ Special case: \texttt{collatz\_\allowbreak{}pow2\_\allowbreak{}reaches\_\allowbr
 \paragraph{Coq modules.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}, \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
 \section*{Dependency chain}
 \subsection*{1. Transition Map \& Base Cases}
-\textbf{N1 Collatz transition \& iteration.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.collatz\_\allowbreak{}step} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:303; no axioms). Uses: none.
+\textbf{N1 Collatz transition \& iteration.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.collatz\_\allowbreak{}step} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:305; no axioms). Uses: none.
 
 Parity-branched transition \texttt{if Nat.even n then Nat.div2 n else 3 * n + 1}, iterated by \texttt{collatz\_\allowbreak{}iter k n}.
 \begin{lstlisting}
 Definition collatz_step (n : nat) : nat :=
   if Nat.even n then Nat.div2 n else (3 * n + 1)%nat.
 \end{lstlisting}
-\textbf{N2 Collatz termination pinpoint.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.collatz\_\allowbreak{}pinpoint} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:316; no axioms). Uses: N1.
+\textbf{N2 Collatz termination pinpoint.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.collatz\_\allowbreak{}pinpoint} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:318; no axioms). Uses: N1.
 
 States \texttt{forall n : nat, 1 \textless{}= n -\textgreater{} collatz\_\allowbreak{}reaches\_\allowbreak{}1 n}, where \texttt{collatz\_\allowbreak{}reaches\_\allowbreak{}1 n} asserts \texttt{exists k, collatz\_\allowbreak{}iter k n = 1}.
 \begin{lstlisting}
 Definition collatz_pinpoint : Prop :=
   forall n : nat, (1 <= n)%nat -> collatz_reaches_1 n.
 \end{lstlisting}
-\textbf{N3 Trivial cycle 1 -\textgreater{} 4 -\textgreater{} 2 -\textgreater{} 1.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.collatz\_\allowbreak{}cycle\_\allowbreak{}1\_\allowbreak{}4\_\allowbreak{}2} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:132; no axioms). Uses: N1.
+\textbf{N3 Trivial cycle 1 -\textgreater{} 4 -\textgreater{} 2 -\textgreater{} 1.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.collatz\_\allowbreak{}cycle\_\allowbreak{}1\_\allowbreak{}4\_\allowbreak{}2} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:134; no axioms). Uses: N1.
 
 Verifies $T(1)=4$, $T(4)=2$, $T(2)=1$, and \texttt{collatz\_\allowbreak{}iter 3 1 = 1} (extended to \texttt{collatz\_\allowbreak{}iter (3 * q) 1 = 1}).
 \begin{lstlisting}
@@ -57,7 +57,7 @@ Theorem collatz_cycle_1_4_2 :
   collatz_step 2%nat = 1%nat /\
   collatz_iter 3%nat 1%nat = 1%nat.
 \end{lstlisting}
-\textbf{N4 Small starting values 1..8.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.collatz\_\allowbreak{}small\_\allowbreak{}cases} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:320; no axioms). Uses: N2.
+\textbf{N4 Small starting values 1..8.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.collatz\_\allowbreak{}small\_\allowbreak{}cases} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:322; no axioms). Uses: N2.
 
 Proves termination in exact step counts for $n = 1 \dots 8$ (e.g. $16$ steps for $n = 7$).
 \begin{lstlisting}
@@ -68,21 +68,21 @@ Theorem collatz_small_cases :
   collatz_reaches_1 7 /\ collatz_reaches_1 8.
 \end{lstlisting}
 \subsection*{2. Compressed Step \& Powers of Two}
-\textbf{N5 Compressed Syracuse two-step law.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.collatz\_\allowbreak{}two\_\allowbreak{}step\_\allowbreak{}odd} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:167; no axioms). Uses: N1.
+\textbf{N5 Compressed Syracuse two-step law.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.collatz\_\allowbreak{}two\_\allowbreak{}step\_\allowbreak{}odd} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:169; no axioms). Uses: N1.
 
 Proves \texttt{collatz\_\allowbreak{}iter 2 (2 * k + 1) = 3 * k + 2}, corresponding to $(3n+1)/2$ on odd inputs.
 \begin{lstlisting}
 Theorem collatz_two_step_odd : forall k : nat,
   collatz_iter 2%nat (2 * k + 1)%nat = (3 * k + 2)%nat.
 \end{lstlisting}
-\textbf{N6 Infinite binary tower 2\textasciicircum{}k -\textgreater{} 1.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.collatz\_\allowbreak{}pow2\_\allowbreak{}reaches\_\allowbreak{}1} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:175; no axioms). Uses: N1.
+\textbf{N6 Infinite binary tower 2\textasciicircum{}k -\textgreater{} 1.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.collatz\_\allowbreak{}pow2\_\allowbreak{}reaches\_\allowbreak{}1} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:177; no axioms). Uses: N1.
 
 Proves unconditionally by induction on $k$ that \texttt{collatz\_\allowbreak{}iter k (2\textasciicircum{}k) = 1} for every $k \in \mathbb{N}$.
 \begin{lstlisting}
 Theorem collatz_pow2_reaches_1 : forall k : nat,
   collatz_iter k (2 ^ k)%nat = 1%nat /\ collatz_reaches_1 (2 ^ k)%nat.
 \end{lstlisting}
-\textbf{N7 One-step invariance of termination.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.collatz\_\allowbreak{}reaches\_\allowbreak{}1\_\allowbreak{}step\_\allowbreak{}iff} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:188; no axioms). Uses: N2, N3.
+\textbf{N7 One-step invariance of termination.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.collatz\_\allowbreak{}reaches\_\allowbreak{}1\_\allowbreak{}step\_\allowbreak{}iff} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:190; no axioms). Uses: N2, N3.
 
 For every $n \ge 1$, \texttt{collatz\_\allowbreak{}reaches\_\allowbreak{}1 n \textless{}-\textgreater{} collatz\_\allowbreak{}reaches\_\allowbreak{}1 (collatz\_\allowbreak{}step n)} (handling $n=1$ via $1 \to 4 \to 2 \to 1$).
 \begin{lstlisting}
@@ -90,7 +90,7 @@ Theorem collatz_reaches_1_step_iff : forall n : nat,
   (1 <= n)%nat -> (collatz_reaches_1 n <-> collatz_reaches_1 (collatz_step n)).
 \end{lstlisting}
 \subsection*{3. Cycles \& Logarithmic Drift Polyhedron}
-\textbf{N8 Pinpoint excludes non-trivial cycles.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.collatz\_\allowbreak{}pinpoint\_\allowbreak{}no\_\allowbreak{}nontrivial\_\allowbreak{}cycle} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:215; no axioms). Uses: N2.
+\textbf{N8 Pinpoint excludes non-trivial cycles.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.collatz\_\allowbreak{}pinpoint\_\allowbreak{}no\_\allowbreak{}nontrivial\_\allowbreak{}cycle} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:217; no axioms). Uses: N2.
 
 Shows that if $T^p(n) = n$ ($p \ge 1$), then \texttt{collatz\_\allowbreak{}pinpoint} forces $1$ to lie on the orbit ($T^r(n) = 1$ for some $r < p$).
 \begin{lstlisting}
@@ -100,7 +100,7 @@ Theorem collatz_pinpoint_no_nontrivial_cycle :
     (1 <= n)%nat -> (1 <= p)%nat -> collatz_iter p n = n ->
     exists r : nat, (r < p)%nat /\ collatz_iter r n = 1%nat.
 \end{lstlisting}
-\textbf{N9 Logarithmic drift P03e polyhedron.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.collatz\_\allowbreak{}drift\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:239; stdlib axioms only). Uses: N5.
+\textbf{N9 Logarithmic drift P03e polyhedron.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.collatz\_\allowbreak{}drift\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:241; stdlib axioms only). Uses: N5.
 
 Polyhedron \texttt{collatz\_\allowbreak{}drift\_\allowbreak{}polyhedron k m} with normal $[\ln 3; -\ln 2]$ is feasible iff $k \ln 3 \le m \ln 2$ ($3^k \le 2^m$).
 \begin{lstlisting}

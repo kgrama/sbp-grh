@@ -23,7 +23,7 @@ For a non-zero polynomial $P(x) = a_d \prod_{i=1}^d (x - \alpha_i) \in \mathbb{Z
 Module \texttt{P116b\_\allowbreak{}ClassicNTFrameworks} defines the shared 1D interval polyhedron \texttt{interval\_\allowbreak{}polyhedron\_\allowbreak{}1d} and specializes it to \texttt{lehmer\_\allowbreak{}polyhedron M\_\allowbreak{}P M\_\allowbreak{}0}, proves \texttt{lehmer\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} ($\ln M_0 \le \ln M(P)$), defines \texttt{lehmer\_\allowbreak{}pinpoint}, proves equivalence to the gap lower bound $M_0 \le M(P)$ (\texttt{lehmer\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound}), and shows Ricci contraction discharges the Mahler gap (\texttt{lehmer\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}bound}).
 
 Conditional framework: \texttt{lehmer\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (P116b\_\allowbreak{}ClassicNTFrameworks.v:247-267) proves exact equivalence between uniform feasibility of \texttt{lehmer\_\allowbreak{}polyhedron} and the uniform lower bound $M_0 \le M(P)$ over non-cyclotomic polynomials. No theorem proves existence of an absolute gap $M_0 > 1$ independent of degree.
-\paragraph{Deciding Coq declaration.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.lehmer\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:247; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.lehmer\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:249; stdlib axioms only).
 \paragraph{Difference from the classical statement.} Algebraic-number formalizations of Dobrowolski's degree-dependent lower bound ($\ln M(P) \gg (\ln\ln d / \ln d)^3$) and Smyth's theorem for non-reciprocal polynomials ($M(P) \ge \theta_0 \approx 1.3247$, real root of $x^3 - x - 1$) are not yet in \texttt{engine/}, and \texttt{lehmer\_\allowbreak{}pinpoint} itself is open.
 \paragraph{Scope for specialist expansion.} Areas: algebraic number theory, polynomial heights, Diophantine geometry.
 \begin{itemize}
@@ -33,21 +33,21 @@ Conditional framework: \texttt{lehmer\_\allowbreak{}pinpoint\_\allowbreak{}iff\_
 \paragraph{Coq modules.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
 \section*{Dependency chain}
 \subsection*{1. 1D Log Interval Polyhedron}
-\textbf{N1 1D interval polyhedron.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.interval\_\allowbreak{}polyhedron\_\allowbreak{}1d} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:215; stdlib axioms only). Uses: none.
+\textbf{N1 1D interval polyhedron.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.interval\_\allowbreak{}polyhedron\_\allowbreak{}1d} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:217; stdlib axioms only). Uses: none.
 
 Shared two-halfspace polyhedron $[u \le \mathrm{hi},\; \mathrm{lo} \le u]$ on $\mathbb{R}$, reused by both Lehmer and Schanuel.
 \begin{lstlisting}
 Definition interval_polyhedron_1d (lo hi : R) : list HalfSpace :=
   [ mk_halfspace [1] hi; mk_halfspace [- 1] (- lo) ].
 \end{lstlisting}
-\textbf{N2 Lehmer log-measure polyhedron.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.lehmer\_\allowbreak{}polyhedron} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:234; stdlib axioms only). Uses: N1.
+\textbf{N2 Lehmer log-measure polyhedron.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.lehmer\_\allowbreak{}polyhedron} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:236; stdlib axioms only). Uses: N1.
 
 Instantiates \texttt{interval\_\allowbreak{}polyhedron\_\allowbreak{}1d (ln M\_\allowbreak{}0) (ln M\_\allowbreak{}P)} to encode $\ln M_0 \le u_M \le \ln M(P)$.
 \begin{lstlisting}
 Definition lehmer_polyhedron (M_P M_0 : R) : list HalfSpace :=
   interval_polyhedron_1d (ln M_0) (ln M_P).
 \end{lstlisting}
-\textbf{N3 Log feasibility iff.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.lehmer\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:237; stdlib axioms only). Uses: N2.
+\textbf{N3 Log feasibility iff.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.lehmer\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:239; stdlib axioms only). Uses: N2.
 
 Proves feasibility of \texttt{lehmer\_\allowbreak{}polyhedron M\_\allowbreak{}P M\_\allowbreak{}0} is equivalent to $\ln M_0 \le \ln M_P$.
 \begin{lstlisting}
@@ -56,7 +56,7 @@ Theorem lehmer_polyhedron_feasible_iff : forall M_P M_0 : R,
   ln M_0 <= ln M_P.
 \end{lstlisting}
 \subsection*{2. Lehmer Gap Equivalence}
-\textbf{N4 Lehmer gap pinpoint.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.lehmer\_\allowbreak{}pinpoint} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:242; stdlib axioms only). Uses: N2.
+\textbf{N4 Lehmer gap pinpoint.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.lehmer\_\allowbreak{}pinpoint} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:244; stdlib axioms only). Uses: N2.
 
 States \texttt{exists M\_\allowbreak{}0 \textgreater{} 1, forall P, is\_\allowbreak{}non\_\allowbreak{}cyclo P -\textgreater{} 0 \textless{} mahler P -\textgreater{} feasible(lehmer\_\allowbreak{}polyhedron (mahler P) M\_\allowbreak{}0)}.
 \begin{lstlisting}
@@ -65,7 +65,7 @@ Definition lehmer_pinpoint (is_non_cyclo : nat -> Prop) (mahler : nat -> R) : Pr
     forall P : nat, is_non_cyclo P -> 0 < mahler P ->
       exists u_M, in_polyhedron (lehmer_polyhedron (mahler P) M_0) [u_M].
 \end{lstlisting}
-\textbf{N5 Equivalence to M\_\allowbreak{}0 \textless{}= M(P).} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.lehmer\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:247; stdlib axioms only). Uses: N3, N4.
+\textbf{N5 Equivalence to M\_\allowbreak{}0 \textless{}= M(P).} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.lehmer\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:249; stdlib axioms only). Uses: N3, N4.
 
 Proves \texttt{lehmer\_\allowbreak{}pinpoint \textless{}-\textgreater{} exists M\_\allowbreak{}0 \textgreater{} 1, forall P, M\_\allowbreak{}0 \textless{}= mahler P} via monotonicity of \texttt{exp} and \texttt{ln}.
 \begin{lstlisting}
@@ -76,7 +76,7 @@ Theorem lehmer_pinpoint_iff_bound :
      forall P : nat, is_non_cyclo P -> 0 < mahler P -> M_0 <= mahler P).
 \end{lstlisting}
 \subsection*{3. Ricci Contraction Discharge}
-\textbf{N6 Ricci contraction discharge.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.lehmer\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:349; stdlib axioms only). Uses: N3.
+\textbf{N6 Ricci contraction discharge.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.lehmer\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:351; stdlib axioms only). Uses: N3.
 
 Discharges $M_0 \le M_P$ from any Ricci-contracted point \texttt{[u\_\allowbreak{}m]} in \texttt{lehmer\_\allowbreak{}polyhedron M\_\allowbreak{}P M\_\allowbreak{}0}.
 \begin{lstlisting}

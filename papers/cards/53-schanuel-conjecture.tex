@@ -23,7 +23,7 @@ If $z_1, \dots, z_n \in \mathbb{C}$ are linearly independent over $\mathbb{Q}$, 
 Module \texttt{P116b\_\allowbreak{}ClassicNTFrameworks} formalizes the transcendence-degree polyhedron \texttt{schanuel\_\allowbreak{}polyhedron n tr\_\allowbreak{}deg}, proves \texttt{schanuel\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{INR n \textless{}= INR tr\_\allowbreak{}deg}), defines \texttt{schanuel\_\allowbreak{}pinpoint} and proves \texttt{schanuel\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{n \textless{}= tr\_\allowbreak{}deg\_\allowbreak{}of zs}) together with \texttt{schanuel\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}bound}. Complementing this, \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor} proves unconditionally that $e$ is irrational (\texttt{e\_\allowbreak{}is\_\allowbreak{}irrational}), that at least one of $\pi+e, \pi-e$ and one of $\pi+e, \pi e$ is irrational (\texttt{pi\_\allowbreak{}e\_\allowbreak{}sum\_\allowbreak{}or\_\allowbreak{}diff\_\allowbreak{}irrational}, \texttt{pi\_\allowbreak{}e\_\allowbreak{}sum\_\allowbreak{}or\_\allowbreak{}prod\_\allowbreak{}irrational}), and that algebraic independence implies all four elementary combinations of $\pi$ and $e$ are irrational (\texttt{alg\_\allowbreak{}indep\_\allowbreak{}implies\_\allowbreak{}pi\_\allowbreak{}e\_\allowbreak{}four\_\allowbreak{}irrational}).
 
 Conditional framework plus unconditional special consequences: \texttt{schanuel\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (P116b\_\allowbreak{}ClassicNTFrameworks.v:284-297) and \texttt{alg\_\allowbreak{}indep\_\allowbreak{}implies\_\allowbreak{}pi\_\allowbreak{}e\_\allowbreak{}four\_\allowbreak{}irrational} (P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.v) formalize Schanuel's inequality and its \texttt{pi, e} transcendence corollary, while \texttt{e\_\allowbreak{}is\_\allowbreak{}irrational} and the disjunctive irrationality theorems for \texttt{pi + e} / \texttt{pi * e} are proved unconditionally.
-\paragraph{Deciding Coq declaration.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.schanuel\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:284; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.schanuel\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:286; stdlib axioms only).
 \paragraph{Difference from the classical statement.} Algebraic independence of $\pi$ and $e$ and the full inequality $\operatorname{tr.deg}_{\mathbb{Q}} \mathbb{Q}(z, e^z) \ge n$ (\texttt{schanuel\_\allowbreak{}pinpoint}) remain completely open in mathematics beyond Lindemann-Weierstrass and Baker-type linear forms in logarithms.
 \paragraph{Scope for specialist expansion.} Areas: transcendental number theory, exponential algebra, field extensions.
 \begin{itemize}
@@ -33,14 +33,14 @@ Conditional framework plus unconditional special consequences: \texttt{schanuel\
 \paragraph{Coq modules.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.v}, \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
 \section*{Dependency chain}
 \subsection*{1. Schanuel Transcendence Polyhedron}
-\textbf{N1 Schanuel polyhedron.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.schanuel\_\allowbreak{}polyhedron} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:270; stdlib axioms only). Uses: none.
+\textbf{N1 Schanuel polyhedron.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.schanuel\_\allowbreak{}polyhedron} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:272; stdlib axioms only). Uses: none.
 
 Specializes \texttt{interval\_\allowbreak{}polyhedron\_\allowbreak{}1d (INR n) (INR tr\_\allowbreak{}deg)} to capture the rank lower bound $n \le \operatorname{tr.deg}$.
 \begin{lstlisting}
 Definition schanuel_polyhedron (n tr_deg : nat) : list HalfSpace :=
   interval_polyhedron_1d (INR n) (INR tr_deg).
 \end{lstlisting}
-\textbf{N2 Schanuel bound equivalence.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.schanuel\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:284; stdlib axioms only). Uses: N1.
+\textbf{N2 Schanuel bound equivalence.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.schanuel\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:286; stdlib axioms only). Uses: N1.
 
 Proves \texttt{schanuel\_\allowbreak{}pinpoint Tuple dim\_\allowbreak{}q\_\allowbreak{}lin\_\allowbreak{}indep tr\_\allowbreak{}deg\_\allowbreak{}of} is equivalent to \texttt{forall zs n, dim\_\allowbreak{}q\_\allowbreak{}lin\_\allowbreak{}indep zs n -\textgreater{} (n \textless{}= tr\_\allowbreak{}deg\_\allowbreak{}of zs)\%nat}.
 \begin{lstlisting}
@@ -50,7 +50,7 @@ Theorem schanuel_pinpoint_iff_bound :
   (forall (zs : Tuple) (n : nat),
      dim_q_lin_indep zs n -> (n <= tr_deg_of zs)%nat).
 \end{lstlisting}
-\textbf{N3 Ricci discharge for tr.deg.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.schanuel\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:363; stdlib axioms only). Uses: N1.
+\textbf{N3 Ricci discharge for tr.deg.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.schanuel\_\allowbreak{}poincare\_\allowbreak{}sub\_\allowbreak{}discharges\_\allowbreak{}bound} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:365; stdlib axioms only). Uses: N1.
 
 Shows any Ricci contraction into \texttt{schanuel\_\allowbreak{}polyhedron n tr\_\allowbreak{}deg} discharges \texttt{(n \textless{}= tr\_\allowbreak{}deg)\%nat}.
 \begin{lstlisting}
@@ -60,13 +60,13 @@ Theorem schanuel_poincare_sub_discharges_bound :
   (n <= tr_deg)%nat.
 \end{lstlisting}
 \subsection*{2. Unconditional e \& pi+e Results}
-\textbf{N4 Unconditional irrationality of e.} \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.e\_\allowbreak{}is\_\allowbreak{}irrational} (\texttt{engine/P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.v}:376; stdlib axioms only). Uses: none.
+\textbf{N4 Unconditional irrationality of e.} \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.e\_\allowbreak{}is\_\allowbreak{}irrational} (\texttt{engine/P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.v}:378; stdlib axioms only). Uses: none.
 
 Proves Fourier's factorial-tail bound showing $e \notin \mathbb{Q}$ unconditionally in \texttt{P110c}.
 \begin{lstlisting}
 Theorem e_is_irrational : is_irrational (exp 1).
 \end{lstlisting}
-\textbf{N5 Disjunctive irrationality of pi+e, pi*e.} \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.pi\_\allowbreak{}e\_\allowbreak{}sum\_\allowbreak{}or\_\allowbreak{}prod\_\allowbreak{}irrational} (\texttt{engine/P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.v}:425; stdlib axioms only). Uses: N4.
+\textbf{N5 Disjunctive irrationality of pi+e, pi*e.} \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.pi\_\allowbreak{}e\_\allowbreak{}sum\_\allowbreak{}or\_\allowbreak{}prod\_\allowbreak{}irrational} (\texttt{engine/P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.v}:427; stdlib axioms only). Uses: N4.
 
 Proves unconditionally that at least one of $\pi + e$ and $\pi \cdot e$ is irrational (\texttt{pi\_\allowbreak{}e\_\allowbreak{}sum\_\allowbreak{}or\_\allowbreak{}diff\_\allowbreak{}irrational} and \texttt{pi\_\allowbreak{}e\_\allowbreak{}sum\_\allowbreak{}or\_\allowbreak{}prod\_\allowbreak{}irrational}).
 \begin{lstlisting}
@@ -75,7 +75,7 @@ Theorem pi_e_sum_or_prod_irrational :
   is_irrational (PI + exp 1) \/ is_irrational (PI * exp 1).
 \end{lstlisting}
 \subsection*{3. Conditional Full pi-e Irrationality}
-\textbf{N6 Algebraic independence gives all 4.} \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.alg\_\allowbreak{}indep\_\allowbreak{}implies\_\allowbreak{}pi\_\allowbreak{}e\_\allowbreak{}four\_\allowbreak{}irrational} (\texttt{engine/P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.v}:462; stdlib axioms only). Uses: N2, N5.
+\textbf{N6 Algebraic independence gives all 4.} \texttt{P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.alg\_\allowbreak{}indep\_\allowbreak{}implies\_\allowbreak{}pi\_\allowbreak{}e\_\allowbreak{}four\_\allowbreak{}irrational} (\texttt{engine/P110c\_\allowbreak{}IrrationalPrimeZeroAnchor.v}:464; stdlib axioms only). Uses: N2, N5.
 
 Conditional bridge showing algebraic independence of $\pi$ and $e$ forces $\pi+e, \pi-e, \pi e, \pi/e$ to all be irrational.
 \begin{lstlisting}

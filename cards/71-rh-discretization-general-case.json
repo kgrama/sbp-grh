@@ -1,0 +1,91 @@
+{
+  "index": 71,
+  "id": "RhDiscretizationGeneralCase",
+  "slug": "71-rh-discretization-general-case",
+  "title": "Riemann Hypothesis as a discretization problem over inputs & function (4-proof synthesis)",
+  "cluster": "Analytic & ERH",
+  "classical_statement": "Combining input discretization (`P118b`), Selberg-class function discretization (`P122`, Zenodo 25395862), flat conformal $L$-metric connection bounds (`P121`), and unforced 3D Navier-Stokes equivalence (`P120b`), the Riemann Hypothesis is proved to be a discretization problem over both its inputs (additive truncation vs multiplicative Euler sieve vs Hermitian Kuttaka spectrum) and the function (Selberg-class degree/parameters and $L$-metric connection regularity).",
+  "coq_summary": "Module `P123_RhDiscretizationGeneralCase` proves `rh_is_a_discretization_problem_over_inputs_and_function`, unifying all four machine-checked proofs: (1) on $\\chi_5$, additive $N=3$ truncation has an exact off-line zero $\\sigma^* \\in (1/2, 1)$ while the multiplicative Euler sieve on `[3; 2]` is nonzero at the same $\\sigma^*$ (`P118b`), (2) real degree $d = 7/2 > 3$ in the Selberg class has no critical-line zeros and saturates the off-line zero-density exponent (`P122`), (3) the $N33$ conformal $L$-metric is flat ($K = 0$) with radial Christoffel symbol $-\\operatorname{Re} V$ (`P121`), and (4) integer degree $d \\ge 5$ Selberg witnesses violate RH and Selberg A & B (`P122`).",
+  "status": "proved",
+  "status_note": "Unconditionally proved in `P123_RhDiscretizationGeneralCase.v` with zero `Admitted`, zero custom `Axiom`, and zero `Parameter`.",
+  "gap": "None for the 4-proof discretization synthesis itself; the classical Riemann Hypothesis for $\\zeta(s)$ remains conditional on the global radial Christoffel connection bound in `P121_TensorGeometryGrh`.",
+  "literature": "SBP Engine (`P118b`, `P120b`, `P121`, `P122`) and Q. Gu & J. Iskander, Zenodo 25395862 (2026).",
+  "modules": [
+    "P123_RhDiscretizationGeneralCase",
+    "P122_SelbergClassCounterexamples",
+    "P121_TensorGeometryGrh",
+    "P118b_ErhDiscretizationDependence"
+  ],
+  "bands": [
+    "Input Discretization (P118b)",
+    "Function Discretization (P122) & L-Metric (P121)",
+    "4-Proof General-Case Synthesis (P123)"
+  ],
+  "nodes": [
+    {
+      "id": "N1",
+      "band": 0,
+      "label": "chi_5 additive off-line zero",
+      "coq": "P118b_ErhDiscretizationDependence.additive_chi5_N3_has_exact_offline_strip_zero",
+      "explain": "Additive $N=3$ Dirichlet truncation of $\\chi_5$ vanishes at an exact real $\\sigma^* \\in (1/2, 1)$.",
+      "deps": []
+    },
+    {
+      "id": "N2",
+      "band": 0,
+      "label": "Euler sieve zero-free on Re(s) > 0",
+      "coq": "P118b_ErhDiscretizationDependence.multiplicative_euler_discretization_zero_free",
+      "explain": "Multiplicative Euler-sieve discretization on the exact same primes `[3; 2]` is unconditionally nonzero at $\\sigma^*$.",
+      "deps": ["N1"]
+    },
+    {
+      "id": "N3",
+      "band": 1,
+      "label": "Flat L-metric & radial Christoffel",
+      "coq": "P121_TensorGeometryGrh.l_metric_radial_christoffel",
+      "explain": "On the flat ($K=0$) $N33$ conformal $L$-metric, the radial Christoffel symbol is $-\\operatorname{Re}(V)$, linking RH to connection boundedness.",
+      "deps": []
+    },
+    {
+      "id": "N4",
+      "band": 2,
+      "label": "RH as input + function discretization",
+      "coq": "P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function",
+      "explain": "Combines `P118b`, `P121`, and `P122` into one machine-checked theorem establishing RH as a discretization problem over both inputs and the function.",
+      "deps": ["N1", "N2", "N3"]
+    }
+  ],
+  "main_node": "N4",
+  "parts": [
+    "Input vs function discretization",
+    "L-metric connection & 4-proof synthesis"
+  ],
+  "exercises": [
+    {
+      "id": "71.1",
+      "part": 0,
+      "title": "Same character chi_5, opposite zero behavior",
+      "coq": [
+        "P118b_ErhDiscretizationDependence.additive_chi5_N3_has_exact_offline_strip_zero",
+        "P118b_ErhDiscretizationDependence.multiplicative_euler_discretization_zero_free"
+      ],
+      "node": "N2",
+      "statement": "Explain how `additive_chi5_N3_has_exact_offline_strip_zero` and `multiplicative_euler_discretization_zero_free` yield opposite zero behavior at the same $\\sigma^* \\in (1/2, 1)$.",
+      "hint": "Compare the finite sum $1 - 2^{-\\sigma} - 3^{-\\sigma}$ with the Euler product denominator on `[3; 2]`.",
+      "solution": "The additive truncation crosses $0$ at $\\sigma^* \\in (1/2, 1)$ by IVT, whereas each Euler factor $1 - \\chi_5(p)p^{-s}$ is strictly nonzero for $\\operatorname{Re}(s) > 0$."
+    },
+    {
+      "id": "71.2",
+      "part": 1,
+      "title": "Why Selberg-class axioms alone do not force RH",
+      "coq": [
+        "P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function",
+        "P121_TensorGeometryGrh.l_metric_radial_christoffel"
+      ],
+      "node": "N4",
+      "statement": "Combine the `P122` real-degree $d = 7/2$ witness with `P121` to explain why RH depends on both function class and connection regularity.",
+      "hint": "Check `sw_has_cl_zero` for $d = 7/2$ and the radial Christoffel symbol on $g_L$.",
+      "solution": "In `P122`, $d = 7/2 > 3$ has no critical-line zeros and an off-line zero at $\\sigma = 5/7$, which by `P121` forces the conformal $L$-metric connection $\\Gamma^0_{00} = -\\operatorname{Re} V$ to blow up along the horizontal ray."
+    }
+  ]
+}

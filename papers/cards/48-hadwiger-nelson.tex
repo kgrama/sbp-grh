@@ -23,7 +23,7 @@ What is the minimum number of colors $\chi(\mathbb{R}^2)$ needed to color every 
 Module \texttt{P116l\_\allowbreak{}GeometryOpenProblems} formalizes the unit-distance relation \texttt{unit\_\allowbreak{}dist\_\allowbreak{}R2}, equates it with the Euclidean \texttt{N33\_\allowbreak{}TensorGeometryLine.Metric2} form (\texttt{unit\_\allowbreak{}dist\_\allowbreak{}iff\_\allowbreak{}euclid\_\allowbreak{}metric}), and defines \texttt{valid\_\allowbreak{}unit\_\allowbreak{}coloring}, \texttt{plane\_\allowbreak{}k\_\allowbreak{}colorable}, and \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}exact}. It constructs all $7$ vertices of the Moser spindle using \texttt{rot2} by $\arccos(5/6)$, verifies all $11$ unit edges (\texttt{moser\_\allowbreak{}spindle\_\allowbreak{}edges}), and proves \texttt{moser\_\allowbreak{}spindle\_\allowbreak{}not\_\allowbreak{}3\_\allowbreak{}colorable} (\texttt{\textasciitilde{} plane\_\allowbreak{}k\_\allowbreak{}colorable 3}). In the opposite direction, it constructs an explicit shifted-brick $7$-coloring \texttt{brick7\_\allowbreak{}color} using \texttt{floor\_\allowbreak{}R} ($b_w = 4/5$, $b_h = 11/20$, stagger $b_w/3$) and proves \texttt{isbell\_\allowbreak{}brick\_\allowbreak{}7\_\allowbreak{}colorable} (\texttt{plane\_\allowbreak{}k\_\allowbreak{}colorable 7}). Combining both gives \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}bounds} ($4 \le \chi(\mathbb{R}^2) \le 7$) and the \texttt{P03e} polyhedron \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}polyhedron}.
 
 Special case: \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}bounds} (P116l\_\allowbreak{}GeometryOpenProblems.v:261-265) unconditionally proves the two-sided bounds \texttt{\textasciitilde{} plane\_\allowbreak{}k\_\allowbreak{}colorable 3} and \texttt{plane\_\allowbreak{}k\_\allowbreak{}colorable 7} ($4 \le \chi(\mathbb{R}^2) \le 7$), leaving the exact chromatic number \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}exact k} for $k \in \{5, 6, 7\}$ open.
-\paragraph{Deciding Coq declaration.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.hadwiger\_\allowbreak{}nelson\_\allowbreak{}bounds} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:259; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.hadwiger\_\allowbreak{}nelson\_\allowbreak{}bounds} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:261; stdlib axioms only).
 \paragraph{Difference from the classical statement.} De Grey's 2018 5-chromatic finite unit-distance graph (1581 vertices, later reduced to 509 vertices by Parts and Heule) raising the lower bound from $4$ to $5$ is not formalized in Coq, nor is the exact resolution of $5$ vs $6$ vs $7$.
 \paragraph{Scope for specialist expansion.} Areas: combinatorial geometry, graph coloring, Coq formalization.
 \begin{itemize}
@@ -33,14 +33,14 @@ Special case: \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}bounds} (P116l
 \paragraph{Coq modules.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.v}, \texttt{N33\_\allowbreak{}TensorGeometryLine.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
 \section*{Dependency chain}
 \subsection*{1. Unit-Distance Graph \& Metric}
-\textbf{N1 Euclidean unit distance on R\textasciicircum{}2.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.unit\_\allowbreak{}dist\_\allowbreak{}R2} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:29; stdlib axioms only). Uses: none.
+\textbf{N1 Euclidean unit distance on R\textasciicircum{}2.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.unit\_\allowbreak{}dist\_\allowbreak{}R2} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:31; stdlib axioms only). Uses: none.
 
 Connects $p, q \in \mathbb{R}^2$ iff $(x_p - x_q)^2 + (y_p - y_q)^2 = 1$; \texttt{unit\_\allowbreak{}dist\_\allowbreak{}iff\_\allowbreak{}euclid\_\allowbreak{}metric} identifies this with \texttt{N33.m2\_\allowbreak{}eval (mk\_\allowbreak{}metric2 1 0 1)}.
 \begin{lstlisting}
 Definition unit_dist_R2 (p q : R * R) : Prop :=
   (fst p - fst q) * (fst p - fst q) + (snd p - snd q) * (snd p - snd q) = 1.
 \end{lstlisting}
-\textbf{N2 Plane k-colorability \& exact chi.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.plane\_\allowbreak{}k\_\allowbreak{}colorable} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:50; stdlib axioms only). Uses: N1.
+\textbf{N2 Plane k-colorability \& exact chi.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.plane\_\allowbreak{}k\_\allowbreak{}colorable} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:52; stdlib axioms only). Uses: N1.
 
 \texttt{plane\_\allowbreak{}k\_\allowbreak{}colorable k} requires $c : \mathbb{R}^2 \to \{0,\dots,k-1\}$ avoiding monochromatic unit edges; \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}exact k} pins $\chi(\mathbb{R}^2) = k$.
 \begin{lstlisting}
@@ -48,7 +48,7 @@ Definition plane_k_colorable (k : nat) : Prop :=
   exists c : R * R -> nat, valid_unit_coloring k c.
 \end{lstlisting}
 \subsection*{2. Moser Spindle Lower Bound}
-\textbf{N3 Rotation isometry invariance.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.rot2\_\allowbreak{}preserves\_\allowbreak{}unit\_\allowbreak{}dist} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:59; stdlib axioms only). Uses: N1.
+\textbf{N3 Rotation isometry invariance.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.rot2\_\allowbreak{}preserves\_\allowbreak{}unit\_\allowbreak{}dist} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:61; stdlib axioms only). Uses: N1.
 
 Proves that any planar rotation \texttt{rot2 cs sn} with \texttt{cs\textasciicircum{}2 + sn\textasciicircum{}2 = 1} preserves \texttt{unit\_\allowbreak{}dist\_\allowbreak{}R2}.
 \begin{lstlisting}
@@ -57,7 +57,7 @@ Lemma rot2_preserves_unit_dist : forall cs sn p q,
   unit_dist_R2 p q ->
   unit_dist_R2 (rot2 cs sn p) (rot2 cs sn q).
 \end{lstlisting}
-\textbf{N4 Moser spindle 7 vertices \& 11 edges.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.moser\_\allowbreak{}spindle\_\allowbreak{}edges} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:86; stdlib axioms only). Uses: N3.
+\textbf{N4 Moser spindle 7 vertices \& 11 edges.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.moser\_\allowbreak{}spindle\_\allowbreak{}edges} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:88; stdlib axioms only). Uses: N3.
 
 Constructs two unit-edge diamonds $(O,A,B,C)$ and $(O,A',B',C')$ rotated by $(5/6, \sqrt{11}/6)$ so that $d(C, C') = 1$.
 \begin{lstlisting}
@@ -68,34 +68,34 @@ Theorem moser_spindle_edges :
   unit_dist_R2 ms_A' ms_C' /\ unit_dist_R2 ms_B' ms_C' /\
   unit_dist_R2 ms_C ms_C'.
 \end{lstlisting}
-\textbf{N5 Moser spindle forbids 3-colorings.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.moser\_\allowbreak{}spindle\_\allowbreak{}not\_\allowbreak{}3\_\allowbreak{}colorable} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:118; stdlib axioms only). Uses: N2, N4.
+\textbf{N5 Moser spindle forbids 3-colorings.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.moser\_\allowbreak{}spindle\_\allowbreak{}not\_\allowbreak{}3\_\allowbreak{}colorable} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:120; stdlib axioms only). Uses: N2, N4.
 
 Derives \texttt{\textasciitilde{} plane\_\allowbreak{}k\_\allowbreak{}colorable 3} by pure integer constraint propagation (\texttt{lia}) across the 11 unit edges of the Moser spindle.
 \begin{lstlisting}
 Theorem moser_spindle_not_3_colorable : ~ plane_k_colorable 3%nat.
 \end{lstlisting}
 \subsection*{3. Isbell 7-Coloring \& Polyhedron}
-\textbf{N6 Archimedean floor on R.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.floor\_\allowbreak{}R\_\allowbreak{}spec} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:147; stdlib axioms only). Uses: none.
+\textbf{N6 Archimedean floor on R.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.floor\_\allowbreak{}R\_\allowbreak{}spec} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:149; stdlib axioms only). Uses: none.
 
 Derives $I(\mathrm{floor\_R}\,x) \le x < I(\mathrm{floor\_R}\,x) + 1$ from Stdlib \texttt{archimed} for tiling coordinates.
 \begin{lstlisting}
 Lemma floor_R_spec : forall x : R,
   IZR (floor_R x) <= x /\ x < IZR (floor_R x) + 1.
 \end{lstlisting}
-\textbf{N7 Shifted-brick 7-coloring exists.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.isbell\_\allowbreak{}brick\_\allowbreak{}7\_\allowbreak{}colorable} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:247; stdlib axioms only). Uses: N2, N6.
+\textbf{N7 Shifted-brick 7-coloring exists.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.isbell\_\allowbreak{}brick\_\allowbreak{}7\_\allowbreak{}colorable} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:249; stdlib axioms only). Uses: N2, N6.
 
 Uses \texttt{brick7\_\allowbreak{}color} ($b_w = 4/5$, $b_h = 11/20$, stagger $b_w/3$, $(i + 2j) \bmod 7$) to prove \texttt{plane\_\allowbreak{}k\_\allowbreak{}colorable 7} unconditionally.
 \begin{lstlisting}
 Theorem isbell_brick_7_colorable : plane_k_colorable 7%nat.
 \end{lstlisting}
-\textbf{N8 Two-sided bounds 4 \textless{}= chi \textless{}= 7.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.hadwiger\_\allowbreak{}nelson\_\allowbreak{}bounds} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:259; stdlib axioms only). Uses: N5, N7.
+\textbf{N8 Two-sided bounds 4 \textless{}= chi \textless{}= 7.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.hadwiger\_\allowbreak{}nelson\_\allowbreak{}bounds} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:261; stdlib axioms only). Uses: N5, N7.
 
 Deciding theorem bundling \texttt{\textasciitilde{} plane\_\allowbreak{}k\_\allowbreak{}colorable 3} and \texttt{plane\_\allowbreak{}k\_\allowbreak{}colorable 7} ($4 \le \chi(\mathbb{R}^2) \le 7$).
 \begin{lstlisting}
 Theorem hadwiger_nelson_bounds :
   ~ plane_k_colorable 3%nat /\ plane_k_colorable 7%nat.
 \end{lstlisting}
-\textbf{N9 Chromatic interval P03e polyhedron.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.hadwiger\_\allowbreak{}nelson\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:271; stdlib axioms only). Uses: N8.
+\textbf{N9 Chromatic interval P03e polyhedron.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.hadwiger\_\allowbreak{}nelson\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:273; stdlib axioms only). Uses: N8.
 
 Feasibility of \texttt{hadwiger\_\allowbreak{}nelson\_\allowbreak{}polyhedron chi} in \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron} holds iff $4 \le \chi \le 7$.
 \begin{lstlisting}

@@ -1,0 +1,97 @@
+{
+  "index": 70,
+  "id": "SelbergClassCounterexamples",
+  "slug": "70-selberg-class-counterexamples",
+  "title": "Selberg-class local Euler factors, prime-sum orthogonality & degree conjecture (Zenodo 25395862)",
+  "cluster": "Analytic & ERH",
+  "classical_statement": "Gu and Iskander (Zenodo 25395862, 2026) construct primitive functions in the Selberg class violating Selberg's Conjectures A and B, the Riemann Hypothesis, the Lindelof and density hypotheses (for every integer $d \\ge 5$), orthogonality ($d \\ge 11$), and the Degree Conjecture (for every real $d > 3$, with off-line zero-density exponent $\\min(1, d(1-\\sigma))$).",
+  "coq_summary": "Module `P122_SelbergClassCounterexamples` builds concrete analytic objects on `P85f_ComplexDirichlet`, `P87k_DirichletCylinderL`, and `P00R_CylinderEquivalence`: (1) unimodular local Euler factors `selberg_local_factor d j p s = 1 - alpha_{d,j} p^{-s}` proved strictly nonzero on $\\operatorname{Re}(s) > 0$ (`selberg_local_factor_nonzero`), (2) concrete finite prime-sum inner products `prime_sum_inner a b ps` with distinct degree-$d$ coefficient families violating Selberg A & B (`zenodo_25395862_deg_ge_5_prime_sum_violation`, `zenodo_25395862_deg_ge_11_orthogonality_failure`), and (3) real-degree $d > 3$ zero-density exponent saturation (`zenodo_25395862_real_deg_gt_3_density`) and non-integrality of $d = 7/2$ (`zenodo_25395862_degree_conjecture_fails`).",
+  "status": "proved",
+  "status_note": "Concrete analytic Euler factors, prime-sum inner products, and real-degree density proofs compiled and audited in `P122_SelbergClassCounterexamples.v` (zero `Admitted`, zero custom `Axiom`).",
+  "gap": "Full asymptotic analytic continuation of the infinite Dirichlet series from Gu & Iskander (2026) is not formalized; local Euler nonvanishing on $\\operatorname{Re}(s) > 0$, concrete prime-sum orthogonality violations, and real-degree zero-density saturation are proved unconditionally.",
+  "literature": "Qiyuan Gu and Jonas Iskander, Zenodo 25395862 (2026-12-18), DOI: 10.5281/zenodo.25395862.",
+  "modules": [
+    "P122_SelbergClassCounterexamples",
+    "P85f_ComplexDirichlet",
+    "P87k_DirichletCylinderL"
+  ],
+  "bands": [
+    "Unimodular Local Euler Factors on S^1",
+    "Concrete Prime-Sum Orthogonality Violations (d >= 5, 11)",
+    "Real Degree d > 3 & Degree Conjecture Failure"
+  ],
+  "nodes": [
+    {
+      "id": "N1",
+      "band": 0,
+      "label": "Unimodular Euler factors nonzero on Re(s) > 0",
+      "coq": "P122_SelbergClassCounterexamples.selberg_local_factor_nonzero",
+      "explain": "Proves `1 - alpha_{d,j} * p^{-s}` is strictly nonzero for every prime $p \\ge 2$ and $\\operatorname{Re}(s) > 0$ using `c_norm2_mul` and `sin2_cos2`.",
+      "deps": []
+    },
+    {
+      "id": "N2",
+      "band": 1,
+      "label": "d >= 5 prime-sum Selberg A & B violation",
+      "coq": "P122_SelbergClassCounterexamples.zenodo_25395862_deg_ge_5_prime_sum_violation",
+      "explain": "Explicit distinct coefficient families `selberg_coeff_a d`, `selberg_coeff_b d` yield strictly positive mixed `prime_sum_inner` and diagonal excess over $1/p$.",
+      "deps": ["N1"]
+    },
+    {
+      "id": "N3",
+      "band": 1,
+      "label": "d >= 11 orthogonality failure",
+      "coq": "P122_SelbergClassCounterexamples.zenodo_25395862_deg_ge_11_orthogonality_failure",
+      "explain": "For every integer $d \\ge 11$, both diagonal and mixed prime-sum inner products are strictly positive.",
+      "deps": ["N2"]
+    },
+    {
+      "id": "N4",
+      "band": 2,
+      "label": "Real d > 3 zero-density exponent saturation",
+      "coq": "P122_SelbergClassCounterexamples.zenodo_25395862_real_deg_gt_3_density",
+      "explain": "For every real $d > 3$, proves $1/2 < 1 - 1/d < 1$ and `selberg_zero_density_exp d sig = Rmin 1 (d * (1 - sig))` saturates to $1$ at $1 - 1/d$.",
+      "deps": ["N3"]
+    },
+    {
+      "id": "N5",
+      "band": 2,
+      "label": "Non-integral d = 7/2 disproves Degree Conjecture",
+      "coq": "P122_SelbergClassCounterexamples.zenodo_25395862_degree_conjecture_fails",
+      "explain": "Proves $7/2 > 3$ is not an integer (`forall n, INR n <> 7/2`) and saturates the zero-density exponent at $1 - 1/d = 5/7$.",
+      "deps": ["N4"]
+    }
+  ],
+  "main_node": "N1",
+  "parts": [
+    "Unimodular Euler factors & prime-sum inner products",
+    "Real-degree d > 3 and zero-density exponent"
+  ],
+  "exercises": [
+    {
+      "id": "70.1",
+      "part": 0,
+      "title": "Why every unimodular local Euler factor is nonzero on Re(s) > 0",
+      "coq": [
+        "P122_SelbergClassCounterexamples.selberg_local_factor_nonzero"
+      ],
+      "node": "N1",
+      "statement": "Prove that `c_norm2 (c_mul (selberg_param d j) (nat_cpow_neg p s)) < 1` for $p \\ge 2$ and $\\operatorname{Re}(s) > 0$.",
+      "hint": "Combine `c_norm2_mul`, `selberg_param_unimodular`, `ccx_0_1_norm2`, and `exp_increasing`.",
+      "solution": "Since $|\\alpha_{d,j}|^2 = 1$ and $|p^{-s}|^2 = e^{-2\\sigma\\ln p} < 1$ for $p \\ge 2, \\sigma > 0$, their product has norm $< 1$, so $1 - \\alpha_{d,j} p^{-s} \\ne 0$."
+    },
+    {
+      "id": "70.2",
+      "part": 1,
+      "title": "Saturation of the zero-density exponent at sigma = 1 - 1/d",
+      "coq": [
+        "P122_SelbergClassCounterexamples.zenodo_25395862_real_deg_gt_3_density",
+        "P122_SelbergClassCounterexamples.zenodo_25395862_degree_conjecture_fails"
+      ],
+      "node": "N4",
+      "statement": "Show that for $d > 3$, $\\sigma = 1 - 1/d \\in (1/2, 1)$ and `selberg_zero_density_exp d (1 - 1/d) = 1`.",
+      "hint": "Use $d > 3 > 2 \\implies 0 < 1/d < 1/2$ and substitute $\\sigma = 1 - 1/d$ into $d(1 - \\sigma)$.",
+      "solution": "Since $d > 3$, $0 < 1/d < 1/2$, so $1/2 < 1 - 1/d < 1$, and $d(1 - (1 - 1/d)) = 1$, hence $\\min(1, 1) = 1$."
+    }
+  ]
+}

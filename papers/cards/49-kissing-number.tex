@@ -23,7 +23,7 @@ The kissing number $\tau_d$ is the maximum number of non-overlapping unit sphere
 Module \texttt{P116l\_\allowbreak{}GeometryOpenProblems} formalizes spherical kissing configurations (\texttt{kissing\_\allowbreak{}pair\_\allowbreak{}sep}, \texttt{kissing\_\allowbreak{}config}, \texttt{kissing\_\allowbreak{}number\_\allowbreak{}is}) over \texttt{list R}, proves the exact equivalence \texttt{kissing\_\allowbreak{}sep\_\allowbreak{}iff\_\allowbreak{}halfspace} between separation $|x - y|^2 \ge 4$ and the \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron} constraint \texttt{in\_\allowbreak{}halfspace (mk\_\allowbreak{}halfspace x 2) y}, proves exact 1D optimality \texttt{kissing\_\allowbreak{}1d\_\allowbreak{}exact} ($\tau_1 = 2$), verifies the hexagonal 2D configuration \texttt{kissing\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}6}, constructs the $2d$-point cross-polytope configuration for every $d \ge 1$ (\texttt{kissing\_\allowbreak{}cross\_\allowbreak{}polytope\_\allowbreak{}lower}), constructs the universal $D_d$ root-system configuration of size $2d(d-1)$ for every $d \ge 2$ (\texttt{kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower}), derives \texttt{kissing\_\allowbreak{}3d\_\allowbreak{}lower\_\allowbreak{}12}, \texttt{kissing\_\allowbreak{}4d\_\allowbreak{}lower\_\allowbreak{}24}, and the best-known 5D lower bound \texttt{kissing\_\allowbreak{}5d\_\allowbreak{}lower\_\allowbreak{}40}, and characterizes the open 5D interval via \texttt{kissing\_\allowbreak{}5d\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} ($40 \le \tau_5 \le 44$).
 
 Special case: \texttt{kissing\_\allowbreak{}1d\_\allowbreak{}exact} proves exact $\tau_1 = 2$, and \texttt{kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower} (P116l\_\allowbreak{}GeometryOpenProblems.v:698-765) unconditionally proves the universal lower bound $\tau_d \ge 2d(d-1)$ for all $d \ge 2$, matching $\tau_3 \ge 12$, $\tau_4 \ge 24$, and the best-known open lower bound $\tau_5 \ge 40$. Upper bounds for $d \ge 2$ and exact $D_5$ / $E_8$ / Leech optimality are not proved.
-\paragraph{Deciding Coq declaration.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:701; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:703; stdlib axioms only).
 \paragraph{Difference from the classical statement.} Upper bounds such as $\tau_2 \le 6$ (angle pigeonhole), $\tau_3 \le 12$ (Schuette-van der Waerden 1953 / Leech 1956), $\tau_4 \le 24$ (Musin 2008), and Delsarte's linear-programming bounds ($\tau_5 \le 44$, $\tau_8 \le 240$, $\tau_{24} \le 196560$) are not formalized in Coq; $E_8$ and Leech lattice configurations are not included.
 \paragraph{Scope for specialist expansion.} Areas: discrete geometry, sphere packing, Coq formalization.
 \begin{itemize}
@@ -33,7 +33,7 @@ Special case: \texttt{kissing\_\allowbreak{}1d\_\allowbreak{}exact} proves exact
 \paragraph{Coq modules.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{P03e1\_\allowbreak{}PolyhedronFejerRelax.v}
 \section*{Dependency chain}
 \subsection*{1. Spherical Separation \& Half-Spaces}
-\textbf{N1 Kissing configuration predicate.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}config} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:291; stdlib axioms only). Uses: none.
+\textbf{N1 Kissing configuration predicate.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}config} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:293; stdlib axioms only). Uses: none.
 
 List of vectors in $\mathbb{R}^d$ with \texttt{rvec\_\allowbreak{}norm2 x = 4} and pairwise \texttt{kissing\_\allowbreak{}pair\_\allowbreak{}sep x y} (\texttt{4 \textless{}= rvec\_\allowbreak{}norm2 (rvec\_\allowbreak{}sub x y)}).
 \begin{lstlisting}
@@ -42,7 +42,7 @@ Definition kissing_config (d : nat) (pts : list (list R)) : Prop :=
   forall i j : nat, (i < j)%nat -> (j < length pts)%nat ->
     kissing_pair_sep (nth i pts []) (nth j pts []).
 \end{lstlisting}
-\textbf{N2 Separation iff P03e half-space.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}sep\_\allowbreak{}iff\_\allowbreak{}halfspace} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:311; stdlib axioms only). Uses: N1.
+\textbf{N2 Separation iff P03e half-space.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}sep\_\allowbreak{}iff\_\allowbreak{}halfspace} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:313; stdlib axioms only). Uses: N1.
 
 Proves $|x-y|^2 \ge 4 \iff x \cdot y \le 2$, converting spherical kissing into \texttt{in\_\allowbreak{}halfspace (mk\_\allowbreak{}halfspace x 2) y}.
 \begin{lstlisting}
@@ -52,13 +52,13 @@ Theorem kissing_sep_iff_halfspace : forall (d : nat) (x y : list R),
   (kissing_pair_sep x y <-> in_halfspace (mk_halfspace x 2) y).
 \end{lstlisting}
 \subsection*{2. Exact 1D \& Planar Hexagons}
-\textbf{N3 Exact 1D kissing number tau\_\allowbreak{}1 = 2.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}1d\_\allowbreak{}exact} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:322; stdlib axioms only). Uses: N1.
+\textbf{N3 Exact 1D kissing number tau\_\allowbreak{}1 = 2.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}1d\_\allowbreak{}exact} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:324; stdlib axioms only). Uses: N1.
 
 Proves \texttt{kissing\_\allowbreak{}number\_\allowbreak{}is 1 2}: \texttt{[[-2]; [2]]} attains size $2$, and any 1D list of length $\ge 3$ forces a repeated point.
 \begin{lstlisting}
 Theorem kissing_1d_exact : kissing_number_is 1%nat 2%nat.
 \end{lstlisting}
-\textbf{N4 Hexagonal 2D configuration (6).} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}6} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:358; stdlib axioms only). Uses: N2.
+\textbf{N4 Hexagonal 2D configuration (6).} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}6} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:360; stdlib axioms only). Uses: N2.
 
 Verifies the 6 vertices \texttt{(±2, 0)} and \texttt{(±1, ±sqrt 3)} form a valid \texttt{kissing\_\allowbreak{}config 2}.
 \begin{lstlisting}
@@ -66,7 +66,7 @@ Theorem kissing_2d_lower_6 :
   exists pts : list (list R), length pts = 6%nat /\ kissing_config 2%nat pts.
 \end{lstlisting}
 \subsection*{3. Universal Cross-Polytope \& D\_\allowbreak{}d Roots}
-\textbf{N5 Cross-polytope 2d lower bound.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}cross\_\allowbreak{}polytope\_\allowbreak{}lower} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:491; stdlib axioms only). Uses: N2.
+\textbf{N5 Cross-polytope 2d lower bound.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}cross\_\allowbreak{}polytope\_\allowbreak{}lower} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:493; stdlib axioms only). Uses: N2.
 
 Constructs \texttt{±2 e\_\allowbreak{}i} for every dimension $d \ge 1$, giving an explicit \texttt{kissing\_\allowbreak{}config d} of length $2d$.
 \begin{lstlisting}
@@ -74,7 +74,7 @@ Theorem kissing_cross_polytope_lower : forall d : nat,
   (1 <= d)%nat ->
   exists pts : list (list R), length pts = (2 * d)%nat /\ kissing_config d pts.
 \end{lstlisting}
-\textbf{N6 D\_\allowbreak{}d root-system lower bound 2d(d-1).} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:701; stdlib axioms only). Uses: N2.
+\textbf{N6 D\_\allowbreak{}d root-system lower bound 2d(d-1).} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:703; stdlib axioms only). Uses: N2.
 
 Universal constructive proof placing \texttt{sqrt 2 (± e\_\allowbreak{}a ± e\_\allowbreak{}b)} ($a < b < d$) into \texttt{kissing\_\allowbreak{}config d} with exact length $2d(d-1)$ for all $d \ge 2$.
 \begin{lstlisting}
@@ -84,14 +84,14 @@ Theorem kissing_Dn_root_lower : forall d : nat,
     length pts = (2 * d * (d - 1))%nat /\ kissing_config d pts.
 \end{lstlisting}
 \subsection*{4. 5D Open Frontier}
-\textbf{N7 Dimensions 3, 4, and 5 realizations.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}5d\_\allowbreak{}lower\_\allowbreak{}40} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:785; stdlib axioms only). Uses: N6.
+\textbf{N7 Dimensions 3, 4, and 5 realizations.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}5d\_\allowbreak{}lower\_\allowbreak{}40} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:787; stdlib axioms only). Uses: N6.
 
 Instantiates \texttt{kissing\_\allowbreak{}Dn\_\allowbreak{}root\_\allowbreak{}lower} at $d=3, 4, 5$ to get \texttt{kissing\_\allowbreak{}3d\_\allowbreak{}lower\_\allowbreak{}12} ($12$), \texttt{kissing\_\allowbreak{}4d\_\allowbreak{}lower\_\allowbreak{}24} ($24$), and \texttt{kissing\_\allowbreak{}5d\_\allowbreak{}lower\_\allowbreak{}40} ($40$).
 \begin{lstlisting}
 Theorem kissing_5d_lower_40 :
   exists pts : list (list R), length pts = 40%nat /\ kissing_config 5%nat pts.
 \end{lstlisting}
-\textbf{N8 5D kissing P03e polyhedron.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}5d\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:798; stdlib axioms only). Uses: N7.
+\textbf{N8 5D kissing P03e polyhedron.} \texttt{P116l\_\allowbreak{}GeometryOpenProblems.kissing\_\allowbreak{}5d\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116l\_\allowbreak{}GeometryOpenProblems.v}:800; stdlib axioms only). Uses: N7.
 
 Characterizes feasibility of \texttt{kissing\_\allowbreak{}5d\_\allowbreak{}polyhedron tau5} as the open 5D window $40 \le \tau_5 \le 44$.
 \begin{lstlisting}

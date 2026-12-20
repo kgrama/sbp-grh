@@ -23,7 +23,7 @@ Let $X$ be a quasi-projective subvariety of a mixed Shimura variety or of a semi
 \texttt{zilber\_\allowbreak{}pink\_\allowbreak{}pinpoint} asks, for each $X$, for a finite list of proper special sets that covers the atypical points of $X$. The predicates \texttt{in\_\allowbreak{}atypical} and \texttt{is\_\allowbreak{}proper\_\allowbreak{}special} are parameters. \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}zilber\_\allowbreak{}pink\_\allowbreak{}heights\_\allowbreak{}and\_\allowbreak{}conjecture} derives the heights pinpoint from a witness hypothesis for every $X$. Its second conjunct gives \texttt{zilber\_\allowbreak{}pink\_\allowbreak{}pinpoint} only under two more hypotheses: every singleton is proper special, and for every $B$ a finite list contains all points of height at most $B$.
 
 Conditional on a witness hypothesis for every $X$ for the heights pinpoint (\texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}zilber\_\allowbreak{}pink\_\allowbreak{}heights\_\allowbreak{}and\_\allowbreak{}conjecture}, P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:379-389). The Zilber-Pink pinpoint also needs every singleton proper special and bounded-height sets covered by finite lists (P120d:386-388). The shtuka instance in part 5 of \texttt{usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (P120e:541-544) has these two extra hypotheses as well.
-\paragraph{Deciding Coq declaration.} \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.zilber\_\allowbreak{}pink\_\allowbreak{}heights\_\allowbreak{}northcott\_\allowbreak{}implies\_\allowbreak{}finite\_\allowbreak{}atypical} (\texttt{engine/P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}:99; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.zilber\_\allowbreak{}pink\_\allowbreak{}heights\_\allowbreak{}northcott\_\allowbreak{}implies\_\allowbreak{}finite\_\allowbreak{}atypical} (\texttt{engine/P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}:101; stdlib axioms only).
 \paragraph{Difference from the classical statement.} The Coq predicates are arbitrary parameters, so the definition does not say what an atypical intersection is. The dimension count \texttt{is\_\allowbreak{}atypical\_\allowbreak{}dim} is defined but not used by the pinpoint. In the instance \texttt{usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure}, \texttt{in\_\allowbreak{}atypical} is true for all points, so the atypical locus is all of the index set.
 \paragraph{Scope for specialist expansion.} Areas: arithmetic geometry, Coq formalization.
 \begin{itemize}
@@ -34,7 +34,7 @@ Conditional on a witness hypothesis for every $X$ for the heights pinpoint (\tex
 \paragraph{Coq modules.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.v}, \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}, \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}, \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}, \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
 \section*{Dependency chain}
 \subsection*{1. Definitions}
-\textbf{N1 Zilber-Pink pinpoint.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.zilber\_\allowbreak{}pink\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:240; no axioms). Uses: none.
+\textbf{N1 Zilber-Pink pinpoint.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.zilber\_\allowbreak{}pink\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:242; no axioms). Uses: none.
 
 For each $X$ there is a list of predicates, each proper special for $X$, such that every atypical point of $X$ lies in one of them.
 \begin{lstlisting}
@@ -46,21 +46,21 @@ Definition zilber_pink_pinpoint
       Forall (is_proper_special X) specials /\
       forall P : Pt, in_atypical X P -> Exists (fun S => S P) specials.
 \end{lstlisting}
-\textbf{N2 Atypical dimension count.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.is\_\allowbreak{}atypical\_\allowbreak{}dim} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:234; no axioms). Uses: none.
+\textbf{N2 Atypical dimension count.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.is\_\allowbreak{}atypical\_\allowbreak{}dim} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:236; no axioms). Uses: none.
 
 The intersection is atypical when $\dim X+\dim H<\mathrm{amb}+\dim(X\cap H)$ in naturals. The definition is not used by the pinpoints in this file.
 \begin{lstlisting}
 Definition is_atypical_dim (amb_dim dim_X dim_H dim_inter : nat) : Prop :=
   (dim_X + dim_H < amb_dim + dim_inter)%nat.
 \end{lstlisting}
-\textbf{N3 Polyhedron membership.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:64; stdlib axioms only). Uses: none.
+\textbf{N3 Polyhedron membership.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:66; stdlib axioms only). Uses: none.
 
 A point lies in the polyhedron when it satisfies every half-space of the list.
 \begin{lstlisting}
 Definition in_polyhedron (Hs : list HalfSpace) (x : list R) : Prop :=
   Forall (fun H => in_halfspace H x) Hs.
 \end{lstlisting}
-\textbf{N4 Height ceiling polyhedron.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:88; stdlib axioms only). Uses: none.
+\textbf{N4 Height ceiling polyhedron.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:90; stdlib axioms only). Uses: none.
 
 Two half-spaces $u\le B$ and $-u\le -h$ in one variable $u$. Feasibility means $h\le u\le B$.
 \begin{lstlisting}
@@ -68,14 +68,14 @@ Definition height_ceiling_polyhedron (hP B : R) : list HalfSpace :=
   [ mk_halfspace [1] B;
     mk_halfspace [- 1] (- hP) ].
 \end{lstlisting}
-\textbf{N5 Positive guard.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:109; stdlib axioms only). Uses: none.
+\textbf{N5 Positive guard.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:111; stdlib axioms only). Uses: none.
 
 Returns $v$ when $v>0$ and returns $1$ otherwise.
 \begin{lstlisting}
 Definition pos_guard (v : R) : R :=
   if Rlt_le_dec 0 v then v else 1.
 \end{lstlisting}
-\textbf{N6 Domain affine witness.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:87; stdlib axioms only). Uses: none.
+\textbf{N6 Domain affine witness.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:89; stdlib axioms only). Uses: none.
 
 Record stating that on the admissible points the denominator is positive and the Kuttaka rebase is affine.
 \begin{lstlisting}
@@ -86,14 +86,14 @@ Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) :
 }.
 \end{lstlisting}
 \subsection*{2. Heights}
-\textbf{N7 Height feasibility iff bound.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:92; stdlib axioms only). Uses: N4.
+\textbf{N7 Height feasibility iff bound.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:94; stdlib axioms only). Uses: N4.
 
 There is a real $u$ with the height ceiling polyhedron feasible if and only if $h\le B$.
 \begin{lstlisting}
 Theorem height_ceiling_polyhedron_feasible_iff : forall hP B : R,
   (exists u, in_polyhedron (height_ceiling_polyhedron hP B) [u]) <-> hP <= B.
 \end{lstlisting}
-\textbf{N8 Zilber-Pink heights pinpoint.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.zilber\_\allowbreak{}pink\_\allowbreak{}heights\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:250; stdlib axioms only). Uses: N3, N4.
+\textbf{N8 Zilber-Pink heights pinpoint.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.zilber\_\allowbreak{}pink\_\allowbreak{}heights\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:252; stdlib axioms only). Uses: N3, N4.
 
 For each $X$ there is $B$ such that every atypical point $P$ has a feasible point in the height ceiling polyhedron of $h(P)$ and $B$.
 \begin{lstlisting}
@@ -104,7 +104,7 @@ Definition zilber_pink_heights_pinpoint
       forall P : Pt, in_atypical X P ->
         exists u, in_polyhedron (height_ceiling_polyhedron (h_pt P) B) [u].
 \end{lstlisting}
-\textbf{N9 Heights pinpoint as a bound.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.zilber\_\allowbreak{}pink\_\allowbreak{}heights\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:257; stdlib axioms only). Uses: N7, N8.
+\textbf{N9 Heights pinpoint as a bound.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.zilber\_\allowbreak{}pink\_\allowbreak{}heights\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:259; stdlib axioms only). Uses: N7, N8.
 
 The heights pinpoint holds if and only if for each $X$ there is $B$ with $h(P)\le B$ for all atypical $P$.
 \begin{lstlisting}
@@ -113,14 +113,14 @@ Theorem zilber_pink_heights_pinpoint_iff_bound :
   zilber_pink_heights_pinpoint in_atypical h_pt <->
   (forall X : nat, exists B : R, forall P : Pt, in_atypical X P -> h_pt P <= B).
 \end{lstlisting}
-\textbf{N10 Positive guard equality.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard\_\allowbreak{}eq} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:117; stdlib axioms only). Uses: N5.
+\textbf{N10 Positive guard equality.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard\_\allowbreak{}eq} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:119; stdlib axioms only). Uses: N5.
 
 If $0<v$ then \texttt{pos\_\allowbreak{}guard} $v$ equals $v$.
 \begin{lstlisting}
 Lemma pos_guard_eq : forall v : R, 0 < v -> pos_guard v = v.
 \end{lstlisting}
 \subsection*{3. Witnesses}
-\textbf{N11 Height ceiling usb.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.height\_\allowbreak{}ceiling\_\allowbreak{}usb} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:32; stdlib axioms only). Uses: N5.
+\textbf{N11 Height ceiling usb.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.height\_\allowbreak{}ceiling\_\allowbreak{}usb} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:34; stdlib axioms only). Uses: N5.
 
 The solver base with numerator $\exp(h(P))$ and denominator $\exp B$ (guarded to be positive).
 \begin{lstlisting}
@@ -132,7 +132,7 @@ Definition height_ceiling_usb {Pt : Type} (h_pt : Pt -> R) (B : R) : UniversalSo
     (fun _ => pos_guard (exp B))
     (pos_guard_nondeg Pt (fun P => exp (h_pt P)) (fun _ => exp B)).
 \end{lstlisting}
-\textbf{N12 Affine witness gives inequality.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:244; stdlib axioms only). Uses: N6.
+\textbf{N12 Affine witness gives inequality.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:246; stdlib axioms only). Uses: N6.
 
 A domain affine witness gives $|P|\le Q$, $P\le Q$ and the rebase value $P/Q$ on admissible points.
 \begin{lstlisting}
@@ -144,7 +144,7 @@ Theorem usb_affine_witness_le :
     usb_P U x <= usb_Q_den U x /\
     kuttaka_rebase_val (usb_P U x) (usb_Q_den U x) = usb_P U x / usb_Q_den U x.
 \end{lstlisting}
-\textbf{N13 Affine witness gives height ceiling.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}height\_\allowbreak{}ceiling} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:304; stdlib axioms only). Uses: N3, N4, N6, N7, N12.
+\textbf{N13 Affine witness gives height ceiling.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}height\_\allowbreak{}ceiling} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:306; stdlib axioms only). Uses: N3, N4, N6, N7, N12.
 
 For a universal base $U$ whose numerator is $\exp(h(P))$ and whose denominator is $\exp B$ on admissible points, a domain affine witness for $U$ gives $h(P)\le B$ and a feasible point of the height ceiling polyhedron on admissible points.
 \begin{lstlisting}
@@ -158,7 +158,7 @@ Theorem usb_affine_witness_height_ceiling :
     exists u, in_polyhedron (height_ceiling_polyhedron (h x) B) [u].
 \end{lstlisting}
 \subsection*{4. Closures}
-\textbf{N14 Northcott closure to the conjecture.} \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.zilber\_\allowbreak{}pink\_\allowbreak{}heights\_\allowbreak{}northcott\_\allowbreak{}implies\_\allowbreak{}finite\_\allowbreak{}atypical} (\texttt{engine/P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}:99; stdlib axioms only). Uses: N1, N8.
+\textbf{N14 Northcott closure to the conjecture.} \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.zilber\_\allowbreak{}pink\_\allowbreak{}heights\_\allowbreak{}northcott\_\allowbreak{}implies\_\allowbreak{}finite\_\allowbreak{}atypical} (\texttt{engine/P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}:101; stdlib axioms only). Uses: N1, N8.
 
 If every singleton is proper special and every height ball is covered by a finite list, the heights pinpoint implies the Zilber-Pink pinpoint.
 \begin{lstlisting}
@@ -170,7 +170,7 @@ Theorem zilber_pink_heights_northcott_implies_finite_atypical :
   zilber_pink_heights_pinpoint in_atypical h_pt ->
   zilber_pink_pinpoint in_atypical is_proper_special.
 \end{lstlisting}
-\textbf{N15 Witnesses close heights and conjecture.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}zilber\_\allowbreak{}pink\_\allowbreak{}heights\_\allowbreak{}and\_\allowbreak{}conjecture} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:379; stdlib axioms only). Uses: N1, N6, N8, N10, N11, N13, N14.
+\textbf{N15 Witnesses close heights and conjecture.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}zilber\_\allowbreak{}pink\_\allowbreak{}heights\_\allowbreak{}and\_\allowbreak{}conjecture} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:381; stdlib axioms only). Uses: N1, N6, N8, N10, N11, N13, N14.
 
 A witness for each $X$ gives the heights pinpoint, and with the two extra hypotheses also the Zilber-Pink pinpoint.
 \begin{lstlisting}
@@ -185,7 +185,7 @@ Theorem usb_witness_closes_zilber_pink_heights_and_conjecture :
    (forall B : R, exists xs : list Pt, forall P : Pt, h_pt P <= B -> In P xs) ->
    zilber_pink_pinpoint in_atypical is_proper_special).
 \end{lstlisting}
-\textbf{N16 Chained closures for Zilber-Pink.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}mordell\_\allowbreak{}uniform\_\allowbreak{}and\_\allowbreak{}zp\_\allowbreak{}chains} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:368; stdlib axioms only). Uses: N1, N6, N8, N11, N15.
+\textbf{N16 Chained closures for Zilber-Pink.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}mordell\_\allowbreak{}uniform\_\allowbreak{}and\_\allowbreak{}zp\_\allowbreak{}chains} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:370; stdlib axioms only). Uses: N1, N6, N8, N11, N15.
 
 The third conjunct takes a DomainAffineWitness for each $X$ and gives the heights pinpoint. Under the singleton-special and Northcott hypotheses it also gives the Zilber-Pink pinpoint.
 \begin{lstlisting}

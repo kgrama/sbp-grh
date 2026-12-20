@@ -29,12 +29,12 @@ In \texttt{P00Q\_\allowbreak{}DecayOscillationCylinder}, the radial-decay line $
 
 \texttt{P02b\_\allowbreak{}PrimePositionCylinder} constructs the constructive prime generator \texttt{primes\_\allowbreak{}up\_\allowbreak{}to M} / \texttt{first\_\allowbreak{}n\_\allowbreak{}primes n} (\texttt{is\_\allowbreak{}prime\_\allowbreak{}b\_\allowbreak{}sound}) and embeds $\mathbb{N}_{\ge 1}$ onto \texttt{bvcyl}: $1$ lands right on the mirror (\texttt{pp\_\allowbreak{}unit\_\allowbreak{}at\_\allowbreak{}mirror}), multiplication of integers turns into radial addition (\texttt{pp\_\allowbreak{}mul\_\allowbreak{}is\_\allowbreak{}add}), base-invariant log position is $\ln n$ (\texttt{pp\_\allowbreak{}inv\_\allowbreak{}rho\_\allowbreak{}eq\_\allowbreak{}ln}), and stereographic projection places every prime on the unit 2-sphere $S^2$ (\texttt{pp\_\allowbreak{}to\_\allowbreak{}S2\_\allowbreak{}unit\_\allowbreak{}sphere}).
 
-\paragraph{Deciding Coq declaration.} \texttt{P02\_\allowbreak{}MasterCylinder.master\_\allowbreak{}cylinder\_\allowbreak{}coherence} (\texttt{engine/P02\_\allowbreak{}MasterCylinder.v}:177; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P02\_\allowbreak{}MasterCylinder.master\_\allowbreak{}cylinder\_\allowbreak{}coherence} (\texttt{engine/P02\_\allowbreak{}MasterCylinder.v}:179; stdlib axioms only).
 \paragraph{Scope and bridge to open problems.} Explainer overview card: shows how the Master Cylinder (\texttt{P02}) and Prime-Position Cylinder (\texttt{P02b}) feed directly into half-space polyhedra (\texttt{E07}), zeta/ERH bounds, and Landau/Goldbach/Twin-Prime cards.
 \paragraph{Coq modules.} \texttt{P02\_\allowbreak{}MasterCylinder.v}, \texttt{P02b\_\allowbreak{}PrimePositionCylinder.v}, \texttt{P00Q\_\allowbreak{}DecayOscillationCylinder.v}, \texttt{P01\_\allowbreak{}BaseVariantCylinder.v}
 \section*{Dependency chain}
 \subsection*{1. Decay-Oscillation \& Unified Master Cylinder}
-\textbf{N1 Decay-oscillation mirror intercept.} \texttt{P00Q\_\allowbreak{}DecayOscillationCylinder.dcyl\_\allowbreak{}point\_\allowbreak{}conj\_\allowbreak{}mirror} (\texttt{engine/P00Q\_\allowbreak{}DecayOscillationCylinder.v}:118; stdlib axioms only). Uses: none.
+\textbf{N1 Decay-oscillation mirror intercept.} \texttt{P00Q\_\allowbreak{}DecayOscillationCylinder.dcyl\_\allowbreak{}point\_\allowbreak{}conj\_\allowbreak{}mirror} (\texttt{engine/P00Q\_\allowbreak{}DecayOscillationCylinder.v}:120; stdlib axioms only). Uses: none.
 
 Intersects radial decay (\texttt{N09}) and phase oscillation (\texttt{N10}) to prove complex conjugation flips $t \mapsto -t$ on $n^{-(\sigma+it)}$.
 \begin{lstlisting}
@@ -42,7 +42,7 @@ Intersects radial decay (\texttt{N09}) and phase oscillation (\texttt{N10}) to p
     fst (dcyl_point sg (- t) k) = fst (dcyl_point sg t k) /\
     snd (dcyl_point sg (- t) k) = - snd (dcyl_point sg t k).
 \end{lstlisting}
-\textbf{N2 15-axis Master Cylinder coherence.} \texttt{P02\_\allowbreak{}MasterCylinder.master\_\allowbreak{}cylinder\_\allowbreak{}coherence} (\texttt{engine/P02\_\allowbreak{}MasterCylinder.v}:177; stdlib axioms only). Uses: N1.
+\textbf{N2 15-axis Master Cylinder coherence.} \texttt{P02\_\allowbreak{}MasterCylinder.master\_\allowbreak{}cylinder\_\allowbreak{}coherence} (\texttt{engine/P02\_\allowbreak{}MasterCylinder.v}:179; stdlib axioms only). Uses: N1.
 
 Simultaneously certifies rebase invariance of decode, oscillation point, Gaussian kernel, and decay-mirror product across all 15 consolidated lines.
 \begin{lstlisting}
@@ -73,7 +73,7 @@ Theorem master_cylinder_coherence : forall m lnB2,
   (0 <= mc_von_mangoldt m /\ Rsum_l (map von_mangoldt (divisors (mc_n m))) = ln (INR (mc_n m))).
 \end{lstlisting}
 \subsection*{2. Euler Factors \& Compute Primitives}
-\textbf{N3 Master Euler step decode.} \texttt{P02\_\allowbreak{}MasterCylinder.mc\_\allowbreak{}euler\_\allowbreak{}step\_\allowbreak{}decode} (\texttt{engine/P02\_\allowbreak{}MasterCylinder.v}:243; stdlib axioms only). Uses: N2.
+\textbf{N3 Master Euler step decode.} \texttt{P02\_\allowbreak{}MasterCylinder.mc\_\allowbreak{}euler\_\allowbreak{}step\_\allowbreak{}decode} (\texttt{engine/P02\_\allowbreak{}MasterCylinder.v}:245; stdlib axioms only). Uses: N2.
 
 Proves multiplying a \texttt{master\_\allowbreak{}cyl} state by a local Euler prime factor \texttt{s} scales the decoded value cleanly in $\mathbb{C}$.
 \begin{lstlisting}
@@ -83,7 +83,7 @@ Theorem mc_euler_step_decode : forall s q m,
   mc_decode (mc_euler_step q m) = c_mul (mc_decode m) (nat_cpow_neg q s) /\
   mc_decode (mc_euler_step q m) = nat_cpow_neg (mc_n m * q) s.
 \end{lstlisting}
-\textbf{N4 Compute primitives coherence.} \texttt{P02\_\allowbreak{}MasterCylinder.mc\_\allowbreak{}compute\_\allowbreak{}primitives\_\allowbreak{}coherence} (\texttt{engine/P02\_\allowbreak{}MasterCylinder.v}:488; stdlib axioms only). Uses: N2.
+\textbf{N4 Compute primitives coherence.} \texttt{P02\_\allowbreak{}MasterCylinder.mc\_\allowbreak{}compute\_\allowbreak{}primitives\_\allowbreak{}coherence} (\texttt{engine/P02\_\allowbreak{}MasterCylinder.v}:490; stdlib axioms only). Uses: N2.
 
 Unifies integral stepping (\texttt{mc\_\allowbreak{}integrate\_\allowbreak{}switches\_\allowbreak{}domains}), two-readings mirror gaps, and bitwise complex ops on the master cylinder.
 \begin{lstlisting}
@@ -113,14 +113,14 @@ Theorem mc_compute_primitives_coherence : forall Q N Wr_n Wt_n m k ds M_one M_si
   mc_gray (mc_cx_recip Wr Wt m) = not_msb (Wr + Wt) (mc_gray m).
 \end{lstlisting}
 \subsection*{3. Universal Prime-Position Cylinder \& S\textasciicircum{}2 Lift}
-\textbf{N5 Unit 1 anchored at mirror.} \texttt{P02b\_\allowbreak{}PrimePositionCylinder.pp\_\allowbreak{}unit\_\allowbreak{}at\_\allowbreak{}mirror} (\texttt{engine/P02b\_\allowbreak{}PrimePositionCylinder.v}:266; stdlib axioms only). Uses: none.
+\textbf{N5 Unit 1 anchored at mirror.} \texttt{P02b\_\allowbreak{}PrimePositionCylinder.pp\_\allowbreak{}unit\_\allowbreak{}at\_\allowbreak{}mirror} (\texttt{engine/P02b\_\allowbreak{}PrimePositionCylinder.v}:268; stdlib axioms only). Uses: none.
 
 Places $1$ at radial coordinate \texttt{pp\_\allowbreak{}rho lnB 1 = 0} directly on the virtual mirror \texttt{bvcyl\_\allowbreak{}mirror\_\allowbreak{}fixed} in every base $B > 1$.
 \begin{lstlisting}
 Theorem pp_unit_at_mirror : forall lnB,
   lnB <> 0 -> pp_rho lnB 1%nat = 0.
 \end{lstlisting}
-\textbf{N6 Prime multiplication is radial add.} \texttt{P02b\_\allowbreak{}PrimePositionCylinder.pp\_\allowbreak{}mul\_\allowbreak{}is\_\allowbreak{}add} (\texttt{engine/P02b\_\allowbreak{}PrimePositionCylinder.v}:354; stdlib axioms only). Uses: N5.
+\textbf{N6 Prime multiplication is radial add.} \texttt{P02b\_\allowbreak{}PrimePositionCylinder.pp\_\allowbreak{}mul\_\allowbreak{}is\_\allowbreak{}add} (\texttt{engine/P02b\_\allowbreak{}PrimePositionCylinder.v}:356; stdlib axioms only). Uses: N5.
 
 Proves \texttt{pp\_\allowbreak{}rho lnB (p * q) = pp\_\allowbreak{}rho lnB p + pp\_\allowbreak{}rho lnB q} from \texttt{ln (p * q) = ln p + ln q}, turning prime factorization into additive displacements.
 \begin{lstlisting}
@@ -128,7 +128,7 @@ Theorem pp_mul_is_add : forall lnB p q,
   lnB <> 0 -> (1 <= p)%nat -> (1 <= q)%nat ->
   pp_rho lnB (p * q)%nat = pp_rho lnB p + pp_rho lnB q.
 \end{lstlisting}
-\textbf{N7 Stereographic prime lift to S\textasciicircum{}2.} \texttt{P02b\_\allowbreak{}PrimePositionCylinder.pp\_\allowbreak{}to\_\allowbreak{}S2\_\allowbreak{}unit\_\allowbreak{}sphere} (\texttt{engine/P02b\_\allowbreak{}PrimePositionCylinder.v}:444; stdlib axioms only). Uses: N5.
+\textbf{N7 Stereographic prime lift to S\textasciicircum{}2.} \texttt{P02b\_\allowbreak{}PrimePositionCylinder.pp\_\allowbreak{}to\_\allowbreak{}S2\_\allowbreak{}unit\_\allowbreak{}sphere} (\texttt{engine/P02b\_\allowbreak{}PrimePositionCylinder.v}:446; stdlib axioms only). Uses: N5.
 
 Maps every prime-position cylinder point stereographically onto the exact unit 2-sphere $x^2 + y^2 + z^2 = 1$ with north pole at $0$ and south pole at $\infty$.
 \begin{lstlisting}

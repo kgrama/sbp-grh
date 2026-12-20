@@ -23,7 +23,7 @@ Lang-Silverman conjecture: for an elliptic curve $E$ over a number field $K$ the
 \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}lang\_\allowbreak{}silverman} proves \texttt{lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint} from a DomainAffineWitness family with $c>0$. Part (c) of \texttt{cyl\_\allowbreak{}elliptic\_\allowbreak{}weierstrass\_\allowbreak{}szpiro\_\allowbreak{}torsion\_\allowbreak{}lang\_\allowbreak{}silverman} is conditional in the same way. No Lang-Silverman height bound for a specific curve is proved.
 
 Conditional: \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}lang\_\allowbreak{}silverman} (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:180-199) concludes \texttt{lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint} from $\exists c,c_2$ with $0<c$ and a DomainAffineWitness family, which is equivalent to the bound. Part (c) of \texttt{cyl\_\allowbreak{}elliptic\_\allowbreak{}weierstrass\_\allowbreak{}szpiro\_\allowbreak{}torsion\_\allowbreak{}lang\_\allowbreak{}silverman} (P120f\_\allowbreak{}ConcreteCylinderCarriers.v:313-323) is conditional in the same way.
-\paragraph{Deciding Coq declaration.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}lang\_\allowbreak{}silverman} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:180; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}lang\_\allowbreak{}silverman} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:182; stdlib axioms only).
 \paragraph{Difference from the classical statement.} \texttt{h\_\allowbreak{}hat} and \texttt{Delta} are arbitrary functions. The engine has no number field $K$ and no minimal discriminant (P115a\_\allowbreak{}ArithmeticPinpoints.v:151-152 describes a minimal discriminant, but \texttt{Delta} is a plain function). The concrete instance uses the naive height $\ln(1+x^2+y^2)$ on real affine points and $|\mathrm{ec\_disc}|$, not the canonical height and the minimal discriminant over $K$. Card 24 has identical Coq; this card keeps the discriminant form $\ln|\Delta|$. Part (c) takes as admissible pairs all affine points ($P\ne$ \texttt{ECInf} and on the curve, P120f\_\allowbreak{}ConcreteCylinderCarriers.v:319), so torsion points are included.
 \paragraph{Scope for specialist expansion.} Areas: arithmetic geometry, Coq formalization.
 \begin{itemize}
@@ -35,7 +35,7 @@ Conditional: \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak
 \paragraph{Coq modules.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.v}, \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}, \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{N30\_\allowbreak{}EllipticLine.v}
 \section*{Dependency chain}
 \subsection*{1. Definitions}
-\textbf{N9 Elliptic curve points.} \texttt{N30\_\allowbreak{}EllipticLine.ECPoint} (\texttt{engine/N30\_\allowbreak{}EllipticLine.v}:81; no axioms). Uses: none.
+\textbf{N9 Elliptic curve points.} \texttt{N30\_\allowbreak{}EllipticLine.ECPoint} (\texttt{engine/N30\_\allowbreak{}EllipticLine.v}:83; no axioms). Uses: none.
 
 The inductive type with the point at infinity \texttt{ECInf} and affine points \texttt{ECAff x y} with real coordinates.
 \begin{lstlisting}
@@ -43,7 +43,7 @@ Inductive ECPoint : Type :=
   | ECInf : ECPoint
   | ECAff : R -> R -> ECPoint.
 \end{lstlisting}
-\textbf{N10 Short Weierstrass curve over R.} \texttt{N30\_\allowbreak{}EllipticLine.EllipticCurveR} (\texttt{engine/N30\_\allowbreak{}EllipticLine.v}:33; stdlib axioms only). Uses: none.
+\textbf{N10 Short Weierstrass curve over R.} \texttt{N30\_\allowbreak{}EllipticLine.EllipticCurveR} (\texttt{engine/N30\_\allowbreak{}EllipticLine.v}:35; stdlib axioms only). Uses: none.
 
 A curve $y^2=x^3+Ax+B$ over $\mathbb{R}$ with $4A^3+27B^2\ne 0$.
 \begin{lstlisting}
@@ -53,7 +53,7 @@ Record EllipticCurveR : Type := mk_ec {
   ec_disc_nz : 4 * (ec_A * ec_A * ec_A) + 27 * (ec_B * ec_B) <> 0
 }.
 \end{lstlisting}
-\textbf{N11 Point on the curve.} \texttt{N30\_\allowbreak{}EllipticLine.ec\_\allowbreak{}on\_\allowbreak{}curve} (\texttt{engine/N30\_\allowbreak{}EllipticLine.v}:85; stdlib axioms only). Uses: N9, N10.
+\textbf{N11 Point on the curve.} \texttt{N30\_\allowbreak{}EllipticLine.ec\_\allowbreak{}on\_\allowbreak{}curve} (\texttt{engine/N30\_\allowbreak{}EllipticLine.v}:87; stdlib axioms only). Uses: N9, N10.
 
 For \texttt{ECAff x y}: $y^2=x^3+Ax+B$. The point at infinity is always on the curve.
 \begin{lstlisting}
@@ -63,7 +63,7 @@ Definition ec_on_curve (E : EllipticCurveR) (P : ECPoint) : Prop :=
   | ECAff x y => y * y = x * x * x + ec_A E * x + ec_B E
   end.
 \end{lstlisting}
-\textbf{N12 Discriminant of a Weierstrass curve.} \texttt{N30\_\allowbreak{}EllipticLine.ec\_\allowbreak{}disc} (\texttt{engine/N30\_\allowbreak{}EllipticLine.v}:39; stdlib axioms only). Uses: N10.
+\textbf{N12 Discriminant of a Weierstrass curve.} \texttt{N30\_\allowbreak{}EllipticLine.ec\_\allowbreak{}disc} (\texttt{engine/N30\_\allowbreak{}EllipticLine.v}:41; stdlib axioms only). Uses: N10.
 
 $\Delta=-16\,(4A^3+27B^2)$.
 \begin{lstlisting}
@@ -71,7 +71,7 @@ Definition ec_disc (E : EllipticCurveR) : R :=
   - 16 * (4 * (ec_A E * ec_A E * ec_A E) + 27 * (ec_B E * ec_B E)).
 \end{lstlisting}
 \subsection*{2. Polyhedron}
-\textbf{N3 Lang-Silverman half-space polyhedron.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}polyhedron} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:155; stdlib axioms only). Uses: none.
+\textbf{N3 Lang-Silverman half-space polyhedron.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}polyhedron} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:157; stdlib axioms only). Uses: none.
 
 Three half-spaces in $(u_h,u_D)$: $-u_h+c\,u_D\le -c_2$, $u_h\le h$, and $u_D\ge \ln\Delta$.
 \begin{lstlisting}
@@ -80,7 +80,7 @@ Definition lang_silverman_polyhedron (hP Delta c c2 : R) : list HalfSpace :=
     mk_halfspace [1; 0] hP;
     mk_halfspace [0; - 1] (- ln Delta) ].
 \end{lstlisting}
-\textbf{N4 Feasibility of the polyhedron.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:160; stdlib axioms only). Uses: N3.
+\textbf{N4 Feasibility of the polyhedron.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:162; stdlib axioms only). Uses: N3.
 
 For $c\ge 0$, the polyhedron has a point if and only if $c\ln\Delta+c_2\le h$.
 \begin{lstlisting}
@@ -89,7 +89,7 @@ Theorem lang_silverman_polyhedron_feasible_iff : forall hP Delta c c2,
   (exists u_h u_D, in_polyhedron (lang_silverman_polyhedron hP Delta c c2) [u_h; u_D]) <->
   c * ln Delta + c2 <= hP.
 \end{lstlisting}
-\textbf{N6 Universal solver data for the height bound.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.lang\_\allowbreak{}silverman\_\allowbreak{}usb} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:169; stdlib axioms only). Uses: N16.
+\textbf{N6 Universal solver data for the height bound.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.lang\_\allowbreak{}silverman\_\allowbreak{}usb} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:171; stdlib axioms only). Uses: N16.
 
 The solver base with $P=\exp(c\ln\Delta(E)+c_2)$ and denominator $\exp(\hat h(E,P))$, guarded to be positive.
 \begin{lstlisting}
@@ -104,7 +104,7 @@ Definition lang_silverman_usb
        (fun '(E, _) => exp (c * ln (Delta E) + c2))
        (fun '(E, P) => exp (h_hat E P))).
 \end{lstlisting}
-\textbf{N7 Naive affine height.} \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.ec\_\allowbreak{}point\_\allowbreak{}height} (\texttt{engine/P120f\_\allowbreak{}ConcreteCylinderCarriers.v}:278; stdlib axioms only). Uses: N9.
+\textbf{N7 Naive affine height.} \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.ec\_\allowbreak{}point\_\allowbreak{}height} (\texttt{engine/P120f\_\allowbreak{}ConcreteCylinderCarriers.v}:280; stdlib axioms only). Uses: N9.
 
 $0$ at the point at infinity and $\ln(1+x^2+y^2)$ at an affine point $(x,y)$.
 \begin{lstlisting}
@@ -114,13 +114,13 @@ Definition ec_point_height (P : ECPoint) : R :=
   | ECAff x y => ln (1 + x * x + y * y)
   end.
 \end{lstlisting}
-\textbf{N8 Naive height is nonnegative.} \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.ec\_\allowbreak{}point\_\allowbreak{}height\_\allowbreak{}nonneg} (\texttt{engine/P120f\_\allowbreak{}ConcreteCylinderCarriers.v}:284; stdlib axioms only). Uses: N7.
+\textbf{N8 Naive height is nonnegative.} \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.ec\_\allowbreak{}point\_\allowbreak{}height\_\allowbreak{}nonneg} (\texttt{engine/P120f\_\allowbreak{}ConcreteCylinderCarriers.v}:286; stdlib axioms only). Uses: N7.
 
 For every point $P$ of a real Weierstrass curve, $\mathrm{ec\_point\_height}(P)\ge 0$.
 \begin{lstlisting}
 Lemma ec_point_height_nonneg : forall P : ECPoint, 0 <= ec_point_height P.
 \end{lstlisting}
-\textbf{N13 Domain affine witness.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:87; stdlib axioms only). Uses: none.
+\textbf{N13 Domain affine witness.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:89; stdlib axioms only). Uses: none.
 
 A record with two fields on the admissible domain: positivity of the denominator and the affinity predicate \texttt{kuttaka\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}affine}.
 \begin{lstlisting}
@@ -130,7 +130,7 @@ Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) :
     kuttaka_rebase_is_affine (usb_P U x) (usb_Q_den U x) = true
 }.
 \end{lstlisting}
-\textbf{N14 Domain affine witness from bounds.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.daw\_\allowbreak{}of\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:93; stdlib axioms only). Uses: N13.
+\textbf{N14 Domain affine witness from bounds.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.daw\_\allowbreak{}of\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:95; stdlib axioms only). Uses: N13.
 
 If $0\le P\le Q$ and $Q>0$ on the admissible set, then the witness holds.
 \begin{lstlisting}
@@ -139,7 +139,7 @@ Lemma daw_of_le :
   (forall x, adm x -> 0 <= usb_P U x /\ 0 < usb_Q_den U x /\ usb_P U x <= usb_Q_den U x) ->
   DomainAffineWitness U adm.
 \end{lstlisting}
-\textbf{N16 Guarded positive value.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:109; stdlib axioms only). Uses: none.
+\textbf{N16 Guarded positive value.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:111; stdlib axioms only). Uses: none.
 
 Returns $v$ if $v>0$ and $1$ otherwise.
 \begin{lstlisting}
@@ -147,7 +147,7 @@ Definition pos_guard (v : R) : R :=
   if Rlt_le_dec 0 v then v else 1.
 \end{lstlisting}
 \subsection*{3. Pinpoint and witness}
-\textbf{N1 Lang-Silverman pinpoint.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:185; stdlib axioms only). Uses: N3.
+\textbf{N1 Lang-Silverman pinpoint.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:187; stdlib axioms only). Uses: N3.
 
 There are $c>0$ and $c_2$ such that for every pair $(E,P)$ in \texttt{is\_\allowbreak{}non\_\allowbreak{}tors} the polyhedron with data $\hat h(E,P)$ and $\Delta(E)$ is feasible.
 \begin{lstlisting}
@@ -159,7 +159,7 @@ Definition lang_silverman_pinpoint
       exists u_h u_D,
         in_polyhedron (lang_silverman_polyhedron (h_hat E P) (Delta E) c c2) [u_h; u_D].
 \end{lstlisting}
-\textbf{N2 Pinpoint as a height inequality.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}height\_\allowbreak{}lower} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:193; stdlib axioms only). Uses: N1, N4.
+\textbf{N2 Pinpoint as a height inequality.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.lang\_\allowbreak{}silverman\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}height\_\allowbreak{}lower} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:195; stdlib axioms only). Uses: N1, N4.
 
 The pinpoint holds if and only if there are $c>0$ and $c_2$ with $c\ln\Delta(E)+c_2\le \hat h(E,P)$ for all non-torsion $(E,P)$.
 \begin{lstlisting}
@@ -170,7 +170,7 @@ Theorem lang_silverman_pinpoint_iff_height_lower :
      forall E P : nat,
        is_non_tors E P -> c * ln (Delta E) + c2 <= h_hat E P).
 \end{lstlisting}
-\textbf{N5 Closure from a witness.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}lang\_\allowbreak{}silverman} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:180; stdlib axioms only). Uses: N1, N2, N6, N13, N14, N16.
+\textbf{N5 Closure from a witness.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}lang\_\allowbreak{}silverman} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:182; stdlib axioms only). Uses: N1, N2, N6, N13, N14, N16.
 
 If \texttt{lang\_\allowbreak{}silverman\_\allowbreak{}usb} has a \texttt{DomainAffineWitness} on the non-torsion pairs, then the pinpoint holds. For the same $c$ and $c_2$ this witness is equivalent to the bound: P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:191-198 gives one direction, and \texttt{daw\_\allowbreak{}of\_\allowbreak{}le} gives the other.
 \begin{lstlisting}
@@ -181,7 +181,7 @@ Theorem usb_witness_closes_lang_silverman :
        (fun '(E, P) => is_non_tors E P)) ->
   lang_silverman_pinpoint is_non_tors h_hat Delta.
 \end{lstlisting}
-\textbf{N15 Concrete instance for Weierstrass curves.} \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.cyl\_\allowbreak{}elliptic\_\allowbreak{}weierstrass\_\allowbreak{}szpiro\_\allowbreak{}torsion\_\allowbreak{}lang\_\allowbreak{}silverman} (\texttt{engine/P120f\_\allowbreak{}ConcreteCylinderCarriers.v}:293; stdlib axioms only). Uses: N1, N6, N7, N11, N12, N13.
+\textbf{N15 Concrete instance for Weierstrass curves.} \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.cyl\_\allowbreak{}elliptic\_\allowbreak{}weierstrass\_\allowbreak{}szpiro\_\allowbreak{}torsion\_\allowbreak{}lang\_\allowbreak{}silverman} (\texttt{engine/P120f\_\allowbreak{}ConcreteCylinderCarriers.v}:295; stdlib axioms only). Uses: N1, N6, N7, N11, N12, N13.
 
 Part (c) instantiates the Lang-Silverman closure with \texttt{ec\_\allowbreak{}point\_\allowbreak{}height} and $|\mathrm{ec\_disc}|$ over all affine points (torsion included), under a witness hypothesis.
 \begin{lstlisting}

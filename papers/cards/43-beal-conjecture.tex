@@ -23,7 +23,7 @@ If $A^x + B^y = C^z$ where $A, B, C, x, y, z$ are positive integers with $x, y, 
 Module \texttt{P113c\_\allowbreak{}BealConjecture} formalizes \texttt{beal\_\allowbreak{}solution}, \texttt{beal\_\allowbreak{}coprime\_\allowbreak{}solution}, and \texttt{beal\_\allowbreak{}conjecture}. Unconditionally, it proves $\gcd(\gcd(A,B),C)=1 \iff \gcd(A,B)=1$ (\texttt{beal\_\allowbreak{}gcd\_\allowbreak{}eq\_\allowbreak{}1\_\allowbreak{}iff}), pairwise coprimality of $(A, B, C)$ (\texttt{beal\_\allowbreak{}pairwise\_\allowbreak{}coprime}), equivalence to having no coprime solution (\texttt{beal\_\allowbreak{}conjecture\_\allowbreak{}iff\_\allowbreak{}no\_\allowbreak{}coprime}), implication of Fermat's Last Theorem (\texttt{beal\_\allowbreak{}implies\_\allowbreak{}flt}), concrete non-coprime witnesses, the exact reciprocal bound $1/x + 1/y + 1/z \le 11/12$ whenever $\max(x,y,z) \ge 4$, the base-invariant quality floor $q(A^x, B^y, C^z) \ge 12/11$ (\texttt{beal\_\allowbreak{}quality\_\allowbreak{}lower\_\allowbreak{}bound}), and the \texttt{P03e} quality polyhedron \texttt{beal\_\allowbreak{}quality\_\allowbreak{}polyhedron}. Conditionally, \texttt{abc\_\allowbreak{}implies\_\allowbreak{}beal\_\allowbreak{}uniform\_\allowbreak{}bound} deduces a uniform height bound $(C^z)^{13/288} \le K$ from \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture}, and \texttt{quality\_\allowbreak{}cap\_\allowbreak{}and\_\allowbreak{}cubic\_\allowbreak{}close\_\allowbreak{}beal} closes full \texttt{beal\_\allowbreak{}conjecture} from any ABC quality cap $q < 12/11$ together with cubic $(3,3,3)$ closure.
 
 Conditional: \texttt{quality\_\allowbreak{}cap\_\allowbreak{}and\_\allowbreak{}cubic\_\allowbreak{}close\_\allowbreak{}beal} (P113c\_\allowbreak{}BealConjecture.v:401-419) closes \texttt{beal\_\allowbreak{}conjecture} from two explicit hypotheses: a uniform ABC quality cap $q < 12/11$ (or \texttt{abc\_\allowbreak{}conjecture} via \texttt{abc\_\allowbreak{}implies\_\allowbreak{}beal\_\allowbreak{}uniform\_\allowbreak{}bound}) and exclusion of coprime cubic solutions $A^3 + B^3 = C^3$. The Fermat reduction \texttt{beal\_\allowbreak{}implies\_\allowbreak{}flt}, quality floor $12/11$, and non-coprime witnesses are unconditional.
-\paragraph{Deciding Coq declaration.} \texttt{P113c\_\allowbreak{}BealConjecture.quality\_\allowbreak{}cap\_\allowbreak{}and\_\allowbreak{}cubic\_\allowbreak{}close\_\allowbreak{}beal} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:394; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P113c\_\allowbreak{}BealConjecture.quality\_\allowbreak{}cap\_\allowbreak{}and\_\allowbreak{}cubic\_\allowbreak{}close\_\allowbreak{}beal} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:396; stdlib axioms only).
 \paragraph{Difference from the classical statement.} No theorem proves \texttt{beal\_\allowbreak{}conjecture} unconditionally. While \texttt{abc\_\allowbreak{}implies\_\allowbreak{}beal\_\allowbreak{}uniform\_\allowbreak{}bound} bounds $(C^z)^{13/288}$ uniformly across all non-cubic exponent triples under \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture}, ruling out finitely many surviving large solutions under an asymptotic ABC constant $K$ requires computational search, whereas an explicit quality cap $q < 12/11$ paired with Fermat's $n=3$ theorem (\texttt{quality\_\allowbreak{}cap\_\allowbreak{}and\_\allowbreak{}cubic\_\allowbreak{}close\_\allowbreak{}beal}) closes the full conjecture.
 \paragraph{Scope for specialist expansion.} Areas: Diophantine equations, ABC conjecture, Coq formalization.
 \begin{itemize}
@@ -33,7 +33,7 @@ Conditional: \texttt{quality\_\allowbreak{}cap\_\allowbreak{}and\_\allowbreak{}c
 \paragraph{Coq modules.} \texttt{P113c\_\allowbreak{}BealConjecture.v}, \texttt{P109\_\allowbreak{}ABC.v}, \texttt{P110a\_\allowbreak{}ABCRothBridge.v}, \texttt{P111\_\allowbreak{}MordellShafarevich.v}, \texttt{P113\_\allowbreak{}DiophantineCorollaries.v}, \texttt{N14\_\allowbreak{}DivisorConvLine.v}, \texttt{N16\_\allowbreak{}RadicalLine.v}, \texttt{P02b\_\allowbreak{}PrimePositionCylinder.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
 \section*{Dependency chain}
 \subsection*{1. Definitions \& Witnesses}
-\textbf{N1 Beal equation solution.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}solution} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:32; no axioms). Uses: none.
+\textbf{N1 Beal equation solution.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}solution} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:34; no axioms). Uses: none.
 
 Predicate requiring positive integers $A,B,C \ge 1$, exponents $x,y,z \ge 3$, and $A^x + B^y = C^z$.
 \begin{lstlisting}
@@ -42,14 +42,14 @@ Definition beal_solution (A B C x y z : nat) : Prop :=
   (3 <= x)%nat /\ (3 <= y)%nat /\ (3 <= z)%nat /\
   (A ^ x + B ^ y = C ^ z)%nat.
 \end{lstlisting}
-\textbf{N2 Coprime Beal solution.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}coprime\_\allowbreak{}solution} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:37; no axioms). Uses: N1.
+\textbf{N2 Coprime Beal solution.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}coprime\_\allowbreak{}solution} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:39; no axioms). Uses: N1.
 
 A \texttt{beal\_\allowbreak{}solution} satisfying $\gcd(\gcd(A,B),C) = 1$, i.e. a potential counterexample to Beal's conjecture.
 \begin{lstlisting}
 Definition beal_coprime_solution (A B C x y z : nat) : Prop :=
   beal_solution A B C x y z /\ Nat.gcd (Nat.gcd A B) C = 1%nat.
 \end{lstlisting}
-\textbf{N3 Beal conjecture statement.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}conjecture} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:40; no axioms). Uses: N1.
+\textbf{N3 Beal conjecture statement.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}conjecture} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:42; no axioms). Uses: N1.
 
 Universal statement asserting that every \texttt{beal\_\allowbreak{}solution} satisfies $2 \le \gcd(\gcd(A,B),C)$.
 \begin{lstlisting}
@@ -57,7 +57,7 @@ Definition beal_conjecture : Prop :=
   forall A B C x y z : nat,
     beal_solution A B C x y z -> (2 <= Nat.gcd (Nat.gcd A B) C)%nat.
 \end{lstlisting}
-\textbf{N4 Concrete non-coprime witnesses.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}concrete\_\allowbreak{}noncoprime\_\allowbreak{}witnesses} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:198; no axioms). Uses: N1.
+\textbf{N4 Concrete non-coprime witnesses.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}concrete\_\allowbreak{}noncoprime\_\allowbreak{}witnesses} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:200; no axioms). Uses: N1.
 
 Verifies $2^3+2^3=2^4$ ($\gcd=2$), $3^3+6^3=3^5$ ($\gcd=3$), and $7^3+7^4=14^3$ ($\gcd=7$) satisfy \texttt{beal\_\allowbreak{}solution} with shared prime factors.
 \begin{lstlisting}
@@ -67,7 +67,7 @@ Theorem beal_concrete_noncoprime_witnesses :
   (beal_solution 7 7 14 3 4 3 /\ Nat.gcd (Nat.gcd 7 7) 14 = 7%nat).
 \end{lstlisting}
 \subsection*{2. Coprimality \& FLT Reduction}
-\textbf{N5 Pairwise coprimality of A, B, C.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}pairwise\_\allowbreak{}coprime} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:102; no axioms). Uses: N2.
+\textbf{N5 Pairwise coprimality of A, B, C.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}pairwise\_\allowbreak{}coprime} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:104; no axioms). Uses: N2.
 
 Proves via prime factors (\texttt{N14.exists\_\allowbreak{}prime\_\allowbreak{}factor}) that $\gcd(\gcd(A,B),C)=1$ forces $\gcd(A,B)=\gcd(A,C)=\gcd(B,C)=1$ for any \texttt{beal\_\allowbreak{}solution}.
 \begin{lstlisting}
@@ -75,7 +75,7 @@ Theorem beal_pairwise_coprime : forall A B C x y z : nat,
   beal_coprime_solution A B C x y z ->
   Nat.gcd A B = 1%nat /\ Nat.gcd A C = 1%nat /\ Nat.gcd B C = 1%nat.
 \end{lstlisting}
-\textbf{N6 Kuttaka ABC triple lift.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}coprime\_\allowbreak{}implies\_\allowbreak{}abc\_\allowbreak{}triple} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:88; no axioms). Uses: N5.
+\textbf{N6 Kuttaka ABC triple lift.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}coprime\_\allowbreak{}implies\_\allowbreak{}abc\_\allowbreak{}triple} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:90; no axioms). Uses: N5.
 
 Uses \texttt{P113\_\allowbreak{}DiophantineCorollaries.kuttaka\_\allowbreak{}gcd\_\allowbreak{}pow\_\allowbreak{}pq} to lift $\gcd(A,B)=1$ to $\gcd(A^x, B^y)=1$, forming \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}triple (A\textasciicircum{}x) (B\textasciicircum{}y) (C\textasciicircum{}z)}.
 \begin{lstlisting}
@@ -83,7 +83,7 @@ Theorem beal_coprime_implies_abc_triple : forall A B C x y z : nat,
   beal_coprime_solution A B C x y z ->
   abc_triple (A ^ x)%nat (B ^ y)%nat (C ^ z)%nat.
 \end{lstlisting}
-\textbf{N7 Beal implies Fermat's Last Theorem.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}implies\_\allowbreak{}flt} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:186; no axioms). Uses: N3.
+\textbf{N7 Beal implies Fermat's Last Theorem.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}implies\_\allowbreak{}flt} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:188; no axioms). Uses: N3.
 
 Specializes $x=y=z=n \ge 3$: \texttt{beal\_\allowbreak{}conjecture} forbids every coprime \texttt{P111\_\allowbreak{}MordellShafarevich.fermat\_\allowbreak{}solution x y z n}.
 \begin{lstlisting}
@@ -92,7 +92,7 @@ Theorem beal_implies_flt :
   forall x y z n : nat, (3 <= n)%nat -> ~ fermat_solution x y z n.
 \end{lstlisting}
 \subsection*{3. ABC Quality Threshold 12/11}
-\textbf{N8 Radical product bound.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}rad\_\allowbreak{}le\_\allowbreak{}prod} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:167; no axioms). Uses: N2.
+\textbf{N8 Radical product bound.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}rad\_\allowbreak{}le\_\allowbreak{}prod} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:169; no axioms). Uses: N2.
 
 Proves $\mathrm{rad}(A^x B^y C^z) \le ABC$ by combining \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}mul\_\allowbreak{}le}, \texttt{rad\_\allowbreak{}pow\_\allowbreak{}le\_\allowbreak{}rad}, and \texttt{rad\_\allowbreak{}le}.
 \begin{lstlisting}
@@ -100,7 +100,7 @@ Theorem beal_rad_le_prod : forall A B C x y z : nat,
   beal_coprime_solution A B C x y z ->
   (rad (A ^ x * B ^ y * C ^ z)%nat <= A * B * C)%nat.
 \end{lstlisting}
-\textbf{N9 Non-cubic reciprocal sum 11/12.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}not\_\allowbreak{}all\_\allowbreak{}3\_\allowbreak{}reciprocal\_\allowbreak{}le} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:210; stdlib axioms only). Uses: none.
+\textbf{N9 Non-cubic reciprocal sum 11/12.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}not\_\allowbreak{}all\_\allowbreak{}3\_\allowbreak{}reciprocal\_\allowbreak{}le} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:212; stdlib axioms only). Uses: none.
 
 Whenever $x,y,z \ge 3$ and $\max(x,y,z) \ge 4$, proves $1/x + 1/y + 1/z \le 1/3 + 1/3 + 1/4 = 11/12$.
 \begin{lstlisting}
@@ -109,7 +109,7 @@ Lemma beal_not_all_3_reciprocal_le : forall x y z : nat,
   ((4 <= x)%nat \/ (4 <= y)%nat \/ (4 <= z)%nat) ->
   / INR x + / INR y + / INR z <= 11 / 12.
 \end{lstlisting}
-\textbf{N10 ABC quality floor 12/11.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}quality\_\allowbreak{}lower\_\allowbreak{}bound} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:286; stdlib axioms only). Uses: N6, N8, N9.
+\textbf{N10 ABC quality floor 12/11.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}quality\_\allowbreak{}lower\_\allowbreak{}bound} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:288; stdlib axioms only). Uses: N6, N8, N9.
 
 Proves $\mathrm{rad}(A^x B^y C^z)^{12/11} \le C^z$ (\texttt{beal\_\allowbreak{}abc\_\allowbreak{}rad\_\allowbreak{}power\_\allowbreak{}lower}) and hence \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}quality lnB (A\textasciicircum{}x) (B\textasciicircum{}y) (C\textasciicircum{}z) \textgreater{}= 12/11} for every base $\mathrm{lnB} > 0$.
 \begin{lstlisting}
@@ -120,7 +120,7 @@ Theorem beal_quality_lower_bound : forall (lnB : R) (A B C x y z : nat),
   12 / 11 <= abc_quality lnB (A ^ x)%nat (B ^ y)%nat (C ^ z)%nat.
 \end{lstlisting}
 \subsection*{4. Polyhedron \& Conditional Closure}
-\textbf{N11 Beal quality P03e polyhedron.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}quality\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:325; stdlib axioms only). Uses: N10.
+\textbf{N11 Beal quality P03e polyhedron.} \texttt{P113c\_\allowbreak{}BealConjecture.beal\_\allowbreak{}quality\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:327; stdlib axioms only). Uses: N10.
 
 Characterizes feasibility of \texttt{beal\_\allowbreak{}quality\_\allowbreak{}polyhedron hC hr q\_\allowbreak{}cap} in \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron} as $(12/11)\,h_r \le h_C \le q_{\mathrm{cap}}\,h_r$.
 \begin{lstlisting}
@@ -128,7 +128,7 @@ Theorem beal_quality_polyhedron_feasible_iff : forall hC hr q_cap : R,
   (exists uC ur : R, in_polyhedron (beal_quality_polyhedron hC hr q_cap) [uC; ur]) <->
   ((12 / 11) * hr <= hC /\ hC <= q_cap * hr).
 \end{lstlisting}
-\textbf{N12 Uniform ABC height bound (13/288).} \texttt{P113c\_\allowbreak{}BealConjecture.abc\_\allowbreak{}implies\_\allowbreak{}beal\_\allowbreak{}uniform\_\allowbreak{}bound} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:341; stdlib axioms only). Uses: N10.
+\textbf{N12 Uniform ABC height bound (13/288).} \texttt{P113c\_\allowbreak{}BealConjecture.abc\_\allowbreak{}implies\_\allowbreak{}beal\_\allowbreak{}uniform\_\allowbreak{}bound} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:343; stdlib axioms only). Uses: N10.
 
 Instantiates \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture} at $\varepsilon = 1/24$ to obtain a single constant $K > 0$ with $(C^z)^{13/288} \le K$ for all non-cubic coprime Beal solutions.
 \begin{lstlisting}
@@ -140,7 +140,7 @@ Theorem abc_implies_beal_uniform_bound :
       ((4 <= x)%nat \/ (4 <= y)%nat \/ (4 <= z)%nat) ->
       Rpower (INR (C ^ z)%nat) (13 / 288) <= K.
 \end{lstlisting}
-\textbf{N13 Quality cap refutes non-cubic Beal.} \texttt{P113c\_\allowbreak{}BealConjecture.quality\_\allowbreak{}cap\_\allowbreak{}refutes\_\allowbreak{}beal\_\allowbreak{}non\_\allowbreak{}cubic} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:379; stdlib axioms only). Uses: N10, N11.
+\textbf{N13 Quality cap refutes non-cubic Beal.} \texttt{P113c\_\allowbreak{}BealConjecture.quality\_\allowbreak{}cap\_\allowbreak{}refutes\_\allowbreak{}beal\_\allowbreak{}non\_\allowbreak{}cubic} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:381; stdlib axioms only). Uses: N10, N11.
 
 Any global quality ceiling $q_{\mathrm{cap}} < 12/11$ over \texttt{abc\_\allowbreak{}triple} makes non-cubic coprime Beal solutions impossible.
 \begin{lstlisting}
@@ -153,7 +153,7 @@ Theorem quality_cap_refutes_beal_non_cubic : forall (lnB q : R),
     ((4 <= x)%nat \/ (4 <= y)%nat \/ (4 <= z)%nat) ->
     False.
 \end{lstlisting}
-\textbf{N14 Quality cap + cubic closure = Beal.} \texttt{P113c\_\allowbreak{}BealConjecture.quality\_\allowbreak{}cap\_\allowbreak{}and\_\allowbreak{}cubic\_\allowbreak{}close\_\allowbreak{}beal} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:394; stdlib axioms only). Uses: N3, N13.
+\textbf{N14 Quality cap + cubic closure = Beal.} \texttt{P113c\_\allowbreak{}BealConjecture.quality\_\allowbreak{}cap\_\allowbreak{}and\_\allowbreak{}cubic\_\allowbreak{}close\_\allowbreak{}beal} (\texttt{engine/P113c\_\allowbreak{}BealConjecture.v}:396; stdlib axioms only). Uses: N3, N13.
 
 Deciding theorem: combining any ABC quality cap $q < 12/11$ with exclusion of $(3,3,3)$ coprime solutions implies full \texttt{beal\_\allowbreak{}conjecture}.
 \begin{lstlisting}

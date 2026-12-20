@@ -23,7 +23,7 @@ For every $\varepsilon > 0$ there is a constant $C(\varepsilon)$ such that every
 Part 2 of the shtuka closure \texttt{usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v:490-544; the Szpiro conjunct is at line 522) proves \texttt{szpiro\_\allowbreak{}sharp\_\allowbreak{}pinpoint} for an arbitrary predicate \texttt{is\_\allowbreak{}ec} and for $\Delta$ and $N_{cond}$ defined from arbitrary shtuka families, with no hypothesis beyond $0<\ln B$. The Weierstrass-data pinpoint is reached from \texttt{abc\_\allowbreak{}conjecture} (\texttt{abc\_\allowbreak{}implies\_\allowbreak{}weierstrass\_\allowbreak{}szpiro\_\allowbreak{}sharp}, P202n\_\allowbreak{}FrontierCrossClosures.v:77-92) or from a DomainAffineWitness family (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:214-236).
 
 Special case: \texttt{usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v:490-544, Szpiro conjunct at line 522) gives \texttt{szpiro\_\allowbreak{}sharp\_\allowbreak{}pinpoint} for shtuka-loss $\Delta$ and $N_{cond}$, assuming only $0<\ln B$. The general pinpoint is conditional on the DomainAffineWitness family of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}szpiro\_\allowbreak{}sharp} (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:214-236) or on \texttt{abc\_\allowbreak{}conjecture}.
-\paragraph{Deciding Coq declaration.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:490; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:492; stdlib axioms only).
 \paragraph{Difference from the classical statement.} The pinpoint is over an abstract predicate is\_\allowbreak{}ec, not elliptic curves over Q with their conductor. In part 2 of the shtuka closure, $\Delta$ and $N_{cond}$ are the shtuka-loss functions of arbitrary families (P120e:500-503), an instantiation of the abstract pinpoint. For Weierstrass data the engine uses $\Delta = 4A^3 + 27B^2$ (not the minimal discriminant) and $N = 6\,\mathrm{rad}(A)\,\mathrm{rad}(B)\,\mathrm{rad}(D)$ (a radical proxy, not the conductor). On the DomainAffineWitness route the affine condition on each admissible E is the pinpoint inequality (usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}log\_\allowbreak{}slope, P120\_\allowbreak{}UniversalSolverWitness.v:262-279), so \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}szpiro\_\allowbreak{}sharp} only reformulates its hypothesis.
 \paragraph{Scope for specialist expansion.} Areas: arithmetic geometry, Coq formalization.
 \begin{itemize}
@@ -34,13 +34,13 @@ Special case: \texttt{usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbre
 \paragraph{Coq modules.} \texttt{P115c\_\allowbreak{}VariantPinpoints.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}, \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}, \texttt{P109\_\allowbreak{}ABC.v}, \texttt{P111\_\allowbreak{}MordellShafarevich.v}, \texttt{P202n\_\allowbreak{}FrontierCrossClosures.v}, \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}
 \section*{Dependency chain}
 \subsection*{1. Definitions}
-\textbf{N1 Szpiro sharp polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.szpiro\_\allowbreak{}sharp\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:176; stdlib axioms only). Uses: N7.
+\textbf{N1 Szpiro sharp polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.szpiro\_\allowbreak{}sharp\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:178; stdlib axioms only). Uses: N7.
 
 The slope polyhedron with lhs $\ln\Delta$, rhs $\ln N$, slope $6+\varepsilon$ and offset $\ln C_0$.
 \begin{lstlisting}
 Definition szpiro_sharp_polyhedron (Delta N_cond C0 eps : R) : list HalfSpace := slope_polyhedron_2 (ln Delta) (ln N_cond) (6 + eps) (ln C0).
 \end{lstlisting}
-\textbf{N2 Szpiro sharp pinpoint predicate.} \texttt{P115c\_\allowbreak{}VariantPinpoints.szpiro\_\allowbreak{}sharp\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:177; stdlib axioms only). Uses: N1.
+\textbf{N2 Szpiro sharp pinpoint predicate.} \texttt{P115c\_\allowbreak{}VariantPinpoints.szpiro\_\allowbreak{}sharp\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:179; stdlib axioms only). Uses: N1.
 
 For every $\varepsilon > 0$ there is $C_0 > 0$ such that every E with is\_\allowbreak{}ec E, $\Delta(E) > 0$ and $N(E) \ge 1$ has a point in the Szpiro polyhedron.
 \begin{lstlisting}
@@ -48,14 +48,14 @@ Definition szpiro_sharp_pinpoint (is_ec : nat -> Prop) (Delta N_cond : nat -> R)
   forall eps : R, 0 < eps -> exists C0 : R, 0 < C0 /\ forall E : nat, is_ec E -> 0 < Delta E -> 1 <= N_cond E ->
     exists u_D u_N, in_polyhedron (szpiro_sharp_polyhedron (Delta E) (N_cond E) C0 eps) [u_D; u_N].
 \end{lstlisting}
-\textbf{N7 Two-variable slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:18; stdlib axioms only). Uses: none.
+\textbf{N7 Two-variable slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:20; stdlib axioms only). Uses: none.
 
 Three half-spaces: $u_1 - s\,u_2 \le o$, $u_1 \ge l$ and $u_2 \le r$, where $l$, $r$, $s$ and $o$ are the lhs, rhs, slope and offset.
 \begin{lstlisting}
 Definition slope_polyhedron_2 (lhs rhs slope offset : R) : list HalfSpace :=
   [ mk_halfspace [1; - slope] offset; mk_halfspace [- 1; 0] (- lhs); mk_halfspace [0; 1] rhs ].
 \end{lstlisting}
-\textbf{N8 Domain affine witness record.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:87; stdlib axioms only). Uses: none.
+\textbf{N8 Domain affine witness record.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:89; stdlib axioms only). Uses: none.
 
 On the admissible set the denominator is positive and $|P| \le |Q|$ holds, the test of \texttt{kuttaka\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}affine}. Since $Q > 0$ this is $|P| \le Q$.
 \begin{lstlisting}
@@ -65,7 +65,7 @@ Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) :
     kuttaka_rebase_is_affine (usb_P U x) (usb_Q_den U x) = true
 }.
 \end{lstlisting}
-\textbf{N12 ABC conjecture over Q.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture} (\texttt{engine/P109\_\allowbreak{}ABC.v}:503; stdlib axioms only). Uses: none.
+\textbf{N12 ABC conjecture over Q.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture} (\texttt{engine/P109\_\allowbreak{}ABC.v}:505; stdlib axioms only). Uses: none.
 
 For every $\varepsilon > 0$ there is $K > 0$ with $c \le K\,\mathrm{rad}(abc)^{1+\varepsilon}$ for every coprime triple of positive integers with $a + b = c$.
 \begin{lstlisting}
@@ -75,7 +75,7 @@ Definition abc_conjecture : Prop :=
       forall a b c : nat, abc_triple a b c ->
         INR c <= K * Rpower (INR (rad (a * b * c)%nat)) (1 + eps).
 \end{lstlisting}
-\textbf{N14 Weierstrass discriminant core.} \texttt{P111\_\allowbreak{}MordellShafarevich.weierstrass\_\allowbreak{}disc\_\allowbreak{}core} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:88; no axioms). Uses: none.
+\textbf{N14 Weierstrass discriminant core.} \texttt{P111\_\allowbreak{}MordellShafarevich.weierstrass\_\allowbreak{}disc\_\allowbreak{}core} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:90; no axioms). Uses: none.
 
 $D(A,B) = 4A^3 + 27B^2$, the reduced discriminant core of $y^2 = x^3 + Ax + B$.
 \begin{lstlisting}
@@ -83,27 +83,27 @@ Definition weierstrass_disc_core (A B : nat) : nat :=
   (4 * A ^ 3 + 27 * B ^ 2)%nat.
 \end{lstlisting}
 \subsection*{2. Core lemmas}
-\textbf{N3 Pinpoint as a power inequality.} \texttt{P115c\_\allowbreak{}VariantPinpoints.szpiro\_\allowbreak{}sharp\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:180; stdlib axioms only). Uses: N2, N6.
+\textbf{N3 Pinpoint as a power inequality.} \texttt{P115c\_\allowbreak{}VariantPinpoints.szpiro\_\allowbreak{}sharp\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:182; stdlib axioms only). Uses: N2, N6.
 
 The Szpiro pinpoint is equivalent to: for every $\varepsilon > 0$ there is $C_0 > 0$ with $\Delta(E) \le C_0 N(E)^{6+\varepsilon}$ for all admissible E.
 \begin{lstlisting}
 Theorem szpiro_sharp_pinpoint_iff : forall is_ec Delta N_cond, szpiro_sharp_pinpoint is_ec Delta N_cond <->
   (forall eps : R, 0 < eps -> exists C0 : R, 0 < C0 /\ forall E : nat, is_ec E -> 0 < Delta E -> 1 <= N_cond E -> Delta E <= C0 * Rpower (N_cond E) (6 + eps)).
 \end{lstlisting}
-\textbf{N5 Monotone powers.} \texttt{P115c\_\allowbreak{}VariantPinpoints.rpower\_\allowbreak{}le\_\allowbreak{}mono\_\allowbreak{}exp} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:66; stdlib axioms only). Uses: none.
+\textbf{N5 Monotone powers.} \texttt{P115c\_\allowbreak{}VariantPinpoints.rpower\_\allowbreak{}le\_\allowbreak{}mono\_\allowbreak{}exp} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:68; stdlib axioms only). Uses: none.
 
 For $b \ge 1$ and $x \le y$ one has $b^x \le b^y$.
 \begin{lstlisting}
 Lemma rpower_le_mono_exp : forall b x y : R, 1 <= b -> x <= y -> Rpower b x <= Rpower b y.
 \end{lstlisting}
-\textbf{N6 Polyhedron point as a power bound.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}Rpower\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:51; stdlib axioms only). Uses: N7.
+\textbf{N6 Polyhedron point as a power bound.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}Rpower\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:53; stdlib axioms only). Uses: N7.
 
 For $m \ge 0$ and $X, Y, C_0 > 0$, the slope polyhedron with lhs $\ln X$ and rhs $\ln Y$ has a point if and only if $X \le C_0 Y^m$.
 \begin{lstlisting}
 Lemma slope_polyhedron_2_Rpower_iff : forall X Y m C0 : R, 0 <= m -> 0 < X -> 0 < Y -> 0 < C0 ->
   (exists u_1 u_2, in_polyhedron (slope_polyhedron_2 (ln X) (ln Y) m (ln C0)) [u_1; u_2]) <-> X <= C0 * Rpower Y m.
 \end{lstlisting}
-\textbf{N9 Witness gives the power bound and a polyhedron point.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}log\_\allowbreak{}slope} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:262; stdlib axioms only). Uses: N8.
+\textbf{N9 Witness gives the power bound and a polyhedron point.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}log\_\allowbreak{}slope} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:264; stdlib axioms only). Uses: N8.
 
 For $m \ge 0$ and $C_0 > 0$, if the numerator is $X$ and the denominator is $C_0 Y^m$ with $X, Y > 0$ on the admissible set, a DomainAffineWitness gives $X \le C_0 Y^m$ and a point of the slope polyhedron with lhs $\ln X$, rhs $\ln Y$, slope $m$ and offset $\ln C_0$.
 \begin{lstlisting}
@@ -117,7 +117,7 @@ Theorem usb_affine_witness_log_slope :
     X x <= C0 * Rpower (Y x) m /\
     exists u1 u2, in_polyhedron (slope_polyhedron_2 (ln (X x)) (ln (Y x)) m (ln C0)) [u1; u2].
 \end{lstlisting}
-\textbf{N10 Witness solver for the Szpiro family.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.szpiro\_\allowbreak{}sharp\_\allowbreak{}usb} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:205; stdlib axioms only). Uses: none.
+\textbf{N10 Witness solver for the Szpiro family.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.szpiro\_\allowbreak{}sharp\_\allowbreak{}usb} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:207; stdlib axioms only). Uses: none.
 
 The solver with numerator $\Delta(E)$ and denominator pos\_\allowbreak{}guard of $C_0 N(E)^{6+\varepsilon}$.
 \begin{lstlisting}
@@ -130,7 +130,7 @@ Definition szpiro_sharp_usb
     (fun E => pos_guard (C0 * Rpower (N_cond E) (6 + eps)))
     (pos_guard_nondeg nat Delta (fun E => C0 * Rpower (N_cond E) (6 + eps))).
 \end{lstlisting}
-\textbf{N13 ABC gives a discriminant bound.} \texttt{P111\_\allowbreak{}MordellShafarevich.abc\_\allowbreak{}implies\_\allowbreak{}szpiro\_\allowbreak{}disc\_\allowbreak{}height} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:124; stdlib axioms only). Uses: N12, N14.
+\textbf{N13 ABC gives a discriminant bound.} \texttt{P111\_\allowbreak{}MordellShafarevich.abc\_\allowbreak{}implies\_\allowbreak{}szpiro\_\allowbreak{}disc\_\allowbreak{}height} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:126; stdlib axioms only). Uses: N12, N14.
 
 abc\_\allowbreak{}conjecture gives, for each $\varepsilon > 0$, a constant K with $D(A,B) \le K\,(6\,\mathrm{rad}(A)\,\mathrm{rad}(B)\,\mathrm{rad}(D))^{1+\varepsilon}$ for $A, B \ge 1$ with $\gcd(4A^3, 27B^2) = 1$.
 \begin{lstlisting}
@@ -144,14 +144,14 @@ Theorem abc_implies_szpiro_disc_height :
         let D := weierstrass_disc_core A B in
         INR D <= K * Rpower (INR (6 * rad A * rad B * rad D)) (1 + eps).
 \end{lstlisting}
-\textbf{N16 pos\_\allowbreak{}guard on a positive value.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard\_\allowbreak{}eq} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:117; stdlib axioms only). Uses: none.
+\textbf{N16 pos\_\allowbreak{}guard on a positive value.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard\_\allowbreak{}eq} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:119; stdlib axioms only). Uses: none.
 
 If $v > 0$ then pos\_\allowbreak{}guard v equals v.
 \begin{lstlisting}
 Lemma pos_guard_eq : forall v : R, 0 < v -> pos_guard v = v.
 \end{lstlisting}
 \subsection*{3. Main results}
-\textbf{N4 Sharp implies weak exponent.} \texttt{P115c\_\allowbreak{}VariantPinpoints.szpiro\_\allowbreak{}sharp\_\allowbreak{}implies\_\allowbreak{}szpiro\_\allowbreak{}weak} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:187; stdlib axioms only). Uses: N1, N5, N6.
+\textbf{N4 Sharp implies weak exponent.} \texttt{P115c\_\allowbreak{}VariantPinpoints.szpiro\_\allowbreak{}sharp\_\allowbreak{}implies\_\allowbreak{}szpiro\_\allowbreak{}weak} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:189; stdlib axioms only). Uses: N1, N5, N6.
 
 If the Szpiro polyhedron has a point for admissible E at exponent $\varepsilon$ with a constant $C_0$, then some $C_0 > 0$ gives $\Delta(E) \le C_0 N(E)^{6+\varepsilon'}$ and a polyhedron point at exponent $\varepsilon'$, for every $\varepsilon' \ge \varepsilon$.
 \begin{lstlisting}
@@ -160,7 +160,7 @@ Theorem szpiro_sharp_implies_szpiro_weak : forall (is_ec : nat -> Prop) (Delta N
   exists C0 : R, 0 < C0 /\ forall E : nat, is_ec E -> 0 < Delta E -> 1 <= N_cond E ->
     Delta E <= C0 * Rpower (N_cond E) (6 + eps') /\ exists u_D u_N, in_polyhedron (szpiro_sharp_polyhedron (Delta E) (N_cond E) C0 eps') [u_D; u_N].
 \end{lstlisting}
-\textbf{N11 Witnesses close the Szpiro pinpoint.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}szpiro\_\allowbreak{}sharp} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:214; stdlib axioms only). Uses: N3, N8, N9, N10, N16.
+\textbf{N11 Witnesses close the Szpiro pinpoint.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}szpiro\_\allowbreak{}sharp} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:216; stdlib axioms only). Uses: N3, N8, N9, N10, N16.
 
 If for each $\varepsilon > 0$ some $C_0 > 0$ makes the Szpiro family a DomainAffineWitness on admissible E, then the Szpiro pinpoint holds.
 \begin{lstlisting}
@@ -172,7 +172,7 @@ Theorem usb_witness_closes_szpiro_sharp :
          (fun E => is_ec E /\ 0 < Delta E /\ 1 <= N_cond E)) ->
   szpiro_sharp_pinpoint is_ec Delta N_cond.
 \end{lstlisting}
-\textbf{N15 Shtuka chain gives the Szpiro pinpoint.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:490; stdlib axioms only). Uses: N1, N2, N8, N10.
+\textbf{N15 Shtuka chain gives the Szpiro pinpoint.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:492; stdlib axioms only). Uses: N1, N2, N8, N10.
 
 The chained closure of P120e, section 5, conjunct 2. Its Szpiro conjunct is \texttt{szpiro\_\allowbreak{}sharp\_\allowbreak{}pinpoint is\_\allowbreak{}ec Delta N\_\allowbreak{}cond} with \texttt{is\_\allowbreak{}ec} arbitrary, $\Delta(E)=\exp(\text{shtuka loss of } E)$ and $N(E)=\max(1,\exp(\text{shtuka entropy cost of } E))$ for a shtuka family, under the only hypothesis $0<\ln B$.
 \begin{lstlisting}

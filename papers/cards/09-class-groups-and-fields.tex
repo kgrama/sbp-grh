@@ -23,7 +23,7 @@ For a number field $K$ with discriminant $D_K$, class number $h_K$ and regulator
 Part (c) of \texttt{cyl\_\allowbreak{}quad\_\allowbreak{}number\_\allowbreak{}field\_\allowbreak{}pell\_\allowbreak{}and\_\allowbreak{}abc\_\allowbreak{}witness} proves $hR_X \le D_X^{1/2+\varepsilon}$ with $D_X=\max(1,X^2)$, where $hR_X$ is the length of a duplicate-free list of integers in $[1,X]$ (P120f\_\allowbreak{}ConcreteCylinderCarriers.v:105-116). It does not conclude \texttt{class\_\allowbreak{}groups\_\allowbreak{}pinpoint}. That predicate is concluded by \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}class\_\allowbreak{}groups} (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:102-112) from a DomainAffineWitness family hypothesis.
 
 Conditional: \texttt{class\_\allowbreak{}groups\_\allowbreak{}pinpoint} is concluded by \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}class\_\allowbreak{}groups} (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:102-112) only from the hypothesis that a DomainAffineWitness family exists for \texttt{class\_\allowbreak{}groups\_\allowbreak{}usb} on the indices with $0<h$ and $1\le D$; part (c) of \texttt{cyl\_\allowbreak{}quad\_\allowbreak{}number\_\allowbreak{}field\_\allowbreak{}pell\_\allowbreak{}and\_\allowbreak{}abc\_\allowbreak{}witness} (P120f\_\allowbreak{}ConcreteCylinderCarriers.v:105-116) gives a power bound for lengths of duplicate-free lists and does not state the predicate.
-\paragraph{Deciding Coq declaration.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}class\_\allowbreak{}groups} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:102; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}class\_\allowbreak{}groups} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:104; stdlib axioms only).
 \paragraph{Difference from the classical statement.} The sequences $h$ and $D$ are arbitrary in the pinpoint. The Coq defines no number field, class number, regulator or discriminant. No limit as in Brauer-Siegel is stated; the pinpoint is a fixed-$\varepsilon$ power bound with a constant $C_0$. Part (c) concerns duplicate-free lists $\mathrm{Ds}(X)$ of integers in $\{1,\dots,X\}$, with $hR_X$ the list length and $D_X=\max(1,X^2)$. These are not fields. The witness of part (c) is stated on $1\le X$, while the family hypothesis of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}class\_\allowbreak{}groups} is stated on the indices with $0<h$ and $1\le D$; the instance-level restriction is not a Coq theorem here.
 \paragraph{Scope for specialist expansion.} Areas: analytic number theory, Coq formalization.
 \begin{itemize}
@@ -34,7 +34,7 @@ Conditional: \texttt{class\_\allowbreak{}groups\_\allowbreak{}pinpoint} is concl
 \paragraph{Coq modules.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}, \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}, \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.v}
 \section*{Dependency chain}
 \subsection*{1. Definitions}
-\textbf{N1 Brauer-Siegel polyhedron.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.brauer\_\allowbreak{}siegel\_\allowbreak{}polyhedron} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:67; stdlib axioms only). Uses: none.
+\textbf{N1 Brauer-Siegel polyhedron.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.brauer\_\allowbreak{}siegel\_\allowbreak{}polyhedron} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:69; stdlib axioms only). Uses: none.
 
 Three half-spaces in $(u_1,u_2)$: $u_1-(1/2+\varepsilon)u_2\le\ln C_0$, $-u_1\le-\ln h$, and $u_2\le\ln D$.
 \begin{lstlisting}
@@ -43,7 +43,7 @@ Definition brauer_siegel_polyhedron (hR D C0 eps : R) : list HalfSpace :=
     mk_halfspace [- 1; 0] (- ln hR);
     mk_halfspace [0; 1] (ln D) ].
 \end{lstlisting}
-\textbf{N5 Class-group solver base.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.class\_\allowbreak{}groups\_\allowbreak{}usb} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:94; stdlib axioms only). Uses: none.
+\textbf{N5 Class-group solver base.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.class\_\allowbreak{}groups\_\allowbreak{}usb} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:96; stdlib axioms only). Uses: none.
 
 Base with cylinder $\ln\max(1,h_k)$, numerator $P=h_k$, and denominator $Q=\mathrm{pos\_guard}(C_0 D_k^{1/2+\varepsilon})$.
 \begin{lstlisting}
@@ -55,7 +55,7 @@ Definition class_groups_usb (hR_of D_of : nat -> R) (C0 eps : R) : UniversalSolv
     (fun k => pos_guard (C0 * Rpower (D_of k) (1 / 2 + eps)))
     (pos_guard_nondeg nat hR_of (fun k => C0 * Rpower (D_of k) (1 / 2 + eps))).
 \end{lstlisting}
-\textbf{N6 Domain affine witness record.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:87; stdlib axioms only). Uses: none.
+\textbf{N6 Domain affine witness record.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:89; stdlib axioms only). Uses: none.
 
 A proposition on a solver base $U$ and a predicate \texttt{adm}. The denominator $Q$ is positive at admissible points, and the affine test \texttt{kuttaka\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}affine} returns true there.
 \begin{lstlisting}
@@ -66,7 +66,7 @@ Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) :
 }.
 \end{lstlisting}
 \subsection*{2. Core lemmas}
-\textbf{N2 Feasibility criterion.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.brauer\_\allowbreak{}siegel\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:72; stdlib axioms only). Uses: N1.
+\textbf{N2 Feasibility criterion.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.brauer\_\allowbreak{}siegel\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:74; stdlib axioms only). Uses: N1.
 
 For $\varepsilon\ge-1/2$, some $(u_1,u_2)$ lies in the polyhedron exactly when $\ln h\le(1/2+\varepsilon)\ln D+\ln C_0$.
 \begin{lstlisting}
@@ -75,7 +75,7 @@ Theorem brauer_siegel_polyhedron_feasible_iff : forall hR D C0 eps,
   (exists u_hR u_D, in_polyhedron (brauer_siegel_polyhedron hR D C0 eps) [u_hR; u_D]) <->
   ln hR <= (1 / 2 + eps) * ln D + ln C0.
 \end{lstlisting}
-\textbf{N3 Class-group pinpoint.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.class\_\allowbreak{}groups\_\allowbreak{}pinpoint} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:94; stdlib axioms only). Uses: N1.
+\textbf{N3 Class-group pinpoint.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.class\_\allowbreak{}groups\_\allowbreak{}pinpoint} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:96; stdlib axioms only). Uses: N1.
 
 For each $\varepsilon>0$ there is $C_0>0$ such that every index $k$ with $h_k>0$ and $D_k\ge1$ has a point in the Brauer-Siegel polyhedron.
 \begin{lstlisting}
@@ -87,7 +87,7 @@ Definition class_groups_pinpoint (hR_of D_of : nat -> R) : Prop :=
         exists u_hR u_D,
           in_polyhedron (brauer_siegel_polyhedron (hR_of k) (D_of k) C0 eps) [u_hR; u_D].
 \end{lstlisting}
-\textbf{N8 Affine bound from a witness.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:244; stdlib axioms only). Uses: N6.
+\textbf{N8 Affine bound from a witness.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:246; stdlib axioms only). Uses: N6.
 
 A DomainAffineWitness gives $|P|\le Q$, $P\le Q$ and the rebase value $P/Q$ at admissible points.
 \begin{lstlisting}
@@ -100,7 +100,7 @@ Theorem usb_affine_witness_le :
     kuttaka_rebase_val (usb_P U x) (usb_Q_den U x) = usb_P U x / usb_Q_den U x.
 \end{lstlisting}
 \subsection*{3. Main results}
-\textbf{N4 Pinpoint as a power bound.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.class\_\allowbreak{}groups\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:102; stdlib axioms only). Uses: N2, N3.
+\textbf{N4 Pinpoint as a power bound.} \texttt{P115a\_\allowbreak{}ArithmeticPinpoints.class\_\allowbreak{}groups\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}bound} (\texttt{engine/P115a\_\allowbreak{}ArithmeticPinpoints.v}:104; stdlib axioms only). Uses: N2, N3.
 
 The pinpoint is equivalent to: for each $\varepsilon>0$ there is $C_0>0$ with $h_k\le C_0 D_k^{1/2+\varepsilon}$ for all $k$ with $h_k>0$ and $D_k\ge1$.
 \begin{lstlisting}
@@ -112,7 +112,7 @@ Theorem class_groups_pinpoint_iff_bound : forall hR_of D_of,
          0 < hR_of k -> 1 <= D_of k ->
          hR_of k <= C0 * Rpower (D_of k) (1 / 2 + eps)).
 \end{lstlisting}
-\textbf{N7 Discriminant-count witness.} \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.cyl\_\allowbreak{}quad\_\allowbreak{}number\_\allowbreak{}field\_\allowbreak{}pell\_\allowbreak{}and\_\allowbreak{}abc\_\allowbreak{}witness} (\texttt{engine/P120f\_\allowbreak{}ConcreteCylinderCarriers.v}:84; stdlib axioms only). Uses: N5, N6, N8.
+\textbf{N7 Discriminant-count witness.} \texttt{P120f\_\allowbreak{}ConcreteCylinderCarriers.cyl\_\allowbreak{}quad\_\allowbreak{}number\_\allowbreak{}field\_\allowbreak{}pell\_\allowbreak{}and\_\allowbreak{}abc\_\allowbreak{}witness} (\texttt{engine/P120f\_\allowbreak{}ConcreteCylinderCarriers.v}:86; stdlib axioms only). Uses: N5, N6, N8.
 
 Part (c): for every family $\mathrm{Ds}$ of lists with no duplicates and entries in $[1,X]$, with $hR_X$ the length and $D_X=\max(1,X^2)$, a DomainAffineWitness holds for \texttt{class\_\allowbreak{}groups\_\allowbreak{}usb} with constant $C_0=1$ on $X\ge1$, and $hR_X\le D_X^{1/2+\varepsilon}$ for $X\ge1$. It does not conclude \texttt{class\_\allowbreak{}groups\_\allowbreak{}pinpoint}.
 \begin{lstlisting}
@@ -148,7 +148,7 @@ Theorem cyl_quad_number_field_pell_and_abc_witness :
        forall X : nat, (1 <= X)%nat -> hR_of X <= Rpower (D_of X) (1 / 2 + eps)) /\
   (* ... truncated ... *)
 \end{lstlisting}
-\textbf{N9 Witness family closes the pinpoint.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}class\_\allowbreak{}groups} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:102; stdlib axioms only). Uses: N3, N4, N5, N6.
+\textbf{N9 Witness family closes the pinpoint.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}class\_\allowbreak{}groups} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:104; stdlib axioms only). Uses: N3, N4, N5, N6.
 
 If for each $\varepsilon>0$ some $C_0>0$ gives a DomainAffineWitness for \texttt{class\_\allowbreak{}groups\_\allowbreak{}usb} on the indices with $hR>0$ and $D\ge1$, then \texttt{class\_\allowbreak{}groups\_\allowbreak{}pinpoint} holds, together with the power bound. This is a conditional theorem; it takes the family as hypothesis.
 \begin{lstlisting}

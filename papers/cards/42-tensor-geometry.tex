@@ -23,7 +23,7 @@ On a finite-dimensional real vector space, every $(0,2)$-tensor decomposes uniqu
 The modules \texttt{N33\_\allowbreak{}TensorGeometryLine}, \texttt{P00X\_\allowbreak{}TensorGeometryCylinder}, and \texttt{P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry} prove $n$-dimensional $(0,2)$-tensor algebra on \texttt{list R}, 2D metric algebra (\texttt{Metric2}) with musical isomorphisms, trace-free orthogonal splitting, and $GL(2,\mathbb{R})$ invariance of contraction and Hilbert-Schmidt norm, with no hypotheses beyond positivity and non-degeneracy side conditions. They further prove \texttt{SO+(1,1)} Lorentz boost invariance of the Minkowski metric, Levi-Civita metric compatibility, geodesic energy conservation, 2D conformal curvature ($K=0,-1,+1$), 3D/4D diagonal Einstein trace identities, induced metrics on \texttt{P00R.cyl\_\allowbreak{}decode} ($K=0$) and \texttt{P00R.cs\_\allowbreak{}to\_\allowbreak{}S2} ($K=+1$), and 3D $S^1\times S^2$ geometry. In \texttt{P120g}, \texttt{m2\_\allowbreak{}proj\_\allowbreak{}halfspace} proves $g$-metric Fej\textbackslash{}'er monotonicity and $GL(2,\mathbb{R})$ covariance, bridges to \texttt{P85\_\allowbreak{}LogNoExpAddSub}, and bundles unconditional \texttt{DomainAffineWitness} closures in \texttt{usb\_\allowbreak{}tensor\_\allowbreak{}geometry\_\allowbreak{}master\_\allowbreak{}witness}.
 
 Proved: \texttt{usb\_\allowbreak{}tensor\_\allowbreak{}geometry\_\allowbreak{}master\_\allowbreak{}witness} (P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.v:508) bundles the metric, invariance, curvature, Riemannian Fej\textbackslash{}'er projection, P85 Hessian, and \texttt{DomainAffineWitness} theorems with no hypotheses beyond positivity and non-degeneracy side conditions.
-\paragraph{Deciding Coq declaration.} \texttt{P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.usb\_\allowbreak{}tensor\_\allowbreak{}geometry\_\allowbreak{}master\_\allowbreak{}witness} (\texttt{engine/P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.v}:508; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.usb\_\allowbreak{}tensor\_\allowbreak{}geometry\_\allowbreak{}master\_\allowbreak{}witness} (\texttt{engine/P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.v}:510; stdlib axioms only).
 \paragraph{Difference from the classical statement.} First and second partial derivatives in \texttt{MetricField1} and \texttt{ConfField2} are supplied as explicit record fields rather than linked via \texttt{derivable\_\allowbreak{}pt\_\allowbreak{}lim}. Full coordinate-change covariance, Christoffel symbols, and the Riemann tensor are formalized in dimension $2$ (with general $n$-dimensional $(0,2)$-tensor algebra on \texttt{list R} and diagonal metrics in dimensions $3$ and $4$), and 2D Ricci flow is stated at the conformal derivative sign level without a PDE flow.
 \paragraph{Scope for specialist expansion.} Areas: Riemannian geometry, Coq formalization.
 \begin{itemize}
@@ -34,7 +34,7 @@ Proved: \texttt{usb\_\allowbreak{}tensor\_\allowbreak{}geometry\_\allowbreak{}ma
 \paragraph{Coq modules.} \texttt{N33\_\allowbreak{}TensorGeometryLine.v}, \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.v}, \texttt{P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.v}, \texttt{P00R\_\allowbreak{}CylinderEquivalence.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{P03e1\_\allowbreak{}PolyhedronFejerRelax.v}, \texttt{P85\_\allowbreak{}LogNoExpAddSub.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}
 \section*{Dependency chain}
 \subsection*{1. Tensor Algebra \& Metrics}
-\textbf{N1 2D metric tensor record.} \texttt{N33\_\allowbreak{}TensorGeometryLine.Metric2} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:270; no axioms). Uses: none.
+\textbf{N1 2D metric tensor record.} \texttt{N33\_\allowbreak{}TensorGeometryLine.Metric2} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:272; no axioms). Uses: none.
 
 Record \texttt{Metric2} with entries \texttt{g11}, \texttt{g12}, \texttt{g22} representing a symmetric $2\times 2$ bilinear form with determinant \texttt{m2\_\allowbreak{}det} and positive-definiteness \texttt{m2\_\allowbreak{}pos\_\allowbreak{}def} ($0 < g_{11}$ and $0 < \det g$).
 \begin{lstlisting}
@@ -44,7 +44,7 @@ Record Metric2 : Type := mk_metric2 {
   g22 : R
 }.
 \end{lstlisting}
-\textbf{N2 Positive-semidefinite Cauchy-Schwarz.} \texttt{N33\_\allowbreak{}TensorGeometryLine.pos\_\allowbreak{}semidef\_\allowbreak{}cauchy\_\allowbreak{}schwarz} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:191; stdlib axioms only). Uses: none.
+\textbf{N2 Positive-semidefinite Cauchy-Schwarz.} \texttt{N33\_\allowbreak{}TensorGeometryLine.pos\_\allowbreak{}semidef\_\allowbreak{}cauchy\_\allowbreak{}schwarz} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:193; stdlib axioms only). Uses: none.
 
 For any bilinear, symmetric, positive-semidefinite form $g$ on \texttt{list R} and equal-length vectors $u, v$, proves $(g(u,v))^2 \le g(u,u)g(v,v)$, handling the $g(v,v)=0$ case without division by zero.
 \begin{lstlisting}
@@ -53,7 +53,7 @@ Theorem pos_semidef_cauchy_schwarz : forall (g : Tensor02_n) (u v : list R),
   length u = length v ->
   g u v * g u v <= g u u * g v v.
 \end{lstlisting}
-\textbf{N3 Trace-free orthogonal Pythagoras.} \texttt{N33\_\allowbreak{}TensorGeometryLine.m2\_\allowbreak{}tensor\_\allowbreak{}norm2\_\allowbreak{}pythagoras} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:616; stdlib axioms only). Uses: N1.
+\textbf{N3 Trace-free orthogonal Pythagoras.} \texttt{N33\_\allowbreak{}TensorGeometryLine.m2\_\allowbreak{}tensor\_\allowbreak{}norm2\_\allowbreak{}pythagoras} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:618; stdlib axioms only). Uses: N1.
 
 Splits any $2\times 2$ tensor $T$ into its trace-free part \texttt{m2\_\allowbreak{}tracefree g T} and $(c/2)g$ ($c = \mathrm{tr}_g T$), proving $|T|_g^2 = |T_{\mathrm{tf}}|_g^2 + (\mathrm{tr}_g T)^2 / 2$ whenever $\det g \ne 0$.
 \begin{lstlisting}
@@ -62,7 +62,7 @@ Theorem m2_tensor_norm2_pythagoras : forall g T,
   m2_tensor_norm2 g T =
     m2_tensor_norm2 g (m2_tracefree g T) + (m2_contract g T * m2_contract g T) / 2.
 \end{lstlisting}
-\textbf{N4 GL(2,R) contraction invariance.} \texttt{N33\_\allowbreak{}TensorGeometryLine.m2\_\allowbreak{}contract\_\allowbreak{}coord\_\allowbreak{}invariant} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:713; stdlib axioms only). Uses: N1.
+\textbf{N4 GL(2,R) contraction invariance.} \texttt{N33\_\allowbreak{}TensorGeometryLine.m2\_\allowbreak{}contract\_\allowbreak{}coord\_\allowbreak{}invariant} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:715; stdlib axioms only). Uses: N1.
 
 Under any invertible $J : \mathrm{rmat2}$ with $\det J \ne 0$ and $\det g \ne 0$, the metric contraction \texttt{m2\_\allowbreak{}contract} of pullback tensors satisfies $\mathrm{tr}_{J^*g}(J^*T) = \mathrm{tr}_g(T)$.
 \begin{lstlisting}
@@ -71,14 +71,14 @@ Theorem m2_contract_coord_invariant : forall J g T,
   m2_contract (m2_pullback J g) (rmat2_pullback J T) = m2_contract g T.
 \end{lstlisting}
 \subsection*{2. Connection \& Curvature}
-\textbf{N5 Lorentz boost Minkowski invariance.} \texttt{N33\_\allowbreak{}TensorGeometryLine.minkowski\_\allowbreak{}boost\_\allowbreak{}invariant} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:744; stdlib axioms only). Uses: N1.
+\textbf{N5 Lorentz boost Minkowski invariance.} \texttt{N33\_\allowbreak{}TensorGeometryLine.minkowski\_\allowbreak{}boost\_\allowbreak{}invariant} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:746; stdlib axioms only). Uses: N1.
 
 Pulling back \texttt{minkowski\_\allowbreak{}metric} ($\mathrm{diag}(1, -1)$) by the hyperbolic boost matrix \texttt{hyp\_\allowbreak{}boost\_\allowbreak{}mat x} from \texttt{N28\_\allowbreak{}HyperbolicLine} leaves it identically unchanged for all $x \in \mathbb{R}$.
 \begin{lstlisting}
 Theorem minkowski_boost_invariant : forall x : R,
   m2_pullback (hyp_boost_mat x) minkowski_metric = minkowski_metric.
 \end{lstlisting}
-\textbf{N6 Levi-Civita metric compatibility.} \texttt{N33\_\allowbreak{}TensorGeometryLine.levi\_\allowbreak{}civita\_\allowbreak{}metric\_\allowbreak{}compatible\_\allowbreak{}2} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:879; stdlib axioms only). Uses: N1.
+\textbf{N6 Levi-Civita metric compatibility.} \texttt{N33\_\allowbreak{}TensorGeometryLine.levi\_\allowbreak{}civita\_\allowbreak{}metric\_\allowbreak{}compatible\_\allowbreak{}2} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:881; stdlib axioms only). Uses: N1.
 
 For any 2D metric field \texttt{MetricField1} with $\det g \ne 0$, the Christoffel symbols \texttt{christoffel2} satisfy $\partial_k g_{ij} = \sum_m (g_{im}\Gamma^m_{kj} + g_{jm}\Gamma^m_{ki})$.
 \begin{lstlisting}
@@ -88,7 +88,7 @@ Theorem levi_civita_metric_compatible_2 : forall mf x y k i j,
     sum_idx2 (fun m => m2_at (mf_g mf x y) i m * christoffel2 mf x y m k j +
                        m2_at (mf_g mf x y) j m * christoffel2 mf x y m k i).
 \end{lstlisting}
-\textbf{N7 Geodesic energy conservation.} \texttt{N33\_\allowbreak{}TensorGeometryLine.geodesic\_\allowbreak{}energy\_\allowbreak{}conservation} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:900; stdlib axioms only). Uses: N1.
+\textbf{N7 Geodesic energy conservation.} \texttt{N33\_\allowbreak{}TensorGeometryLine.geodesic\_\allowbreak{}energy\_\allowbreak{}conservation} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:902; stdlib axioms only). Uses: N1.
 
 Along any velocity $v$ and acceleration $a$ satisfying $a^m + \sum_{i,j}\Gamma^m_{ij} v^i v^j = 0$ with $\det g \ne 0$, the directional kinetic-energy derivative $\frac{1}{2}(\partial_k g_{ij})v^k v^i v^j + g(a, v)$ vanishes.
 \begin{lstlisting}
@@ -102,14 +102,14 @@ Theorem geodesic_energy_conservation : forall mf x y (v acc : R * R),
     mf_dg mf x y k i j * idx2_vec v k * idx2_vec v i * idx2_vec v j))) +
   m2_eval (mf_g mf x y) acc v = 0.
 \end{lstlisting}
-\textbf{N8 2D conformal Einstein tensor vanishes.} \texttt{N33\_\allowbreak{}TensorGeometryLine.cf\_\allowbreak{}einstein\_\allowbreak{}2d\_\allowbreak{}vanishes} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:1076; stdlib axioms only). Uses: N1.
+\textbf{N8 2D conformal Einstein tensor vanishes.} \texttt{N33\_\allowbreak{}TensorGeometryLine.cf\_\allowbreak{}einstein\_\allowbreak{}2d\_\allowbreak{}vanishes} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:1078; stdlib axioms only). Uses: N1.
 
 On any 2D conformal metric field $e^{2\phi}(dx^2+dy^2)$ (\texttt{ConfField2}), $\mathrm{Ric}_{jk} = K g_{jk}$ and scalar curvature $R = 2K$, so the Einstein tensor \texttt{cf\_\allowbreak{}einstein} is identically zero.
 \begin{lstlisting}
 Theorem cf_einstein_2d_vanishes : forall F x y j k,
   cf_einstein F x y j k = 0.
 \end{lstlisting}
-\textbf{N9 4D cosmological Einstein trace law.} \texttt{N33\_\allowbreak{}TensorGeometryLine.einstein\_\allowbreak{}4d\_\allowbreak{}cosmological\_\allowbreak{}trace} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:1242; stdlib axioms only). Uses: none.
+\textbf{N9 4D cosmological Einstein trace law.} \texttt{N33\_\allowbreak{}TensorGeometryLine.einstein\_\allowbreak{}4d\_\allowbreak{}cosmological\_\allowbreak{}trace} (\texttt{engine/N33\_\allowbreak{}TensorGeometryLine.v}:1244; stdlib axioms only). Uses: none.
 
 For any non-degenerate 4D diagonal metric $g$, if $G_{ij} + \Lambda g_{ij} = \kappa T_{ij}$ pointwise, then $-\mathrm{tr}_g(\mathrm{Ric}) + 4\Lambda = \kappa\,\mathrm{tr}_g(T)$.
 \begin{lstlisting}
@@ -120,7 +120,7 @@ Theorem einstein_4d_cosmological_trace :
   - trace4 g Ric + 4 * Lambda = kappa * trace4 g T_stress.
 \end{lstlisting}
 \subsection*{3. Cylinder Geometries}
-\textbf{N10 Polar cylinder pullback metric.} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.cyl\_\allowbreak{}decode\_\allowbreak{}pullback\_\allowbreak{}euclid} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:70; stdlib axioms only). Uses: N1.
+\textbf{N10 Polar cylinder pullback metric.} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.cyl\_\allowbreak{}decode\_\allowbreak{}pullback\_\allowbreak{}euclid} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:72; stdlib axioms only). Uses: N1.
 
 Pulling back \texttt{euclid\_\allowbreak{}metric2} along the Jacobian \texttt{cyl\_\allowbreak{}decode\_\allowbreak{}jac} of \texttt{P00R.cyl\_\allowbreak{}decode} yields the flat conformal metric $e^{2\rho}(d\rho^2 + d\theta^2)$ (\texttt{cf\_\allowbreak{}metric polar\_\allowbreak{}cyl\_\allowbreak{}cf rho theta}, $K = 0$).
 \begin{lstlisting}
@@ -128,14 +128,14 @@ Theorem cyl_decode_pullback_euclid : forall rho theta,
   m2_pullback (cyl_decode_jac rho theta) euclid_metric2 =
     cf_metric polar_cyl_cf rho theta.
 \end{lstlisting}
-\textbf{N11 Sphere stereographic induced metric.} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.cs\_\allowbreak{}to\_\allowbreak{}S2\_\allowbreak{}induced\_\allowbreak{}metric\_\allowbreak{}eq} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:223; stdlib axioms only). Uses: N1.
+\textbf{N11 Sphere stereographic induced metric.} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.cs\_\allowbreak{}to\_\allowbreak{}S2\_\allowbreak{}induced\_\allowbreak{}metric\_\allowbreak{}eq} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:225; stdlib axioms only). Uses: N1.
 
 The Euclidean $\mathbb{R}^3$ first fundamental form of \texttt{P00R.cs\_\allowbreak{}to\_\allowbreak{}S2} equals \texttt{cf\_\allowbreak{}metric sphere\_\allowbreak{}mercator\_\allowbreak{}cf rho theta} $= \frac{4e^{2\rho}}{(e^{2\rho}+1)^2}(d\rho^2 + d\theta^2)$, with constant curvature $K = +1$.
 \begin{lstlisting}
 Theorem cs_to_S2_induced_metric_eq : forall rho theta,
   cs_to_S2_induced_metric rho theta = cf_metric sphere_mercator_cf rho theta.
 \end{lstlisting}
-\textbf{N12 3D S1 x S2 product geometry.} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.s1\_\allowbreak{}s2\_\allowbreak{}product\_\allowbreak{}geometry} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:397; stdlib axioms only). Uses: none.
+\textbf{N12 3D S1 x S2 product geometry.} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.s1\_\allowbreak{}s2\_\allowbreak{}product\_\allowbreak{}geometry} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:399; stdlib axioms only). Uses: none.
 
 The diagonal product metric \texttt{s1\_\allowbreak{}s2\_\allowbreak{}metric rho} on $S^1\times S^2$ (\texttt{P00N\_\allowbreak{}CompositeHyperplane}) has positive components, scalar curvature $2$, 3D Einstein trace $-1$, and invariance under $\rho \mapsto -\rho$.
 \begin{lstlisting}
@@ -146,7 +146,7 @@ Theorem s1_s2_product_geometry : forall rho,
   (forall i : Idx3, s1_s2_metric (- rho) i = s1_s2_metric rho i).
 \end{lstlisting}
 \subsection*{4. Polyhedra \& Witnesses}
-\textbf{N13 Riemannian Fejer monotonicity.} \texttt{P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.m2\_\allowbreak{}proj\_\allowbreak{}halfspace\_\allowbreak{}fejer\_\allowbreak{}monotone} (\texttt{engine/P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.v}:128; stdlib axioms only). Uses: N1.
+\textbf{N13 Riemannian Fejer monotonicity.} \texttt{P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.m2\_\allowbreak{}proj\_\allowbreak{}halfspace\_\allowbreak{}fejer\_\allowbreak{}monotone} (\texttt{engine/P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.v}:130; stdlib axioms only). Uses: N1.
 
 For positive-definite $g$, nonzero covector $a$, and feasible $x_\star$ ($a\cdot x_\star \le b$), the sharp projection $p = \mathrm{m2\_proj\_halfspace}\,g\,a\,b\,x$ obeys $|p - x_\star|_g^2 \le |x - x_\star|_g^2 - \mathrm{defect}(a,b,x)^2 / |a|_{g^{-1}}^2$.
 \begin{lstlisting}
@@ -159,7 +159,7 @@ Theorem m2_proj_halfspace_fejer_monotone : forall g a b x x_star,
   m2_eval g d1 d1 <=
     m2_eval g d0 d0 - (m2_hs_defect a b x * m2_hs_defect a b x) / m2_eval (m2_inv g) a a.
 \end{lstlisting}
-\textbf{N14 Canonical curvature pinch witness.} \texttt{P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}canonical\_\allowbreak{}cylinder\_\allowbreak{}curvatures} (\texttt{engine/P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.v}:459; stdlib axioms only). Uses: N1.
+\textbf{N14 Canonical curvature pinch witness.} \texttt{P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}canonical\_\allowbreak{}cylinder\_\allowbreak{}curvatures} (\texttt{engine/P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.v}:461; stdlib axioms only). Uses: N1.
 
 Constructs an unconditional \texttt{DomainAffineWitness} for \texttt{curvature\_\allowbreak{}pinch\_\allowbreak{}usb}, certifying $K \in [-1, 1]$, \texttt{curvature\_\allowbreak{}pinch\_\allowbreak{}polyhedron} membership, and \texttt{P03e1} relaxation decay across $K=0,-1,+1$.
 \begin{lstlisting}
@@ -179,7 +179,7 @@ Theorem usb_witness_closes_canonical_cylinder_curvatures :
           pow (1 - c) k * hs_defect hs pt0)
           (curvature_pinch_polyhedron (cf_gauss_K F x y) (-1) 1))).
 \end{lstlisting}
-\textbf{N15 Master tensor geometry bundle.} \texttt{P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.usb\_\allowbreak{}tensor\_\allowbreak{}geometry\_\allowbreak{}master\_\allowbreak{}witness} (\texttt{engine/P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.v}:508; stdlib axioms only). Uses: N1, N5, N9, N10, N11, N12, N13, N14.
+\textbf{N15 Master tensor geometry bundle.} \texttt{P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.usb\_\allowbreak{}tensor\_\allowbreak{}geometry\_\allowbreak{}master\_\allowbreak{}witness} (\texttt{engine/P120g\_\allowbreak{}UniversalWitness\_\allowbreak{}TensorGeometry.v}:510; stdlib axioms only). Uses: N1, N5, N9, N10, N11, N12, N13, N14.
 
 Bundles flat polar ($K=0$), sphere ($K=+1$), hyperbolic ($K=-1$), $S^1\times S^2$, Minkowski boost, 4D Einstein trace, Riemannian Fej\textbackslash{}'er projection, \texttt{P85} Hessian, and three \texttt{DomainAffineWitness} closures.
 \begin{lstlisting}

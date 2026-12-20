@@ -23,7 +23,7 @@ A positive integer $n$ is perfect if the sum of all its positive divisors satisf
 Module \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems} defines \texttt{sigma\_\allowbreak{}sum}, \texttt{is\_\allowbreak{}perfect}, and the conjecture \texttt{no\_\allowbreak{}odd\_\allowbreak{}perfect\_\allowbreak{}conjecture}, proves concrete witnesses \texttt{even\_\allowbreak{}perfect\_\allowbreak{}6\_\allowbreak{}and\_\allowbreak{}28}, computes $\sigma(p) = p + 1$ for any prime $p$ (\texttt{sigma\_\allowbreak{}prime\_\allowbreak{}eq}), proves unconditionally that no prime can be perfect (\texttt{prime\_\allowbreak{}not\_\allowbreak{}perfect}), proves Euclid's full theorem \texttt{euclid\_\allowbreak{}even\_\allowbreak{}perfect} (if $2^k - 1$ is prime then $2^{k-1}(2^k - 1)$ is perfect, using exact divisor-list permutation over $\{2^i, 2^i q : i < k\}$ and \texttt{N14\_\allowbreak{}DivisorConvLine}), and gives the abundancy ratio polyhedron \texttt{perfect\_\allowbreak{}ratio\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} ($\sigma(n) / n = 2$).
 
 Special cases and Euclid direction proved: \texttt{euclid\_\allowbreak{}even\_\allowbreak{}perfect} (P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v:175-259) proves Euclid's theorem in full generality using explicit divisor enumeration (\texttt{divisors\_\allowbreak{}of}) and permutation equivalence, alongside \texttt{even\_\allowbreak{}perfect\_\allowbreak{}6\_\allowbreak{}and\_\allowbreak{}28} and \texttt{prime\_\allowbreak{}not\_\allowbreak{}perfect}. The non-existence conjecture \texttt{no\_\allowbreak{}odd\_\allowbreak{}perfect\_\allowbreak{}conjecture} remains open.
-\paragraph{Deciding Coq declaration.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.euclid\_\allowbreak{}even\_\allowbreak{}perfect} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:175; no axioms).
+\paragraph{Deciding Coq declaration.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.euclid\_\allowbreak{}even\_\allowbreak{}perfect} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:177; no axioms).
 \paragraph{Difference from the classical statement.} Euler's converse characterizing all even perfect numbers, Euler's touchstone structure $p^{4k+1} m^2$ for odd perfect candidates, and computational lower bounds ($n > 10^{1500}$, Ochem-Rao 2012) are not formalized; \texttt{no\_\allowbreak{}odd\_\allowbreak{}perfect\_\allowbreak{}conjecture} is open.
 \paragraph{Scope for specialist expansion.} Areas: elementary number theory, multiplicative functions, perfect numbers.
 \begin{itemize}
@@ -33,7 +33,7 @@ Special cases and Euclid direction proved: \texttt{euclid\_\allowbreak{}even\_\a
 \paragraph{Coq modules.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}, \texttt{N14\_\allowbreak{}DivisorConvLine.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
 \section*{Dependency chain}
 \subsection*{1. Divisor Sum \& Conjecture}
-\textbf{N1 Divisor sum \& odd-perfect statement.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.no\_\allowbreak{}odd\_\allowbreak{}perfect\_\allowbreak{}conjecture} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:104; no axioms). Uses: none.
+\textbf{N1 Divisor sum \& odd-perfect statement.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.no\_\allowbreak{}odd\_\allowbreak{}perfect\_\allowbreak{}conjecture} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:106; no axioms). Uses: none.
 
 Defines \texttt{sigma\_\allowbreak{}sum n}, \texttt{is\_\allowbreak{}perfect n} ($\sigma(n) = 2n$), and \texttt{no\_\allowbreak{}odd\_\allowbreak{}perfect\_\allowbreak{}conjecture} ($\forall n, \mathrm{is\_perfect}\, n \to n\bmod 2 = 0$), with small witnesses \texttt{even\_\allowbreak{}perfect\_\allowbreak{}6\_\allowbreak{}and\_\allowbreak{}28}.
 \begin{lstlisting}
@@ -41,14 +41,14 @@ Definition no_odd_perfect_conjecture : Prop :=
   forall n : nat, is_perfect n -> Nat.even n = true.
 \end{lstlisting}
 \subsection*{2. No Prime Is Perfect}
-\textbf{N2 Divisor sum of a prime.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.sigma\_\allowbreak{}prime\_\allowbreak{}eq} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:127; no axioms). Uses: none.
+\textbf{N2 Divisor sum of a prime.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.sigma\_\allowbreak{}prime\_\allowbreak{}eq} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:129; no axioms). Uses: none.
 
 Proves $\sigma(p) = p + 1$ for every \texttt{Z.prime (Z.of\_\allowbreak{}nat p)} by listing \texttt{divisors\_\allowbreak{}of p} up to permutation.
 \begin{lstlisting}
 Theorem sigma_prime_eq : forall p : nat,
   Z.prime (Z.of_nat p) -> sigma_sum p = (p + 1)%nat.
 \end{lstlisting}
-\textbf{N3 No prime is perfect.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.prime\_\allowbreak{}not\_\allowbreak{}perfect} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:147; no axioms). Uses: N2.
+\textbf{N3 No prime is perfect.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.prime\_\allowbreak{}not\_\allowbreak{}perfect} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:149; no axioms). Uses: N2.
 
 Concludes immediately from \texttt{sigma\_\allowbreak{}prime\_\allowbreak{}eq} that $\sigma(p) = p + 1 \ne 2p$ for every prime $p$.
 \begin{lstlisting}
@@ -56,7 +56,7 @@ Theorem prime_not_perfect : forall p : nat,
   Z.prime (Z.of_nat p) -> ~ is_perfect p.
 \end{lstlisting}
 \subsection*{3. Euclid Even Perfect Theorem}
-\textbf{N4 Euclid even perfect theorem.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.euclid\_\allowbreak{}even\_\allowbreak{}perfect} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:175; no axioms). Uses: N1.
+\textbf{N4 Euclid even perfect theorem.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.euclid\_\allowbreak{}even\_\allowbreak{}perfect} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:177; no axioms). Uses: N1.
 
 Proves that if $k \ge 2$ and $q = 2^k - 1$ is prime, then $n = 2^{k-1} q$ satisfies $\sigma(n) = (2^k - 1)(q + 1) = 2^k q = 2n$.
 \begin{lstlisting}
@@ -66,7 +66,7 @@ Theorem euclid_even_perfect : forall k : nat,
   is_perfect (2 ^ k * (2 ^ S k - 1)%nat)%nat.
 \end{lstlisting}
 \subsection*{4. Abundancy Ratio Polyhedron}
-\textbf{N5 Abundancy ratio polyhedron.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.perfect\_\allowbreak{}ratio\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:269; stdlib axioms only). Uses: N1.
+\textbf{N5 Abundancy ratio polyhedron.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.perfect\_\allowbreak{}ratio\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:271; stdlib axioms only). Uses: N1.
 
 Encodes the abundancy criterion $\sigma(n) / n = 2$ in \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron} (\texttt{perfect\_\allowbreak{}ratio\_\allowbreak{}polyhedron}).
 \begin{lstlisting}

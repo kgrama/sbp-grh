@@ -29,12 +29,12 @@ Proved unconditionally in Coq: \texttt{polyhedron\_\allowbreak{}convex} (P03e\_\
 
 \texttt{P120\_\allowbreak{}UniversalSolverWitness} packages the four-component engine (\texttt{NumberLine}, \texttt{Cylinder}, \texttt{N32} mirrored pair, \texttt{kuttaka\_\allowbreak{}rebase}) into \texttt{usb\_\allowbreak{}mirrored\_\allowbreak{}pair\_\allowbreak{}and\_\allowbreak{}cylinder\_\allowbreak{}core} and defines \texttt{DomainAffineWitness}: whenever a problem provides a positive denominator $Q_{\mathrm{den}}$ and affine bound $|P x| \le |Q_{\mathrm{den}} x|$, \texttt{usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} immediately extracts the logarithmic slope, height ceiling, enstrophy confinement, or zero-free critical-strip consequence.
 
-\paragraph{Deciding Coq declaration.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}mirrored\_\allowbreak{}pair\_\allowbreak{}and\_\allowbreak{}cylinder\_\allowbreak{}core} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:154; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}mirrored\_\allowbreak{}pair\_\allowbreak{}and\_\allowbreak{}cylinder\_\allowbreak{}core} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:156; stdlib axioms only).
 \paragraph{Scope and bridge to open problems.} Explainer overview card: explains the \texttt{P03e} + \texttt{P03e1} + \texttt{P120} abstraction shared by all conditional and unconditional statement cards (\texttt{\#01}--\texttt{\#69}).
 \paragraph{Coq modules.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{P03e1\_\allowbreak{}PolyhedronFejerRelax.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}, \texttt{N32\_\allowbreak{}TwoReadingsSolversLine.v}
 \section*{Dependency chain}
 \subsection*{1. Half-Space Polyhedra \& Elimination (P03e)}
-\textbf{N1 Convexity of half-space polyhedra.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.polyhedron\_\allowbreak{}convex} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:113; stdlib axioms only). Uses: none.
+\textbf{N1 Convexity of half-space polyhedra.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.polyhedron\_\allowbreak{}convex} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:115; stdlib axioms only). Uses: none.
 
 Proves that if $x, y \in \mathrm{in\_polyhedron}\, H$ and $0 \le t \le 1$, then $(1-t)x + t y$ also lies in the polyhedron.
 \begin{lstlisting}
@@ -45,7 +45,7 @@ Theorem polyhedron_convex : forall Hs x y t,
   in_polyhedron Hs y ->
   in_polyhedron Hs (rvec_add (rvec_scale (1 - t) x) (rvec_scale t y)).
 \end{lstlisting}
-\textbf{N2 Nonnegative Fourier-Motzkin combination.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.halfspace\_\allowbreak{}nonneg\_\allowbreak{}comb} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:140; stdlib axioms only). Uses: N1.
+\textbf{N2 Nonnegative Fourier-Motzkin combination.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.halfspace\_\allowbreak{}nonneg\_\allowbreak{}comb} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:142; stdlib axioms only). Uses: N1.
 
 Proves weighted combinations with $w_1, w_2 \ge 0$ yield valid implied halfspaces, isolating target inequalities systematically.
 \begin{lstlisting}
@@ -60,7 +60,7 @@ Theorem halfspace_nonneg_comb : forall H1 H2 w1 w2 x,
        (w1 * hs_rhs H1 + w2 * hs_rhs H2))
     x.
 \end{lstlisting}
-\textbf{N3 4-halfspace GRH polytope equivalence.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.grh\_\allowbreak{}polyhedron\_\allowbreak{}4\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:180; stdlib axioms only). Uses: N2.
+\textbf{N3 4-halfspace GRH polytope equivalence.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.grh\_\allowbreak{}polyhedron\_\allowbreak{}4\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:182; stdlib axioms only). Uses: N2.
 
 Proves feasibility of the 4-halfspace GRH polytope is equivalent to the explicit strip inequality over log scales.
 \begin{lstlisting}
@@ -70,7 +70,7 @@ Theorem grh_polyhedron_4_feasible_iff : forall B m diag rem,
   m * rem + diag <= B.
 \end{lstlisting}
 \subsection*{2. Fejer Monotonicity \& Defect Decay (P03e1)}
-\textbf{N4 Blind Fejer halfspace projection.} \texttt{P03e1\_\allowbreak{}PolyhedronFejerRelax.proj\_\allowbreak{}halfspace\_\allowbreak{}fejer\_\allowbreak{}monotone} (\texttt{engine/P03e1\_\allowbreak{}PolyhedronFejerRelax.v}:277; stdlib axioms only). Uses: N1.
+\textbf{N4 Blind Fejer halfspace projection.} \texttt{P03e1\_\allowbreak{}PolyhedronFejerRelax.proj\_\allowbreak{}halfspace\_\allowbreak{}fejer\_\allowbreak{}monotone} (\texttt{engine/P03e1\_\allowbreak{}PolyhedronFejerRelax.v}:279; stdlib axioms only). Uses: N1.
 
 Proves orthogonally projecting onto any halfspace \texttt{hs} contracts squared distance $\|\Pi_{\mathrm{hs}}(x) - x^*\|^2 \le \|x - x^*\|^2 - d^2 / \|a\|^2$ to every feasible $x^*$.
 \begin{lstlisting}
@@ -83,7 +83,7 @@ Theorem proj_halfspace_fejer_monotone : forall hs x x_star,
     rvec_norm2 (rvec_sub x x_star) -
     (hs_defect hs x * hs_defect hs x) / rdot (hs_normal hs) (hs_normal hs).
 \end{lstlisting}
-\textbf{N5 Universal relaxation \& convergence.} \texttt{P03e1\_\allowbreak{}PolyhedronFejerRelax.polyhedron\_\allowbreak{}relax\_\allowbreak{}and\_\allowbreak{}fejer\_\allowbreak{}universal} (\texttt{engine/P03e1\_\allowbreak{}PolyhedronFejerRelax.v}:331; stdlib axioms only). Uses: N4.
+\textbf{N5 Universal relaxation \& convergence.} \texttt{P03e1\_\allowbreak{}PolyhedronFejerRelax.polyhedron\_\allowbreak{}relax\_\allowbreak{}and\_\allowbreak{}fejer\_\allowbreak{}universal} (\texttt{engine/P03e1\_\allowbreak{}PolyhedronFejerRelax.v}:333; stdlib axioms only). Uses: N4.
 
 Proves damped relaxation converges coordinatewise with geometric defect decay $(1 - c)^k$ for every feasible halfspace polyhedron.
 \begin{lstlisting}
@@ -105,7 +105,7 @@ Theorem polyhedron_relax_and_fejer_universal :
        (hs_defect hs x * hs_defect hs x) / rdot (hs_normal hs) (hs_normal hs)).
 \end{lstlisting}
 \subsection*{3. 4-Component Universal Solver (P120)}
-\textbf{N6 4-component Universal Solver core.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}mirrored\_\allowbreak{}pair\_\allowbreak{}and\_\allowbreak{}cylinder\_\allowbreak{}core} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:154; stdlib axioms only). Uses: N3.
+\textbf{N6 4-component Universal Solver core.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}mirrored\_\allowbreak{}pair\_\allowbreak{}and\_\allowbreak{}cylinder\_\allowbreak{}core} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:156; stdlib axioms only). Uses: N3.
 
 Combines the SBP number line, polar/rebase cylinder, \texttt{N32} mirrored pair, and Kuttaka rebase into one verified core theorem.
 \begin{lstlisting}
@@ -135,7 +135,7 @@ Theorem usb_mirrored_pair_and_cylinder_core :
      Rabs (nl_solver_iter k c b x0 - nl_solver_exact c b) <=
        (/ 2) ^ k * Rabs (x0 - nl_solver_exact c b)).
 \end{lstlisting}
-\textbf{N7 DomainAffineWitness bridge.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:244; stdlib axioms only). Uses: N5, N6.
+\textbf{N7 DomainAffineWitness bridge.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:246; stdlib axioms only). Uses: N5, N6.
 
 Turns any \texttt{DomainAffineWitness} hypothesis ($Q_{\mathrm{den}} > 0$ and $|P x| \le |Q_{\mathrm{den}} x|$) into explicit height, slope, or strip bounds.
 \begin{lstlisting}

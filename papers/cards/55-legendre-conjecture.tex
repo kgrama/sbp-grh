@@ -23,7 +23,7 @@ For every positive integer $n \ge 1$, there exists at least one prime $p$ strict
 Module \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems} defines \texttt{legendre\_\allowbreak{}at n} ($\exists p, \text{prime}(p) \land n^2 < p < (n+1)^2$) and \texttt{legendre\_\allowbreak{}conjecture}, verifies explicit prime witnesses for all $n = 1, \dots, 10$ unconditionally (\texttt{legendre\_\allowbreak{}small\_\allowbreak{}cases\_\allowbreak{}to\_\allowbreak{}10}: primes $2, 5, 11, 17, 29, 37, 53, 67, 83, 101$), proves the interval-width formula $(n+1)^2 - n^2 = 2n + 1$ (\texttt{legendre\_\allowbreak{}interval\_\allowbreak{}width}), proves that Legendre's conjecture immediately yields a prime in $(m, 2m]$ for all $m = n^2$ (\texttt{legendre\_\allowbreak{}implies\_\allowbreak{}bertrand\_\allowbreak{}square}), and characterizes square-gap containment in \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron} (\texttt{legendre\_\allowbreak{}gap\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}).
 
 Special cases verified: \texttt{legendre\_\allowbreak{}small\_\allowbreak{}cases\_\allowbreak{}to\_\allowbreak{}10} (P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v:39-56) proves \texttt{legendre\_\allowbreak{}at n} unconditionally for $1 \le n \le 10$ via concrete \texttt{Z.prime} witnesses, \texttt{legendre\_\allowbreak{}implies\_\allowbreak{}bertrand\_\allowbreak{}square} links Legendre to Bertrand on squares, and \texttt{legendre\_\allowbreak{}gap\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} embeds square gaps into \texttt{P03e}. The universal conjecture \texttt{legendre\_\allowbreak{}conjecture} remains open.
-\paragraph{Deciding Coq declaration.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.legendre\_\allowbreak{}small\_\allowbreak{}cases\_\allowbreak{}to\_\allowbreak{}10} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:39; no axioms).
+\paragraph{Deciding Coq declaration.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.legendre\_\allowbreak{}small\_\allowbreak{}cases\_\allowbreak{}to\_\allowbreak{}10} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:41; no axioms).
 \paragraph{Difference from the classical statement.} Analytic prime-gap estimates such as Baker-Harman-Pintz ($x^{0.525}$ vs $x^{0.5}$) and Cramér/RH-conditional short-interval bounds (requiring explicit constants smaller than $2$ in $|\pi(x + c\sqrt{x}\ln x) - \pi(x)|$) are not formalized, and \texttt{legendre\_\allowbreak{}conjecture} is open in mathematics.
 \paragraph{Scope for specialist expansion.} Areas: prime distribution, short intervals, multiplicative number theory.
 \begin{itemize}
@@ -33,14 +33,14 @@ Special cases verified: \texttt{legendre\_\allowbreak{}small\_\allowbreak{}cases
 \paragraph{Coq modules.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}, \texttt{P03d\_\allowbreak{}PrimeKuttakaCF.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
 \section*{Dependency chain}
 \subsection*{1. Conjecture \& Small Witnesses}
-\textbf{N1 Legendre predicate.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.legendre\_\allowbreak{}at} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:33; no axioms). Uses: none.
+\textbf{N1 Legendre predicate.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.legendre\_\allowbreak{}at} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:35; no axioms). Uses: none.
 
 Defines \texttt{legendre\_\allowbreak{}at n} as existence of a \texttt{Z.prime} integer $p$ strictly inside $(n^2, (n+1)^2)$, and quantifies universally in \texttt{legendre\_\allowbreak{}conjecture}.
 \begin{lstlisting}
 Definition legendre_at (n : nat) : Prop :=
   exists p : nat, (n * n < p /\ p < (n + 1) * (n + 1))%nat /\ Z.prime (Z.of_nat p).
 \end{lstlisting}
-\textbf{N2 Unconditional witnesses n = 1..10.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.legendre\_\allowbreak{}small\_\allowbreak{}cases\_\allowbreak{}to\_\allowbreak{}10} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:39; no axioms). Uses: N1.
+\textbf{N2 Unconditional witnesses n = 1..10.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.legendre\_\allowbreak{}small\_\allowbreak{}cases\_\allowbreak{}to\_\allowbreak{}10} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:41; no axioms). Uses: N1.
 
 Certifies concrete prime witnesses $(2, 5, 11, 17, 29, 37, 53, 67, 83, 101)$ via \texttt{Z.prime} proofs for every $1 \le n \le 10$.
 \begin{lstlisting}
@@ -51,14 +51,14 @@ Theorem legendre_small_cases_to_10 :
   legendre_at 10%nat.
 \end{lstlisting}
 \subsection*{2. Square-Gap Arithmetic \& Bertrand}
-\textbf{N3 Square-gap width 2n + 1.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.legendre\_\allowbreak{}interval\_\allowbreak{}width} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:58; no axioms). Uses: N1.
+\textbf{N3 Square-gap width 2n + 1.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.legendre\_\allowbreak{}interval\_\allowbreak{}width} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:60; no axioms). Uses: N1.
 
 Proves \texttt{(n + 1)\textasciicircum{}2 - n\textasciicircum{}2 = 2 * n + 1} and $(n+1)^2 \le 2 n^2$ for $n \ge 3$, shrinking the window exponentially relative to Bertrand's $[x, 2x]$.
 \begin{lstlisting}
 Theorem legendre_interval_width : forall n : nat,
   ((n + 1) * (n + 1) - n * n = 2 * n + 1)%nat.
 \end{lstlisting}
-\textbf{N4 Legendre implies Bertrand on squares.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.legendre\_\allowbreak{}implies\_\allowbreak{}bertrand\_\allowbreak{}square} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:64; no axioms). Uses: N3.
+\textbf{N4 Legendre implies Bertrand on squares.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.legendre\_\allowbreak{}implies\_\allowbreak{}bertrand\_\allowbreak{}square} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:66; no axioms). Uses: N3.
 
 Proves that \texttt{legendre\_\allowbreak{}at n} for $n \ge 3$ immediately gives a prime $p$ with $n^2 < p \le 2 n^2$.
 \begin{lstlisting}
@@ -68,7 +68,7 @@ Theorem legendre_implies_bertrand_square :
     exists p : nat, (n * n < p /\ p < 4 * n * n)%nat /\ Z.prime (Z.of_nat p).
 \end{lstlisting}
 \subsection*{3. P03e Square-Gap Polyhedron}
-\textbf{N5 P03e square-gap polyhedron.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.legendre\_\allowbreak{}gap\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:81; stdlib axioms only). Uses: N1.
+\textbf{N5 P03e square-gap polyhedron.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.legendre\_\allowbreak{}gap\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:83; stdlib axioms only). Uses: N1.
 
 Encodes $n^2 + 1 \le p \le (n+1)^2 - 1$ as a \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron} constraint and proves exact feasibility equivalence.
 \begin{lstlisting}

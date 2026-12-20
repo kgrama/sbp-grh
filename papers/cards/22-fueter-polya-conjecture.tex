@@ -23,7 +23,7 @@ Fueter and Polya (1923) proved that the only quadratic polynomial pairing functi
 The engine proves that \texttt{cantor\_\allowbreak{}pair} is injective and surjective, hence a bijection $\mathbb{N}\times\mathbb{N}\to\mathbb{N}$ (\texttt{cantor\_\allowbreak{}pair\_\allowbreak{}injective}, \texttt{cantor\_\allowbreak{}pair\_\allowbreak{}surjective}), that the swapped map is a bijection (\texttt{cantor\_\allowbreak{}swap\_\allowbreak{}bijective}), and the identity $2\,\mathrm{cantor\_pair}(x,y)=(x+y)(x+y+1)+2y$ (\texttt{cantor\_\allowbreak{}pair\_\allowbreak{}double}). No declaration states that another polynomial is not a pairing function, so the uniqueness half of the classical statement is absent.
 
 Stated only: no declaration proves the classification. \texttt{cantor\_\allowbreak{}pair\_\allowbreak{}surjective} (P202g\_\allowbreak{}FueterPolya.v:67) and \texttt{cantor\_\allowbreak{}pair\_\allowbreak{}injective} give the pairing property for the Cantor polynomial, and \texttt{cantor\_\allowbreak{}swap\_\allowbreak{}bijective} (P202g\_\allowbreak{}FueterPolya.v:83) for its swap, but these are two specific pairings, not the uniqueness claim. \texttt{usb\_\allowbreak{}unconditional\_\allowbreak{}skolem\_\allowbreak{}and\_\allowbreak{}fueter\_\allowbreak{}polya} (P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v:144) packs them with no hypotheses.
-\paragraph{Deciding Coq declaration.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}swap\_\allowbreak{}bijective} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:83; no axioms).
+\paragraph{Deciding Coq declaration.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}swap\_\allowbreak{}bijective} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:85; no axioms).
 \paragraph{Difference from the classical statement.} The engine shows that two specific polynomials are pairing functions. It does not show that no other quadratic polynomial, and no polynomial of degree at least 3, is a pairing function, so the uniqueness statement is not formalized. Instantiation: the two Cantor polynomials only.
 \paragraph{Scope for specialist expansion.} Areas: combinatorics, Coq formalization.
 \begin{itemize}
@@ -33,21 +33,21 @@ Stated only: no declaration proves the classification. \texttt{cantor\_\allowbre
 \paragraph{Coq modules.} \texttt{P202g\_\allowbreak{}FueterPolya.v}, \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}, \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}
 \section*{Dependency chain}
 \subsection*{1. Definitions}
-\textbf{N1 Cantor pairing polynomial.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:27; no axioms). Uses: none.
+\textbf{N1 Cantor pairing polynomial.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:29; no axioms). Uses: none.
 
 The Cantor pairing $(x,y)\mapsto\frac{(x+y)(x+y+1)}{2}+y$ as a natural number function, computed with the natural division by $2$.
 \begin{lstlisting}
 Definition cantor_pair (x y : nat) : nat :=
   ((x + y) * (x + y + 1)) / 2 + y.
 \end{lstlisting}
-\textbf{N2 Product of consecutive integers is even.} \texttt{P202g\_\allowbreak{}FueterPolya.mul\_\allowbreak{}succ\_\allowbreak{}even} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:30; no axioms). Uses: none.
+\textbf{N2 Product of consecutive integers is even.} \texttt{P202g\_\allowbreak{}FueterPolya.mul\_\allowbreak{}succ\_\allowbreak{}even} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:32; no axioms). Uses: none.
 
 For every natural $k$ there is $m$ with $k(k+1)=2m$.
 \begin{lstlisting}
 Lemma mul_succ_even : forall k : nat,
   exists m : nat, k * (k + 1) = 2 * m.
 \end{lstlisting}
-\textbf{N3 Doubled Cantor pairing.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair\_\allowbreak{}double} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:38; no axioms). Uses: N2.
+\textbf{N3 Doubled Cantor pairing.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair\_\allowbreak{}double} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:40; no axioms). Uses: N2.
 
 $2\,\mathrm{cantor\_pair}(x,y)=(x+y)(x+y+1)+2y$ for all naturals $x,y$. This identity avoids the division by $2$ in the proofs.
 \begin{lstlisting}
@@ -55,7 +55,7 @@ Lemma cantor_pair_double : forall x y : nat,
   2 * cantor_pair x y = (x + y) * (x + y + 1) + 2 * y.
 \end{lstlisting}
 \subsection*{2. Bijection lemmas}
-\textbf{N4 Cantor pairing is injective.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair\_\allowbreak{}injective} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:48; no axioms). Uses: N3.
+\textbf{N4 Cantor pairing is injective.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair\_\allowbreak{}injective} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:50; no axioms). Uses: N3.
 
 If $\mathrm{cantor\_pair}(x_1,y_1)=\mathrm{cantor\_pair}(x_2,y_2)$ then $x_1=x_2$ and $y_1=y_2$.
 \begin{lstlisting}
@@ -63,14 +63,14 @@ Theorem cantor_pair_injective : forall x1 y1 x2 y2 : nat,
   cantor_pair x1 y1 = cantor_pair x2 y2 ->
   x1 = x2 /\ y1 = y2.
 \end{lstlisting}
-\textbf{N5 Cantor pairing is surjective.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair\_\allowbreak{}surjective} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:67; no axioms). Uses: N3.
+\textbf{N5 Cantor pairing is surjective.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}pair\_\allowbreak{}surjective} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:69; no axioms). Uses: N3.
 
 Every natural number $n$ is $\mathrm{cantor\_pair}(x,y)$ for some naturals $x,y$.
 \begin{lstlisting}
 Theorem cantor_pair_surjective : forall n : nat,
   exists x y : nat, cantor_pair x y = n.
 \end{lstlisting}
-\textbf{N6 Swapped Cantor pairing is a bijection.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}swap\_\allowbreak{}bijective} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:83; no axioms). Uses: N4, N5.
+\textbf{N6 Swapped Cantor pairing is a bijection.} \texttt{P202g\_\allowbreak{}FueterPolya.cantor\_\allowbreak{}swap\_\allowbreak{}bijective} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:85; no axioms). Uses: N4, N5.
 
 The map $(x,y)\mapsto\mathrm{cantor\_pair}(y,x)$ is injective and surjective onto the naturals. The Coq statement is a conjunction of these two clauses.
 \begin{lstlisting}
@@ -79,7 +79,7 @@ Corollary cantor_swap_bijective :
   (forall n, exists x y, cantor_pair y x = n).
 \end{lstlisting}
 \subsection*{3. Bundled closures}
-\textbf{N7 Bundled Cantor and sum-product closures.} \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.alpoge41\_\allowbreak{}unconditional\_\allowbreak{}sbp\_\allowbreak{}closures} (\texttt{engine/P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}:170; no axioms). Uses: N4, N5.
+\textbf{N7 Bundled Cantor and sum-product closures.} \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.alpoge41\_\allowbreak{}unconditional\_\allowbreak{}sbp\_\allowbreak{}closures} (\texttt{engine/P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}:172; no axioms). Uses: N4, N5.
 
 A conjunction of closed statements in the Alpoge file. Clause (2) is the injectivity and surjectivity of \texttt{cantor\_\allowbreak{}pair}, next to the Skolem positivity clause, the sum-product clauses for progressions, a hypersurface degree clause (P202j\_\allowbreak{}Alpoge41StructuralCollapse.v:183) and a Selmer-cylinder torsion bound (P202j\_\allowbreak{}Alpoge41StructuralCollapse.v:185-189).
 \begin{lstlisting}
@@ -104,7 +104,7 @@ Theorem alpoge41_unconditional_sbp_closures :
      Forall (in_selmer_cylinder m_sel mulG chi locals) cs ->
      (length cs <= (Z.to_nat m_sel) ^ (length active_gens))%nat).
 \end{lstlisting}
-\textbf{N8 Four-term relation (different equation).} \texttt{P202g\_\allowbreak{}FueterPolya.im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:99; no axioms). Uses: none.
+\textbf{N8 Four-term relation (different equation).} \texttt{P202g\_\allowbreak{}FueterPolya.im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:101; no axioms). Uses: none.
 
 A definition, not a theorem: for a natural $n$ (a parameter), the relation $\mathrm{im\_n}(\mathrm{im\_euler\_pow}\,n\,x)+3\,\mathrm{im\_n}(\mathrm{im\_euler\_pow}\,n\,y)=\mathrm{im\_n}(\mathrm{im\_euler\_pow}\,n\,u)+3\,\mathrm{im\_n}(\mathrm{im\_euler\_pow}\,n\,v)$ on integer master states. It is not a pairing function. It is used only by the card 23 declarations in \texttt{P203\_\allowbreak{}ExplicitCardClosures}, not by any pairing result.
 \begin{lstlisting}

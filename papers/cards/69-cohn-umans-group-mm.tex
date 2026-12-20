@@ -23,7 +23,7 @@ Cohn and Umans (2003) embedded matrix multiplication into the group algebra $\ma
 Module \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems} formalizes finite groups (\texttt{FinGroup}), the Triple Product Property (\texttt{satisfies\_\allowbreak{}TPP}), and group-algebra convolution (\texttt{group\_\allowbreak{}alg\_\allowbreak{}mul}), and unconditionally proves \texttt{cohn\_\allowbreak{}umans\_\allowbreak{}tpp\_\allowbreak{}embeds\_\allowbreak{}mm}: whenever \texttt{satisfies\_\allowbreak{}TPP Gr S T U} holds, multiplying $a_G = \sum_{s\in S, t\in T} A_{s,t}\, s t^{-1}$ and $b_G = \sum_{t'\in T, u'\in U} B_{t',u'}\, t' u'^{-1}$ in $\mathbb{C}[G]$ recovers $\sum_{t\in T} A_{s,t} B_{t,u}$ at basis element $s u^{-1}$. It then constructs the order-6 symmetric group \texttt{S3\_\allowbreak{}group} cleanly from scratch, certifies the $\langle 2,2,2\rangle$ TPP witness \texttt{S = \{e, (12)\}}, \texttt{T = \{e, (13)\}}, \texttt{U = \{e, (23)\}} (\texttt{s3\_\allowbreak{}tpp\_\allowbreak{}2x2x2}), and defines \texttt{cohn\_\allowbreak{}umans\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} and \texttt{tpp\_\allowbreak{}capacity\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}.
 
 Group-algebra reduction and S\_\allowbreak{}3 witness proved: \texttt{cohn\_\allowbreak{}umans\_\allowbreak{}tpp\_\allowbreak{}embeds\_\allowbreak{}mm} (P116q\_\allowbreak{}MatrixMultOpenProblems.v:840-905) proves the Cohn-Umans reduction for every finite group satisfying TPP, and \texttt{s3\_\allowbreak{}tpp\_\allowbreak{}2x2x2} (P116q\_\allowbreak{}MatrixMultOpenProblems.v:964-980) verifies a concrete $\langle 2, 2, 2\rangle$ TPP embedding inside $S_3$ (order 6). Constructing asymptotic group/STPP families realizing $\omega = 2$ (\texttt{cohn\_\allowbreak{}umans\_\allowbreak{}conjecture\_\allowbreak{}pinpoint}) remains open.
-\paragraph{Deciding Coq declaration.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.cohn\_\allowbreak{}umans\_\allowbreak{}tpp\_\allowbreak{}embeds\_\allowbreak{}mm} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:840; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.cohn\_\allowbreak{}umans\_\allowbreak{}tpp\_\allowbreak{}embeds\_\allowbreak{}mm} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:842; stdlib axioms only).
 \paragraph{Difference from the classical statement.} Representation-theoretic character-degree decomposition of $\mathbb{C}[G] \cong \bigoplus_i M_{d_i}(\mathbb{C})$ (turning $|G|$ into Schönhage-style sum bounds $\sum d_i^\omega \ge \dots$) and Cohn-Umans-Kleinberg-Szegedy wreath-product Simultaneous TPP constructions giving $\omega \le 2.41$ are not formalized, and \texttt{cohn\_\allowbreak{}umans\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} is open.
 \paragraph{Scope for specialist expansion.} Areas: group algebras, representation theory, algebraic complexity.
 \begin{itemize}
@@ -33,7 +33,7 @@ Group-algebra reduction and S\_\allowbreak{}3 witness proved: \texttt{cohn\_\all
 \paragraph{Coq modules.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
 \section*{Dependency chain}
 \subsection*{1. Finite Group Algebra \& TPP Embedding}
-\textbf{N1 Triple Product Property.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.satisfies\_\allowbreak{}TPP} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:726; no axioms). Uses: none.
+\textbf{N1 Triple Product Property.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.satisfies\_\allowbreak{}TPP} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:728; no axioms). Uses: none.
 
 Formalizes \texttt{FinGroup} and \texttt{satisfies\_\allowbreak{}TPP Gr S T U}: no-duplicate subsets where $s_1^{-1} s_2 t_1^{-1} t_2 u_1^{-1} u_2 = 1$ forces equality of all three pairs.
 \begin{lstlisting}
@@ -47,7 +47,7 @@ Definition satisfies_TPP (Gr : FinGroup) (S T U : list (g_car Gr)) : Prop :=
              (g_mul Gr (g_inv Gr u1) u2) = g_one Gr ->
     s1 = s2 /\ t1 = t2 /\ u1 = u2.
 \end{lstlisting}
-\textbf{N2 TPP embeds MM in group algebra.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.cohn\_\allowbreak{}umans\_\allowbreak{}tpp\_\allowbreak{}embeds\_\allowbreak{}mm} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:840; stdlib axioms only). Uses: N1.
+\textbf{N2 TPP embeds MM in group algebra.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.cohn\_\allowbreak{}umans\_\allowbreak{}tpp\_\allowbreak{}embeds\_\allowbreak{}mm} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:842; stdlib axioms only). Uses: N1.
 
 Proves via \texttt{tpp\_\allowbreak{}pair\_\allowbreak{}unique} and \texttt{group\_\allowbreak{}sum\_\allowbreak{}pull\_\allowbreak{}pairs} that the coefficient of $s u^{-1}$ in \texttt{group\_\allowbreak{}alg\_\allowbreak{}mul Gr a\_\allowbreak{}G b\_\allowbreak{}G} equals $\sum_{t\in T} A_{s,t} B_{t,u}$.
 \begin{lstlisting}
@@ -66,7 +66,7 @@ Theorem cohn_umans_tpp_embeds_mm :
     sum_list T (fun t => A s t * B t u).
 \end{lstlisting}
 \subsection*{2. Explicit S\_\allowbreak{}3 Witness for \textless{}2,2,2\textgreater{}}
-\textbf{N3 S\_\allowbreak{}3 group \& \textless{}2,2,2\textgreater{} TPP witness.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.s3\_\allowbreak{}tpp\_\allowbreak{}2x2x2} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:964; no axioms). Uses: N1, N2.
+\textbf{N3 S\_\allowbreak{}3 group \& \textless{}2,2,2\textgreater{} TPP witness.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.s3\_\allowbreak{}tpp\_\allowbreak{}2x2x2} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:966; no axioms). Uses: N1, N2.
 
 Builds \texttt{S3\_\allowbreak{}group} (order 6) and certifies \texttt{satisfies\_\allowbreak{}TPP S3\_\allowbreak{}group [e; (12)] [e; (13)] [e; (23)]}, embedding $2\times 2$ MM into $\mathbb{R}[S_3]$.
 \begin{lstlisting}
@@ -74,7 +74,7 @@ Theorem s3_tpp_2x2x2 :
   satisfies_TPP S3_group [s3_e; s3_12] [s3_e; s3_13] [s3_e; s3_23].
 \end{lstlisting}
 \subsection*{3. Capacity Window \& Open Conjecture}
-\textbf{N4 Cohn-Umans conjecture \& capacity.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.tpp\_\allowbreak{}capacity\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:996; stdlib axioms only). Uses: N3.
+\textbf{N4 Cohn-Umans conjecture \& capacity.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.tpp\_\allowbreak{}capacity\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:998; stdlib axioms only). Uses: N3.
 
 States \texttt{cohn\_\allowbreak{}umans\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} and bounds the group-algebra capacity window \texttt{n\textasciicircum{}2 \textless{}= |G| \textless{}= n\textasciicircum{}3} (\texttt{4 \textless{}= 6 \textless{}= 8} for $S_3$) in \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron}.
 \begin{lstlisting}

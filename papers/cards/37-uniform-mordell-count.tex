@@ -23,7 +23,7 @@ Let $g \ge 2$ and $R \ge 0$. The uniform Mordell conjecture asks for a constant 
 The engine defines \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}pinpoint} over abstract functions \texttt{genus}, \texttt{rk} and \texttt{pt\_\allowbreak{}count} on the curve index. \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}implies\_\allowbreak{}uniform} proves it from the sharp uniform count pinpoint, which is an argument. \texttt{usb\_\allowbreak{}mordell\_\allowbreak{}uniform\_\allowbreak{}and\_\allowbreak{}zp\_\allowbreak{}chains} repeats this implication as its second conjunct.
 
 Conditional: \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}implies\_\allowbreak{}uniform} (P115c\_\allowbreak{}VariantPinpoints.v:273-282) takes the sharp uniform count pinpoint as hypothesis, and \texttt{usb\_\allowbreak{}mordell\_\allowbreak{}uniform\_\allowbreak{}and\_\allowbreak{}zp\_\allowbreak{}chains} (P120e:368-383) takes it too. No theorem concludes the uniform pinpoint without it.
-\paragraph{Deciding Coq declaration.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}implies\_\allowbreak{}uniform} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:273; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}implies\_\allowbreak{}uniform} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:275; stdlib axioms only).
 \paragraph{Difference from the classical statement.} The predicate is about abstract functions on the index type, with no curve, field or point set. The bound $B$ depends on $g$ and $R$ only, which is stronger than the proved Dimitrov-Gao-Habegger and Kühne bound, whose constant also depends on $[K:\mathbb{Q}]$. The sharp hypothesis is stronger than the bound it implies, and the engine does not derive it from anything.
 \paragraph{Scope for specialist expansion.} Areas: arithmetic geometry, Coq formalization.
 \begin{itemize}
@@ -33,7 +33,7 @@ Conditional: \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbr
 \paragraph{Coq modules.} \texttt{P115c\_\allowbreak{}VariantPinpoints.v}, \texttt{P115b\_\allowbreak{}HigherAGPinpoints.v}, \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}
 \section*{Dependency chain}
 \subsection*{1. Definitions}
-\textbf{N1 Height ceiling polyhedron.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:88; stdlib axioms only). Uses: none.
+\textbf{N1 Height ceiling polyhedron.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:90; stdlib axioms only). Uses: none.
 
 The one-variable polyhedron with constraints $u \le B$ and $-u \le -h$, that is $h \le u \le B$.
 \begin{lstlisting}
@@ -41,13 +41,13 @@ Definition height_ceiling_polyhedron (hP B : R) : list HalfSpace :=
   [ mk_halfspace [1] B;
     mk_halfspace [- 1] (- hP) ].
 \end{lstlisting}
-\textbf{N4 Uniform count polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:246; stdlib axioms only). Uses: N1.
+\textbf{N4 Uniform count polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:248; stdlib axioms only). Uses: N1.
 
 For natural numbers \texttt{cnt} and \texttt{B}, the height ceiling polyhedron with $h = \mathrm{cnt}$ and bound $B$, both cast to reals.
 \begin{lstlisting}
 Definition uniform_mordell_count_polyhedron (cnt B : nat) : list HalfSpace := height_ceiling_polyhedron (INR cnt) (INR B).
 \end{lstlisting}
-\textbf{N5 Uniform count pinpoint predicate.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:247; stdlib axioms only). Uses: N4.
+\textbf{N5 Uniform count pinpoint predicate.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:249; stdlib axioms only). Uses: N4.
 
 For every $g \ge 2$ and every $R$ there is $B$ such that every $C$ of genus $g$ with rank at most $R$ has a feasible polyhedron for the bound $\#C \le B$.
 \begin{lstlisting}
@@ -55,7 +55,7 @@ Definition uniform_mordell_count_pinpoint (genus rk pt_count : nat -> nat) : Pro
   forall g Rmax : nat, (2 <= g)%nat -> exists B : nat, forall C : nat, genus C = g -> (rk C <= Rmax)%nat ->
     exists u, in_polyhedron (uniform_mordell_count_polyhedron (pt_count C) B) [u].
 \end{lstlisting}
-\textbf{N8 Uniform sharp count pinpoint predicate.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:230; stdlib axioms only). Uses: none.
+\textbf{N8 Uniform sharp count pinpoint predicate.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:232; stdlib axioms only). Uses: none.
 
 For every $g \ge 2$ there is $c_{\mathrm{base}} \ge 1$ such that every $C$ of genus $g$ with at least one point has a feasible point of the sharp count slope polyhedron \texttt{uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}polyhedron}.
 \begin{lstlisting}
@@ -64,33 +64,33 @@ Definition uniform_mordell_count_sharp_pinpoint (genus rk pt_count : nat -> nat)
     exists u_N u_r, in_polyhedron (uniform_mordell_count_sharp_polyhedron (pt_count C) (rk C) c_base) [u_N; u_r].
 \end{lstlisting}
 \subsection*{2. Core lemmas}
-\textbf{N2 Height ceiling feasibility.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:92; stdlib axioms only). Uses: N1.
+\textbf{N2 Height ceiling feasibility.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.height\_\allowbreak{}ceiling\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:94; stdlib axioms only). Uses: N1.
 
 The height ceiling polyhedron is feasible if and only if $h \le B$.
 \begin{lstlisting}
 Theorem height_ceiling_polyhedron_feasible_iff : forall hP B : R,
   (exists u, in_polyhedron (height_ceiling_polyhedron hP B) [u]) <-> hP <= B.
 \end{lstlisting}
-\textbf{N3 Count ceiling feasibility.} \texttt{P115c\_\allowbreak{}VariantPinpoints.count\_\allowbreak{}ceiling\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:71; stdlib axioms only). Uses: N2.
+\textbf{N3 Count ceiling feasibility.} \texttt{P115c\_\allowbreak{}VariantPinpoints.count\_\allowbreak{}ceiling\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:73; stdlib axioms only). Uses: N2.
 
 For natural numbers $a$ and $b$, the height ceiling polyhedron for the counts $a$ and $b$ is feasible if and only if $a \le b$.
 \begin{lstlisting}
 Lemma count_ceiling_feasible_iff : forall a b : nat, (exists u, in_polyhedron (height_ceiling_polyhedron (INR a) (INR b)) [u]) <-> (a <= b)%nat.
 \end{lstlisting}
-\textbf{N6 Uniform count pinpoint is the bound.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:250; stdlib axioms only). Uses: N3, N4, N5.
+\textbf{N6 Uniform count pinpoint is the bound.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:252; stdlib axioms only). Uses: N3, N4, N5.
 
 The uniform count pinpoint holds if and only if for every $g \ge 2$ and $R$ there is $B$ with $\mathrm{pt\_count}(C) \le B$ for every $C$ of genus $g$ and rank at most $R$.
 \begin{lstlisting}
 Theorem uniform_mordell_count_pinpoint_iff : forall genus rk pt_count, uniform_mordell_count_pinpoint genus rk pt_count <->
   (forall g Rmax : nat, (2 <= g)%nat -> exists B : nat, forall C : nat, genus C = g -> (rk C <= Rmax)%nat -> (pt_count C <= B)%nat).
 \end{lstlisting}
-\textbf{N7 Real power is monotone in the exponent.} \texttt{P115c\_\allowbreak{}VariantPinpoints.rpower\_\allowbreak{}le\_\allowbreak{}mono\_\allowbreak{}exp} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:66; stdlib axioms only). Uses: none.
+\textbf{N7 Real power is monotone in the exponent.} \texttt{P115c\_\allowbreak{}VariantPinpoints.rpower\_\allowbreak{}le\_\allowbreak{}mono\_\allowbreak{}exp} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:68; stdlib axioms only). Uses: none.
 
 For $b \ge 1$ and $x \le y$ one has $b^x \le b^y$, where \texttt{Rpower} is the real power.
 \begin{lstlisting}
 Lemma rpower_le_mono_exp : forall b x y : R, 1 <= b -> x <= y -> Rpower b x <= Rpower b y.
 \end{lstlisting}
-\textbf{N9 Sharp count pinpoint is the bound.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:233; stdlib axioms only). Uses: N8.
+\textbf{N9 Sharp count pinpoint is the bound.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}count\_\allowbreak{}sharp\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:235; stdlib axioms only). Uses: N8.
 
 The sharp pinpoint holds if and only if for each $g \ge 2$ there is $c_{\mathrm{base}} \ge 1$ with $\#C \le c_{\mathrm{base}}^{\,1+\mathrm{rk}\,C}$ for every $C$ of genus $g$ having at least one point.
 \begin{lstlisting}
@@ -98,14 +98,14 @@ Theorem uniform_mordell_count_sharp_pinpoint_iff : forall genus rk pt_count, uni
   (forall g : nat, (2 <= g)%nat -> exists c_base : R, 1 <= c_base /\ forall C : nat, genus C = g -> (1 <= pt_count C)%nat -> INR (pt_count C) <= Rpower c_base (1 + INR (rk C))).
 \end{lstlisting}
 \subsection*{3. Main results}
-\textbf{N10 Sharp count implies uniform count.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}implies\_\allowbreak{}uniform} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:273; stdlib axioms only). Uses: N5, N6, N7, N8, N9.
+\textbf{N10 Sharp count implies uniform count.} \texttt{P115c\_\allowbreak{}VariantPinpoints.uniform\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}implies\_\allowbreak{}uniform} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:275; stdlib axioms only). Uses: N5, N6, N7, N8, N9.
 
 The sharp uniform count pinpoint implies the uniform count pinpoint. The bound is $B = \max(1, \lfloor c_{\mathrm{base}}^{\,1+R} \rfloor + 1)$ for the rank ceiling $R$.
 \begin{lstlisting}
 Theorem uniform_mordell_sharp_implies_uniform : forall genus rk pt_count,
   uniform_mordell_count_sharp_pinpoint genus rk pt_count -> uniform_mordell_count_pinpoint genus rk pt_count.
 \end{lstlisting}
-\textbf{N11 Second conjunct of the chained closure.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}mordell\_\allowbreak{}uniform\_\allowbreak{}and\_\allowbreak{}zp\_\allowbreak{}chains} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:368; stdlib axioms only). Uses: N8, N10.
+\textbf{N11 Second conjunct of the chained closure.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}mordell\_\allowbreak{}uniform\_\allowbreak{}and\_\allowbreak{}zp\_\allowbreak{}chains} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:370; stdlib axioms only). Uses: N8, N10.
 
 Second conjunct: the sharp uniform count pinpoint, taken as an argument, gives the uniform count pinpoint together with \texttt{mordell\_\allowbreak{}plane\_\allowbreak{}curves\_\allowbreak{}pinpoint} under the genus identity for $\deg C \ge 4$. The first conjunct is the effective Mordell closure.
 \begin{lstlisting}

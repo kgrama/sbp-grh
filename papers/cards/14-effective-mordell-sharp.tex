@@ -23,7 +23,7 @@ Let $C$ be a curve of genus $g \ge 2$ over a number field $K$, with a height $h_
 \texttt{effective\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}pinpoint} is the predicate $h(P) \le c_1(g)\,h_F(C) + c_2(g)$ on abstract data, with $c_1 > 0$. \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}effective\_\allowbreak{}mordell\_\allowbreak{}and\_\allowbreak{}faltings} and \texttt{usb\_\allowbreak{}mordell\_\allowbreak{}uniform\_\allowbreak{}and\_\allowbreak{}zp\_\allowbreak{}chains} prove it from one \texttt{DomainAffineWitness} per curve, which is a hypothesis. \texttt{effective\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}implies\_\allowbreak{}faltings} takes the predicate as an argument. \texttt{usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} concludes it with no hypothesis beyond $0 < \ln B$, but only for shtuka-loss heights with $c_1 = 1$ and $c_2 = 0$.
 
 Special case: \texttt{usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v:490-544, part 4) gives \texttt{effective\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}pinpoint} for shtuka-loss heights with $c_1=1$, $c_2=0$, assuming only $0<\ln B$. The general pinpoint is conditional on the per-curve witnesses of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}effective\_\allowbreak{}mordell\_\allowbreak{}and\_\allowbreak{}faltings} (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:138-164).
-\paragraph{Deciding Coq declaration.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:490; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:492; stdlib axioms only).
 \paragraph{Difference from the classical statement.} The engine does not fix $h_F$ or the constants. $h_F$, $c_1$ and $c_2$ are arbitrary functions, the points are an abstract type, and there is no number field. Each witness hypothesis is equivalent to the bound $h(P) \le c_1\,h_F + c_2$ on its curve, so the chain adds no content beyond that hypothesis. The unconditional instance (\texttt{usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure}, P120e:532-536) takes $h$ to be \texttt{sc\_\allowbreak{}total\_\allowbreak{}loss\_\allowbreak{}rho} of an absolute shtuka family at the primes up to $t$, takes $h_F$ to be the matrix-entropy cost of the same family, and sets $c_1 = 1$, $c_2 = 0$.
 \paragraph{Scope for specialist expansion.} Areas: arithmetic geometry, Coq formalization.
 \begin{itemize}
@@ -34,27 +34,27 @@ Special case: \texttt{usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbre
 \paragraph{Coq modules.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.v}, \texttt{P115c\_\allowbreak{}VariantPinpoints.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}, \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}, \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}, \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{P116f\_\allowbreak{}NDNavierStokesKuttakaCF.v}
 \section*{Dependency chain}
 \subsection*{1. Definitions}
-\textbf{N1 Slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:18; stdlib axioms only). Uses: none.
+\textbf{N1 Slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:20; stdlib axioms only). Uses: none.
 
 Three half-spaces $u_1 - \lambda u_2 \le o$, $-u_1 \le -\ell$ and $u_2 \le r$, with slope $\lambda$, offset $o$, lhs $\ell$ and rhs $r$.
 \begin{lstlisting}
 Definition slope_polyhedron_2 (lhs rhs slope offset : R) : list HalfSpace :=
   [ mk_halfspace [1; - slope] offset; mk_halfspace [- 1; 0] (- lhs); mk_halfspace [0; 1] rhs ].
 \end{lstlisting}
-\textbf{N2 Sharp Mordell polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.effective\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:200; stdlib axioms only). Uses: N1.
+\textbf{N2 Sharp Mordell polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.effective\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:202; stdlib axioms only). Uses: N1.
 
 \texttt{slope\_\allowbreak{}polyhedron\_\allowbreak{}2} with lhs $h(P)$, rhs $h_F(C)$, slope $c_1$ and offset $c_2$.
 \begin{lstlisting}
 Definition effective_mordell_sharp_polyhedron (hP hF c1 c2 : R) : list HalfSpace := slope_polyhedron_2 hP hF c1 c2.
 \end{lstlisting}
-\textbf{N3 Half-space polyhedron membership.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:64; stdlib axioms only). Uses: none.
+\textbf{N3 Half-space polyhedron membership.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:66; stdlib axioms only). Uses: none.
 
 A vector lies in \texttt{in\_\allowbreak{}polyhedron Hs x} if and only if every half-space $a \cdot x \le r$ in the list holds.
 \begin{lstlisting}
 Definition in_polyhedron (Hs : list HalfSpace) (x : list R) : Prop :=
   Forall (fun H => in_halfspace H x) Hs.
 \end{lstlisting}
-\textbf{N5 Sharp Mordell pinpoint predicate.} \texttt{P115c\_\allowbreak{}VariantPinpoints.effective\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:201; stdlib axioms only). Uses: N2.
+\textbf{N5 Sharp Mordell pinpoint predicate.} \texttt{P115c\_\allowbreak{}VariantPinpoints.effective\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:203; stdlib axioms only). Uses: N2.
 
 For each $g \ge 2$, $c_1(g) > 0$ (a given function with a positivity clause), and every $P$ on every $C$ of genus $g$ has a feasible sharp Mordell polyhedron.
 \begin{lstlisting}
@@ -62,7 +62,7 @@ Definition effective_mordell_sharp_pinpoint {Pt : Type} (genus : nat -> nat) (on
   forall g : nat, (2 <= g)%nat -> 0 < c1_of g /\ forall C : nat, genus C = g -> forall P : Pt, on_C C P ->
     exists u_h u_f, in_polyhedron (effective_mordell_sharp_polyhedron (h_pt P) (h_F C) (c1_of g) (c2_of g)) [u_h; u_f].
 \end{lstlisting}
-\textbf{N7 Domain affine witness.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:87; stdlib axioms only). Uses: none.
+\textbf{N7 Domain affine witness.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:89; stdlib axioms only). Uses: none.
 
 A proposition with two fields. For admissible $x$ it requires $0 < Q(x)$ and \texttt{kuttaka\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}affine} $(P(x), Q(x)) = $ true.
 \begin{lstlisting}
@@ -72,14 +72,14 @@ Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) :
     kuttaka_rebase_is_affine (usb_P U x) (usb_Q_den U x) = true
 }.
 \end{lstlisting}
-\textbf{N8 Kuttaka affinity test.} \texttt{P116f\_\allowbreak{}NDNavierStokesKuttakaCF.kuttaka\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}affine} (\texttt{engine/P116f\_\allowbreak{}NDNavierStokesKuttakaCF.v}:355; stdlib axioms only). Uses: none.
+\textbf{N8 Kuttaka affinity test.} \texttt{P116f\_\allowbreak{}NDNavierStokesKuttakaCF.kuttaka\_\allowbreak{}rebase\_\allowbreak{}is\_\allowbreak{}affine} (\texttt{engine/P116f\_\allowbreak{}NDNavierStokesKuttakaCF.v}:357; stdlib axioms only). Uses: none.
 
 Returns true if and only if $|P| \le |Q|$, decided by \texttt{Rle\_\allowbreak{}lt\_\allowbreak{}dec}.
 \begin{lstlisting}
 Definition kuttaka_rebase_is_affine (P Q : R) : bool :=
   if Rle_lt_dec (Rabs P) (Rabs Q) then true else false.
 \end{lstlisting}
-\textbf{N9 Height ceiling solver base.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.height\_\allowbreak{}ceiling\_\allowbreak{}usb} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:32; stdlib axioms only). Uses: none.
+\textbf{N9 Height ceiling solver base.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.height\_\allowbreak{}ceiling\_\allowbreak{}usb} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:34; stdlib axioms only). Uses: none.
 
 The solver base with $P(x) = \exp(h(x))$ and $Q = \exp(B)$.
 \begin{lstlisting}
@@ -92,14 +92,14 @@ Definition height_ceiling_usb {Pt : Type} (h_pt : Pt -> R) (B : R) : UniversalSo
     (pos_guard_nondeg Pt (fun P => exp (h_pt P)) (fun _ => exp B)).
 \end{lstlisting}
 \subsection*{2. Core lemmas}
-\textbf{N4 Slope polyhedron feasibility.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:23; stdlib axioms only). Uses: N1, N3.
+\textbf{N4 Slope polyhedron feasibility.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:25; stdlib axioms only). Uses: N1, N3.
 
 For slope $\lambda \ge 0$ the slope polyhedron is feasible if and only if $\ell \le \lambda r + o$.
 \begin{lstlisting}
 Lemma slope_polyhedron_2_feasible_iff : forall lhs rhs slope offset : R, 0 <= slope ->
   (exists u_1 u_2, in_polyhedron (slope_polyhedron_2 lhs rhs slope offset) [u_1; u_2]) <-> lhs <= slope * rhs + offset.
 \end{lstlisting}
-\textbf{N6 Sharp pinpoint equals linear bound.} \texttt{P115c\_\allowbreak{}VariantPinpoints.effective\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:204; stdlib axioms only). Uses: N4, N5.
+\textbf{N6 Sharp pinpoint equals linear bound.} \texttt{P115c\_\allowbreak{}VariantPinpoints.effective\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:206; stdlib axioms only). Uses: N4, N5.
 
 The sharp pinpoint holds if and only if $h(P) \le c_1(g)\,h_F(C) + c_2(g)$ for every $C$ of genus $g \ge 2$ and every $P$ on $C$, with $c_1(g) > 0$.
 \begin{lstlisting}
@@ -107,7 +107,7 @@ Theorem effective_mordell_sharp_pinpoint_iff : forall {Pt : Type} (genus : nat -
   effective_mordell_sharp_pinpoint genus on_C h_pt h_F c1_of c2_of <->
   (forall g : nat, (2 <= g)%nat -> 0 < c1_of g /\ forall C : nat, genus C = g -> forall P : Pt, on_C C P -> h_pt P <= c1_of g * h_F C + c2_of g).
 \end{lstlisting}
-\textbf{N10 Affine witness gives height ceiling.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}height\_\allowbreak{}ceiling} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:304; stdlib axioms only). Uses: N7, N15.
+\textbf{N10 Affine witness gives height ceiling.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}height\_\allowbreak{}ceiling} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:306; stdlib axioms only). Uses: N7, N15.
 
 A witness with $P = \exp h$ and $Q = \exp B$ gives $h(x) \le B$ on admissible $x$, together with a feasible height ceiling polyhedron.
 \begin{lstlisting}
@@ -120,7 +120,7 @@ Theorem usb_affine_witness_height_ceiling :
     h x <= B /\
     exists u, in_polyhedron (height_ceiling_polyhedron (h x) B) [u].
 \end{lstlisting}
-\textbf{N15 Affinity bound for admissible points.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:244; stdlib axioms only). Uses: N7.
+\textbf{N15 Affinity bound for admissible points.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:246; stdlib axioms only). Uses: N7.
 
 For a \texttt{DomainAffineWitness} and admissible $x$: $|P(x)| \le Q(x)$, $P(x) \le Q(x)$, and \texttt{kuttaka\_\allowbreak{}rebase\_\allowbreak{}val} equals $P(x)/Q(x)$.
 \begin{lstlisting}
@@ -132,7 +132,7 @@ Theorem usb_affine_witness_le :
     usb_P U x <= usb_Q_den U x /\
     kuttaka_rebase_val (usb_P U x) (usb_Q_den U x) = usb_P U x / usb_Q_den U x.
 \end{lstlisting}
-\textbf{N16 Faltings height ceiling predicate.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.effective\_\allowbreak{}faltings\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:179; stdlib axioms only). Uses: none.
+\textbf{N16 Faltings height ceiling predicate.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.effective\_\allowbreak{}faltings\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:181; stdlib axioms only). Uses: none.
 
 For every curve $C$ of genus at least 2 and every point $P$ on $C$, the height ceiling polyhedron for $h(P)$ and $B(C)$ is feasible, that is $h(P) \le B(C)$.
 \begin{lstlisting}
@@ -144,7 +144,7 @@ Definition effective_faltings_pinpoint
       exists u, in_polyhedron (height_ceiling_polyhedron (h_pt P) (B_of C)) [u].
 \end{lstlisting}
 \subsection*{3. Main results}
-\textbf{N11 Witness closes sharp Mordell.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}effective\_\allowbreak{}mordell\_\allowbreak{}and\_\allowbreak{}faltings} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:138; stdlib axioms only). Uses: N5, N6, N7, N9, N10, N16.
+\textbf{N11 Witness closes sharp Mordell.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}effective\_\allowbreak{}mordell\_\allowbreak{}and\_\allowbreak{}faltings} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:140; stdlib axioms only). Uses: N5, N6, N7, N9, N10, N16.
 
 Under $c_1(g) > 0$ and one witness per curve, the sharp pinpoint holds, and so does the Faltings pinpoint with the same bound.
 \begin{lstlisting}
@@ -159,7 +159,7 @@ Theorem usb_witness_closes_effective_mordell_and_faltings :
   effective_mordell_sharp_pinpoint genus on_C h_pt h_F c1_of c2_of /\
   effective_faltings_pinpoint genus on_C h_pt (fun C => c1_of (genus C) * h_F C + c2_of (genus C)).
 \end{lstlisting}
-\textbf{N12 Sharp Mordell implies Faltings.} \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.effective\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}implies\_\allowbreak{}faltings} (\texttt{engine/P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}:80; stdlib axioms only). Uses: N5, N6, N16.
+\textbf{N12 Sharp Mordell implies Faltings.} \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.effective\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}implies\_\allowbreak{}faltings} (\texttt{engine/P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}:82; stdlib axioms only). Uses: N5, N6, N16.
 
 Given the sharp pinpoint, the Faltings pinpoint holds with $B(C) = c_1(g)\,h_F(C) + c_2(g)$.
 \begin{lstlisting}
@@ -170,7 +170,7 @@ Theorem effective_mordell_sharp_implies_faltings :
   effective_faltings_pinpoint genus on_C h_pt
     (fun C => c1_of (genus C) * h_F C + c2_of (genus C)).
 \end{lstlisting}
-\textbf{N13 Chained closures for Mordell.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}mordell\_\allowbreak{}uniform\_\allowbreak{}and\_\allowbreak{}zp\_\allowbreak{}chains} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:368; stdlib axioms only). Uses: N5, N6, N11, N16.
+\textbf{N13 Chained closures for Mordell.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}mordell\_\allowbreak{}uniform\_\allowbreak{}and\_\allowbreak{}zp\_\allowbreak{}chains} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:370; stdlib axioms only). Uses: N5, N6, N11, N16.
 
 Its hypotheses are those of N11: $c_1(g) > 0$ and one witness per curve. The first conjunct is the sharp pinpoint, the second the Faltings pinpoint, and the third \texttt{sharp\_\allowbreak{}mordell\_\allowbreak{}pinpoint} (P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v:376-378). The second and third parts of the conjunction (uniform counts, Zilber-Pink) have their own hypotheses (P120e:379-392) and this card does not use them.
 \begin{lstlisting}
@@ -200,7 +200,7 @@ Theorem usb_mordell_uniform_and_zp_chains :
       (forall B : R, exists xs : list Pt, forall P : Pt, h_pt P <= B -> In P xs) ->
       zilber_pink_pinpoint in_atypical is_proper_special)).
 \end{lstlisting}
-\textbf{N14 Shtuka-loss special case of the sharp bound.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:490; stdlib axioms only). Uses: N5, N7, N9.
+\textbf{N14 Shtuka-loss special case of the sharp bound.} \texttt{P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.usb\_\allowbreak{}absolute\_\allowbreak{}shtuka\_\allowbreak{}unconditional\_\allowbreak{}chained\_\allowbreak{}closure} (\texttt{engine/P120e\_\allowbreak{}UniversalWitness\_\allowbreak{}ChainedClosures.v}:492; stdlib axioms only). Uses: N5, N7, N9.
 
 The sharp Mordell item of the fourth block of the conclusion gives \texttt{effective\_\allowbreak{}mordell\_\allowbreak{}sharp\_\allowbreak{}pinpoint} with $c_1 \equiv 1$ and $c_2 \equiv 0$, for the shtuka-loss heights and the matrix-entropy bound $h_F$ of the construction. The only hypothesis is $0 < \ln B$; the families are universally quantified. This is the special case described in the gap.
 \begin{lstlisting}

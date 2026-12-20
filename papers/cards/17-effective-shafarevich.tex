@@ -23,7 +23,7 @@ Shafarevich's theorem: for every finite set $S$ of primes there are only finitel
 Assuming \texttt{abc\_\allowbreak{}conjecture} as an argument, \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded} proves that for every $R_0 \ge 1$ there is $M>0$ with $A \le M$ and $B \le M$ for all natural numbers $A,B \ge 1$ with $\gcd(4A^3,27B^2)=1$ and $\mathrm{rad}(A)\,\mathrm{rad}(B)\,\mathrm{rad}(D)\le R_0$, where $D=4A^3+27B^2$. The lemma \texttt{im\_\allowbreak{}abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1} gives the same statement for pairs of \texttt{int\_\allowbreak{}master} states.
 
 Conditional: \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded} (P111\_\allowbreak{}MordellShafarevich.v:156) and \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties\_\allowbreak{}g1} (P203\_\allowbreak{}ExplicitCardClosures) both take \texttt{abc\_\allowbreak{}conjecture} as an explicit hypothesis; together they prove boundedness and explicit finite-list enumeration of short Weierstrass pairs $(A,B)$ under \texttt{weierstrass\_\allowbreak{}good\_\allowbreak{}outside S 1}.
-\paragraph{Deciding Coq declaration.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties\_\allowbreak{}g1} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:582; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties\_\allowbreak{}g1} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:584; stdlib axioms only).
 \paragraph{Difference from the classical statement.} The engine has no elliptic curves over $\mathbb{Q}$, only integer pairs $(A,B)$ with the discriminant core $D=4A^3+27B^2$ and the coprimality condition $\gcd(4A^3,27B^2)=1$. The finiteness input is a bound on the product $\mathrm{rad}(A)\,\mathrm{rad}(B)\,\mathrm{rad}(D)$ rather than a fixed finite set of bad primes.
 \paragraph{Scope for specialist expansion.} Areas: arithmetic geometry (elliptic curves, Shafarevich finiteness), Coq formalization.
 \begin{itemize}
@@ -33,21 +33,21 @@ Conditional: \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allow
 \paragraph{Coq modules.} \texttt{P109\_\allowbreak{}ABC.v}, \texttt{P111\_\allowbreak{}MordellShafarevich.v}, \texttt{P201c\_\allowbreak{}IntMasterMordell.v}, \texttt{P02d\_\allowbreak{}IntegerMaster.v}, \texttt{N16\_\allowbreak{}RadicalLine.v}, \texttt{P203\_\allowbreak{}ExplicitCardClosures.v}
 \section*{Dependency chain}
 \subsection*{1. Definitions}
-\textbf{N1 Discriminant core of a short Weierstrass model.} \texttt{P111\_\allowbreak{}MordellShafarevich.weierstrass\_\allowbreak{}disc\_\allowbreak{}core} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:88; no axioms). Uses: none.
+\textbf{N1 Discriminant core of a short Weierstrass model.} \texttt{P111\_\allowbreak{}MordellShafarevich.weierstrass\_\allowbreak{}disc\_\allowbreak{}core} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:90; no axioms). Uses: none.
 
 For natural numbers $A,B$ the value $D(A,B)=4A^3+27B^2$. It equals $-\Delta/16$ for the curve $y^2=x^3+Ax+B$.
 \begin{lstlisting}
 Definition weierstrass_disc_core (A B : nat) : nat :=
   (4 * A ^ 3 + 27 * B ^ 2)%nat.
 \end{lstlisting}
-\textbf{N2 ABC triple.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}triple} (\texttt{engine/P109\_\allowbreak{}ABC.v}:62; no axioms). Uses: none.
+\textbf{N2 ABC triple.} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}triple} (\texttt{engine/P109\_\allowbreak{}ABC.v}:64; no axioms). Uses: none.
 
 A triple $(a,b,c)$ with $a\ge 1$, $b\ge 1$, $a+b=c$ and $\gcd(a,b)=1$.
 \begin{lstlisting}
 Definition abc_triple (a b c : nat) : Prop :=
   (1 <= a)%nat /\ (1 <= b)%nat /\ (a + b = c)%nat /\ Nat.gcd a b = 1%nat.
 \end{lstlisting}
-\textbf{N3 ABC conjecture (multiplicative form).} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture} (\texttt{engine/P109\_\allowbreak{}ABC.v}:503; stdlib axioms only). Uses: N2, N4.
+\textbf{N3 ABC conjecture (multiplicative form).} \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture} (\texttt{engine/P109\_\allowbreak{}ABC.v}:505; stdlib axioms only). Uses: N2, N4.
 
 For every $\varepsilon>0$ there is $K>0$ with $c\le K\,\mathrm{rad}(abc)^{1+\varepsilon}$ for every ABC triple $(a,b,c)$.
 \begin{lstlisting}
@@ -57,20 +57,20 @@ Definition abc_conjecture : Prop :=
       forall a b c : nat, abc_triple a b c ->
         INR c <= K * Rpower (INR (rad (a * b * c)%nat)) (1 + eps).
 \end{lstlisting}
-\textbf{N4 Radical of an integer.} \texttt{N16\_\allowbreak{}RadicalLine.rad} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:55; no axioms). Uses: none.
+\textbf{N4 Radical of an integer.} \texttt{N16\_\allowbreak{}RadicalLine.rad} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:57; no axioms). Uses: none.
 
 $\mathrm{rad}(n)$ is the product of the distinct primes dividing $n$.
 \begin{lstlisting}
 Definition rad (n : nat) : nat :=
   nat_prod (prime_factors n).
 \end{lstlisting}
-\textbf{N12 Index of an int\_\allowbreak{}master state.} \texttt{P02d\_\allowbreak{}IntegerMaster.im\_\allowbreak{}n} (\texttt{engine/P02d\_\allowbreak{}IntegerMaster.v}:32; no axioms). Uses: none.
+\textbf{N12 Index of an int\_\allowbreak{}master state.} \texttt{P02d\_\allowbreak{}IntegerMaster.im\_\allowbreak{}n} (\texttt{engine/P02d\_\allowbreak{}IntegerMaster.v}:34; no axioms). Uses: none.
 
 The natural number stored in an \texttt{int\_\allowbreak{}master} state, used as $A$ or $B$.
 \begin{lstlisting}
 Definition im_n (m : int_master) : nat := dc_n (im_cyl m).
 \end{lstlisting}
-\textbf{N15 Short Weierstrass good reduction outside S.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.weierstrass\_\allowbreak{}good\_\allowbreak{}outside} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:572; no axioms). Uses: N1, N4.
+\textbf{N15 Short Weierstrass good reduction outside S.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.weierstrass\_\allowbreak{}good\_\allowbreak{}outside} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:574; no axioms). Uses: N1, N4.
 
 On an encoded pair $(d,\mathrm{code})$: $d=1$ and $\mathrm{code}=\mathrm{cantor\_pair}(A,B)$ with $A,B\ge1$, $\gcd(4A^3,27B^2)=1$ and $\mathrm{rad}(A)\,\mathrm{rad}(B)\,\mathrm{rad}(4A^3+27B^2)\le\prod S$.
 \begin{lstlisting}
@@ -83,21 +83,21 @@ Definition weierstrass_good_outside (S : list nat) (d code : nat) : Prop :=
     rad A * rad B * rad (weierstrass_disc_core A B) <= fold_right Nat.mul 1 S.
 \end{lstlisting}
 \subsection*{2. Core lemmas}
-\textbf{N5 Radical of a power.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}pow\_\allowbreak{}le\_\allowbreak{}rad} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:235; no axioms). Uses: N4.
+\textbf{N5 Radical of a power.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}pow\_\allowbreak{}le\_\allowbreak{}rad} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:237; no axioms). Uses: N4.
 
 For $a\ge 1$ and $k\ge 1$, $\mathrm{rad}(a^k)\le \mathrm{rad}(a)$.
 \begin{lstlisting}
 Theorem rad_pow_le_rad : forall a k,
   1 <= a -> 1 <= k -> rad (a ^ k) <= rad a.
 \end{lstlisting}
-\textbf{N6 Radical of a product.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}mul\_\allowbreak{}le} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:221; no axioms). Uses: N4.
+\textbf{N6 Radical of a product.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}mul\_\allowbreak{}le} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:223; no axioms). Uses: N4.
 
 For $a,b\ge 1$, $\mathrm{rad}(ab)\le \mathrm{rad}(a)\,\mathrm{rad}(b)$.
 \begin{lstlisting}
 Theorem rad_mul_le : forall a b,
   1 <= a -> 1 <= b -> rad (a * b) <= rad a * rad b.
 \end{lstlisting}
-\textbf{N7 Radical of the triple product.} \texttt{P111\_\allowbreak{}MordellShafarevich.rad\_\allowbreak{}weierstrass\_\allowbreak{}triple\_\allowbreak{}le} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:91; no axioms). Uses: N1, N4, N5, N6, N13.
+\textbf{N7 Radical of the triple product.} \texttt{P111\_\allowbreak{}MordellShafarevich.rad\_\allowbreak{}weierstrass\_\allowbreak{}triple\_\allowbreak{}le} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:93; no axioms). Uses: N1, N4, N5, N6, N13.
 
 For $A,B\ge 1$: $\mathrm{rad}(4A^3\cdot 27B^2\cdot D)\le 6\,\mathrm{rad}(A)\,\mathrm{rad}(B)\,\mathrm{rad}(D)$ with $D=D(A,B)$.
 \begin{lstlisting}
@@ -106,27 +106,27 @@ Lemma rad_weierstrass_triple_le : forall A B : nat,
   let D := weierstrass_disc_core A B in
   (rad ((4 * A ^ 3) * (27 * B ^ 2) * D) <= 6 * rad A * rad B * rad D)%nat.
 \end{lstlisting}
-\textbf{N8 Radical is at most the integer.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}le} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:184; no axioms). Uses: N4.
+\textbf{N8 Radical is at most the integer.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}le} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:186; no axioms). Uses: N4.
 
 For $n\ge 1$, $\mathrm{rad}(n)\le n$.
 \begin{lstlisting}
 Theorem rad_le : forall n, 1 <= n -> rad n <= n.
 \end{lstlisting}
-\textbf{N13 Radical of a power at most the base.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}pow\_\allowbreak{}le} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:251; no axioms). Uses: N4.
+\textbf{N13 Radical of a power at most the base.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}pow\_\allowbreak{}le} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:253; no axioms). Uses: N4.
 
 For $a\ge 1$ and $k\ge 1$, $\mathrm{rad}(a^k)\le a$.
 \begin{lstlisting}
 Theorem rad_pow_le : forall a k,
   1 <= a -> 1 <= k -> rad (a ^ k) <= a.
 \end{lstlisting}
-\textbf{N14 Radical is at least one.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}pos} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:109; no axioms). Uses: N4.
+\textbf{N14 Radical is at least one.} \texttt{N16\_\allowbreak{}RadicalLine.rad\_\allowbreak{}pos} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:111; no axioms). Uses: N4.
 
 For every natural number $n$, $1\le \mathrm{rad}(n)$.
 \begin{lstlisting}
 Theorem rad_pos : forall n, 1 <= rad n.
 \end{lstlisting}
 \subsection*{3. Main results}
-\textbf{N9 Szpiro-type height bound from ABC.} \texttt{P111\_\allowbreak{}MordellShafarevich.abc\_\allowbreak{}implies\_\allowbreak{}szpiro\_\allowbreak{}disc\_\allowbreak{}height} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:124; stdlib axioms only). Uses: N1, N2, N3, N4, N7, N14.
+\textbf{N9 Szpiro-type height bound from ABC.} \texttt{P111\_\allowbreak{}MordellShafarevich.abc\_\allowbreak{}implies\_\allowbreak{}szpiro\_\allowbreak{}disc\_\allowbreak{}height} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:126; stdlib axioms only). Uses: N1, N2, N3, N4, N7, N14.
 
 Assuming ABC, for every $\varepsilon>0$ there is $K>0$ with $D\le K\,(6\,\mathrm{rad}(A)\,\mathrm{rad}(B)\,\mathrm{rad}(D))^{1+\varepsilon}$ for all $A,B\ge 1$ with $\gcd(4A^3,27B^2)=1$.
 \begin{lstlisting}
@@ -140,7 +140,7 @@ Theorem abc_implies_szpiro_disc_height :
         let D := weierstrass_disc_core A B in
         INR D <= K * Rpower (INR (6 * rad A * rad B * rad D)) (1 + eps).
 \end{lstlisting}
-\textbf{N10 Effective genus 1 bound from ABC.} \texttt{P111\_\allowbreak{}MordellShafarevich.abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:156; stdlib axioms only). Uses: N1, N3, N4, N9, N14.
+\textbf{N10 Effective genus 1 bound from ABC.} \texttt{P111\_\allowbreak{}MordellShafarevich.abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded} (\texttt{engine/P111\_\allowbreak{}MordellShafarevich.v}:158; stdlib axioms only). Uses: N1, N3, N4, N9, N14.
 
 Assuming ABC, for every $R_0\ge 1$ there is $M$ with $A\le M$ and $B\le M$ whenever $A,B\ge 1$, $\gcd(4A^3,27B^2)=1$ and $\mathrm{rad}(A)\mathrm{rad}(B)\mathrm{rad}(D)\le R_0$.
 \begin{lstlisting}
@@ -154,7 +154,7 @@ Theorem abc_implies_shafarevich_g1_bounded :
         (rad A * rad B * rad (weierstrass_disc_core A B) <= R0)%nat ->
         INR A <= M /\ INR B <= M.
 \end{lstlisting}
-\textbf{N11 Lift to int\_\allowbreak{}master states.} \texttt{P201c\_\allowbreak{}IntMasterMordell.im\_\allowbreak{}abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1} (\texttt{engine/P201c\_\allowbreak{}IntMasterMordell.v}:29; stdlib axioms only). Uses: N1, N3, N4, N10, N12.
+\textbf{N11 Lift to int\_\allowbreak{}master states.} \texttt{P201c\_\allowbreak{}IntMasterMordell.im\_\allowbreak{}abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1} (\texttt{engine/P201c\_\allowbreak{}IntMasterMordell.v}:31; stdlib axioms only). Uses: N1, N3, N4, N10, N12.
 
 The bound of N10 for pairs of \texttt{int\_\allowbreak{}master} states, with $A$ and $B$ read as \texttt{im\_\allowbreak{}n}, both at least 1. Assumes ABC; the radical ceiling $R_0$ ranges over naturals at least 1.
 \begin{lstlisting}
@@ -168,7 +168,7 @@ Theorem im_abc_implies_shafarevich_g1 :
         (rad (im_n mA) * rad (im_n mB) * rad (weierstrass_disc_core (im_n mA) (im_n mB)) <= R0)%nat ->
         INR (im_n mA) <= M /\ INR (im_n mB) <= M.
 \end{lstlisting}
-\textbf{N16 ABC closes genus-1 Shafarevich finiteness list.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties\_\allowbreak{}g1} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:582; stdlib axioms only). Uses: N3, N10, N15.
+\textbf{N16 ABC closes genus-1 Shafarevich finiteness list.} \texttt{P203\_\allowbreak{}ExplicitCardClosures.abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties\_\allowbreak{}g1} (\texttt{engine/P203\_\allowbreak{}ExplicitCardClosures.v}:584; stdlib axioms only). Uses: N3, N10, N15.
 
 Assuming \texttt{abc\_\allowbreak{}conjecture}, proves \texttt{shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint weierstrass\_\allowbreak{}good\_\allowbreak{}outside}: an explicit finite enumeration of all $(A,B)$ with good reduction outside $S$.
 \begin{lstlisting}

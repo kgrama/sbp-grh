@@ -23,7 +23,7 @@ While Strassen settled $R(\langle 2,2,2\rangle) = 7$ in 1969, the exact bilinear
 Module \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems} formalizes Julian Laderman's 1976 $23$-product algorithm (\texttt{laderman\_\allowbreak{}U}, \texttt{laderman\_\allowbreak{}V}, \texttt{laderman\_\allowbreak{}W}, \texttt{laderman\_\allowbreak{}alg}), verifies its exact bilinear identity on all $9$ entries of $A B$ (\texttt{laderman\_\allowbreak{}3x3\_\allowbreak{}valid}, \texttt{mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}le\_\allowbreak{}23}), combines this with \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}rank\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}n2} to prove \texttt{mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}bounds} ($9 \le R(\langle 3,3,3\rangle) \le 23$), and models the remaining open gap $19 \le r \le 23$ via \texttt{mm\_\allowbreak{}3x3\_\allowbreak{}exact\_\allowbreak{}rank\_\allowbreak{}open\_\allowbreak{}range} and \texttt{mm\_\allowbreak{}3x3\_\allowbreak{}rank\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}.
 
 Laderman 23-product algorithm verified: \texttt{laderman\_\allowbreak{}3x3\_\allowbreak{}valid} (P116q\_\allowbreak{}MatrixMultOpenProblems.v:163-170) proves unconditionally that \texttt{laderman\_\allowbreak{}alg} multiplies arbitrary $3\times 3$ matrices over $\mathbb{R}$ in $23$ bilinear multiplications, and \texttt{mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}bounds} establishes $9 \le r \le 23$. Whether $R(\langle 3,3,3\rangle) < 23$ remains open.
-\paragraph{Deciding Coq declaration.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.laderman\_\allowbreak{}3x3\_\allowbreak{}valid} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:163; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.laderman\_\allowbreak{}3x3\_\allowbreak{}valid} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:165; stdlib axioms only).
 \paragraph{Difference from the classical statement.} Blaser's algebraic substitution lower bound $R(\langle 3,3,3\rangle) \ge 19$ ($2n^2 + n - 2$ / rank-of-matrix-spaces method) is not yet proved inside Coq (only the Gaussian $n^2 = 9$ lower bound is inherited from \texttt{P116n}), and resolving whether a $19$, $20$, $21$, or $22$-product scheme exists is open.
 \paragraph{Scope for specialist expansion.} Areas: algebraic complexity, tensor rank, exact algorithms.
 \begin{itemize}
@@ -33,27 +33,27 @@ Laderman 23-product algorithm verified: \texttt{laderman\_\allowbreak{}3x3\_\all
 \paragraph{Coq modules.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.v}, \texttt{P116n\_\allowbreak{}MatrixMultiplication.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
 \section*{Dependency chain}
 \subsection*{1. Laderman 23-Product Construction}
-\textbf{N1 Laderman 23-product algorithm valid.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.laderman\_\allowbreak{}3x3\_\allowbreak{}valid} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:163; stdlib axioms only). Uses: none.
+\textbf{N1 Laderman 23-product algorithm valid.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.laderman\_\allowbreak{}3x3\_\allowbreak{}valid} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:165; stdlib axioms only). Uses: none.
 
 Verifies by entry-by-entry \texttt{ring} identity that \texttt{laderman\_\allowbreak{}alg} using $23$ linear forms computes $3\times 3$ \texttt{mat\_\allowbreak{}mul A B} exactly for all real matrices.
 \begin{lstlisting}
 Theorem laderman_3x3_valid : bilinear_mm_valid 3%nat 23%nat laderman_alg.
 \end{lstlisting}
 \subsection*{2. Lower/Upper Rank Bounds}
-\textbf{N2 3x3 rank upper bound \textless{}= 23.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}le\_\allowbreak{}23} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:172; stdlib axioms only). Uses: N1.
+\textbf{N2 3x3 rank upper bound \textless{}= 23.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}le\_\allowbreak{}23} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:174; stdlib axioms only). Uses: N1.
 
 Witnesses \texttt{mm\_\allowbreak{}rank\_\allowbreak{}le 3 23} directly from \texttt{laderman\_\allowbreak{}3x3\_\allowbreak{}valid}.
 \begin{lstlisting}
 Theorem mm_rank_3x3_le_23 : mm_rank_le 3%nat 23%nat.
 \end{lstlisting}
-\textbf{N3 Gaussian n\textasciicircum{}2 \textgreater{}= 9 lower bound.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}rank\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}n2} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:744; stdlib axioms only). Uses: none.
+\textbf{N3 Gaussian n\textasciicircum{}2 \textgreater{}= 9 lower bound.} \texttt{P116n\_\allowbreak{}MatrixMultiplication.mm\_\allowbreak{}rank\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}n2} (\texttt{engine/P116n\_\allowbreak{}MatrixMultiplication.v}:746; stdlib axioms only). Uses: none.
 
 Elimination lower bound from \texttt{P116n} proving every valid $n\times n$ algorithm satisfies $n^2 \le r$.
 \begin{lstlisting}
 Theorem mm_rank_lower_bound_n2 : forall n r : nat,
   (1 <= n)%nat -> mm_rank_le n r -> (n * n <= r)%nat.
 \end{lstlisting}
-\textbf{N4 Combined 3x3 bounds 9 \textless{}= r \textless{}= 23.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}bounds} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:175; stdlib axioms only). Uses: N2, N3.
+\textbf{N4 Combined 3x3 bounds 9 \textless{}= r \textless{}= 23.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}bounds} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:177; stdlib axioms only). Uses: N2, N3.
 
 Pairs \texttt{mm\_\allowbreak{}rank\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}n2 3} with \texttt{mm\_\allowbreak{}rank\_\allowbreak{}3x3\_\allowbreak{}le\_\allowbreak{}23} into a single certified bracket on $R(\langle 3,3,3\rangle)$.
 \begin{lstlisting}
@@ -61,7 +61,7 @@ Theorem mm_rank_3x3_bounds :
   (forall r : nat, mm_rank_le 3%nat r -> (9 <= r)%nat) /\ mm_rank_le 3%nat 23%nat.
 \end{lstlisting}
 \subsection*{3. P03e Open-Range Polyhedron [19..23]}
-\textbf{N5 Open rank window [19..23] polyhedron.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.mm\_\allowbreak{}3x3\_\allowbreak{}rank\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:214; stdlib axioms only). Uses: N4.
+\textbf{N5 Open rank window [19..23] polyhedron.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.mm\_\allowbreak{}3x3\_\allowbreak{}rank\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:216; stdlib axioms only). Uses: N4.
 
 Models the best known range \texttt{19 \textless{}= r \textless{}= 23} (\texttt{mm\_\allowbreak{}3x3\_\allowbreak{}exact\_\allowbreak{}rank\_\allowbreak{}open\_\allowbreak{}range}) in \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron}.
 \begin{lstlisting}

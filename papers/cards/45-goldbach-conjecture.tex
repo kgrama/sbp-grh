@@ -23,7 +23,7 @@ Every even integer $n \ge 4$ is the sum of two primes. This binary (strong) Gold
 Module \texttt{P116b\_\allowbreak{}ClassicNTFrameworks} defines \texttt{goldbach\_\allowbreak{}at n} ($\exists p,q$ prime with $p+q=n$) and \texttt{goldbach\_\allowbreak{}pinpoint} ($\forall n \ge 4$ even, \texttt{goldbach\_\allowbreak{}at n}), and verifies \texttt{goldbach\_\allowbreak{}small\_\allowbreak{}cases} for $n \in \{4,6,8,10\}$. Module \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes} extends this with \texttt{goldbach\_\allowbreak{}ternary\_\allowbreak{}at}, \texttt{weak\_\allowbreak{}goldbach\_\allowbreak{}pinpoint}, the unconditional reduction \texttt{goldbach\_\allowbreak{}implies\_\allowbreak{}weak\_\allowbreak{}goldbach}, the parity dichotomy \texttt{goldbach\_\allowbreak{}odd\_\allowbreak{}sum\_\allowbreak{}forces\_\allowbreak{}two}, constructive verification up to $20$ (\texttt{goldbach\_\allowbreak{}even\_\allowbreak{}cases\_\allowbreak{}to\_\allowbreak{}20} via \texttt{is\_\allowbreak{}prime\_\allowbreak{}b\_\allowbreak{}Zprime}, zero \texttt{vm\_\allowbreak{}compute}), the AM-GM prime-cylinder inequality \texttt{goldbach\_\allowbreak{}cylinder\_\allowbreak{}product\_\allowbreak{}bound}, and the \texttt{P03e} polyhedron characterization \texttt{goldbach\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}.
 
 Special case: \texttt{goldbach\_\allowbreak{}even\_\allowbreak{}cases\_\allowbreak{}to\_\allowbreak{}20} (P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v:66-85) unconditionally verifies \texttt{goldbach\_\allowbreak{}at n} for the fixed finite even values $n \in \{4, 6, 8, 10, 12, 14, 16, 18, 20\}$ via \texttt{is\_\allowbreak{}prime\_\allowbreak{}b\_\allowbreak{}Zprime}, and \texttt{goldbach\_\allowbreak{}implies\_\allowbreak{}weak\_\allowbreak{}goldbach} reduces ternary Goldbach to \texttt{goldbach\_\allowbreak{}pinpoint}. No theorem proves general \texttt{goldbach\_\allowbreak{}pinpoint}.
-\paragraph{Deciding Coq declaration.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.goldbach\_\allowbreak{}even\_\allowbreak{}cases\_\allowbreak{}to\_\allowbreak{}20} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:61; no axioms).
+\paragraph{Deciding Coq declaration.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.goldbach\_\allowbreak{}even\_\allowbreak{}cases\_\allowbreak{}to\_\allowbreak{}20} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:63; no axioms).
 \paragraph{Difference from the classical statement.} Universal \texttt{goldbach\_\allowbreak{}pinpoint} (\texttt{forall n, 4 \textless{}= n -\textgreater{} Z.Even n -\textgreater{} goldbach\_\allowbreak{}at n}) is only defined as a Prop and tested on $4 \le n \le 20$; the circle method / Helfgott proof of unconditional \texttt{weak\_\allowbreak{}goldbach\_\allowbreak{}pinpoint} and Chen's theorem ($n = p + P_2$) are not formalized in Coq.
 \paragraph{Scope for specialist expansion.} Areas: additive number theory, circle method, Coq formalization.
 \begin{itemize}
@@ -33,21 +33,21 @@ Special case: \texttt{goldbach\_\allowbreak{}even\_\allowbreak{}cases\_\allowbre
 \paragraph{Coq modules.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}, \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.v}, \texttt{P03d\_\allowbreak{}PrimeKuttakaCF.v}, \texttt{P02b\_\allowbreak{}PrimePositionCylinder.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
 \section*{Dependency chain}
 \subsection*{1. Predicates \& Small Cases}
-\textbf{N1 Goldbach pair predicate.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.goldbach\_\allowbreak{}at} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:77; no axioms). Uses: none.
+\textbf{N1 Goldbach pair predicate.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.goldbach\_\allowbreak{}at} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:79; no axioms). Uses: none.
 
 \texttt{goldbach\_\allowbreak{}at n} asserts existence of two primes $p, q$ (\texttt{Z.prime}) summing to $n$.
 \begin{lstlisting}
 Definition goldbach_at (n : Z) : Prop :=
   exists p q : Z, Z.prime p /\ Z.prime q /\ (p + q = n)%Z.
 \end{lstlisting}
-\textbf{N2 Strong Goldbach pinpoint.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.goldbach\_\allowbreak{}pinpoint} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:81; no axioms). Uses: N1.
+\textbf{N2 Strong Goldbach pinpoint.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.goldbach\_\allowbreak{}pinpoint} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:83; no axioms). Uses: N1.
 
 States \texttt{forall n : Z, 4 \textless{}= n -\textgreater{} Z.Even n -\textgreater{} goldbach\_\allowbreak{}at n}.
 \begin{lstlisting}
 Definition goldbach_pinpoint : Prop :=
   forall n : Z, (4 <= n)%Z -> Z.Even n -> goldbach_at n.
 \end{lstlisting}
-\textbf{N3 Constructive even cases \textless{}= 20.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.goldbach\_\allowbreak{}even\_\allowbreak{}cases\_\allowbreak{}to\_\allowbreak{}20} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:61; no axioms). Uses: N1.
+\textbf{N3 Constructive even cases \textless{}= 20.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.goldbach\_\allowbreak{}even\_\allowbreak{}cases\_\allowbreak{}to\_\allowbreak{}20} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:63; no axioms). Uses: N1.
 
 Unconditionally verifies \texttt{goldbach\_\allowbreak{}at n} for every even $n \in [4, 20]$ using \texttt{is\_\allowbreak{}prime\_\allowbreak{}b\_\allowbreak{}Zprime} on primes $2,3,5,7,11,13,17$.
 \begin{lstlisting}
@@ -57,21 +57,21 @@ Theorem goldbach_even_cases_to_20 :
   goldbach_at 16%Z /\ goldbach_at 18%Z /\ goldbach_at 20%Z.
 \end{lstlisting}
 \subsection*{2. Parity \& Ternary Reduction}
-\textbf{N4 Odd sum of primes forces p = 2.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.goldbach\_\allowbreak{}odd\_\allowbreak{}sum\_\allowbreak{}forces\_\allowbreak{}two} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:45; no axioms). Uses: none.
+\textbf{N4 Odd sum of primes forces p = 2.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.goldbach\_\allowbreak{}odd\_\allowbreak{}sum\_\allowbreak{}forces\_\allowbreak{}two} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:47; no axioms). Uses: none.
 
 Proves that if $p, q$ are prime and $p + q$ is odd, then either $p = 2$ or $q = 2$ (explaining why odd Goldbach fails at $11 = 2 + 9$, $27$, etc.).
 \begin{lstlisting}
 Theorem goldbach_odd_sum_forces_two : forall p q : Z,
   Z.prime p -> Z.prime q -> Z.Odd (p + q)%Z -> p = 2%Z \/ q = 2%Z.
 \end{lstlisting}
-\textbf{N5 Ternary Goldbach pinpoint.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.weak\_\allowbreak{}goldbach\_\allowbreak{}pinpoint} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:31; no axioms). Uses: none.
+\textbf{N5 Ternary Goldbach pinpoint.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.weak\_\allowbreak{}goldbach\_\allowbreak{}pinpoint} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:33; no axioms). Uses: none.
 
 Every odd integer $n \ge 7$ satisfies \texttt{goldbach\_\allowbreak{}ternary\_\allowbreak{}at n} ($p + q + r = n$ with $p, q, r$ prime).
 \begin{lstlisting}
 Definition weak_goldbach_pinpoint : Prop :=
   forall n : Z, (7 <= n)%Z -> Z.Odd n -> goldbach_ternary_at n.
 \end{lstlisting}
-\textbf{N6 Strong Goldbach implies weak Goldbach.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.goldbach\_\allowbreak{}implies\_\allowbreak{}weak\_\allowbreak{}goldbach} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:34; no axioms). Uses: N2, N5.
+\textbf{N6 Strong Goldbach implies weak Goldbach.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.goldbach\_\allowbreak{}implies\_\allowbreak{}weak\_\allowbreak{}goldbach} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:36; no axioms). Uses: N2, N5.
 
 Unconditional implication: subtracting $3$ from any odd $n \ge 7$ yields even $n - 3 \ge 4$.
 \begin{lstlisting}
@@ -79,7 +79,7 @@ Theorem goldbach_implies_weak_goldbach :
   goldbach_pinpoint -> weak_goldbach_pinpoint.
 \end{lstlisting}
 \subsection*{3. Prime Cylinder \& Polyhedron}
-\textbf{N7 Cylinder AM-GM bound rho(p)+rho(q) \textless{}= 2 rho(m).} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.goldbach\_\allowbreak{}cylinder\_\allowbreak{}product\_\allowbreak{}bound} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:85; stdlib axioms only). Uses: N1.
+\textbf{N7 Cylinder AM-GM bound rho(p)+rho(q) \textless{}= 2 rho(m).} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.goldbach\_\allowbreak{}cylinder\_\allowbreak{}product\_\allowbreak{}bound} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:87; stdlib axioms only). Uses: N1.
 
 For $p + q = 2m$, uses \texttt{P02b.pp\_\allowbreak{}mul\_\allowbreak{}is\_\allowbreak{}add} and $pq \le m^2$ to prove \texttt{pp\_\allowbreak{}rho lnB p + pp\_\allowbreak{}rho lnB q \textless{}= 2 * pp\_\allowbreak{}rho lnB m}.
 \begin{lstlisting}
@@ -87,7 +87,7 @@ Theorem goldbach_cylinder_product_bound : forall (lnB : R) (p q m : nat),
   0 < lnB -> (1 <= p)%nat -> (1 <= q)%nat -> (p + q = 2 * m)%nat ->
   pp_rho lnB p + pp_rho lnB q <= 2 * pp_rho lnB m.
 \end{lstlisting}
-\textbf{N8 Goldbach midpoint P03e polyhedron.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.goldbach\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:114; stdlib axioms only). Uses: N7.
+\textbf{N8 Goldbach midpoint P03e polyhedron.} \texttt{P116k\_\allowbreak{}IntegerDynamicsAndPrimes.goldbach\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116k\_\allowbreak{}IntegerDynamicsAndPrimes.v}:116; stdlib axioms only). Uses: N7.
 
 Feasibility of \texttt{goldbach\_\allowbreak{}polyhedron rho\_\allowbreak{}p rho\_\allowbreak{}q rho\_\allowbreak{}m} holds if and only if $\rho(p) + \rho(q) \le 2\,\rho(m)$.
 \begin{lstlisting}

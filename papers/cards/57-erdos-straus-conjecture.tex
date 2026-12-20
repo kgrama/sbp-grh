@@ -23,7 +23,7 @@ For every integer $n \ge 2$, the fraction $4/n$ can be written as a sum of three
 Module \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems} defines \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}at n} ($\exists x y z \ge 1, 4xyz = n(yz + xz + xy)$) and \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}conjecture}, proves divisor closure \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mul\_\allowbreak{}closed}, proves explicit polynomial identities for every residue class covered unconditionally (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}even}, \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}4\_\allowbreak{}eq\_\allowbreak{}3}, \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}3\_\allowbreak{}eq\_\allowbreak{}0}, \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}3\_\allowbreak{}eq\_\allowbreak{}2}, \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}8\_\allowbreak{}eq\_\allowbreak{}5}), combines them to prove \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24} (covering $23$ of the $24$ residue classes modulo $24$ for all $n \ge 2$), and witnesses the boundary case $n = 25$ (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}25}).
 
 Closed-form modular resolution: \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24} (P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v:334-368) proves unconditionally that every $n \ge 2$ with $n \bmod 24 \ne 1$ satisfies \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}at n}, and \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}25} witnesses the smallest $1 \pmod{24}$ boundary case ($4/25 = 1/10 + 1/20 + 1/100$). The full conjecture for all $n \equiv 1 \pmod{840}$ remains open.
-\paragraph{Deciding Coq declaration.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:334; no axioms).
+\paragraph{Deciding Coq declaration.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:336; no axioms).
 \paragraph{Difference from the classical statement.} Mordell's theorem solving all residue classes modulo $840$ except quadratic-residue classes $\{1, 121, 169, 289, 361, 529\} \pmod{840}$ is not yet formalized, and a uniform finite covering or proof for all $n \equiv 1 \pmod{24}$ remains open.
 \paragraph{Scope for specialist expansion.} Areas: Egyptian fractions, Diophantine equations, covering congruences.
 \begin{itemize}
@@ -33,7 +33,7 @@ Closed-form modular resolution: \texttt{erdos\_\allowbreak{}straus\_\allowbreak{
 \paragraph{Coq modules.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}
 \section*{Dependency chain}
 \subsection*{1. Egyptian Fraction Equation \& Scaling}
-\textbf{N1 Erdos-Straus equation.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}at} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:286; no axioms). Uses: none.
+\textbf{N1 Erdos-Straus equation.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}at} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:288; no axioms). Uses: none.
 
 Clears denominators: $4xyz = n(yz + xz + xy)$ with $x, y, z \ge 1$, universally quantified in \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}conjecture}.
 \begin{lstlisting}
@@ -41,7 +41,7 @@ Definition erdos_straus_at (n : nat) : Prop :=
   exists x y z : nat,
     (1 <= x /\ 1 <= y /\ 1 <= z /\ 4 * x * y * z = n * (y * z + x * z + x * y))%nat.
 \end{lstlisting}
-\textbf{N2 Multiplicative scaling closure.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}mul\_\allowbreak{}closed} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:293; no axioms). Uses: N1.
+\textbf{N2 Multiplicative scaling closure.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}mul\_\allowbreak{}closed} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:295; no axioms). Uses: N1.
 
 Proves that solving $n$ immediately solves $d \cdot n$ by scaling $(x, y, z) \mapsto (dx, dy, dz)$, reducing the conjecture to primes.
 \begin{lstlisting}
@@ -49,14 +49,14 @@ Theorem erdos_straus_mul_closed : forall d n : nat,
   (1 <= d)%nat -> erdos_straus_at n -> erdos_straus_at (d * n)%nat.
 \end{lstlisting}
 \subsection*{2. Modular Identity Families}
-\textbf{N3 Even \& 3 mod 4 families.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}4\_\allowbreak{}eq\_\allowbreak{}3} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:307; no axioms). Uses: N1.
+\textbf{N3 Even \& 3 mod 4 families.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}4\_\allowbreak{}eq\_\allowbreak{}3} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:309; no axioms). Uses: N1.
 
 Proves explicit polynomial witnesses for \texttt{n = 2k} (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}even}) and \texttt{n = 4k + 3} (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}4\_\allowbreak{}eq\_\allowbreak{}3}).
 \begin{lstlisting}
 Theorem erdos_straus_mod_4_eq_3 : forall k : nat,
   erdos_straus_at (4 * k + 3)%nat.
 \end{lstlisting}
-\textbf{N4 Mod 3 and 5 mod 8 families.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}8\_\allowbreak{}eq\_\allowbreak{}5} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:327; no axioms). Uses: N1.
+\textbf{N4 Mod 3 and 5 mod 8 families.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}8\_\allowbreak{}eq\_\allowbreak{}5} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:329; no axioms). Uses: N1.
 
 Proves explicit witnesses for $n \equiv 0 \pmod 3$ (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}3\_\allowbreak{}eq\_\allowbreak{}0}), $n \equiv 2 \pmod 3$ (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}3\_\allowbreak{}eq\_\allowbreak{}2}), and $n = 8k + 5$ (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}mod\_\allowbreak{}8\_\allowbreak{}eq\_\allowbreak{}5}).
 \begin{lstlisting}
@@ -64,7 +64,7 @@ Theorem erdos_straus_mod_8_eq_5 : forall k : nat,
   erdos_straus_at (8 * k + 5)%nat.
 \end{lstlisting}
 \subsection*{3. 23/24 Mod-24 Resolution \& Boundary Case}
-\textbf{N5 All n != 1 (mod 24) solved.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:334; no axioms). Uses: N3, N4.
+\textbf{N5 All n != 1 (mod 24) solved.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.erdos\_\allowbreak{}straus\_\allowbreak{}all\_\allowbreak{}except\_\allowbreak{}1\_\allowbreak{}mod\_\allowbreak{}24} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:336; no axioms). Uses: N3, N4.
 
 Case analysis mod $24$ proving \texttt{erdos\_\allowbreak{}straus\_\allowbreak{}at n} for every $n \ge 2$ with $n \bmod 24 \ne 1$, leaving $n = 25$ (\texttt{erdos\_\allowbreak{}straus\_\allowbreak{}25}) as the first frontier case.
 \begin{lstlisting}

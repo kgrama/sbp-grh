@@ -23,7 +23,7 @@ Brocard's problem (1876, posed independently by Ramanujan in 1913) asks whether 
 Module \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems} defines \texttt{brocard\_\allowbreak{}solution n m} ($n! + 1 = m^2$) and \texttt{brocard\_\allowbreak{}conjecture} ($n \in \{4, 5, 7\}$), verifies the three known Brown number pairs \texttt{(4, 5)}, \texttt{(5, 11)}, \texttt{(7, 71)} unconditionally (\texttt{brown\_\allowbreak{}numbers\_\allowbreak{}witnesses}), excludes every $n < 8$ outside $\{4, 5, 7\}$ (\texttt{brocard\_\allowbreak{}small\_\allowbreak{}exclusion}), proves Overholt's $abc$-triple identity \texttt{(m - 1)(m + 1) = n!} and links \texttt{brocard\_\allowbreak{}solution} to $c = m^2 > \operatorname{rad}(a b c)$ for $n \ge 8$ (\texttt{brocard\_\allowbreak{}implies\_\allowbreak{}abc\_\allowbreak{}triple}), and proves parity of $m$ for $n \ge 2$ (\texttt{brocard\_\allowbreak{}m\_\allowbreak{}odd}).
 
 Witnesses, small exclusion, and abc link proved: \texttt{brown\_\allowbreak{}numbers\_\allowbreak{}witnesses} and \texttt{brocard\_\allowbreak{}small\_\allowbreak{}exclusion} (P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v:386-409) classify all solutions for $n < 8$, \texttt{brocard\_\allowbreak{}m\_\allowbreak{}odd} proves $m$ is odd for $n \ge 2$, and \texttt{brocard\_\allowbreak{}implies\_\allowbreak{}abc\_\allowbreak{}triple} proves the coprime $abc$ factorization for Overholt's finiteness theorem. The finiteness/exhaustiveness conjecture \texttt{brocard\_\allowbreak{}conjecture} remains open.
-\paragraph{Deciding Coq declaration.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.brocard\_\allowbreak{}small\_\allowbreak{}exclusion} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:394; no axioms).
+\paragraph{Deciding Coq declaration.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.brocard\_\allowbreak{}small\_\allowbreak{}exclusion} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:396; no axioms).
 \paragraph{Difference from the classical statement.} Connecting \texttt{brocard\_\allowbreak{}implies\_\allowbreak{}abc\_\allowbreak{}triple} to a full quantitative upper bound on $\operatorname{rad}(n!)$ (\texttt{\textbackslash{}prod\_\allowbreak{}\{p \textbackslash{}le n\} p \textbackslash{}approx e\textasciicircum{}n} vs \texttt{n! \textbackslash{}approx (n/e)\textasciicircum{}n}) to deduce finiteness conditionally under Szpiro/\texttt{abc} (\texttt{Card \#01/\#02}) is not yet wired, and unconditionally ruling out solutions for $n \ge 8$ is open.
 \paragraph{Scope for specialist expansion.} Areas: factorial Diophantine equations, abc conjecture, square-free radicals.
 \begin{itemize}
@@ -33,14 +33,14 @@ Witnesses, small exclusion, and abc link proved: \texttt{brown\_\allowbreak{}num
 \paragraph{Coq modules.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}
 \section*{Dependency chain}
 \subsection*{1. Brown Numbers \& Small Exhaustion}
-\textbf{N1 Brocard equation \& conjecture.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.brocard\_\allowbreak{}conjecture} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:383; no axioms). Uses: none.
+\textbf{N1 Brocard equation \& conjecture.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.brocard\_\allowbreak{}conjecture} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:385; no axioms). Uses: none.
 
 Defines \texttt{brocard\_\allowbreak{}solution n m} (\texttt{fact n + 1 = m * m}) and conjectures every solution has $n \in \{4, 5, 7\}$.
 \begin{lstlisting}
 Definition brocard_conjecture : Prop :=
   forall n m : nat, brocard_solution n m -> n = 4%nat \/ n = 5%nat \/ n = 7%nat.
 \end{lstlisting}
-\textbf{N2 Three Brown number pairs.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.brown\_\allowbreak{}numbers\_\allowbreak{}witnesses} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:386; no axioms). Uses: N1.
+\textbf{N2 Three Brown number pairs.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.brown\_\allowbreak{}numbers\_\allowbreak{}witnesses} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:388; no axioms). Uses: N1.
 
 Proves \texttt{brocard\_\allowbreak{}solution 4 5}, \texttt{brocard\_\allowbreak{}solution 5 11}, and \texttt{brocard\_\allowbreak{}solution 7 71} unconditionally.
 \begin{lstlisting}
@@ -49,7 +49,7 @@ Theorem brown_numbers_witnesses :
   brocard_solution 5%nat 11%nat /\
   brocard_solution 7%nat 71%nat.
 \end{lstlisting}
-\textbf{N3 Exhaustion for n \textless{} 8.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.brocard\_\allowbreak{}small\_\allowbreak{}exclusion} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:394; no axioms). Uses: N2.
+\textbf{N3 Exhaustion for n \textless{} 8.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.brocard\_\allowbreak{}small\_\allowbreak{}exclusion} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:396; no axioms). Uses: N2.
 
 Checks every $n \le 7$ and proves that if \texttt{brocard\_\allowbreak{}solution n m} holds with $n < 8$, then $(n,m) \in \{(4,5),(5,11),(7,71)\}$.
 \begin{lstlisting}
@@ -57,14 +57,14 @@ Theorem brocard_small_exclusion : forall n m : nat,
   (n <= 7)%nat -> brocard_solution n m -> n = 4%nat \/ n = 5%nat \/ n = 7%nat.
 \end{lstlisting}
 \subsection*{2. Parity \& abc Factorization}
-\textbf{N4 Parity of m.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.brocard\_\allowbreak{}m\_\allowbreak{}odd} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:418; no axioms). Uses: N1.
+\textbf{N4 Parity of m.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.brocard\_\allowbreak{}m\_\allowbreak{}odd} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:420; no axioms). Uses: N1.
 
 Proves that any solution with $n \ge 2$ has $m$ odd because $n!$ is even, hence $m^2$ is odd.
 \begin{lstlisting}
 Theorem brocard_m_odd : forall n m : nat,
   (2 <= n)%nat -> brocard_solution n m -> Nat.odd m = true.
 \end{lstlisting}
-\textbf{N5 Coprime abc triple (n!, 1, m\textasciicircum{}2).} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.brocard\_\allowbreak{}implies\_\allowbreak{}abc\_\allowbreak{}triple} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:410; no axioms). Uses: N4.
+\textbf{N5 Coprime abc triple (n!, 1, m\textasciicircum{}2).} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.brocard\_\allowbreak{}implies\_\allowbreak{}abc\_\allowbreak{}triple} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:412; no axioms). Uses: N4.
 
 Factors $n! = (m - 1)(m + 1)$ and proves $\gcd(n!, 1) = 1$, giving Overholt's $a + b = c$ equation $n! + 1 = m^2$.
 \begin{lstlisting}

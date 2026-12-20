@@ -23,7 +23,7 @@ There are infinitely many primes $p$ such that $p + 2$ is also prime. More gener
 Module \texttt{P116b\_\allowbreak{}ClassicNTFrameworks} defines \texttt{twin\_\allowbreak{}prime\_\allowbreak{}pinpoint} (for every $N \in \mathbb{Z}$ there exists $p \ge N$ with $p$ and $p+2$ prime in \texttt{Z.prime}), \texttt{admissible\_\allowbreak{}tuple H} (for every prime $q$ there exists $0 \le r < q$ avoiding $r + h \equiv 0 \pmod{q}$ for all $h \in H$), and the Hardy-Littlewood pinpoint \texttt{hl\_\allowbreak{}ktuple\_\allowbreak{}pinpoint}. It unconditionally proves \texttt{twin\_\allowbreak{}tuple\_\allowbreak{}admissible} for $H = [0; 2]$ and \texttt{hl\_\allowbreak{}ktuple\_\allowbreak{}implies\_\allowbreak{}twin\_\allowbreak{}prime} (\texttt{hl\_\allowbreak{}ktuple\_\allowbreak{}pinpoint -\textgreater{} twin\_\allowbreak{}prime\_\allowbreak{}pinpoint}), supported by \texttt{P03d\_\allowbreak{}PrimeKuttakaCF.is\_\allowbreak{}prime\_\allowbreak{}b\_\allowbreak{}Zprime} and \texttt{P02b\_\allowbreak{}PrimePositionCylinder.pp\_\allowbreak{}general\_\allowbreak{}gap\_\allowbreak{}bounds}.
 
 Conditional: \texttt{hl\_\allowbreak{}ktuple\_\allowbreak{}implies\_\allowbreak{}twin\_\allowbreak{}prime} (P116b\_\allowbreak{}ClassicNTFrameworks.v:62-71) derives \texttt{twin\_\allowbreak{}prime\_\allowbreak{}pinpoint} from \texttt{hl\_\allowbreak{}ktuple\_\allowbreak{}pinpoint} by supplying the unconditional proof \texttt{twin\_\allowbreak{}tuple\_\allowbreak{}admissible} (P116b\_\allowbreak{}ClassicNTFrameworks.v:43-58). No hypothesis-free theorem proves \texttt{twin\_\allowbreak{}prime\_\allowbreak{}pinpoint}.
-\paragraph{Deciding Coq declaration.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.hl\_\allowbreak{}ktuple\_\allowbreak{}implies\_\allowbreak{}twin\_\allowbreak{}prime} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:62; no axioms).
+\paragraph{Deciding Coq declaration.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.hl\_\allowbreak{}ktuple\_\allowbreak{}implies\_\allowbreak{}twin\_\allowbreak{}prime} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:64; no axioms).
 \paragraph{Difference from the classical statement.} No theorem establishes \texttt{twin\_\allowbreak{}prime\_\allowbreak{}pinpoint} or even bounded prime gaps unconditionally; \texttt{P02b\_\allowbreak{}PrimePositionCylinder.pp\_\allowbreak{}general\_\allowbreak{}gap\_\allowbreak{}bounds} proves the general logarithmic gap sandwich $d/((p+d)\,\mathrm{lnB}) \le \rho(p+d) - \rho(p) \le d/(p\,\mathrm{lnB})$ for primes, while infinitude of $p+2$ primes rests on the \texttt{hl\_\allowbreak{}ktuple\_\allowbreak{}pinpoint} hypothesis.
 \paragraph{Scope for specialist expansion.} Areas: analytic number theory, sieve methods, Coq formalization.
 \begin{itemize}
@@ -33,14 +33,14 @@ Conditional: \texttt{hl\_\allowbreak{}ktuple\_\allowbreak{}implies\_\allowbreak{
 \paragraph{Coq modules.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.v}, \texttt{P03d\_\allowbreak{}PrimeKuttakaCF.v}, \texttt{P02b\_\allowbreak{}PrimePositionCylinder.v}, \texttt{P85e\_\allowbreak{}EulerSieve.v}
 \section*{Dependency chain}
 \subsection*{1. Statements \& Primality}
-\textbf{N1 Computable primality soundness.} \texttt{P03d\_\allowbreak{}PrimeKuttakaCF.is\_\allowbreak{}prime\_\allowbreak{}b\_\allowbreak{}Zprime} (\texttt{engine/P03d\_\allowbreak{}PrimeKuttakaCF.v}:126; no axioms). Uses: none.
+\textbf{N1 Computable primality soundness.} \texttt{P03d\_\allowbreak{}PrimeKuttakaCF.is\_\allowbreak{}prime\_\allowbreak{}b\_\allowbreak{}Zprime} (\texttt{engine/P03d\_\allowbreak{}PrimeKuttakaCF.v}:128; no axioms). Uses: none.
 
 Connects Boolean primality \texttt{is\_\allowbreak{}prime\_\allowbreak{}b p = true} to \texttt{Z.prime (Z.of\_\allowbreak{}nat p)} without \texttt{vm\_\allowbreak{}compute}.
 \begin{lstlisting}
 Lemma is_prime_b_Zprime : forall p : nat,
   is_prime_b p = true -> Z.prime (Z.of_nat p).
 \end{lstlisting}
-\textbf{N2 Twin prime pinpoint.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.twin\_\allowbreak{}prime\_\allowbreak{}pinpoint} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:29; no axioms). Uses: none.
+\textbf{N2 Twin prime pinpoint.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.twin\_\allowbreak{}prime\_\allowbreak{}pinpoint} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:31; no axioms). Uses: none.
 
 Defines \texttt{forall N : Z, exists p : Z, N \textless{}= p /\textbackslash{} Z.prime p /\textbackslash{} Z.prime (p + 2)}.
 \begin{lstlisting}
@@ -48,7 +48,7 @@ Definition twin_prime_pinpoint : Prop :=
   forall N : Z, exists p : Z, (N <= p)%Z /\ Z.prime p /\ Z.prime (p + 2)%Z.
 \end{lstlisting}
 \subsection*{2. Admissibility}
-\textbf{N3 Admissible residue tuple.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.admissible\_\allowbreak{}tuple} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:34; no axioms). Uses: none.
+\textbf{N3 Admissible residue tuple.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.admissible\_\allowbreak{}tuple} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:36; no axioms). Uses: none.
 
 For every prime $q$, there exists $0 \le r < q$ such that $(r + h) \bmod q \ne 0$ for all $h \in H$.
 \begin{lstlisting}
@@ -56,7 +56,7 @@ Definition admissible_tuple (H : list Z) : Prop :=
   forall q : Z, Z.prime q ->
     exists r : Z, (0 <= r < q)%Z /\ Forall (fun h => ((r + h) mod q <> 0)%Z) H.
 \end{lstlisting}
-\textbf{N4 Hardy-Littlewood k-tuple pinpoint.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.hl\_\allowbreak{}ktuple\_\allowbreak{}pinpoint} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:39; no axioms). Uses: N3.
+\textbf{N4 Hardy-Littlewood k-tuple pinpoint.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.hl\_\allowbreak{}ktuple\_\allowbreak{}pinpoint} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:41; no axioms). Uses: N3.
 
 Every \texttt{admissible\_\allowbreak{}tuple H} realizes arbitrarily large $n \in \mathbb{Z}$ with all shifts \texttt{n + h} simultaneously prime.
 \begin{lstlisting}
@@ -64,20 +64,20 @@ Definition hl_ktuple_pinpoint : Prop :=
   forall H : list Z, admissible_tuple H ->
     forall N : Z, exists n : Z, (N <= n)%Z /\ Forall (fun h => Z.prime (n + h)%Z) H.
 \end{lstlisting}
-\textbf{N5 Twin tuple [0; 2] is admissible.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.twin\_\allowbreak{}tuple\_\allowbreak{}admissible} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:43; no axioms). Uses: N3.
+\textbf{N5 Twin tuple [0; 2] is admissible.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.twin\_\allowbreak{}tuple\_\allowbreak{}admissible} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:45; no axioms). Uses: N3.
 
 Unconditional proof of \texttt{admissible\_\allowbreak{}tuple [0; 2]}, handling $q=2$ ($r=1$), $q=3$ ($r=2$), and $q > 3$ ($r=1$).
 \begin{lstlisting}
 Lemma twin_tuple_admissible : admissible_tuple [0%Z; 2%Z].
 \end{lstlisting}
 \subsection*{3. Cylinder Gaps \& Reduction}
-\textbf{N6 Cylinder radial coordinate.} \texttt{P02b\_\allowbreak{}PrimePositionCylinder.pp\_\allowbreak{}rho} (\texttt{engine/P02b\_\allowbreak{}PrimePositionCylinder.v}:246; stdlib axioms only). Uses: none.
+\textbf{N6 Cylinder radial coordinate.} \texttt{P02b\_\allowbreak{}PrimePositionCylinder.pp\_\allowbreak{}rho} (\texttt{engine/P02b\_\allowbreak{}PrimePositionCylinder.v}:248; stdlib axioms only). Uses: none.
 
 Logarithmic prime coordinate \texttt{pp\_\allowbreak{}rho lnB n = ln (INR n) / lnB} on the prime-position cylinder.
 \begin{lstlisting}
 Definition pp_rho (lnB : R) (n : nat) : R := bv_rho (pp_cyl lnB n).
 \end{lstlisting}
-\textbf{N7 Prime gap hyperbolic sandwich.} \texttt{P02b\_\allowbreak{}PrimePositionCylinder.pp\_\allowbreak{}general\_\allowbreak{}gap\_\allowbreak{}bounds} (\texttt{engine/P02b\_\allowbreak{}PrimePositionCylinder.v}:387; stdlib axioms only). Uses: N6.
+\textbf{N7 Prime gap hyperbolic sandwich.} \texttt{P02b\_\allowbreak{}PrimePositionCylinder.pp\_\allowbreak{}general\_\allowbreak{}gap\_\allowbreak{}bounds} (\texttt{engine/P02b\_\allowbreak{}PrimePositionCylinder.v}:389; stdlib axioms only). Uses: N6.
 
 Unconditional sandwich $\frac{d}{(p+d)\,\mathrm{lnB}} \le \rho(p+d) - \rho(p) \le \frac{d}{p\,\mathrm{lnB}}$ for all primes $p \ge 2$ and gaps $d \ge 1$, giving $O(1/p)$ decay for twin primes ($d=2$).
 \begin{lstlisting}
@@ -86,7 +86,7 @@ Theorem pp_general_gap_bounds : forall lnB p d,
   INR d / ((INR p + INR d) * lnB) <= pp_rho lnB (p + d)%nat - pp_rho lnB p /\
   pp_rho lnB (p + d)%nat - pp_rho lnB p <= INR d / (INR p * lnB).
 \end{lstlisting}
-\textbf{N8 Hardy-Littlewood implies Twin Prime.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.hl\_\allowbreak{}ktuple\_\allowbreak{}implies\_\allowbreak{}twin\_\allowbreak{}prime} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:62; no axioms). Uses: N2, N4, N5.
+\textbf{N8 Hardy-Littlewood implies Twin Prime.} \texttt{P116b\_\allowbreak{}ClassicNTFrameworks.hl\_\allowbreak{}ktuple\_\allowbreak{}implies\_\allowbreak{}twin\_\allowbreak{}prime} (\texttt{engine/P116b\_\allowbreak{}ClassicNTFrameworks.v}:64; no axioms). Uses: N2, N4, N5.
 
 Applies \texttt{hl\_\allowbreak{}ktuple\_\allowbreak{}pinpoint} to \texttt{twin\_\allowbreak{}tuple\_\allowbreak{}admissible} to derive \texttt{twin\_\allowbreak{}prime\_\allowbreak{}pinpoint} unconditionally from the k-tuple hypothesis.
 \begin{lstlisting}

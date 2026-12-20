@@ -23,7 +23,7 @@ A Mersenne prime is a prime of the form $M_n = 2^n - 1$. A necessary condition f
 Module \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems} defines \texttt{mersenne n := 2\textasciicircum{}n - 1}, \texttt{is\_\allowbreak{}mersenne\_\allowbreak{}prime}, and \texttt{mersenne\_\allowbreak{}infinitely\_\allowbreak{}many\_\allowbreak{}conjecture}, proves concrete witnesses for $p \in \{2, 3, 5, 7\}$ (\texttt{mersenne\_\allowbreak{}small\_\allowbreak{}primes}: $3, 7, 31, 127$), proves the divisibility identity \texttt{(2\textasciicircum{}a - 1) | (2\textasciicircum{}(a*b) - 1)} (\texttt{mersenne\_\allowbreak{}div\_\allowbreak{}factor}), deduces unconditionally that primality of $2^n - 1$ forces $n$ to be prime (\texttt{mersenne\_\allowbreak{}prime\_\allowbreak{}forces\_\allowbreak{}prime\_\allowbreak{}exp}), and exhibits the smallest composite Mersenne number with prime exponent $M_{11} = 2047 = 23 \times 89$ (\texttt{mersenne\_\allowbreak{}11\_\allowbreak{}composite}).
 
 Structural primality theorem and small witnesses proved: \texttt{mersenne\_\allowbreak{}prime\_\allowbreak{}forces\_\allowbreak{}prime\_\allowbreak{}exp} (P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v:472-496) proves unconditionally that if $2^n - 1$ is prime then $n$ is prime, \texttt{mersenne\_\allowbreak{}small\_\allowbreak{}primes} certifies $M_2, M_3, M_5, M_7$, and \texttt{mersenne\_\allowbreak{}11\_\allowbreak{}composite} refutes the converse via $M_{11} = 23 \cdot 89$. Infinitude (\texttt{mersenne\_\allowbreak{}infinitely\_\allowbreak{}many\_\allowbreak{}conjecture}) remains open.
-\paragraph{Deciding Coq declaration.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.mersenne\_\allowbreak{}prime\_\allowbreak{}forces\_\allowbreak{}prime\_\allowbreak{}exp} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:472; no axioms).
+\paragraph{Deciding Coq declaration.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.mersenne\_\allowbreak{}prime\_\allowbreak{}forces\_\allowbreak{}prime\_\allowbreak{}exp} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:474; no axioms).
 \paragraph{Difference from the classical statement.} The Lucas-Lehmer deterministic primality test ($S_{p-2} \equiv 0 \pmod{M_p}$ via arithmetic in $\mathbb{Z}[\sqrt{3}]$) and Euler's theorem that every prime divisor $q \mid M_p$ satisfies $q \equiv 1 \pmod{2p}$ and $q \equiv \pm 1 \pmod 8$ are not yet formalized; infinitude is open.
 \paragraph{Scope for specialist expansion.} Areas: primality testing, elementary number theory, perfect numbers.
 \begin{itemize}
@@ -33,14 +33,14 @@ Structural primality theorem and small witnesses proved: \texttt{mersenne\_\allo
 \paragraph{Coq modules.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}
 \section*{Dependency chain}
 \subsection*{1. Mersenne Numbers \& Infinitude Conjecture}
-\textbf{N1 Mersenne definition \& conjecture.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.mersenne\_\allowbreak{}infinitely\_\allowbreak{}many\_\allowbreak{}conjecture} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:442; no axioms). Uses: none.
+\textbf{N1 Mersenne definition \& conjecture.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.mersenne\_\allowbreak{}infinitely\_\allowbreak{}many\_\allowbreak{}conjecture} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:444; no axioms). Uses: none.
 
 Defines \texttt{mersenne n := 2\textasciicircum{}n - 1}, \texttt{is\_\allowbreak{}mersenne\_\allowbreak{}prime}, and the open infinitude conjecture \texttt{forall N, exists p, N \textless{}= p /\textbackslash{} is\_\allowbreak{}mersenne\_\allowbreak{}prime p}.
 \begin{lstlisting}
 Definition mersenne_infinitely_many_conjecture : Prop :=
   forall N : nat, exists p : nat, (N <= p)%nat /\ is_mersenne_prime p.
 \end{lstlisting}
-\textbf{N2 Small witnesses M\_\allowbreak{}2, M\_\allowbreak{}3, M\_\allowbreak{}5, M\_\allowbreak{}7.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.mersenne\_\allowbreak{}small\_\allowbreak{}primes} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:445; no axioms). Uses: N1.
+\textbf{N2 Small witnesses M\_\allowbreak{}2, M\_\allowbreak{}3, M\_\allowbreak{}5, M\_\allowbreak{}7.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.mersenne\_\allowbreak{}small\_\allowbreak{}primes} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:447; no axioms). Uses: N1.
 
 Certifies \texttt{is\_\allowbreak{}mersenne\_\allowbreak{}prime} for $p = 2, 3, 5, 7$ ($M_p = 3, 7, 31, 127$) via \texttt{Z.prime}.
 \begin{lstlisting}
@@ -49,14 +49,14 @@ Theorem mersenne_small_primes :
   is_mersenne_prime 5%nat /\ is_mersenne_prime 7%nat.
 \end{lstlisting}
 \subsection*{2. Divisibility Criterion \& Counterexample M\_\allowbreak{}11}
-\textbf{N3 Prime M\_\allowbreak{}n forces prime n.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.mersenne\_\allowbreak{}prime\_\allowbreak{}forces\_\allowbreak{}prime\_\allowbreak{}exp} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:472; no axioms). Uses: N1.
+\textbf{N3 Prime M\_\allowbreak{}n forces prime n.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.mersenne\_\allowbreak{}prime\_\allowbreak{}forces\_\allowbreak{}prime\_\allowbreak{}exp} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:474; no axioms). Uses: N1.
 
 Applies \texttt{mersenne\_\allowbreak{}div\_\allowbreak{}factor} ($2^a - 1 \mid 2^{ab} - 1$) to prove that any composite $n = ab$ makes $2^n - 1$ composite.
 \begin{lstlisting}
 Theorem mersenne_prime_forces_prime_exp : forall n : nat,
   is_mersenne_prime n -> Z.prime (Z.of_nat n).
 \end{lstlisting}
-\textbf{N4 Counterexample M\_\allowbreak{}11 = 23 * 89.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.mersenne\_\allowbreak{}11\_\allowbreak{}composite} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:498; no axioms). Uses: N3.
+\textbf{N4 Counterexample M\_\allowbreak{}11 = 23 * 89.} \texttt{P116o\_\allowbreak{}ClassicalIntegerOpenProblems.mersenne\_\allowbreak{}11\_\allowbreak{}composite} (\texttt{engine/P116o\_\allowbreak{}ClassicalIntegerOpenProblems.v}:500; no axioms). Uses: N3.
 
 Proves that $n = 11$ is prime yet \texttt{\textasciitilde{} is\_\allowbreak{}mersenne\_\allowbreak{}prime 11} because $2^{11} - 1 = 2047 = 23 \times 89$.
 \begin{lstlisting}

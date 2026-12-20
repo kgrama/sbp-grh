@@ -23,7 +23,7 @@ Fermat surfaces $x_1^n+x_2^n+x_3^n=x_4^n$ of degree $n\ge 5$ in $\mathbb{P}^3$ a
 Under the hypothesis \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}cylinder lnB 3}, \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}hyp\_\allowbreak{}height\_\allowbreak{}bound} gives a height ceiling for primitive solutions when $d\ge 13$, with a constant $C$ whose existence is all the Coq states. \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}hyp\_\allowbreak{}uniform\_\allowbreak{}count} turns this into a finite count. \texttt{fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count} packages this count for $n\ge 13$ together with the general-type clause \texttt{is\_\allowbreak{}general\_\allowbreak{}type\_\allowbreak{}hypersurface n 3}, which follows from $13\le n$.
 
 Conditional: \texttt{fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count} (P202g\_\allowbreak{}FueterPolya.v:106) takes \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}cylinder lnB 3} as its premise. The general-type clause follows from $13\le n$ with no further premise.
-\paragraph{Deciding Coq declaration.} \texttt{P202g\_\allowbreak{}FueterPolya.fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:106; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P202g\_\allowbreak{}FueterPolya.fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:108; stdlib axioms only).
 \paragraph{Difference from the classical statement.} The count needs the hypothesis \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}cylinder lnB 3} and holds only for $n\ge 13$, not for all $n\ge 5$. The header of \texttt{P202g\_\allowbreak{}FueterPolya.v} describes the Fueter-Polya relation $x^n+3y^n=u^n+3v^n$ and names \texttt{vojta\_\allowbreak{}cylinder\_\allowbreak{}hyp}, which is not defined in any \texttt{.v} file (it occurs only in the header comment, P202g\_\allowbreak{}FueterPolya.v:11). The theorem concerns primitive Fermat solutions, The relation \texttt{im\_\allowbreak{}fueter\_\allowbreak{}polya\_\allowbreak{}4term} (P202g\_\allowbreak{}FueterPolya.v:99) is used only by the Fueter-Polya block of \texttt{P203\_\allowbreak{}ExplicitCardClosures.v} (lines 325-394) and not by the Fermat theorems of this card.
 \paragraph{Scope for specialist expansion.} Areas: arithmetic geometry, Coq formalization.
 \begin{itemize}
@@ -33,7 +33,7 @@ Conditional: \texttt{fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbre
 \paragraph{Coq modules.} \texttt{P00S\_\allowbreak{}ProjCylinder.v}, \texttt{N16\_\allowbreak{}RadicalLine.v}, \texttt{P02d\_\allowbreak{}IntegerMaster.v}, \texttt{P202d\_\allowbreak{}HigherCylinderVojta.v}, \texttt{P202g\_\allowbreak{}FueterPolya.v}
 \section*{Dependency chain}
 \subsection*{1. Definitions}
-\textbf{N1 Integer master state.} \texttt{P02d\_\allowbreak{}IntegerMaster.int\_\allowbreak{}master} (\texttt{engine/P02d\_\allowbreak{}IntegerMaster.v}:25; no axioms). Uses: none.
+\textbf{N1 Integer master state.} \texttt{P02d\_\allowbreak{}IntegerMaster.int\_\allowbreak{}master} (\texttt{engine/P02d\_\allowbreak{}IntegerMaster.v}:27; no axioms). Uses: none.
 
 A record holding a discrete cylinder state and a mode register. The Fermat statements quantify over lists of these states.
 \begin{lstlisting}
@@ -42,41 +42,41 @@ Record int_master : Type := mk_int_master {
   im_mode : dc_mode
 }.
 \end{lstlisting}
-\textbf{N2 Integer of a master state.} \texttt{P02d\_\allowbreak{}IntegerMaster.im\_\allowbreak{}n} (\texttt{engine/P02d\_\allowbreak{}IntegerMaster.v}:32; no axioms). Uses: N1.
+\textbf{N2 Integer of a master state.} \texttt{P02d\_\allowbreak{}IntegerMaster.im\_\allowbreak{}n} (\texttt{engine/P02d\_\allowbreak{}IntegerMaster.v}:34; no axioms). Uses: N1.
 
 The natural number $\mathrm{im\_n}(m)$ of a state $m$, defined as the field $\mathrm{dc\_n}$ of its cylinder.
 \begin{lstlisting}
 Definition im_n (m : int_master) : nat := dc_n (im_cyl m).
 \end{lstlisting}
-\textbf{N3 Radical of an integer.} \texttt{N16\_\allowbreak{}RadicalLine.rad} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:55; no axioms). Uses: none.
+\textbf{N3 Radical of an integer.} \texttt{N16\_\allowbreak{}RadicalLine.rad} (\texttt{engine/N16\_\allowbreak{}RadicalLine.v}:57; no axioms). Uses: none.
 
 For $n\ge 1$, $\mathrm{rad}(n)$ is the product of the distinct primes dividing $n$. The Coq value at $n=0$ is $1$.
 \begin{lstlisting}
 Definition rad (n : nat) : nat :=
   nat_prod (prime_factors n).
 \end{lstlisting}
-\textbf{N4 Logarithmic height of an integer.} \texttt{P00S\_\allowbreak{}ProjCylinder.pc\_\allowbreak{}log\_\allowbreak{}rho} (\texttt{engine/P00S\_\allowbreak{}ProjCylinder.v}:100; stdlib axioms only). Uses: none.
+\textbf{N4 Logarithmic height of an integer.} \texttt{P00S\_\allowbreak{}ProjCylinder.pc\_\allowbreak{}log\_\allowbreak{}rho} (\texttt{engine/P00S\_\allowbreak{}ProjCylinder.v}:102; stdlib axioms only). Uses: none.
 
 $\mathrm{pc\_log\_rho}(\ln B,n)=\ln n/\ln B$, the logarithm of $n$ in the base fixed by $\ln B$.
 \begin{lstlisting}
 Definition pc_log_rho (lnB : R) (n : nat) : R :=
   ln (INR n) / lnB.
 \end{lstlisting}
-\textbf{N5 Height of a coordinate list.} \texttt{P00S\_\allowbreak{}ProjCylinder.pc\_\allowbreak{}coord\_\allowbreak{}height} (\texttt{engine/P00S\_\allowbreak{}ProjCylinder.v}:138; stdlib axioms only). Uses: N4.
+\textbf{N5 Height of a coordinate list.} \texttt{P00S\_\allowbreak{}ProjCylinder.pc\_\allowbreak{}coord\_\allowbreak{}height} (\texttt{engine/P00S\_\allowbreak{}ProjCylinder.v}:140; stdlib axioms only). Uses: N4.
 
 The height of a list of natural numbers is the logarithmic height of its largest entry.
 \begin{lstlisting}
 Definition pc_coord_height (lnB : R) (l : list nat) : R :=
   pc_log_rho lnB (list_max_nat l).
 \end{lstlisting}
-\textbf{N6 General-type hypersurface.} \texttt{P00S\_\allowbreak{}ProjCylinder.is\_\allowbreak{}general\_\allowbreak{}type\_\allowbreak{}hypersurface} (\texttt{engine/P00S\_\allowbreak{}ProjCylinder.v}:215; no axioms). Uses: none.
+\textbf{N6 General-type hypersurface.} \texttt{P00S\_\allowbreak{}ProjCylinder.is\_\allowbreak{}general\_\allowbreak{}type\_\allowbreak{}hypersurface} (\texttt{engine/P00S\_\allowbreak{}ProjCylinder.v}:217; no axioms). Uses: none.
 
 A degree $d$ hypersurface in $\mathbb{P}^k$ is of general type when the canonical slope $d-k-1$ is positive.
 \begin{lstlisting}
 Definition is_general_type_hypersurface (d k : nat) : Prop :=
   (0 < canonical_slope d k)%Z.
 \end{lstlisting}
-\textbf{N8 Primitive positive sum relation.} \texttt{P202d\_\allowbreak{}HigherCylinderVojta.is\_\allowbreak{}primitive\_\allowbreak{}sum\_\allowbreak{}rel} (\texttt{engine/P202d\_\allowbreak{}HigherCylinderVojta.v}:113; no axioms). Uses: none.
+\textbf{N8 Primitive positive sum relation.} \texttt{P202d\_\allowbreak{}HigherCylinderVojta.is\_\allowbreak{}primitive\_\allowbreak{}sum\_\allowbreak{}rel} (\texttt{engine/P202d\_\allowbreak{}HigherCylinderVojta.v}:115; no axioms). Uses: none.
 
 A list $x_1,\ldots,x_k$ with $k\ge 2$, all entries at least $1$, sum $r$, and $\gcd(r,x_1,\ldots,x_k)=1$.
 \begin{lstlisting}
@@ -86,7 +86,7 @@ Definition is_primitive_sum_rel (lhs : list nat) (rhs : nat) : Prop :=
   list_sum_nat lhs = rhs /\
   list_gcd_nat (rhs :: lhs) = 1%nat.
 \end{lstlisting}
-\textbf{N9 Primitive Fermat hypersurface solution.} \texttt{P202d\_\allowbreak{}HigherCylinderVojta.is\_\allowbreak{}primitive\_\allowbreak{}fermat\_\allowbreak{}hyp} (\texttt{engine/P202d\_\allowbreak{}HigherCylinderVojta.v}:158; no axioms). Uses: N1, N2, N8.
+\textbf{N9 Primitive Fermat hypersurface solution.} \texttt{P202d\_\allowbreak{}HigherCylinderVojta.is\_\allowbreak{}primitive\_\allowbreak{}fermat\_\allowbreak{}hyp} (\texttt{engine/P202d\_\allowbreak{}HigherCylinderVojta.v}:160; no axioms). Uses: N1, N2, N8.
 
 For $d$, a list \texttt{lhs} of states and a state \texttt{rhs}, the $d$-th powers of the \texttt{lhs} values form a primitive sum relation whose sum is the $d$-th power of the \texttt{rhs} value. Also every \texttt{lhs} value and the \texttt{rhs} value are at least $1$.
 \begin{lstlisting}
@@ -95,7 +95,7 @@ Definition is_primitive_fermat_hyp (d : nat) (lhs : list int_master) (rhs : int_
   Forall (fun m => (1 <= im_n m)%nat) lhs /\
   is_primitive_sum_rel (map (fun m => (im_n m ^ d)%nat) lhs) (im_n rhs ^ d)%nat.
 \end{lstlisting}
-\textbf{N10 Browkin-Brzezinski n-conjecture on cylinders.} \texttt{P202d\_\allowbreak{}HigherCylinderVojta.n\_\allowbreak{}conjecture\_\allowbreak{}cylinder} (\texttt{engine/P202d\_\allowbreak{}HigherCylinderVojta.v}:121; stdlib axioms only). Uses: N3, N4, N8.
+\textbf{N10 Browkin-Brzezinski n-conjecture on cylinders.} \texttt{P202d\_\allowbreak{}HigherCylinderVojta.n\_\allowbreak{}conjecture\_\allowbreak{}cylinder} (\texttt{engine/P202d\_\allowbreak{}HigherCylinderVojta.v}:123; stdlib axioms only). Uses: N3, N4, N8.
 
 For each $\varepsilon>0$ there is $C$ with $\rho(r)\le(2k-3+\varepsilon)\,\rho(\mathrm{rad}(r\prod x_i))+C$ for every primitive sum relation $x_1+\cdots+x_k=r$ with $k$ summands. The Coq file takes this as a hypothesis.
 \begin{lstlisting}
@@ -109,28 +109,28 @@ Definition n_conjecture_cylinder (lnB : R) (k : nat) : Prop :=
           (INR (2 * k - 3) + eps) * pc_log_rho lnB (rad (rhs * list_prod_nat lhs)%nat) + C.
 \end{lstlisting}
 \subsection*{2. Core lemmas}
-\textbf{N7 General-type threshold $d\ge k+2$.} \texttt{P00S\_\allowbreak{}ProjCylinder.general\_\allowbreak{}type\_\allowbreak{}iff\_\allowbreak{}deg\_\allowbreak{}ge} (\texttt{engine/P00S\_\allowbreak{}ProjCylinder.v}:218; no axioms). Uses: N6.
+\textbf{N7 General-type threshold $d\ge k+2$.} \texttt{P00S\_\allowbreak{}ProjCylinder.general\_\allowbreak{}type\_\allowbreak{}iff\_\allowbreak{}deg\_\allowbreak{}ge} (\texttt{engine/P00S\_\allowbreak{}ProjCylinder.v}:220; no axioms). Uses: N6.
 
 A degree $d$ hypersurface in $\mathbb{P}^k$ is of general type if and only if $k+2\le d$.
 \begin{lstlisting}
 Theorem general_type_iff_deg_ge : forall d k,
   is_general_type_hypersurface d k <-> (k + 2 <= d)%nat.
 \end{lstlisting}
-\textbf{N11 Powers preserve order on naturals.} \texttt{P202d\_\allowbreak{}HigherCylinderVojta.pow\_\allowbreak{}le\_\allowbreak{}implies\_\allowbreak{}le} (\texttt{engine/P202d\_\allowbreak{}HigherCylinderVojta.v}:173; no axioms). Uses: none.
+\textbf{N11 Powers preserve order on naturals.} \texttt{P202d\_\allowbreak{}HigherCylinderVojta.pow\_\allowbreak{}le\_\allowbreak{}implies\_\allowbreak{}le} (\texttt{engine/P202d\_\allowbreak{}HigherCylinderVojta.v}:175; no axioms). Uses: none.
 
 For $d\ge 1$, $a^d\le b^d$ implies $a\le b$ for natural numbers $a$ and $b$.
 \begin{lstlisting}
 Lemma pow_le_implies_le : forall d a b,
   (1 <= d)%nat -> (a ^ d <= b ^ d)%nat -> (a <= b)%nat.
 \end{lstlisting}
-\textbf{N14 Four-term Fermat surfaces are general type.} \texttt{P202d\_\allowbreak{}HigherCylinderVojta.general\_\allowbreak{}type\_\allowbreak{}four\_\allowbreak{}term\_\allowbreak{}surface} (\texttt{engine/P202d\_\allowbreak{}HigherCylinderVojta.v}:94; no axioms). Uses: N6, N7.
+\textbf{N14 Four-term Fermat surfaces are general type.} \texttt{P202d\_\allowbreak{}HigherCylinderVojta.general\_\allowbreak{}type\_\allowbreak{}four\_\allowbreak{}term\_\allowbreak{}surface} (\texttt{engine/P202d\_\allowbreak{}HigherCylinderVojta.v}:96; no axioms). Uses: N6, N7.
 
 A degree $d$ surface in $\mathbb{P}^3$ is of general type if and only if $5\le d$.
 \begin{lstlisting}
 Corollary general_type_four_term_surface : forall d,
   is_general_type_hypersurface d 3 <-> (5 <= d)%nat.
 \end{lstlisting}
-\textbf{N16 Northcott box count for coordinate lists.} \texttt{P00S\_\allowbreak{}ProjCylinder.northcott\_\allowbreak{}coord\_\allowbreak{}box\_\allowbreak{}count} (\texttt{engine/P00S\_\allowbreak{}ProjCylinder.v}:231; no axioms). Uses: none.
+\textbf{N16 Northcott box count for coordinate lists.} \texttt{P00S\_\allowbreak{}ProjCylinder.northcott\_\allowbreak{}coord\_\allowbreak{}box\_\allowbreak{}count} (\texttt{engine/P00S\_\allowbreak{}ProjCylinder.v}:233; no axioms). Uses: none.
 
 A duplicate-free list of lists of length $k+1$ with maximum entry at most $H$ has at most $(H+1)^{k+1}$ elements.
 \begin{lstlisting}
@@ -140,7 +140,7 @@ Theorem northcott_coord_box_count : forall (k H : nat) (pts : list (list nat)),
   (length pts <= (S H) ^ (k + 1))%nat.
 \end{lstlisting}
 \subsection*{3. Main results}
-\textbf{N12 Explicit height ceiling for Fermat solutions.} \texttt{P202d\_\allowbreak{}HigherCylinderVojta.n\_\allowbreak{}conjecture\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}hyp\_\allowbreak{}height\_\allowbreak{}bound} (\texttt{engine/P202d\_\allowbreak{}HigherCylinderVojta.v}:208; stdlib axioms only). Uses: N2, N3, N4, N5, N9, N10.
+\textbf{N12 Explicit height ceiling for Fermat solutions.} \texttt{P202d\_\allowbreak{}HigherCylinderVojta.n\_\allowbreak{}conjecture\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}hyp\_\allowbreak{}height\_\allowbreak{}bound} (\texttt{engine/P202d\_\allowbreak{}HigherCylinderVojta.v}:210; stdlib axioms only). Uses: N2, N3, N4, N5, N9, N10.
 
 If $\ln B>0$, $k\ge 2$ and $d\ge(2k-3)(k+1)+1$, then under \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}cylinder} there is $C$ with $\frac{d-(2k-3)(k+1)}{2}\,h\le C$ for every primitive Fermat solution, where $h$ is \texttt{pc\_\allowbreak{}height lnB (rhs :: lhs)}, the logarithmic height of the list of \texttt{im\_\allowbreak{}n} values. The constant $C$ is only asserted to exist.
 \begin{lstlisting}
@@ -155,7 +155,7 @@ Theorem n_conjecture_implies_fermat_hyp_height_bound : forall lnB d k,
       is_primitive_fermat_hyp d lhs rhs ->
       ((INR d - INR ((2 * k - 3) * (k + 1))) / 2) * pc_height lnB (rhs :: lhs) <= C.
 \end{lstlisting}
-\textbf{N13 Uniform finite count of Fermat solutions.} \texttt{P202d\_\allowbreak{}HigherCylinderVojta.n\_\allowbreak{}conjecture\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}hyp\_\allowbreak{}uniform\_\allowbreak{}count} (\texttt{engine/P202d\_\allowbreak{}HigherCylinderVojta.v}:276; stdlib axioms only). Uses: N9, N10, N12, N16.
+\textbf{N13 Uniform finite count of Fermat solutions.} \texttt{P202d\_\allowbreak{}HigherCylinderVojta.n\_\allowbreak{}conjecture\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}hyp\_\allowbreak{}uniform\_\allowbreak{}count} (\texttt{engine/P202d\_\allowbreak{}HigherCylinderVojta.v}:278; stdlib axioms only). Uses: N9, N10, N12, N16.
 
 Under the same hypotheses there is $N_{\max}$ such that any list of primitive solutions with $k$-term left sides, duplicate-free after applying \texttt{im\_\allowbreak{}n} to each $(\mathrm{rhs}::\mathrm{lhs})$, has length at most $N_{\max}$.
 \begin{lstlisting}
@@ -171,7 +171,7 @@ Corollary n_conjecture_implies_fermat_hyp_uniform_count : forall lnB d k,
         length lhs = k /\ is_primitive_fermat_hyp d lhs rhs) ->
       (length pts <= Nmax)%nat.
 \end{lstlisting}
-\textbf{N15 Four-term Fermat count for degree at least 13.} \texttt{P202g\_\allowbreak{}FueterPolya.fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:106; stdlib axioms only). Uses: N6, N9, N10, N13, N14.
+\textbf{N15 Four-term Fermat count for degree at least 13.} \texttt{P202g\_\allowbreak{}FueterPolya.fermat\_\allowbreak{}4term\_\allowbreak{}uniform\_\allowbreak{}count} (\texttt{engine/P202g\_\allowbreak{}FueterPolya.v}:108; stdlib axioms only). Uses: N6, N9, N10, N13, N14.
 
 For $\ln B>0$, $n\ge 13$ and \texttt{n\_\allowbreak{}conjecture\_\allowbreak{}cylinder lnB 3}, the Fermat surface of degree $n$ is of general type, and there is $N_{\max}$ bounding the length of duplicate-free families of primitive solutions with three-term left sides.
 \begin{lstlisting}

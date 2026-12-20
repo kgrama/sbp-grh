@@ -23,7 +23,7 @@ Schmidt's Subspace theorem: let $L_1,\dots,L_n$ be linear forms in $n$ variables
 The engine defines the polyhedron \texttt{subspace\_\allowbreak{}polyhedron} and the abstract pinpoint \texttt{subspace\_\allowbreak{}pinpoint}, and proves that the pinpoint is equivalent to the inequality form. The Ridout bound is derived from a Subspace pinpoint in \texttt{subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective}, and a witness family premise gives the pinpoint in \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace}. Both take the Subspace data as premises.
 
 Conditional: \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace} (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:287-313) takes a DomainAffineWitness family per $\varepsilon$ with a list of proper subspaces. \texttt{subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective} takes the subspace pinpoint as a premise.
-\paragraph{Deciding Coq declaration.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:287; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:289; stdlib axioms only).
 \paragraph{Difference from the classical statement.} The Coq quantifies over an arbitrary type \texttt{Vec}, an arbitrary function \texttt{prod\_\allowbreak{}L}, an arbitrary norm \texttt{norm\_\allowbreak{}v} and an arbitrary predicate \texttt{is\_\allowbreak{}proper\_\allowbreak{}sub}. It does not state Schmidt's theorem for algebraic linear forms, and the list of exceptional subspaces is given only by existence with length at most \texttt{M\_\allowbreak{}of eps}.
 \paragraph{Scope for specialist expansion.} Areas: Diophantine approximation, Coq formalization.
 \begin{itemize}
@@ -34,14 +34,14 @@ Conditional: \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak
 \paragraph{Coq modules.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}, \texttt{P115c\_\allowbreak{}VariantPinpoints.v}, \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}, \texttt{P202n\_\allowbreak{}FrontierCrossClosures.v}
 \section*{Dependency chain}
 \subsection*{1. Definitions}
-\textbf{N1 Subspace polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.subspace\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:132; stdlib axioms only). Uses: N4.
+\textbf{N1 Subspace polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.subspace\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:134; stdlib axioms only). Uses: N4.
 
 The slope polyhedron with $L=\ln(1/P)$, $R=\ln N$, slope $\varepsilon$ and offset $-\ln C_0$, for $P=$\texttt{prod\_\allowbreak{}forms} and $N=$\texttt{norm\_\allowbreak{}x}.
 \begin{lstlisting}
 Definition subspace_polyhedron (prod_forms norm_x C0 eps : R) : list HalfSpace :=
   slope_polyhedron_2 (ln (/ prod_forms)) (ln norm_x) eps (- ln C0).
 \end{lstlisting}
-\textbf{N2 Subspace pinpoint.} \texttt{P115c\_\allowbreak{}VariantPinpoints.subspace\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:134; stdlib axioms only). Uses: N1.
+\textbf{N2 Subspace pinpoint.} \texttt{P115c\_\allowbreak{}VariantPinpoints.subspace\_\allowbreak{}pinpoint} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:136; stdlib axioms only). Uses: N1.
 
 For each $\varepsilon>0$ there is $C_0(\varepsilon)>0$ and a list of at most $M(\varepsilon)$ proper predicates such that the Subspace polyhedron is feasible at every nonzero $x$ with $\mathrm{prod}_L(x)>0$, $\mathrm{norm}(x)\ge1$, lying outside all of them. The forms and predicates are parameters.
 \begin{lstlisting}
@@ -51,21 +51,21 @@ Definition subspace_pinpoint {Vec : Type} (is_nz : Vec -> Prop) (is_proper_sub :
     forall x : Vec, is_nz x -> 0 < prod_L x -> 1 <= norm_v x -> ~ Exists (fun W => W x) subs ->
       exists u_p u_n, in_polyhedron (subspace_polyhedron (prod_L x) (norm_v x) (C0_of eps) eps) [u_p; u_n].
 \end{lstlisting}
-\textbf{N4 Two-variable slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:18; stdlib axioms only). Uses: N9.
+\textbf{N4 Two-variable slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:20; stdlib axioms only). Uses: N9.
 
 Three half-spaces in $(u_1,u_2)$: $u_1-\lambda u_2\le c$, $u_1\ge L$ and $u_2\le R$.
 \begin{lstlisting}
 Definition slope_polyhedron_2 (lhs rhs slope offset : R) : list HalfSpace :=
   [ mk_halfspace [1; - slope] offset; mk_halfspace [- 1; 0] (- lhs); mk_halfspace [0; 1] rhs ].
 \end{lstlisting}
-\textbf{N8 Ridout polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.ridout\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:116; stdlib axioms only). Uses: N4.
+\textbf{N8 Ridout polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.ridout\_\allowbreak{}polyhedron} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:118; stdlib axioms only). Uses: N4.
 
 The slope polyhedron with $L=\ln(1/|\alpha-p/q|)$, $R=\ln q$, slope $1+\varepsilon$ and offset $-\ln C_0$.
 \begin{lstlisting}
 Definition ridout_polyhedron (alpha : R) (p : Z) (q : nat) (C0 eps : R) : list HalfSpace :=
   slope_polyhedron_2 (ln (/ Rabs (alpha - IZR p / INR q))) (ln (INR q)) (1 + eps) (- ln C0).
 \end{lstlisting}
-\textbf{N9 Half-space polyhedron.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:64; stdlib axioms only). Uses: none.
+\textbf{N9 Half-space polyhedron.} \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.in\_\allowbreak{}polyhedron} (\texttt{engine/P03e\_\allowbreak{}HalfSpacePolyhedron.v}:66; stdlib axioms only). Uses: none.
 
 A point $x$ lies in a list of half-spaces $\mathrm{rdot}(a,x)\le r$ when it satisfies every one of them.
 \begin{lstlisting}
@@ -73,7 +73,7 @@ Definition in_polyhedron (Hs : list HalfSpace) (x : list R) : Prop :=
   Forall (fun H => in_halfspace H x) Hs.
 \end{lstlisting}
 \subsection*{2. Core lemmas}
-\textbf{N3 Subspace pinpoint equals the inequality.} \texttt{P115c\_\allowbreak{}VariantPinpoints.subspace\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:139; stdlib axioms only). Uses: N2, N1, N5.
+\textbf{N3 Subspace pinpoint equals the inequality.} \texttt{P115c\_\allowbreak{}VariantPinpoints.subspace\_\allowbreak{}pinpoint\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:141; stdlib axioms only). Uses: N2, N1, N5.
 
 The pinpoint holds iff for each $\varepsilon>0$, $C_0(\varepsilon)>0$ and the inequality $C_0(\varepsilon)/\mathrm{norm}(x)^{\varepsilon}\le\mathrm{prod}_L(x)$ holds for every nonzero $x$ with $\mathrm{prod}_L(x)>0$ and $\mathrm{norm}(x)\ge1$ that lies outside that list of at most $M(\varepsilon)$ proper predicates.
 \begin{lstlisting}
@@ -82,7 +82,7 @@ Theorem subspace_pinpoint_iff : forall {Vec : Type} (is_nz : Vec -> Prop) (is_pr
   (forall eps : R, 0 < eps -> 0 < C0_of eps /\ exists subs : list (Vec -> Prop), Forall is_proper_sub subs /\ (length subs <= M_of eps)%nat /\
      forall x : Vec, is_nz x -> 0 < prod_L x -> 1 <= norm_v x -> ~ Exists (fun W => W x) subs -> C0_of eps / Rpower (norm_v x) eps <= prod_L x).
 \end{lstlisting}
-\textbf{N5 Feasibility of the slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:23; stdlib axioms only). Uses: N4, N9.
+\textbf{N5 Feasibility of the slope polyhedron.} \texttt{P115c\_\allowbreak{}VariantPinpoints.slope\_\allowbreak{}polyhedron\_\allowbreak{}2\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115c\_\allowbreak{}VariantPinpoints.v}:25; stdlib axioms only). Uses: N4, N9.
 
 For $\lambda\ge0$ the polyhedron has a point iff $L\le\lambda R+c$.
 \begin{lstlisting}
@@ -90,7 +90,7 @@ Lemma slope_polyhedron_2_feasible_iff : forall lhs rhs slope offset : R, 0 <= sl
   (exists u_1 u_2, in_polyhedron (slope_polyhedron_2 lhs rhs slope offset) [u_1; u_2]) <-> lhs <= slope * rhs + offset.
 \end{lstlisting}
 \subsection*{3. Main results}
-\textbf{N6 Ridout bound from a Subspace pinpoint.} \texttt{P202n\_\allowbreak{}FrontierCrossClosures.subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective} (\texttt{engine/P202n\_\allowbreak{}FrontierCrossClosures.v}:248; stdlib axioms only). Uses: N2, N8.
+\textbf{N6 Ridout bound from a Subspace pinpoint.} \texttt{P202n\_\allowbreak{}FrontierCrossClosures.subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective} (\texttt{engine/P202n\_\allowbreak{}FrontierCrossClosures.v}:250; stdlib axioms only). Uses: N2, N8.
 
 Assuming $\alpha$ irrational and the Subspace pinpoint for the forms $q|\alpha-p/q|$ with norm $q$ on the lattice $\{(p,q): q\ge1\}$, the Ridout bound with exponent $1+\varepsilon$ holds, together with the feasibility of \texttt{ridout\_\allowbreak{}polyhedron}, for every $q$ with \texttt{is\_\allowbreak{}S\_\allowbreak{}smooth}. The Subspace pinpoint is a premise.
 \begin{lstlisting}
@@ -111,7 +111,7 @@ Theorem subspace_implies_ridout_effective :
           C / Rpower (INR q) (1 + eps) <= Rabs (alpha - IZR p / INR q) /\
           exists u_r u_q, in_polyhedron (ridout_polyhedron alpha p q C eps) [u_r; u_q].
 \end{lstlisting}
-\textbf{N7 Subspace witness closes the pinpoint.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:287; stdlib axioms only). Uses: N2, N1.
+\textbf{N7 Subspace witness closes the pinpoint.} \texttt{P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace} (\texttt{engine/P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v}:289; stdlib axioms only). Uses: N2, N1.
 
 If for each $\varepsilon>0$ there are a constant $C_0>0$ and a list of at most $M(\varepsilon)$ proper predicates with a domain affine witness for the Subspace family on the points outside that list, then \texttt{subspace\_\allowbreak{}pinpoint} holds. The witness is a premise.
 \begin{lstlisting}

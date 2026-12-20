@@ -23,7 +23,7 @@ Let $R(\langle n, m, p\rangle)$ denote the bilinear rank of multiplying an $n \t
 Module \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems} formalizes rectangular matrix multiplication rank (\texttt{rect\_\allowbreak{}mat\_\allowbreak{}mul}, \texttt{rect\_\allowbreak{}bilinear\_\allowbreak{}eval}, \texttt{rect\_\allowbreak{}mm\_\allowbreak{}rank\_\allowbreak{}le}), proves the naive \texttt{n * m * p} bound (\texttt{rect\_\allowbreak{}mm\_\allowbreak{}naive\_\allowbreak{}rank\_\allowbreak{}le}), proves exact tensor-delta extraction (\texttt{rect\_\allowbreak{}tensor\_\allowbreak{}delta}) and **cyclic rank invariance** \texttt{rect\_\allowbreak{}mm\_\allowbreak{}rank\_\allowbreak{}cyclic} ($R(\langle n, m, p\rangle) = R(\langle m, p, n\rangle)$), proves the rectangular lower bound \texttt{rect\_\allowbreak{}mm\_\allowbreak{}rank\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}nm} ($n \cdot m \le r$ for $p \ge 1$), defines \texttt{dual\_\allowbreak{}mm\_\allowbreak{}exponent\_\allowbreak{}ge alpha} and \texttt{dual\_\allowbreak{}mm\_\allowbreak{}exponent\_\allowbreak{}eq\_\allowbreak{}1\_\allowbreak{}conjecture}, proves unconditionally that \texttt{alpha \textless{}= 1} (\texttt{alpha\_\allowbreak{}upper\_\allowbreak{}bound\_\allowbreak{}1}), and models $[0, 1]$ via \texttt{dual\_\allowbreak{}exponent\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}.
 
 Cyclic invariance, lower bound, and alpha \textless{}= 1 proved: \texttt{rect\_\allowbreak{}mm\_\allowbreak{}rank\_\allowbreak{}cyclic} (P116q\_\allowbreak{}MatrixMultOpenProblems.v:381-440) and \texttt{alpha\_\allowbreak{}upper\_\allowbreak{}bound\_\allowbreak{}1} (P116q\_\allowbreak{}MatrixMultOpenProblems.v:489-549) unconditionally establish $R(\langle n,m,p\rangle) = R(\langle m,p,n\rangle)$, $R(\langle n,m,p\rangle) \ge nm$, and $\alpha \le 1$. Proving $\alpha > 0.32$ or settling \texttt{dual\_\allowbreak{}mm\_\allowbreak{}exponent\_\allowbreak{}eq\_\allowbreak{}1\_\allowbreak{}conjecture} ($\alpha = 1$) remains open.
-\paragraph{Deciding Coq declaration.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.rect\_\allowbreak{}mm\_\allowbreak{}rank\_\allowbreak{}cyclic} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:381; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.rect\_\allowbreak{}mm\_\allowbreak{}rank\_\allowbreak{}cyclic} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:383; stdlib axioms only).
 \paragraph{Difference from the classical statement.} Coppersmith's asymmetric Strassen-like block construction proving $\alpha > 0$ (as well as the equivalence proof $\alpha = 1 \iff \omega = 2$) is not yet formalized in \texttt{P116q}, and achieving $\alpha = 1$ (\texttt{dual\_\allowbreak{}mm\_\allowbreak{}exponent\_\allowbreak{}eq\_\allowbreak{}1\_\allowbreak{}conjecture}) is equivalent to the open $\omega = 2$ conjecture.
 \paragraph{Scope for specialist expansion.} Areas: algebraic complexity, rectangular tensors, trilinear trace duality.
 \begin{itemize}
@@ -33,7 +33,7 @@ Cyclic invariance, lower bound, and alpha \textless{}= 1 proved: \texttt{rect\_\
 \paragraph{Coq modules.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.v}, \texttt{P116n\_\allowbreak{}MatrixMultiplication.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
 \section*{Dependency chain}
 \subsection*{1. Rectangular Bilinear Tensor Model}
-\textbf{N1 Rectangular bilinear rank.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.rect\_\allowbreak{}mm\_\allowbreak{}naive\_\allowbreak{}rank\_\allowbreak{}le} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:259; stdlib axioms only). Uses: none.
+\textbf{N1 Rectangular bilinear rank.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.rect\_\allowbreak{}mm\_\allowbreak{}naive\_\allowbreak{}rank\_\allowbreak{}le} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:261; stdlib axioms only). Uses: none.
 
 Defines \texttt{rect\_\allowbreak{}mat\_\allowbreak{}mul n m p}, \texttt{rect\_\allowbreak{}bilinear\_\allowbreak{}eval}, and \texttt{rect\_\allowbreak{}mm\_\allowbreak{}rank\_\allowbreak{}le n m p r}, and proves the naive \texttt{n * m * p} upper bound.
 \begin{lstlisting}
@@ -41,14 +41,14 @@ Theorem rect_mm_naive_rank_le : forall n m p : nat,
   rect_mm_rank_le n m p (n * m * p)%nat.
 \end{lstlisting}
 \subsection*{2. Cyclic Symmetry \& Lower Bound n*m}
-\textbf{N2 Cyclic tensor rank invariance.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.rect\_\allowbreak{}mm\_\allowbreak{}rank\_\allowbreak{}cyclic} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:381; stdlib axioms only). Uses: N1.
+\textbf{N2 Cyclic tensor rank invariance.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.rect\_\allowbreak{}mm\_\allowbreak{}rank\_\allowbreak{}cyclic} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:383; stdlib axioms only). Uses: N1.
 
 Proves $R(\langle n, m, p\rangle) \le r \implies R(\langle m, p, n\rangle) \le r$ by cycling tensor factors $(U, V, W) \mapsto (V, W, U)$ and invoking \texttt{rect\_\allowbreak{}tensor\_\allowbreak{}delta}.
 \begin{lstlisting}
 Theorem rect_mm_rank_cyclic : forall n m p r : nat,
   rect_mm_rank_le n m p r -> rect_mm_rank_le m p n r.
 \end{lstlisting}
-\textbf{N3 Rectangular lower bound n*m.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.rect\_\allowbreak{}mm\_\allowbreak{}rank\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}nm} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:442; stdlib axioms only). Uses: N1.
+\textbf{N3 Rectangular lower bound n*m.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.rect\_\allowbreak{}mm\_\allowbreak{}rank\_\allowbreak{}lower\_\allowbreak{}bound\_\allowbreak{}nm} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:444; stdlib axioms only). Uses: N1.
 
 Applies \texttt{lin\_\allowbreak{}dep\_\allowbreak{}gt\_\allowbreak{}dim} on the $n\times m$ linear forms \texttt{bm\_\allowbreak{}U} against a unit column matrix $B = E_{k_0, 0}$ to prove $n\,m \le r$ for all $p \ge 1$.
 \begin{lstlisting}
@@ -56,14 +56,14 @@ Theorem rect_mm_rank_lower_bound_nm : forall n m p r : nat,
   (1 <= p)%nat -> rect_mm_rank_le n m p r -> (n * m <= r)%nat.
 \end{lstlisting}
 \subsection*{3. Dual Exponent alpha \textless{}= 1 \& Open alpha = 1}
-\textbf{N4 Dual exponent upper bound alpha \textless{}= 1.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.alpha\_\allowbreak{}upper\_\allowbreak{}bound\_\allowbreak{}1} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:489; stdlib axioms only). Uses: N3.
+\textbf{N4 Dual exponent upper bound alpha \textless{}= 1.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.alpha\_\allowbreak{}upper\_\allowbreak{}bound\_\allowbreak{}1} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:491; stdlib axioms only). Uses: N3.
 
 Proves unconditionally that \texttt{dual\_\allowbreak{}mm\_\allowbreak{}exponent\_\allowbreak{}ge alpha} implies \texttt{alpha \textless{}= 1} by contradicting $n \cdot \lfloor n^\alpha \rfloor \le r \le C\,n^{2+\varepsilon}$ at $\varepsilon = (\alpha-1)/2$.
 \begin{lstlisting}
 Theorem alpha_upper_bound_1 : forall alpha : R,
   dual_mm_exponent_ge alpha -> alpha <= 1.
 \end{lstlisting}
-\textbf{N5 Dual exponent [0, 1] polyhedron.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.dual\_\allowbreak{}exponent\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:554; stdlib axioms only). Uses: N4.
+\textbf{N5 Dual exponent [0, 1] polyhedron.} \texttt{P116q\_\allowbreak{}MatrixMultOpenProblems.dual\_\allowbreak{}exponent\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116q\_\allowbreak{}MatrixMultOpenProblems.v}:556; stdlib axioms only). Uses: N4.
 
 Encodes $0 \le \alpha \le 1$ in \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron}, leaving \texttt{dual\_\allowbreak{}mm\_\allowbreak{}exponent\_\allowbreak{}eq\_\allowbreak{}1\_\allowbreak{}conjecture} ($\alpha = 1$) open.
 \begin{lstlisting}

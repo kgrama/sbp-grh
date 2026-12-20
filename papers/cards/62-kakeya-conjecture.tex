@@ -23,7 +23,7 @@ A Besicovitch (Kakeya) set in $\mathbb{R}^d$ is a compact subset containing a un
 Module \texttt{P116p\_\allowbreak{}GeometryOpenProblems2} defines Euclidean Kakeya sets \texttt{is\_\allowbreak{}kakeya\_\allowbreak{}set}, the dimension conjecture \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}conjecture} ($\mathrm{dim}(K) = d$), and discrete 2D finite-field Kakeya sets over $\mathbb{F}_p^2$ (\texttt{fp\_\allowbreak{}kakeya\_\allowbreak{}2d}: a list of pairs \texttt{(x, y)} containing a full mod-$p$ line of every slope $m < p$). It unconditionally proves line-uniqueness \texttt{fp\_\allowbreak{}lines\_\allowbreak{}unique\_\allowbreak{}inter}, a greedy union-size induction \texttt{fp\_\allowbreak{}lines\_\allowbreak{}union\_\allowbreak{}lower}, and the sharp quadratic lower bound \texttt{fp\_\allowbreak{}kakeya\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}bound} ($p(p + 1) \le 2|K|$ for every prime $p$), alongside \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} ($\dim(K) = d$).
 
 Finite-field 2D lower bound proved: \texttt{fp\_\allowbreak{}kakeya\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}bound} (P116p\_\allowbreak{}GeometryOpenProblems2.v:321-334) unconditionally proves $p(p+1) \le 2|K|$ for every 2D Kakeya set over $\mathbb{F}_p^2$ ($p$ prime), matching Dvir's binomial bound $\binom{p+1}{2}$. The Euclidean Hausdorff dimension conjecture \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}conjecture} for $d \ge 4$ remains open.
-\paragraph{Deciding Coq declaration.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.fp\_\allowbreak{}kakeya\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}bound} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:321; no axioms).
+\paragraph{Deciding Coq declaration.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.fp\_\allowbreak{}kakeya\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}bound} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:323; no axioms).
 \paragraph{Difference from the classical statement.} Dvir's polynomial-method proof for general $\mathbb{F}_q^d$ ($|K| \ge \binom{q+d-1}{d}$) and the Euclidean Hausdorff/Minkowski dimension proofs of Davies ($d=2$) and Wang-Zahl ($d=3$) are not yet formalized, and $d \ge 4$ Euclidean Kakeya is open.
 \paragraph{Scope for specialist expansion.} Areas: harmonic analysis, geometric measure theory, polynomial method.
 \begin{itemize}
@@ -33,14 +33,14 @@ Finite-field 2D lower bound proved: \texttt{fp\_\allowbreak{}kakeya\_\allowbreak
 \paragraph{Coq modules.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
 \section*{Dependency chain}
 \subsection*{1. Euclidean Kakeya \& Dimension Polyhedron}
-\textbf{N1 Kakeya set \& dimension conjecture.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.kakeya\_\allowbreak{}dim\_\allowbreak{}conjecture} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:120; stdlib axioms only). Uses: none.
+\textbf{N1 Kakeya set \& dimension conjecture.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.kakeya\_\allowbreak{}dim\_\allowbreak{}conjecture} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:122; stdlib axioms only). Uses: none.
 
 Defines \texttt{is\_\allowbreak{}kakeya\_\allowbreak{}set d K} (unit-radius segment in every unit direction $v$) and \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}conjecture d dim\_\allowbreak{}of} ($\dim(K) = d$).
 \begin{lstlisting}
 Definition kakeya_dim_conjecture (d : nat) (dim_of : (list R -> Prop) -> R) : Prop :=
   forall K : list R -> Prop, is_kakeya_set d K -> dim_of K = INR d.
 \end{lstlisting}
-\textbf{N2 Dimension P03e polyhedron.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.kakeya\_\allowbreak{}dim\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:343; stdlib axioms only). Uses: N1.
+\textbf{N2 Dimension P03e polyhedron.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.kakeya\_\allowbreak{}dim\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:345; stdlib axioms only). Uses: N1.
 
 Characterizes feasibility of \texttt{kakeya\_\allowbreak{}dim\_\allowbreak{}polyhedron dim d} as the sharp dimensional identity $\dim(K) = d$.
 \begin{lstlisting}
@@ -49,7 +49,7 @@ Theorem kakeya_dim_polyhedron_feasible_iff : forall dim d : R,
   dim = d.
 \end{lstlisting}
 \subsection*{2. Finite-Field F\_\allowbreak{}p\textasciicircum{}2 Incidence Bound}
-\textbf{N3 F\_\allowbreak{}p\textasciicircum{}2 Kakeya set \& line intersection.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.fp\_\allowbreak{}kakeya\_\allowbreak{}2d} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:123; no axioms). Uses: none.
+\textbf{N3 F\_\allowbreak{}p\textasciicircum{}2 Kakeya set \& line intersection.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.fp\_\allowbreak{}kakeya\_\allowbreak{}2d} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:125; no axioms). Uses: none.
 
 Defines \texttt{fp\_\allowbreak{}kakeya\_\allowbreak{}2d p K} and proves \texttt{fp\_\allowbreak{}lines\_\allowbreak{}unique\_\allowbreak{}inter}: two lines of distinct slopes in $\mathbb{F}_p^2$ share at most one point.
 \begin{lstlisting}
@@ -58,7 +58,7 @@ Definition fp_kakeya_2d (p : nat) (K : list (nat * nat)) : Prop :=
     exists b : nat, (b < p)%nat /\
       forall x : nat, (x < p)%nat -> In (x, ((m * x + b) mod p)%nat) K.
 \end{lstlisting}
-\textbf{N4 Sharp quadratic bound p(p+1) \textless{}= 2|K|.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.fp\_\allowbreak{}kakeya\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}bound} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:321; no axioms). Uses: N3.
+\textbf{N4 Sharp quadratic bound p(p+1) \textless{}= 2|K|.} \texttt{P116p\_\allowbreak{}GeometryOpenProblems2.fp\_\allowbreak{}kakeya\_\allowbreak{}2d\_\allowbreak{}lower\_\allowbreak{}bound} (\texttt{engine/P116p\_\allowbreak{}GeometryOpenProblems2.v}:323; no axioms). Uses: N3.
 
 Unconditionally proves $p(p + 1) / 2 \le |K|$ for every prime $p$ via \texttt{fp\_\allowbreak{}lines\_\allowbreak{}union\_\allowbreak{}lower} and incidence counting.
 \begin{lstlisting}

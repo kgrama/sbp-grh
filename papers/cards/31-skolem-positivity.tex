@@ -23,7 +23,7 @@ Given a linear recurrence $u_{n+d}=a_1u_{n+d-1}+\dots+a_du_n$ with integer coeff
 The engine defines the rank-2 recurrence \texttt{kuttaka\_\allowbreak{}rec} with step \texttt{kuttaka\_\allowbreak{}rec\_\allowbreak{}step}, $u_{n+2}=q\,u_{n+1}+u_n$, for integers $q,u_0,u_1$. For $0\le q$, $0<u_0$ and $0<u_1$, \texttt{kuttaka\_\allowbreak{}skolem\_\allowbreak{}positivity} proves $0<u_n$ and $u_n\ne 0$ for all $n$. For $1\le q$ and $0<u_0\le u_1$, \texttt{kuttaka\_\allowbreak{}skolem\_\allowbreak{}strict\_\allowbreak{}inc} proves $u_{n+1}<u_{n+2}$ for all $n$. The bundle \texttt{usb\_\allowbreak{}unconditional\_\allowbreak{}skolem\_\allowbreak{}and\_\allowbreak{}fueter\_\allowbreak{}polya} (P120d:144-149) restates the positivity conclusion as a \texttt{DomainAffineWitness} with numerator $1$ and denominator $\mathrm{pos\_guard}(u_n)$, which equals $u_n$ when $u_n>0$.
 
 Special case: \texttt{kuttaka\_\allowbreak{}skolem\_\allowbreak{}positivity} (P202f\_\allowbreak{}KuttakaSkolem.v:61-64) proves positivity and nonvanishing only for the rank-2 family $u_{n+2}=q\,u_{n+1}+u_n$ with $0\le q$ and positive initial values. The general positivity problem for linear recurrences is not in the engine.
-\paragraph{Deciding Coq declaration.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}skolem\_\allowbreak{}positivity} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:61; no axioms).
+\paragraph{Deciding Coq declaration.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}skolem\_\allowbreak{}positivity} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:63; no axioms).
 \paragraph{Difference from the classical statement.} The engine covers one family of order-2 recurrences $u_{n+2}=q\,u_{n+1}+u_n$ with integer $q\ge 0$ and positive initial values. The coefficient of $u_n$ is fixed at $+1$, and negative $q$ or nonpositive initial values are excluded by the hypotheses. It gives no decision procedure for arbitrary integer recurrences of any order.
 \paragraph{Scope for specialist expansion.} Areas: Skolem problem, Coq formalization.
 \begin{itemize}
@@ -32,21 +32,21 @@ Special case: \texttt{kuttaka\_\allowbreak{}skolem\_\allowbreak{}positivity} (P2
 \paragraph{Coq modules.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.v}, \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}, \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}
 \section*{Dependency chain}
 \subsection*{1. Definitions}
-\textbf{N1 Two-term recurrence step.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec\_\allowbreak{}step} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:32; no axioms). Uses: none.
+\textbf{N1 Two-term recurrence step.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec\_\allowbreak{}step} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:34; no axioms). Uses: none.
 
 The map $(a,b)\mapsto(b,\,q\,b+a)$ on pairs of integers.
 \begin{lstlisting}
 Definition kuttaka_rec_step (q : Z) (st : Z * Z) : Z * Z :=
   (snd st, q * snd st + fst st).
 \end{lstlisting}
-\textbf{N2 Rank-2 recurrence sequence.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:35; no axioms). Uses: N1.
+\textbf{N2 Rank-2 recurrence sequence.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:37; no axioms). Uses: N1.
 
 The integer $\mathrm{kuttaka\_rec}\,q\,u_0\,u_1\,n$, the first component of the $n$-fold iterate of the step applied to $(u_0,u_1)$. Its values satisfy $u_{n+2}=q\,u_{n+1}+u_n$.
 \begin{lstlisting}
 Definition kuttaka_rec (q u0 u1 : Z) (n : nat) : Z :=
   fst (Nat.iter n (kuttaka_rec_step q) (u0, u1)).
 \end{lstlisting}
-\textbf{N3 Step as a matrix action.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec\_\allowbreak{}step\_\allowbreak{}is\_\allowbreak{}mat} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:39; no axioms). Uses: N1.
+\textbf{N3 Step as a matrix action.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec\_\allowbreak{}step\_\allowbreak{}is\_\allowbreak{}mat} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:41; no axioms). Uses: N1.
 
 For all integers $q,a,b$, the step at $(a,b)$ equals the action of the integer matrix \texttt{kuttaka\_\allowbreak{}mat (-q)} (defined in N13\_\allowbreak{}SignedCFLine) on $(a,b)$, with first entry $m_{11}a+m_{12}b$ and second entry $m_{21}a+m_{22}b$.
 \begin{lstlisting}
@@ -56,7 +56,7 @@ Theorem kuttaka_rec_step_is_mat : forall q a b,
    m21 (kuttaka_mat (- q)) * a + m22 (kuttaka_mat (- q)) * b).
 \end{lstlisting}
 \subsection*{2. Positivity lemmas}
-\textbf{N4 Iterates stay positive.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec\_\allowbreak{}step\_\allowbreak{}pos} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:49; no axioms). Uses: N1.
+\textbf{N4 Iterates stay positive.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec\_\allowbreak{}step\_\allowbreak{}pos} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:51; no axioms). Uses: N1.
 
 For $0\le q$, $0<u_0$ and $0<u_1$: for every $n$, both components of the $n$-fold iterate of \texttt{kuttaka\_\allowbreak{}rec\_\allowbreak{}step q} applied to $(u_0,u_1)$ are positive. These components are $u_n$ and $u_{n+1}$.
 \begin{lstlisting}
@@ -65,7 +65,7 @@ Lemma kuttaka_rec_step_pos : forall q n u0 u1,
   0 < fst (Nat.iter n (kuttaka_rec_step q) (u0, u1)) /\
   0 < snd (Nat.iter n (kuttaka_rec_step q) (u0, u1)).
 \end{lstlisting}
-\textbf{N5 Positivity of the recurrence.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}skolem\_\allowbreak{}positivity} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:61; no axioms). Uses: N2, N4.
+\textbf{N5 Positivity of the recurrence.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}skolem\_\allowbreak{}positivity} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:63; no axioms). Uses: N2, N4.
 
 For $0\le q$, $0<u_0$, $0<u_1$: for every $n$, $0<\mathrm{kuttaka\_rec}\,q\,u_0\,u_1\,n$ and $\mathrm{kuttaka\_rec}\,q\,u_0\,u_1\,n\ne 0$.
 \begin{lstlisting}
@@ -73,7 +73,7 @@ Theorem kuttaka_skolem_positivity : forall q u0 u1 n,
   0 <= q -> 0 < u0 -> 0 < u1 ->
   0 < kuttaka_rec q u0 u1 n /\ kuttaka_rec q u0 u1 n <> 0.
 \end{lstlisting}
-\textbf{N6 Strict increase of the recurrence.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}skolem\_\allowbreak{}strict\_\allowbreak{}inc} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:71; no axioms). Uses: N2, N4.
+\textbf{N6 Strict increase of the recurrence.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}skolem\_\allowbreak{}strict\_\allowbreak{}inc} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:73; no axioms). Uses: N2, N4.
 
 For $1\le q$, $0<u_0$ and $u_0\le u_1$: for every $n$, $\mathrm{kuttaka\_rec}\,q\,u_0\,u_1\,(n+1)<\mathrm{kuttaka\_rec}\,q\,u_0\,u_1\,(n+2)$.
 \begin{lstlisting}
@@ -82,7 +82,7 @@ Theorem kuttaka_skolem_strict_inc : forall q u0 u1 n,
   kuttaka_rec q u0 u1 (S n) < kuttaka_rec q u0 u1 (S (S n)).
 \end{lstlisting}
 \subsection*{3. Bundled closure}
-\textbf{N7 Bundled positivity clause.} \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.alpoge41\_\allowbreak{}unconditional\_\allowbreak{}sbp\_\allowbreak{}closures} (\texttt{engine/P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}:170; no axioms). Uses: N5.
+\textbf{N7 Bundled positivity clause.} \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.alpoge41\_\allowbreak{}unconditional\_\allowbreak{}sbp\_\allowbreak{}closures} (\texttt{engine/P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}:172; no axioms). Uses: N5.
 
 A conjunction of closed statements in the Alpoge file. Its first clause is the positivity statement of N5 with the same hypotheses; the other clauses are Cantor injectivity and surjectivity, sum-product clauses, a hypersurface degree clause and a Selmer cylinder count bound.
 \begin{lstlisting}
@@ -107,7 +107,7 @@ Theorem alpoge41_unconditional_sbp_closures :
      Forall (in_selmer_cylinder m_sel mulG chi locals) cs ->
      (length cs <= (Z.to_nat m_sel) ^ (length active_gens))%nat).
 \end{lstlisting}
-\textbf{N8 Periodicity modulo p (not positivity).} \texttt{P202f\_\allowbreak{}KuttakaSkolem.im\_\allowbreak{}kuttaka\_\allowbreak{}skolem\_\allowbreak{}periodic} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:259; no axioms). Uses: N10.
+\textbf{N8 Periodicity modulo p (not positivity).} \texttt{P202f\_\allowbreak{}KuttakaSkolem.im\_\allowbreak{}kuttaka\_\allowbreak{}skolem\_\allowbreak{}periodic} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:261; no axioms). Uses: N10.
 
 For an integer master state $m$ with $1\le \mathrm{im\_p}(m)$, the sequence \texttt{kuttaka\_\allowbreak{}rec (im\_\allowbreak{}w m) 1 (im\_\allowbreak{}signed m)} is purely periodic modulo $\mathrm{im\_p}(m)$. It concerns residues, not signs, and marks what the file does not prove about positivity.
 \begin{lstlisting}
@@ -122,7 +122,7 @@ Corollary im_kuttaka_skolem_periodic : forall m : int_master,
       kuttaka_rec (im_w m) 1 (im_signed m) (n + T) mod (im_p m) = 0 <->
       kuttaka_rec (im_w m) 1 (im_signed m) n mod (im_p m) = 0).
 \end{lstlisting}
-\textbf{N9 Witness form of the positivity clause.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}unconditional\_\allowbreak{}skolem\_\allowbreak{}and\_\allowbreak{}fueter\_\allowbreak{}polya} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:144; stdlib axioms only). Uses: N5.
+\textbf{N9 Witness form of the positivity clause.} \texttt{P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.usb\_\allowbreak{}unconditional\_\allowbreak{}skolem\_\allowbreak{}and\_\allowbreak{}fueter\_\allowbreak{}polya} (\texttt{engine/P120d\_\allowbreak{}UniversalWitness\_\allowbreak{}AlpogeRemaining.v}:146; stdlib axioms only). Uses: N5.
 
 The first conjunct says that for $0\le q$, $0<u_0$, $0<u_1$, \texttt{skolem\_\allowbreak{}pos\_\allowbreak{}usb q u0 u1} is a \texttt{DomainAffineWitness} on all inputs, with numerator $1$ and denominator $\mathrm{pos\_guard}(u_n)$, and that $0<u_n$ for all $n$. Its affine condition is $1\le \mathrm{pos\_guard}(u_n)$. The second conjunct is the Cantor bijection, which is not part of the Skolem question.
 \begin{lstlisting}
@@ -133,7 +133,7 @@ Theorem usb_unconditional_skolem_and_fueter_polya :
   ((forall x1 y1 x2 y2 : nat, cantor_pair x1 y1 = cantor_pair x2 y2 -> x1 = x2 /\ y1 = y2) /\
    (forall n : nat, exists x y : nat, cantor_pair x y = n)).
 \end{lstlisting}
-\textbf{N10 Modular periodicity of the rank-2 family.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}skolem\_\allowbreak{}mod\_\allowbreak{}p\_\allowbreak{}periodic} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:203; no axioms). Uses: none.
+\textbf{N10 Modular periodicity of the rank-2 family.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}skolem\_\allowbreak{}mod\_\allowbreak{}p\_\allowbreak{}periodic} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:205; no axioms). Uses: none.
 
 For all integers $q,u_0,u_1$ and $1\le p$ there is $T$ with $1\le T\le p^2$ such that residues mod $p$ and the zero set mod $p$ are $T$-periodic. It is the statement that N8 specializes to master states.
 \begin{lstlisting}

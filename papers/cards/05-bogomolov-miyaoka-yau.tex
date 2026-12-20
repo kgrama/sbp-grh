@@ -23,7 +23,7 @@ For a minimal complex surface $S$ of general type, the Bogomolov-Miyaoka-Yau ine
 The engine states the inequality as a feasibility condition for a three-half-space polyhedron (\texttt{bmy\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff}) and as the pinpoint \texttt{bmy\_\allowbreak{}pinpoint}. \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}bmy} derives \texttt{bmy\_\allowbreak{}pinpoint} and the inequality for an abstract family, from $c_2>0$ on \texttt{is\_\allowbreak{}gt} and a \texttt{DomainAffineWitness} hypothesis. The two hypothesis-free results, \texttt{smooth\_\allowbreak{}surface\_\allowbreak{}d\_\allowbreak{}ge\_\allowbreak{}5\_\allowbreak{}bmy\_\allowbreak{}unconditional} and \texttt{usb\_\allowbreak{}bmy\_\allowbreak{}smooth\_\allowbreak{}hypersurface\_\allowbreak{}d\_\allowbreak{}ge\_\allowbreak{}5}, check the inequality for the formulas $c_1^2=d(d-4)^2$ and $c_2=d(d^2-4d+6)$ with $d\ge 5$.
 
 Special case: \texttt{smooth\_\allowbreak{}surface\_\allowbreak{}d\_\allowbreak{}ge\_\allowbreak{}5\_\allowbreak{}bmy\_\allowbreak{}unconditional} (P202n\_\allowbreak{}FrontierCrossClosures.v:336-349) concludes \texttt{bmy\_\allowbreak{}pinpoint} for $c_1^2=d(d-4)^2$, $c_2=d(d^2-4d+6)$ and $d\ge 5$ with no hypotheses. The general pinpoint is conditional on the DomainAffineWitness family of \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}bmy} (P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v:299-314).
-\paragraph{Deciding Coq declaration.} \texttt{P202n\_\allowbreak{}FrontierCrossClosures.smooth\_\allowbreak{}surface\_\allowbreak{}d\_\allowbreak{}ge\_\allowbreak{}5\_\allowbreak{}bmy\_\allowbreak{}unconditional} (\texttt{engine/P202n\_\allowbreak{}FrontierCrossClosures.v}:336; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P202n\_\allowbreak{}FrontierCrossClosures.smooth\_\allowbreak{}surface\_\allowbreak{}d\_\allowbreak{}ge\_\allowbreak{}5\_\allowbreak{}bmy\_\allowbreak{}unconditional} (\texttt{engine/P202n\_\allowbreak{}FrontierCrossClosures.v}:338; stdlib axioms only).
 \paragraph{Difference from the classical statement.} The Coq quantities are real-valued functions of \texttt{nat} with an arbitrary predicate \texttt{is\_\allowbreak{}gt}; surfaces, minimality and Chern numbers are not defined. The hypothesis-free theorem is for the real formulas $c_1^2(d)=d(d-4)^2$ and $c_2(d)=d(d^2-4d+6)$ with \texttt{is\_\allowbreak{}gt} $:= (5\le d)$, and the classical inequality for all minimal surfaces of general type is not proved in the engine. Instantiation: $c_1^2=d(d-4)^2$, $c_2=d(d^2-4d+6)$ and $d\ge 5$.
 \paragraph{Scope for specialist expansion.} Areas: arithmetic geometry, Coq formalization.
 \begin{itemize}
@@ -33,7 +33,7 @@ Special case: \texttt{smooth\_\allowbreak{}surface\_\allowbreak{}d\_\allowbreak{
 \paragraph{Coq modules.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.v}, \texttt{P202n\_\allowbreak{}FrontierCrossClosures.v}, \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}, \texttt{P120\_\allowbreak{}UniversalSolverWitness.v}, \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron.v}
 \section*{Dependency chain}
 \subsection*{1. Definitions}
-\textbf{N1 Three-half-space Chern polyhedron.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bmy\_\allowbreak{}chern\_\allowbreak{}polyhedron} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:31; stdlib axioms only). Uses: none.
+\textbf{N1 Three-half-space Chern polyhedron.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bmy\_\allowbreak{}chern\_\allowbreak{}polyhedron} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:33; stdlib axioms only). Uses: none.
 
 A list of three half-spaces in $(u_1,u_2)$: $u_1-3u_2\le 0$, $u_1\ge c_1^2$ and $u_2\le c_2$.
 \begin{lstlisting}
@@ -42,7 +42,7 @@ Definition bmy_chern_polyhedron (c1_sq c2 : R) : list HalfSpace :=
     mk_halfspace [- 1; 0] (- c1_sq);
     mk_halfspace [0; 1] c2 ].
 \end{lstlisting}
-\textbf{N3 BMY pinpoint for a family.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bmy\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:57; stdlib axioms only). Uses: N1.
+\textbf{N3 BMY pinpoint for a family.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bmy\_\allowbreak{}pinpoint} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:59; stdlib axioms only). Uses: N1.
 
 For every $S$ with \texttt{is\_\allowbreak{}gt S}, the polyhedron built from $(c_1^2(S), c_2(S))$ is nonempty.
 \begin{lstlisting}
@@ -51,14 +51,14 @@ Definition bmy_pinpoint
   forall S : nat, is_general_type_surface S ->
     exists u_1 u_2, in_polyhedron (bmy_chern_polyhedron (c1_sq S) (c2 S)) [u_1; u_2].
 \end{lstlisting}
-\textbf{N5 Canonical degree of a hypersurface.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:139; no axioms). Uses: none.
+\textbf{N5 Canonical degree of a hypersurface.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.hypersurface\_\allowbreak{}canonical\_\allowbreak{}deg} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:141; no axioms). Uses: none.
 
 The integer $d-n-2$ (Coq definition). For a smooth hypersurface of degree $d$ in $\mathbb{P}^{n+1}$ the canonical bundle is $\mathcal{O}(d-n-2)$ by adjunction (textbook fact).
 \begin{lstlisting}
 Definition hypersurface_canonical_deg (d n : nat) : Z :=
   (Z.of_nat d - Z.of_nat n - 2)%Z.
 \end{lstlisting}
-\textbf{N8 Universal solver record for BMY.} \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.bmy\_\allowbreak{}usb} (\texttt{engine/P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}:291; stdlib axioms only). Uses: N15.
+\textbf{N8 Universal solver record for BMY.} \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.bmy\_\allowbreak{}usb} (\texttt{engine/P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}:293; stdlib axioms only). Uses: N15.
 
 A \texttt{UniversalSolverBase} record with numerator $c_1^2(S)$ and denominator \texttt{pos\_\allowbreak{}guard} of $3c_2(S)$.
 \begin{lstlisting}
@@ -70,7 +70,7 @@ Definition bmy_usb (c1_sq c2 : nat -> R) : UniversalSolverBase :=
     (fun S => pos_guard (3 * c2 S))
     (pos_guard_nondeg nat c1_sq (fun S => 3 * c2 S)).
 \end{lstlisting}
-\textbf{N11 Domain affine witness record.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:87; stdlib axioms only). Uses: none.
+\textbf{N11 Domain affine witness record.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.DomainAffineWitness} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:89; stdlib axioms only). Uses: none.
 
 A record with two conditions on admissible points: the denominator is positive, and the rebase chart is affine.
 \begin{lstlisting}
@@ -80,7 +80,7 @@ Record DomainAffineWitness (U : UniversalSolverBase) (adm : usb_dom U -> Prop) :
     kuttaka_rebase_is_affine (usb_P U x) (usb_Q_den U x) = true
 }.
 \end{lstlisting}
-\textbf{N15 Positive guard.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:109; stdlib axioms only). Uses: none.
+\textbf{N15 Positive guard.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:111; stdlib axioms only). Uses: none.
 
 Returns $v$ when $0<v$ and returns $1$ otherwise.
 \begin{lstlisting}
@@ -88,7 +88,7 @@ Definition pos_guard (v : R) : R :=
   if Rlt_le_dec 0 v then v else 1.
 \end{lstlisting}
 \subsection*{2. Core lemmas}
-\textbf{N2 Polyhedron feasible iff $c_1^2\le 3c_2$.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bmy\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:36; stdlib axioms only). Uses: N1.
+\textbf{N2 Polyhedron feasible iff $c_1^2\le 3c_2$.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bmy\_\allowbreak{}polyhedron\_\allowbreak{}feasible\_\allowbreak{}iff} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:38; stdlib axioms only). Uses: N1.
 
 Some point $(u_1,u_2)$ lies in the polyhedron if and only if $c_1^2\le 3c_2$.
 \begin{lstlisting}
@@ -96,7 +96,7 @@ Theorem bmy_polyhedron_feasible_iff : forall c1_sq c2 : R,
   (exists u_1 u_2, in_polyhedron (bmy_chern_polyhedron c1_sq c2) [u_1; u_2]) <->
   c1_sq <= 3 * c2.
 \end{lstlisting}
-\textbf{N4 Pinpoint equals the inequality.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bmy\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}inequality} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:62; stdlib axioms only). Uses: N3, N2.
+\textbf{N4 Pinpoint equals the inequality.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.bmy\_\allowbreak{}pinpoint\_\allowbreak{}iff\_\allowbreak{}inequality} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:64; stdlib axioms only). Uses: N3, N2.
 
 \texttt{bmy\_\allowbreak{}pinpoint} holds if and only if $c_1^2(S)\le 3c_2(S)$ for every $S$ with \texttt{is\_\allowbreak{}gt S}.
 \begin{lstlisting}
@@ -105,14 +105,14 @@ Theorem bmy_pinpoint_iff_inequality :
   bmy_pinpoint is_gt c1_sq c2 <->
   (forall S : nat, is_gt S -> c1_sq S <= 3 * c2 S).
 \end{lstlisting}
-\textbf{N6 General type iff $n+3\le d$.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.hypersurface\_\allowbreak{}general\_\allowbreak{}type\_\allowbreak{}iff} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:142; no axioms). Uses: N5.
+\textbf{N6 General type iff $n+3\le d$.} \texttt{P115b\_\allowbreak{}HigherAGPinpoints.hypersurface\_\allowbreak{}general\_\allowbreak{}type\_\allowbreak{}iff} (\texttt{engine/P115b\_\allowbreak{}HigherAGPinpoints.v}:144; no axioms). Uses: N5.
 
 The canonical degree $d-n-2$ is positive if and only if $n+3\le d$.
 \begin{lstlisting}
 Theorem hypersurface_general_type_iff : forall d n : nat,
   (0 < hypersurface_canonical_deg d n)%Z <-> (n + 3 <= d)%nat.
 \end{lstlisting}
-\textbf{N12 Witness gives the bound.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:244; stdlib axioms only). Uses: N11.
+\textbf{N12 Witness gives the bound.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.usb\_\allowbreak{}affine\_\allowbreak{}witness\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:246; stdlib axioms only). Uses: N11.
 
 On admissible points, a \texttt{DomainAffineWitness} gives $|P|\le Q$ and $P\le Q$, with rebase value $P/Q$.
 \begin{lstlisting}
@@ -124,13 +124,13 @@ Theorem usb_affine_witness_le :
     usb_P U x <= usb_Q_den U x /\
     kuttaka_rebase_val (usb_P U x) (usb_Q_den U x) = usb_P U x / usb_Q_den U x.
 \end{lstlisting}
-\textbf{N13 \texttt{pos\_\allowbreak{}guard} of a positive value.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard\_\allowbreak{}eq} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:117; stdlib axioms only). Uses: N15.
+\textbf{N13 \texttt{pos\_\allowbreak{}guard} of a positive value.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.pos\_\allowbreak{}guard\_\allowbreak{}eq} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:119; stdlib axioms only). Uses: N15.
 
 If $v>0$ then \texttt{pos\_\allowbreak{}guard} $v$ equals $v$.
 \begin{lstlisting}
 Lemma pos_guard_eq : forall v : R, 0 < v -> pos_guard v = v.
 \end{lstlisting}
-\textbf{N14 Witness from a pointwise bound.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.daw\_\allowbreak{}of\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:93; stdlib axioms only). Uses: N11.
+\textbf{N14 Witness from a pointwise bound.} \texttt{P120\_\allowbreak{}UniversalSolverWitness.daw\_\allowbreak{}of\_\allowbreak{}le} (\texttt{engine/P120\_\allowbreak{}UniversalSolverWitness.v}:95; stdlib axioms only). Uses: N11.
 
 If on admissible points $0\le P$, $0<Q$ and $P\le Q$, then \texttt{DomainAffineWitness} holds.
 \begin{lstlisting}
@@ -140,7 +140,7 @@ Lemma daw_of_le :
   DomainAffineWitness U adm.
 \end{lstlisting}
 \subsection*{3. Main results}
-\textbf{N7 Hypothesis-free BMY for degree $d\ge 5$.} \texttt{P202n\_\allowbreak{}FrontierCrossClosures.smooth\_\allowbreak{}surface\_\allowbreak{}d\_\allowbreak{}ge\_\allowbreak{}5\_\allowbreak{}bmy\_\allowbreak{}unconditional} (\texttt{engine/P202n\_\allowbreak{}FrontierCrossClosures.v}:336; stdlib axioms only). Uses: N3, N4, N5, N6.
+\textbf{N7 Hypothesis-free BMY for degree $d\ge 5$.} \texttt{P202n\_\allowbreak{}FrontierCrossClosures.smooth\_\allowbreak{}surface\_\allowbreak{}d\_\allowbreak{}ge\_\allowbreak{}5\_\allowbreak{}bmy\_\allowbreak{}unconditional} (\texttt{engine/P202n\_\allowbreak{}FrontierCrossClosures.v}:338; stdlib axioms only). Uses: N3, N4, N5, N6.
 
 The first conjunct says $d-2-2>0$ exactly when $5\le d$. The second says \texttt{bmy\_\allowbreak{}pinpoint} holds for $c_1^2=d(d-4)^2$ and $c_2=d(d^2-4d+6)$ on $d\ge 5$.
 \begin{lstlisting}
@@ -150,7 +150,7 @@ Theorem smooth_surface_d_ge_5_bmy_unconditional :
     (fun d => INR d * INR (d - 4) * INR (d - 4))
     (fun d => INR d * (INR d * INR d - 4 * INR d + 6)).
 \end{lstlisting}
-\textbf{N9 Witness closes BMY.} \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}bmy} (\texttt{engine/P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}:299; stdlib axioms only). Uses: N3, N4, N8, N11, N12, N13.
+\textbf{N9 Witness closes BMY.} \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}bmy} (\texttt{engine/P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}:301; stdlib axioms only). Uses: N3, N4, N8, N11, N12, N13.
 
 If $c_2>0$ on \texttt{is\_\allowbreak{}gt} and \texttt{DomainAffineWitness (bmy\_\allowbreak{}usb c1\_\allowbreak{}sq c2) is\_\allowbreak{}gt} holds, then \texttt{bmy\_\allowbreak{}pinpoint} holds and $c_1^2\le 3c_2$ on \texttt{is\_\allowbreak{}gt}.
 \begin{lstlisting}
@@ -161,7 +161,7 @@ Theorem usb_witness_closes_bmy :
   bmy_pinpoint is_gt c1_sq c2 /\
   (forall S : nat, is_gt S -> c1_sq S <= 3 * c2 S).
 \end{lstlisting}
-\textbf{N10 BMY witness for degree $d\ge 5$.} \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.usb\_\allowbreak{}bmy\_\allowbreak{}smooth\_\allowbreak{}hypersurface\_\allowbreak{}d\_\allowbreak{}ge\_\allowbreak{}5} (\texttt{engine/P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}:318; stdlib axioms only). Uses: N3, N4, N7, N8, N11, N13, N14.
+\textbf{N10 BMY witness for degree $d\ge 5$.} \texttt{P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.usb\_\allowbreak{}bmy\_\allowbreak{}smooth\_\allowbreak{}hypersurface\_\allowbreak{}d\_\allowbreak{}ge\_\allowbreak{}5} (\texttt{engine/P120a\_\allowbreak{}UniversalWitness\_\allowbreak{}AbcAndArtin.v}:320; stdlib axioms only). Uses: N3, N4, N7, N8, N11, N13, N14.
 
 For the degree formulas, \texttt{DomainAffineWitness} holds on $d\ge 5$, and \texttt{bmy\_\allowbreak{}pinpoint} holds on the same range.
 \begin{lstlisting}

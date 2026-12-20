@@ -29,12 +29,12 @@ Each specialized \texttt{P00*} cylinder acts as a reusable algebraic-geometric l
 
 \texttt{P00X\_\allowbreak{}TensorGeometryCylinder} equips polar, spherical, and hyperbolic SBP cylinders with full Riemannian metric tensors and Riemann curvature calculations via \texttt{N33\_\allowbreak{}TensorGeometryLine}. The polar exponential chart \texttt{exp(2 rho) (d rho\textasciicircum{}2 + d theta\textasciicircum{}2)} is proved flat (\texttt{K = 0}, \texttt{cyl\_\allowbreak{}decode\_\allowbreak{}metric\_\allowbreak{}flat}); stereographic projection onto $S^2$ has constant positive curvature \texttt{K = +1} (\texttt{cs\_\allowbreak{}to\_\allowbreak{}S2\_\allowbreak{}constant\_\allowbreak{}curvature\_\allowbreak{}pos1}); and scaling \texttt{lam \textgreater{} 0} acts as an exact hyperbolic isometry (\texttt{uhp\_\allowbreak{}cylinder\_\allowbreak{}scaling\_\allowbreak{}isometry}).
 
-\paragraph{Deciding Coq declaration.} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.cyl\_\allowbreak{}decode\_\allowbreak{}metric\_\allowbreak{}flat} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:91; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.cyl\_\allowbreak{}decode\_\allowbreak{}metric\_\allowbreak{}flat} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:93; stdlib axioms only).
 \paragraph{Scope and bridge to open problems.} Explainer overview card: shows how arithmetic and differential-geometric cylinders plug directly into the BSD (\texttt{\#54}), Shtuka (\texttt{P120e}), and Tensor Geometry (\texttt{\#42}) open-problem closures.
 \paragraph{Coq modules.} \texttt{P00V\_\allowbreak{}SelmerCylinder.v}, \texttt{P00Z\_\allowbreak{}ShtukaCylinder.v}, \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.v}
 \section*{Dependency chain}
 \subsection*{1. Selmer Cylinder (N19 x N20 x N17)}
-\textbf{N1 Selmer active-generator ceiling.} \texttt{P00V\_\allowbreak{}SelmerCylinder.selmer\_\allowbreak{}cylinder\_\allowbreak{}active\_\allowbreak{}count\_\allowbreak{}bound} (\texttt{engine/P00V\_\allowbreak{}SelmerCylinder.v}:139; no axioms). Uses: none.
+\textbf{N1 Selmer active-generator ceiling.} \texttt{P00V\_\allowbreak{}SelmerCylinder.selmer\_\allowbreak{}cylinder\_\allowbreak{}active\_\allowbreak{}count\_\allowbreak{}bound} (\texttt{engine/P00V\_\allowbreak{}SelmerCylinder.v}:141; no axioms). Uses: none.
 
 Unconditionally bounds \texttt{length cs \textless{}= m\textasciicircum{}(length active\_\allowbreak{}gens)} for any \texttt{NoDup} list of local Selmer cocycles (\texttt{P00V:139}).
 \begin{lstlisting}
@@ -45,7 +45,7 @@ Corollary selmer_cylinder_active_count_bound : forall {G : Type} m (mulG : G -> 
   Forall (in_selmer_cylinder m mulG chi locals) cs ->
   (length cs <= (Z.to_nat m) ^ (length active_gens))%nat.
 \end{lstlisting}
-\textbf{N2 Selmer negation-mirror orbits.} \texttt{P00V\_\allowbreak{}SelmerCylinder.selmer\_\allowbreak{}neg\_\allowbreak{}mirror\_\allowbreak{}orbit\_\allowbreak{}partition} (\texttt{engine/P00V\_\allowbreak{}SelmerCylinder.v}:664; no axioms). Uses: N1.
+\textbf{N2 Selmer negation-mirror orbits.} \texttt{P00V\_\allowbreak{}SelmerCylinder.selmer\_\allowbreak{}neg\_\allowbreak{}mirror\_\allowbreak{}orbit\_\allowbreak{}partition} (\texttt{engine/P00V\_\allowbreak{}SelmerCylinder.v}:666; no axioms). Uses: N1.
 
 Partitions Selmer evaluation vectors cleanly under additive negation \texttt{v |-\textgreater{} (-v) mod m} into fixed-point and paired orbits.
 \begin{lstlisting}
@@ -64,7 +64,7 @@ Theorem selmer_neg_mirror_orbit_partition :
   (2 * length lower_vs + length fixed_vs <= (Z.to_nat m) ^ (length active_gens))%nat.
 \end{lstlisting}
 \subsection*{2. Shtuka Frobenius Cylinder (P00Z)}
-\textbf{N3 Base-invariant Shtuka cost ratio.} \texttt{P00Z\_\allowbreak{}ShtukaCylinder.sc\_\allowbreak{}loss\_\allowbreak{}cost\_\allowbreak{}ratio\_\allowbreak{}base\_\allowbreak{}invariant} (\texttt{engine/P00Z\_\allowbreak{}ShtukaCylinder.v}:71; stdlib axioms only). Uses: none.
+\textbf{N3 Base-invariant Shtuka cost ratio.} \texttt{P00Z\_\allowbreak{}ShtukaCylinder.sc\_\allowbreak{}loss\_\allowbreak{}cost\_\allowbreak{}ratio\_\allowbreak{}base\_\allowbreak{}invariant} (\texttt{engine/P00Z\_\allowbreak{}ShtukaCylinder.v}:73; stdlib axioms only). Uses: none.
 
 Proves rebased Shtuka radial loss normalized by base factor \texttt{lnB} yields the exact same dimensionless cost ratio in every base.
 \begin{lstlisting}
@@ -74,7 +74,7 @@ Theorem sc_loss_cost_ratio_base_invariant : forall lnB1 lnB2 S bs ps,
   sc_total_loss_rho lnB1 S ps / sc_matrix_entropy_cost_rho lnB1 bs (rfs_weights S) =
   sc_total_loss_rho lnB2 S ps / sc_matrix_entropy_cost_rho lnB2 bs (rfs_weights S).
 \end{lstlisting}
-\textbf{N4 Frobenius preserves Shtuka loss \& dim.} \texttt{P00Z\_\allowbreak{}ShtukaCylinder.sc\_\allowbreak{}frob\_\allowbreak{}preserves\_\allowbreak{}cylinder\_\allowbreak{}loss\_\allowbreak{}and\_\allowbreak{}dim} (\texttt{engine/P00Z\_\allowbreak{}ShtukaCylinder.v}:185; stdlib axioms only). Uses: N3.
+\textbf{N4 Frobenius preserves Shtuka loss \& dim.} \texttt{P00Z\_\allowbreak{}ShtukaCylinder.sc\_\allowbreak{}frob\_\allowbreak{}preserves\_\allowbreak{}cylinder\_\allowbreak{}loss\_\allowbreak{}and\_\allowbreak{}dim} (\texttt{engine/P00Z\_\allowbreak{}ShtukaCylinder.v}:187; stdlib axioms only). Uses: N3.
 
 Proves concrete Frobenius maps commute with the Shtuka cylinder loss bound and bundle rank.
 \begin{lstlisting}
@@ -89,7 +89,7 @@ Theorem sc_frob_preserves_cylinder_loss_and_dim : forall lnB S p,
   rfs_frob_local_loss S (Z.of_nat p) * pc_log_rho lnB p = sc_local_loss_rho lnB S p.
 \end{lstlisting}
 \subsection*{3. Riemannian Tensor Geometry Cylinder (P00X)}
-\textbf{N5 Polar cylinder Riemann metric flat (K=0).} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.cyl\_\allowbreak{}decode\_\allowbreak{}metric\_\allowbreak{}flat} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:91; stdlib axioms only). Uses: none.
+\textbf{N5 Polar cylinder Riemann metric flat (K=0).} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.cyl\_\allowbreak{}decode\_\allowbreak{}metric\_\allowbreak{}flat} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:93; stdlib axioms only). Uses: none.
 
 Computes the pullback metric $e^{2\rho}(d\rho^2 + d\theta^2)$ of \texttt{cyl\_\allowbreak{}decode} and proves all Riemann curvature components vanish identically.
 \begin{lstlisting}
@@ -99,7 +99,7 @@ Theorem cyl_decode_metric_flat : forall rho theta i j k l,
   cf_scalar polar_cyl_cf rho theta = 0 /\
   cf_riemann_cov polar_cyl_cf rho theta i j k l = 0.
 \end{lstlisting}
-\textbf{N6 Sphere cylinder curvature K = +1.} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.cs\_\allowbreak{}to\_\allowbreak{}S2\_\allowbreak{}constant\_\allowbreak{}curvature\_\allowbreak{}pos1} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:278; stdlib axioms only). Uses: N5.
+\textbf{N6 Sphere cylinder curvature K = +1.} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.cs\_\allowbreak{}to\_\allowbreak{}S2\_\allowbreak{}constant\_\allowbreak{}curvature\_\allowbreak{}pos1} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:280; stdlib axioms only). Uses: N5.
 
 Proves the stereographic $S^2$ cylinder metric $4 e^{2\rho} / (e^{2\rho}+1)^2 (d\rho^2 + d\theta^2)$ has constant Gaussian curvature $+1$ everywhere.
 \begin{lstlisting}
@@ -110,7 +110,7 @@ Theorem cs_to_S2_constant_curvature_pos1 : forall rho theta,
   (forall j k, cf_ricci sphere_mercator_cf rho theta j k =
                m2_at (cs_to_S2_induced_metric rho theta) j k).
 \end{lstlisting}
-\textbf{N7 Hyperbolic UHP scaling isometry.} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.uhp\_\allowbreak{}cylinder\_\allowbreak{}scaling\_\allowbreak{}isometry} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:361; stdlib axioms only). Uses: N5.
+\textbf{N7 Hyperbolic UHP scaling isometry.} \texttt{P00X\_\allowbreak{}TensorGeometryCylinder.uhp\_\allowbreak{}cylinder\_\allowbreak{}scaling\_\allowbreak{}isometry} (\texttt{engine/P00X\_\allowbreak{}TensorGeometryCylinder.v}:363; stdlib axioms only). Uses: N5.
 
 Proves dilation $(x, y) \mapsto (\lambda x, \lambda y)$ preserves the upper half-plane $K = -1$ cylinder metric $(dx^2 + dy^2)/y^2$.
 \begin{lstlisting}

@@ -29,12 +29,12 @@ Proved unconditionally in Coq: \texttt{cyl\_\allowbreak{}equiv\_\allowbreak{}iff
 
 \texttt{P00R\_\allowbreak{}CylinderEquivalence} proves the central identification principle of the SBP architecture (\texttt{cyl\_\allowbreak{}equiv\_\allowbreak{}iff\_\allowbreak{}decode\_\allowbreak{}eq}, \texttt{struct\_\allowbreak{}equiv\_\allowbreak{}iff\_\allowbreak{}cyl\_\allowbreak{}equiv}): two cylinder states decode identically in $\mathbb{C}$ IF AND ONLY IF their radial logs agree and their phase trigonometric coordinates $(\cos\theta, \sin\theta)$ match. \texttt{P01\_\allowbreak{}BaseVariantCylinder} lifts this to arbitrary positive log-base \texttt{lnB \textgreater{} 0} (\texttt{bvcyl}), proving \texttt{bvcyl\_\allowbreak{}rebase\_\allowbreak{}preserves\_\allowbreak{}decode}: changing base leaves the decoded complex number strictly invariant.
 
-\paragraph{Deciding Coq declaration.} \texttt{P00R\_\allowbreak{}CylinderEquivalence.cyl\_\allowbreak{}equiv\_\allowbreak{}iff\_\allowbreak{}decode\_\allowbreak{}eq} (\texttt{engine/P00R\_\allowbreak{}CylinderEquivalence.v}:100; stdlib axioms only).
+\paragraph{Deciding Coq declaration.} \texttt{P00R\_\allowbreak{}CylinderEquivalence.cyl\_\allowbreak{}equiv\_\allowbreak{}iff\_\allowbreak{}decode\_\allowbreak{}eq} (\texttt{engine/P00R\_\allowbreak{}CylinderEquivalence.v}:102; stdlib axioms only).
 \paragraph{Scope and bridge to open problems.} Explainer overview card: introduces the core product-cylinder mechanism consolidated into the Master and Prime-Position cylinders (\texttt{E05}) and arithmetic/tensor cylinders (\texttt{E06}).
 \paragraph{Coq modules.} \texttt{P00J\_\allowbreak{}PolarMirrorCylinder.v}, \texttt{P00K\_\allowbreak{}GrayPolarCylinder.v}, \texttt{P00M1\_\allowbreak{}RebaseCore.v}, \texttt{P00R\_\allowbreak{}CylinderEquivalence.v}, \texttt{P01\_\allowbreak{}BaseVariantCylinder.v}
 \section*{Dependency chain}
 \subsection*{1. Polar \& Gray-Polar Mirror Cylinders}
-\textbf{N1 Polar cylinder partition.} \texttt{P00J\_\allowbreak{}PolarMirrorCylinder.cyl\_\allowbreak{}partition} (\texttt{engine/P00J\_\allowbreak{}PolarMirrorCylinder.v}:44; no axioms). Uses: none.
+\textbf{N1 Polar cylinder partition.} \texttt{P00J\_\allowbreak{}PolarMirrorCylinder.cyl\_\allowbreak{}partition} (\texttt{engine/P00J\_\allowbreak{}PolarMirrorCylinder.v}:46; no axioms). Uses: none.
 
 Partitions every code pair \texttt{(r, t)} on $L_\rho \times S^1_\theta$ into \texttt{is\_\allowbreak{}cyl\_\allowbreak{}sentinel}, \texttt{is\_\allowbreak{}cyl\_\allowbreak{}disk}, or \texttt{is\_\allowbreak{}cyl\_\allowbreak{}exterior}.
 \begin{lstlisting}
@@ -42,7 +42,7 @@ Partitions every code pair \texttt{(r, t)} on $L_\rho \times S^1_\theta$ into \t
     is_cyl_code p ->
     is_cyl_sentinel p \/ is_cyl_disk p \/ is_cyl_exterior p.
 \end{lstlisting}
-\textbf{N2 Lossless polar packing.} \texttt{P00J\_\allowbreak{}PolarMirrorCylinder.unpack\_\allowbreak{}pack\_\allowbreak{}polar} (\texttt{engine/P00J\_\allowbreak{}PolarMirrorCylinder.v}:109; no axioms). Uses: N1.
+\textbf{N2 Lossless polar packing.} \texttt{P00J\_\allowbreak{}PolarMirrorCylinder.unpack\_\allowbreak{}pack\_\allowbreak{}polar} (\texttt{engine/P00J\_\allowbreak{}PolarMirrorCylinder.v}:111; no axioms). Uses: N1.
 
 Proves \texttt{unpack\_\allowbreak{}polar (pack\_\allowbreak{}polar p) = p} and range $0 \le \mathrm{pack} < 2^{W_r + W_t}$ for all valid cylinder pairs.
 \begin{lstlisting}
@@ -51,7 +51,7 @@ Proves \texttt{unpack\_\allowbreak{}polar (pack\_\allowbreak{}polar p) = p} and 
     0 <= pack_polar p < 2 ^ (Wr + Wt) /\
     unpack_polar (pack_polar p) = p.
 \end{lstlisting}
-\textbf{N3 Gray polar reciprocal is 2-bit XOR.} \texttt{P00K\_\allowbreak{}GrayPolarCylinder.packed\_\allowbreak{}gray\_\allowbreak{}recip\_\allowbreak{}is\_\allowbreak{}2bit\_\allowbreak{}xor} (\texttt{engine/P00K\_\allowbreak{}GrayPolarCylinder.v}:75; no axioms). Uses: N2.
+\textbf{N3 Gray polar reciprocal is 2-bit XOR.} \texttt{P00K\_\allowbreak{}GrayPolarCylinder.packed\_\allowbreak{}gray\_\allowbreak{}recip\_\allowbreak{}is\_\allowbreak{}2bit\_\allowbreak{}xor} (\texttt{engine/P00K\_\allowbreak{}GrayPolarCylinder.v}:77; no axioms). Uses: N2.
 
 Proves full complex reciprocal \texttt{1/z} on two packed Gray fields is just flipping the two field MSBs (\texttt{2\textasciicircum{}(Wc-1) XOR 2\textasciicircum{}(Wt-1)}).
 \begin{lstlisting}
@@ -61,7 +61,7 @@ Proves full complex reciprocal \texttt{1/z} on two packed Gray fields is just fl
       pack_polar Wt (cyl_gray_encode (cyl_not_recip Wr Wt p)).
 \end{lstlisting}
 \subsection*{2. Rebase 3-Line Cylinder \& (Z\_\allowbreak{}2)\textasciicircum{}4 Group}
-\textbf{N4 Rebase (Z\_\allowbreak{}2)\textasciicircum{}4 bitmask group.} \texttt{P00M1\_\allowbreak{}RebaseCore.rcyl\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group16} (\texttt{engine/P00M1\_\allowbreak{}RebaseCore.v}:223; no axioms). Uses: N2.
+\textbf{N4 Rebase (Z\_\allowbreak{}2)\textasciicircum{}4 bitmask group.} \texttt{P00M1\_\allowbreak{}RebaseCore.rcyl\_\allowbreak{}not\_\allowbreak{}boolean\_\allowbreak{}group16} (\texttt{engine/P00M1\_\allowbreak{}RebaseCore.v}:225; no axioms). Uses: N2.
 
 Proves adding base-inversion on \texttt{(rho, theta, beta)} yields a commuting 16-element Boolean group of carry-free XOR symmetries.
 \begin{lstlisting}
@@ -80,14 +80,14 @@ Theorem rcyl_not_boolean_group16 : forall Wr Wt Wb q,
   rcyl_not_rebase Wb (rcyl_not_recip Wr Wt q) = rcyl_not_all Wr Wt Wb q.
 \end{lstlisting}
 \subsection*{3. Cylinder Equivalence Principle \& Base Invariance}
-\textbf{N5 Cylinder equivalence iff decode eq.} \texttt{P00R\_\allowbreak{}CylinderEquivalence.cyl\_\allowbreak{}equiv\_\allowbreak{}iff\_\allowbreak{}decode\_\allowbreak{}eq} (\texttt{engine/P00R\_\allowbreak{}CylinderEquivalence.v}:100; stdlib axioms only). Uses: N1.
+\textbf{N5 Cylinder equivalence iff decode eq.} \texttt{P00R\_\allowbreak{}CylinderEquivalence.cyl\_\allowbreak{}equiv\_\allowbreak{}iff\_\allowbreak{}decode\_\allowbreak{}eq} (\texttt{engine/P00R\_\allowbreak{}CylinderEquivalence.v}:102; stdlib axioms only). Uses: N1.
 
 Proves \texttt{cyl\_\allowbreak{}equiv u v \textless{}-\textgreater{} cyl\_\allowbreak{}decode u = cyl\_\allowbreak{}decode v} across zero and finite polar states.
 \begin{lstlisting}
 Theorem cyl_equiv_iff_decode_eq : forall u v,
   cyl_equiv u v <-> cyl_decode u = cyl_decode v.
 \end{lstlisting}
-\textbf{N6 Universal structure equivalence.} \texttt{P00R\_\allowbreak{}CylinderEquivalence.struct\_\allowbreak{}equiv\_\allowbreak{}iff\_\allowbreak{}cyl\_\allowbreak{}equiv} (\texttt{engine/P00R\_\allowbreak{}CylinderEquivalence.v}:230; stdlib axioms only). Uses: N5.
+\textbf{N6 Universal structure equivalence.} \texttt{P00R\_\allowbreak{}CylinderEquivalence.struct\_\allowbreak{}equiv\_\allowbreak{}iff\_\allowbreak{}cyl\_\allowbreak{}equiv} (\texttt{engine/P00R\_\allowbreak{}CylinderEquivalence.v}:232; stdlib axioms only). Uses: N5.
 
 Lifts \texttt{cyl\_\allowbreak{}equiv\_\allowbreak{}iff\_\allowbreak{}decode\_\allowbreak{}eq} to any indexed structure over an injective cylinder encoding: equal structures iff pointwise \texttt{cyl\_\allowbreak{}equiv}.
 \begin{lstlisting}
@@ -97,7 +97,7 @@ Theorem struct_equiv_iff_cyl_equiv : forall (I D : Type) (enc : D -> cyl_val),
     ((forall i, S1 i = S2 i) <-> (forall i, cyl_equiv (enc (S1 i)) (enc (S2 i)))) /\
     ((exists i, ~ cyl_equiv (enc (S1 i)) (enc (S2 i))) -> S1 <> S2).
 \end{lstlisting}
-\textbf{N7 Base-variant rebase invariance.} \texttt{P01\_\allowbreak{}BaseVariantCylinder.bvcyl\_\allowbreak{}rebase\_\allowbreak{}preserves\_\allowbreak{}decode} (\texttt{engine/P01\_\allowbreak{}BaseVariantCylinder.v}:159; stdlib axioms only). Uses: N4, N5.
+\textbf{N7 Base-variant rebase invariance.} \texttt{P01\_\allowbreak{}BaseVariantCylinder.bvcyl\_\allowbreak{}rebase\_\allowbreak{}preserves\_\allowbreak{}decode} (\texttt{engine/P01\_\allowbreak{}BaseVariantCylinder.v}:161; stdlib axioms only). Uses: N4, N5.
 
 Proves \texttt{bvcyl\_\allowbreak{}decode (bvcyl\_\allowbreak{}rebase lnB2 p) = bvcyl\_\allowbreak{}decode p}: changing base \texttt{lnB -\textgreater{} lnB2} scales \texttt{rho} while preserving the decoded point.
 \begin{lstlisting}

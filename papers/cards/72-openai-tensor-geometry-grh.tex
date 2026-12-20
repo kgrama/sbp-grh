@@ -1,0 +1,109 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{listings,xcolor}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
+  frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3},
+  extendedchars=true,inputencoding=utf8,
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\begin{document}
+\sloppy
+{\Large\bfseries GRH via SBP tensor geometry \& conformal L-metric (OpenAI Dec 2026 pattern)}\\[2pt]
+{\small Card \#72 \textperiodcentered{} Tensor Geometry \textperiodcentered{} Conditional in Coq}
+
+\section*{Classical statement}
+Following the December 2026 OpenAI tensor-geometric route to the Extended Riemann Hypothesis, associate to an $L$-function with logarithmic derivative $L' = -V L$ the conformal metric $g_L = |L|^2 (d\sigma^2 + dt^2)$ on the critical strip. Its Gauss curvature vanishes identically, its radial Christoffel symbol is $\Gamma^0_{00} = -\operatorname{Re} V$, and an upper bound on $\Gamma^0_{00}$ along every horizontal ray in $(1/2, 2]$ prevents zeros on $(1/2, 1)$ (closing RH and quadratic GRH), while any off-line zero forces the connection to blow up.
+\paragraph{Literature.} OpenAI December 2026 tensor-geometry ERH release pattern; SBP \texttt{N33\_\allowbreak{}TensorGeometryLine} and \texttt{P121\_\allowbreak{}TensorGeometryGrh}.
+\section*{What the Coq engine proves}
+Module \texttt{P121\_\allowbreak{}TensorGeometryGrh} builds the conformal $L$-metric \texttt{l\_\allowbreak{}conf\_\allowbreak{}field} on \texttt{N33\_\allowbreak{}TensorGeometryLine}, proving \texttt{l\_\allowbreak{}metric\_\allowbreak{}conformal\_\allowbreak{}factor}, \texttt{l\_\allowbreak{}metric\_\allowbreak{}flat} ($K = 0$), \texttt{l\_\allowbreak{}metric\_\allowbreak{}scalar\_\allowbreak{}and\_\allowbreak{}ricci\_\allowbreak{}vanish}, \texttt{l\_\allowbreak{}metric\_\allowbreak{}radial\_\allowbreak{}christoffel} ($\Gamma^0_{00} = -\operatorname{Re} V$), \texttt{l\_\allowbreak{}metric\_\allowbreak{}nondegenerate\_\allowbreak{}on\_\allowbreak{}ray}, \texttt{tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}rh}, \texttt{tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}quadratic\_\allowbreak{}L\_\allowbreak{}zero\_\allowbreak{}free}, and the converse \texttt{off\_\allowbreak{}line\_\allowbreak{}zero\_\allowbreak{}forces\_\allowbreak{}unbounded\_\allowbreak{}connection}.
+
+Flatness, Christoffel identity, ray non-degeneracy, conditional RH/GRH closure, and off-line converse are proved in \texttt{P121\_\allowbreak{}TensorGeometryGrh.v} (zero \texttt{Admitted}, zero custom \texttt{Axiom}). The global connection bound on $(1/2, 2]$ is stated as an explicit hypothesis.
+\paragraph{Deciding Coq declaration.} \texttt{P121\_\allowbreak{}TensorGeometryGrh.tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}rh} (\texttt{engine/P121\_\allowbreak{}TensorGeometryGrh.v}:150; stdlib axioms only).
+\paragraph{Difference from the classical statement.} Proving the global upper bound on the radial Christoffel symbol $\Gamma^0_{00} = -\operatorname{Re}(L'/L)$ along every horizontal ray in $(1/2, 2]$ is equivalent to RH/GRH and remains open.
+\paragraph{Coq modules.} \texttt{P121\_\allowbreak{}TensorGeometryGrh.v}, \texttt{N33\_\allowbreak{}TensorGeometryLine.v}, \texttt{N25\_\allowbreak{}LogDerivRayLine.v}
+\section*{Dependency chain}
+\subsection*{1. Conformal L-Metric \& Flatness}
+\textbf{N1 Conformal L-metric is flat (K = 0).} \texttt{P121\_\allowbreak{}TensorGeometryGrh.l\_\allowbreak{}metric\_\allowbreak{}flat} (\texttt{engine/P121\_\allowbreak{}TensorGeometryGrh.v}:74; stdlib axioms only). Uses: none.
+
+For \texttt{l\_\allowbreak{}conf\_\allowbreak{}field} with $\phi = \ln |L|$ harmonic, the Laplacian vanishes and Gauss curvature $K = 0$ identically (so Ricci and scalar curvatures vanish).
+\begin{lstlisting}
+Theorem l_metric_flat : forall phi Vr Vi Vr_s Vi_s s t,
+  cf_gauss_K (l_conf_field phi Vr Vi Vr_s Vi_s) s t = 0.
+\end{lstlisting}
+\subsection*{2. Radial Christoffel Connection \& Ray Non-Degeneracy}
+\textbf{N2 Radial Christoffel symbol = -Re(V).} \texttt{P121\_\allowbreak{}TensorGeometryGrh.l\_\allowbreak{}metric\_\allowbreak{}radial\_\allowbreak{}christoffel} (\texttt{engine/P121\_\allowbreak{}TensorGeometryGrh.v}:93; stdlib axioms only). Uses: N1.
+
+Computes $\Gamma^0_{00} = \partial_\sigma \phi = -\operatorname{Re}(V)$ on the \texttt{N33} conformal metric.
+\begin{lstlisting}
+Theorem l_metric_radial_christoffel : forall phi Vr Vi Vr_s Vi_s s t,
+  christoffel2 (cf_metric_field (l_conf_field phi Vr Vi Vr_s Vi_s)) s t i0 i0 i0 = - Vr s t.
+\end{lstlisting}
+\textbf{N3 Bounded connection keeps |L|\textasciicircum{}2 \textgreater{} 0 on ray.} \texttt{P121\_\allowbreak{}TensorGeometryGrh.l\_\allowbreak{}metric\_\allowbreak{}nondegenerate\_\allowbreak{}on\_\allowbreak{}ray} (\texttt{engine/P121\_\allowbreak{}TensorGeometryGrh.v}:110; stdlib axioms only). Uses: N2.
+
+An upper bound $\Gamma^0_{00} \le M$ along $[a, b]$ keeps $|L(u, t)|^2 \ge |L(b, t)|^2 e^{-2M(b-u)} > 0$.
+\begin{lstlisting}
+Theorem l_metric_nondegenerate_on_ray :
+  forall (Lr Li Lr' Li' : R -> R) (phi Vr Vi Vr_s Vi_s : R -> R -> R) (t a b M : R),
+    a <= b ->
+    0 < ray_norm2 Lr Li b ->
+    (forall u, a <= u <= b -> derivable_pt_lim Lr u (Lr' u) /\ derivable_pt_lim Li u (Li' u)) ->
+    (forall u, a <= u <= b ->
+       Lr' u = - (Vr u t * Lr u - Vi u t * Li u) /\
+       Li' u = - (Vr u t * Li u + Vi u t * Lr u)) ->
+    (forall u, a <= u <= b ->
+       christoffel2 (cf_metric_field (l_conf_field phi Vr Vi Vr_s Vi_s)) u t i0 i0 i0 <= M) ->
+    forall u, a <= u <= b ->
+      ray_norm2 Lr Li b * exp (- 2 * M * (b - u)) <= ray_norm2 Lr Li u /\
+      (Lr u <> 0 \/ Li u <> 0).
+\end{lstlisting}
+\subsection*{3. Conditional RH/GRH Closure \& Off-Line Converse}
+\textbf{N4 Connection bound closes RH.} \texttt{P121\_\allowbreak{}TensorGeometryGrh.tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}rh} (\texttt{engine/P121\_\allowbreak{}TensorGeometryGrh.v}:150; stdlib axioms only). Uses: N3.
+
+If $\Gamma^0_{00}$ of the $\eta$-metric is bounded above on every horizontal ray in $(1/2, 2]$, then \texttt{riemann\_\allowbreak{}hypothesis} and \texttt{critical\_\allowbreak{}line\_\allowbreak{}eta} hold.
+\begin{lstlisting}
+Theorem tensor_connection_bound_closes_rh :
+  forall (E D V : R -> R -> C) (phi Vr_s Vi_s : R -> R -> R),
+    (forall sg t, 0 < sg -> c_lim (eta_partial (sg, t)) (E sg t)) ->
+    (forall sg t, 0 < sg -> c_lim (eta_deriv_partial (sg, t)) (D sg t)) ->
+    (forall sg t, 1 / 2 < sg <= 2 -> D sg t = c_sub c_zero (c_mul (V sg t) (E sg t))) ->
+    eta_connection_bounded_on_rays phi V Vr_s Vi_s ->
+    riemann_hypothesis /\ critical_line_eta /\
+    (forall s t, cf_gauss_K (eta_conf_field phi V Vr_s Vi_s) s t = 0).
+\end{lstlisting}
+\textbf{N5 Off-line zero forces unbounded connection.} \texttt{P121\_\allowbreak{}TensorGeometryGrh.off\_\allowbreak{}line\_\allowbreak{}zero\_\allowbreak{}forces\_\allowbreak{}unbounded\_\allowbreak{}connection} (\texttt{engine/P121\_\allowbreak{}TensorGeometryGrh.v}:200; stdlib axioms only). Uses: N4.
+
+Converse: any off-line zero of $\eta$ forces the radial Christoffel symbol to be unbounded above on some horizontal ray.
+\begin{lstlisting}
+Theorem off_line_zero_forces_unbounded_connection :
+  forall (E D V : R -> R -> C) (phi Vr_s Vi_s : R -> R -> R),
+    (forall sg t, 0 < sg -> c_lim (eta_partial (sg, t)) (E sg t)) ->
+    (forall sg t, 0 < sg -> c_lim (eta_deriv_partial (sg, t)) (D sg t)) ->
+    (forall sg t, 1 / 2 < sg <= 2 -> D sg t = c_sub c_zero (c_mul (V sg t) (E sg t))) ->
+    ~ critical_line_eta ->
+    ~ eta_connection_bounded_on_rays phi V Vr_s Vi_s.
+\end{lstlisting}
+\section*{Exercises}
+\subsection*{Part 1. Conformal L-metric flatness and Christoffel identity}
+\paragraph{72.1 Why the conformal L-metric has zero Gauss curvature.} {\small (Coq: \texttt{P121\_\allowbreak{}TensorGeometryGrh.l\_\allowbreak{}metric\_\allowbreak{}flat}, \texttt{P121\_\allowbreak{}TensorGeometryGrh.l\_\allowbreak{}metric\_\allowbreak{}radial\_\allowbreak{}christoffel})}
+
+Verify that \texttt{cf\_\allowbreak{}lap (l\_\allowbreak{}conf\_\allowbreak{}field phi Vr Vi Vr\_\allowbreak{}s Vi\_\allowbreak{}s) s t = 0} and $\Gamma^0_{00} = -V_r$.
+
+\emph{Hint.} Use the Cauchy-Riemann relations $\phi_{\sigma\sigma} = -V_{r,\sigma}$ and $\phi_{tt} = +V_{r,\sigma}$.
+
+\emph{Solution.} The harmonicity $\Delta \phi = \phi_{\sigma\sigma} + \phi_{tt} = -V_{r,\sigma} + V_{r,\sigma} = 0$ makes $K = -e^{-2\phi}\Delta\phi = 0$, while \texttt{cf\_\allowbreak{}christoffel\_\allowbreak{}eq} gives $\Gamma^0_{00} = \phi_\sigma = -V_r$.
+
+\subsection*{Part 2. Conditional RH/GRH closure and off-line converse}
+\paragraph{72.2 Connection bound iff no off-line zeros.} {\small (Coq: \texttt{P121\_\allowbreak{}TensorGeometryGrh.tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}rh}, \texttt{P121\_\allowbreak{}TensorGeometryGrh.off\_\allowbreak{}line\_\allowbreak{}zero\_\allowbreak{}forces\_\allowbreak{}unbounded\_\allowbreak{}connection})}
+
+Explain how \texttt{l\_\allowbreak{}metric\_\allowbreak{}nondegenerate\_\allowbreak{}on\_\allowbreak{}ray} yields both \texttt{tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}rh} and its converse \texttt{off\_\allowbreak{}line\_\allowbreak{}zero\_\allowbreak{}forces\_\allowbreak{}unbounded\_\allowbreak{}connection}.
+
+\emph{Hint.} Apply Gronwall's lower bound on $|L|^2$ along horizontal rays from $\sigma = 2$ into $(1/2, 2]$.
+
+\emph{Solution.} An upper bound $\Gamma^0_{00} \le M$ gives $|L(u, t)|^2 \ge |L(2, t)|^2 e^{-2M(2-u)} > 0$, excluding zeros on $(1/2, 2]$; contrapositively, an off-line zero makes $|L| = 0$, contradicting any uniform upper bound $M$.
+
+\end{document}

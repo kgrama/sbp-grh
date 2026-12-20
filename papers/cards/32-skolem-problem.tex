@@ -23,7 +23,7 @@ Given a linear recurrence $u_{n+d}=a_1u_{n+d-1}+\dots+a_du_n$ with integer coeff
 The engine defines the residue-level step \texttt{kuttaka\_\allowbreak{}rec\_\allowbreak{}step\_\allowbreak{}mod} and its inverse \texttt{kuttaka\_\allowbreak{}rec\_\allowbreak{}step\_\allowbreak{}inv\_\allowbreak{}mod} (both Definitions). It proves that the inverse undoes the step on residues (\texttt{kuttaka\_\allowbreak{}rec\_\allowbreak{}mod\_\allowbreak{}roundtrip}), that iterates of the residue step equal reductions of the integer iterates (\texttt{kuttaka\_\allowbreak{}rec\_\allowbreak{}iter\_\allowbreak{}mod\_\allowbreak{}compat}), and that a repeated residue pair forces a period (\texttt{kuttaka\_\allowbreak{}rec\_\allowbreak{}mod\_\allowbreak{}cancel\_\allowbreak{}iter}). Pigeonhole on residue pairs (\texttt{pair\_\allowbreak{}code\_\allowbreak{}bound}) gives \texttt{kuttaka\_\allowbreak{}skolem\_\allowbreak{}mod\_\allowbreak{}p\_\allowbreak{}periodic}: for all integers $q,u_0,u_1$ and every $p\ge 1$, there is $T$ with $1\le T\le p^2$ such that the residues and the zero set modulo $p$ are $T$-periodic. \texttt{im\_\allowbreak{}kuttaka\_\allowbreak{}skolem\_\allowbreak{}periodic} gives the same for integer master states. Zero-freeness for positive data comes from \texttt{kuttaka\_\allowbreak{}skolem\_\allowbreak{}positivity}.
 
 Special case: \texttt{kuttaka\_\allowbreak{}skolem\_\allowbreak{}positivity} (P202f\_\allowbreak{}KuttakaSkolem.v:61-64) gives $u_n\ne 0$ for the rank-2 family $u_{n+2}=q\,u_{n+1}+u_n$ with $0\le q$ and positive initial data, with no further hypothesis. No decision procedure for the zero problem is in the engine.
-\paragraph{Deciding Coq declaration.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}skolem\_\allowbreak{}positivity} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:61; no axioms).
+\paragraph{Deciding Coq declaration.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}skolem\_\allowbreak{}positivity} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:63; no axioms).
 \paragraph{Difference from the classical statement.} The engine has no algorithm deciding whether a general linear recurrence has a zero term. The modular periodicity result gives a finite test modulo $p$ for each $p$ but does not determine the existence of a zero in $\mathbb{Z}$. The zero-freeness result covers only $q\ge 0$ with positive initial data.
 \paragraph{Scope for specialist expansion.} Areas: Skolem problem, Coq formalization.
 \begin{itemize}
@@ -32,21 +32,21 @@ Special case: \texttt{kuttaka\_\allowbreak{}skolem\_\allowbreak{}positivity} (P2
 \paragraph{Coq modules.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.v}, \texttt{P202j\_\allowbreak{}Alpoge41StructuralCollapse.v}
 \section*{Dependency chain}
 \subsection*{1. Modular step}
-\textbf{N1 Residue step.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec\_\allowbreak{}step\_\allowbreak{}mod} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:86; no axioms). Uses: none.
+\textbf{N1 Residue step.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec\_\allowbreak{}step\_\allowbreak{}mod} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:88; no axioms). Uses: none.
 
 A Definition: the map $(a,b)\mapsto(b\bmod p,\,(qb+a)\bmod p)$ on pairs of integers.
 \begin{lstlisting}
 Definition kuttaka_rec_step_mod (p q : Z) (st : Z * Z) : Z * Z :=
   (snd st mod p, (q * snd st + fst st) mod p).
 \end{lstlisting}
-\textbf{N2 Inverse residue step.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec\_\allowbreak{}step\_\allowbreak{}inv\_\allowbreak{}mod} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:89; no axioms). Uses: none.
+\textbf{N2 Inverse residue step.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec\_\allowbreak{}step\_\allowbreak{}inv\_\allowbreak{}mod} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:91; no axioms). Uses: none.
 
 A Definition: the map $(x,y)\mapsto((y-qx)\bmod p,\,x\bmod p)$, the candidate inverse of N1.
 \begin{lstlisting}
 Definition kuttaka_rec_step_inv_mod (p q : Z) (st : Z * Z) : Z * Z :=
   ((snd st - q * fst st) mod p, fst st mod p).
 \end{lstlisting}
-\textbf{N3 Round trip modulo p.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec\_\allowbreak{}mod\_\allowbreak{}roundtrip} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:92; no axioms). Uses: N1, N2.
+\textbf{N3 Round trip modulo p.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec\_\allowbreak{}mod\_\allowbreak{}roundtrip} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:94; no axioms). Uses: N1, N2.
 
 For $0<p$: applying N2 after N1 to $(a,b)$ gives $(a\bmod p,\,b\bmod p)$.
 \begin{lstlisting}
@@ -56,7 +56,7 @@ Lemma kuttaka_rec_mod_roundtrip : forall p q a b,
   (a mod p, b mod p).
 \end{lstlisting}
 \subsection*{2. Pairing code and periodicity}
-\textbf{N4 Iterates compatible with residues.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec\_\allowbreak{}iter\_\allowbreak{}mod\_\allowbreak{}compat} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:105; no axioms). Uses: N1.
+\textbf{N4 Iterates compatible with residues.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec\_\allowbreak{}iter\_\allowbreak{}mod\_\allowbreak{}compat} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:107; no axioms). Uses: N1.
 
 For $0<p$: the $n$-fold iterate of N1 starting from $(u_0\bmod p,\,u_1\bmod p)$ equals the reduction mod $p$ of the $n$-fold iterate of the integer step starting from $(u_0,u_1)$.
 \begin{lstlisting}
@@ -66,7 +66,7 @@ Lemma kuttaka_rec_iter_mod_compat : forall p q n u0 u1,
   (fst (Nat.iter n (kuttaka_rec_step q) (u0, u1)) mod p,
    snd (Nat.iter n (kuttaka_rec_step q) (u0, u1)) mod p).
 \end{lstlisting}
-\textbf{N5 Cancellation of iterates modulo p.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec\_\allowbreak{}mod\_\allowbreak{}cancel\_\allowbreak{}iter} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:152; no axioms). Uses: N1.
+\textbf{N5 Cancellation of iterates modulo p.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}rec\_\allowbreak{}mod\_\allowbreak{}cancel\_\allowbreak{}iter} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:154; no axioms). Uses: N1.
 
 For $0<p$: if the $i$-fold and the $(i+j)$-fold iterates of N1 from the state $s_0=(u_0\bmod p,\,u_1\bmod p)$ agree, then $s_0$ equals the $j$-fold iterate from $s_0$.
 \begin{lstlisting}
@@ -77,7 +77,7 @@ Lemma kuttaka_rec_mod_cancel_iter : forall p q u0 u1 i j,
   (u0 mod p, u1 mod p) =
   Nat.iter j (kuttaka_rec_step_mod p q) (u0 mod p, u1 mod p).
 \end{lstlisting}
-\textbf{N6 Pair code bound.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.pair\_\allowbreak{}code\_\allowbreak{}bound} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:171; no axioms). Uses: none.
+\textbf{N6 Pair code bound.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.pair\_\allowbreak{}code\_\allowbreak{}bound} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:173; no axioms). Uses: none.
 
 For $0<p$ and residues $x,y\in[0,p)$: the code $\mathrm{pair\_code}(p)(x,y)=xp+y$ is less than $p\cdot p$. This gives $p^2$ possible codes for the pigeonhole argument.
 \begin{lstlisting}
@@ -86,7 +86,7 @@ Lemma pair_code_bound : forall p st,
   (pair_code (Z.to_nat p) st < Z.to_nat p * Z.to_nat p)%nat.
 \end{lstlisting}
 \subsection*{3. Zero-freeness}
-\textbf{N7 Modular periodicity of the rank-2 family.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}skolem\_\allowbreak{}mod\_\allowbreak{}p\_\allowbreak{}periodic} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:203; no axioms). Uses: N4, N5, N6.
+\textbf{N7 Modular periodicity of the rank-2 family.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}skolem\_\allowbreak{}mod\_\allowbreak{}p\_\allowbreak{}periodic} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:205; no axioms). Uses: N4, N5, N6.
 
 For all integers $q,u_0,u_1$ and $p\ge 1$ there is a natural $T$ with $1\le T\le p^2$ such that $u_{n+T}\equiv u_n \pmod p$ for all $n$, and $u_{n+T}\equiv 0 \pmod p$ iff $u_n\equiv 0 \pmod p$ for all $n$. The proof is by pigeonhole on residue pairs.
 \begin{lstlisting}
@@ -97,7 +97,7 @@ Theorem kuttaka_skolem_mod_p_periodic : forall p q u0 u1,
     (forall n : nat, kuttaka_rec q u0 u1 (n + T) mod p = kuttaka_rec q u0 u1 n mod p) /\
     (forall n : nat, kuttaka_rec q u0 u1 (n + T) mod p = 0 <-> kuttaka_rec q u0 u1 n mod p = 0).
 \end{lstlisting}
-\textbf{N8 Periodicity on master states.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.im\_\allowbreak{}kuttaka\_\allowbreak{}skolem\_\allowbreak{}periodic} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:259; no axioms). Uses: N7.
+\textbf{N8 Periodicity on master states.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.im\_\allowbreak{}kuttaka\_\allowbreak{}skolem\_\allowbreak{}periodic} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:261; no axioms). Uses: N7.
 
 For an integer master state $m$ with $1\le \mathrm{im\_p}(m)$: N7 holds for \texttt{kuttaka\_\allowbreak{}rec (im\_\allowbreak{}w m) 1 (im\_\allowbreak{}signed m)} with modulus $\mathrm{im\_p}(m)$, so the initial state is $(1,\mathrm{im\_signed}(m))$ and $q=\mathrm{im\_w}(m)$.
 \begin{lstlisting}
@@ -112,7 +112,7 @@ Corollary im_kuttaka_skolem_periodic : forall m : int_master,
       kuttaka_rec (im_w m) 1 (im_signed m) (n + T) mod (im_p m) = 0 <->
       kuttaka_rec (im_w m) 1 (im_signed m) n mod (im_p m) = 0).
 \end{lstlisting}
-\textbf{N9 Zero-freeness for positive data.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}skolem\_\allowbreak{}positivity} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:61; no axioms). Uses: none.
+\textbf{N9 Zero-freeness for positive data.} \texttt{P202f\_\allowbreak{}KuttakaSkolem.kuttaka\_\allowbreak{}skolem\_\allowbreak{}positivity} (\texttt{engine/P202f\_\allowbreak{}KuttakaSkolem.v}:63; no axioms). Uses: none.
 
 For $0\le q$, $0<u_0$, $0<u_1$: every term is positive and in particular nonzero.
 \begin{lstlisting}
