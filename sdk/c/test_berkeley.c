@@ -4,7 +4,7 @@
  */
 /*
  * Berkeley TestFloat-style Integer, IEEE 754 Float/Double, and SBP Boundary Suite (C11)
- * Verifies sdk/c/sbp.c across all 7 SBP presets (SBP4..SBP64) and all 49 mutual format pairs.
+ * Verifies sdk/c/sbp.c across all 7 SBP presets (SBP4..SBP64), all 13 canonical bases, and all 49 mutual format pairs.
  */
 #include "sbp.h"
 #include <assert.h>
@@ -42,7 +42,7 @@ int main(void) {
         OK(sbp_gray_decode(sbp_gray_encode(gray_bounds[i])) == gray_bounds[i]);
     }
 
-    /* 2. IEEE 754 float (f32) & double (f64) boundary suite */
+    /* 2. IEEE 754 float (f32) & double (f64) boundary suite across all 13 canonical bases */
     const double ieee_cases[] = {
         0.0, -0.0, INFINITY, -INFINITY, NAN,
         1.0, -1.0, 2.0, -2.0, 0.5, -0.5,
@@ -55,35 +55,49 @@ int main(void) {
         DBL_MAX, -DBL_MAX
     };
 
-    sbp_format_t fmts[7];
-    for (int i = 0; i < 7; i++) fmts[i] = sbp_make_format((sbp_preset_t)i, SBP_BASE_E);
+    const sbp_base_t all_bases[13] = {
+        SBP_BASE_E, SBP_BASE_2, SBP_BASE_10, SBP_BASE_PI, SBP_BASE_PHI, SBP_BASE_SQRT2,
+        SBP_BASE_SILVER, SBP_BASE_PLASTIC, SBP_BASE_TRIBONACCI, SBP_BASE_LIGHT_MS,
+        SBP_BASE_AVOGADRO, SBP_BASE_INV_ALPHA, SBP_BASE_ALPHA
+    };
 
-    for (int fi = 0; fi < 7; fi++) {
-        const sbp_format_t *f = &fmts[fi];
-        for (size_t ci = 0; ci < sizeof(ieee_cases)/sizeof(ieee_cases[0]); ci++) {
-            double x = ieee_cases[ci];
-            uint64_t w = sbp_from_double(f, x, 1.0);
-            double y = sbp_to_double(f, w, 1.0);
-            if (isnan(x)) { OK(w == f->nan && isnan(y)); }
-            else if (x == 0.0) { OK(w == f->zero && y == 0.0); }
-            else if (isinf(x) && x > 0) { OK(w == f->pos_inf && isinf(y) && y > 0); }
-            else if (isinf(x) && x < 0) { OK(w == f->neg_inf && isinf(y) && y < 0); }
-            else if (w != f->zero) { OK((x > 0) == (y > 0)); }
+    for (size_t bi = 0; bi < 13; bi++) {
+        for (int fi = 0; fi < 7; fi++) {
+            sbp_format_t f = sbp_make_format((sbp_preset_t)fi, all_bases[bi]);
+            for (size_t ci = 0; ci < sizeof(ieee_cases)/sizeof(ieee_cases[0]); ci++) {
+                double x = ieee_cases[ci];
+                uint64_t w = sbp_from_double(&f, x, f.base.ln_base);
+                double y = sbp_to_double(&f, w, f.base.ln_base);
+                if (isnan(x)) { OK(w == f.nan && isnan(y)); }
+                else if (x == 0.0) { OK(w == f.zero && y == 0.0); }
+                else if (isinf(x) && x > 0) { OK(w == f.pos_inf && isinf(y) && y > 0); }
+                else if (isinf(x) && x < 0) { OK(w == f.neg_inf && isinf(y) && y < 0); }
+                else if (w != f.zero) { OK((x > 0) == (y > 0)); }
+            }
         }
     }
 
-    /* P00A range theorem: SBP32 reaches f32 boundaries, SBP64 reaches f64 boundaries */
+    sbp_format_t fmts[7];
+    for (int i = 0; i < 7; i++) fmts[i] = sbp_make_format((sbp_preset_t)i, SBP_BASE_E);
+
     OK(sbp_classify(&fmts[SBP_32], sbp_from_double(&fmts[SBP_32], (double)FLT_TRUE_MIN, 1.0)) == SBP_CLS_FINITE_POS);
     OK(sbp_classify(&fmts[SBP_32], sbp_from_double(&fmts[SBP_32], (double)FLT_MAX, 1.0)) == SBP_CLS_FINITE_POS);
     OK(sbp_classify(&fmts[SBP_64], sbp_from_double(&fmts[SBP_64], DBL_TRUE_MIN, 1.0)) == SBP_CLS_FINITE_POS);
     OK(sbp_classify(&fmts[SBP_64], sbp_from_double(&fmts[SBP_64], DBL_MAX, 1.0)) == SBP_CLS_FINITE_POS);
 
-    /* 3. SBP boundaries, 49 mutual conversions, and overflow recovery rebase */
+    /* 3. SBP boundaries, signed overflow recovery, and 49 mutual conversions */
     for (int fi = 0; fi < 7; fi++) {
         const sbp_format_t *f = &fmts[fi];
         OK(f->smallest_neg + 1ULL == f->smallest_pos);
         OK(sbp_neg(f, f->smallest_neg) == f->smallest_pos);
         OK(sbp_neg(f, f->largest_neg) == f->largest_pos);
+
+        sbp_op_result_t mhi = sbp_unit_mul(f, f->largest_pos, f->largest_pos);
+        OK(mhi.word >= f->smallest_pos && mhi.word <= f->largest_pos && mhi.rebased);
+        sbp_op_result_t mneg = sbp_unit_mul(f, f->largest_neg, f->largest_pos);
+        OK(mneg.word >= f->largest_neg && mneg.word <= f->smallest_neg && mneg.rebased);
+        sbp_op_result_t ohi = sbp_log_offset_add(f, f->largest_pos, f->largest_pos);
+        OK(ohi.word >= f->smallest_pos && ohi.word <= f->largest_pos && ohi.rebased);
 
         sbp_recover_t rhi = sbp_overflow_recover_add(f, (sbp_i128)f->one, f->largest_pos, f->largest_pos);
         OK(rhi.word >= f->smallest_pos && rhi.word <= f->largest_pos);

@@ -1,9 +1,11 @@
 <!doctype html>
+<!-- License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+     Copyright (c) 2026 kgrama. No patent license is granted. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SBP 4–64-bit Number System SDK (C, Rust, Java, JS)</title>
+<title>SBP 4–64-bit Number System SDK (C11/C++17, Rust, Java, JS)</title>
 <link rel="stylesheet" href="papers/cards/assets/card.css">
 <style>
   body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -14,7 +16,7 @@
   main { max-width: 1320px; margin: 0 auto; padding: 18px 24px 40px; display: grid; gap: 20px; }
   .panel { background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
   .panel h2 { margin: 0 0 10px; font-size: 17px; }
-  .panel p.sub { margin: 0 0 12px; color: var(--ink2); font-size: 13.5px; }
+  .panel p.sub { margin: 0 0 12px; color: var(--ink2); font-size: 13.5px; line-height: 1.45; }
   .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 12px; }
   .field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--ink2); }
   .field select, .field input { font: inherit; font-size: 13.5px; padding: 6px 9px; border: 1px solid var(--line);
@@ -23,10 +25,10 @@
     border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
   .btn.primary { background: var(--accent-bg, #eff6ff); border-color: var(--accent-bd, #93c5fd); color: var(--accent, #1d4ed8); }
   .btn.active { background: var(--accent-bg, #eff6ff); border-color: var(--accent-bd, #93c5fd); color: var(--accent, #1d4ed8); }
-  .out-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+  .out-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
   .kv { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
   .kv .k { color: var(--ink2); font-size: 12px; margin-bottom: 3px; }
-  .kv .v { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; word-break: break-all; }
+  .kv .v { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.8px; word-break: break-word; line-height: 1.4; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
   pre.code-view { margin: 0; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line);
     background: var(--bg); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -37,6 +39,8 @@
   code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
   .badge-ok { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700;
     background: var(--ok-bg, #f0fdf4); color: var(--ok-ink, #166534); border: 1px solid var(--ok-bd, #86efac); }
+  .badge-reb { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; margin-left: 4px; }
   .layer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
   .layer-card { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
   .layer-card h3 { margin: 0 0 6px; font-size: 14.5px; }
@@ -46,12 +50,14 @@
 <body>
 <header>
   <h1>SBP 4–64-bit Number System SDK</h1>
-  <p>Base-agnostic &amp; format-agnostic pure unit-offset arithmetic (<code>P00E</code> / <code>P00F</code>) across all 33 N-series axes (<code>N01</code>–<code>N33</code>) and cylinder layers — implemented in <strong>C11</strong>, <strong>Rust</strong>, <strong>Java</strong>, and <strong>JavaScript</strong>.</p>
+  <p>Base-agnostic &amp; format-agnostic pure unit-offset arithmetic (<code>P00E</code> / <code>P00F</code> / <code>P94</code> / <code>P96</code>) across all 33 N-series axes (<code>N01</code>–<code>N33</code>) and cylinder layers — implemented in <strong>C11 / C++17</strong>, <strong>Rust</strong>, <strong>Java 21+</strong>, and <strong>JavaScript</strong>.</p>
   <div class="top-links">
     <a href="index.html" target="_top">&larr; Back to SBP Coq Engine</a>
     <a href="sdk/c/sbp.h" download>Download C11 (sbp.h)</a>
     <a href="sdk/c/sbp.c" download>Download C11 (sbp.c)</a>
+    <a href="sdk/c/sbp.hpp" download>Download C++17 (sbp.hpp)</a>
     <a href="sdk/rust/src/lib.rs" download>Download Rust (lib.rs)</a>
+    <a href="sdk/rust/Cargo.toml" download>Download Cargo.toml</a>
     <a href="sdk/java/sbp/Sbp.java" download>Download Java (Sbp.java)</a>
     <a href="sdk/js/sbp.js" download>Download JS (sbp.js)</a>
     <a href="sdk/vectors.json" download>Rocq 9.1.1 Vectors (vectors.json)</a>
@@ -62,7 +68,7 @@
   <!-- 1. Interactive Playground -->
   <section class="panel">
     <h2>1. Interactive SBP Playground (Live <code>sdk/js/sbp.js</code>)</h2>
-    <p class="sub">Runs directly in your browser using the zero-dependency ES module <code>sdk/js/sbp.js</code>. Both geometric ops (mirror = <code>1.0</code>) and log-format offset sum/difference (mirror = <code>MSB</code>) use pure <code>P00E</code> unit-offset arithmetic with zero floating-point <code>exp</code>/<code>ln</code>.</p>
+    <p class="sub">Runs directly in your browser using the zero-dependency ES module <code>sdk/js/sbp.js</code>. Signed geometric ops (mirror = <code>1.0</code>), virtual sign-mirror offset sum/diff (<code>P00F.vadd</code> across flanks <code>MSB</code> / <code>MSB−1</code>), and <code>P94</code>/<code>P96</code> 6-stage chain geometric sum/diff execute in pure integer arithmetic with automatic overflow-recovery rebase (<code>B → B^k</code>) and exact arbitrary-range decoding beyond IEEE <code>f64</code> (<code>10^±308</code>).</p>
     <div class="controls">
       <label class="field">Preset Width
         <select id="pg-preset">
@@ -75,7 +81,7 @@
           <option value="SBP64">SBP64 (16:48)</option>
         </select>
       </label>
-      <label class="field">Base Preset
+      <label class="field">Base Preset (13 P06 Bases)
         <select id="pg-base">
           <option value="E" selected>Base e (natural)</option>
           <option value="TWO">Base 2 (binary)</option>
@@ -83,9 +89,13 @@
           <option value="PI">Base π (circular)</option>
           <option value="PHI">Base φ (golden)</option>
           <option value="SQRT2">Base √2 (half-octave)</option>
+          <option value="SILVER">Base δ_S (silver 1+√2)</option>
+          <option value="PLASTIC">Base ρ (plastic)</option>
+          <option value="TRIBONACCI">Base T (tribonacci)</option>
+          <option value="LIGHT_MS">Base c·ms (299,792.458)</option>
           <option value="AVOGADRO">Base N_A (Avogadro 6.022e23)</option>
           <option value="INV_ALPHA">Base α⁻¹ (137.036)</option>
-          <option value="ALPHA">Base α (1/137.036)</option>
+          <option value="ALPHA">Base α (1/137.036 &lt; 1)</option>
         </select>
       </label>
       <label class="field">Word A (hex or dec)
@@ -102,11 +112,11 @@
   <!-- 2. Conformance Status -->
   <section class="panel">
     <h2>2. Cross-Language Conformance &amp; Live Browser Suites</h2>
-    <p class="sub">All four zero-dependency implementations pass identical preset, unit-offset, log-offset sum/difference, Gray, Polar/Rebase cylinder, and N01–N33 tests, cross-checked against <code>sdk/vectors.json</code> generated from the compiled Rocq 9.1.1 engine. Run every suite directly in your browser below:</p>
+    <p class="sub">All four zero-dependency implementations share 1-to-1 API and rounding parity (symmetric round-half-away-from-zero, Rocq <code>Z.div</code> floor rebase, 106-bit Dekker <code>SBP64</code> log split, and inverted <code>ALPHA &lt; 1</code> sentinel safety) and directly parse and verify all 185 assertions in <code>sdk/vectors.json</code> extracted via <code>vm_compute</code> from the compiled Rocq 9.1.1 engine.</p>
     <div class="controls">
       <button class="btn primary" id="run-all-suites">Run All Browser Suites &amp; Benches</button>
-      <button class="btn" id="run-rocq-suite">1. Rocq 9.1.1 Vectors</button>
-      <button class="btn" id="run-berkeley-suite">2. Berkeley TestFloat Boundaries</button>
+      <button class="btn" id="run-rocq-suite">1. Rocq 9.1.1 Vectors (185 checks)</button>
+      <button class="btn" id="run-berkeley-suite">2. Berkeley TestFloat Boundaries (13 Bases)</button>
       <button class="btn" id="run-dr-suite">3. Dynamic Range Verify</button>
       <button class="btn" id="run-polar-bench-top">4. Polar vs CORDIC vs Std Complex</button>
     </div>
@@ -116,17 +126,17 @@
         <tr><th>Language</th><th>Package Path</th><th>Intermediate Precision</th><th>Build / Test Command</th><th>Status</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>C11</strong></td><td><code>sdk/c/sbp.h</code>, <code>sdk/c/sbp.c</code></td><td><code>uint64_t</code> + <code>__int128</code></td><td><code>gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/test_sbp.c -o test_sbp &amp;&amp; ./test_sbp</code></td><td><span class="badge-ok">PASS</span></td></tr>
-        <tr><td><strong>Rust</strong></td><td><code>sdk/rust/src/lib.rs</code></td><td><code>u64</code> + <code>i128</code>/<code>u128</code></td><td><code>cargo test --manifest-path sdk/rust/Cargo.toml</code></td><td><span class="badge-ok">PASS</span></td></tr>
-        <tr><td><strong>Java 21+</strong></td><td><code>sdk/java/sbp/Sbp.java</code></td><td><code>BigInteger</code> (exact unsigned)</td><td><code>javac sdk/java/sbp/Sbp.java sdk/java/TestSbp.java &amp;&amp; java -cp sdk/java TestSbp</code></td><td><span class="badge-ok">PASS</span></td></tr>
-        <tr><td><strong>JavaScript</strong></td><td><code>sdk/js/sbp.js</code></td><td><code>BigInt</code> (exact unsigned)</td><td><code>node sdk/js/test_sbp.mjs</code></td><td><span class="badge-ok">PASS</span></td></tr>
+        <tr><td><strong>C11 / C++17</strong></td><td><code>sdk/c/sbp.h</code>, <code>sdk/c/sbp.c</code>, <code>sdk/c/sbp.hpp</code></td><td><code>uint64_t</code> + <code>__int128</code> + 256-bit mul-div</td><td><code>gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/test_sbp.c -o test_sbp -lm &amp;&amp; ./test_sbp</code></td><td><span class="badge-ok">PASS</span></td></tr>
+        <tr><td><strong>Rust</strong></td><td><code>sdk/rust/src/lib.rs</code></td><td><code>u64</code> + <code>i128</code>/<code>u128</code> + 256-bit mul-div</td><td><code>cargo test --manifest-path sdk/rust/Cargo.toml</code></td><td><span class="badge-ok">PASS</span></td></tr>
+        <tr><td><strong>Java 21+</strong></td><td><code>sdk/java/sbp/Sbp.java</code></td><td><code>BigInteger</code> (arbitrary precision)</td><td><code>javac -Xlint:all -Werror sdk/java/sbp/Sbp.java sdk/java/TestSbp.java &amp;&amp; java -cp sdk/java TestSbp</code></td><td><span class="badge-ok">PASS</span></td></tr>
+        <tr><td><strong>JavaScript</strong></td><td><code>sdk/js/sbp.js</code></td><td><code>BigInt</code> (arbitrary precision)</td><td><code>node sdk/js/test_sbp.mjs &amp;&amp; node sdk/test_berkeley.mjs</code></td><td><span class="badge-ok">PASS</span></td></tr>
       </tbody>
     </table>
   </section>
 
   <!-- 3. Code Browser -->
   <section class="panel">
-    <h2>3. Source Code Browser (C11 / Rust / Java / JS)</h2>
+    <h2>3. Source Code Browser (C11 / C++17 / Rust / Java / JS)</h2>
     <div class="tabs" id="code-tabs">
       <button class="btn active" data-src="sdk/js/sbp.js">JavaScript (sdk/js/sbp.js)</button>
       <button class="btn" data-src="sdk/c/sbp.h">C11 Header (sdk/c/sbp.h)</button>
@@ -134,6 +144,7 @@
       <button class="btn" data-src="sdk/c/sbp.hpp">C++17 Ops (sdk/c/sbp.hpp)</button>
       <button class="btn" data-src="sdk/rust/src/lib.rs">Rust (sdk/rust/src/lib.rs)</button>
       <button class="btn" data-src="sdk/java/sbp/Sbp.java">Java (sdk/java/sbp/Sbp.java)</button>
+      <button class="btn" data-src="sdk/vectors.json">Rocq Vectors (sdk/vectors.json)</button>
       <button class="btn" id="copy-btn">Copy Active File</button>
     </div>
     <pre class="code-view" id="code-view">Loading source...</pre>
@@ -150,19 +161,19 @@
     </table>
     <div class="layer-grid">
       <div class="layer-card">
-        <h3>Core Word &amp; Unit-Offset Ops (P00–P00G, P74)</h3>
-        <p><code>lineAdd</code>, <code>lineSub</code>, <code>lineReflect</code>, <code>lineScale</code>, <code>lineRemap</code>, <code>lineIntegrate</code>, <code>lineSum</code>, modular <code>*_Mod</code>, geometric <code>unitMul</code>/<code>unitDiv</code>/<code>unitRecip</code> (mirror = <code>1.0</code>), and log-format offset <code>logOffsetAdd</code>/<code>logOffsetSub</code>/<code>logOffsetNeg</code> (mirror = <code>MSB</code>).</p>
+        <h3>Core Word, Two-Readings &amp; P94/P96 (P00–P00G, P06, P74, P94, P96)</h3>
+        <p><code>lineAdd</code>/<code>Sub</code>/<code>Reflect</code>/<code>Scale</code>/<code>Remap</code>/<code>Integrate</code>/<code>Sum</code>, <code>hetProd</code>/<code>hetSum</code>, signed auto-rebasing <code>unitMul</code>/<code>Div</code>/<code>Recip</code> (mirror = <code>1.0</code>), virtual sign-mirror <code>logOffsetAdd</code>/<code>Sub</code>/<code>Neg</code> (<code>P00F.vadd</code>), and 0-exp <code>rebaseDominantAdd</code>/<code>Sub</code> (<code>P94</code>/<code>P96</code>).</p>
       </div>
       <div class="layer-card">
-        <h3>Layer 1: Polar, Gray, Rebase &amp; Complex (N01–N08)</h3>
-        <p><code>kleinMirror</code> (N01), <code>polarPack</code>/<code>Unpack</code>/<code>Mul</code>/<code>Div</code>/<code>Conj</code>/<code>Recip</code> (N02, N03, N07, P00J), <code>grayEncode</code>/<code>Decode</code>/<code>grayLineAdd</code> (N04, P00D), <code>rebaseWord</code> &amp; 3-lane <code>rebaseCylPack</code> (N06, P00M, P01), <code>sentinel2Neg</code> (N08).</p>
+        <h3>Layer 1: Polar, Gray, Rebase &amp; Complex (N01–N08, P00J, P00M)</h3>
+        <p><code>kleinMirror</code> (N01 <code>Z₂×Z₂</code> NOT group), code-anchored <code>polarPack</code>/<code>Unpack</code>/<code>Mul</code>/<code>Div</code>/<code>Add</code>/<code>Sub</code>/<code>Conj</code>/<code>Recip</code>/<code>Neg</code>/<code>Rot90</code> (P00G), 0-carry bitwise <code>cxRecip</code>/<code>Conj</code>/<code>Rad</code>/<code>Neg</code>/<code>Imag</code>/<code>Rot90</code> (N07, P00J), <code>grayEncode</code>/<code>Decode</code>/<code>grayLineAdd</code>/<code>Sub</code> (N04), <code>rebaseWord</code> &amp; <code>rebaseCylPack</code> (N06, P00M), <code>sentinel2Neg</code> (N08).</p>
       </div>
       <div class="layer-card">
-        <h3>Layer 2: Analytic, Arithmetic &amp; Kuttaka (N09–N26)</h3>
+        <h3>Layer 2: Analytic, Arithmetic &amp; Kuttaka (N09–N26, P02)</h3>
         <p><code>decayOscStep</code> (N09–N10), <code>gaussRadialDefect</code> (N11), <code>zpowMod</code> &amp; <code>qleg</code> (N12), <code>kuttakaGcd</code> (N13), <code>divisorConvQleg</code> (N14), <code>vonMangoldtBase</code> (N15), <code>radical</code> (N16), <code>latticeCovolume2</code> (N17), <code>modInverse</code> (N19), <code>affineCocycle</code> (N20), <code>eisensteinNorm</code> (N21), <code>fwht</code> (N22), <code>ideleNormOffset</code> (N23–N26).</p>
       </div>
       <div class="layer-card">
-        <h3>Layer 3: Geometry, Solvers, Tensor &amp; Polyhedron (N27–N33)</h3>
+        <h3>Layer 3: Geometry, Solvers, Tensor &amp; Polyhedron (N27–N33, P00X, P03e)</h3>
         <p><code>rebaseIntegral</code> (N27), <code>hyperbolicPair</code> (N28), <code>ellipticDiscriminant</code> (N29–N30), <code>shtukaFrobChar</code> (N31), <code>dualReadingStep</code> (N32), <code>tensor2x2Invariants</code> (N33, P00X), <code>halfSpaceDefect</code> &amp; <code>polyhedronOk</code> (P03e).</p>
       </div>
     </div>
@@ -171,7 +182,7 @@
   <!-- 5. Dynamic Range -->
   <section class="panel">
     <h2>5. Verified Dynamic Range (Base <em>e</em>, Zero Subnormal Cliff)</h2>
-    <p class="sub">Verified by <code>node sdk/test_dynamic_range.mjs</code>. Every finite code has uniform relative step <code>ε = exp(ln(B)/2^L) - 1</code> from <code>MSB</code> to <code>2^W - 3</code> (no subnormal precision loss). Scaling the base by <code>B → B^k</code> (or using <code>AVOGADRO</code> / <code>INV_ALPHA</code> / Overflow Recovery Rebase) multiplies the log-span by <code>ln(B)</code>.</p>
+    <p class="sub">Verified by <code>node sdk/test_dynamic_range.mjs</code>. Every finite code has uniform relative step <code>ε = exp(ln(B)/2^L) - 1</code> from <code>MSB</code> to <code>2^W - 3</code> (no subnormal precision loss). Scaling the base by <code>B → B^k</code> (or using <code>AVOGADRO</code> / <code>LIGHT_MS</code> / <code>INV_ALPHA</code> / Overflow-Recovery Rebase) multiplies the log-span by <code>|ln(B)|</code>.</p>
     <table>
       <thead>
         <tr><th>Preset</th><th>Split (I:L)</th><th>min<sub>pos</sub> (base <em>e</em>)</th><th>max<sub>pos</sub> (base <em>e</em>)</th><th>Span (decades)</th><th>Span (dB)</th><th>Uniform Rel ULP</th><th>IEEE 754 Comparison</th></tr>
@@ -191,28 +202,28 @@
   <!-- 6. Polar vs CORDIC & SBP Complex vs Std Complex -->
   <section class="panel">
     <h2>6. Polar vs CORDIC &amp; SBP Complex vs Standard Complex (<code>std::complex</code>)</h2>
-    <p class="sub">SBP Polar / Complex (<code>L_rho × S¹_theta</code>, <code>P00J</code> / <code>N07</code>) performs multiplication, division, rotation, conjugation, and reciprocals in <strong>O(1)</strong> single-cycle integer offset/bitwise ops — eliminating CORDIC's <em>O(W)</em> shift-add iterations + gain factor <em>K</em> and <code>std::complex</code>'s 4–6 floating-point multipliers &amp; trig calls.</p>
+    <p class="sub">SBP exposes both the code-anchored Polar Cylinder (<code>P00G</code>, exact identity at <code>(Hr, 0)</code> for <code>z * z⁻¹ = 1</code> and additive identity at <code>(0, 0)</code>) and the virtual-mirror 1D Complex Line <code>L_C</code> (<code>N07</code> / <code>P00J</code>, where all six symmetries are 0-carry single-word bitwise XORs). The benchmark below executes the <strong>identical 5-operation sequence</strong> (<code>mul + div + rot90 + conj + recip</code>) 100,000 times (500,000 complex operations) across native 32-bit SBP Polar words, <code>sdk/js/sbp.js</code> <code>BigInt</code> calls, precomputed-shift 16-stage CORDIC (zero <code>Math.pow</code> in loop), and IEEE <code>f64</code> Cartesian Complex.</p>
     <table style="margin-bottom:14px">
       <thead>
-        <tr><th>Operation</th><th>SBP Polar / Complex (<code>rho, theta</code>)</th><th>CORDIC (Iterative)</th><th>Standard Complex (<code>re + i·im</code>)</th></tr>
+        <tr><th>Operation</th><th>SBP Polar (<code>P00G</code> Code-Anchored)</th><th>SBP 1D Complex <code>L_C</code> (<code>N07</code>/<code>P00J</code>)</th><th>CORDIC (16-Stage Shift-Add)</th><th>Standard Complex (<code>re + i·im</code>)</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>Multiply</strong> <code>z1 * z2</code></td><td>2 integer adds (<code>line_add</code> + wrap) — <strong>0 ULP</strong></td><td>Convert + <em>W</em> iters or 4 muls</td><td>4 muls + 2 adds</td></tr>
-        <tr><td><strong>Divide</strong> <code>z1 / z2</code></td><td>2 integer subs (<code>line_sub</code> + wrap) — <strong>0 ULP</strong></td><td><em>W</em> iters (vectoring)</td><td>6 muls + 3 adds + 1 div</td></tr>
-        <tr><td><strong>Rotate</strong> by <code>Δθ</code></td><td>1 wrapped integer add — <strong>1 cycle</strong></td><td><em>W</em> shift-add iters + <em>K</em> ≈ 0.60725</td><td>4 muls + 2 adds + <code>sin</code>/<code>cos</code></td></tr>
-        <tr><td><strong>Conjugate</strong> <code>~z</code></td><td>1 reflection (<code>-theta mod 2^Wt</code>) — <strong>0 ULP</strong></td><td>Negate <code>y</code></td><td>Negate <code>im</code></td></tr>
-        <tr><td><strong>Reciprocal</strong> <code>1/z</code></td><td>Bitwise NOT on <code>rho</code> + reflect <code>theta</code> — <strong>0 ULP</strong></td><td><em>W</em> iters</td><td>2 muls + 1 add + 2 divs</td></tr>
-        <tr><td><strong>Negate</strong> <code>-z</code></td><td>1-bit MSB flip on <code>theta</code> (half-turn) — <strong>0 ULP</strong></td><td>Negate <code>x, y</code></td><td>Negate <code>re, im</code></td></tr>
-        <tr><td><strong>Add / Sub</strong> <code>z1 ± z2</code></td><td>Offset reading (2 adds) or domain switch</td><td>2 adds (Cartesian)</td><td><strong>2 adds</strong> (native)</td></tr>
+        <tr><td><strong>Multiply</strong> <code>z1 * z2</code></td><td>2 integer adds (<code>M_ρ=Hr, M_θ=0</code>) — <strong>0 ULP</strong></td><td>2 integer adds (+1 midpoint shift)</td><td>Convert + <em>W</em> iters or 4 muls</td><td>4 muls + 2 adds</td></tr>
+        <tr><td><strong>Divide</strong> <code>z1 / z2</code></td><td>2 integer subs (<code>M_ρ=Hr, M_θ=0</code>) — <strong>0 ULP</strong></td><td>2 integer subs</td><td><em>W</em> iters (vectoring)</td><td>6 muls + 3 adds + 1 div</td></tr>
+        <tr><td><strong>Rotate</strong> <code>+90° / Δθ</code></td><td>1 wrapped phase add (<code>+2^(Wt-2)</code>)</td><td>1 wrapped phase add (<code>cxRot90</code>)</td><td><em>W</em> shift-adds + gain <em>K</em></td><td>Wire swap / 4 muls + <code>sin</code>/<code>cos</code></td></tr>
+        <tr><td><strong>Conjugate</strong> <code>~z</code></td><td><code>(-theta) mod 2^Wt</code> — <strong>0 ULP</strong></td><td>Low-<code>Wt</code> XOR (<code>w ^ maskT</code>, 0 carry)</td><td>Negate <code>y</code></td><td>Negate <code>im</code></td></tr>
+        <tr><td><strong>Reciprocal</strong> <code>1/z</code></td><td><code>(2·Hr - rho, -theta)</code> (<code>z·z⁻¹ == (Hr,0)</code>)</td><td>Full-word NOT <code>~w</code> (<strong>0 carry</strong>)</td><td><em>W</em> vectoring + div iters</td><td>2 muls + 1 add + 2 divs</td></tr>
+        <tr><td><strong>Negate</strong> <code>-z</code></td><td>1-bit MSB XOR on <code>theta</code> — <strong>0 ULP</strong></td><td>1-bit XOR (<code>w ^ 2^(Wt-1)</code>)</td><td>Negate <code>x, y</code></td><td>Negate <code>re, im</code></td></tr>
+        <tr><td><strong>Offset Sum / Diff</strong> <code>z1 ± z2</code></td><td>2 integer adds/subs (<code>M_ρ=0, M_θ=0</code>)</td><td>Domain switch / <code>P00H</code> plane <code>vadd</code></td><td>2 adds (Cartesian)</td><td><strong>2 adds</strong> (native)</td></tr>
       </tbody>
     </table>
     <div class="controls">
-      <button class="btn primary" id="bench-run">Run Live 100k-Op Benchmark (Polar vs CORDIC vs Std Complex)</button>
+      <button class="btn primary" id="bench-run">Run Fair 100k × 5-Op Benchmark (500k Complex Ops)</button>
     </div>
     <div class="out-grid" id="bench-out"></div>
   </section>
 </main>
-<footer style="max-width:1320px;margin:0 auto;padding:0 24px 28px;color:var(--ink2);font-size:13px">
+<footer style="max-width:1320px;margin:0 auto;padding:0 24px 28px;color:var(--ink2);font-size:13px;line-height:1.5">
   License: <a href="LICENSE.md">PolyForm Noncommercial License 1.0.0, modified: no patent license</a> — Copyright &copy; 2026 kgrama. No patent license is granted.<br>
   <strong>AI Usage Disclosure:</strong> SBP number-system architecture and unit-offset design by K.&nbsp;Grama; multi-language SDK extraction, verification vectors, and interactive browser workbench engineering assisted by AI. The author takes full responsibility for the final content.
 </footer>
@@ -221,10 +232,42 @@
 import * as sbp from "./sdk/js/sbp.js";
 
 const hex = (v, width) => "0x" + v.toString(16).toUpperCase().padStart(Math.ceil(width / 4), "0");
-const parseWord = (s) => {
+const parseWord = (s, mask) => {
   const t = s.trim();
-  return t.startsWith("0x") || t.startsWith("0X") ? BigInt(t) : BigInt(t || "0");
+  if (!t) return 0n;
+  const n = BigInt(t);
+  if (n < 0n) throw new Error(`Enter an unsigned SBP word code in [0, 0x${mask.toString(16).toUpperCase()}]`);
+  return n & mask;
 };
+
+function fmtGeo(fmt, w) {
+  const cls = sbp.classify(fmt, w);
+  if (cls === "zero") return "0";
+  if (cls === "neg_inf") return "-∞";
+  if (cls === "pos_inf") return "+∞";
+  if (cls === "nan") return "NaN";
+  const sign = cls === "finite_neg" ? "-" : "+";
+  const log10 = sbp.sbpLog10(fmt, w, fmt.base.lnBase);
+  if (Math.abs(log10) <= 300) {
+    const v = sbp.sbpToDouble(fmt, w, fmt.base.lnBase);
+    if (Number.isFinite(v) && v !== 0) return (v > 0 ? "+" : "") + v.toPrecision(7);
+  }
+  return `${sign}10^(${log10 >= 0 ? "+" : ""}${log10.toFixed(4)})`;
+}
+
+function fmtOff(fmt, w) {
+  const cls = sbp.classify(fmt, w);
+  if (cls === "zero") return "0";
+  if (cls === "neg_inf") return "-∞";
+  if (cls === "pos_inf") return "+∞";
+  if (cls === "nan") return "NaN";
+  const lin = sbp.sbpLinearOffset(fmt, w, fmt.base.lnBase);
+  return `${lin >= 0 ? "+" : ""}${lin.toPrecision(7)}`;
+}
+
+function rebBadge(res) {
+  return res.rebased ? ` <span class="badge-reb">rebased ×${res.scaleFactor} (${res.fmt.base.name})</span>` : "";
+}
 
 // Populate preset table
 const tbody = document.getElementById("preset-tbody");
@@ -249,7 +292,7 @@ const outEl = document.getElementById("pg-out");
 function updateDefaults() {
   const f = sbp.makeFormat(presetEl.value);
   aEl.value = hex(f.one + 1n, f.width);
-  bEl.value = hex(f.one + 2n, f.width);
+  bEl.value = hex(f.largestPos > f.one + 1n ? f.one + 2n : f.one, f.width);
   runPlayground();
 }
 
@@ -257,24 +300,46 @@ function runPlayground() {
   try {
     const baseObj = sbp.BASES[baseEl.value] || sbp.BASES.E;
     const f = sbp.makeFormat(presetEl.value, baseObj);
-    const a = parseWord(aEl.value) & f.mask;
-    const b = parseWord(bEl.value) & f.mask;
-    const f64Val = sbp.sbpToDouble(f, a, baseObj.lnBase);
+    const a = parseWord(aEl.value, f.mask);
+    const b = parseWord(bEl.value, f.mask);
+
+    const negA = sbp.sbpNeg(f, a);
+    const rMul = sbp.unitMul(f, a, b);
+    const rDiv = sbp.unitDiv(f, a, b);
+    const rRec = sbp.unitRecip(f, a);
+    const rOAdd = sbp.logOffsetAdd(f, a, b);
+    const rOSub = sbp.logOffsetSub(f, a, b);
+    const rDAdd = sbp.rebaseDominantAdd(f, a, b);
+    const rDSub = sbp.rebaseDominantSub(f, a, b);
+
+    const log10A = sbp.sbpLog10(f, a, baseObj.lnBase);
+    let ieeeDesc;
+    if (sbp.isSentinel(f, a) || Math.abs(log10A) <= 307.6) {
+      const f64Val = sbp.sbpToDouble(f, a, baseObj.lnBase);
+      const rt = sbp.doubleToSbp(f, f64Val, baseObj.lnBase);
+      ieeeDesc = `${Number.isFinite(f64Val) ? f64Val.toPrecision(8) : String(f64Val)} → ${hex(rt, f.width)}`;
+    } else {
+      ieeeDesc = `${fmtGeo(f, a)} (exceeds IEEE f64 10^±308; exact in ${f.name})`;
+    }
+    const f32e = sbp.makeFormat("SBP32", sbp.BASES.E);
+    const conv32 = sbp.convertFormat(f, f32e, a);
+
     const items = [
       ["Format / Base", `${f.name} (${f.idxBits}:${f.linBits}) · base=${baseObj.name} (lnB=${baseObj.lnBase.toFixed(6)})`],
-      ["A (class / idx:lin)", `${hex(a, f.width)} · ${sbp.classify(f, a)} (${sbp.wordIdx(f, a)}:${sbp.wordLin(f, a)})`],
-      ["B (class / idx:lin)", `${hex(b, f.width)} · ${sbp.classify(f, b)} (${sbp.wordIdx(f, b)}:${sbp.wordLin(f, b)})`],
-      ["sbpNeg(A) [P00]", `${hex(sbp.sbpNeg(f, a), f.width)}`],
-      ["unitMul(A, B) [mirror=1.0]", `${hex(sbp.unitMul(f, a, b), f.width)}`],
-      ["unitDiv(A, B) [mirror=1.0]", `${hex(sbp.unitDiv(f, a, b), f.width)}`],
-      ["unitRecip(A) [mirror=1.0]", `${hex(sbp.unitRecip(f, a), f.width)}`],
-      ["logOffsetAdd(A, B) [mirror=MSB]", `${hex(sbp.logOffsetAdd(f, a, b), f.width)}`],
-      ["logOffsetSub(A, B) [mirror=MSB]", `${hex(sbp.logOffsetSub(f, a, b), f.width)}`],
-      ["logOffsetNeg(A) [mirror=MSB]", `${hex(sbp.logOffsetNeg(f, a), f.width)}`],
+      ["Word A (geo / off)", `${hex(a, f.width)} · ${sbp.classify(f, a)} (${sbp.wordIdx(f, a)}:${sbp.wordLin(f, a)})<br>geo=${fmtGeo(f, a)} · off=${fmtOff(f, a)}`],
+      ["Word B (geo / off)", `${hex(b, f.width)} · ${sbp.classify(f, b)} (${sbp.wordIdx(f, b)}:${sbp.wordLin(f, b)})<br>geo=${fmtGeo(f, b)} · off=${fmtOff(f, b)}`],
+      ["sbpNeg(A) [P00]", `${hex(negA, f.width)} · geo=${fmtGeo(f, negA)} · off=${fmtOff(f, negA)}`],
+      ["unitMul(A, B) [mirror=1.0]", `${hex(rMul.word, f.width)}${rebBadge(rMul)}<br>geo=${fmtGeo(rMul.fmt, rMul.word)}`],
+      ["unitDiv(A, B) [mirror=1.0]", `${hex(rDiv.word, f.width)}${rebBadge(rDiv)}<br>geo=${fmtGeo(rDiv.fmt, rDiv.word)}`],
+      ["unitRecip(A) [mirror=1.0]", `${hex(rRec.word, f.width)}${rebBadge(rRec)}<br>geo=${fmtGeo(rRec.fmt, rRec.word)}`],
+      ["logOffsetAdd(A, B) [P00F vadd]", `${hex(rOAdd.word, f.width)}${rebBadge(rOAdd)}<br>off=${fmtOff(rOAdd.fmt, rOAdd.word)}`],
+      ["logOffsetSub(A, B) [P00F vadd]", `${hex(rOSub.word, f.width)}${rebBadge(rOSub)}<br>off=${fmtOff(rOSub.fmt, rOSub.word)}`],
+      ["rebaseDominantAdd(A, B) [P94/P96]", `${hex(rDAdd.word, f.width)}${rebBadge(rDAdd)}<br>geo=${fmtGeo(rDAdd.fmt, rDAdd.word)}`],
+      ["rebaseDominantSub(A, B) [P94/P96]", `${hex(rDSub.word, f.width)}${rebBadge(rDSub)}<br>geo=${fmtGeo(rDSub.fmt, rDSub.word)}`],
+      ["kleinMirror(A) [N01 Z₂×Z₂]", `~sign=${hex(sbp.kleinMirror(f, a, true, false), f.width)} · ~mult=${hex(sbp.kleinMirror(f, a, false, true), f.width)} · ~msb=${hex(sbp.kleinMirror(f, a, true, true), f.width)}`],
       ["grayEncode(A) / roundtrip [N04]", `${hex(sbp.grayEncode(a), f.width)} → ${hex(sbp.grayDecode(sbp.grayEncode(a)), f.width)}`],
-      [`IEEE 754 f64(A) (base ${baseObj.name})`, `${f64Val.toPrecision(8)} → ${hex(sbp.doubleToSbp(f, f64Val, baseObj.lnBase), f.width)}`],
-      ["Convert A → SBP32 (base e)", `${hex(sbp.convertFormat(f, sbp.makeFormat("SBP32", sbp.BASES.E), a), 32)}`],
-      ["qleg(7, 2) / kuttakaGcd(252,105) [N12/N13]", `qleg=${sbp.qleg(7n, 2n)}, gcd=${sbp.kuttakaGcd(252n, 105n).gcd}`],
+      [`IEEE 754 f64(A) (base ${baseObj.name})`, ieeeDesc],
+      ["Convert A → SBP32 (base e)", `${hex(conv32, 32)} · geo=${fmtGeo(f32e, conv32)}`],
     ];
     outEl.innerHTML = items.map(([k, v]) => `<div class="kv"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
   } catch (err) {
@@ -318,61 +383,123 @@ document.getElementById("code-tabs").addEventListener("click", (e) => {
 
 loadCode("sdk/js/sbp.js");
 
-// Live 100k-op Benchmark: SBP Polar vs CORDIC vs Standard Cartesian Complex
+// Fair 100k x 5-Op Live Benchmark (mul + div + rot90 + conj + recip = 500k complex ops)
 const benchOut = document.getElementById("bench-out");
-const CORDIC_ATAN = Array.from({ length: 16 }, (_, i) => Math.atan(Math.pow(2, -i)));
+const CORDIC_POW2 = Float64Array.from({ length: 16 }, (_, i) => Math.pow(2, -i));
+const CORDIC_ATAN = Float64Array.from({ length: 16 }, (_, i) => Math.atan(CORDIC_POW2[i]));
+const CORDIC_K = 0.6072529350088812;
+
 function cordicRotate(x, y, z) {
   for (let i = 0; i < 16; i++) {
-    const d = z >= 0 ? 1 : -1;
-    const nx = x - d * y * Math.pow(2, -i);
-    const ny = y + d * x * Math.pow(2, -i);
-    x = nx; y = ny; z -= d * CORDIC_ATAN[i];
+    const s = CORDIC_POW2[i];
+    if (z >= 0) {
+      const nx = x - y * s; y = y + x * s; x = nx; z -= CORDIC_ATAN[i];
+    } else {
+      const nx = x + y * s; y = y - x * s; x = nx; z += CORDIC_ATAN[i];
+    }
   }
-  return x * 0.6072529350088812;
+  return [x * CORDIC_K, y * CORDIC_K];
+}
+
+function cordicVectorMag(x, y) {
+  let ax = Math.abs(x), ay = Math.abs(y), ang = 0;
+  for (let i = 0; i < 16; i++) {
+    const s = CORDIC_POW2[i];
+    if (ay >= 0) {
+      const nx = ax + ay * s; ay = ay - ax * s; ax = nx; ang += CORDIC_ATAN[i];
+    } else {
+      const nx = ax - ay * s; ay = ay + ax * s; ax = nx; ang -= CORDIC_ATAN[i];
+    }
+  }
+  return [ax * CORDIC_K, ang];
 }
 
 function runBenchmark() {
   const N = 100000;
-  // 1. SBP Polar (32-bit packed 16:16 using fast Number/Int32 ops matching C/Rust)
+
+  // 1. SBP Polar 32-bit Native Integer Words (16:16, matching C11/Rust u32: mul + div + rot90 + conj + recip)
   let t0 = performance.now();
   let pr = 0x8004, pt = 0x1234;
   for (let i = 0; i < N; i++) {
-    pr = (pr + 0x8001 - 0x8000) & 0xFFFF;
-    pt = (pt + 0x0100) & 0xFFFF;
+    // mul by (0x8003, 0x0105)
+    pr = (pr + 0x8003 - 0x8000) & 0xFFFF;
+    pt = (pt + 0x0105) & 0xFFFF;
+    // div by (0x8001, 0x0055)
+    pr = (pr - 0x8001 + 0x8000) & 0xFFFF;
+    pt = (pt - 0x0055) & 0xFFFF;
+    // rot90 (+0x4000)
+    pt = (pt + 0x4000) & 0xFFFF;
+    // conj (-pt)
+    pt = (-pt) & 0xFFFF;
+    // recip (2*0x8000 - pr, -pt)
+    pr = (0x10000 - pr) & 0xFFFF;
+    pt = (-pt) & 0xFFFF;
   }
-  const tPolar = performance.now() - t0;
+  const tNative = performance.now() - t0;
 
-  // 2. CORDIC 16-iteration rotation
+  // 2. SBP Polar via sdk/js/sbp.js BigInt API (identical 5 ops)
+  const wMul = sbp.polarPack(16, 16, 0x8003n, 0x0105n);
+  const wDiv = sbp.polarPack(16, 16, 0x8001n, 0x0055n);
+  let wBig = sbp.polarPack(16, 16, 0x8004n, 0x1234n);
   t0 = performance.now();
-  let cx = 1.0, cy = 0.5, csink = 0;
   for (let i = 0; i < N; i++) {
-    csink += cordicRotate(cx, cy, 0.35);
+    wBig = sbp.polarMul(16, 16, wBig, wMul);
+    wBig = sbp.polarDiv(16, 16, wBig, wDiv);
+    wBig = sbp.polarRot90(16, 16, wBig);
+    wBig = sbp.polarConj(16, 16, wBig);
+    wBig = sbp.polarRecip(16, 16, wBig);
+  }
+  const tBigInt = performance.now() - t0;
+
+  // 3. Precomputed-shift 16-stage CORDIC (mul-rot + div-vec + rot90 + conj + recip)
+  t0 = performance.now();
+  let cx = 1.01, cy = 0.25;
+  for (let i = 0; i < N; i++) {
+    [cx, cy] = cordicRotate(cx * 1.001, cy * 1.001, 0.04); // mul
+    const [rMag, rAng] = cordicVectorMag(cx, cy);          // div + angle extract
+    [cx, cy] = cordicRotate(rMag / 1.001, 0.0, rAng - 0.01);
+    const rx = -cy; cy = cx; cx = rx;                      // rot90
+    cy = -cy;                                              // conj
+    const invR = 1.0 / Math.max(rMag, 1e-12);              // recip
+    cx *= invR; cy = -cy * invR;
   }
   const tCordic = performance.now() - t0;
 
-  // 3. Standard Cartesian Complex (mul + div + rotate)
+  // 4. Standard IEEE f64 Cartesian Complex (identical 5 ops: mul + div + rot90 + conj + recip)
   t0 = performance.now();
-  let re = 1.0001, im = 0.0002;
-  const c = Math.cos(0.01), s = Math.sin(0.01);
+  let re = 1.01, im = 0.25;
+  const mr = 0.9992, mi = 0.0399, dr = 0.99995, di = 0.00999;
   for (let i = 0; i < N; i++) {
-    const nr = re * c - im * s;
-    const ni = re * s + im * c;
-    const den = nr * nr + ni * ni + 1e-12;
-    re = (nr * 1.0001 + ni * 0.0002) / den;
-    im = (ni * 1.0001 - nr * 0.0002) / den;
+    // mul
+    let nr = re * mr - im * mi;
+    let ni = re * mi + im * mr;
+    // div
+    const dDen = dr * dr + di * di;
+    re = (nr * dr + ni * di) / dDen;
+    im = (ni * dr - nr * di) / dDen;
+    // rot90
+    const tmp = -im; im = re; re = tmp;
+    // conj
+    im = -im;
+    // recip
+    const rDen = re * re + im * im + 1e-30;
+    re = re / rDen;
+    im = -im / rDen;
   }
   const tStd = performance.now() - t0;
 
+  const totalOps = N * 5;
   benchOut.innerHTML = [
-    ["SBP Polar / Complex (100k mul+rot)", `${tPolar.toFixed(2)} ms (${Math.round(N / (tPolar / 1000)).toLocaleString()} ops/s) · checksum=${pr ^ pt}`],
-    ["CORDIC 16-iter Rotation (100k)", `${tCordic.toFixed(2)} ms (${(tCordic / Math.max(tPolar, 0.01)).toFixed(1)}× slower than SBP Polar) · sink=${csink.toFixed(1)}`],
-    ["Std Complex Mul+Div+Rot (100k)", `${tStd.toFixed(2)} ms (${(tStd / Math.max(tPolar, 0.01)).toFixed(1)}× slower than SBP Polar) · re=${re.toFixed(4)}`],
+    ["1. SBP Polar 32-bit Native (u32, 500k ops)", `${tNative.toFixed(2)} ms (${Math.round(totalOps / Math.max(tNative / 1000, 1e-6)).toLocaleString()} ops/s) · word=${hex((BigInt(pr) << 16n) | BigInt(pt), 32)}`],
+    ["2. SBP Polar sbp.js BigInt API (500k ops)", `${tBigInt.toFixed(2)} ms · exact match=${((BigInt(pr) << 16n) | BigInt(pt)) === wBig}`],
+    ["3. Precomputed 16-iter CORDIC (500k ops)", `${tCordic.toFixed(2)} ms (${(tCordic / Math.max(tNative, 0.05)).toFixed(1)}× slower than 32-bit SBP Polar) · re=${cx.toFixed(4)}`],
+    ["4. Std Complex IEEE f64 (500k ops)", `${tStd.toFixed(2)} ms (${(tStd / Math.max(tNative, 0.05)).toFixed(1)}× slower than 32-bit SBP Polar) · re=${re.toFixed(4)}`],
   ].map(([k, v]) => `<div class="kv"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
 }
 
 document.getElementById("bench-run").addEventListener("click", runBenchmark);
 
-// Browser-runnable Conformance, Berkeley TestFloat Boundary, and Dynamic Range Suites
+// Browser-runnable Conformance, Berkeley TestFloat Boundary (13 Bases), and Dynamic Range Suites
 const suiteOut = document.getElementById("suite-out");
 const suiteResults = new Map();
 function renderSuiteOut() {
@@ -386,47 +513,109 @@ async function runRocqSuite() {
   let n = 0;
   const r = await fetch("sdk/vectors.json");
   const vecs = await r.json();
+  for (const p of vecs.presets) {
+    const f = sbp.makeFormat(p.name);
+    if (f.msb !== BigInt(p.msb) || f.one !== BigInt(p.one) || f.negOne !== BigInt(p.negOne) ||
+        f.largestPos !== BigInt(p.largestPos) || f.posInf !== BigInt(p.posInf) || f.nan !== BigInt(p.nan)) {
+      throw new Error(`preset mismatch: ${p.name}`);
+    }
+    n += 6;
+  }
   for (const v of vecs.line_ops) {
     if (sbp.lineAdd(BigInt(v.M), BigInt(v.p), BigInt(v.q)) !== BigInt(v.add)) throw new Error("lineAdd mismatch");
     if (sbp.lineSub(BigInt(v.M), BigInt(v.p), BigInt(v.q)) !== BigInt(v.sub)) throw new Error("lineSub mismatch");
     if (sbp.lineReflect(BigInt(v.M), BigInt(v.p)) !== BigInt(v.reflect)) throw new Error("lineReflect mismatch");
+    if (sbp.lineScale(BigInt(v.M), BigInt(v.scaleN), BigInt(v.p)) !== BigInt(v.scale)) throw new Error("lineScale mismatch");
+    n += 4;
+  }
+  for (const v of vecs.klein) {
+    const f = sbp.makeFormat(v.preset);
+    if (sbp.kleinMirror(f, BigInt(v.w), true, false) !== BigInt(v.notSign) ||
+        sbp.kleinMirror(f, BigInt(v.w), false, true) !== BigInt(v.notMult) ||
+        sbp.kleinMirror(f, BigInt(v.w), true, true) !== BigInt(v.notMsb)) throw new Error("klein mismatch");
     n += 3;
   }
-  for (const v of vecs.qleg) {
-    if (sbp.qleg(BigInt(v.p), BigInt(v.n)) !== BigInt(v.val)) throw new Error("qleg mismatch");
-    n++;
+  const f8 = sbp.makeFormat("SBP8", sbp.BASES.E);
+  for (const v of vecs.vadd_sbp8) {
+    const res = sbp.logOffsetAdd(f8, BigInt(v.a), BigInt(v.b));
+    if (res.word !== BigInt(v.word) || res.scaleFactor !== BigInt(v.scaleFactor)) throw new Error("vadd mismatch");
+    n += 2;
   }
+  for (const v of vecs.unit_ops_sbp8) {
+    const res = v.op === "mul" ? sbp.unitMul(f8, BigInt(v.a), BigInt(v.b)) : sbp.unitRecip(f8, BigInt(v.a));
+    if (res.word !== BigInt(v.word) || res.scaleFactor !== BigInt(v.scaleFactor)) throw new Error("unit_ops mismatch");
+    n += 2;
+  }
+  for (const v of vecs.cx32) {
+    const w = BigInt(v.w);
+    if (sbp.cxRecip(16, 16, w) !== BigInt(v.recip) || sbp.cxConj(16, 16, w) !== BigInt(v.conj) ||
+        sbp.cxRad(16, 16, w) !== BigInt(v.rad) || sbp.cxNeg(16, 16, w) !== BigInt(v.neg) ||
+        sbp.cxImag(16, 16, w) !== BigInt(v.imag) || sbp.cxRot90(16, 16, w) !== BigInt(v.rot90)) throw new Error("cx32 mismatch");
+    n += 6;
+  }
+  for (const v of vecs.polar32) {
+    const w1 = BigInt(v.w1), w2 = BigInt(v.w2);
+    if (sbp.polarMul(16, 16, w1, w2) !== BigInt(v.mul) || sbp.polarDiv(16, 16, w1, w2) !== BigInt(v.div) ||
+        sbp.polarAdd(16, 16, w1, w2) !== BigInt(v.add) || sbp.polarSub(16, 16, w1, w2) !== BigInt(v.sub) ||
+        sbp.polarConj(16, 16, w1) !== BigInt(v.conj1) || sbp.polarRecip(16, 16, w1) !== BigInt(v.recip1) ||
+        sbp.polarMul(16, 16, w1, sbp.polarRecip(16, 16, w1)) !== BigInt(v.identity)) throw new Error("polar32 mismatch");
+    n += 7;
+  }
+  const f32 = sbp.makeFormat("SBP32", sbp.BASES.E);
+  const one32 = BigInt(vecs.p96.one32), two32 = BigInt(vecs.p96.two32);
+  if (sbp.rebaseDominantAdd(f32, one32, one32).word !== BigInt(vecs.p96.onePlusOne) ||
+      sbp.rebaseDominantSub(f32, two32, one32).word !== BigInt(vecs.p96.twoMinusOne) ||
+      sbp.rebaseDominantSub(f32, 0xC1234567n, 0xC1234567n).word !== 0n ||
+      sbp.rebaseDominantAdd(f32, 0xC1234567n, sbp.sbpNeg(f32, 0xC1234567n)).word !== 0n) throw new Error("P94/P96 mismatch");
+  n += 4;
+  for (const c of vecs.p96.chainSum) { if (sbp.p96ChainSum(BigInt(c.g)) !== BigInt(c.val)) throw new Error("chainSum"); n++; }
+  for (const c of vecs.p96.difSq) { if (sbp.p96DifSq(BigInt(c.g)) !== BigInt(c.val)) throw new Error("difSq"); n++; }
   for (const v of vecs.gray) {
     if (sbp.grayEncode(BigInt(v.x)) !== BigInt(v.g) || sbp.grayDecode(BigInt(v.g)) !== BigInt(v.x)) throw new Error("gray mismatch");
     n += 2;
   }
-  suiteResults.set("1. Rocq 9.1.1 Vectors", `PASS (${n} checks in ${(performance.now() - t0).toFixed(2)} ms)`);
+  for (const v of vecs.qleg) { if (sbp.qleg(BigInt(v.p), BigInt(v.n)) !== BigInt(v.val)) throw new Error("qleg"); n++; }
+  for (const v of vecs.div_conv_qleg) { if (sbp.divisorConvQleg(BigInt(v.p), BigInt(v.n)) !== BigInt(v.val)) throw new Error("div_conv"); n++; }
+  for (const v of vecs.radical) { if (sbp.radical(BigInt(v.n)) !== BigInt(v.val)) throw new Error("radical"); n++; }
+  for (const v of vecs.eisenstein) { if (sbp.eisensteinNorm(BigInt(v.a), BigInt(v.b)) !== BigInt(v.val)) throw new Error("eisenstein"); n++; }
+  suiteResults.set("1. Rocq 9.1.1 Vectors", `PASS (${n} checks across 13 proof groups in ${(performance.now() - t0).toFixed(2)} ms)`);
   renderSuiteOut();
 }
 
 function runBerkeleySuite() {
   const t0 = performance.now();
   let n = 0;
-  const fmts = Object.keys(sbp.PRESETS).map((k) => sbp.makeFormat(k, sbp.BASES.E));
-  const ieee = [0, -0, Infinity, -Infinity, NaN, 1, -1, 1.40129846e-45, 3.40282347e38, 5e-324, 1.7976931348623157e308];
-  for (const f of fmts) {
-    for (const x of ieee) {
-      const w = sbp.doubleToSbp(f, x, 1.0);
-      const y = sbp.sbpToDouble(f, w, 1.0);
-      if (Number.isNaN(x)) { if (w !== f.nan) throw new Error("NaN"); }
-      else if (x === 0) { if (w !== f.zero) throw new Error("zero"); }
-      else if (w !== f.zero && (x > 0) !== (y > 0)) throw new Error("sign");
-      n++;
-    }
-    const rhi = sbp.overflowRecoverAdd(f, f.one, f.largestPos, f.largestPos);
-    if (rhi.word < f.smallestPos || rhi.word > f.largestPos) throw new Error("overflowRecover");
-    n++;
-    for (const t of fmts) {
-      if (sbp.convertFormat(f, t, f.one) !== t.one || sbp.convertFormat(f, t, f.nan) !== t.nan) throw new Error("convert");
-      n += 2;
+  const ieee = [0, -0, Infinity, -Infinity, NaN, 1, -1, 2, -2, 0.5, -0.5, 1.40129846e-45, 3.40282347e38, 5e-324, 1.7976931348623157e308];
+  for (const baseKey of Object.keys(sbp.BASES)) {
+    const bObj = sbp.BASES[baseKey];
+    for (const pName of Object.keys(sbp.PRESETS)) {
+      const f = sbp.makeFormat(pName, bObj);
+      for (const x of ieee) {
+        const w = sbp.doubleToSbp(f, x, bObj.lnBase);
+        const y = sbp.sbpToDouble(f, w, bObj.lnBase);
+        if (Number.isNaN(x)) { if (w !== f.nan) throw new Error("NaN"); }
+        else if (x === 0) { if (w !== f.zero) throw new Error("zero"); }
+        else if (x === Infinity) { if (w !== f.posInf) throw new Error("+Inf"); }
+        else if (x === -Infinity) { if (w !== f.negInf) throw new Error("-Inf"); }
+        else if (w !== f.zero && (x > 0) !== (y > 0)) throw new Error(`sign (${pName}/${baseKey})`);
+        n++;
+      }
     }
   }
-  suiteResults.set("2. Berkeley TestFloat Boundaries", `PASS (${n} checks across 7 presets & 49 pairs in ${(performance.now() - t0).toFixed(2)} ms)`);
+  const fmts = Object.keys(sbp.PRESETS).map((k) => sbp.makeFormat(k, sbp.BASES.E));
+  for (const f of fmts) {
+    const mhi = sbp.unitMul(f, f.largestPos, f.largestPos);
+    const ohi = sbp.logOffsetAdd(f, f.largestPos, f.largestPos);
+    if (!mhi.rebased || !ohi.rebased) throw new Error("auto-rebase");
+    n += 2;
+    for (const t of fmts) {
+      if (sbp.convertFormat(f, t, f.one) !== t.one || sbp.convertFormat(f, t, f.negOne) !== t.negOne || sbp.convertFormat(f, t, f.nan) !== t.nan) {
+        throw new Error("convert");
+      }
+      n += 3;
+    }
+  }
+  suiteResults.set("2. Berkeley TestFloat Boundaries", `PASS (${n} checks across 7 presets, 13 bases & 49 pairs in ${(performance.now() - t0).toFixed(2)} ms)`);
   renderSuiteOut();
 }
 

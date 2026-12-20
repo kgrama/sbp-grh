@@ -5,7 +5,8 @@
  */
 /**
  * Berkeley TestFloat-style Integer, IEEE 754 Float/Double, and SBP Boundary Suite
- * Verifies sdk/js/sbp.js across all 7 SBP presets (SBP4..SBP64) and all 49 mutual format pairs.
+ * Verifies sdk/js/sbp.js across all 7 SBP presets (SBP4..SBP64), all 13 canonical bases
+ * (including inverted ALPHA < 1), signed multiplication/division, P00F vadd, and all 49 mutual format pairs.
  */
 import assert from "node:assert/strict";
 import * as sbp from "./js/sbp.js";
@@ -26,7 +27,6 @@ const INT_BOUNDARIES = [
 
 for (const M of [0n, 12n, 192n, 0xC000n, 0xC0000000n, 0xC000000000000000n]) {
   for (const p of INT_BOUNDARIES) {
-    // Reflection involution & displacement negation
     ok(sbp.lineReflect(M, sbp.lineReflect(M, p)) === p, `lineReflect involutive M=${M} p=${p}`);
     ok(sbp.lineAdd(M, p, M) === p, `lineAdd identity M=${M} p=${p}`);
     ok(sbp.lineSub(M, p, p) === M, `lineSub self M=${M} p=${p}`);
@@ -39,14 +39,13 @@ for (const M of [0n, 12n, 192n, 0xC000n, 0xC0000000n, 0xC000000000000000n]) {
   }
 }
 
-// Unsigned 64-bit Gray code boundaries
 for (const x of [0n, 1n, 2n, 3n, 0x7Fn, 0x80n, 0xFFn, 0x7FFFn, 0x8000n, 0xFFFFn,
                  0x7FFFFFFFn, 0x80000000n, 0xFFFFFFFFn, 0x7FFFFFFFFFFFFFFFn, 0x8000000000000000n, 0xFFFFFFFFFFFFFFFFn]) {
   ok(sbp.grayDecode(sbp.grayEncode(x)) === x, `gray bijection x=0x${x.toString(16)}`);
 }
 
 // ============================================================================
-// 2. IEEE 754 FLOAT (f32) & DOUBLE (f64) BOUNDARY SUITE
+// 2. IEEE 754 FLOAT (f32) & DOUBLE (f64) BOUNDARY SUITE ACROSS ALL 13 BASES
 // ============================================================================
 const F32_SUBNORMAL_MIN = 1.401298464324817e-45;
 const F32_NORMAL_MIN    = 1.1754943508222875e-38;
@@ -70,28 +69,28 @@ const IEEE_CASES = [
 
 const ALL_FMTS = Object.keys(sbp.PRESETS).map((k) => sbp.makeFormat(k, sbp.BASES.E));
 
-for (const fmt of ALL_FMTS) {
-  for (const x of IEEE_CASES) {
-    const w = sbp.doubleToSbp(fmt, x, 1.0);
-    const y = sbp.sbpToDouble(fmt, w, 1.0);
-    if (Number.isNaN(x)) {
-      ok(w === fmt.nan && Number.isNaN(y), `${fmt.name} NaN`);
-    } else if (x === 0) {
-      ok(w === fmt.zero && y === 0, `${fmt.name} zero`);
-    } else if (x === Infinity) {
-      ok(w === fmt.posInf && y === Infinity, `${fmt.name} +Inf`);
-    } else if (x === -Infinity) {
-      ok(w === fmt.negInf && y === -Infinity, `${fmt.name} -Inf`);
-    } else {
-      // Sign preservation (unless underflowed to 0)
-      if (w !== fmt.zero) {
-        ok((x > 0) === (y > 0), `${fmt.name} sign preserved for ${x}`);
+for (const baseKey of Object.keys(sbp.BASES)) {
+  const baseObj = sbp.BASES[baseKey];
+  for (const presetName of Object.keys(sbp.PRESETS)) {
+    const fmt = sbp.makeFormat(presetName, baseObj);
+    for (const x of IEEE_CASES) {
+      const w = sbp.doubleToSbp(fmt, x, baseObj.lnBase);
+      const y = sbp.sbpToDouble(fmt, w, baseObj.lnBase);
+      if (Number.isNaN(x)) {
+        ok(w === fmt.nan && Number.isNaN(y), `${fmt.name}/${baseKey} NaN`);
+      } else if (x === 0) {
+        ok(w === fmt.zero && y === 0, `${fmt.name}/${baseKey} zero`);
+      } else if (x === Infinity) {
+        ok(w === fmt.posInf && y === Infinity, `${fmt.name}/${baseKey} +Inf`);
+      } else if (x === -Infinity) {
+        ok(w === fmt.negInf && y === -Infinity, `${fmt.name}/${baseKey} -Inf`);
+      } else if (w !== fmt.zero) {
+        ok((x > 0) === (y > 0), `${fmt.name}/${baseKey} sign preserved for ${x} (got w=${w}, y=${y})`);
       }
     }
   }
 }
 
-// Verify P00A_WordStructure range theorem: SBP32 covers f32 subnormal_min..max; SBP64 covers f64 subnormal_min..max
 const f32Fmt = sbp.makeFormat("SBP32", sbp.BASES.E);
 const f64Fmt = sbp.makeFormat("SBP64", sbp.BASES.E);
 for (const x of [F32_SUBNORMAL_MIN, F32_NORMAL_MIN, 1.0, F32_MAX]) {
@@ -104,7 +103,7 @@ for (const x of [F64_SUBNORMAL_MIN, F64_NORMAL_MIN, 1.0, F64_MAX]) {
 }
 
 // ============================================================================
-// 3. SBP BOUNDARY CODES, 49 MUTUAL CONVERSIONS & OVERFLOW RECOVERY REBASE
+// 3. SBP BOUNDARIES, SIGNED/SENTINEL OPS, 49 CONVERSIONS & OVERFLOW RECOVERY
 // ============================================================================
 for (const fmt of ALL_FMTS) {
   const bounds = [
@@ -113,15 +112,21 @@ for (const fmt of ALL_FMTS) {
     fmt.largestPos, fmt.posInf, fmt.nan,
   ];
   for (const w of bounds) {
-    // Negation involution on every boundary code
     ok(sbp.sbpNeg(fmt, sbp.sbpNeg(fmt, w)) === w, `${fmt.name} sbpNeg involutive on 0x${w.toString(16)}`);
+    const rec = sbp.unitRecip(fmt, w);
+    ok(rec.word >= 0n && rec.word <= fmt.nan, `${fmt.name} unitRecip valid code`);
   }
-  // Virtual sign mirror flanks
   ok(fmt.smallestNeg + 1n === fmt.smallestPos, `${fmt.name} virtual sign mirror flanks`);
   ok(sbp.sbpNeg(fmt, fmt.smallestNeg) === fmt.smallestPos, `${fmt.name} mirror neg->pos`);
   ok(sbp.sbpNeg(fmt, fmt.largestNeg) === fmt.largestPos, `${fmt.name} mirror largest`);
 
-  // Overflow recovery rebase at extreme boundary
+  // Overflow recovery rebase at extreme boundaries (unitMul & logOffsetAdd & overflowRecoverAdd)
+  const mulHi = sbp.unitMul(fmt, fmt.largestPos, fmt.largestPos);
+  ok(mulHi.word >= fmt.smallestPos && mulHi.word <= fmt.largestPos && mulHi.rebased, `${fmt.name} unitMul hi rebase`);
+  const mulNeg = sbp.unitMul(fmt, fmt.largestNeg, fmt.largestPos);
+  ok(mulNeg.word >= fmt.largestNeg && mulNeg.word <= fmt.smallestNeg && mulNeg.rebased, `${fmt.name} unitMul neg*pos rebase`);
+  const offHi = sbp.logOffsetAdd(fmt, fmt.largestPos, fmt.largestPos);
+  ok(offHi.word >= fmt.smallestPos && offHi.word <= fmt.largestPos && offHi.rebased, `${fmt.name} logOffsetAdd hi rebase`);
   const recHi = sbp.overflowRecoverAdd(fmt, fmt.one, fmt.largestPos, fmt.largestPos);
   ok(recHi.word >= fmt.smallestPos && recHi.word <= fmt.largestPos, `${fmt.name} overflowRecoverAdd hi in-range`);
   const recLo = sbp.overflowRecoverAdd(fmt, fmt.one, fmt.smallestPos, fmt.smallestPos);

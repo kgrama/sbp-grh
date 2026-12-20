@@ -4,9 +4,9 @@
  * Copyright (c) 2026 kgrama. No patent license is granted.
  *
  * Base-agnostic & format-agnostic pure unit-offset arithmetic across all 33 N-series axes (N01-N33)
- * and cylinder layers (P00-P03e), derived from the Rocq/Coq 9.1.1 formal proof engine.
+ * and cylinder layers (P00-P03e, P06, P85, P88, P94, P96), derived from the Rocq/Coq 9.1.1 engine.
  *
- * Zero external dependencies. Uses uint64_t words and __int128 intermediates for exact 64-bit ops.
+ * Zero external dependencies (standard C11 + libm -lm). Uses uint64_t words and __int128 intermediates.
  */
 #ifndef SBP_H
 #define SBP_H
@@ -25,8 +25,10 @@
 extern "C" {
 #endif
 
-typedef __int128 sbp_i128;
-typedef unsigned __int128 sbp_u128;
+__extension__ typedef __int128 sbp_i128;
+__extension__ typedef unsigned __int128 sbp_u128;
+
+typedef sbp_i128 (*sbp_remap_fn)(sbp_i128 d, void *ctx);
 
 typedef enum {
     SBP_4 = 0,
@@ -49,20 +51,30 @@ typedef enum {
 
 typedef struct {
     const char *name;
-    int64_t scale_num;
-    int64_t scale_den;
+    sbp_i128 scale_num;
+    sbp_i128 scale_den;
     double ln_base;
 } sbp_base_t;
 
-#define SBP_BASE_E     ((sbp_base_t){ "e",     1,       1,       1.0 })
-#define SBP_BASE_2     ((sbp_base_t){ "2",     693147,  1000000, 0.6931471805599453 })
-#define SBP_BASE_10    ((sbp_base_t){ "10",    2302585, 1000000, 2.302585092994046 })
-#define SBP_BASE_PI    ((sbp_base_t){ "pi",    1144730, 1000000, 1.1447298858494002 })
-#define SBP_BASE_PHI       ((sbp_base_t){ "phi",       481212,   1000000, 0.48121182505960347 })
-#define SBP_BASE_SQRT2     ((sbp_base_t){ "sqrt2",     346574,   1000000, 0.34657359027997264 })
-#define SBP_BASE_AVOGADRO  ((sbp_base_t){ "avogadro",  54754791, 1000000, 54.754791093593524 })
-#define SBP_BASE_INV_ALPHA ((sbp_base_t){ "inv_alpha", 4920244,  1000000, 4.920243647022479 })
-#define SBP_BASE_ALPHA     ((sbp_base_t){ "alpha",    -4920244,  1000000, -4.920243647022479 })
+#ifdef __cplusplus
+#define SBP_MAKE_BASE(nm, num, den, lnb) sbp_base_t{ (nm), (sbp_i128)(num), (sbp_i128)(den), (lnb) }
+#else
+#define SBP_MAKE_BASE(nm, num, den, lnb) ((sbp_base_t){ (nm), (sbp_i128)(num), (sbp_i128)(den), (lnb) })
+#endif
+
+#define SBP_BASE_E          SBP_MAKE_BASE("e",          1LL,                 1LL,                 1.0)
+#define SBP_BASE_2          SBP_MAKE_BASE("2",          693147180559945LL,   1000000000000000LL,  0.6931471805599453)
+#define SBP_BASE_10         SBP_MAKE_BASE("10",         2302585092994046LL,  1000000000000000LL,  2.302585092994046)
+#define SBP_BASE_PI         SBP_MAKE_BASE("pi",         1144729885849400LL,  1000000000000000LL,  1.1447298858494002)
+#define SBP_BASE_PHI        SBP_MAKE_BASE("phi",        481211825059603LL,   1000000000000000LL,  0.48121182505960347)
+#define SBP_BASE_SQRT2      SBP_MAKE_BASE("sqrt2",      346573590279973LL,   1000000000000000LL,  0.34657359027997264)
+#define SBP_BASE_SILVER     SBP_MAKE_BASE("silver",     881373587019543LL,   1000000000000000LL,  0.881373587019543)
+#define SBP_BASE_PLASTIC    SBP_MAKE_BASE("plastic",    281199574322962LL,   1000000000000000LL,  0.28119957432296185)
+#define SBP_BASE_TRIBONACCI SBP_MAKE_BASE("tribonacci", 609377863435976LL,   1000000000000000LL,  0.6093778634359762)
+#define SBP_BASE_LIGHT_MS   SBP_MAKE_BASE("light_ms",   1261084567063196LL,  100000000000000LL,   12.610845670631964)
+#define SBP_BASE_AVOGADRO   SBP_MAKE_BASE("avogadro",   5475479100511505LL,  100000000000000LL,   54.75479100511505)
+#define SBP_BASE_INV_ALPHA  SBP_MAKE_BASE("inv_alpha",  4920243658572688LL,  1000000000000000LL,  4.920243658572688)
+#define SBP_BASE_ALPHA      SBP_MAKE_BASE("alpha",     -4920243658572688LL,  1000000000000000LL, -4.920243658572688)
 
 typedef struct {
     sbp_preset_t preset;
@@ -88,14 +100,29 @@ typedef struct {
     sbp_base_t base;
 } sbp_format_t;
 
+typedef struct {
+    sbp_format_t fmt;
+    sbp_base_t base;
+    uint64_t word;
+    uint64_t scale_factor;
+    bool rebased;
+} sbp_op_result_t;
+
+typedef sbp_op_result_t sbp_recover_t;
+
+typedef struct { sbp_i128 first; sbp_i128 second; } sbp_het_pair_t;
 typedef struct { uint64_t rho; uint64_t theta; } sbp_polar_t;
 typedef struct { uint64_t rho; uint64_t theta; uint64_t beta; } sbp_rcyl_t;
-typedef struct { int64_t gcd; int64_t x; int64_t y; } sbp_kuttaka_t;
+typedef struct { sbp_i128 gcd; sbp_i128 x; sbp_i128 y; } sbp_kuttaka_t;
 typedef struct { int64_t trace; int64_t det; } sbp_frob_t;
-typedef struct { int64_t trace; int64_t det; int64_t trace_free_diag_diff; int64_t off_diag; } sbp_tensor2_t;
+typedef struct { sbp_i128 pos; sbp_i128 mirror; sbp_i128 sum; } sbp_hyp_pair_t;
+typedef struct { sbp_i128 trace; sbp_i128 det; sbp_i128 trace_free_diag_diff; sbp_i128 off_diag; } sbp_tensor2_t;
 
-/* 1. Format & Word Structure (P74, P00, P00A) */
+/* 1. Format & Word Structure (P74, P00, P00A, P06) */
+sbp_base_t   sbp_normalize_base(sbp_base_t base);
+sbp_base_t   sbp_scale_base(sbp_base_t base, uint64_t k);
 sbp_format_t sbp_make_format(sbp_preset_t preset, sbp_base_t base);
+sbp_format_t sbp_scale_format(const sbp_format_t *fmt, uint64_t k);
 uint64_t     sbp_pack_word(const sbp_format_t *fmt, uint64_t idx, uint64_t lin);
 uint64_t     sbp_word_idx(const sbp_format_t *fmt, uint64_t w);
 uint64_t     sbp_word_lin(const sbp_format_t *fmt, uint64_t w);
@@ -104,25 +131,25 @@ bool         sbp_is_sentinel(const sbp_format_t *fmt, uint64_t w);
 bool         sbp_sign_by_position(const sbp_format_t *fmt, uint64_t w);
 uint64_t     sbp_neg(const sbp_format_t *fmt, uint64_t w);
 
-/* 2. Core Unit-Offset Primitives (P00E & P00F) */
-sbp_i128 sbp_line_add(sbp_i128 M, sbp_i128 p, sbp_i128 q);
-sbp_i128 sbp_line_sub(sbp_i128 M, sbp_i128 p, sbp_i128 q);
-sbp_i128 sbp_line_reflect(sbp_i128 M, sbp_i128 p);
-sbp_i128 sbp_line_scale(sbp_i128 M, uint64_t n, sbp_i128 p);
-sbp_i128 sbp_line_integrate(sbp_i128 p, sbp_i128 k);
-sbp_i128 sbp_line_sum(const int64_t *ds, size_t len);
-uint64_t sbp_mod_euc(sbp_i128 a, sbp_u128 N);
-uint64_t sbp_line_add_mod(sbp_i128 M, sbp_u128 N, sbp_i128 p, sbp_i128 q);
-uint64_t sbp_line_sub_mod(sbp_i128 M, sbp_u128 N, sbp_i128 p, sbp_i128 q);
-uint64_t sbp_line_reflect_mod(sbp_i128 M, sbp_u128 N, sbp_i128 p);
+sbp_i128     sbp_floor_div(sbp_i128 num, sbp_i128 den);
+sbp_i128     sbp_round_half_away(sbp_i128 num, sbp_i128 den);
 
-/* Format-level unit-offset geometric ops (mirror = one) & log-format offset sum/diff (mirror = msb) */
-/* Width-tiered kernels for the two mirror reads (unit mirror = 1.0, sign mirror = MSB).
- *   width < 32      : uint32_t arithmetic
- *   width 32 or 48  : uint64_t arithmetic
- *   width 64        : 128-bit intermediates (sbp_line_*_mod)
- * The reduction mod 2^width is a mask, so the narrow tiers are plain add/sub/and and
- * auto-vectorise. Results are identical to the 128-bit sbp_line_*_mod path. */
+/* 2. Core Unit-Offset Primitives (P00E & P00F) */
+sbp_i128       sbp_line_add(sbp_i128 M, sbp_i128 p, sbp_i128 q);
+sbp_i128       sbp_line_sub(sbp_i128 M, sbp_i128 p, sbp_i128 q);
+sbp_i128       sbp_line_reflect(sbp_i128 M, sbp_i128 p);
+sbp_i128       sbp_line_scale(sbp_i128 M, uint64_t n, sbp_i128 p);
+sbp_i128       sbp_line_remap(sbp_i128 M, sbp_remap_fn f, void *ctx, sbp_i128 p);
+sbp_i128       sbp_line_integrate(sbp_i128 p, sbp_i128 k);
+sbp_i128       sbp_line_sum(const int64_t *ds, size_t len);
+sbp_het_pair_t sbp_het_prod(sbp_i128 Ma, sbp_i128 Mb, sbp_i128 a1, sbp_i128 b1, sbp_i128 a2, sbp_i128 b2);
+sbp_i128       sbp_het_sum(sbp_i128 M, sbp_remap_fn remap, void *ctx, sbp_i128 a, sbp_i128 b);
+uint64_t       sbp_mod_euc(sbp_i128 a, sbp_u128 N);
+uint64_t       sbp_line_add_mod(sbp_i128 M, sbp_u128 N, sbp_i128 p, sbp_i128 q);
+uint64_t       sbp_line_sub_mod(sbp_i128 M, sbp_u128 N, sbp_i128 p, sbp_i128 q);
+uint64_t       sbp_line_reflect_mod(sbp_i128 M, sbp_u128 N, sbp_i128 p);
+
+/* Width-tiered raw modular ring kernels (auto-vectorisable add/sub/mask) */
 static inline uint32_t sbp32_line_add(uint32_t M, uint32_t mask, uint32_t p, uint32_t q) { return (p + q - M) & mask; }
 static inline uint32_t sbp32_line_sub(uint32_t M, uint32_t mask, uint32_t p, uint32_t q) { return (p - q + M) & mask; }
 static inline uint32_t sbp32_line_reflect(uint32_t M, uint32_t mask, uint32_t p)         { return (2u * M - p) & mask; }
@@ -130,7 +157,6 @@ static inline uint64_t sbp64_line_add(uint64_t M, uint64_t mask, uint64_t p, uin
 static inline uint64_t sbp64_line_sub(uint64_t M, uint64_t mask, uint64_t p, uint64_t q) { return (p - q + M) & mask; }
 static inline uint64_t sbp64_line_reflect(uint64_t M, uint64_t mask, uint64_t p)         { return (2ULL * M - p) & mask; }
 
-/* Tier dispatch on a field width in bits (1..64); used by the word, polar and cylinder ops. */
 static inline uint64_t sbp_wline_add(uint8_t bits, uint64_t M, uint64_t a, uint64_t b) {
     if (bits < 32) return sbp32_line_add((uint32_t)M, (uint32_t)((1u << bits) - 1u), (uint32_t)a, (uint32_t)b);
     if (bits < 64) return sbp64_line_add(M, (1ULL << bits) - 1ULL, a, b);
@@ -150,15 +176,6 @@ static inline uint64_t sbp_mirror_add(const sbp_format_t *fmt, uint64_t M, uint6
 static inline uint64_t sbp_mirror_sub(const sbp_format_t *fmt, uint64_t M, uint64_t a, uint64_t b) { return sbp_wline_sub(fmt->width, M, a, b); }
 static inline uint64_t sbp_mirror_reflect(const sbp_format_t *fmt, uint64_t M, uint64_t a)         { return sbp_wline_reflect(fmt->width, M, a); }
 
-static inline uint64_t sbp_unit_mul(const sbp_format_t *fmt, uint64_t a, uint64_t b)       { return sbp_mirror_add(fmt, fmt->one, a, b); }
-static inline uint64_t sbp_unit_div(const sbp_format_t *fmt, uint64_t a, uint64_t b)       { return sbp_mirror_sub(fmt, fmt->one, a, b); }
-static inline uint64_t sbp_unit_recip(const sbp_format_t *fmt, uint64_t a)                 { return sbp_mirror_reflect(fmt, fmt->one, a); }
-static inline uint64_t sbp_log_offset_add(const sbp_format_t *fmt, uint64_t a, uint64_t b) { return sbp_mirror_add(fmt, fmt->msb, a, b); }
-static inline uint64_t sbp_log_offset_sub(const sbp_format_t *fmt, uint64_t a, uint64_t b) { return sbp_mirror_sub(fmt, fmt->msb, a, b); }
-static inline uint64_t sbp_log_offset_neg(const sbp_format_t *fmt, uint64_t a)             { return sbp_mirror_reflect(fmt, fmt->msb, a); }
-
-/* Array forms. uint32_t words for width < 32 (SBP4/6/8/16), uint64_t words for width 32/48.
- * M is fmt->one for multiply/divide and fmt->msb for offset add/subtract. */
 static inline void sbp32_line_add_n(const sbp_format_t *fmt, uint32_t M, const uint32_t *SBP_RESTRICT a, const uint32_t *SBP_RESTRICT b, uint32_t *SBP_RESTRICT out, size_t n) {
     const uint32_t mask = (uint32_t)fmt->mask;
     for (size_t i = 0; i < n; i++) out[i] = sbp32_line_add(M, mask, a[i], b[i]);
@@ -176,39 +193,74 @@ static inline void sbp64_line_sub_n(const sbp_format_t *fmt, uint64_t M, const u
     for (size_t i = 0; i < n; i++) out[i] = sbp64_line_sub(M, mask, a[i], b[i]);
 }
 
-sbp_i128 sbp_rebase_word(sbp_i128 M, sbp_i128 p, sbp_base_t from_base, sbp_base_t to_base);
+/* Signed, sentinel-aware, auto-rebasing & saturating geometric ops (mirror = 1.0) */
+sbp_op_result_t sbp_unit_mul(const sbp_format_t *fmt, uint64_t a, uint64_t b);
+sbp_op_result_t sbp_unit_div(const sbp_format_t *fmt, uint64_t a, uint64_t b);
+sbp_op_result_t sbp_unit_recip(const sbp_format_t *fmt, uint64_t a);
+uint64_t        sbp_unit_mul_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b);
+uint64_t        sbp_unit_div_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b);
+uint64_t        sbp_unit_recip_sat(const sbp_format_t *fmt, uint64_t a);
 
-typedef struct {
-    uint64_t word;
-    sbp_base_t base;
-    uint64_t scale_factor;
-    bool rebased;
-} sbp_recover_t;
+/* P00F Virtual sign-mirror offset sum/diff (vadd across mp_pos=MSB, mp_neg=MSB-1) */
+sbp_op_result_t sbp_log_offset_add(const sbp_format_t *fmt, uint64_t a, uint64_t b);
+sbp_op_result_t sbp_log_offset_sub(const sbp_format_t *fmt, uint64_t a, uint64_t b);
+uint64_t        sbp_log_offset_add_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b);
+uint64_t        sbp_log_offset_sub_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b);
+uint64_t        sbp_log_offset_neg(const sbp_format_t *fmt, uint64_t a);
 
-sbp_recover_t sbp_overflow_recover_add(const sbp_format_t *fmt, sbp_i128 M, uint64_t a, uint64_t b);
-sbp_recover_t sbp_overflow_recover_sub(const sbp_format_t *fmt, sbp_i128 M, uint64_t a, uint64_t b);
+/* P94 / P96 Rebase-Dominant geometric 1.0-anchored add/sub (zero exp / zero ln) */
+int64_t         sbp_p96_chain_sum(int64_t g);
+int64_t         sbp_p96_chain_dif(int64_t g);
+int64_t         sbp_p96_dif_sq(int64_t g, int fuel);
+int64_t         sbp_p96_corr_chain(bool same_sign, int64_t g);
+sbp_op_result_t sbp_rebase_dominant_add(const sbp_format_t *fmt, uint64_t a, uint64_t b);
+sbp_op_result_t sbp_rebase_dominant_sub(const sbp_format_t *fmt, uint64_t a, uint64_t b);
+uint64_t        sbp_rebase_dominant_add_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b);
+uint64_t        sbp_rebase_dominant_sub_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b);
+
+/* Rebase & Overflow Recovery */
+sbp_i128        sbp_rebase_word(sbp_i128 M, sbp_i128 p, sbp_base_t from_base, sbp_base_t to_base);
+sbp_recover_t   sbp_overflow_recover_op(const sbp_format_t *fmt, sbp_i128 M, sbp_i128 raw, sbp_i128 lo, sbp_i128 hi);
+sbp_recover_t   sbp_overflow_recover_add(const sbp_format_t *fmt, sbp_i128 M, uint64_t a, uint64_t b);
+sbp_recover_t   sbp_overflow_recover_sub(const sbp_format_t *fmt, sbp_i128 M, uint64_t a, uint64_t b);
 
 /* 3. Layer 1: Polar, Gray, Rebase & Complex Cylinders (N01-N08, P00C-P00M, P01) */
-uint64_t   sbp_gray_encode(uint64_t x);
-uint64_t   sbp_gray_decode(uint64_t g);
-uint64_t   sbp_gray_line_add(uint64_t M, uint64_t ga, uint64_t gb);
-uint64_t   sbp_gray_line_sub(uint64_t M, uint64_t ga, uint64_t gb);
-uint64_t   sbp_klein_mirror(const sbp_format_t *fmt, uint64_t w, bool flip_sign, bool flip_unit);
-uint64_t   sbp_polar_pack(uint8_t wr, uint8_t wt, uint64_t rho, uint64_t theta);
+uint64_t    sbp_gray_encode(uint64_t x);
+uint64_t    sbp_gray_decode(uint64_t g);
+uint64_t    sbp_gray_line_add(uint64_t M, uint64_t ga, uint64_t gb);
+uint64_t    sbp_gray_line_sub(uint64_t M, uint64_t ga, uint64_t gb);
+uint64_t    sbp_klein_mirror(const sbp_format_t *fmt, uint64_t w, bool flip_sign, bool flip_unit);
+
+uint64_t    sbp_polar_pack(uint8_t wr, uint8_t wt, uint64_t rho, uint64_t theta);
 sbp_polar_t sbp_polar_unpack(uint8_t wr, uint8_t wt, uint64_t w);
-uint64_t   sbp_polar_mul(uint8_t wr, uint8_t wt, uint64_t w1, uint64_t w2);
-uint64_t   sbp_polar_div(uint8_t wr, uint8_t wt, uint64_t w1, uint64_t w2);
-uint64_t   sbp_polar_conj(uint8_t wr, uint8_t wt, uint64_t w);
-uint64_t   sbp_polar_recip(uint8_t wr, uint8_t wt, uint64_t w);
-uint64_t   sbp_polar_neg(uint8_t wr, uint8_t wt, uint64_t w);
-uint64_t   sbp_convert_format(const sbp_format_t *from_fmt, const sbp_format_t *to_fmt, uint64_t w);
-double     sbp_to_double(const sbp_format_t *fmt, uint64_t w, double ln_base);
-uint64_t   sbp_from_double(const sbp_format_t *fmt, double x, double ln_base);
-float      sbp_to_float(const sbp_format_t *fmt, uint64_t w, double ln_base);
-uint64_t   sbp_from_float(const sbp_format_t *fmt, float x, double ln_base);
-uint64_t   sbp_rcyl_pack(uint8_t wr, uint8_t wt, uint8_t wb, uint64_t rho, uint64_t theta, uint64_t beta);
-sbp_rcyl_t sbp_rcyl_unpack(uint8_t wr, uint8_t wt, uint8_t wb, uint64_t q);
-uint8_t    sbp_sentinel2_neg(uint8_t s);
+uint64_t    sbp_polar_mul(uint8_t wr, uint8_t wt, uint64_t w1, uint64_t w2);
+uint64_t    sbp_polar_div(uint8_t wr, uint8_t wt, uint64_t w1, uint64_t w2);
+uint64_t    sbp_polar_add(uint8_t wr, uint8_t wt, uint64_t w1, uint64_t w2);
+uint64_t    sbp_polar_sub(uint8_t wr, uint8_t wt, uint64_t w1, uint64_t w2);
+uint64_t    sbp_polar_conj(uint8_t wr, uint8_t wt, uint64_t w);
+uint64_t    sbp_polar_recip(uint8_t wr, uint8_t wt, uint64_t w);
+uint64_t    sbp_polar_neg(uint8_t wr, uint8_t wt, uint64_t w);
+uint64_t    sbp_polar_rot90(uint8_t wr, uint8_t wt, uint64_t w);
+
+/* N07 / P00J 0-carry single-word bitwise complex symmetry group (Z2)^3 */
+uint64_t    sbp_cx_recip(uint8_t wr, uint8_t wt, uint64_t w);
+uint64_t    sbp_cx_conj(uint8_t wr, uint8_t wt, uint64_t w);
+uint64_t    sbp_cx_rad(uint8_t wr, uint8_t wt, uint64_t w);
+uint64_t    sbp_cx_neg(uint8_t wr, uint8_t wt, uint64_t w);
+uint64_t    sbp_cx_imag(uint8_t wr, uint8_t wt, uint64_t w);
+uint64_t    sbp_cx_rot90(uint8_t wr, uint8_t wt, uint64_t w);
+
+uint64_t    sbp_convert_format(const sbp_format_t *from_fmt, const sbp_format_t *to_fmt, uint64_t w);
+uint64_t    sbp_convert_offset_format(const sbp_format_t *from_fmt, const sbp_format_t *to_fmt, uint64_t w);
+double      sbp_log10(const sbp_format_t *fmt, uint64_t w, double ln_base);
+double      sbp_linear_offset(const sbp_format_t *fmt, uint64_t w, double ln_base);
+double      sbp_to_double(const sbp_format_t *fmt, uint64_t w, double ln_base);
+uint64_t    sbp_from_double(const sbp_format_t *fmt, double x, double ln_base);
+float       sbp_to_float(const sbp_format_t *fmt, uint64_t w, double ln_base);
+uint64_t    sbp_from_float(const sbp_format_t *fmt, float x, double ln_base);
+uint64_t    sbp_rcyl_pack(uint8_t wr, uint8_t wt, uint8_t wb, uint64_t rho, uint64_t theta, uint64_t beta);
+sbp_rcyl_t  sbp_rcyl_unpack(uint8_t wr, uint8_t wt, uint8_t wb, uint64_t q);
+uint8_t     sbp_sentinel2_neg(uint8_t s);
 
 /* 4. Layer 2: Analytic, Arithmetic & Kuttaka Master Cylinder (N09-N26, P02) */
 sbp_polar_t   sbp_decay_osc_step(sbp_i128 m_rho, sbp_u128 n_rho, sbp_u128 n_theta, uint64_t rho, uint64_t theta, uint64_t d_rho, uint64_t d_theta);
@@ -219,20 +271,22 @@ sbp_kuttaka_t sbp_kuttaka_gcd(int64_t a, int64_t b);
 int64_t       sbp_divisor_conv_qleg(int64_t p, int64_t n);
 int64_t       sbp_von_mangoldt_base(int64_t n);
 int64_t       sbp_radical(int64_t n);
-int64_t       sbp_lattice_covolume2(int64_t a, int64_t b, int64_t c, int64_t d);
+sbp_i128      sbp_lattice_covolume2(int64_t a, int64_t b, int64_t c, int64_t d);
 bool          sbp_mod_inverse(int64_t a, int64_t m, int64_t *out);
 sbp_i128      sbp_affine_cocycle(sbp_i128 M, sbp_i128 shift, sbp_i128 p);
-int64_t       sbp_eisenstein_norm(int64_t a, int64_t b);
+sbp_i128      sbp_eisenstein_norm(int64_t a, int64_t b);
 void          sbp_fwht_inplace(int64_t *a, size_t n);
 sbp_i128      sbp_idele_norm_offset(sbp_i128 M, const int64_t *vals, size_t len);
 
 /* 5. Layer 3: Geometry, Solvers, Tensor & Polyhedron Cylinders (N27-N33, P03e) */
-sbp_i128      sbp_rebase_integral(sbp_i128 p0, const int64_t *drives, size_t len);
-int64_t       sbp_elliptic_discriminant(int64_t a, int64_t b);
-sbp_frob_t    sbp_shtuka_frob_char(int64_t p, int64_t a, int64_t b, int64_t c, int64_t d);
-sbp_i128      sbp_dual_reading_step(sbp_i128 M, sbp_i128 state, sbp_i128 target, sbp_i128 *residual_out);
-sbp_tensor2_t sbp_tensor2x2_invariants(int64_t g11, int64_t g12, int64_t g22);
-int64_t       sbp_halfspace_defect(const int64_t *coeffs, const int64_t *x, size_t dim, int64_t rhs);
+sbp_i128       sbp_rebase_integral(sbp_i128 p0, const int64_t *drives, size_t len);
+sbp_hyp_pair_t sbp_hyperbolic_pair(sbp_i128 M, sbp_i128 p);
+sbp_i128       sbp_elliptic_discriminant(int64_t a, int64_t b);
+sbp_frob_t     sbp_shtuka_frob_char(int64_t p, int64_t a, int64_t b, int64_t c, int64_t d);
+sbp_i128       sbp_dual_reading_step(sbp_i128 M, sbp_i128 state, sbp_i128 target, sbp_i128 *residual_out);
+sbp_tensor2_t  sbp_tensor2x2_invariants(int64_t g11, int64_t g12, int64_t g22);
+sbp_i128       sbp_halfspace_defect(const int64_t *coeffs, const int64_t *x, size_t dim, int64_t rhs);
+bool           sbp_polyhedron_ok(const int64_t *coeffs_flat, const int64_t *rhs, size_t num_hs, size_t dim, const int64_t *x);
 
 #ifdef __cplusplus
 }
