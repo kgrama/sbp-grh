@@ -11,15 +11,16 @@
     "fc": "papers/rh-disc-flowchart.html"
   },
   "classical_statement": "Following the December 2026 OpenAI tensor-geometric route to the Extended Riemann Hypothesis, associate to an $L$-function with logarithmic derivative $L' = -V L$ the conformal metric $g_L = |L|^2 (d\\sigma^2 + dt^2)$ on the critical strip. Its Gauss curvature vanishes identically, its radial Christoffel symbol is $\\Gamma^0_{00} = -\\operatorname{Re} V$, and an upper bound on $\\Gamma^0_{00}$ along every horizontal ray in $(1/2, 2]$ prevents zeros on $(1/2, 1)$ (closing RH and quadratic GRH), while any off-line zero forces the connection to blow up.",
-  "coq_summary": "Module `P121_TensorGeometryGrh` builds the conformal $L$-metric `l_conf_field` on `N33_TensorGeometryLine`, proving `l_metric_conformal_factor`, `l_metric_flat` ($K = 0$), `l_metric_scalar_and_ricci_vanish`, `l_metric_radial_christoffel` ($\\Gamma^0_{00} = -\\operatorname{Re} V$), `l_metric_nondegenerate_on_ray`, `tensor_connection_bound_closes_rh`, `tensor_connection_bound_closes_quadratic_L_zero_free`, and the converse `off_line_zero_forces_unbounded_connection`.",
+  "coq_summary": "Module `P121_TensorGeometryGrh` builds the conformal $L$-metric `l_conf_field` on `N33_TensorGeometryLine`, proving `l_metric_conformal_factor`, `l_metric_flat` ($K = 0$), `l_metric_scalar_and_ricci_vanish`, `l_metric_radial_christoffel` ($\\Gamma^0_{00} = -\\operatorname{Re} V$), `l_metric_nondegenerate_on_ray`, `tensor_connection_bound_closes_rh`, `tensor_connection_bound_closes_quadratic_L_zero_free`, and the converse `off_line_zero_forces_unbounded_connection`. Module `P124_SbpCarrierBoundClosures` further proves `euler_local_factor_connection_bounded`, establishing the explicit ray upper bound $\\Gamma^0_{00} \\le (\\ln p)/(p^a - 1)$ on every unimodular local Euler factor for $0 < a \\le \\sigma$.",
   "status": "conditional",
-  "status_note": "Flatness, Christoffel identity, ray non-degeneracy, conditional RH/GRH closure, and off-line converse are proved in `P121_TensorGeometryGrh.v` (zero `Admitted`, zero custom `Axiom`). The global connection bound on $(1/2, 2]$ is stated as an explicit hypothesis.",
+  "status_note": "Conditional on the infinite $\\eta$-limit: flatness, Christoffel identity, ray non-degeneracy, the local Euler-factor connection bound `euler_local_factor_connection_bounded` (P124:432-507), conditional RH/GRH closure, and the off-line converse are proved without custom axioms; the global connection bound for infinite $\\eta$ on $(1/2, 2]$ remains an explicit hypothesis.",
   "gap": "Proving the global upper bound on the radial Christoffel symbol $\\Gamma^0_{00} = -\\operatorname{Re}(L'/L)$ along every horizontal ray in $(1/2, 2]$ is equivalent to RH/GRH and remains open.",
   "literature": "OpenAI December 2026 tensor-geometry ERH release pattern; SBP `N33_TensorGeometryLine` and `P121_TensorGeometryGrh`.",
   "modules": [
     "P121_TensorGeometryGrh",
     "N33_TensorGeometryLine",
-    "N25_LogDerivRayLine"
+    "N25_LogDerivRayLine",
+    "P124_SbpCarrierBoundClosures"
   ],
   "bands": [
     "Conformal L-Metric & Flatness",
@@ -41,7 +42,9 @@
       "label": "Radial Christoffel symbol = -Re(V)",
       "coq": "P121_TensorGeometryGrh.l_metric_radial_christoffel",
       "explain": "Computes $\\Gamma^0_{00} = \\partial_\\sigma \\phi = -\\operatorname{Re}(V)$ on the `N33` conformal metric.",
-      "deps": ["N1"]
+      "deps": [
+        "N1"
+      ]
     },
     {
       "id": "N3",
@@ -49,7 +52,9 @@
       "label": "Bounded connection keeps |L|^2 > 0 on ray",
       "coq": "P121_TensorGeometryGrh.l_metric_nondegenerate_on_ray",
       "explain": "An upper bound $\\Gamma^0_{00} \\le M$ along $[a, b]$ keeps $|L(u, t)|^2 \\ge |L(b, t)|^2 e^{-2M(b-u)} > 0$.",
-      "deps": ["N2"]
+      "deps": [
+        "N2"
+      ]
     },
     {
       "id": "N4",
@@ -57,7 +62,9 @@
       "label": "Connection bound closes RH",
       "coq": "P121_TensorGeometryGrh.tensor_connection_bound_closes_rh",
       "explain": "If $\\Gamma^0_{00}$ of the $\\eta$-metric is bounded above on every horizontal ray in $(1/2, 2]$, then `riemann_hypothesis` and `critical_line_eta` hold.",
-      "deps": ["N3"]
+      "deps": [
+        "N3"
+      ]
     },
     {
       "id": "N5",
@@ -65,7 +72,19 @@
       "label": "Off-line zero forces unbounded connection",
       "coq": "P121_TensorGeometryGrh.off_line_zero_forces_unbounded_connection",
       "explain": "Converse: any off-line zero of $\\eta$ forces the radial Christoffel symbol to be unbounded above on some horizontal ray.",
-      "deps": ["N4"]
+      "deps": [
+        "N4"
+      ]
+    },
+    {
+      "id": "N6",
+      "band": 1,
+      "label": "Local Euler factor connection bound ln p / (p^a - 1)",
+      "coq": "P124_SbpCarrierBoundClosures.euler_local_factor_connection_bounded",
+      "explain": "For every unimodular local Euler factor $1 - p^{-\\sigma} e^{i(\\alpha - t\\ln p)}$ ($p \\ge 2$) on $0 < a \\le \\sigma$, $|F_p|^2 \\ge (1 - p^{-a})^2 > 0$ and $\\Gamma^0_{00}(\\sigma, t) \\le \\frac{\\ln p}{p^a - 1}$ with no unproved premises.",
+      "deps": [
+        "N2"
+      ]
     }
   ],
   "main_node": "N4",
@@ -149,6 +168,18 @@
       "statement": "Prove `off_line_zero_forces_unbounded_connection` from `tensor_connection_bound_closes_rh`, and verify analytically why a zero of multiplicity $m \\ge 1$ at $\\rho_0 = \\sigma_0 + i t_0$ ($\\sigma_0 \\in (1/2, 1)$) makes $\\Gamma^0_{00}(u, t_0) \\to +\\infty$ (not $-\\infty$!) as $u \\downarrow \\sigma_0$.",
       "hint": "Write $L(s) = (s - \\rho_0)^m h(s)$ with $h(\\rho_0) \\ne 0$, compute $\\Gamma^0_{00}(u, t_0) = \\operatorname{Re}(L'/L)(u + it_0)$ for $u > \\sigma_0$, and check the sign of $m/(u - \\sigma_0)$.",
       "solution": "`off_line_zero_forces_unbounded_connection` is the contrapositive of `tensor_connection_bound_closes_rh`: assuming `~ critical_line_eta` and `eta_connection_bounded_on_rays` yields `critical_line_eta`, a contradiction. Near an order-$m$ zero $\\rho_0 = \\sigma_0 + i t_0$, $L'(s)/L(s) = m/(s - \\rho_0) + O(1)$. Approaching along $s = u + i t_0$ from the right ($u \\downarrow \\sigma_0^+$), $\\Gamma^0_{00}(u, t_0) = \\operatorname{Re}(L'/L) = +\\frac{m}{u - \\sigma_0} + O(1) \\to +\\infty$, exceeding every ceiling $M$."
+    },
+    {
+      "id": "72.7",
+      "part": 1,
+      "title": "Proving the radial Christoffel bound ln p / (p^a - 1) on a local Euler factor",
+      "coq": [
+        "P124_SbpCarrierBoundClosures.euler_local_factor_connection_bounded"
+      ],
+      "node": "N6",
+      "statement": "Let $p \\ge 2$, $0 < a \\le \\sigma$, $r = p^{-\\sigma} \\in (0, 1)$, and $c = \\cos(\\alpha - t\\ln p) \\in [-1, 1]$. For $F_p(\\sigma, t) = 1 - r e^{i(\\alpha - t\\ln p)}$, prove the polynomial identity $(1 - 2rc + r^2) - (c - r)(1 - r) = (1 + r)(1 - c) \\ge 0$ and deduce $\\Gamma^0_{00}(\\sigma, t) = \\frac{(\\ln p)\\,r(c - r)}{1 - 2rc + r^2} \\le \\frac{\\ln p}{p^a - 1}$.",
+      "hint": "Use $1 - 2rc + r^2 \\ge (1 - r)^2 > 0$ to divide by $(1 - r)(1 - 2rc + r^2)$, then apply monotonicity of $r/(1 - r)$ for $r \\le p^{-a}$.",
+      "solution": "Expanding $(1 + r)(1 - c) + (c - r)(1 - r) = (1 - c + r - rc) + (c - rc - r + r^2) = 1 - 2rc + r^2$ gives $(1 - 2rc + r^2) - (c - r)(1 - r) = (1 + r)(1 - c) \\ge 0$ since $r > 0$ and $c \\le 1$. Because $1 - 2rc + r^2 \\ge 1 - 2r + r^2 = (1 - r)^2 > 0$ for $r \\in (0, 1)$, dividing by $(1 - r)(1 - 2rc + r^2) > 0$ yields $\\frac{c - r}{1 - 2rc + r^2} \\le \\frac{1}{1 - r}$. Multiplying by $(\\ln p)\\,r > 0$ gives $\\Gamma^0_{00}(\\sigma, t) \\le (\\ln p)\\frac{r}{1 - r}$. Since $\\sigma \\ge a > 0$ implies $r = p^{-\\sigma} \\le p^{-a} < 1$ and $x \\mapsto x/(1 - x)$ is increasing on $(0, 1)$, $\\frac{r}{1 - r} \\le \\frac{p^{-a}}{1 - p^{-a}} = \\frac{1}{p^a - 1}$, proving $\\Gamma^0_{00}(\\sigma, t) \\le \\frac{\\ln p}{p^a - 1}$."
     }
   ]
 }

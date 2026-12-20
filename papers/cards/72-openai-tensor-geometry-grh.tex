@@ -50,7 +50,7 @@
 \begin{document}
 \sloppy
 \begin{abstract}
-Module \texttt{P121\_\allowbreak{}TensorGeometryGrh} builds the conformal $L$-metric \texttt{l\_\allowbreak{}conf\_\allowbreak{}field} on \texttt{N33\_\allowbreak{}TensorGeometryLine}, proving \texttt{l\_\allowbreak{}metric\_\allowbreak{}conformal\_\allowbreak{}factor}, \texttt{l\_\allowbreak{}metric\_\allowbreak{}flat} ($K = 0$), \texttt{l\_\allowbreak{}metric\_\allowbreak{}scalar\_\allowbreak{}and\_\allowbreak{}ricci\_\allowbreak{}vanish}, \texttt{l\_\allowbreak{}metric\_\allowbreak{}radial\_\allowbreak{}christoffel} ($\Gamma^0_{00} = -\operatorname{Re} V$), \texttt{l\_\allowbreak{}metric\_\allowbreak{}nondegenerate\_\allowbreak{}on\_\allowbreak{}ray}, \texttt{tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}rh}, \texttt{tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}quadratic\_\allowbreak{}L\_\allowbreak{}zero\_\allowbreak{}free}, and the converse \texttt{off\_\allowbreak{}line\_\allowbreak{}zero\_\allowbreak{}forces\_\allowbreak{}unbounded\_\allowbreak{}connection}. Flatness, Christoffel identity, ray non-degeneracy, conditional RH/GRH closure, and off-line converse are proved in \texttt{P121\_\allowbreak{}TensorGeometryGrh.v} (zero \texttt{Admitted}, zero custom \texttt{Axiom}). The global connection bound on $(1/2, 2]$ is stated as an explicit hypothesis.
+Module \texttt{P121\_\allowbreak{}TensorGeometryGrh} builds the conformal $L$-metric \texttt{l\_\allowbreak{}conf\_\allowbreak{}field} on \texttt{N33\_\allowbreak{}TensorGeometryLine}, proving \texttt{l\_\allowbreak{}metric\_\allowbreak{}conformal\_\allowbreak{}factor}, \texttt{l\_\allowbreak{}metric\_\allowbreak{}flat} ($K = 0$), \texttt{l\_\allowbreak{}metric\_\allowbreak{}scalar\_\allowbreak{}and\_\allowbreak{}ricci\_\allowbreak{}vanish}, \texttt{l\_\allowbreak{}metric\_\allowbreak{}radial\_\allowbreak{}christoffel} ($\Gamma^0_{00} = -\operatorname{Re} V$), \texttt{l\_\allowbreak{}metric\_\allowbreak{}nondegenerate\_\allowbreak{}on\_\allowbreak{}ray}, \texttt{tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}rh}, \texttt{tensor\_\allowbreak{}connection\_\allowbreak{}bound\_\allowbreak{}closes\_\allowbreak{}quadratic\_\allowbreak{}L\_\allowbreak{}zero\_\allowbreak{}free}, and the converse \texttt{off\_\allowbreak{}line\_\allowbreak{}zero\_\allowbreak{}forces\_\allowbreak{}unbounded\_\allowbreak{}connection}. Module \texttt{P124\_\allowbreak{}SbpCarrierBoundClosures} further proves \texttt{euler\_\allowbreak{}local\_\allowbreak{}factor\_\allowbreak{}connection\_\allowbreak{}bounded}, establishing the explicit ray upper bound $\Gamma^0_{00} \le (\ln p)/(p^a - 1)$ on every unimodular local Euler factor for $0 < a \le \sigma$. Conditional on the infinite $\eta$-limit: flatness, Christoffel identity, ray non-degeneracy, the local Euler-factor connection bound \texttt{euler\_\allowbreak{}local\_\allowbreak{}factor\_\allowbreak{}connection\_\allowbreak{}bounded} (P124:432-507), conditional RH/GRH closure, and the off-line converse are proved without custom axioms; the global connection bound for infinite $\eta$ on $(1/2, 2]$ remains an explicit hypothesis.
 \end{abstract}
 
 \maketitle
@@ -65,7 +65,7 @@ OpenAI December 2026 tensor-geometry ERH release pattern; SBP \texttt{N33\_\allo
 
 \section{Formal Verification Scope and Axiom Audit}
 
-The deciding formal declaration for this dossier is \cn{P121_TensorGeometryGrh.tensor_connection_bound_closes_rh} (\cn{engine/P121_TensorGeometryGrh.v}, line~150; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 5 machine-checked declaration(s) across \cn{P121_TensorGeometryGrh.v}, \cn{N33_TensorGeometryLine.v}, \cn{N25_LogDerivRayLine.v}.
+The deciding formal declaration for this dossier is \cn{P121_TensorGeometryGrh.tensor_connection_bound_closes_rh} (\cn{engine/P121_TensorGeometryGrh.v}, line~150; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 6 machine-checked declaration(s) across \cn{P121_TensorGeometryGrh.v}, \cn{N33_TensorGeometryLine.v}, \cn{N25_LogDerivRayLine.v}, \cn{P124_SbpCarrierBoundClosures.v}.
 
 \begin{remark}[Companion Monograph]
 Input and Function Discretization in the Critical Strip: Selberg-Class Counterexamples, Conformal L-Metrics, and Machine-Checked Equivalents of the Riemann Hypothesis (\cn{papers/rh-discretization-monograph.pdf}).
@@ -92,6 +92,8 @@ N3 & \cn{P121_TensorGeometryGrh.l_metric_nondegenerate_on_ray} & \cn{engine/P121
 N4 & \cn{P121_TensorGeometryGrh.tensor_connection_bound_closes_rh} & \cn{engine/P121_TensorGeometryGrh.v}:150 & stdlib axioms only \\
 \addlinespace[2pt]
 N5 & \cn{P121_TensorGeometryGrh.off_line_zero_forces_unbounded_connection} & \cn{engine/P121_TensorGeometryGrh.v}:200 & stdlib axioms only \\
+\addlinespace[2pt]
+N6 & \cn{P124_SbpCarrierBoundClosures.euler_local_factor_connection_bounded} & \cn{engine/P124_SbpCarrierBoundClosures.v}:432 & stdlib axioms only \\
 \addlinespace[2pt]
 \bottomrule
 \end{tabular}
@@ -144,6 +146,27 @@ Theorem l_metric_nondegenerate_on_ray :
     forall u, a <= u <= b ->
       ray_norm2 Lr Li b * exp (- 2 * M * (b - u)) <= ray_norm2 Lr Li u /\
       (Lr u <> 0 \/ Li u <> 0).
+\end{lstlisting}
+\medskip
+
+\noindent\textbf{N6. Local Euler factor connection bound ln p / (p\textasciicircum{}a - 1)} (\cn{P124_SbpCarrierBoundClosures.euler_local_factor_connection_bounded}, \cn{engine/P124_SbpCarrierBoundClosures.v}:432).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
+
+For every unimodular local Euler factor $1 - p^{-\sigma} e^{i(\alpha - t\ln p)}$ ($p \ge 2$) on $0 < a \le \sigma$, $|F_p|^2 \ge (1 - p^{-a})^2 > 0$ and $\Gamma^0_{00}(\sigma, t) \le \frac{\ln p}{p^a - 1}$ with no unproved premises.
+
+\begin{lstlisting}
+Theorem euler_local_factor_connection_bounded :
+  forall (p : nat) (alpha a sigma t : R)
+         (phi Vi Vr_s Vi_s : R -> R -> R),
+    (2 <= p)%nat ->
+    0 < a ->
+    a <= sigma ->
+    let pa := Rpower (INR p) a in
+    0 < 1 - Rpower (INR p) (- a) /\
+    (1 - Rpower (INR p) (- a)) * (1 - Rpower (INR p) (- a)) <= euler_factor_norm2 p alpha sigma t /\
+    christoffel2
+      (cf_metric_field (l_conf_field phi (euler_factor_Vr p alpha) Vi Vr_s Vi_s))
+      sigma t i0 i0 i0 <= ln (INR p) / (pa - 1).
 \end{lstlisting}
 \medskip
 
@@ -230,6 +253,17 @@ Prove \texttt{l\_\allowbreak{}metric\_\allowbreak{}nondegenerate\_\allowbreak{}o
 
 \begin{proof}[Solution]
 Differentiating $y(u) = L_r(u)^2 + L_i(u)^2$ gives $y' = 2(L_r L_r' + L_i L_i') = -2 V_r(L_r^2 + L_i^2) + 2 V_i(L_r L_i - L_i L_r) = -2 V_r(u) y(u)$, without dividing by $L$! Since $\Gamma^0_{00} = -V_r \le M$, we have $V_r(u) + M \ge 0$. Thus $g(u) = y(u)e^{-2Mu}$ satisfies $g'(u) = -2(V_r(u) + M)y(u)e^{-2Mu} \le 0$ on $[a, b]$. By MVT on $[u, b]$, $g(b) \le g(u)$, so $y(u) \ge y(b)e^{-2M(b-u)} > 0$, forcing $(L_r(u), L_i(u)) \ne (0,0)$.
+\end{proof}
+
+\begin{exercise}[72.7: Proving the radial Christoffel bound ln p / (p\textasciicircum{}a - 1) on a local Euler factor]
+{\small\emph{Verified Coq anchors:} \cn{P124_SbpCarrierBoundClosures.euler_local_factor_connection_bounded}.}\\[3pt]
+Let $p \ge 2$, $0 < a \le \sigma$, $r = p^{-\sigma} \in (0, 1)$, and $c = \cos(\alpha - t\ln p) \in [-1, 1]$. For $F_p(\sigma, t) = 1 - r e^{i(\alpha - t\ln p)}$, prove the polynomial identity $(1 - 2rc + r^2) - (c - r)(1 - r) = (1 + r)(1 - c) \ge 0$ and deduce $\Gamma^0_{00}(\sigma, t) = \frac{(\ln p)\,r(c - r)}{1 - 2rc + r^2} \le \frac{\ln p}{p^a - 1}$.
+\end{exercise}
+
+\noindent\emph{Hint.} Use $1 - 2rc + r^2 \ge (1 - r)^2 > 0$ to divide by $(1 - r)(1 - 2rc + r^2)$, then apply monotonicity of $r/(1 - r)$ for $r \le p^{-a}$.
+
+\begin{proof}[Solution]
+Expanding $(1 + r)(1 - c) + (c - r)(1 - r) = (1 - c + r - rc) + (c - rc - r + r^2) = 1 - 2rc + r^2$ gives $(1 - 2rc + r^2) - (c - r)(1 - r) = (1 + r)(1 - c) \ge 0$ since $r > 0$ and $c \le 1$. Because $1 - 2rc + r^2 \ge 1 - 2r + r^2 = (1 - r)^2 > 0$ for $r \in (0, 1)$, dividing by $(1 - r)(1 - 2rc + r^2) > 0$ yields $\frac{c - r}{1 - 2rc + r^2} \le \frac{1}{1 - r}$. Multiplying by $(\ln p)\,r > 0$ gives $\Gamma^0_{00}(\sigma, t) \le (\ln p)\frac{r}{1 - r}$. Since $\sigma \ge a > 0$ implies $r = p^{-\sigma} \le p^{-a} < 1$ and $x \mapsto x/(1 - x)$ is increasing on $(0, 1)$, $\frac{r}{1 - r} \le \frac{p^{-a}}{1 - p^{-a}} = \frac{1}{p^a - 1}$, proving $\Gamma^0_{00}(\sigma, t) \le \frac{\ln p}{p^a - 1}$.
 \end{proof}
 
 \subsection{Part 3: Conditional RH closure and off-line connection blow-up converse}

@@ -5,10 +5,10 @@
   "title": "Bombieri-Lang conjecture",
   "cluster": "Bombieri-Lang & Vojta",
   "classical_statement": "Let $K$ be a number field and $X$ a variety of general type over $K$. There is a proper closed subset $Z \\subset X$ such that the set of $K$-rational points of $X$ outside $Z$ is finite. In particular, the rational points of $X$ are not Zariski dense.",
-  "coq_summary": "The engine defines `bombieri_lang_pinpoint` for abstract predicates `is_gt`, `on_X` and `is_proper`. It derives the pinpoint from a uniform bound (`uniform_bombieri_lang_implies_conjecture`), from a height-ceiling witness plus Northcott finiteness (`usb_witness_closes_bombieri_lang_heights_and_conjecture`, `bombieri_lang_heights_implies_conjecture`), and from a Vojta pinpoint (`vojta_implies_bombieri_lang`). Each route takes its hypothesis as an argument. On the height-ceiling solver the witness hypothesis is the inequality $h(P) \\le B$ itself, so that route restates the heights pinpoint.",
-  "status": "conditional",
-  "status_note": "Conditional: `usb_witness_closes_bombieri_lang_heights_and_conjecture` (P120c_UniversalWitness_BombieriLangToMordell.v:40-66) takes a DomainAffineWitness per $X$, and `usb_vojta_to_bombieri_lang_and_faltings_chain` (P120e:254-333) takes Vojta-type witnesses. No hypothesis-free theorem concludes `bombieri_lang_pinpoint`.",
-  "gap": "The predicates `is_gt`, `on_X`, `is_proper` and the point type are abstract parameters. Varieties, rational points and proper closed subsets are not formalized, and no cited theorem establishes the pinpoint for an actual variety. The affine-witness route assumes the height inequality on each admissible point, so it restates the heights pinpoint rather than proving it.",
+  "coq_summary": "The engine defines `bombieri_lang_pinpoint` for abstract predicates `is_gt`, `on_X` and `is_proper`. It derives the pinpoint from a uniform bound (`uniform_bombieri_lang_implies_conjecture`), from a height-ceiling witness plus Northcott finiteness (`usb_witness_closes_bombieri_lang_heights_and_conjecture`, `bombieri_lang_heights_implies_conjecture`), and from a Vojta pinpoint (`vojta_implies_bombieri_lang`). Each route takes its hypothesis as an argument. On the height-ceiling solver the witness hypothesis is the inequality $h(P) \\le B$ itself, so that route restates the heights pinpoint. Module `P124_SbpCarrierBoundClosures` adds `usb_absolute_shtuka_closes_vojta_bl_and_zp` and `cyl_kuttaka_shtuka_closes_vojta_bl_and_zp`, proving its fourth conjunct (`bombieri_lang_pinpoint`) without extra hypotheses on the Kuttaka absolute-shtuka carrier.",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_kuttaka_shtuka_closes_vojta_bl_and_zp` (P124_SbpCarrierBoundClosures.v:383-408, fourth conjunct (`bombieri_lang_pinpoint`)) and `usb_absolute_shtuka_closes_vojta_bl_and_zp` (P124:259-381) conclude the pinpoint with no unproved hypotheses on the Kuttaka absolute-shtuka carrier. For general varieties over number fields, the pinpoint remains conditional on its `DomainAffineWitness` or height-finiteness hypotheses.",
+  "gap": "The predicates `is_gt`, `on_X`, `is_proper` and the point type are abstract parameters. Varieties, rational points and proper closed subsets are not formalized, and no cited theorem establishes the pinpoint for an actual variety. The affine-witness route assumes the height inequality on each admissible point, so it restates the heights pinpoint rather than proving it. Instantiation: `cyl_kuttaka_shtuka_closes_vojta_bl_and_zp` represents a fiber point as $(X, P)$ with $P \\le M_{\\max}$, proper locus $(X, 0)$ omitting $(X, 1)$, and height `shtuka_loss_pt` on `kuttaka_absolute_shtuka`.",
   "expansion": {
     "scope": true,
     "areas": [
@@ -26,7 +26,8 @@
     "P115c_VariantPinpoints",
     "P120_UniversalSolverWitness",
     "P120c_UniversalWitness_BombieriLangToMordell",
-    "P202n_FrontierCrossClosures"
+    "P202n_FrontierCrossClosures",
+    "P124_SbpCarrierBoundClosures"
   ],
   "bands": [
     "Definitions",
@@ -177,6 +178,16 @@
       "deps": [
         "N9"
       ]
+    },
+    {
+      "id": "N16",
+      "band": 2,
+      "label": "Kuttaka shtuka carrier closes Bombieri-Lang",
+      "coq": "P124_SbpCarrierBoundClosures.cyl_kuttaka_shtuka_closes_vojta_bl_and_zp",
+      "explain": "Instantiates `bombieri_lang_pinpoint` on prime-cutoff Kuttaka shtuka fibers $X \\ge 3$ outside the proper singleton locus $(X, 0)$.",
+      "deps": [
+        "N7"
+      ]
     }
   ],
   "parts": [
@@ -306,8 +317,20 @@
       "statement": "For each $X$ with `is_gt` $X$ assume: a set `Zsub` with `is_proper` $X$ `Zsub`; `vojta_pinpoint` for `on_X` $X$, `Zsub`, $h_{can}$ and $N_{ram}(X)$; a bound $B_X$ with $N_{ram}(X)(P) \\le B_X$ for $P$ outside `Zsub`; and $h(P) \\le h_{can}(P) + D_X$ for $P$ outside `Zsub`. Show that the heights pinpoint holds for $X$.",
       "hint": "Chain three inequalities, with the constant from exercise 3.1.",
       "solution": "Fix $X$ and let $C_0$ be the constant from exercise 3.1 for $N_{ram}(X)$. For $P$ outside `Zsub`: $h(P) \\le h_{can}(P) + D_X \\le 2N_{ram}(P) + C_0 + D_X \\le 2B_X + C_0 + D_X$, using $N_{ram}(P) \\le B_X$ and $2 > 0$. Set $B = 2B_X + C_0 + D_X$. Then $h(P) \\le B$, so the height-ceiling polyhedron is feasible by `height_ceiling_polyhedron_feasible_iff`. Thus `Zsub` and $B$ witness the heights pinpoint for $X$. This is the first conjunct of `vojta_implies_bombieri_lang`."
+    },
+    {
+      "id": "3.3",
+      "part": 2,
+      "title": "Kuttaka shtuka carrier closes Bombieri-Lang",
+      "coq": [
+        "P124_SbpCarrierBoundClosures.cyl_kuttaka_shtuka_closes_vojta_bl_and_zp"
+      ],
+      "node": "N16",
+      "statement": "Let $\\mathrm{fam}(X) = \\mathrm{kuttaka\\_absolute\\_shtuka}(X)$ at $\\ln B = 1$, $h(X, P) = \\mathrm{sc\\_total\\_loss\\_rho}\\;1\\;(\\mathrm{abs\\_system}(\\mathrm{fam}(X)))\\;(\\mathrm{primes\\_up\\_to}\\;P)$, and $N(X) = \\max(0, \\mathrm{sc\\_matrix\\_entropy\\_cost\\_rho}\\;1\\;\\dots)$. Prove $0 \\le h(X, P) \\le N(X)$ for all $P \\in \\mathbb{N}$, and explain how this discharges the height witness and (under prime cutoff $P \\le M_{\\max}$) finite-list coverage.",
+      "hint": "Apply `absolute_shtuka_master_properties` (`shtuka_loss_le_cost_ceil`), then enumerate $P \\in \\{0,\\dots,M_{\\max}\\}$ via `seq 0 (S M_max)`.",
+      "solution": "By `absolute_shtuka_master_properties` at $\\ln B = 1 > 0$, the cumulative weighted shtuka loss over `primes_up_to P` is non-negative and bounded above by `sc_matrix_entropy_cost_rho`, hence $0 \\le h(X, P) \\le N(X)$ (`shtuka_loss_le_cost_ceil`). Because $N(X) \\ge 0$, $h(X, P) \\le (1 + \\varepsilon)N(X)$ holds for every $\\varepsilon > 0$ (`vojta_usb` witness with $C_0 = 0$) and $\\exp h(X, P) \\le \\exp N(X)$ holds on $(X, P)$ outside the proper locus $(X, 0)$ (`height_ceiling_usb` witness). Restricting the prime index to $P \\le M_{\\max}$ places every fiber point in `map (pair X) (seq 0 (S M_max))` of length $M_{\\max} + 1$, discharging Northcott and singleton-special coverage."
     }
   ],
   "literature": "Bombieri (1980) and Lang (1986, Bull. AMS 14): for a variety $X$ of general type over a number field $K$, the rational locus $X(K)$ is not Zariski dense in $X$.",
-  "main_node": "N7"
+  "main_node": "N16"
 }

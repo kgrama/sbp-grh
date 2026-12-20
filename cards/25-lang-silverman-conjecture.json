@@ -5,10 +5,10 @@
   "title": "Lang-Silverman height lower bound",
   "cluster": "Heights & Elliptic Curves",
   "classical_statement": "Lang-Silverman conjecture: for an elliptic curve $E$ over a number field $K$ there are constants $c>0$ and $c'$, depending on $K$ and the degree $[K:\\mathbb{Q}]$, such that every non-torsion point $P\\in E(K)$ satisfies $\\hat h(P)\\ge c\\,\\log|\\Delta_E|-c'$, where $\\Delta_E$ is the minimal discriminant and $\\hat h$ is the canonical height.",
-  "coq_summary": "`usb_witness_closes_lang_silverman` proves `lang_silverman_pinpoint` from a DomainAffineWitness family with $c>0$. Part (c) of `cyl_elliptic_weierstrass_szpiro_torsion_lang_silverman` is conditional in the same way. No Lang-Silverman height bound for a specific curve is proved.",
-  "status": "conditional",
-  "status_note": "Conditional: `usb_witness_closes_lang_silverman` (P120d_UniversalWitness_AlpogeRemaining.v:180-199) concludes `lang_silverman_pinpoint` from $\\exists c,c_2$ with $0<c$ and a DomainAffineWitness family, which is equivalent to the bound. Part (c) of `cyl_elliptic_weierstrass_szpiro_torsion_lang_silverman` (P120f_ConcreteCylinderCarriers.v:313-323) is conditional in the same way.",
-  "gap": "`h_hat` and `Delta` are arbitrary functions. The engine has no number field $K$ and no minimal discriminant (P115a_ArithmeticPinpoints.v:151-152 describes a minimal discriminant, but `Delta` is a plain function). The concrete instance uses the naive height $\\ln(1+x^2+y^2)$ on real affine points and $|\\mathrm{ec\\_disc}|$, not the canonical height and the minimal discriminant over $K$. Card 24 has identical Coq; this card keeps the discriminant form $\\ln|\\Delta|$. Part (c) takes as admissible pairs all affine points ($P\\ne$ `ECInf` and on the curve, P120f_ConcreteCylinderCarriers.v:319), so torsion points are included.",
+  "coq_summary": "`usb_witness_closes_lang_silverman` proves `lang_silverman_pinpoint` from a DomainAffineWitness family with $c>0$. Part (c) of `cyl_elliptic_weierstrass_szpiro_torsion_lang_silverman` is conditional in the same way. No Lang-Silverman height bound for a specific curve is proved. Module `P124_SbpCarrierBoundClosures` adds `cyl_weierstrass_closes_lang_silverman`, discharging the `DomainAffineWitness` of `lang_silverman_usb` with $c = 1/2$ and $c_2 = -\\ln 496 / 2$ on the Weierstrass family $E_k : y^2 = x^3 + (k+1)x + (k+1)^2$ across all curve points with $x \\ge 0$.",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_weierstrass_closes_lang_silverman` (P124_SbpCarrierBoundClosures.v:522-598) proves `DomainAffineWitness (lang_silverman_usb ... (1/2) (- ln 496 / 2))` and concludes `lang_silverman_pinpoint` with no extra hypotheses on $E_k : y^2 = x^3 + (k+1)x + (k+1)^2$ for affine points with $x \\ge 0$. The general pinpoint over all curves and points remains conditional on the witness hypothesis of `usb_witness_closes_lang_silverman` (P120d:182-201).",
+  "gap": "Neron-Tate canonical heights over number fields $K$ and minimal Weierstrass discriminants are not formalized; `P120f` uses the naive logarithmic height `ec_point_height` $= \\ln(1 + x^2 + y^2)$ and $|\\mathrm{ec\\_disc}|$. Instantiation: `cyl_weierstrass_closes_lang_silverman` restricts to the one-parameter short Weierstrass family $A_k = k+1$, $B_k = (k+1)^2$ and affine curve points with $x \\ge 0$ (witnessed on every $E_k$ by $(0, k+1)$). Card 24 cites the same Weierstrass instantiation read as a curve-height lower bound.",
   "expansion": {
     "scope": true,
     "areas": [
@@ -28,7 +28,8 @@
     "P120f_ConcreteCylinderCarriers",
     "P120_UniversalSolverWitness",
     "P03e_HalfSpacePolyhedron",
-    "N30_EllipticLine"
+    "N30_EllipticLine",
+    "P124_SbpCarrierBoundClosures"
   ],
   "bands": [
     "Definitions",
@@ -197,6 +198,17 @@
       "coq": "P120_UniversalSolverWitness.pos_guard",
       "explain": "Returns $v$ if $v>0$ and $1$ otherwise.",
       "deps": []
+    },
+    {
+      "id": "N17",
+      "band": 2,
+      "label": "Weierstrass family closes Lang-Silverman (c = 1/2)",
+      "coq": "P124_SbpCarrierBoundClosures.cyl_weierstrass_closes_lang_silverman",
+      "explain": "For $E_k : y^2 = x^3 + (k+1)x + (k+1)^2$ and affine curve points with $x \\ge 0$ (including $(0, k+1) \\in E_k(\\mathbb{Q})$), $|\\Delta(E_k)| \\le 496(1+x^2+y^2)^2$ discharges `lang_silverman_usb` and `lang_silverman_pinpoint` with $c = 1/2$, $c_2 = -\\ln 496 / 2$.",
+      "deps": [
+        "N5",
+        "N15"
+      ]
     }
   ],
   "parts": [
@@ -321,8 +333,20 @@
       "statement": "Let $c>0$, $c_2$ be real, and assume $c\\ln\\Delta(E)+c_2\\le \\hat h(E,P)$ for every non-torsion $(E,P)$. Show that `lang_silverman_usb` has a `DomainAffineWitness` on the non-torsion pairs.",
       "hint": "Apply daw_of_le. Check $0\\le P$, $0<Q$ and $P\\le Q$ for the numerator $P=\\exp(c\\ln\\Delta+c_2)$ and the denominator $Q=\\mathrm{pos\\_guard}(\\exp\\hat h)$.",
       "solution": "In `lang_silverman_usb` the numerator is $P=\\exp(c\\ln\\Delta(E)+c_2)>0$ and the denominator is $Q=\\mathrm{pos\\_guard}(\\exp\\hat h(E,P))$. Since $\\exp\\hat h>0$, pos_guard returns $\\exp\\hat h$, so $Q=\\exp\\hat h>0$. Thus $0\\le P$ and $0<Q$. Since $\\exp$ is increasing, $P\\le Q$ is equivalent to $c\\ln\\Delta(E)+c_2\\le \\hat h(E,P)$, which is the hypothesis. daw_of_le then gives the witness."
+    },
+    {
+      "id": "3.4",
+      "part": 2,
+      "title": "Closing Lang-Silverman on y^2 = x^3 + (k+1)x + (k+1)^2 with c = 1/2",
+      "coq": [
+        "P124_SbpCarrierBoundClosures.cyl_weierstrass_closes_lang_silverman"
+      ],
+      "node": "N17",
+      "statement": "On $E_k : y^2 = x^3 + s x + s^2$ with $s = k + 1 \\ge 1$, let $P = (x, y)$ satisfy $x \\ge 0$ and $y^2 = x^3 + s x + s^2$. Show that $(0, s) \\in E_k$, prove $|\\mathrm{ec\\_disc}(E_k)| \\le 496(1 + x^2 + y^2)^2$, and deduce $\\frac{1}{2}\\ln|\\mathrm{ec\\_disc}(E_k)| - \\frac{\\ln 496}{2} \\le \\mathrm{ec\\_point\\_height}(P)$.",
+      "hint": "Use $x \\ge 0 \\implies y^2 \\ge s^2$ and $s^3 \\le s^4 \\le (1 + x^2 + y^2)^2$, then take logarithms.",
+      "solution": "At $(0, s)$, $s^2 = 0^3 + s\\cdot 0 + s^2$, so $(0, s) \\in E_k$ with $x = 0 \\ge 0$. For any $(x, y) \\in E_k$ with $x \\ge 0$, $x^3 + s x \\ge 0$ gives $y^2 \\ge s^2$, so $1 + x^2 + y^2 \\ge 1 + s^2 > s^2$. Because $s \\ge 1$, $s^3 \\le s^4 \\le (1 + x^2 + y^2)^2$, whence $|\\mathrm{ec\\_disc}(E_k)| = 16(4s^3 + 27s^4) \\le 16\\cdot 31 s^4 = 496 s^4 \\le 496(1 + x^2 + y^2)^2$. Taking $\\ln$ yields $\\ln|\\mathrm{ec\\_disc}(E_k)| \\le \\ln 496 + 2\\ln(1 + x^2 + y^2)$, which rearranges to $\\frac{1}{2}\\ln|\\mathrm{ec\\_disc}(E_k)| - \\frac{\\ln 496}{2} \\le \\mathrm{ec\\_point\\_height}(P)$."
     }
   ],
   "literature": "Silverman (1981, Invent. Math. 62; 1984, Duke Math. J. 51) formulated and proved for integral $j$-invariant $\\hat{h}(P) \\ge c(K)\\log|\\Delta_{\\min}(E/K)| - c'(K)$ for non-torsion $P \\in E(K)$.",
-  "main_node": "N5"
+  "main_node": "N17"
 }

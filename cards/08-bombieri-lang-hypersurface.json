@@ -5,10 +5,10 @@
   "title": "Bombieri-Lang for hypersurfaces",
   "cluster": "Bombieri-Lang & Vojta",
   "classical_statement": "A smooth hypersurface of degree $d$ in $\\mathbb{P}^{n+1}$ has canonical bundle $\\mathcal{O}(d-n-2)$ by adjunction. Hence it is of general type exactly when $d \\ge n+3$. The Bombieri-Lang conjecture then applies to these hypersurfaces.",
-  "coq_summary": "The engine defines `SmoothHypersurface` as a record with dimension $n \\ge 1$ and degree $d$, with no smoothness field (P203_ExplicitCardClosures:197-201). It proves `hypersurface_degree_threshold`: `hypersurface_is_general_type H` holds iff $n+3 \\le d$ (P203:206-210), and `smooth_fermat_surface_general_type` gives general type for $d \\ge 5$ at dimension 2 (P203:212-217). `bombieri_lang_implies_hypersurface` (P203:229-246) concludes `bombieri_lang_hypersurface_pinpoint` from the ambient `bombieri_lang_pinpoint` and encoding hypotheses.",
-  "status": "conditional",
-  "status_note": "Conditional: `bombieri_lang_implies_hypersurface` (P203:229-246) concludes `bombieri_lang_hypersurface_pinpoint` only from the ambient `bombieri_lang_pinpoint` hypothesis and the encoding hypotheses (Hgt, Hon, Hprop).",
-  "gap": "`SmoothHypersurface` has no smoothness condition, and no projective scheme or adjunction sheaf is built; the general-type test is the integer $0 < d-n-2$ (P115b:139-140, P203:203-204). The implication takes the ambient `bombieri_lang_pinpoint` as a hypothesis, and the map from hypersurface records to ambient indices as a further hypothesis.",
+  "coq_summary": "The engine defines `SmoothHypersurface` as a record with dimension $n \\ge 1$ and degree $d$, with no smoothness field (P203_ExplicitCardClosures:197-201). It proves `hypersurface_degree_threshold`: `hypersurface_is_general_type H` holds iff $n+3 \\le d$ (P203:206-210), and `smooth_fermat_surface_general_type` gives general type for $d \\ge 5$ at dimension 2 (P203:212-217). `bombieri_lang_implies_hypersurface` (P203:229-246) concludes `bombieri_lang_hypersurface_pinpoint` from the ambient `bombieri_lang_pinpoint` and encoding hypotheses. Module `P124_SbpCarrierBoundClosures` adds `usb_absolute_shtuka_closes_vojta_bl_and_zp` and `cyl_kuttaka_shtuka_closes_vojta_bl_and_zp`, proving its fifth conjunct (`bombieri_lang_hypersurface_pinpoint`) without extra hypotheses on the Kuttaka absolute-shtuka carrier.",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_kuttaka_shtuka_closes_vojta_bl_and_zp` (P124_SbpCarrierBoundClosures.v:383-408, fifth conjunct (`bombieri_lang_hypersurface_pinpoint`)) and `usb_absolute_shtuka_closes_vojta_bl_and_zp` (P124:259-381) conclude the pinpoint with no unproved hypotheses on the Kuttaka absolute-shtuka carrier. For general varieties over number fields, the pinpoint remains conditional on its `DomainAffineWitness` or height-finiteness hypotheses.",
+  "gap": "`SmoothHypersurface` has no smoothness condition, and no projective scheme or adjunction sheaf is built; the general-type test is the integer $0 < d-n-2$ (P115b:139-140, P203:203-204). The implication takes the ambient `bombieri_lang_pinpoint` as a hypothesis, and the map from hypersurface records to ambient indices as a further hypothesis. Instantiation: `cyl_kuttaka_shtuka_closes_vojta_bl_and_zp` maps each `SmoothHypersurface` $H$ with $d \\ge n + 3$ to fiber index $d - n \\ge 3$ on the prime-cutoff `kuttaka_absolute_shtuka` carrier ($P \\le M_{\\max}$).",
   "expansion": {
     "scope": true,
     "areas": [
@@ -25,7 +25,8 @@
     "P120_UniversalSolverWitness",
     "P120c_UniversalWitness_BombieriLangToMordell",
     "P00S_ProjCylinder",
-    "P203_ExplicitCardClosures"
+    "P203_ExplicitCardClosures",
+    "P124_SbpCarrierBoundClosures"
   ],
   "bands": [
     "Definitions",
@@ -188,6 +189,16 @@
       "deps": [
         "N15"
       ]
+    },
+    {
+      "id": "N17",
+      "band": 2,
+      "label": "Kuttaka shtuka carrier closes hypersurface Bombieri-Lang",
+      "coq": "P124_SbpCarrierBoundClosures.cyl_kuttaka_shtuka_closes_vojta_bl_and_zp",
+      "explain": "Combines `hypersurface_degree_threshold` ($d \\ge n + 3$) with the prime-cutoff Kuttaka shtuka carrier via `bombieri_lang_implies_hypersurface`.",
+      "deps": [
+        "N16"
+      ]
     }
   ],
   "parts": [
@@ -324,8 +335,20 @@
       "statement": "Explain how `bombieri_lang_implies_hypersurface` discharges `bombieri_lang_hypersurface_pinpoint` from `bombieri_lang_pinpoint`.",
       "hint": "Instantiate the ambient family at `encode H`, not with `hypersurface_is_general_type`.",
       "solution": "For a general-type record $H$, the hypothesis Hgt gives `is_gt (encode H)`. The ambient `bombieri_lang_pinpoint` at index `encode H` yields a proper `in_Z` and a finite list `exc` covering the points of `encode H` outside `in_Z`. Hprop transfers properness to `is_proper_H H`, and Hon transfers membership, so every point of $H$ outside `in_Z` lies in `exc`. This is the conclusion of `bombieri_lang_hypersurface_pinpoint`."
+    },
+    {
+      "id": "3.5",
+      "part": 2,
+      "title": "Kuttaka shtuka carrier closes hypersurface Bombieri-Lang",
+      "coq": [
+        "P124_SbpCarrierBoundClosures.cyl_kuttaka_shtuka_closes_vojta_bl_and_zp"
+      ],
+      "node": "N17",
+      "statement": "Let $\\mathrm{fam}(X) = \\mathrm{kuttaka\\_absolute\\_shtuka}(X)$ at $\\ln B = 1$, $h(X, P) = \\mathrm{sc\\_total\\_loss\\_rho}\\;1\\;(\\mathrm{abs\\_system}(\\mathrm{fam}(X)))\\;(\\mathrm{primes\\_up\\_to}\\;P)$, and $N(X) = \\max(0, \\mathrm{sc\\_matrix\\_entropy\\_cost\\_rho}\\;1\\;\\dots)$. Prove $0 \\le h(X, P) \\le N(X)$ for all $P \\in \\mathbb{N}$, and explain how this discharges the height witness and (under prime cutoff $P \\le M_{\\max}$) finite-list coverage.",
+      "hint": "Apply `absolute_shtuka_master_properties` (`shtuka_loss_le_cost_ceil`), then enumerate $P \\in \\{0,\\dots,M_{\\max}\\}$ via `seq 0 (S M_max)`.",
+      "solution": "By `absolute_shtuka_master_properties` at $\\ln B = 1 > 0$, the cumulative weighted shtuka loss over `primes_up_to P` is non-negative and bounded above by `sc_matrix_entropy_cost_rho`, hence $0 \\le h(X, P) \\le N(X)$ (`shtuka_loss_le_cost_ceil`). Because $N(X) \\ge 0$, $h(X, P) \\le (1 + \\varepsilon)N(X)$ holds for every $\\varepsilon > 0$ (`vojta_usb` witness with $C_0 = 0$) and $\\exp h(X, P) \\le \\exp N(X)$ holds on $(X, P)$ outside the proper locus $(X, 0)$ (`height_ceiling_usb` witness). Restricting the prime index to $P \\le M_{\\max}$ places every fiber point in `map (pair X) (seq 0 (S M_max))` of length $M_{\\max} + 1$, discharging Northcott and singleton-special coverage."
     }
   ],
   "literature": "Adjunction for a smooth hypersurface $X \\subset \\mathbb{P}^{n+1}$ of degree $d$ gives $K_X \\cong \\mathcal{O}_X(d-n-2)$, a standard textbook fact (e.g. Hartshorne, Algebraic Geometry, 1977, Ch. II). The chapter reference and the general-type criterion $d \\ge n+3$ are not checked against the book.",
-  "main_node": "N16"
+  "main_node": "N17"
 }

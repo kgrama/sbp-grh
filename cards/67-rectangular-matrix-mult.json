@@ -6,13 +6,17 @@
   "cluster": "Tensor Geometry",
   "classical_statement": "Let $R(\\langle n, m, p\\rangle)$ denote the bilinear rank of multiplying an $n \\times m$ matrix by an $m \\times p$ matrix. Cyclic symmetry of the trilinear trace $\\operatorname{tr}(A B C)$ gives $R(\\langle n, m, p\\rangle) = R(\\langle m, p, n\\rangle)$. The dual matrix multiplication exponent $\\alpha$ is the supremum of exponents $a$ such that multiplying $n \\times n^a$ by $n^a \\times n$ matrices requires only $O(n^{2 + \\varepsilon})$ operations for all $\\varepsilon > 0$. Coppersmith (1982) proved $\\alpha > 0$, Le Gall and Urrutia (2018) / Williams et al. (2024) achieved $\\alpha > 0.321334$, and $\\alpha = 1$ is equivalent to $\\omega = 2$.",
   "coq_summary": "Module `P116q_MatrixMultOpenProblems` formalizes rectangular matrix multiplication rank (`rect_mat_mul`, `rect_bilinear_eval`, `rect_mm_rank_le`), proves the naive `n * m * p` bound (`rect_mm_naive_rank_le`), proves exact tensor-delta extraction (`rect_tensor_delta`) and cyclic rank invariance `rect_mm_rank_cyclic` ($R(\\langle n, m, p\\rangle) = R(\\langle m, p, n\\rangle)$), proves the rectangular lower bound `rect_mm_rank_lower_bound_nm` ($n \\cdot m \\le r$ for $p \\ge 1$), defines `dual_mm_exponent_ge alpha` and `dual_mm_exponent_eq_1_conjecture`, proves unconditionally that `alpha <= 1` (`alpha_upper_bound_1`), and models $[0, 1]$ via `dual_exponent_polyhedron_feasible_iff`.",
-  "status": "conditional",
-  "status_note": "Cyclic invariance, lower bound, and alpha <= 1 proved: `rect_mm_rank_cyclic` (P116q_MatrixMultOpenProblems.v:383-442) and `alpha_upper_bound_1` (P116q_MatrixMultOpenProblems.v:491-551) unconditionally establish $R(\\langle n,m,p\\rangle) = R(\\langle m,p,n\\rangle)$, $R(\\langle n,m,p\\rangle) \\ge nm$, and $\\alpha \\le 1$. Proving $\\alpha > 0.32$ or settling `dual_mm_exponent_eq_1_conjecture` ($\\alpha = 1$) remains open.",
+  "status": "special-case",
+  "status_note": "Special case: `alpha_upper_bound_1` (P116q_MatrixMultOpenProblems.v:491-551) and `rect_mm_rank_cyclic` (P116q_MatrixMultOpenProblems.v:383-442) establish without extra premises $R(\\langle n,m,p\\rangle) = R(\\langle m,p,n\\rangle)$, $R(\\langle n,m,p\\rangle) \\ge nm$, and $\\alpha \\le 1$. Settling `dual_mm_exponent_eq_1_conjecture` ($\\alpha = 1$) remains open.",
   "gap": "Coppersmith's asymmetric Strassen-like block construction proving $\\alpha > 0$ (as well as the equivalence proof $\\alpha = 1 \\iff \\omega = 2$) is not yet formalized in `P116q`, and achieving $\\alpha = 1$ (`dual_mm_exponent_eq_1_conjecture`) is equivalent to the open $\\omega = 2$ conjecture.",
   "literature": "Pan, SIAM J. Comput. (1980); Coppersmith, J. Algorithms 3 (1982), 261-265; Le Gall and Urrutia, SODA (2018); Williams, Xu, Xu, and Zhou, SODA (2024). Attributions not web-checked.",
   "expansion": {
     "scope": true,
-    "areas": ["algebraic complexity", "rectangular tensors", "trilinear trace duality"],
+    "areas": [
+      "algebraic complexity",
+      "rectangular tensors",
+      "trilinear trace duality"
+    ],
     "items": [
       "Formalize Coppersmith's $\\alpha > 0$ witness (for instance via a concrete small block scheme $\\langle 1, 2, 2\\rangle$ or Coppersmith-Winograd rectangular tensor lifting).",
       "Prove formally that `dual_mm_exponent_eq_1_conjecture` implies `mm_omega_eq_2_conjecture` (`Card #50`) by setting $m = n$."
@@ -43,7 +47,9 @@
       "label": "Cyclic tensor rank invariance",
       "coq": "P116q_MatrixMultOpenProblems.rect_mm_rank_cyclic",
       "explain": "Proves $R(\\langle n, m, p\\rangle) \\le r \\implies R(\\langle m, p, n\\rangle) \\le r$ by cycling tensor factors $(U, V, W) \\mapsto (V, W, U)$ and invoking `rect_tensor_delta`.",
-      "deps": ["N1"]
+      "deps": [
+        "N1"
+      ]
     },
     {
       "id": "N3",
@@ -51,7 +57,9 @@
       "label": "Rectangular lower bound n*m",
       "coq": "P116q_MatrixMultOpenProblems.rect_mm_rank_lower_bound_nm",
       "explain": "Applies `lin_dep_gt_dim` on the $n\\times m$ linear forms `bm_U` against a unit column matrix $B = E_{k_0, 0}$ to prove $n\\,m \\le r$ for all $p \\ge 1$.",
-      "deps": ["N1"]
+      "deps": [
+        "N1"
+      ]
     },
     {
       "id": "N4",
@@ -59,7 +67,9 @@
       "label": "Dual exponent upper bound alpha <= 1",
       "coq": "P116q_MatrixMultOpenProblems.alpha_upper_bound_1",
       "explain": "Proves unconditionally that `dual_mm_exponent_ge alpha` implies `alpha <= 1` by contradicting $n \\cdot \\lfloor n^\\alpha \\rfloor \\le r \\le C\\,n^{2+\\varepsilon}$ at $\\varepsilon = (\\alpha-1)/2$.",
-      "deps": ["N3"]
+      "deps": [
+        "N3"
+      ]
     },
     {
       "id": "N5",
@@ -67,10 +77,12 @@
       "label": "Dual exponent [0, 1] polyhedron",
       "coq": "P116q_MatrixMultOpenProblems.dual_exponent_polyhedron_feasible_iff",
       "explain": "Encodes $0 \\le \\alpha \\le 1$ in `P03e_HalfSpacePolyhedron`, leaving `dual_mm_exponent_eq_1_conjecture` ($\\alpha = 1$) open.",
-      "deps": ["N4"]
+      "deps": [
+        "N4"
+      ]
     }
   ],
-  "main_node": "N2",
+  "main_node": "N4",
   "parts": [
     "Schoolbook encoding and Kronecker-delta tensor extraction",
     "Trilinear cyclic symmetry and dimension lower bounds",

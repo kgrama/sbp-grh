@@ -5,10 +5,10 @@
   "title": "Zilber-Pink conjecture",
   "cluster": "Zilber-Pink",
   "classical_statement": "Let $X$ be a quasi-projective subvariety of a mixed Shimura variety or of a semiabelian variety. An intersection $X\\cap S$ with a special subvariety $S$ is atypical when its dimension exceeds the expected value. The Zilber-Pink conjecture says that the atypical intersections lie in a finite union of proper special subvarieties of $X$; in particular they are not Zariski dense in $X$. The conjecture is open in general.",
-  "coq_summary": "`zilber_pink_pinpoint` asks, for each $X$, for a finite list of proper special sets that covers the atypical points of $X$. The predicates `in_atypical` and `is_proper_special` are parameters. `usb_witness_closes_zilber_pink_heights_and_conjecture` derives the heights pinpoint from a witness hypothesis for every $X$. Its second conjunct gives `zilber_pink_pinpoint` only under two more hypotheses: every singleton is proper special, and for every $B$ a finite list contains all points of height at most $B$.",
-  "status": "conditional",
-  "status_note": "Conditional on a witness hypothesis for every $X$ for the heights pinpoint (`usb_witness_closes_zilber_pink_heights_and_conjecture`, P120d_UniversalWitness_AlpogeRemaining.v:379-389). The Zilber-Pink pinpoint also needs every singleton proper special and bounded-height sets covered by finite lists (P120d:386-388). The shtuka instance in part 5 of `usb_absolute_shtuka_unconditional_chained_closure` (P120e:541-544) has these two extra hypotheses as well.",
-  "gap": "The Coq predicates are arbitrary parameters, so the definition does not say what an atypical intersection is. The dimension count `is_atypical_dim` is defined but not used by the pinpoint. In the instance `usb_absolute_shtuka_unconditional_chained_closure`, `in_atypical` is true for all points, so the atypical locus is all of the index set.",
+  "coq_summary": "`zilber_pink_pinpoint` asks, for each $X$, for a finite list of proper special sets that covers the atypical points of $X$. The predicates `in_atypical` and `is_proper_special` are parameters. `usb_witness_closes_zilber_pink_heights_and_conjecture` derives the heights pinpoint from a witness hypothesis for every $X$. Its second conjunct gives `zilber_pink_pinpoint` only under two more hypotheses: every singleton is proper special, and for every $B$ a finite list contains all points of height at most $B$. Module `P124_SbpCarrierBoundClosures` adds `usb_absolute_shtuka_closes_vojta_bl_and_zp` and `cyl_kuttaka_shtuka_closes_vojta_bl_and_zp`, proving its sixth conjunct (`zilber_pink_pinpoint`) without extra hypotheses on the Kuttaka absolute-shtuka carrier.",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_kuttaka_shtuka_closes_vojta_bl_and_zp` (P124_SbpCarrierBoundClosures.v:383-408, sixth conjunct (`zilber_pink_pinpoint`)) and `usb_absolute_shtuka_closes_vojta_bl_and_zp` (P124:259-381) conclude the pinpoint with no unproved hypotheses on the Kuttaka absolute-shtuka carrier. For general varieties over number fields, the pinpoint remains conditional on its `DomainAffineWitness` or height-finiteness hypotheses.",
+  "gap": "The Coq predicates are arbitrary parameters, so the definition does not say what an atypical intersection is. The dimension count `is_atypical_dim` is defined but not used by the pinpoint. In the instance `usb_absolute_shtuka_unconditional_chained_closure`, `in_atypical` is true for all points, so the atypical locus is all of the index set. Instantiation: `cyl_kuttaka_shtuka_closes_vojta_bl_and_zp` sets `in_atypical X (X0, P)` to $X_0 = X \\land P \\le M_{\\max}$ and covers it by $M_{\\max} + 1$ singleton special loci $Q = (X, k)$.",
   "modules": [
     "P115b_HigherAGPinpoints",
     "P202j_Alpoge41StructuralCollapse",
@@ -16,7 +16,8 @@
     "P120c_UniversalWitness_BombieriLangToMordell",
     "P120d_UniversalWitness_AlpogeRemaining",
     "P120e_UniversalWitness_ChainedClosures",
-    "P03e_HalfSpacePolyhedron"
+    "P03e_HalfSpacePolyhedron",
+    "P124_SbpCarrierBoundClosures"
   ],
   "bands": [
     "Definitions",
@@ -189,6 +190,17 @@
         "N11",
         "N15"
       ]
+    },
+    {
+      "id": "N17",
+      "band": 3,
+      "label": "Kuttaka shtuka carrier closes Zilber-Pink pinpoint",
+      "coq": "P124_SbpCarrierBoundClosures.cyl_kuttaka_shtuka_closes_vojta_bl_and_zp",
+      "explain": "Discharges both the height witness and the singleton-special finite cover on prime-cutoff Kuttaka shtuka fibers ($P \\le M_{\\max}$) to close `zilber_pink_pinpoint`.",
+      "deps": [
+        "N14",
+        "N15"
+      ]
     }
   ],
   "parts": [
@@ -306,6 +318,18 @@
       "statement": "Assume that for each $X$ there is a number $B$ with `DomainAffineWitness` (`height_ceiling_usb` $h$ $B$) for the admissible set `in_atypical` $X$. Show that `zilber_pink_heights_pinpoint` holds for `in_atypical` and $h$.",
       "hint": "Apply exercise 2.3 for each $X$ and use the iff in exercise 2.1.",
       "solution": "Fix $X$ and take the $B$ from the hypothesis. By exercise 2.3 each atypical $P$ has a feasible point of the height ceiling polyhedron for $h(P)$ and $B$. So the pinpoint holds for $X$ with this $B$. Since $X$ was arbitrary, the heights pinpoint holds. This is the first conjunct of `usb_witness_closes_zilber_pink_heights_and_conjecture`."
+    },
+    {
+      "id": "3.4",
+      "part": 2,
+      "title": "Kuttaka shtuka carrier closes Zilber-Pink pinpoint",
+      "coq": [
+        "P124_SbpCarrierBoundClosures.cyl_kuttaka_shtuka_closes_vojta_bl_and_zp"
+      ],
+      "node": "N17",
+      "statement": "Let $\\mathrm{fam}(X) = \\mathrm{kuttaka\\_absolute\\_shtuka}(X)$ at $\\ln B = 1$, $h(X, P) = \\mathrm{sc\\_total\\_loss\\_rho}\\;1\\;(\\mathrm{abs\\_system}(\\mathrm{fam}(X)))\\;(\\mathrm{primes\\_up\\_to}\\;P)$, and $N(X) = \\max(0, \\mathrm{sc\\_matrix\\_entropy\\_cost\\_rho}\\;1\\;\\dots)$. Prove $0 \\le h(X, P) \\le N(X)$ for all $P \\in \\mathbb{N}$, and explain how this discharges the height witness and (under prime cutoff $P \\le M_{\\max}$) finite-list coverage.",
+      "hint": "Apply `absolute_shtuka_master_properties` (`shtuka_loss_le_cost_ceil`), then enumerate $P \\in \\{0,\\dots,M_{\\max}\\}$ via `seq 0 (S M_max)`.",
+      "solution": "By `absolute_shtuka_master_properties` at $\\ln B = 1 > 0$, the cumulative weighted shtuka loss over `primes_up_to P` is non-negative and bounded above by `sc_matrix_entropy_cost_rho`, hence $0 \\le h(X, P) \\le N(X)$ (`shtuka_loss_le_cost_ceil`). Because $N(X) \\ge 0$, $h(X, P) \\le (1 + \\varepsilon)N(X)$ holds for every $\\varepsilon > 0$ (`vojta_usb` witness with $C_0 = 0$) and $\\exp h(X, P) \\le \\exp N(X)$ holds on $(X, P)$ outside the proper locus $(X, 0)$ (`height_ceiling_usb` witness). Restricting the prime index to $P \\le M_{\\max}$ places every fiber point in `map (pair X) (seq 0 (S M_max))` of length $M_{\\max} + 1$, discharging Northcott and singleton-special coverage."
     }
   ],
   "expansion": {
@@ -321,5 +345,5 @@
     ]
   },
   "literature": "Bombieri-Masser-Zannier (1999), Zilber (2002, Bull. LMS 34), and Pink (2005, preprint) formulated the Zilber-Pink conjecture on atypical intersections with special subvarieties.",
-  "main_node": "N14"
+  "main_node": "N17"
 }

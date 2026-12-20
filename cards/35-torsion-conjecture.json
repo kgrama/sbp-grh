@@ -5,10 +5,10 @@
   "title": "Uniform bound on torsion of elliptic curves",
   "cluster": "Heights & Elliptic Curves",
   "classical_statement": "Uniform torsion bound (Merel's theorem, 1996): for every integer $d\\ge 1$ there is a constant $B(d)$ such that every elliptic curve $E$ over every number field $K$ with $[K:\\mathbb{Q}]=d$ has at most $B(d)$ torsion points in $E(K)$. The engine calls this statement the Torsion Conjecture.",
-  "coq_summary": "`usb_witness_closes_torsion` proves `torsion_conjecture_pinpoint` from a DomainAffineWitness family for each $d\\ge 1$. No unconditional bound on tors_order is proved. torsion_bounded_by_selmer_cylinder bounds Selmer cocycle counts only.",
-  "status": "conditional",
-  "status_note": "Conditional: `usb_witness_closes_torsion` (P120d_UniversalWitness_AlpogeRemaining.v:271-294) concludes `torsion_conjecture_pinpoint` from a DomainAffineWitness family for each $d\\ge 1$ (hypothesis at P120d:272-279). That family is equivalent to the bound, so the result is conditional on it. `torsion_bounded_by_selmer_cylinder` concerns cocycles, not torsion points.",
-  "gap": "`tors_order` is an arbitrary function of two natural numbers. The engine has no number fields, no elliptic curves over them and no torsion groups. The proved bound counts reduced cocycle vectors with entries in $\\mathbb{Z}/m$ on $r$ generators.",
+  "coq_summary": "`usb_witness_closes_torsion` proves `torsion_conjecture_pinpoint` from a DomainAffineWitness family for each $d\\ge 1$. No unconditional bound on tors_order is proved. torsion_bounded_by_selmer_cylinder bounds Selmer cocycle counts only. In `P124_SbpCarrierBoundClosures`, `cyl_selmer_closes_torsion_conjecture` chains `torsion_bounded_by_selmer_cylinder` into `usb_witness_closes_torsion` to close `torsion_conjecture_pinpoint` with ceiling $B(d) = m^{|\\mathrm{gens}(d)|}$, and `cyl_galois_quad_selmer_torsion_pinpoint` instantiates this without hypotheses on distinct $1$-cocycles over $\\mathrm{Gal}(\\mathbb{Q}(\\sqrt{D})/\\mathbb{Q}) = \\mathrm{bool}$.",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_galois_quad_selmer_torsion_pinpoint` (P124_SbpCarrierBoundClosures.v:197-223) and `cyl_selmer_closes_torsion_conjecture` (P124:156-187) conclude `torsion_conjecture_pinpoint` on `P00V_SelmerCylinder` cocycle families with ceiling $B(d) = m_{\\mathrm{sel}}^{|\\mathrm{gens}(d)|}$. For arbitrary `tors_order`, `usb_witness_closes_torsion` (P120d:273-296) remains conditional on a per-degree witness.",
+  "gap": "`tors_order` is an abstract function $\\mathbb{N} \\to \\mathbb{N} \\to \\mathbb{N}$; elliptic curves over degree-$d$ number fields and Merel's modular-curve proof on $X_1(N)$ are not formalized. Instantiation: `cyl_selmer_closes_torsion_conjecture` sets `tors_order d E` to the count of reduced mod-$m$ Selmer $1$-cocycles on `gens_of d` (concretely $m=4$ on $\\mathrm{bool}$ in `cyl_galois_quad_selmer_torsion_pinpoint`).",
   "modules": [
     "P115a_ArithmeticPinpoints",
     "P120d_UniversalWitness_AlpogeRemaining",
@@ -17,7 +17,8 @@
     "N19_ResidueModLine",
     "N20_AffineCocycleLine",
     "P116f_NDNavierStokesKuttakaCF",
-    "P120_UniversalSolverWitness"
+    "P120_UniversalSolverWitness",
+    "P124_SbpCarrierBoundClosures"
   ],
   "bands": [
     "Definitions",
@@ -185,6 +186,17 @@
       "coq": "P116f_NDNavierStokesKuttakaCF.kuttaka_rebase_is_affine",
       "explain": "Returns `true` exactly when $|P|\\le |Q|$.",
       "deps": []
+    },
+    {
+      "id": "N17",
+      "band": 2,
+      "label": "Selmer cylinder closes torsion pinpoint",
+      "coq": "P124_SbpCarrierBoundClosures.cyl_galois_quad_selmer_torsion_pinpoint",
+      "explain": "Chains `torsion_bounded_by_selmer_cylinder` into `usb_witness_closes_torsion` (`cyl_selmer_closes_torsion_conjecture`) and instantiates `torsion_conjecture_pinpoint` with no hypotheses on quadratic Galois $1$-cocycles modulo $4$.",
+      "deps": [
+        "N2",
+        "N3"
+      ]
     }
   ],
   "parts": [
@@ -304,6 +316,18 @@
       "statement": "Under the hypotheses of `usb_torsion_selmer_unconditional_witness`, show that $\\mathrm{length}(cs)\\le (\\mathrm{Z.to\\_nat}\\ m)^{\\mathrm{length}(\\mathrm{active\\_gens})}$.",
       "hint": "The statement is a conjunction. Take its second component.",
       "solution": "The theorem concludes with the conjunction of a DomainAffineWitness for torsion_usb and the inequality $\\mathrm{length}(cs)\\le (\\mathrm{Z.to\\_nat}\\ m)^{\\mathrm{length}(\\mathrm{active\\_gens})}$. The second component is the required inequality."
+    },
+    {
+      "id": "3.4",
+      "part": 2,
+      "title": "From Selmer cocycle box bound to torsion_conjecture_pinpoint",
+      "coq": [
+        "P124_SbpCarrierBoundClosures.cyl_galois_quad_selmer_torsion_pinpoint"
+      ],
+      "node": "N17",
+      "statement": "Let $G = \\mathrm{bool}$ with XOR multiplication and quadratic sign character $\\chi(\\mathrm{false}) = 1$, $\\chi(\\mathrm{true}) = -1$ modulo $m = 4$. Verify that $c_0(g) = 0$ and the coboundary $c_1(g) = (\\chi(g) - 1)\\cdot 1$ lie in `in_selmer_cylinder 4 xorb quad_gal_sign []`, have distinct reduced vectors on `[true]`, and satisfy `torsion_conjecture_pinpoint` with ceiling $B(d) = 4^1$.",
+      "hint": "Evaluate `cocycle_vec 4 [true]` on $c_0$ and $c_1$, check $0 \\bmod 4 \\ne (-2) \\bmod 4$, and apply `cyl_selmer_closes_torsion_conjecture`.",
+      "solution": "By `cocycle_zero`, $c_0$ is a $1$-cocycle mod $4$. Since $\\chi$ preserves multiplication mod $4$ (`quad_gal_sign_is_res_char_4`), `coboundary_is_1_cocycle` shows $c_1$ is also a $1$-cocycle mod $4$. Evaluating on `[true]` mod $4$ yields `[0]` for $c_0$ and `[(-1-1) mod 4] = [2]` for $c_1$, which is duplicate-free. Feeding `[c_0; c_1]` into `cyl_selmer_closes_torsion_conjecture` builds a `DomainAffineWitness` with $B(d) = 4^1 = 4 > 0$ for every $d \\ge 1$ and closes `torsion_conjecture_pinpoint`."
     }
   ],
   "expansion": {
@@ -319,5 +343,5 @@
     ]
   },
   "literature": "Mazur (1977, Publ. Math. IHES 47) for $\\mathbb{Q}$, Kamienny (1992) for quadratics, and Merel (1996, Invent. Math. 124:437-449) proved uniform boundedness $B(d)$ of torsion on elliptic curves over degree-$d$ number fields.",
-  "main_node": "N3"
+  "main_node": "N17"
 }

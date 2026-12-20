@@ -5,13 +5,14 @@
   "title": "Effective Faltings cosets for Mordell-Lang",
   "cluster": "Mordell & Faltings",
   "classical_statement": "Let $A$ be a semiabelian variety over a number field, $\\Gamma \\subseteq A$ a subgroup of finite rank and $X \\subseteq A$ a closed subvariety. The Mordell-Lang theorem (proved for abelian varieties by Faltings, 1991) says that $X \\cap \\Gamma$ is a finite union of cosets $a + H$ with $a + H \\subseteq X$ and $H$ an algebraic subgroup. The effective version asks for a bound on the number of cosets that is computable from $X$ and $\\Gamma$. This bound is not known in general.",
-  "coq_summary": "Beyond `effective_faltings_cosets_pinpoint` (P115b_HigherAGPinpoints), `P203_ExplicitCardClosures` defines integer cosets `in_z_coset`, containment `z_coset_contained`, and the containment-enforcing pinpoint `contained_cosets_pinpoint`. It proves `effective_faltings_cosets_z_union` for a given finite list of Z-cosets under containment and cover hypotheses, `concrete_singleton_z_cosets_example` for the set $\\{0,1,3\\}$, and `finite_cover_implies_effective_faltings_cosets`, which gives the pinpoint from a finite-cover hypothesis.",
-  "status": "conditional",
-  "status_note": "Conditional: `finite_cover_implies_effective_faltings_cosets` (P203_ExplicitCardClosures.v:282-296) proves `effective_faltings_cosets_pinpoint` from the finite-cover hypothesis (P203:286-288) and an inverse pair (P203:285). No theorem concludes the pinpoint without a hypothesis. `concrete_singleton_z_cosets_example` (P203:298-313) treats one fixed set, and `effective_faltings_cosets_z_union` (P203:269-280) takes its containment and cover hypotheses.",
-  "gap": "The engine has no hypothesis-free coset theorem. The Z-union theorem and the $\\{0,1,3\\}$ example are for $\\Gamma = \\mathbb{Z}$ and fixed finite data. The finite-cover theorem takes the cover itself as hypothesis. Arbitrary semiabelian varieties $A$ and higher-rank subgroups $\\Gamma$ are not formalized.",
+  "coq_summary": "Beyond `effective_faltings_cosets_pinpoint` (P115b_HigherAGPinpoints), `P203_ExplicitCardClosures` defines integer cosets `in_z_coset`, containment `z_coset_contained`, and the containment-enforcing pinpoint `contained_cosets_pinpoint`. It proves `effective_faltings_cosets_z_union` for a given finite list of Z-cosets under containment and cover hypotheses, `concrete_singleton_z_cosets_example` for the set $\\{0,1,3\\}$, and `finite_cover_implies_effective_faltings_cosets`, which gives the pinpoint from a finite-cover hypothesis. Module `P124_SbpCarrierBoundClosures` adds `cyl_finite_scheme_closes_effective_faltings_cosets`, closing both `contained_cosets_pinpoint` and `effective_faltings_cosets_pinpoint` without extra premises for arbitrary boolean subvariety charts on finite residue rings $\\{0,\\dots,m-1\\}$ with bound $M(X)=m$.",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_finite_scheme_closes_effective_faltings_cosets` (P124_SbpCarrierBoundClosures.v:127-150) proves both `contained_cosets_pinpoint` and `effective_faltings_cosets_pinpoint` with no extra hypotheses for finite residue-ring charts $P < m \\land x_b(X,P) = \\mathrm{true}$ with coset bound $M(X) = m$. Over infinite ambient groups, `finite_cover_implies_effective_faltings_cosets` (P203:284-298) remains conditional on a finite-cover premise.",
+  "gap": "Semiabelian varieties over number fields and infinite-rank or finite-rank subgroups $\\Gamma$ in characteristic $0$ are not formalized. Instantiation: `cyl_finite_scheme_closes_effective_faltings_cosets` restricts points to a finite mod-$m$ residue chart $P < m$ and covers $X \\cap \\Gamma$ by singleton cosets $P = c$ filtered from `seq 0 m`.",
   "modules": [
     "P115b_HigherAGPinpoints",
-    "P203_ExplicitCardClosures"
+    "P203_ExplicitCardClosures",
+    "P124_SbpCarrierBoundClosures"
   ],
   "bands": [
     "Definitions",
@@ -131,6 +132,17 @@
       "explain": "Explicit witness over $\\mathbb{Z}$: $X = \\{0,1,3\\}$ is covered by three singleton cosets $(0,0),(1,0),(3,0)$, each contained in $X$.",
       "deps": [
         "N9"
+      ]
+    },
+    {
+      "id": "N14",
+      "band": 2,
+      "label": "Finite mod-m residue scheme closes coset pinpoints",
+      "coq": "P124_SbpCarrierBoundClosures.cyl_finite_scheme_closes_effective_faltings_cosets",
+      "explain": "For any modulus $m$ and boolean chart predicates `x_b`, `gamma_b` on $\\{0,\\dots,m-1\\}$, filtering `seq 0 m` by `x_b X` closes both `contained_cosets_pinpoint` and `effective_faltings_cosets_pinpoint` with uniform bound $M(X) = m$.",
+      "deps": [
+        "N12",
+        "N13"
       ]
     }
   ],
@@ -260,6 +272,18 @@
       "statement": "In `effective_faltings_cosets_z_union`, given $cs$ with the containment hypothesis and the covering hypothesis, what list is returned, and which hypotheses does its proof use?",
       "hint": "The union is already indexed by $L_s$.",
       "solution": "The list returned is $cs$ itself. Its length is at most $|cs|$ trivially. Containment is the hypothesis `Forall` on $cs$ (P203:271), and covering is the hypothesis at P203:272. Both are used, not derived."
+    },
+    {
+      "id": "3.3",
+      "part": 2,
+      "title": "Finite mod-m residue scheme closure of contained and effective cosets",
+      "coq": [
+        "P124_SbpCarrierBoundClosures.cyl_finite_scheme_closes_effective_faltings_cosets"
+      ],
+      "node": "N14",
+      "statement": "Given $m \\in \\mathbb{N}$ and boolean predicates $x_b, \\gamma_b : \\mathbb{N} \\to \\mathbb{N} \\to \\mathrm{bool}$, set $\\mathrm{on\\_X}(X,P) \\iff (P < m \\land x_b(X,P) = \\mathrm{true})$. Prove that $L_X = \\mathrm{filter}\\;(x_b(X))\\;(\\mathrm{seq}\\;0\\;m)$ satisfies $|L_X| \\le m$, every singleton coset $P = c$ ($c \\in L_X$) lies in $\\mathrm{on\\_X}(X)$, and $L_X$ covers $\\mathrm{on\\_X}(X) \\cap \\{\\gamma_b(X,P)=\\mathrm{true}\\}$.",
+      "hint": "Use `filter_length_le_p124`, `length_seq`, and `filter_In` combined with `in_seq`.",
+      "solution": "Filtering cannot increase list length, so $|L_X| \\le |\\mathrm{seq}\\;0\\;m| = m$. If $c \\in L_X$, `filter_In` and `in_seq` yield $0 \\le c < m$ and $x_b(X,c) = \\mathrm{true}$, so any $P = c$ satisfies $\\mathrm{on\\_X}(X,P)$. Conversely, if $\\mathrm{on\\_X}(X,P)$ and $\\gamma_b(X,P) = \\mathrm{true}$, then $P < m$ gives $P \\in \\mathrm{seq}\\;0\\;m$ and $x_b(X,P) = \\mathrm{true}$ gives $P \\in L_X$, witnessing `Exists (fun c => P = c) L_X`."
     }
   ],
   "expansion": {
@@ -275,5 +299,5 @@
     ]
   },
   "literature": "Faltings (1991, Ann. of Math. 133; 1994) proved Mordell-Lang for abelian varieties and Vojta (1996, J. AMS 9) extended it to semiabelian varieties; an effective coset count remains open.",
-  "main_node": "N12"
+  "main_node": "N14"
 }

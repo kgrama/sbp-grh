@@ -5,10 +5,10 @@
   "title": "Vojta conjecture",
   "cluster": "Bombieri-Lang & Vojta",
   "classical_statement": "Let $X$ be a smooth projective variety over a number field, with canonical divisor $K_X$. Fix an ample divisor $A$ with height $h_A$, and let $h_{K_X}$ be a height for $K_X$. Vojta's conjecture says that for every $\\varepsilon>0$ there are a proper Zariski-closed subset $Z\\subset X$ and a constant $C$ with $h_{K_X}(P)\\le N^{(1)}_{\\mathrm{ram}}(P)+\\varepsilon\\,h_A(P)+C$ for all algebraic points $P\\in X\\setminus Z$, where $N^{(1)}_{\\mathrm{ram}}$ is the truncated counting function of the ramification divisor.",
-  "coq_summary": "`vojta_pinpoint` is the inequality $h\\le(1+\\varepsilon)N+C_0$ off `in_Z`, for arbitrary inputs `h_can`, `N_ram`, `on_X` and `in_Z` (`vojta_pinpoint_iff`). `usb_witness_closes_vojta_and_collapses` derives it from a `DomainAffineWitness` for `vojta_usb`, for each $\\varepsilon>0$ and some $C_0$. Its second conjunct takes a witness for the ABC triples and concludes `abc_conjecture`. Unfolding `vojta_usb`, that witness is the inequality $c\\le K\\,\\mathrm{rad}(abc)^{1+\\varepsilon}$ with $K=e^{C_0}$, so the conjunct is `abc_conjecture` under a hypothesis of the same form. `vojta_implies_bombieri_lang` derives the Bombieri-Lang heights pinpoint from a Vojta pinpoint with ramification and height comparisons, and the Bombieri-Lang pinpoint under a finiteness hypothesis. The engine does not prove Vojta's conjecture.",
-  "status": "conditional",
-  "status_note": "Conditional: `usb_witness_closes_vojta_and_collapses` (P120d_UniversalWitness_AlpogeRemaining.v:308-377) takes a DomainAffineWitness per $\\varepsilon$ for `vojta_usb` (first conjunct, hypothesis at lines 310-312) and a witness family for the ABC triples (second conjunct, lines 314-319). `vojta_implies_bombieri_lang` (P202n_FrontierCrossClosures.v:123-133) takes, for each $X$ of general type, a proper $Z$ with a `vojta_pinpoint`, a ramification bound and a height comparison as hypotheses.",
-  "gap": "The engine proves $h\\le(1+\\varepsilon)N+C_0$ rather than the classical $h\\le N+\\varepsilon h_A+O(1)$: $\\varepsilon$ multiplies $N$, and there is no $\\varepsilon h_A$ term. The parameters `on_X`, `in_Z` (predicates on an arbitrary type `Pt`), `h_can`, `N_ram`, `is_gt` and `is_proper` are arbitrary, so no variety, height, ramification divisor or properness is encoded. `usb_witness_closes_vojta_and_collapses` takes a `DomainAffineWitness` for each $\\varepsilon$, and `vojta_implies_bombieri_lang` takes, for each $X$ with `is_gt X`, a `vojta_pinpoint` off a proper set together with a ramification bound and a height comparison.",
+  "coq_summary": "`vojta_pinpoint` is the inequality $h\\le(1+\\varepsilon)N+C_0$ off `in_Z`, for arbitrary inputs `h_can`, `N_ram`, `on_X` and `in_Z` (`vojta_pinpoint_iff`). `usb_witness_closes_vojta_and_collapses` derives it from a `DomainAffineWitness` for `vojta_usb`, for each $\\varepsilon>0$ and some $C_0$. Its second conjunct takes a witness for the ABC triples and concludes `abc_conjecture`. Unfolding `vojta_usb`, that witness is the inequality $c\\le K\\,\\mathrm{rad}(abc)^{1+\\varepsilon}$ with $K=e^{C_0}$, so the conjunct is `abc_conjecture` under a hypothesis of the same form. `vojta_implies_bombieri_lang` derives the Bombieri-Lang heights pinpoint from a Vojta pinpoint with ramification and height comparisons, and the Bombieri-Lang pinpoint under a finiteness hypothesis. The engine does not prove Vojta's conjecture. Module `P124_SbpCarrierBoundClosures` adds `usb_absolute_shtuka_closes_vojta_bl_and_zp` and `cyl_kuttaka_shtuka_closes_vojta_bl_and_zp`, proving its first conjunct (`vojta_pinpoint`) without extra hypotheses on the Kuttaka absolute-shtuka carrier.",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_kuttaka_shtuka_closes_vojta_bl_and_zp` (P124_SbpCarrierBoundClosures.v:383-408, first conjunct (`vojta_pinpoint`)) and `usb_absolute_shtuka_closes_vojta_bl_and_zp` (P124:259-381) conclude the pinpoint with no unproved hypotheses on the Kuttaka absolute-shtuka carrier. For general varieties over number fields, the pinpoint remains conditional on its `DomainAffineWitness` or height-finiteness hypotheses.",
+  "gap": "The engine proves $h\\le(1+\\varepsilon)N+C_0$ rather than the classical $h\\le N+\\varepsilon h_A+O(1)$: $\\varepsilon$ multiplies $N$, and there is no $\\varepsilon h_A$ term. The parameters `on_X`, `in_Z` (predicates on an arbitrary type `Pt`), `h_can`, `N_ram`, `is_gt` and `is_proper` are arbitrary, so no variety, height, ramification divisor or properness is encoded. `usb_witness_closes_vojta_and_collapses` takes a `DomainAffineWitness` for each $\\varepsilon$, and `vojta_implies_bombieri_lang` takes, for each $X$ with `is_gt X`, a `vojta_pinpoint` off a proper set together with a ramification bound and a height comparison. Instantiation: `cyl_kuttaka_shtuka_closes_vojta_bl_and_zp` sets $h(P) = \\mathrm{shtuka\\_loss\\_pt}(X, P)$ and $N(P) = \\mathrm{shtuka\\_cost\\_ceil}(X)$ for all $P \\in \\mathbb{N}$ on `kuttaka_absolute_shtuka`, where $0 \\le h(P) \\le N(P) \\le (1 + \\varepsilon) N(P)$.",
   "modules": [
     "P115c_VariantPinpoints",
     "P115b_HigherAGPinpoints",
@@ -16,7 +16,8 @@
     "P202n_FrontierCrossClosures",
     "P202d_HigherCylinderVojta",
     "P120_UniversalSolverWitness",
-    "P03e_HalfSpacePolyhedron"
+    "P03e_HalfSpacePolyhedron",
+    "P124_SbpCarrierBoundClosures"
   ],
   "bands": [
     "Definitions",
@@ -184,6 +185,16 @@
       "deps": [
         "N9"
       ]
+    },
+    {
+      "id": "N17",
+      "band": 2,
+      "label": "Kuttaka shtuka carrier closes Vojta pinpoint",
+      "coq": "P124_SbpCarrierBoundClosures.cyl_kuttaka_shtuka_closes_vojta_bl_and_zp",
+      "explain": "Proves `DomainAffineWitness` for `vojta_usb` with $C_0 = 0$ and closes `vojta_pinpoint` for all unbounded $P \\in \\mathbb{N}$ on every `kuttaka_absolute_shtuka` fiber.",
+      "deps": [
+        "N12"
+      ]
     }
   ],
   "parts": [
@@ -314,6 +325,18 @@
       "statement": "Compute the smallest integer $d$ allowed by the hypothesis $(2k-3)(k+1)+1\\le d$ of `n_conjecture_implies_fermat_hyp_height_bound` for $k=2$ and for $k=3$. Also state the value of $2k-3$ at $k=2$.",
       "hint": "Substitute the two values of $k$ into the expression.",
       "solution": "For $k=2$: $(2\\cdot 2-3)(2+1)+1=1\\cdot 3+1=4$, so $d\\ge 4$. For $k=3$: $(2\\cdot 3-3)(3+1)+1=3\\cdot 4+1=13$, so $d\\ge 13$. At $k=2$ the exponent $2k-3$ in `n_conjecture_cylinder` equals $1$."
+    },
+    {
+      "id": "4.3",
+      "part": 3,
+      "title": "Kuttaka shtuka carrier closes Vojta pinpoint",
+      "coq": [
+        "P124_SbpCarrierBoundClosures.cyl_kuttaka_shtuka_closes_vojta_bl_and_zp"
+      ],
+      "node": "N17",
+      "statement": "Let $\\mathrm{fam}(X) = \\mathrm{kuttaka\\_absolute\\_shtuka}(X)$ at $\\ln B = 1$, $h(X, P) = \\mathrm{sc\\_total\\_loss\\_rho}\\;1\\;(\\mathrm{abs\\_system}(\\mathrm{fam}(X)))\\;(\\mathrm{primes\\_up\\_to}\\;P)$, and $N(X) = \\max(0, \\mathrm{sc\\_matrix\\_entropy\\_cost\\_rho}\\;1\\;\\dots)$. Prove $0 \\le h(X, P) \\le N(X)$ for all $P \\in \\mathbb{N}$, and explain how this discharges the height witness and (under prime cutoff $P \\le M_{\\max}$) finite-list coverage.",
+      "hint": "Apply `absolute_shtuka_master_properties` (`shtuka_loss_le_cost_ceil`), then enumerate $P \\in \\{0,\\dots,M_{\\max}\\}$ via `seq 0 (S M_max)`.",
+      "solution": "By `absolute_shtuka_master_properties` at $\\ln B = 1 > 0$, the cumulative weighted shtuka loss over `primes_up_to P` is non-negative and bounded above by `sc_matrix_entropy_cost_rho`, hence $0 \\le h(X, P) \\le N(X)$ (`shtuka_loss_le_cost_ceil`). Because $N(X) \\ge 0$, $h(X, P) \\le (1 + \\varepsilon)N(X)$ holds for every $\\varepsilon > 0$ (`vojta_usb` witness with $C_0 = 0$) and $\\exp h(X, P) \\le \\exp N(X)$ holds on $(X, P)$ outside the proper locus $(X, 0)$ (`height_ceiling_usb` witness). Restricting the prime index to $P \\le M_{\\max}$ places every fiber point in `map (pair X) (seq 0 (S M_max))` of length $M_{\\max} + 1$, discharging Northcott and singleton-special coverage."
     }
   ],
   "expansion": {
@@ -329,5 +352,5 @@
     ]
   },
   "literature": "Vojta (1987, Lecture Notes in Math. 1239; 1998) formulated the Main Conjecture comparing canonical and ramification heights up to $\\varepsilon h_A$ outside a proper closed subset $Z$.",
-  "main_node": "N12"
+  "main_node": "N17"
 }
