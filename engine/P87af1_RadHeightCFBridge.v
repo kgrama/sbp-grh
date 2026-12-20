@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87af1_RadHeightCFBridge.v — Radical-Height Excess, Ramanujan `exp` CF,
  *   Kuttaka Reduction & Polyhedron Ricci-Flow Bridge (Sections 1–5 of P87af)
  *

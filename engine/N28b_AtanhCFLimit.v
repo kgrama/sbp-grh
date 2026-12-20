@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N28b_AtanhCFLimit.v — Convergence of the Ramanujan ln/atanh continued fraction.
  *
  *  Imports [N13b_RamanujanCFLine] (gcf_p, gcf_q, ram_ln_a, ram_ln_b), [N28a_AtanhPadeRemainder]

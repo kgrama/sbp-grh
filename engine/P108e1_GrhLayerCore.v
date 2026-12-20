@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108e1_GrhLayerCore.v — Typed Layer 1–4 GRH Contracts & SBP Witnesses
  *
  *  Core definitions and unconditional partial witnesses factored out of

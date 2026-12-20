@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00J_PolarMirrorCylinder.v — The SBP Polar Mirror Cylinder (L_rho x S^1_theta),
     composed from N02_RadialLogLine (L_rho) and N03_PhaseCircleLine (S^1_theta).
 

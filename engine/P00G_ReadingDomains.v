@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00G_ReadingDomains.v — the number line represents a domain; P00E ops are its native ops.
 
     A reading takes a displacement d from the mirror to an element of a domain

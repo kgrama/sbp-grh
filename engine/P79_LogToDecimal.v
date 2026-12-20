@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P79_LogToDecimal.v — Log-to-decimal scaling over the SBP width ladder.
 
     The SBP width ladder is every even width 6, 8, 10, ..., 24, ..., 256, ..., 1024.

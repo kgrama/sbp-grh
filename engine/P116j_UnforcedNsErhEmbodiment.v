@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P116j_UnforcedNsErhEmbodiment.v — The Unforced NS Phase Diagram Embodies ERH
  *  1. Unforced subcritical prime confinement <-> no finite-time blow-up <-> nu_crit < nu.
  *  2. Forward ERH/GRH/Dedekind/HP closure from unforced prime trapping + Converse:

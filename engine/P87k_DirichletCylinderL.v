@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87k_DirichletCylinderL.v — Dirichlet Characters, Quadratic Twists, and
     `L(s, chi)` on the Universal SBP Cylinder (`P00R_CylinderEquivalence`)
     (P87 composed analysis series).

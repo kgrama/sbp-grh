@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00P_SbpLogHeights.v — SBP Log-Magnitude Bounds & Adelic Height Calculus
     (mirroring the log-bound / tropical-sum / adelic-height engine on top of
     N05_ContinuousLine, N06_RebaseLine, N08_SentinelLine, and P00O_UniversalDomains).

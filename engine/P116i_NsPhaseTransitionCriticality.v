@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P116i_NsPhaseTransitionCriticality.v — Third States & Phase Transitions (Forced & Unforced NS)
  *  1. n-D CF parabolic transition at rho=1/4 (Delta=1-4*rho): Binet vs Jordan (k+1)(b/2)^k vs poles.
  *  2. Forced 3D saddle-node at F_crit=4/27*nu*lam1*Om*, Om_fold=4/9*Om*: bistable/double-root/blow-up.

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P85s_HeterodyneSum.v — the sum x + y of two heterodyne operands.
 
     Operand x sits in base B_A at position a, operand y in base B_B at

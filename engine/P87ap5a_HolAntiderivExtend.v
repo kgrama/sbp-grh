@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ap5a_HolAntiderivExtend.v — Half-plane extension of [P' + W = 0].
 
     For holomorphic pairs [(P, P')] and [(W, W')] on [Re > sig0], the relation

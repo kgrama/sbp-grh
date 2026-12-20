@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00O_UniversalDomains.v — Universal Algebraic Domain Representation on the
     Composite Hyperplane (P00N_CompositeHyperplane): arbitrary groups, rings,
     Galois fields GF(p) / GF(q)^x / GF(2^W), dual numbers, split-complex numbers,

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N21_EisensteinLine.v — Pure 1D Eisenstein Divisor-Power & Real-Analytic
  *   Eisenstein Summand Line (N21 pure 1D axis layer).
  *

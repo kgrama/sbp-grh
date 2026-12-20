@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P07_CsdLadder.v — the CSD rebase ladder for an arbitrary tap list.
 
     P19_NoBarrel.v:9, P53_CarryModels.v:8 and P75_Theorems.v:171 each carry one

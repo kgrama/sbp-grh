@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P85k_DirichletKernel.v — 1D Trigonometric Dirichlet Kernel on `[0, 1/2]`
     (P85 sum/ops series).
 

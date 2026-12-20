@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P115c_VariantPinpoints.v — SBP Polyhedron & Single-Point Pinpoints for
  *   the 12 Remaining Catalog Variants + Unconditional Cross-Collapse:
  *     1. AbcInequalityFields      2. AbcInequalityRelative

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P96a_ChordPieceError.v — the error of one piece of P96_ChainCorrection.v.
 
     A piece reads a curve f between two endpoints at idx slots k c and

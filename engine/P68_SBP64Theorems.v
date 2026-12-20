@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P68_SBP64Theorems.v — Formal Coq Proofs for SBP64, SBP96 Overlay & Algebraic Log-Phi Base.
     Verified with Coq / Rocq Prover 9.1.1. *)
 

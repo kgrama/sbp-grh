@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P01a_EulerBaseStep.v — Base-Line Euler Steps on P01_BaseVariantCylinder.
 
     Singular focused module (~65 lines):

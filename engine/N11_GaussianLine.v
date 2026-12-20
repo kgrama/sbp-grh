@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N11_GaussianLine.v — The 1D Mirrored Gaussian Kernel Line.
     Pure 1D Gaussian axis `gauss_kernel t x := exp (- PI * t * x * x)`
     on the SBP number lines (`N01_SignMirrorLine` even symmetry `x |-> -x`,

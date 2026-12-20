@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108t2_PrincipalCylNonZero.v — Unconditional Half-Plane Nonvanishing
  *   for Principal Characters ([f = 1]) on ALL [0 < Re(s)].
  *

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P116p_GeometryOpenProblems2.v — Five Classical Open Problems in Geometry:
  *   1. Sphere Packing Density (1D unit lattice, 2D hex > square, E_8 > Z^8 by 16x, D_d packs)
  *   2. Kakeya / Besicovitch Conjecture (Euclidean Kakeya sets & F_p^2 finite-field lower bound p(p+1)/2)

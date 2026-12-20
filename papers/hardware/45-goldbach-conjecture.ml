@@ -936,8 +936,8 @@ let hs_defect hs pt =
   rmax (iZR 0) (rminus (rdot hs.hs_normal pt) hs.hs_rhs)
 
 (** val goldbach_polyhedron :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
-    -> halfSpace list **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> halfSpace list **)
 
 let goldbach_polyhedron rho_p rho_q rho_m =
   { hs_normal = ((iZR ((~-) 1)) :: ((iZR 0) :: ((iZR 0) :: []))); hs_rhs =

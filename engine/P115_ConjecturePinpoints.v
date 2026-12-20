@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P115_ConjecturePinpoints.v — Minimal Unproven-Surface Pinpoint Ledger
  *   for P108 (GRH), P109 (ABC), P110 (Roth), P111 (Mordell/Shafarevich/FLT),
  *   and P112 (Shimura Modularity)

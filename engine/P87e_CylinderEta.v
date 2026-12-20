@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87e_CylinderEta.v — Critical-Strip Dirichlet Eta on the SBP Cylinder
     (`P00R_CylinderEquivalence`), Klein Four-Group Flips, and Mirror Confinement
     (P87 composed analysis series).

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P85n2_MirrorMellinPoles.v — Mirror-Sentinel Mellin Pole Benchmarks &
  *   Exact Pole Split on [1, oo) (Link 4a of Gap 4)
  *

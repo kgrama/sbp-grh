@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P03a_SiegelBoundCylinder.v — Siegel-Weil / Rallis Lower-Height Bound Cylinder
  *
  *  Built strictly on [Stdlib] + [N21_EisensteinLine] + [P00P_SbpLogHeights] +

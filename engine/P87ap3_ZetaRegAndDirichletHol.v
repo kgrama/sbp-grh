@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ap3_ZetaRegAndDirichletHol.v — Eta Value [eta_val] on [Re(s) > 0],
     its Analyticity, and the Global Right-Half Relation
     [eta_factor(s) * Z_star(s) = (s - 1) * eta_val(s)].

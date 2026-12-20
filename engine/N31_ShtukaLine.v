@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N31_ShtukaLine.v — Pure Shtuka Number Line: Filtered Integer-Matrix
  *   Subspaces, Concrete mod-p Reduction, Frobenius Compatibility & Rank-2
  *   Minor Dimension Theorems.

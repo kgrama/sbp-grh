@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ae1_EulerWallisKuttaka.v — Euler-Wallis Transfer Matrices,
  *   Ramanujan Cayley Euler Product & Critical-Strip Bridge (Sections 1–4 of P87ae)
  *

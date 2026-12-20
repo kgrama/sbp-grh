@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N09a_PrimeSieveLine.v — Pure 1D Decidable Prime Sieve, Euclid Coprimality,
  *   and Radial-Decay Tail Vanishing on [N09_RadialDecayLine].
  *

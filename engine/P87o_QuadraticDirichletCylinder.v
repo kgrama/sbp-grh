@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87o_QuadraticDirichletCylinder.v — Lifting the 1D Quadratic Line
     (`N12_QuadraticLine.qleg`) onto the Universal SBP Cylinder (`P00R` / `P87k`)
     (P87 composed analysis series).

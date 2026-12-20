@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N09_RadialDecayLine.v — The 1D Mirrored Radial Decay Line.
     Solves the radial-decay axis `radial_decay sg k := exp (- sg * ln (INR (S k)))`
     on the continuous SBP mirrored number line (`N05_ContinuousLine.u_not_sign`:

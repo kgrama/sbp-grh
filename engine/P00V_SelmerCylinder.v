@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00V_SelmerCylinder.v — Pure Selmer Cylinder (Intersection of N19, N20, N17)
  *
  *  Defines the Selmer group as an SBP **cylinder** — the intersection of

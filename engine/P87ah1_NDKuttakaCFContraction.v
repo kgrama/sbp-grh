@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ah1_NDKuttakaCFContraction.v — Arbitrary-Dimension nD Real Kuttaka /
  *   Generalized Continued-Fraction Operators, Multi-Modal Stieltjes/Ramanujan
  *   CF Resolvents, and Viscous Navier-Stokes Enstrophy Contraction

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87s_KuttakaModularInversion.v — Applying Signed *Kuttaka* (`N13_SignedCFLine`)
     to Constructive Termination, Modular Inversion on `N12_QuadraticLine`, and
     the Radial Mirror `t <-> 1/t` of `P87c_PsiEtaModular`

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P85g_FourierIntegral.v — Gaussian Fourier Channels & Improper Transform
     (P85 sum/ops series).
 

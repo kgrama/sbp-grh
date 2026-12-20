@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P116a_MillenniumFrameworks.v — SBP Frameworks for the 5 Remaining
  *   Millennium Problems: BSD, Yang-Mills, Navier-Stokes, Hodge, P vs NP.
  *   Imports only [Stdlib] + [P00R], [P00V], [P03e], [P87ad].

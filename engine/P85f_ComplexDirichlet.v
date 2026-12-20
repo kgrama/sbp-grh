@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P85f_ComplexDirichlet.v — Complex Exponents n^(-s), Limits & Infinite
     Series, Complex/Polar N-Term Zero Predicates, Primality (Znumtheory.prime),
     Dirichlet Series, Zeta & Eta Convergence, and Euler Factors composed on

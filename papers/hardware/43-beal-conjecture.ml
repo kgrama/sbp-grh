@@ -726,8 +726,8 @@ type halfSpace = { hs_normal : RbaseSymbolsImpl.coq_R list;
                    hs_rhs : RbaseSymbolsImpl.coq_R }
 
 (** val beal_quality_polyhedron :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
-    -> halfSpace list **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> halfSpace list **)
 
 let beal_quality_polyhedron hC hr q_cap =
   { hs_normal = ((iZR ((~-) 1)) :: ((iZR 0) :: [])); hs_rhs =

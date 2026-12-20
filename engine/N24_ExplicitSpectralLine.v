@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N24_ExplicitSpectralLine.v — Pure 1D Explicit-Formula / Spectral Dual Line.
  *
  *  Pairs the Von Mangoldt prime-power axis ([N15_VonMangoldtLine]) and the

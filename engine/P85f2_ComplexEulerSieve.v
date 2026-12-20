@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P85f2_ComplexEulerSieve.v — Composed Cylinder Convergence (`Re > 1`, `Re > 0`),
     Discrete Word Bridge, and Euler Product Identity (Sections 6-7 of P85f).
 

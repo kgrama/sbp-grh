@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N05b_ContinuousCircle.v — Global Homeomorphism (0, 1) <-> R,
     Continuous Rebase & Compact Circle Closure RP^1 ~= S^1.
 

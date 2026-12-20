@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N31a_ShtukaEntropyLine.v — Pure Shtuka Entropy & Rational Filtered System
  *   Cost Line: Shannon Filtration Entropy, Gibbs Inequality, Prime-Divisor
  *   Log-Sum Bound, Rank-Loss Divisibility & [RatFilteredSystem].

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00O1_FiniteSchemeCharts.v — Finite Affine Schemes Spec(Z/mZ[x]/(f)),
  *   Dual-Number Ring Z[eps]/(eps^2), Zariski Tangent Spaces, Etale Rigidity,
  *   Idempotent Splitting & Finite Two-Chart Mayer-Vietoris Gluing.

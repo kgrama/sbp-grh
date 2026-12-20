@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P03e1_PolyhedronFejerRelax.v — Universal Polyhedron Half-Space Defect,
  *   Damped Convex-Relaxation Dynamics, and Blind Orthogonal Fejer Projection.
  *

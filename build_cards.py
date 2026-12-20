@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+# Copyright (c) 2026 kgrama. No patent license is granted.
 """Validate cards/*.json against the compiled Coq engine and render workbooks, flowcharts, PDFs."""
 import json
 import subprocess

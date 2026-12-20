@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108u1_EisensteinChi3Core.v — Primitive Eisenstein Character [chi_{-3}],
  *   Ideal-Norm Splitting, and Exact Hyperbola Identity for [zeta_{Q(omega)}].
  *

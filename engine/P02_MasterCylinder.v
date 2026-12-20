@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P02_MasterCylinder.v — The Consolidated SBP Master Cylinder unifying all
     15 standalone 1D number lines (N01..N15) and core cylinders (P00J, P00M,
     P00P, P00Q, P00R, P01).

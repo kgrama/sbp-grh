@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87g_LowHeightZeroFree.v — Explicit Low-Height Zero-Free Band on the SBP
     Cylinder (`|theta| <= 3`, P87 composed analysis series).
 

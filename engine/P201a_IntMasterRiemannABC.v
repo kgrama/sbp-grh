@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P201a_IntMasterRiemannABC.v — P108 (Riemann) & P109 (ABC) on [int_master]
  *
  *  Lifts [P108_Riemann] (Euler additive radial/phase law & critical-line mirror

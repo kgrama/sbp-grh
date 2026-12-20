@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00X_TensorGeometryCylinder.v — SBP Tensor Geometry Cylinder.
  *
  *  Composes [N07_ComplexLine], [N28_HyperbolicLine], [N33_TensorGeometryLine],

@@ -807,8 +807,8 @@ let cos = Stdlib.cos
 let sin = Stdlib.sin
 
 (** val cval_exp :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
-    -> RbaseSymbolsImpl.coq_R **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R **)
 
 let cval_exp m scale0 x =
   exp (rdiv (rminus x m) scale0)
@@ -833,15 +833,15 @@ let r_to_u y =
          (RbaseSymbolsImpl.coq_Rplus y (iZR 1))
 
 (** val ccx_re :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
-    -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R **)
 
 let ccx_re mr scale0 rho_c theta_c =
   RbaseSymbolsImpl.coq_Rmult (cval_exp mr scale0 rho_c) (cos theta_c)
 
 (** val ccx_im :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
-    -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R **)
 
 let ccx_im mr scale0 rho_c theta_c =
   RbaseSymbolsImpl.coq_Rmult (cval_exp mr scale0 rho_c) (sin theta_c)

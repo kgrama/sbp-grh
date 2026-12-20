@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ap3a2_ZetaRegCore.v — Pole-Free Regularized Zeta [zeta_reg],
     [Z_star(s) = (s - 1) * zeta(s)], and Re(s) > 0 Analyticity.
 

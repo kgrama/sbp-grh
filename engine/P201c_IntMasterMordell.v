@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P201c_IntMasterMordell.v — P111 (Mordell-Shafarevich) on [int_master]
  *
  *  Lifts genus 0 (Pythagorean line), genus 1 (effective Shafarevich finiteness),

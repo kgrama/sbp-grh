@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87v_QuadraticL1NonZero.v — Non-Vanishing & Positivity of Quadratic Dirichlet
     L-Functions at s = 1 for Every Odd Prime p (L(1, qleg_cyl p) > 0).
 

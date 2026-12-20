@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P01b_ShearKuttakaLAR.v — nD Intercept-Rectangle Symmetries & Pairwise
  *   *Kuttaka* Least-Absolute-Remainder (LAR) Shears (GL_n(Z) / GL_n(Z/mZ))
  *

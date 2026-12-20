@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P120c_UniversalWitness_BombieriLangToMordell.v — Universal 4-Piece SBP Solver
  *   Instantiations for Alpoge #6-#18 and OpenAI Vojta / PiExponent / Schanuel:
  *     1. BombieriLangConjecture, BombieriLangHeights & BombieriLangHypersurface (#6-#8)

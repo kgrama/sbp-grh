@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00K_GrayPolarCylinder.v — The Gray-Coded SBP Polar Mirror Cylinder,
     composed from N04_GrayLine and P00J_PolarMirrorCylinder (L_rho x S^1_theta).
 

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P85f1_ComplexSeriesCore.v — Complex Exponents n^(-s), Complex/Polar Sums,
     Primality, Euler Factors & Real-Axis Eta Non-Vanishing (Sections 1-5 of P85f).
 

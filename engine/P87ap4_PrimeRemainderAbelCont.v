@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ap4_PrimeRemainderAbelCont.v — Analytic Continuation of the
     Prime-Progression Remainder [V_val] to [Re(s) > 1/2] via 2nd-Order
     Abel Summation.

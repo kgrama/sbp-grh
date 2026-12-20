@@ -915,8 +915,8 @@ type halfSpace = { hs_normal : RbaseSymbolsImpl.coq_R list;
                    hs_rhs : RbaseSymbolsImpl.coq_R }
 
 (** val grh_polyhedron_4 :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
-    -> RbaseSymbolsImpl.coq_R -> halfSpace list **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> halfSpace list **)
 
 let grh_polyhedron_4 b m diag rem =
   { hs_normal = ((iZR 0) :: ((iZR 0) :: ((iZR 1) :: ((iZR 1) :: []))));

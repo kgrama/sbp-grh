@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N08_SentinelLine.v — The 1D Sentinel-Only SBP Number Line L_sent.
     The minimal 2-bit SBP number line (W = 2, half = 2, full = 4) containing
     ZERO finite codes and 100% pure sentinels:

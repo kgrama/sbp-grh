@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87r_PolarWindowIntercepts.v — Two-Intercept Polar Window Principle on the
     SBP Radial Number Line (P87 composed analysis series).
 

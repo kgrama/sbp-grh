@@ -860,8 +860,8 @@ let proj_halfspace hs x =
            a)
 
 (** val elliott_halberstam_polyhedron :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
-    -> RbaseSymbolsImpl.coq_R -> halfSpace list **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> halfSpace list **)
 
 let elliott_halberstam_polyhedron err_sum x c0 a =
   { hs_normal = ((iZR 1) :: ((iZR ((~-) 1)) :: (a :: []))); hs_rhs =

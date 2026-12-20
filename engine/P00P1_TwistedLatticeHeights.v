@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00P1_TwistedLatticeHeights.v — Twisted Lattice Heights, Log-Discriminants,
  *   Corank Defects, Unbounded Integral Rebase Transport & Finite Lattice Bounds
  *   (CNN-placed extension of P00P_SbpLogHeights + N06/N27/P00M2 + N17a).

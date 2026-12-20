@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P116n_MatrixMultiplication.v — Matrix Multiplication Exponent omega:
  *   Bilinear Rank Framework, Schoolbook n^3 Upper Bound, Strassen 2x2 Rank <= 7
  *   (Matching [N13a_KuttakaSolverLine.rmat2_mul]), Kronecker Submultiplicativity,

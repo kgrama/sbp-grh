@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P202b_PlaneCurveGenus.v — Smooth Projective Plane Curves & Genus Trichotomy
  *
  *  Formalizes smooth projective plane curves of degree [d >= 1], the

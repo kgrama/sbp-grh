@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (* ============================================================================
  * P110c_IrrationalPrimeZeroAnchor.v — Effective e Irrationality, (pi, e)
  * Four-Arithmetic Irrationality Bridge, and Prime-Zero Collision Anchor

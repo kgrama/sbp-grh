@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87p_MirrorTwistCancellation.v — Virtual Sign-Mirror Crossing for Odd
     Primes `p = 3 mod 4` (`qleg p (-n) = - qleg p n`), Exact Period Cancellation,
     and Full `Re(s) > 0` Convergence of Quadratic Twist `L(s, qleg_cyl p)`

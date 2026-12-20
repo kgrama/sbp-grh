@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P85g2_GaussianIntegral.v — Laplace's 1D Gaussian Integral
     `int_{-infty}^{infty} exp(-PI * x^2) dx = 1` (P85 sum/ops series).
 

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00W_HeterodyneSeesaw.v — Finite Heterodyne / Theta-Lift Seesaw Cylinder
  *
  *  Base [P00*] cylinder layer (depends only on [Stdlib] + [N11_GaussianLine],

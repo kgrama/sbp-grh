@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ag_RankRamanujanCF.v — Analytic-vs-Algebraic Rank (BSD / Selmer /
  *   Arakelov): Ramanujan Continued Fractions, Kuttaka Transfer Matrices,
  *   Selmer-Cylinder Rank Ceiling, and Explicit Open Gap Isolation

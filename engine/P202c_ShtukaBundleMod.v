@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P202c_ShtukaBundleMod.v — Rank-2 Shtuka Bundle Modifications on [int_master]
  *
  *  Packages [P114_AbsoluteShtuka.LocalShtuka] with its leg-modification

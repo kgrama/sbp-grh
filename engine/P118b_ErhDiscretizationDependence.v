@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P118b_ErhDiscretizationDependence.v — ERH Twin of P116f:
  *   ERH Solution / Regularity Depends Directly on How Discretized
  *

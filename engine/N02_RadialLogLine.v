@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N02_RadialLogLine.v — The 1D Radial Log-Magnitude Number Line L_rho.
     A Wr-bit SBP number line (Wr >= 3, Hr = 2^(Wr-1), Fr = 2^Wr) representing
     positive radial magnitudes |z| > 0 centered at the virtual unit-circle

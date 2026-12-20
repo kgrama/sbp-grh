@@ -673,8 +673,8 @@ module RbaseSymbolsImpl =
 let iZR = Float.of_int
 
 (** val toeplitz2_eval :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
-    -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
     RbaseSymbolsImpl.coq_R * RbaseSymbolsImpl.coq_R **)
 
 let toeplitz2_eval a0 a1 b0 b1 =

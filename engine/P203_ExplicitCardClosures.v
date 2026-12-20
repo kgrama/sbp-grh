@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P203_ExplicitCardClosures.v — Explicit Coq Definitions and Closures for
  *   Previously Stated-Only Cards (#08, #12, #23, #27, #28, #29, #36, #38).
  *

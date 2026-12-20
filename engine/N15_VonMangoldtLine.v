@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N15_VonMangoldtLine.v — Pure 1D Von Mangoldt & Divisor-Log Domain-Switch Axis.
 
     Pure 1D arithmetic/log layer (zero P* imports, builds directly on

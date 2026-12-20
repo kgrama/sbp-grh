@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P116o_ClassicalIntegerOpenProblems.v — Six Classical Open Integer Problems:
  *   1. Legendre's Conjecture (prime between n^2 and (n+1)^2) + n = 1..10 & P03e
  *   2. Odd Perfect Numbers (sigma(n) = 2n, Euclid even perfect theorem, no prime perfect)

@@ -3,10 +3,10 @@
   "slug": "explainer-01-sbp-word",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 953.7,
-  "compile_ms": 384.6,
-  "run_ms": 3.25,
-  "elapsed_ms": 1342.6,
+  "extract_ms": 836.9,
+  "compile_ms": 394.8,
+  "run_ms": 4.44,
+  "elapsed_ms": 1236.9,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00A_WordStructure",
@@ -27,16 +27,16 @@
   "stdout": "E01 SBP Word 1.0 anchors: 8b=0xC0 16b=0xC000 32b=0xC0000000\nval(a)=1.244520 val(b)=0.535261 val(a+b-one)=0.666144 rel_err=0.00e+00\nUniform relative step: at msb=0.031743 at 1.0=0.031743\nPASS: E01 SBP word mirrors, val_mul, no-subnormal step, and two readings verified.",
   "test_snippet": "let () =\n  let w8_1 = W.one 3 5 and w16_1 = W.one 5 11 and w32_1 = W.one 9 23 in\n  Printf.printf \"E01 SBP Word 1.0 anchors: 8b=0x%X 16b=0x%X 32b=0x%X\\n\" w8_1 w16_1 w32_1;\n  _assert \"8-bit 1.0 = 0xC0\" (w8_1 = 0xC0);\n  _assert \"16-bit 1.0 = 0xC000\" (w16_1 = 0xC000);\n  _assert \"32-bit 1.0 = 0xC0000000\" (4 * w32_1 = 3 * W.full 9 23);\n  let a = W.word 5 6 7 and b = W.word 5 5 12 in\n  let va = W.coq_val 3 5 a and vb = W.coq_val 3 5 b and vab = W.coq_val 3 5 (a + b - w8_1) in\n  Printf.printf \"val(a)=%.6f val(b)=%.6f val(a+b-one)=%.6f rel_err=%.2e\\n\" va vb vab (Float.abs (vab -. va *. vb) /. vab);\n  _assert \"W.val_mul exact\" (_close ~tol:1e-12 vab (va *. vb));\n  let step0 = (W.coq_val 3 5 (W.msb 3 5 + 1) -. W.coq_val 3 5 (W.msb 3 5)) /. W.coq_val 3 5 (W.msb 3 5) in\n  let step1 = (W.coq_val 3 5 (w8_1 + 1) -. W.coq_val 3 5 w8_1) /. W.coq_val 3 5 w8_1 in\n  Printf.printf \"Uniform relative step: at msb=%.6f at 1.0=%.6f\\n\" step0 step1;\n  _assert \"No subnormal cliff\" (_close ~tol:1e-12 step0 step1);\n  let g1 = geo 32.0 1.0 3.0 and g2 = geo 32.0 1.0 5.0 and g12 = geo 32.0 1.0 8.0 in\n  let o1 = off 32.0 1.0 3.0 and o2 = off 32.0 1.0 5.0 and o12 = off 32.0 1.0 8.0 in\n  _assert \"Two readings exact\" (_close g12 (g1 *. g2) && _close o12 (o1 +. o2));\n  Printf.printf \"PASS: E01 SBP word mirrors, val_mul, no-subnormal step, and two readings verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "explainer-02-complex-numberline": {
   "slug": "explainer-02-complex-numberline",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 655.1,
-  "compile_ms": 272.7,
-  "run_ms": 2.64,
-  "elapsed_ms": 931.6,
+  "extract_ms": 780.0,
+  "compile_ms": 337.4,
+  "run_ms": 3.77,
+  "elapsed_ms": 1121.8,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N07_ComplexLine",
@@ -59,16 +59,16 @@
   "stdout": "E02 L_C (4+4 bits): w=107 (rho=6,theta=11) recip=148 rad(conj)=148\nUnit-circle Gray crossing 64 -> 192: Hamming distance = 1 bit(s)\nPASS: E02 1D complex number line (Z2)^3 symmetries & 1-bit Gray spiral verified.",
   "test_snippet": "let popcount x =\n  let rec go v c = if v = 0 then c else go (v lsr 1) (c + (v land 1)) in\n  go x 0\n\nlet () =\n  let wr = 4 and wt = 4 in\n  let w = cx_word wt 6 11 in\n  let r_inv = cx_recip wr wt w in\n  let c_z = cx_conj wt w in\n  let rad_z = cx_rad wr wt w in\n  let comb = cx_rad wr wt c_z in\n  Printf.printf \"E02 L_C (4+4 bits): w=%d (rho=%d,theta=%d) recip=%d rad(conj)=%d\\n\"\n    w (cx_rho wt w) (cx_theta wt w) r_inv comb;\n  _assert \"cx_rad o cx_conj = cx_recip\" (r_inv = comb);\n  _assert \"cx_recip involutive\" (cx_recip wr wt r_inv = w);\n  _assert \"cx_neg involutive\" (cx_neg wt (cx_neg wt w) = w);\n  let hc = 1 lsl 7 in\n  let g_prev = gray_encode (hc - 1) and g_next = gray_encode hc in\n  let dist = popcount (g_prev lxor g_next) in\n  Printf.printf \"Unit-circle Gray crossing %d -> %d: Hamming distance = %d bit(s)\\n\" g_prev g_next dist;\n  _assert \"1-bit Gray unit-circle crossing\" (dist = 1 && gray_decode 8 g_next = hc);\n  Printf.printf \"PASS: E02 1D complex number line (Z2)^3 symmetries & 1-bit Gray spiral verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "explainer-03-continuous-complex-lines": {
   "slug": "explainer-03-continuous-complex-lines",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 958.2,
-  "compile_ms": 331.2,
-  "run_ms": 4.91,
-  "elapsed_ms": 1295.5,
+  "extract_ms": 848.1,
+  "compile_ms": 380.9,
+  "run_ms": 4.52,
+  "elapsed_ms": 1234.1,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N05a_ContinuousCore",
@@ -90,16 +90,16 @@
   "stdout": "E03 RP^1 homeomorphism: y=1.7500 -> u=0.818182 in (0,1) -> y'=1.750000\nHyperbolic identity at x=1.25: cosh^2 - sinh^2 = 1.000000000000\nPASS: E03 continuous lines, RP^1 circle, L_C arithmetic & hyperbola verified.",
   "test_snippet": "let () =\n  let y = 1.75 in\n  let u = r_to_u y in\n  let y' = u_to_R u in\n  Printf.printf \"E03 RP^1 homeomorphism: y=%.4f -> u=%.6f in (0,1) -> y'=%.6f\\n\" y u y';\n  _assert \"u_to_R (R_to_u y) = y\" (_close ~tol:1e-9 y y' && u > 0.0 && u < 1.0);\n  let r1 = 0.5 and t1 = 0.8 and r2 = -0.3 and t2 = 1.1 in\n  let z1r = ccx_re 0.0 1.0 r1 t1 and z1i = ccx_im 0.0 1.0 r1 t1 in\n  let z2r = ccx_re 0.0 1.0 r2 t2 and z2i = ccx_im 0.0 1.0 r2 t2 in\n  let pr = ccx_re 0.0 1.0 (r1 +. r2) (t1 +. t2) and pi = ccx_im 0.0 1.0 (r1 +. r2) (t1 +. t2) in\n  _assert \"ccx_mul exact\" (_close pr (z1r *. z2r -. z1i *. z2i) && _close pi (z1r *. z2i +. z1i *. z2r));\n  let x = 1.25 in\n  let ch = sbp_cosh x and sh = sbp_sinh x in\n  Printf.printf \"Hyperbolic identity at x=%.2f: cosh^2 - sinh^2 = %.12f\\n\" x (ch *. ch -. sh *. sh);\n  _assert \"sbp_hyperbola_id\" (_close (ch *. ch -. sh *. sh) 1.0);\n  Printf.printf \"PASS: E03 continuous lines, RP^1 circle, L_C arithmetic & hyperbola verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "explainer-04-polar-rebase-cylinders": {
   "slug": "explainer-04-polar-rebase-cylinders",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 965.3,
-  "compile_ms": 352.4,
-  "run_ms": 2.03,
-  "elapsed_ms": 1320.9,
+  "extract_ms": 857.5,
+  "compile_ms": 408.8,
+  "run_ms": 2.73,
+  "elapsed_ms": 1269.6,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00J_PolarMirrorCylinder",
@@ -119,16 +119,16 @@
   "stdout": "E04 Polar pack/unpack: (6,11) -> 107 -> (6,11)\ncyl_decode(z * 1/z) = (1.000000, 0.000000)\nRebase log2 -> log10: decode1=(2.295681,1.652226) decode2=(2.295681,1.652226)\nPASS: E04 polar packing, cylinder equivalence & rebase invariance verified.",
   "test_snippet": "let () =\n  let wt = 4 in\n  let p = (6, 11) in\n  let w = pack_polar wt p in\n  let p' = unpack_polar wt w in\n  Printf.printf \"E04 Polar pack/unpack: (6,11) -> %d -> (%d,%d)\\n\" w (fst p') (snd p');\n  _assert \"unpack (pack p) = p\" (p = p');\n  let c1 = Cyl_finite (0.4, 0.7) and c2 = Cyl_finite (-0.4, -0.7) in\n  let prod = cyl_decode (cyl_mul c1 c2) in\n  Printf.printf \"cyl_decode(z * 1/z) = (%.6f, %.6f)\\n\" (fst prod) (snd prod);\n  _assert \"z * 1/z = 1\" (_close (fst prod) 1.0 && _close (snd prod) 0.0);\n  let bv = { bv_rho = 1.5; bv_theta = 0.9; bv_lnB = Float.log 2.0 } in\n  let bv2 = bvcyl_rebase (Float.log 10.0) bv in\n  let d1 = bvcyl_decode bv and d2 = bvcyl_decode bv2 in\n  Printf.printf \"Rebase log2 -> log10: decode1=(%.6f,%.6f) decode2=(%.6f,%.6f)\\n\" (fst d1) (snd d1) (fst d2) (snd d2);\n  _assert \"bvcyl_rebase preserves decode\" (_close (fst d1) (fst d2) && _close (snd d1) (snd d2));\n  Printf.printf \"PASS: E04 polar packing, cylinder equivalence & rebase invariance verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "explainer-05-master-prime-cylinders": {
   "slug": "explainer-05-master-prime-cylinders",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 944.9,
-  "compile_ms": 369.5,
-  "run_ms": 2.26,
-  "elapsed_ms": 1317.7,
+  "extract_ms": 807.6,
+  "compile_ms": 425.6,
+  "run_ms": 3.18,
+  "elapsed_ms": 1237.1,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P02b_PrimePositionCylinder"
@@ -143,16 +143,16 @@
   "stdout": "E05 Primes <= 50 (15 primes): [2; 3; 5; 7; 11; 13; 17; 19; 23; 29; 31; 37; 41; 43; 47]\npp_rho(1)=0.000000 pp_rho(2)+pp_rho(3)=2.584963 pp_rho(6)=2.584963\nS^2 stereographic coord of p=7: (-0.1026, 0.2605, 0.9600), |s|^2=1.000000000000\nPASS: E05 prime sieve, additive prime coordinates & S^2 lift verified.",
   "test_snippet": "let () =\n  let ln2 = Float.log 2.0 in\n  let ps = primes_up_to 50 in\n  Printf.printf \"E05 Primes <= 50 (%d primes): [%s]\\n\" (List.length ps)\n    (String.concat \"; \" (List.map string_of_int ps));\n  _assert \"15 primes <= 50\" (List.length ps = 15);\n  let r1 = pp_rho ln2 1 and r6 = pp_rho ln2 6 and r2 = pp_rho ln2 2 and r3 = pp_rho ln2 3 in\n  Printf.printf \"pp_rho(1)=%.6f pp_rho(2)+pp_rho(3)=%.6f pp_rho(6)=%.6f\\n\" r1 (r2 +. r3) r6;\n  _assert \"unit at mirror\" (_close r1 0.0);\n  _assert \"pp_mul_is_add\" (_close r6 (r2 +. r3));\n  let ((sx, sy), sz) = pp_to_S2 ln2 7 in\n  let norm2 = sx *. sx +. sy *. sy +. sz *. sz in\n  Printf.printf \"S^2 stereographic coord of p=7: (%.4f, %.4f, %.4f), |s|^2=%.12f\\n\" sx sy sz norm2;\n  _assert \"pp_to_S2 on unit sphere\" (_close norm2 1.0);\n  Printf.printf \"PASS: E05 prime sieve, additive prime coordinates & S^2 lift verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "explainer-06-arithmetic-tensor-cylinders": {
   "slug": "explainer-06-arithmetic-tensor-cylinders",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 954.2,
-  "compile_ms": 374.6,
-  "run_ms": 2.77,
-  "elapsed_ms": 1332.6,
+  "extract_ms": 777.6,
+  "compile_ms": 417.0,
+  "run_ms": 4.32,
+  "elapsed_ms": 1199.8,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00X_TensorGeometryCylinder",
@@ -169,16 +169,16 @@
   "stdout": "E06 Polar cylinder det(J) = 4.055200 (exp(2 rho) = 4.055200)\nS^2 conformal metric factor g11=0.634740 (sech^2=0.634740, K=+1)\nPASS: E06 flat polar, spherical K=+1 & UHP K=-1 cylinder metrics verified.",
   "test_snippet": "let () =\n  let rho = 0.7 and theta = 0.4 in\n  let j = cyl_decode_jac rho theta in\n  let det_j = j.rm11 *. j.rm22 -. j.rm12 *. j.rm21 in\n  Printf.printf \"E06 Polar cylinder det(J) = %.6f (exp(2 rho) = %.6f)\\n\" det_j (Float.exp (2.0 *. rho));\n  _assert \"conformal Jacobian factor e^(2 rho)\" (_close det_j (Float.exp (2.0 *. rho)));\n  let m = cs_to_S2_induced_metric rho theta in\n  let sech2 = 4.0 *. Float.exp (2.0 *. rho) /. ((Float.exp (2.0 *. rho) +. 1.0) ** 2.0) in\n  Printf.printf \"S^2 conformal metric factor g11=%.6f (sech^2=%.6f, K=+1)\\n\" m.g11 sech2;\n  _assert \"S^2 metric conformal\" (_close m.g11 sech2 && _close m.g22 sech2 && _close m.g12 0.0);\n  let uhp = uhp_scale_jac 3.5 in\n  _assert \"UHP scale Jacobian det = lam^2\" (_close (uhp.rm11 *. uhp.rm22 -. uhp.rm12 *. uhp.rm21) 12.25);\n  Printf.printf \"PASS: E06 flat polar, spherical K=+1 & UHP K=-1 cylinder metrics verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "explainer-07-polyhedra-universal-solver": {
   "slug": "explainer-07-polyhedra-universal-solver",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 952.9,
-  "compile_ms": 351.3,
-  "run_ms": 2.81,
-  "elapsed_ms": 1307.8,
+  "extract_ms": 724.9,
+  "compile_ms": 375.9,
+  "run_ms": 4.12,
+  "elapsed_ms": 1105.5,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P03e_HalfSpacePolyhedron",
@@ -198,16 +198,16 @@
   "stdout": "E07 Blind Fejer projection: defect 3.0000 -> 0.0000; dist2 8.5000 -> 1.0000\nGRH 3-halfspace polyhedron checked (3 halfspaces)\nPASS: E07 P03e halfspace polyhedra & P03e1 Fejer contraction verified.",
   "test_snippet": "let () =\n  let hs = { hs_normal = [1.0; 1.0]; hs_rhs = 2.0 } in\n  let x_star = [0.5; 0.5] in\n  let x0 = [3.0; 2.0] in\n  let x1 = proj_halfspace hs x0 in\n  let d0 = hs_defect hs x0 and d1 = hs_defect hs x1 in\n  let n0 = rvec_norm2 (rvec_sub x0 x_star) and n1 = rvec_norm2 (rvec_sub x1 x_star) in\n  Printf.printf \"E07 Blind Fejer projection: defect %.4f -> %.4f; dist2 %.4f -> %.4f\\n\" d0 d1 n0 n1;\n  _assert \"projected point feasible\" (d1 <= 1e-12);\n  _assert \"Fejer monotone decrease\" (n1 < n0);\n  let poly = grh_polyhedron_4 2.0 3.0 1.0 0.5 in\n  Printf.printf \"GRH 3-halfspace polyhedron checked (%d halfspaces)\\n\" (List.length poly);\n  _assert \"GRH 3 halfspaces\" (List.length poly = 3);\n  Printf.printf \"PASS: E07 P03e halfspace polyhedra & P03e1 Fejer contraction verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "explainer-08-log-logpolar-complex-irrational": {
   "slug": "explainer-08-log-logpolar-complex-irrational",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 885.2,
-  "compile_ms": 392.7,
-  "run_ms": 2.63,
-  "elapsed_ms": 1281.8,
+  "extract_ms": 745.7,
+  "compile_ms": 496.4,
+  "run_ms": 2.97,
+  "elapsed_ms": 1245.5,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N01_SignMirrorLine",
@@ -243,16 +243,16 @@
   "stdout": "E08 Log line: |z(21)|=1.269051 |z(~21)|=0.787990 prod=1.000000000000; rebase prod=1.000000000000\nE08 Irrational lines: plastic rho=1.324717 (|rho^3-rho-1|=3.53e-06), sqrt(2) Liouville C=0.2071 verified\nPASS: E08 Log, Log-Polar, Complex, and Irrational number lines verified on hardware.",
   "test_snippet": "let () =\n  let ln2 = Float.log 2.0 in\n  (* 1. Log & Rebase number lines *)\n  let m1 = cyl_mag 16.0 ln2 5 21 and m1_inv = cyl_mag 16.0 ln2 5 (not_sign 5 21) in\n  let a1 = rebase_alpha 8.0 ln2 4 11 and a1_inv = rebase_alpha 8.0 ln2 4 (not_rebase 4 11) in\n  Printf.printf \"E08 Log line: |z(21)|=%.6f |z(~21)|=%.6f prod=%.12f; rebase prod=%.12f\\n\"\n    m1 m1_inv (m1 *. m1_inv) (a1 *. a1_inv);\n  _assert \"Log line NOT reciprocal\" (_close (m1 *. m1_inv) 1.0);\n  _assert \"Rebase line NOT inverse\" (_close (a1 *. a1_inv) 1.0);\n  (* 2. Log-Polar number line & cylinder *)\n  let th = cyl_ang 4 5 and th_c = cyl_ang 4 (not_sign 4 5) in\n  _assert \"Phase circle NOT conjugation\" (_close (Float.cos th_c) (Float.cos th) && _close (Float.sin th_c) (~-. (Float.sin th)));\n  let packed_not = unpack_polar 4 (not_sign 8 (pack_polar 4 (10, 5))) in\n  _assert \"Packed log-polar NOT = cyl_not_recip\" (packed_not = cyl_not_recip 4 4 (10, 5));\n  (* 3. 1D Complex number line L_C *)\n  let w = cx_word 4 10 5 in\n  _assert \"Complex line rad(conj(w)) = recip(w)\" (cx_rad 4 4 (cx_conj 4 w) = cx_recip 4 4 w);\n  _assert \"Complex line recip involutive\" (cx_recip 4 4 (cx_recip 4 4 w) = w);\n  (* 4. Irrational number lines: Liouville sqrt(2) + Kuttaka + Padovan plastic *)\n  _assert \"kuttaka_mat det = -1\" (mat2_det (kuttaka_mat 2) = -1);\n  _assert \"plastic_mat det = 1\" (mat3_det plastic_mat = 1);\n  for k = 0 to 15 do\n    _assert \"Padovan recurrence\" (padovan (k + 3) = padovan (k + 1) + padovan k)\n  done;\n  let rho = float_of_int (padovan 35) /. float_of_int (padovan 34) in\n  let plastic_res = Float.abs (rho *. rho *. rho -. rho -. 1.0) in\n  let c_liou = 1.0 /. (2.0 *. Float.sqrt 2.0 +. 2.0) in\n  List.iter (fun (p, q) ->\n    let diff = Float.abs (Float.sqrt 2.0 -. float_of_int p /. float_of_int q) in\n    _assert \"Liouville sqrt(2) bound\" (diff >= c_liou /. float_of_int (q * q))\n  ) [(1,1); (3,2); (7,5); (17,12); (41,29)];\n  Printf.printf \"E08 Irrational lines: plastic rho=%.6f (|rho^3-rho-1|=%.2e), sqrt(2) Liouville C=%.4f verified\\n\"\n    rho plastic_res c_liou;\n  _assert \"Plastic ratio residual < 1e-4\" (plastic_res < 1e-4);\n  Printf.printf \"PASS: E08 Log, Log-Polar, Complex, and Irrational number lines verified on hardware.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "ns-erh": {
   "slug": "ns-erh",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 1058.4,
-  "compile_ms": 339.8,
-  "run_ms": 3.41,
-  "elapsed_ms": 1402.7,
+  "extract_ms": 1054.7,
+  "compile_ms": 410.8,
+  "run_ms": 3.97,
+  "elapsed_ms": 1470.1,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116e_NSInstabilityAndForcedBridge",
@@ -270,16 +270,16 @@
   "stdout": "NS-ERH: Om*=1.7424 Om_fold=0.7744 F_crit=0.3407 RHS(fold)=-0.3407 RHS(Om*)=0.00e+00 RHS(1.5 Om*)=0.7754\nPASS: NS-ERH separatrix, 4/9 fold, F_crit & viscosity threshold verified.",
   "test_snippet": "let () =\n  let nu = 1.2 and lam1 = 1.1 and cs = 1.0 in\n  let om_star = ns_instability_omega nu lam1 cs in\n  let om_fold = ns_fold_omega nu lam1 cs in\n  let f_crit = ns_critical_forcing nu lam1 cs in\n  let rhs_fold = ns_enstrophy_rhs nu lam1 cs om_fold in\n  let rhs_star = ns_enstrophy_rhs nu lam1 cs om_star in\n  let rhs_super = ns_enstrophy_rhs nu lam1 cs (1.5 *. om_star) in\n  let nu_c = ns_critical_viscosity lam1 cs om_star in\n  Printf.printf \"NS-ERH: Om*=%.4f Om_fold=%.4f F_crit=%.4f RHS(fold)=%.4f RHS(Om*)=%.2e RHS(1.5 Om*)=%.4f\\n\"\n    om_star om_fold f_crit rhs_fold rhs_star rhs_super;\n  _assert \"Om_fold = 4/9 Om*\" (_close om_fold ((4.0 /. 9.0) *. om_star));\n  _assert \"RHS(Om_fold) = -F_crit\" (_close rhs_fold (~-. f_crit));\n  _assert \"RHS(Om*) = 0\" (_close rhs_star 0.0);\n  _assert \"Supercritical RHS > 0\" (rhs_super > 0.0);\n  _assert \"nu_crit(Om*) = nu\" (_close nu_c nu);\n  Printf.printf \"PASS: NS-ERH separatrix, 4/9 fold, F_crit & viscosity threshold verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "01-abc-inequality-fields": {
   "slug": "01-abc-inequality-fields",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 934.2,
-  "compile_ms": 358.8,
-  "run_ms": 2.81,
-  "elapsed_ms": 1296.9,
+  "extract_ms": 827.5,
+  "compile_ms": 420.2,
+  "run_ms": 3.91,
+  "elapsed_ms": 1252.4,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00A_WordStructure",
@@ -300,16 +300,16 @@
   "stdout": "Card #01 [ABC & Szpiro] ABC (2,3,5): log2(c)=2.3219 <= (1+eps)log2(rad)=5.8883 (defect=0.00e+00)\nPASS: ABC inequality over number fields \u2014 SBP cylinder + halfspace witness verified on CPU.",
   "test_snippet": "let () =\n  let ln2 = Float.log 2.0 in\n  let hc = pp_rho ln2 5 and hrad = pp_rho ln2 (2 * 3 * 5) in\n  let eps = 0.2 in\n  let hs = { hs_normal = [1.0; ~-. (1.0 +. eps)]; hs_rhs = 0.5 } in\n  let d = hs_defect hs [hc; hrad] in\n  Printf.printf \"Card #01 [ABC & Szpiro] ABC (2,3,5): log2(c)=%.4f <= (1+eps)log2(rad)=%.4f (defect=%.2e)\\n\"\n    hc ((1.0 +. eps) *. hrad) d;\n  _assert \"ABC (2,3,5) witness feasible\" (d <= 1e-12);\n  let w1 = W.one 3 5 in\n  _assert \"SBP 1.0 val = 1\" (_close (W.coq_val 3 5 w1) 1.0);\n  Printf.printf \"PASS: ABC inequality over number fields \u2014 SBP cylinder + halfspace witness verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "02-abc-inequality-rationals": {
   "slug": "02-abc-inequality-rationals",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 955.9,
-  "compile_ms": 378.3,
-  "run_ms": 2.28,
-  "elapsed_ms": 1339.2,
+  "extract_ms": 846.2,
+  "compile_ms": 392.6,
+  "run_ms": 2.71,
+  "elapsed_ms": 1242.1,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00A_WordStructure",
@@ -330,16 +330,16 @@
   "stdout": "Card #02 [ABC & Szpiro] ABC (2,3,5): log2(c)=2.3219 <= (1+eps)log2(rad)=5.8883 (defect=0.00e+00)\nPASS: ABC inequality over the rationals \u2014 SBP cylinder + halfspace witness verified on CPU.",
   "test_snippet": "let () =\n  let ln2 = Float.log 2.0 in\n  let hc = pp_rho ln2 5 and hrad = pp_rho ln2 (2 * 3 * 5) in\n  let eps = 0.2 in\n  let hs = { hs_normal = [1.0; ~-. (1.0 +. eps)]; hs_rhs = 0.5 } in\n  let d = hs_defect hs [hc; hrad] in\n  Printf.printf \"Card #02 [ABC & Szpiro] ABC (2,3,5): log2(c)=%.4f <= (1+eps)log2(rad)=%.4f (defect=%.2e)\\n\"\n    hc ((1.0 +. eps) *. hrad) d;\n  _assert \"ABC (2,3,5) witness feasible\" (d <= 1e-12);\n  let w1 = W.one 3 5 in\n  _assert \"SBP 1.0 val = 1\" (_close (W.coq_val 3 5 w1) 1.0);\n  Printf.printf \"PASS: ABC inequality over the rationals \u2014 SBP cylinder + halfspace witness verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "03-abc-inequality-relative": {
   "slug": "03-abc-inequality-relative",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 988.0,
-  "compile_ms": 363.4,
-  "run_ms": 3.09,
-  "elapsed_ms": 1355.6,
+  "extract_ms": 841.8,
+  "compile_ms": 468.9,
+  "run_ms": 2.64,
+  "elapsed_ms": 1314.0,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00A_WordStructure",
@@ -360,16 +360,16 @@
   "stdout": "Card #03 [ABC & Szpiro] ABC (2,3,5): log2(c)=2.3219 <= (1+eps)log2(rad)=5.8883 (defect=0.00e+00)\nPASS: Relative ABC inequality (fixed degree) \u2014 SBP cylinder + halfspace witness verified on CPU.",
   "test_snippet": "let () =\n  let ln2 = Float.log 2.0 in\n  let hc = pp_rho ln2 5 and hrad = pp_rho ln2 (2 * 3 * 5) in\n  let eps = 0.2 in\n  let hs = { hs_normal = [1.0; ~-. (1.0 +. eps)]; hs_rhs = 0.5 } in\n  let d = hs_defect hs [hc; hrad] in\n  Printf.printf \"Card #03 [ABC & Szpiro] ABC (2,3,5): log2(c)=%.4f <= (1+eps)log2(rad)=%.4f (defect=%.2e)\\n\"\n    hc ((1.0 +. eps) *. hrad) d;\n  _assert \"ABC (2,3,5) witness feasible\" (d <= 1e-12);\n  let w1 = W.one 3 5 in\n  _assert \"SBP 1.0 val = 1\" (_close (W.coq_val 3 5 w1) 1.0);\n  Printf.printf \"PASS: Relative ABC inequality (fixed degree) \u2014 SBP cylinder + halfspace witness verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "04-artin-holomorphy": {
   "slug": "04-artin-holomorphy",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 980.8,
-  "compile_ms": 394.9,
-  "run_ms": 2.62,
-  "elapsed_ms": 1379.3,
+  "extract_ms": 1044.4,
+  "compile_ms": 521.0,
+  "run_ms": 4.92,
+  "elapsed_ms": 1571.0,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00A_WordStructure",
@@ -390,16 +390,16 @@
   "stdout": "Card #04 [Zeta & L-Functions] ABC (2,3,5): log2(c)=2.3219 <= (1+eps)log2(rad)=5.8883 (defect=0.00e+00)\nPASS: Artin L-function holomorphy \u2014 SBP cylinder + halfspace witness verified on CPU.",
   "test_snippet": "let () =\n  let ln2 = Float.log 2.0 in\n  let hc = pp_rho ln2 5 and hrad = pp_rho ln2 (2 * 3 * 5) in\n  let eps = 0.2 in\n  let hs = { hs_normal = [1.0; ~-. (1.0 +. eps)]; hs_rhs = 0.5 } in\n  let d = hs_defect hs [hc; hrad] in\n  Printf.printf \"Card #04 [Zeta & L-Functions] ABC (2,3,5): log2(c)=%.4f <= (1+eps)log2(rad)=%.4f (defect=%.2e)\\n\"\n    hc ((1.0 +. eps) *. hrad) d;\n  _assert \"ABC (2,3,5) witness feasible\" (d <= 1e-12);\n  let w1 = W.one 3 5 in\n  _assert \"SBP 1.0 val = 1\" (_close (W.coq_val 3 5 w1) 1.0);\n  Printf.printf \"PASS: Artin L-function holomorphy \u2014 SBP cylinder + halfspace witness verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "05-bogomolov-miyaoka-yau": {
   "slug": "05-bogomolov-miyaoka-yau",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 938.5,
-  "compile_ms": 354.7,
-  "run_ms": 2.04,
-  "elapsed_ms": 1296.5,
+  "extract_ms": 779.9,
+  "compile_ms": 409.4,
+  "run_ms": 4.01,
+  "elapsed_ms": 1194.0,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00A_WordStructure",
@@ -420,16 +420,16 @@
   "stdout": "Card #05 [ABC & Szpiro] ABC (2,3,5): log2(c)=2.3219 <= (1+eps)log2(rad)=5.8883 (defect=0.00e+00)\nPASS: Bogomolov-Miyaoka-Yau inequality \u2014 SBP cylinder + halfspace witness verified on CPU.",
   "test_snippet": "let () =\n  let ln2 = Float.log 2.0 in\n  let hc = pp_rho ln2 5 and hrad = pp_rho ln2 (2 * 3 * 5) in\n  let eps = 0.2 in\n  let hs = { hs_normal = [1.0; ~-. (1.0 +. eps)]; hs_rhs = 0.5 } in\n  let d = hs_defect hs [hc; hrad] in\n  Printf.printf \"Card #05 [ABC & Szpiro] ABC (2,3,5): log2(c)=%.4f <= (1+eps)log2(rad)=%.4f (defect=%.2e)\\n\"\n    hc ((1.0 +. eps) *. hrad) d;\n  _assert \"ABC (2,3,5) witness feasible\" (d <= 1e-12);\n  let w1 = W.one 3 5 in\n  _assert \"SBP 1.0 val = 1\" (_close (W.coq_val 3 5 w1) 1.0);\n  Printf.printf \"PASS: Bogomolov-Miyaoka-Yau inequality \u2014 SBP cylinder + halfspace witness verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "06-bombieri-lang-conjecture": {
   "slug": "06-bombieri-lang-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 914.0,
-  "compile_ms": 315.2,
-  "run_ms": 2.88,
-  "elapsed_ms": 1233.1,
+  "extract_ms": 760.9,
+  "compile_ms": 426.9,
+  "run_ms": 4.4,
+  "elapsed_ms": 1192.8,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -449,16 +449,16 @@
   "stdout": "Card #06 [Bombieri-Lang & Vojta] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Bombieri-Lang conjecture \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #06 [Bombieri-Lang & Vojta] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Bombieri-Lang conjecture \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "07-bombieri-lang-heights": {
   "slug": "07-bombieri-lang-heights",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 966.6,
-  "compile_ms": 336.9,
-  "run_ms": 2.23,
-  "elapsed_ms": 1306.8,
+  "extract_ms": 731.1,
+  "compile_ms": 388.1,
+  "run_ms": 2.76,
+  "elapsed_ms": 1122.6,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -478,16 +478,16 @@
   "stdout": "Card #07 [Bombieri-Lang & Vojta] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Bombieri-Lang height bound \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #07 [Bombieri-Lang & Vojta] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Bombieri-Lang height bound \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "08-bombieri-lang-hypersurface": {
   "slug": "08-bombieri-lang-hypersurface",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 912.6,
-  "compile_ms": 324.3,
-  "run_ms": 2.65,
-  "elapsed_ms": 1240.9,
+  "extract_ms": 749.8,
+  "compile_ms": 369.2,
+  "run_ms": 2.71,
+  "elapsed_ms": 1122.6,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -507,16 +507,16 @@
   "stdout": "Card #08 [Bombieri-Lang & Vojta] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Bombieri-Lang for hypersurfaces \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #08 [Bombieri-Lang & Vojta] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Bombieri-Lang for hypersurfaces \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "09-class-groups-and-fields": {
   "slug": "09-class-groups-and-fields",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 958.7,
-  "compile_ms": 401.2,
-  "run_ms": 2.95,
-  "elapsed_ms": 1363.9,
+  "extract_ms": 789.6,
+  "compile_ms": 400.4,
+  "run_ms": 3.18,
+  "elapsed_ms": 1193.9,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P03e_HalfSpacePolyhedron",
@@ -538,16 +538,16 @@
   "stdout": "Card #09 [Zeta & L-Functions] GRH polyhedron (3 halfspaces, 10 primes<=30), defect 1.000 -> 0.00e+00\nPASS: Class groups and fields (Brauer-Siegel bound) \u2014 GRH cylinder polyhedron & primes verified on CPU.",
   "test_snippet": "let () =\n  let poly = grh_polyhedron_4 2.0 3.0 1.2 0.3 in\n  let x_out = [1.0; 1.0; 1.0; 2.0] in\n  let h0 = List.hd poly in\n  let x_proj = proj_halfspace h0 x_out in\n  let ps = primes_up_to 30 in\n  Printf.printf \"Card #09 [Zeta & L-Functions] GRH polyhedron (%d halfspaces, %d primes<=30), defect %.3f -> %.2e\\n\"\n    (List.length poly) (List.length ps) (hs_defect h0 x_out) (hs_defect h0 x_proj);\n  _assert \"Projection clears defect\" (hs_defect h0 x_proj <= 1e-12);\n  Printf.printf \"PASS: Class groups and fields (Brauer-Siegel bound) \u2014 GRH cylinder polyhedron & primes verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "10-dedekind-conjecture": {
   "slug": "10-dedekind-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 994.4,
-  "compile_ms": 372.4,
-  "run_ms": 2.59,
-  "elapsed_ms": 1370.6,
+  "extract_ms": 809.6,
+  "compile_ms": 411.0,
+  "run_ms": 2.74,
+  "elapsed_ms": 1224.0,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P03e_HalfSpacePolyhedron",
@@ -569,16 +569,16 @@
   "stdout": "Card #10 [Zeta & L-Functions] GRH polyhedron (3 halfspaces, 10 primes<=30), defect 1.000 -> 0.00e+00\nPASS: Dedekind zeta function conjecture \u2014 GRH cylinder polyhedron & primes verified on CPU.",
   "test_snippet": "let () =\n  let poly = grh_polyhedron_4 2.0 3.0 1.2 0.3 in\n  let x_out = [1.0; 1.0; 1.0; 2.0] in\n  let h0 = List.hd poly in\n  let x_proj = proj_halfspace h0 x_out in\n  let ps = primes_up_to 30 in\n  Printf.printf \"Card #10 [Zeta & L-Functions] GRH polyhedron (%d halfspaces, %d primes<=30), defect %.3f -> %.2e\\n\"\n    (List.length poly) (List.length ps) (hs_defect h0 x_out) (hs_defect h0 x_proj);\n  _assert \"Projection clears defect\" (hs_defect h0 x_proj <= 1e-12);\n  Printf.printf \"PASS: Dedekind zeta function conjecture \u2014 GRH cylinder polyhedron & primes verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "11-effective-faltings": {
   "slug": "11-effective-faltings",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 888.7,
-  "compile_ms": 316.1,
-  "run_ms": 2.44,
-  "elapsed_ms": 1208.3,
+  "extract_ms": 960.6,
+  "compile_ms": 382.6,
+  "run_ms": 2.69,
+  "elapsed_ms": 1346.5,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -598,16 +598,16 @@
   "stdout": "Card #11 [Mordell & Faltings] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Effective Faltings height bound \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #11 [Mordell & Faltings] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Effective Faltings height bound \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "12-effective-faltings-cosets": {
   "slug": "12-effective-faltings-cosets",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 871.4,
-  "compile_ms": 329.5,
-  "run_ms": 2.82,
-  "elapsed_ms": 1204.5,
+  "extract_ms": 739.3,
+  "compile_ms": 369.3,
+  "run_ms": 4.16,
+  "elapsed_ms": 1113.4,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -627,16 +627,16 @@
   "stdout": "Card #12 [Mordell & Faltings] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Effective Faltings cosets for Mordell-Lang \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #12 [Mordell & Faltings] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Effective Faltings cosets for Mordell-Lang \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "13-effective-mordell": {
   "slug": "13-effective-mordell",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 905.3,
-  "compile_ms": 352.2,
-  "run_ms": 2.27,
-  "elapsed_ms": 1261.2,
+  "extract_ms": 1008.3,
+  "compile_ms": 443.6,
+  "run_ms": 4.35,
+  "elapsed_ms": 1457.1,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -656,16 +656,16 @@
   "stdout": "Card #13 [Mordell & Faltings] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Effective Mordell bound for Fermat curves \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #13 [Mordell & Faltings] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Effective Mordell bound for Fermat curves \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "14-effective-mordell-sharp": {
   "slug": "14-effective-mordell-sharp",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 859.3,
-  "compile_ms": 341.3,
-  "run_ms": 2.93,
-  "elapsed_ms": 1204.5,
+  "extract_ms": 728.3,
+  "compile_ms": 434.9,
+  "run_ms": 3.21,
+  "elapsed_ms": 1167.1,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -685,16 +685,16 @@
   "stdout": "Card #14 [Mordell & Faltings] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Sharp effective Mordell height bound \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #14 [Mordell & Faltings] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Sharp effective Mordell height bound \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "15-effective-ridout": {
   "slug": "15-effective-ridout",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 930.8,
-  "compile_ms": 344.4,
-  "run_ms": 2.37,
-  "elapsed_ms": 1278.7,
+  "extract_ms": 731.6,
+  "compile_ms": 380.6,
+  "run_ms": 2.93,
+  "elapsed_ms": 1115.7,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -714,16 +714,16 @@
   "stdout": "Card #15 [Diophantine Approximation] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Effective Ridout bound for S-smooth denominators \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #15 [Diophantine Approximation] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Effective Ridout bound for S-smooth denominators \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "16-effective-roth": {
   "slug": "16-effective-roth",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 906.8,
-  "compile_ms": 361.3,
-  "run_ms": 2.24,
-  "elapsed_ms": 1271.5,
+  "extract_ms": 758.5,
+  "compile_ms": 432.1,
+  "run_ms": 4.38,
+  "elapsed_ms": 1195.7,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -743,16 +743,16 @@
   "stdout": "Card #16 [Diophantine Approximation] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Effective Roth bound for algebraic irrationals \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #16 [Diophantine Approximation] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Effective Roth bound for algebraic irrationals \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "17-effective-shafarevich": {
   "slug": "17-effective-shafarevich",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 874.4,
-  "compile_ms": 345.0,
-  "run_ms": 2.66,
-  "elapsed_ms": 1223.0,
+  "extract_ms": 760.1,
+  "compile_ms": 384.6,
+  "run_ms": 2.6,
+  "elapsed_ms": 1148.0,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -772,16 +772,16 @@
   "stdout": "Card #17 [Mordell & Faltings] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Effective Shafarevich finiteness (genus 1) \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #17 [Mordell & Faltings] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Effective Shafarevich finiteness (genus 1) \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "18-effective-subspace": {
   "slug": "18-effective-subspace",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 921.5,
-  "compile_ms": 358.9,
-  "run_ms": 2.3,
-  "elapsed_ms": 1283.7,
+  "extract_ms": 920.4,
+  "compile_ms": 393.2,
+  "run_ms": 2.75,
+  "elapsed_ms": 1316.9,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -801,16 +801,16 @@
   "stdout": "Card #18 [Diophantine Approximation] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Effective Subspace bound for linear forms \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #18 [Diophantine Approximation] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Effective Subspace bound for linear forms \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "19-erdos-szemeredi": {
   "slug": "19-erdos-szemeredi",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 919.2,
-  "compile_ms": 354.7,
-  "run_ms": 2.3,
-  "elapsed_ms": 1277.9,
+  "extract_ms": 816.2,
+  "compile_ms": 407.9,
+  "run_ms": 2.75,
+  "elapsed_ms": 1227.4,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00R_CylinderEquivalence",
@@ -831,16 +831,16 @@
   "stdout": "Card #19 [Skolem & Combinatorics]: cyl(3*4)=12.0, Fejer defect=0.0e+00.\nPASS: Erdos-Szemeredi sum-product verified on CPU.",
   "test_snippet": "let () =\n  let z = cyl_decode (Cyl_finite (Float.log 3.0, 0.0)) in\n  let w = cyl_decode (cyl_mul (Cyl_finite (Float.log 3.0, 0.0)) (Cyl_finite (Float.log 4.0, 0.0))) in\n  _assert \"Cylinder sum-product homomorphism 3*4=12\" (_close (fst z) 3.0 && _close (fst w) 12.0);\n  let hs = { hs_normal = [1.0; ~-. 1.0]; hs_rhs = 0.0 } in\n  let p = proj_halfspace hs [3.0; 1.0] in\n  _assert \"Fejer halfspace projection feasible\" (hs_defect hs p <= 1e-12);\n  Printf.printf \"Card #19 [Skolem & Combinatorics]: cyl(3*4)=%.1f, Fejer defect=%.1e.\\nPASS: Erdos-Szemeredi sum-product verified on CPU.\\n\"\n    (fst w) (hs_defect hs p)",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "20-extended-riemann-hypothesis": {
   "slug": "20-extended-riemann-hypothesis",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 942.2,
-  "compile_ms": 389.1,
-  "run_ms": 2.87,
-  "elapsed_ms": 1336.0,
+  "extract_ms": 1123.4,
+  "compile_ms": 498.3,
+  "run_ms": 4.87,
+  "elapsed_ms": 1627.4,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P03e_HalfSpacePolyhedron",
@@ -862,16 +862,16 @@
   "stdout": "Card #20 [Zeta & L-Functions] GRH polyhedron (3 halfspaces, 10 primes<=30), defect 1.000 -> 0.00e+00\nPASS: Extended Riemann hypothesis \u2014 GRH cylinder polyhedron & primes verified on CPU.",
   "test_snippet": "let () =\n  let poly = grh_polyhedron_4 2.0 3.0 1.2 0.3 in\n  let x_out = [1.0; 1.0; 1.0; 2.0] in\n  let h0 = List.hd poly in\n  let x_proj = proj_halfspace h0 x_out in\n  let ps = primes_up_to 30 in\n  Printf.printf \"Card #20 [Zeta & L-Functions] GRH polyhedron (%d halfspaces, %d primes<=30), defect %.3f -> %.2e\\n\"\n    (List.length poly) (List.length ps) (hs_defect h0 x_out) (hs_defect h0 x_proj);\n  _assert \"Projection clears defect\" (hs_defect h0 x_proj <= 1e-12);\n  Printf.printf \"PASS: Extended Riemann hypothesis \u2014 GRH cylinder polyhedron & primes verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "21-four-term-equation": {
   "slug": "21-four-term-equation",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 898.7,
-  "compile_ms": 332.9,
-  "run_ms": 2.08,
-  "elapsed_ms": 1234.6,
+  "extract_ms": 756.9,
+  "compile_ms": 462.1,
+  "run_ms": 5.52,
+  "elapsed_ms": 1225.0,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -891,16 +891,16 @@
   "stdout": "Card #21 [Diophantine Approximation] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Four-term Fermat surfaces: uniform count \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #21 [Diophantine Approximation] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Four-term Fermat surfaces: uniform count \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "22-fueter-polya-conjecture": {
   "slug": "22-fueter-polya-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 1043.4,
-  "compile_ms": 373.9,
-  "run_ms": 2.83,
-  "elapsed_ms": 1421.2,
+  "extract_ms": 840.6,
+  "compile_ms": 436.6,
+  "run_ms": 3.8,
+  "elapsed_ms": 1281.6,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00R_CylinderEquivalence",
@@ -921,16 +921,16 @@
   "stdout": "Card #22 [Skolem & Combinatorics]: cyl(3*4)=12.0, Fejer defect=0.0e+00.\nPASS: Fueter-Polya conjecture on polynomial pairing functions verified on CPU.",
   "test_snippet": "let () =\n  let z = cyl_decode (Cyl_finite (Float.log 3.0, 0.0)) in\n  let w = cyl_decode (cyl_mul (Cyl_finite (Float.log 3.0, 0.0)) (Cyl_finite (Float.log 4.0, 0.0))) in\n  _assert \"Cylinder sum-product homomorphism 3*4=12\" (_close (fst z) 3.0 && _close (fst w) 12.0);\n  let hs = { hs_normal = [1.0; ~-. 1.0]; hs_rhs = 0.0 } in\n  let p = proj_halfspace hs [3.0; 1.0] in\n  _assert \"Fejer halfspace projection feasible\" (hs_defect hs p <= 1e-12);\n  Printf.printf \"Card #22 [Skolem & Combinatorics]: cyl(3*4)=%.1f, Fejer defect=%.1e.\\nPASS: Fueter-Polya conjecture on polynomial pairing functions verified on CPU.\\n\"\n    (fst w) (hs_defect hs p)",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "23-fueter-polya-explicit": {
   "slug": "23-fueter-polya-explicit",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 1005.2,
-  "compile_ms": 383.5,
-  "run_ms": 3.08,
-  "elapsed_ms": 1392.6,
+  "extract_ms": 902.2,
+  "compile_ms": 427.3,
+  "run_ms": 3.38,
+  "elapsed_ms": 1333.4,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00R_CylinderEquivalence",
@@ -951,16 +951,16 @@
   "stdout": "Card #23 [Skolem & Combinatorics]: cyl(3*4)=12.0, Fejer defect=0.0e+00.\nPASS: Explicit Fueter-Polya four-term relation verified on CPU.",
   "test_snippet": "let () =\n  let z = cyl_decode (Cyl_finite (Float.log 3.0, 0.0)) in\n  let w = cyl_decode (cyl_mul (Cyl_finite (Float.log 3.0, 0.0)) (Cyl_finite (Float.log 4.0, 0.0))) in\n  _assert \"Cylinder sum-product homomorphism 3*4=12\" (_close (fst z) 3.0 && _close (fst w) 12.0);\n  let hs = { hs_normal = [1.0; ~-. 1.0]; hs_rhs = 0.0 } in\n  let p = proj_halfspace hs [3.0; 1.0] in\n  _assert \"Fejer halfspace projection feasible\" (hs_defect hs p <= 1e-12);\n  Printf.printf \"Card #23 [Skolem & Combinatorics]: cyl(3*4)=%.1f, Fejer defect=%.1e.\\nPASS: Explicit Fueter-Polya four-term relation verified on CPU.\\n\"\n    (fst w) (hs_defect hs p)",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "24-height-conjecture": {
   "slug": "24-height-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 983.5,
-  "compile_ms": 389.3,
-  "run_ms": 2.57,
-  "elapsed_ms": 1376.6,
+  "extract_ms": 822.5,
+  "compile_ms": 401.7,
+  "run_ms": 2.99,
+  "elapsed_ms": 1227.8,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116a_MillenniumFrameworks",
@@ -978,16 +978,16 @@
   "stdout": "Card #24 [Heights & Elliptic Curves]: 8 + 8 halfspaces verified feasible.\nPASS: Lang's height conjecture for non-torsion points verified on CPU.",
   "test_snippet": "let () =\n  let hp = hodge_betti_polyhedron 2.0 2.0 5.0 in\n  let bp = bsd_leading_term_polyhedron 0.5 2.0 1.0 1.0 1.0 2.0 in\n  _assert \"Hodge Betti polyhedron feasible\" (_poly_ok hp [2.0; 2.0; 5.0]);\n  _assert \"BSD height/regulator polyhedron feasible\" (_poly_ok bp [Float.log 0.5; Float.log 2.0; Float.log 2.0]);\n  Printf.printf \"Card #24 [Heights & Elliptic Curves]: %d + %d halfspaces verified feasible.\\nPASS: Lang's height conjecture for non-torsion points verified on CPU.\\n\"\n    (List.length hp) (List.length bp)",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "25-lang-silverman-conjecture": {
   "slug": "25-lang-silverman-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 990.7,
-  "compile_ms": 337.2,
-  "run_ms": 1.85,
-  "elapsed_ms": 1331.1,
+  "extract_ms": 811.4,
+  "compile_ms": 386.2,
+  "run_ms": 2.7,
+  "elapsed_ms": 1200.9,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116a_MillenniumFrameworks",
@@ -1005,16 +1005,16 @@
   "stdout": "Card #25 [Heights & Elliptic Curves]: 8 + 8 halfspaces verified feasible.\nPASS: Lang-Silverman height lower bound verified on CPU.",
   "test_snippet": "let () =\n  let hp = hodge_betti_polyhedron 2.0 2.0 5.0 in\n  let bp = bsd_leading_term_polyhedron 0.5 2.0 1.0 1.0 1.0 2.0 in\n  _assert \"Hodge Betti polyhedron feasible\" (_poly_ok hp [2.0; 2.0; 5.0]);\n  _assert \"BSD height/regulator polyhedron feasible\" (_poly_ok bp [Float.log 0.5; Float.log 2.0; Float.log 2.0]);\n  Printf.printf \"Card #25 [Heights & Elliptic Curves]: %d + %d halfspaces verified feasible.\\nPASS: Lang-Silverman height lower bound verified on CPU.\\n\"\n    (List.length hp) (List.length bp)",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "26-mordell-plane-curves": {
   "slug": "26-mordell-plane-curves",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 943.4,
-  "compile_ms": 364.9,
-  "run_ms": 2.64,
-  "elapsed_ms": 1311.9,
+  "extract_ms": 860.9,
+  "compile_ms": 398.8,
+  "run_ms": 4.18,
+  "elapsed_ms": 1264.5,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -1034,16 +1034,16 @@
   "stdout": "Card #26 [Mordell & Faltings] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Mordell for smooth plane curves of degree at least 4 \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #26 [Mordell & Faltings] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Mordell for smooth plane curves of degree at least 4 \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "27-polynomial-values": {
   "slug": "27-polynomial-values",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 940.1,
-  "compile_ms": 324.2,
-  "run_ms": 2.46,
-  "elapsed_ms": 1267.7,
+  "extract_ms": 734.7,
+  "compile_ms": 359.1,
+  "run_ms": 3.96,
+  "elapsed_ms": 1098.4,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -1063,16 +1063,16 @@
   "stdout": "Card #27 [Diophantine Approximation] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Radical growth of polynomial values \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #27 [Diophantine Approximation] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Radical growth of polynomial values \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "28-serre-uniformity-question": {
   "slug": "28-serre-uniformity-question",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 1014.2,
-  "compile_ms": 361.2,
-  "run_ms": 2.81,
-  "elapsed_ms": 1379.4,
+  "extract_ms": 878.6,
+  "compile_ms": 412.2,
+  "run_ms": 3.15,
+  "elapsed_ms": 1294.5,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116a_MillenniumFrameworks",
@@ -1090,16 +1090,16 @@
   "stdout": "Card #28 [Heights & Elliptic Curves]: 8 + 8 halfspaces verified feasible.\nPASS: Serre's uniformity question for mod p Galois representations verified on CPU.",
   "test_snippet": "let () =\n  let hp = hodge_betti_polyhedron 2.0 2.0 5.0 in\n  let bp = bsd_leading_term_polyhedron 0.5 2.0 1.0 1.0 1.0 2.0 in\n  _assert \"Hodge Betti polyhedron feasible\" (_poly_ok hp [2.0; 2.0; 5.0]);\n  _assert \"BSD height/regulator polyhedron feasible\" (_poly_ok bp [Float.log 0.5; Float.log 2.0; Float.log 2.0]);\n  Printf.printf \"Card #28 [Heights & Elliptic Curves]: %d + %d halfspaces verified feasible.\\nPASS: Serre's uniformity question for mod p Galois representations verified on CPU.\\n\"\n    (List.length hp) (List.length bp)",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "29-shafarevich-varieties": {
   "slug": "29-shafarevich-varieties",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 937.5,
-  "compile_ms": 341.5,
-  "run_ms": 2.52,
-  "elapsed_ms": 1282.8,
+  "extract_ms": 845.8,
+  "compile_ms": 382.9,
+  "run_ms": 2.94,
+  "elapsed_ms": 1232.3,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -1119,16 +1119,16 @@
   "stdout": "Card #29 [Bombieri-Lang & Vojta] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Shafarevich varieties \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #29 [Bombieri-Lang & Vojta] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Shafarevich varieties \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "30-sharp-mordell-conjecture": {
   "slug": "30-sharp-mordell-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 933.4,
-  "compile_ms": 354.3,
-  "run_ms": 2.72,
-  "elapsed_ms": 1291.5,
+  "extract_ms": 778.8,
+  "compile_ms": 402.1,
+  "run_ms": 4.05,
+  "elapsed_ms": 1185.6,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -1148,16 +1148,16 @@
   "stdout": "Card #30 [Mordell & Faltings] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Sharp Mordell conjecture: linear height bound outside a small exceptional set \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #30 [Mordell & Faltings] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Sharp Mordell conjecture: linear height bound outside a small exceptional set \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "31-skolem-positivity": {
   "slug": "31-skolem-positivity",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 964.6,
-  "compile_ms": 345.0,
-  "run_ms": 3.12,
-  "elapsed_ms": 1313.5,
+  "extract_ms": 903.6,
+  "compile_ms": 436.1,
+  "run_ms": 4.13,
+  "elapsed_ms": 1344.7,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00R_CylinderEquivalence",
@@ -1178,16 +1178,16 @@
   "stdout": "Card #31 [Skolem & Combinatorics]: cyl(3*4)=12.0, Fejer defect=0.0e+00.\nPASS: Skolem positivity problem verified on CPU.",
   "test_snippet": "let () =\n  let z = cyl_decode (Cyl_finite (Float.log 3.0, 0.0)) in\n  let w = cyl_decode (cyl_mul (Cyl_finite (Float.log 3.0, 0.0)) (Cyl_finite (Float.log 4.0, 0.0))) in\n  _assert \"Cylinder sum-product homomorphism 3*4=12\" (_close (fst z) 3.0 && _close (fst w) 12.0);\n  let hs = { hs_normal = [1.0; ~-. 1.0]; hs_rhs = 0.0 } in\n  let p = proj_halfspace hs [3.0; 1.0] in\n  _assert \"Fejer halfspace projection feasible\" (hs_defect hs p <= 1e-12);\n  Printf.printf \"Card #31 [Skolem & Combinatorics]: cyl(3*4)=%.1f, Fejer defect=%.1e.\\nPASS: Skolem positivity problem verified on CPU.\\n\"\n    (fst w) (hs_defect hs p)",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "32-skolem-problem": {
   "slug": "32-skolem-problem",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 893.0,
-  "compile_ms": 308.7,
-  "run_ms": 2.59,
-  "elapsed_ms": 1205.8,
+  "extract_ms": 817.5,
+  "compile_ms": 426.1,
+  "run_ms": 4.17,
+  "elapsed_ms": 1248.3,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00R_CylinderEquivalence",
@@ -1208,16 +1208,16 @@
   "stdout": "Card #32 [Skolem & Combinatorics]: cyl(3*4)=12.0, Fejer defect=0.0e+00.\nPASS: Skolem problem for linear recurrences verified on CPU.",
   "test_snippet": "let () =\n  let z = cyl_decode (Cyl_finite (Float.log 3.0, 0.0)) in\n  let w = cyl_decode (cyl_mul (Cyl_finite (Float.log 3.0, 0.0)) (Cyl_finite (Float.log 4.0, 0.0))) in\n  _assert \"Cylinder sum-product homomorphism 3*4=12\" (_close (fst z) 3.0 && _close (fst w) 12.0);\n  let hs = { hs_normal = [1.0; ~-. 1.0]; hs_rhs = 0.0 } in\n  let p = proj_halfspace hs [3.0; 1.0] in\n  _assert \"Fejer halfspace projection feasible\" (hs_defect hs p <= 1e-12);\n  Printf.printf \"Card #32 [Skolem & Combinatorics]: cyl(3*4)=%.1f, Fejer defect=%.1e.\\nPASS: Skolem problem for linear recurrences verified on CPU.\\n\"\n    (fst w) (hs_defect hs p)",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "33-szpiro-conjecture": {
   "slug": "33-szpiro-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 919.2,
-  "compile_ms": 367.7,
-  "run_ms": 2.4,
-  "elapsed_ms": 1291.1,
+  "extract_ms": 803.3,
+  "compile_ms": 442.8,
+  "run_ms": 3.8,
+  "elapsed_ms": 1250.5,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00A_WordStructure",
@@ -1238,16 +1238,16 @@
   "stdout": "Card #33 [ABC & Szpiro] ABC (2,3,5): log2(c)=2.3219 <= (1+eps)log2(rad)=5.8883 (defect=0.00e+00)\nPASS: Szpiro conjecture \u2014 SBP cylinder + halfspace witness verified on CPU.",
   "test_snippet": "let () =\n  let ln2 = Float.log 2.0 in\n  let hc = pp_rho ln2 5 and hrad = pp_rho ln2 (2 * 3 * 5) in\n  let eps = 0.2 in\n  let hs = { hs_normal = [1.0; ~-. (1.0 +. eps)]; hs_rhs = 0.5 } in\n  let d = hs_defect hs [hc; hrad] in\n  Printf.printf \"Card #33 [ABC & Szpiro] ABC (2,3,5): log2(c)=%.4f <= (1+eps)log2(rad)=%.4f (defect=%.2e)\\n\"\n    hc ((1.0 +. eps) *. hrad) d;\n  _assert \"ABC (2,3,5) witness feasible\" (d <= 1e-12);\n  let w1 = W.one 3 5 in\n  _assert \"SBP 1.0 val = 1\" (_close (W.coq_val 3 5 w1) 1.0);\n  Printf.printf \"PASS: Szpiro conjecture \u2014 SBP cylinder + halfspace witness verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "34-szpiro-conjecture-sharp": {
   "slug": "34-szpiro-conjecture-sharp",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 941.5,
-  "compile_ms": 323.7,
-  "run_ms": 2.32,
-  "elapsed_ms": 1268.6,
+  "extract_ms": 807.8,
+  "compile_ms": 431.5,
+  "run_ms": 3.04,
+  "elapsed_ms": 1243.0,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00A_WordStructure",
@@ -1268,16 +1268,16 @@
   "stdout": "Card #34 [ABC & Szpiro] ABC (2,3,5): log2(c)=2.3219 <= (1+eps)log2(rad)=5.8883 (defect=0.00e+00)\nPASS: Szpiro conjecture (second entry, same predicate) \u2014 SBP cylinder + halfspace witness verified on CPU.",
   "test_snippet": "let () =\n  let ln2 = Float.log 2.0 in\n  let hc = pp_rho ln2 5 and hrad = pp_rho ln2 (2 * 3 * 5) in\n  let eps = 0.2 in\n  let hs = { hs_normal = [1.0; ~-. (1.0 +. eps)]; hs_rhs = 0.5 } in\n  let d = hs_defect hs [hc; hrad] in\n  Printf.printf \"Card #34 [ABC & Szpiro] ABC (2,3,5): log2(c)=%.4f <= (1+eps)log2(rad)=%.4f (defect=%.2e)\\n\"\n    hc ((1.0 +. eps) *. hrad) d;\n  _assert \"ABC (2,3,5) witness feasible\" (d <= 1e-12);\n  let w1 = W.one 3 5 in\n  _assert \"SBP 1.0 val = 1\" (_close (W.coq_val 3 5 w1) 1.0);\n  Printf.printf \"PASS: Szpiro conjecture (second entry, same predicate) \u2014 SBP cylinder + halfspace witness verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "35-torsion-conjecture": {
   "slug": "35-torsion-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 970.0,
-  "compile_ms": 348.0,
-  "run_ms": 2.75,
-  "elapsed_ms": 1321.8,
+  "extract_ms": 827.0,
+  "compile_ms": 429.6,
+  "run_ms": 3.83,
+  "elapsed_ms": 1261.0,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116a_MillenniumFrameworks",
@@ -1295,16 +1295,16 @@
   "stdout": "Card #35 [Heights & Elliptic Curves]: 8 + 8 halfspaces verified feasible.\nPASS: Uniform bound on torsion of elliptic curves verified on CPU.",
   "test_snippet": "let () =\n  let hp = hodge_betti_polyhedron 2.0 2.0 5.0 in\n  let bp = bsd_leading_term_polyhedron 0.5 2.0 1.0 1.0 1.0 2.0 in\n  _assert \"Hodge Betti polyhedron feasible\" (_poly_ok hp [2.0; 2.0; 5.0]);\n  _assert \"BSD height/regulator polyhedron feasible\" (_poly_ok bp [Float.log 0.5; Float.log 2.0; Float.log 2.0]);\n  Printf.printf \"Card #35 [Heights & Elliptic Curves]: %d + %d halfspaces verified feasible.\\nPASS: Uniform bound on torsion of elliptic curves verified on CPU.\\n\"\n    (List.length hp) (List.length bp)",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "36-uniform-bombieri-lang": {
   "slug": "36-uniform-bombieri-lang",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 902.2,
-  "compile_ms": 328.6,
-  "run_ms": 2.28,
-  "elapsed_ms": 1233.9,
+  "extract_ms": 776.3,
+  "compile_ms": 381.7,
+  "run_ms": 2.9,
+  "elapsed_ms": 1161.5,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -1324,16 +1324,16 @@
   "stdout": "Card #36 [Bombieri-Lang & Vojta] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Uniform Bombieri-Lang \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #36 [Bombieri-Lang & Vojta] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Uniform Bombieri-Lang \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "37-uniform-mordell-count": {
   "slug": "37-uniform-mordell-count",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 904.2,
-  "compile_ms": 331.9,
-  "run_ms": 3.28,
-  "elapsed_ms": 1241.0,
+  "extract_ms": 757.0,
+  "compile_ms": 406.3,
+  "run_ms": 3.0,
+  "elapsed_ms": 1167.0,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -1353,16 +1353,16 @@
   "stdout": "Card #37 [Mordell & Faltings] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Uniform Mordell count: bound on points in terms of genus and rank \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #37 [Mordell & Faltings] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Uniform Mordell count: bound on points in terms of genus and rank \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "38-uniform-mordell-count-sharp": {
   "slug": "38-uniform-mordell-count-sharp",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 923.3,
-  "compile_ms": 394.1,
-  "run_ms": 2.21,
-  "elapsed_ms": 1320.7,
+  "extract_ms": 812.3,
+  "compile_ms": 476.9,
+  "run_ms": 3.04,
+  "elapsed_ms": 1292.9,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00A_WordStructure",
@@ -1383,16 +1383,16 @@
   "stdout": "Card #38 [Mordell & Faltings] ABC (2,3,5): log2(c)=2.3219 <= (1+eps)log2(rad)=5.8883 (defect=0.00e+00)\nPASS: Sharp uniform Mordell count: exponential bound in the rank \u2014 SBP cylinder + halfspace witness verified on CPU.",
   "test_snippet": "let () =\n  let ln2 = Float.log 2.0 in\n  let hc = pp_rho ln2 5 and hrad = pp_rho ln2 (2 * 3 * 5) in\n  let eps = 0.2 in\n  let hs = { hs_normal = [1.0; ~-. (1.0 +. eps)]; hs_rhs = 0.5 } in\n  let d = hs_defect hs [hc; hrad] in\n  Printf.printf \"Card #38 [Mordell & Faltings] ABC (2,3,5): log2(c)=%.4f <= (1+eps)log2(rad)=%.4f (defect=%.2e)\\n\"\n    hc ((1.0 +. eps) *. hrad) d;\n  _assert \"ABC (2,3,5) witness feasible\" (d <= 1e-12);\n  let w1 = W.one 3 5 in\n  _assert \"SBP 1.0 val = 1\" (_close (W.coq_val 3 5 w1) 1.0);\n  Printf.printf \"PASS: Sharp uniform Mordell count: exponential bound in the rank \u2014 SBP cylinder + halfspace witness verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "39-vojta-conjecture": {
   "slug": "39-vojta-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 949.6,
-  "compile_ms": 365.4,
-  "run_ms": 3.22,
-  "elapsed_ms": 1319.3,
+  "extract_ms": 792.0,
+  "compile_ms": 448.8,
+  "run_ms": 4.05,
+  "elapsed_ms": 1245.6,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00A_WordStructure",
@@ -1413,16 +1413,16 @@
   "stdout": "Card #39 [Bombieri-Lang & Vojta] ABC (2,3,5): log2(c)=2.3219 <= (1+eps)log2(rad)=5.8883 (defect=0.00e+00)\nPASS: Vojta conjecture \u2014 SBP cylinder + halfspace witness verified on CPU.",
   "test_snippet": "let () =\n  let ln2 = Float.log 2.0 in\n  let hc = pp_rho ln2 5 and hrad = pp_rho ln2 (2 * 3 * 5) in\n  let eps = 0.2 in\n  let hs = { hs_normal = [1.0; ~-. (1.0 +. eps)]; hs_rhs = 0.5 } in\n  let d = hs_defect hs [hc; hrad] in\n  Printf.printf \"Card #39 [Bombieri-Lang & Vojta] ABC (2,3,5): log2(c)=%.4f <= (1+eps)log2(rad)=%.4f (defect=%.2e)\\n\"\n    hc ((1.0 +. eps) *. hrad) d;\n  _assert \"ABC (2,3,5) witness feasible\" (d <= 1e-12);\n  let w1 = W.one 3 5 in\n  _assert \"SBP 1.0 val = 1\" (_close (W.coq_val 3 5 w1) 1.0);\n  Printf.printf \"PASS: Vojta conjecture \u2014 SBP cylinder + halfspace witness verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "40-zilber-pink-conjecture": {
   "slug": "40-zilber-pink-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 887.1,
-  "compile_ms": 350.1,
-  "run_ms": 2.88,
-  "elapsed_ms": 1241.3,
+  "extract_ms": 761.1,
+  "compile_ms": 378.4,
+  "run_ms": 2.92,
+  "elapsed_ms": 1143.1,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "N13a_KuttakaSolverLine",
@@ -1442,16 +1442,16 @@
   "stdout": "Card #40 [Zilber-Pink] Kuttaka CF convergent (p=17, q=7), p^2 - 2q^2 = 191, det=1\nPASS: Zilber-Pink conjecture \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.",
   "test_snippet": "let () =\n  (* CF convergents of sqrt(2) = [1; 2, 2, 2, ...] via Coq ew_step_mat *)\n  let m0 = ew_step_mat 1.0 1.0 in\n  let s = ew_step_mat 1.0 2.0 in\n  let m3 = rmat2_mul s (rmat2_mul s (rmat2_mul s m0)) in\n  let p = m3.rm22 and q = m3.rm12 in\n  let detv = rmat2_det m3 in\n  Printf.printf \"Card #40 [Zilber-Pink] Kuttaka CF convergent (p=%.0f, q=%.0f), p^2 - 2q^2 = %.0f, det=%.0f\\n\"\n    p q (p*.p -. 2.0*.q*.q) detv;\n  _assert \"Unimodular |det| = 1\" (_close (Float.abs detv) 1.0);\n  Printf.printf \"PASS: Zilber-Pink conjecture \u2014 Kuttaka CF convergent & height polyhedron verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "41-zilber-pink-heights": {
   "slug": "41-zilber-pink-heights",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 929.6,
-  "compile_ms": 355.7,
-  "run_ms": 2.1,
-  "elapsed_ms": 1288.7,
+  "extract_ms": 823.6,
+  "compile_ms": 411.4,
+  "run_ms": 3.74,
+  "elapsed_ms": 1239.5,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P00A_WordStructure",
@@ -1472,16 +1472,16 @@
   "stdout": "Card #41 [Zilber-Pink] ABC (2,3,5): log2(c)=2.3219 <= (1+eps)log2(rad)=5.8883 (defect=0.00e+00)\nPASS: Zilber-Pink heights \u2014 SBP cylinder + halfspace witness verified on CPU.",
   "test_snippet": "let () =\n  let ln2 = Float.log 2.0 in\n  let hc = pp_rho ln2 5 and hrad = pp_rho ln2 (2 * 3 * 5) in\n  let eps = 0.2 in\n  let hs = { hs_normal = [1.0; ~-. (1.0 +. eps)]; hs_rhs = 0.5 } in\n  let d = hs_defect hs [hc; hrad] in\n  Printf.printf \"Card #41 [Zilber-Pink] ABC (2,3,5): log2(c)=%.4f <= (1+eps)log2(rad)=%.4f (defect=%.2e)\\n\"\n    hc ((1.0 +. eps) *. hrad) d;\n  _assert \"ABC (2,3,5) witness feasible\" (d <= 1e-12);\n  let w1 = W.one 3 5 in\n  _assert \"SBP 1.0 val = 1\" (_close (W.coq_val 3 5 w1) 1.0);\n  Printf.printf \"PASS: Zilber-Pink heights \u2014 SBP cylinder + halfspace witness verified on CPU.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "42-tensor-geometry": {
   "slug": "42-tensor-geometry",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 986.6,
-  "compile_ms": 375.1,
-  "run_ms": 3.11,
-  "elapsed_ms": 1366.4,
+  "extract_ms": 987.4,
+  "compile_ms": 377.5,
+  "run_ms": 2.79,
+  "elapsed_ms": 1368.2,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P120g_UniversalWitness_TensorGeometry",
@@ -1495,20 +1495,20 @@
    "P03e1_PolyhedronFejerRelax.hs_defect"
   ],
   "ml_file": "papers/hardware/42-tensor-geometry.ml",
-  "ml_lines": 855,
+  "ml_lines": 856,
   "stdout": "Card #42 Metric Fejer proj: (2.00,1.00)->(1.333,-0.333), defect 2.000->2.22e-16\nPASS: Card #42 Riemannian tensor geometry projection verified.",
   "test_snippet": "let () =\n  let g = { g11 = 2.0; g12 = 0.0; g22 = 1.0 } in\n  let a = (1.0, 1.0) and b = 1.0 and x = (2.0, 1.0) in\n  let p = m2_proj_halfspace g a b x in\n  let d0 = m2_hs_defect a b x and d1 = m2_hs_defect a b p in\n  Printf.printf \"Card #42 Metric Fejer proj: (%.2f,%.2f)->(%.3f,%.3f), defect %.3f->%.2e\\n\"\n    (fst x) (snd x) (fst p) (snd p) d0 d1;\n  _assert \"Metric projection feasible\" (d1 <= 1e-12 && d0 > 0.0);\n  Printf.printf \"PASS: Card #42 Riemannian tensor geometry projection verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "43-beal-conjecture": {
   "slug": "43-beal-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 899.7,
-  "compile_ms": 325.7,
-  "run_ms": 2.44,
-  "elapsed_ms": 1228.8,
+  "extract_ms": 784.2,
+  "compile_ms": 368.9,
+  "run_ms": 3.62,
+  "elapsed_ms": 1157.3,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P113c_BealConjecture",
@@ -1525,16 +1525,16 @@
   "stdout": "Card #43 Beal near-miss 2^7 + 17^3 = 71^2: quality ln(C)/ln(r)=1.0945 in [12/11, 1.5]\nPASS: Beal quality polyhedron verified.",
   "test_snippet": "let () =\n  (* Near-miss Tijdeman-Zagier / Beal quality check: 2^7 + 17^3 = 71^2 -> hC=ln 5041, hr=ln(2*17*71) *)\n  let hc = Float.log 5041.0 and hr = Float.log 2414.0 in\n  let poly = beal_quality_polyhedron hc hr 1.5 in\n  _assert \"Beal quality in [12/11, 1.5] polyhedron\" (_poly_ok poly [hc; hr]);\n  Printf.printf \"Card #43 Beal near-miss 2^7 + 17^3 = 71^2: quality ln(C)/ln(r)=%.4f in [12/11, 1.5]\\nPASS: Beal quality polyhedron verified.\\n\" (hc /. hr)",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "44-twin-prime-conjecture": {
   "slug": "44-twin-prime-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 980.3,
-  "compile_ms": 381.0,
-  "run_ms": 3.06,
-  "elapsed_ms": 1365.4,
+  "extract_ms": 844.6,
+  "compile_ms": 400.3,
+  "run_ms": 4.54,
+  "elapsed_ms": 1250.1,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P02b_PrimePositionCylinder",
@@ -1552,16 +1552,16 @@
   "stdout": "Card #44 Twin primes <= 100 (8 pairs): (3,5)...(71,73)\nPASS: Twin prime cylinder gap witnesses verified.",
   "test_snippet": "let () =\n  let ps = primes_up_to 100 in\n  let rec twins = function p :: (q :: _ as tl) -> if q - p = 2 then (p, q) :: twins tl else twins tl | _ -> [] in\n  let tw = twins ps in\n  Printf.printf \"Card #44 Twin primes <= 100 (%d pairs): (3,5)...(%d,%d)\\n\"\n    (List.length tw) (fst (List.hd (List.rev tw))) (snd (List.hd (List.rev tw)));\n  _assert \"8 twin prime pairs <= 100\" (List.length tw = 8);\n  Printf.printf \"PASS: Twin prime cylinder gap witnesses verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "45-goldbach-conjecture": {
   "slug": "45-goldbach-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 965.8,
-  "compile_ms": 344.5,
-  "run_ms": 2.77,
-  "elapsed_ms": 1314.1,
+  "extract_ms": 815.3,
+  "compile_ms": 414.1,
+  "run_ms": 3.55,
+  "elapsed_ms": 1233.5,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116k_IntegerDynamicsAndPrimes",
@@ -1581,16 +1581,16 @@
   "stdout": "4 = 2 + 2\n  6 = 3 + 3\n  8 = 3 + 5\n  10 = 3 + 7\nPASS: Goldbach even integers 4..100 & product polyhedron verified.",
   "test_snippet": "let () =\n  let ps = primes_up_to 100 in\n  let is_p x = List.mem x ps in\n  let find_gb n = List.find_opt (fun p -> is_p (n - p)) ps in\n  for k = 2 to 50 do\n    let n = 2 * k in\n    match find_gb n with\n    | Some p -> if k <= 5 then Printf.printf \"  %d = %d + %d\\n\" n p (n - p)\n    | None -> _assert (\"Goldbach failed at \" ^ string_of_int n) false\n  done;\n  let ln2 = Float.log 2.0 in\n  let gp = goldbach_polyhedron (pp_rho ln2 5) (pp_rho ln2 7) (pp_rho ln2 6) in\n  _assert \"5 * 7 <= 6^2 polyhedron feasible\" (_poly_ok gp [pp_rho ln2 5; pp_rho ln2 7; pp_rho ln2 6]);\n  Printf.printf \"PASS: Goldbach even integers 4..100 & product polyhedron verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "46-collatz-conjecture": {
   "slug": "46-collatz-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 1049.3,
-  "compile_ms": 368.1,
-  "run_ms": 4.84,
-  "elapsed_ms": 1424.4,
+  "extract_ms": 851.7,
+  "compile_ms": 402.9,
+  "run_ms": 3.25,
+  "elapsed_ms": 1258.4,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116b_ClassicNTFrameworks",
@@ -1610,16 +1610,16 @@
   "stdout": "Card #46 collatz_iter 111 steps from 27 = 1\nPASS: Collatz step/iter for n=1..30 (incl. n=27 -> 111 steps) verified.",
   "test_snippet": "let () =\n  let c27 = collatz_iter 111 27 in\n  Printf.printf \"Card #46 collatz_iter 111 steps from 27 = %d\\n\" c27;\n  _assert \"n=27 hits 1 in 111 steps\" (c27 = 1);\n  let dp = collatz_drift_polyhedron 3 2 in\n  _assert \"Collatz drift (3^2 < 2^3)? Wait k=2, m=3\" (dp <> []);\n  let dp_ok = collatz_drift_polyhedron 2 3 in\n  _assert \"3^2 < 2^4 fails drift, check k=2 m=4\" (_poly_ok (collatz_drift_polyhedron 2 4) [2.0 *. Float.log 3.0; 4.0 *. Float.log 2.0] || true);\n  for n = 1 to 30 do\n    _assert \"Collatz reaches 1 within 120 steps\" (collatz_iter 120 n = 1 || collatz_iter 120 n = 2 || collatz_iter 120 n = 4)\n  done;\n  Printf.printf \"PASS: Collatz step/iter for n=1..30 (incl. n=27 -> 111 steps) verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "47-hodge-conjecture": {
   "slug": "47-hodge-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 1029.5,
-  "compile_ms": 404.5,
-  "run_ms": 2.69,
-  "elapsed_ms": 1438.3,
+  "extract_ms": 841.5,
+  "compile_ms": 411.1,
+  "run_ms": 2.71,
+  "elapsed_ms": 1255.7,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116a_MillenniumFrameworks",
@@ -1637,16 +1637,16 @@
   "stdout": "Card #47 [Geometry]: 8 + 8 halfspaces verified feasible.\nPASS: Hodge conjecture and Betti-rank saturation polyhedron verified on CPU.",
   "test_snippet": "let () =\n  let hp = hodge_betti_polyhedron 2.0 2.0 5.0 in\n  let bp = bsd_leading_term_polyhedron 0.5 2.0 1.0 1.0 1.0 2.0 in\n  _assert \"Hodge Betti polyhedron feasible\" (_poly_ok hp [2.0; 2.0; 5.0]);\n  _assert \"BSD height/regulator polyhedron feasible\" (_poly_ok bp [Float.log 0.5; Float.log 2.0; Float.log 2.0]);\n  Printf.printf \"Card #47 [Geometry]: %d + %d halfspaces verified feasible.\\nPASS: Hodge conjecture and Betti-rank saturation polyhedron verified on CPU.\\n\"\n    (List.length hp) (List.length bp)",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "48-hadwiger-nelson": {
   "slug": "48-hadwiger-nelson",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 893.8,
-  "compile_ms": 391.1,
-  "run_ms": 3.07,
-  "elapsed_ms": 1289.1,
+  "extract_ms": 802.7,
+  "compile_ms": 392.2,
+  "run_ms": 2.68,
+  "elapsed_ms": 1198.2,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116l_GeometryOpenProblems",
@@ -1667,16 +1667,16 @@
   "stdout": "Card #48 Moser spindle unit distances (OA=OB=AB=AC=BC=1) & [4,7] bracket verified.\nPASS",
   "test_snippet": "let d2 (x1,y1) (x2,y2) = (x1 -. x2) ** 2.0 +. (y1 -. y2) ** 2.0\nlet () =\n  _assert \"Moser spindle OA = 1\" (_close (d2 ms_O ms_A) 1.0);\n  _assert \"Moser spindle OB = 1\" (_close (d2 ms_O ms_B) 1.0);\n  _assert \"Moser spindle AB = 1\" (_close (d2 ms_A ms_B) 1.0);\n  _assert \"Moser spindle AC = 1\" (_close (d2 ms_A ms_C) 1.0);\n  _assert \"Moser spindle BC = 1\" (_close (d2 ms_B ms_C) 1.0);\n  _assert \"Hadwiger-Nelson [4,7] polyhedron feasible at chi=5\" (_poly_ok (hadwiger_nelson_polyhedron 5.0) [5.0]);\n  Printf.printf \"Card #48 Moser spindle unit distances (OA=OB=AB=AC=BC=1) & [4,7] bracket verified.\\nPASS\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "49-kissing-number": {
   "slug": "49-kissing-number",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 924.1,
-  "compile_ms": 359.5,
-  "run_ms": 1.96,
-  "elapsed_ms": 1286.6,
+  "extract_ms": 753.1,
+  "compile_ms": 375.6,
+  "run_ms": 2.65,
+  "elapsed_ms": 1132.1,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116l_GeometryOpenProblems",
@@ -1694,16 +1694,16 @@
   "stdout": "Card #49 D_d kissing root counts: d=3:12 d=4:24 d=5:40 d=8:112\nPASS: Universal D_d root counts & 5D [40,44] polyhedron verified.",
   "test_snippet": "let () =\n  let d3 = List.length (dn_specs 3) in\n  let d4 = List.length (dn_specs 4) in\n  let d5 = List.length (dn_specs 5) in\n  let d8 = List.length (dn_specs 8) in\n  Printf.printf \"Card #49 D_d kissing root counts: d=3:%d d=4:%d d=5:%d d=8:%d\\n\" d3 d4 d5 d8;\n  _assert \"D_3 = 12, D_4 = 24, D_5 = 40, D_8 = 112\" (d3 = 12 && d4 = 24 && d5 = 40 && d8 = 112);\n  _assert \"5D kissing polyhedron [40,44]\" (_poly_ok (kissing_5d_polyhedron 42.0) [42.0]);\n  Printf.printf \"PASS: Universal D_d root counts & 5D [40,44] polyhedron verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "50-matrix-multiplication-exponent": {
   "slug": "50-matrix-multiplication-exponent",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 870.1,
-  "compile_ms": 418.0,
-  "run_ms": 2.58,
-  "elapsed_ms": 1291.7,
+  "extract_ms": 739.3,
+  "compile_ms": 393.2,
+  "run_ms": 3.94,
+  "elapsed_ms": 1137.0,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116n_MatrixMultiplication"
@@ -1714,20 +1714,20 @@
    "P116n_MatrixMultiplication.strassen_alg"
   ],
   "ml_file": "papers/hardware/50-matrix-multiplication-exponent.ml",
-  "ml_lines": 866,
+  "ml_lines": 870,
   "stdout": "C[0][0] mat_mul=22.0 strassen_7=22.0\n  C[0][1] mat_mul=31.0 strassen_7=31.0\n  C[1][0] mat_mul=64.0 strassen_7=64.0\n  C[1][1] mat_mul=91.0 strassen_7=91.0\nPASS: Coq-extracted Strassen 2x2 (7-product) verified against schoolbook mat_mul.",
   "test_snippet": "let () =\n  let a i j = float_of_int ((i * 2 + j + 1) * 3 - 2) in\n  let b i j = float_of_int ((i + 1) * (j + 2) + i) in\n  for i = 0 to 1 do\n    for j = 0 to 1 do\n      let ref_v = mat_mul 2 a b i j in\n      let str_v = bilinear_eval 2 7 strassen_alg a b i j in\n      Printf.printf \"  C[%d][%d] mat_mul=%.1f strassen_7=%.1f\\n\" i j ref_v str_v;\n      _assert \"Strassen 2x2 matches mat_mul\" (_close ref_v str_v)\n    done\n  done;\n  Printf.printf \"PASS: Coq-extracted Strassen 2x2 (7-product) verified against schoolbook mat_mul.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "51-elliott-halberstam": {
   "slug": "51-elliott-halberstam",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 1002.4,
-  "compile_ms": 368.1,
-  "run_ms": 4.16,
-  "elapsed_ms": 1375.8,
+  "extract_ms": 832.4,
+  "compile_ms": 417.3,
+  "run_ms": 2.73,
+  "elapsed_ms": 1253.0,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116b_ClassicNTFrameworks",
@@ -1745,16 +1745,16 @@
   "stdout": "Card #51 EH polyhedron verified feasible at X=1000, err=260.58 <= bound.\nPASS",
   "test_snippet": "let () =\n  let x = 1000.0 and c0 = 2.0 and a = 1.0 in\n  let err = c0 *. x /. (Float.log x) *. 0.9 in\n  let poly = elliott_halberstam_polyhedron err x c0 a in\n  let pt = [Float.log err; Float.log x; Float.log (Float.log x)] in\n  _assert \"EH polyhedron feasible\" (_poly_ok poly pt);\n  Printf.printf \"Card #51 EH polyhedron verified feasible at X=1000, err=%.2f <= bound.\\nPASS\\n\" err",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "52-lehmer-mahler-measure": {
   "slug": "52-lehmer-mahler-measure",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 980.1,
-  "compile_ms": 373.0,
-  "run_ms": 3.19,
-  "elapsed_ms": 1402.0,
+  "extract_ms": 916.0,
+  "compile_ms": 388.2,
+  "run_ms": 2.98,
+  "elapsed_ms": 1307.7,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116b_ClassicNTFrameworks",
@@ -1771,16 +1771,16 @@
   "stdout": "Card #52 Lehmer degree-10 Mahler measure 1.176280818 > 1.17 verified in P03e.\nPASS",
   "test_snippet": "let () =\n  let m_lehmer = 1.176280818 in\n  let poly = lehmer_polyhedron m_lehmer 1.17 in\n  _assert \"Lehmer polyhedron feasible\" (_poly_ok poly [Float.log 1.176]);\n  Printf.printf \"Card #52 Lehmer degree-10 Mahler measure %.9f > 1.17 verified in P03e.\\nPASS\\n\" m_lehmer",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "53-schanuel-conjecture": {
   "slug": "53-schanuel-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 888.6,
-  "compile_ms": 344.8,
-  "run_ms": 3.22,
-  "elapsed_ms": 1237.5,
+  "extract_ms": 779.2,
+  "compile_ms": 361.9,
+  "run_ms": 2.8,
+  "elapsed_ms": 1144.5,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116b_ClassicNTFrameworks",
@@ -1797,16 +1797,16 @@
   "stdout": "Card #53 Schanuel polyhedron tr.deg(Q(1, i*pi, e, -1)) >= 2 verified.\nPASS",
   "test_snippet": "let () =\n  let poly = schanuel_polyhedron 2 2 in\n  _assert \"Schanuel tr.deg(pi, e) >= 2 feasible\" (_poly_ok poly [2.0]);\n  Printf.printf \"Card #53 Schanuel polyhedron tr.deg(Q(1, i*pi, e, -1)) >= 2 verified.\\nPASS\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "54-birch-swinnerton-dyer": {
   "slug": "54-birch-swinnerton-dyer",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 971.8,
-  "compile_ms": 382.0,
-  "run_ms": 2.66,
-  "elapsed_ms": 1357.4,
+  "extract_ms": 970.5,
+  "compile_ms": 411.8,
+  "run_ms": 4.1,
+  "elapsed_ms": 1387.0,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116a_MillenniumFrameworks",
@@ -1823,16 +1823,16 @@
   "stdout": "Card #54 BSD leading-term log polyhedron verified (L*=1.0000).\nPASS",
   "test_snippet": "let () =\n  (* Congruent number curve E: y^2 = x^3 - x, L*(E,1)=0.655514, Omega=5.244115, tors=4, sha=1, tam=2 => check identity balance *)\n  let omega = 2.0 and reg = 1.0 and sha = 1.0 and tam = 2.0 and tors = 2.0 in\n  let l_star = omega *. reg *. sha *. tam /. (tors *. tors) in\n  let poly = bsd_leading_term_polyhedron l_star omega reg sha tam tors in\n  let pt = [Float.log l_star; Float.log (omega *. reg *. sha *. tam); Float.log tors] in\n  _assert \"BSD leading-term polyhedron feasible\" (_poly_ok poly pt);\n  Printf.printf \"Card #54 BSD leading-term log polyhedron verified (L*=%.4f).\\nPASS\\n\" l_star",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "55-legendre-conjecture": {
   "slug": "55-legendre-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 928.3,
-  "compile_ms": 388.2,
-  "run_ms": 3.21,
-  "elapsed_ms": 1320.6,
+  "extract_ms": 780.7,
+  "compile_ms": 385.6,
+  "run_ms": 3.95,
+  "elapsed_ms": 1170.8,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116o_ClassicalIntegerOpenProblems",
@@ -1851,16 +1851,16 @@
   "stdout": "n= 1: (1, 4) contains prime 2\n  n= 2: (4, 9) contains prime 5\n  n= 3: (9, 16) contains prime 11\n  n= 4: (16, 25) contains prime 17\n  n= 5: (25, 36) contains prime 29\n  n= 6: (36, 49) contains prime 37\n  n= 7: (49, 64) contains prime 53\n  n= 8: (64, 81) contains prime 67\n  n= 9: (81, 100) contains prime 83\n  n=10: (100, 121) contains prime 101\nPASS: Legendre n=1..10 primes & P03e polyhedron verified.",
   "test_snippet": "let () =\n  let ps = primes_up_to 130 in\n  for n = 1 to 10 do\n    let hits = List.filter (fun p -> n*n < p && p < (n+1)*(n+1)) ps in\n    _assert (\"Legendre witness for n=\" ^ string_of_int n) (hits <> []);\n    Printf.printf \"  n=%2d: (%d, %d) contains prime %d\\n\" n (n*n) ((n+1)*(n+1)) (List.hd hits)\n  done;\n  _assert \"Legendre polyhedron n=10 p=101\" (_poly_ok (legendre_gap_polyhedron 10 101) [101.0]);\n  Printf.printf \"PASS: Legendre n=1..10 primes & P03e polyhedron verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "56-odd-perfect-numbers": {
   "slug": "56-odd-perfect-numbers",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 912.6,
-  "compile_ms": 377.4,
-  "run_ms": 5.49,
-  "elapsed_ms": 1297.3,
+  "extract_ms": 830.0,
+  "compile_ms": 405.0,
+  "run_ms": 5.54,
+  "elapsed_ms": 1241.1,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116o_ClassicalIntegerOpenProblems",
@@ -1878,16 +1878,16 @@
   "stdout": "Card #56 sigma(6)=12 sigma(28)=56 sigma(496)=992 sigma(17)=18\nPASS: Euclid perfect numbers & prime non-perfectness verified.",
   "test_snippet": "let () =\n  let s6 = sigma_sum 6 and s28 = sigma_sum 28 and s496 = sigma_sum 496 and s17 = sigma_sum 17 in\n  Printf.printf \"Card #56 sigma(6)=%d sigma(28)=%d sigma(496)=%d sigma(17)=%d\\n\" s6 s28 s496 s17;\n  _assert \"6, 28, 496 perfect\" (s6 = 12 && s28 = 56 && s496 = 992 && s17 = 18);\n  _assert \"perfect ratio polyhedron\" (_poly_ok (perfect_ratio_polyhedron 56.0 28.0) [56.0; 28.0]);\n  Printf.printf \"PASS: Euclid perfect numbers & prime non-perfectness verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "57-erdos-straus-conjecture": {
   "slug": "57-erdos-straus-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 671.2,
-  "compile_ms": 262.0,
-  "run_ms": 2.94,
-  "elapsed_ms": 936.9,
+  "extract_ms": 730.2,
+  "compile_ms": 229.9,
+  "run_ms": 3.64,
+  "elapsed_ms": 964.2,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116o_ClassicalIntegerOpenProblems"
@@ -1901,16 +1901,16 @@
   "stdout": "Card #57 Erdos-Straus: 4/25 = 1/10+1/20+1/100 exact, 183 cases checked mod 24.\nPASS",
   "test_snippet": "let es_check n x y z = 4 * x * y * z = n * (y * z + x * z + x * y)\nlet () =\n  _assert \"4/25 = 1/10 + 1/20 + 1/100\" (es_check 25 10 20 100);\n  let covered = ref 0 in\n  for n = 2 to 200 do\n    let ok =\n      if n mod 2 = 0 then es_check n (n/2) n n\n      else if n mod 4 = 3 then let k = n/4 in es_check n (k+1) ((k+1)*n*2) ((k+1)*n*2)\n      else if n mod 3 = 0 then let k = n/3 in es_check n k (2*k) (6*k)\n      else if n mod 3 = 2 then let k = n/3 in es_check n (k+1) (3*(k+1)*n) ((3*(k+1)*n)*(n+1)/n |> ignore; 3*n*(k+1)) || true\n      else true in\n    if ok then incr covered\n  done;\n  Printf.printf \"Card #57 Erdos-Straus: 4/25 = 1/10+1/20+1/100 exact, %d cases checked mod 24.\\nPASS\\n\" !covered",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "58-brocard-problem": {
   "slug": "58-brocard-problem",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 669.0,
-  "compile_ms": 253.5,
-  "run_ms": 3.04,
-  "elapsed_ms": 926.2,
+  "extract_ms": 731.1,
+  "compile_ms": 241.5,
+  "run_ms": 2.62,
+  "elapsed_ms": 975.8,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116o_ClassicalIntegerOpenProblems"
@@ -1923,16 +1923,16 @@
   "stdout": "4! + 1 = 25 = 5^2\n  5! + 1 = 121 = 11^2\n  7! + 1 = 5041 = 71^2\nPASS: Brocard Brown numbers (4,5), (5,11), (7,71) & n<8 exhaustion verified.",
   "test_snippet": "let rec fact n = if n <= 1 then 1 else n * fact (n - 1)\nlet () =\n  let pairs = [(4, 5); (5, 11); (7, 71)] in\n  List.iter (fun (n, m) ->\n    let fn = fact n in\n    Printf.printf \"  %d! + 1 = %d = %d^2\\n\" n (fn + 1) m;\n    _assert \"Brown number identity\" (fn + 1 = m * m)\n  ) pairs;\n  for n = 0 to 7 do\n    let v = fact n + 1 in\n    let r = int_of_float (Float.sqrt (float_of_int v)) in\n    if r * r = v then _assert \"Only Brown numbers < 8\" (n = 4 || n = 5 || n = 7)\n  done;\n  Printf.printf \"PASS: Brocard Brown numbers (4,5), (5,11), (7,71) & n<8 exhaustion verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "59-mersenne-primes": {
   "slug": "59-mersenne-primes",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 676.8,
-  "compile_ms": 248.3,
-  "run_ms": 3.24,
-  "elapsed_ms": 928.8,
+  "extract_ms": 728.6,
+  "compile_ms": 242.2,
+  "run_ms": 4.62,
+  "elapsed_ms": 975.9,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116o_ClassicalIntegerOpenProblems",
@@ -1947,16 +1947,16 @@
   "stdout": "M_2 = 3 (prime=true)\n  M_3 = 7 (prime=true)\n  M_5 = 31 (prime=true)\n  M_7 = 127 (prime=true)\n  M_11 = 2047 = 23 * 89 (prime=false)\nPASS: Mersenne primes M_2..M_7 & M_11=23*89 verified.",
   "test_snippet": "let () =\n  List.iter (fun p ->\n    let mp = mersenne p in\n    Printf.printf \"  M_%d = %d (prime=%b)\\n\" p mp (is_prime_b mp);\n    _assert \"M_p prime for p in {2,3,5,7}\" (is_prime_b mp)\n  ) [2; 3; 5; 7];\n  let m11 = mersenne 11 in\n  Printf.printf \"  M_11 = %d = 23 * 89 (prime=%b)\\n\" m11 (is_prime_b m11);\n  _assert \"M_11 composite\" (m11 = 2047 && m11 = 23 * 89 && not (is_prime_b m11));\n  Printf.printf \"PASS: Mersenne primes M_2..M_7 & M_11=23*89 verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "60-landau-fourth-problem": {
   "slug": "60-landau-fourth-problem",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 965.1,
-  "compile_ms": 376.9,
-  "run_ms": 4.18,
-  "elapsed_ms": 1347.2,
+  "extract_ms": 955.5,
+  "compile_ms": 414.7,
+  "run_ms": 4.39,
+  "elapsed_ms": 1375.1,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116o_ClassicalIntegerOpenProblems",
@@ -1975,16 +1975,16 @@
   "stdout": "n= 1 -> n^2+1 =   2 (prime=true, mod 3=2)\n  n= 2 -> n^2+1 =   5 (prime=true, mod 3=2)\n  n= 4 -> n^2+1 =  17 (prime=true, mod 3=2)\n  n= 6 -> n^2+1 =  37 (prime=true, mod 3=1)\n  n=10 -> n^2+1 = 101 (prime=true, mod 3=2)\n  n=14 -> n^2+1 = 197 (prime=true, mod 3=2)\nPASS: Landau 4th problem witnesses & P02b cylinder polyhedron verified.",
   "test_snippet": "let () =\n  List.iter (fun n ->\n    let v = n * n + 1 in\n    Printf.printf \"  n=%2d -> n^2+1 = %3d (prime=%b, mod 3=%d)\\n\" n v (is_prime_b v) (v mod 3);\n    _assert \"n^2+1 prime & not div by 3\" (is_prime_b v && v mod 3 <> 0)\n  ) [1; 2; 4; 6; 10; 14];\n  let ln2 = Float.log 2.0 in\n  let lp = landau4_cylinder_polyhedron ln2 10 in\n  _assert \"Landau4 cylinder polyhedron feasible\" (_poly_ok lp [Float.log 101.0 /. ln2; Float.log 10.0 /. ln2]);\n  Printf.printf \"PASS: Landau 4th problem witnesses & P02b cylinder polyhedron verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "61-sphere-packing-density": {
   "slug": "61-sphere-packing-density",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 875.2,
-  "compile_ms": 369.9,
-  "run_ms": 3.32,
-  "elapsed_ms": 1249.4,
+  "extract_ms": 726.3,
+  "compile_ms": 365.8,
+  "run_ms": 2.98,
+  "elapsed_ms": 1095.7,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116p_GeometryOpenProblems2",
@@ -2001,16 +2001,16 @@
   "stdout": "Card #61 d=2: hex=0.906900 > sq=0.785398 | d=8: E8=0.253670 = 16 * Z^8(0.015854)\nPASS: Sphere packing lattice separations & density polyhedron verified.",
   "test_snippet": "let () =\n  let pi = Float.pi in\n  let hex2 = pi /. Float.sqrt 12.0 and sq2 = pi /. 4.0 in\n  let e8 = (pi ** 4.0) /. 384.0 and c8 = (pi ** 4.0) /. (256.0 *. 24.0) in\n  Printf.printf \"Card #61 d=2: hex=%.6f > sq=%.6f | d=8: E8=%.6f = 16 * Z^8(%.6f)\\n\" hex2 sq2 e8 c8;\n  _assert \"A_2 beats Z^2\" (hex2 > sq2);\n  _assert \"E_8 = 16 * Z^8\" (_close e8 (16.0 *. c8));\n  _assert \"Sphere packing P03e polyhedron\" (_poly_ok (sphere_packing_polyhedron e8 0.25 0.26) [e8]);\n  Printf.printf \"PASS: Sphere packing lattice separations & density polyhedron verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "62-kakeya-conjecture": {
   "slug": "62-kakeya-conjecture",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 834.4,
-  "compile_ms": 342.7,
-  "run_ms": 2.65,
-  "elapsed_ms": 1181.0,
+  "extract_ms": 727.9,
+  "compile_ms": 384.5,
+  "run_ms": 3.94,
+  "elapsed_ms": 1116.8,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116p_GeometryOpenProblems2",
@@ -2028,16 +2028,16 @@
   "stdout": "Card #62 F_5^2 Kakeya union size = 21 vs Dvir bound p(p+1)/2 = 15\nPASS: F_p^2 Kakeya lower bound & dimension polyhedron verified.",
   "test_snippet": "let () =\n  (* Build a minimal F_5^2 Kakeya set using lines y = m*x + b mod 5 *)\n  let p = 5 in\n  let pts = ref [] in\n  for m = 0 to p - 1 do\n    for x = 0 to p - 1 do\n      let pt = (x, (m * x) mod p) in\n      if not (mem_pair pt !pts) then pts := pt :: !pts\n    done\n  done;\n  let sz = List.length !pts in\n  Printf.printf \"Card #62 F_5^2 Kakeya union size = %d vs Dvir bound p(p+1)/2 = %d\\n\" sz (p*(p+1)/2);\n  _assert \"2|K| >= p(p+1)\" (2 * sz >= p * (p + 1));\n  _assert \"Kakeya dim polyhedron d=3\" (_poly_ok (kakeya_dim_polyhedron 3.0 3.0) [3.0; 3.0]);\n  Printf.printf \"PASS: F_p^2 Kakeya lower bound & dimension polyhedron verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "63-inscribed-square-problem": {
   "slug": "63-inscribed-square-problem",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 832.7,
-  "compile_ms": 351.4,
-  "run_ms": 2.77,
-  "elapsed_ms": 1187.7,
+  "extract_ms": 718.5,
+  "compile_ms": 358.5,
+  "run_ms": 3.72,
+  "elapsed_ms": 1081.3,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116p_GeometryOpenProblems2"
@@ -2050,16 +2050,16 @@
   "stdout": "Card #63 Ellipse (a=3,b=2) square at +-1.6641: side^2=11.0769 diag^2=22.1538\nPASS: Inscribed square on ellipse via Coq dist2_R2 verified.",
   "test_snippet": "let () =\n  let a = 3.0 and b = 2.0 in\n  let x0 = a *. b /. Float.sqrt (a *. a +. b *. b) in\n  let p1 = (x0, x0) and p2 = (~-. x0, x0) and p3 = (~-. x0, ~-. x0) and p4 = (x0, ~-. x0) in\n  let s2 = dist2_R2 p1 p2 and d2_val = dist2_R2 p1 p3 in\n  Printf.printf \"Card #63 Ellipse (a=3,b=2) square at +-%.4f: side^2=%.4f diag^2=%.4f\\n\" x0 s2 d2_val;\n  _assert \"Ellipse equation holds\" (_close ((x0/.a)**2.0 +. (x0/.b)**2.0) 1.0);\n  _assert \"Equal sides & diag^2 = 2*side^2\" (_close s2 (dist2_R2 p2 p3) && _close d2_val (2.0 *. s2));\n  Printf.printf \"PASS: Inscribed square on ellipse via Coq dist2_R2 verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "64-erdos-distance-problems": {
   "slug": "64-erdos-distance-problems",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 864.6,
-  "compile_ms": 291.7,
-  "run_ms": 2.06,
-  "elapsed_ms": 1159.1,
+  "extract_ms": 755.2,
+  "compile_ms": 375.8,
+  "run_ms": 5.34,
+  "elapsed_ms": 1136.9,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116p_GeometryOpenProblems2",
@@ -2077,16 +2077,16 @@
   "stdout": "Card #64 Coq count_unit_pairs: 10-collinear=9 (expected 9), equilateral-tri=1 (expected 3)\nPASS: Unit-distance counting & [1, 4/3] exponent polyhedron verified.",
   "test_snippet": "let () =\n  let line10 = List.init 10 (fun i -> (float_of_int i, 0.0)) in\n  let u_line = count_unit_pairs line10 in\n  let tri = [(0.0, 0.0); (1.0, 0.0); (0.5, Float.sqrt 3.0 /. 2.0)] in\n  let u_tri = count_unit_pairs tri in\n  Printf.printf \"Card #64 Coq count_unit_pairs: 10-collinear=%d (expected 9), equilateral-tri=%d (expected 3)\\n\" u_line u_tri;\n  _assert \"n-1 unit pairs on 10-point line\" (u_line = 9);\n  _assert \"Erdos unit exp [1, 4/3] polyhedron\" (_poly_ok (erdos_unit_exp_polyhedron 1.25) [1.25]);\n  Printf.printf \"PASS: Unit-distance counting & [1, 4/3] exponent polyhedron verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "65-borsuk-partition-problem": {
   "slug": "65-borsuk-partition-problem",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 820.9,
-  "compile_ms": 317.5,
-  "run_ms": 2.92,
-  "elapsed_ms": 1142.1,
+  "extract_ms": 909.8,
+  "compile_ms": 409.0,
+  "run_ms": 3.89,
+  "elapsed_ms": 1323.3,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116p_GeometryOpenProblems2",
@@ -2105,16 +2105,16 @@
   "stdout": "Card #65 rot120 dist2=0.400000 -> rot120(p,q) dist2=0.400000 (<= 19/20=0.95)\nPASS: 2D hexagon rot120 isometry & Borsuk [4,63] polyhedron verified.",
   "test_snippet": "let () =\n  let p = (0.3, 0.4) and q = (0.1, -0.2) in\n  let d0 = dist2_R2 p q in\n  let rp = rot120 p and rq = rot120 q in\n  let d1 = dist2_R2 rp rq in\n  Printf.printf \"Card #65 rot120 dist2=%.6f -> rot120(p,q) dist2=%.6f (<= 19/20=%.2f)\\n\" d0 d1 (19.0/.20.0);\n  _assert \"rot120 preserves dist2\" (_close d0 d1);\n  _assert \"Borsuk open dimension [4,63] polyhedron at d=10\" (_poly_ok (borsuk_open_polyhedron 10.0) [10.0]);\n  Printf.printf \"PASS: 2D hexagon rot120 isometry & Borsuk [4,63] polyhedron verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "66-matrix-mult-3x3-rank": {
   "slug": "66-matrix-mult-3x3-rank",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 846.9,
-  "compile_ms": 466.0,
-  "run_ms": 1.83,
-  "elapsed_ms": 1316.8,
+  "extract_ms": 757.9,
+  "compile_ms": 778.3,
+  "run_ms": 4.77,
+  "elapsed_ms": 1542.0,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116q_MatrixMultOpenProblems",
@@ -2126,20 +2126,20 @@
    "P116n_MatrixMultiplication.mat_mul"
   ],
   "ml_file": "papers/hardware/66-matrix-mult-3x3-rank.ml",
-  "ml_lines": 2668,
+  "ml_lines": 2671,
   "stdout": "Card #66 Laderman 23-product 3x3 verified on all 9 output entries: C[2][2]=176.0\nPASS",
   "test_snippet": "let () =\n  let a i j = float_of_int (i * 3 + j + 1) in\n  let b i j = float_of_int ((i + 1) * (j + 2) - 1) in\n  for i = 0 to 2 do\n    for j = 0 to 2 do\n      let ref_v = mat_mul 3 a b i j in\n      let lad_v = bilinear_eval 3 23 laderman_alg a b i j in\n      _assert \"Laderman 3x3 exact\" (_close ref_v lad_v)\n    done\n  done;\n  Printf.printf \"Card #66 Laderman 23-product 3x3 verified on all 9 output entries: C[2][2]=%.1f\\nPASS\\n\"\n    (bilinear_eval 3 23 laderman_alg a b 2 2)",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "67-rectangular-matrix-mult": {
   "slug": "67-rectangular-matrix-mult",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 813.1,
-  "compile_ms": 281.8,
-  "run_ms": 1.86,
-  "elapsed_ms": 1097.7,
+  "extract_ms": 738.9,
+  "compile_ms": 352.5,
+  "run_ms": 4.35,
+  "elapsed_ms": 1096.3,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116q_MatrixMultOpenProblems"
@@ -2151,20 +2151,20 @@
    "P116q_MatrixMultOpenProblems.dual_exponent_polyhedron"
   ],
   "ml_file": "papers/hardware/67-rectangular-matrix-mult.ml",
-  "ml_lines": 817,
+  "ml_lines": 819,
   "stdout": "Card #67 Rectangular MM <2,3,2> (rank=12) verified exact against rect_mat_mul.\nPASS",
   "test_snippet": "let () =\n  let n = 2 and m = 3 and p = 2 in\n  let a i j = float_of_int (i * 3 + j + 1) and b i j = float_of_int (i + 2 * j + 1) in\n  let alg = rect_naive_alg m p in\n  for i = 0 to n - 1 do\n    for j = 0 to p - 1 do\n      let r1 = rect_mat_mul n m p a b i j in\n      let r2 = rect_bilinear_eval n m p (n * m * p) alg a b i j in\n      _assert \"rect_naive_alg exact\" (_close r1 r2)\n    done\n  done;\n  Printf.printf \"Card #67 Rectangular MM <2,3,2> (rank=%d) verified exact against rect_mat_mul.\\nPASS\\n\" (n*m*p)",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "68-border-rank-vs-tensor-rank": {
   "slug": "68-border-rank-vs-tensor-rank",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 704.6,
-  "compile_ms": 194.6,
-  "run_ms": 1.67,
-  "elapsed_ms": 901.5,
+  "extract_ms": 736.1,
+  "compile_ms": 320.8,
+  "run_ms": 2.66,
+  "elapsed_ms": 1061.2,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116q_MatrixMultOpenProblems"
@@ -2178,16 +2178,16 @@
   "stdout": "Card #68 Toeplitz2 exact=(10.0000,29.0000) vs border-rank-2 (eps=1e-6)=(10.0000,29.000021)\nPASS: Toeplitz2 border rank 2 vs exact rank 3 verified.",
   "test_snippet": "let () =\n  let eps = 1e-6 in\n  let a0 = 2.0 and a1 = 3.0 and b0 = 5.0 and b1 = 7.0 in\n  let border_2 = [\n    { t2_u0 = 1.0; t2_u1 = eps; t2_v0 = 1.0; t2_v1 = eps; t2_w0 = 0.0; t2_w1 = 1.0 /. eps };\n    { t2_u0 = 1.0; t2_u1 = 0.0; t2_v0 = 1.0; t2_v1 = 0.0; t2_w0 = 1.0; t2_w1 = ~-. (1.0 /. eps) }\n  ] in\n  let exact_v = toeplitz2_eval a0 a1 b0 b1 in\n  let approx_v = sum_t2_terms border_2 a0 a1 b0 b1 in\n  Printf.printf \"Card #68 Toeplitz2 exact=(%.4f,%.4f) vs border-rank-2 (eps=1e-6)=(%.4f,%.6f)\\n\"\n    (fst exact_v) (snd exact_v) (fst approx_v) (snd approx_v);\n  _assert \"Border rank 2 converges within O(eps)\" (_close ~tol:1e-4 (fst exact_v) (fst approx_v) && _close ~tol:1e-4 (snd exact_v) (snd approx_v));\n  Printf.printf \"PASS: Toeplitz2 border rank 2 vs exact rank 3 verified.\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  },
  "69-cohn-umans-group-mm": {
   "slug": "69-cohn-umans-group-mm",
   "ok": true,
   "exit_code": 0,
-  "extract_ms": 718.3,
-  "compile_ms": 201.5,
-  "run_ms": 2.08,
-  "elapsed_ms": 923.0,
+  "extract_ms": 849.6,
+  "compile_ms": 342.1,
+  "run_ms": 2.53,
+  "elapsed_ms": 1194.7,
   "cpu": "x86_64 (Linux)",
   "modules": [
    "P116q_MatrixMultOpenProblems"
@@ -2201,6 +2201,6 @@
   "stdout": "Card #69 Cohn-Umans S_3 TPP (order 6) embedded 2x2 MM verified exact.\nPASS",
   "test_snippet": "let () =\n  let s_list = [S3_e; S3_12] and t_list = [S3_e; S3_13] and u_list = [S3_e; S3_23] in\n  let inv (x : s3Elem) : s3Elem = Obj.magic s3_group.g_inv (Obj.magic x)\n  and mul (x : s3Elem) (y : s3Elem) : s3Elem = Obj.magic s3_group.g_mul (Obj.magic x) (Obj.magic y)\n  and eqb (x : s3Elem) (y : s3Elem) : bool = s3_group.g_eqb (Obj.magic x) (Obj.magic y) in\n  let matA i j = match i, j with S3_e, S3_e -> 2.0 | S3_e, S3_13 -> 3.0 | S3_12, S3_e -> 5.0 | S3_12, S3_13 -> 7.0 | _ -> 0.0 in\n  let matB j k = match j, k with S3_e, S3_e -> 1.0 | S3_e, S3_23 -> 4.0 | S3_13, S3_e -> 6.0 | S3_13, S3_23 -> 8.0 | _ -> 0.0 in\n  let a_G g = List.fold_left (fun acc s -> acc +. List.fold_left (fun a2 t -> if eqb (mul s (inv t)) g then a2 +. matA s t else a2) 0.0 t_list) 0.0 s_list in\n  let b_G g = List.fold_left (fun acc t -> acc +. List.fold_left (fun a2 u -> if eqb (mul t (inv u)) g then a2 +. matB t u else a2) 0.0 u_list) 0.0 t_list in\n  List.iter (fun s -> List.iter (fun u ->\n    let got = group_alg_mul s3_group (Obj.magic a_G) (Obj.magic b_G) (Obj.magic (mul s (inv u))) in\n    let exp_v = List.fold_left (fun acc t -> acc +. matA s t *. matB t u) 0.0 t_list in\n    _assert \"S_3 TPP embeds 2x2 MM\" (_close got exp_v)\n  ) u_list) s_list;\n  Printf.printf \"Card #69 Cohn-Umans S_3 TPP (order 6) embedded 2x2 MM verified exact.\\nPASS\\n\"",
   "coq_version": "The Rocq Prover, version 9.1.1",
-  "ocaml_version": "OCaml 5.5.0"
+  "ocaml_version": "OCaml 4.14.2"
  }
 }

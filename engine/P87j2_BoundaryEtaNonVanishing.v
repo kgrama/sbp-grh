@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87j2_BoundaryEtaNonVanishing.v — Eta Lipschitz & Boundary Non-Vanishing
     (Sections 3–4 of P87j_BoundaryNonVanishing).
 

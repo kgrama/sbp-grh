@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P110b_PiRothPrefixBridge.v — Unconditional Finite-Prefix Closure
  *   from Tail Diophantine Exponent > 2 to Full [P110_Roth.roth_statement]
  *

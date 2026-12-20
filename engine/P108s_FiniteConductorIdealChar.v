@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108s_FiniteConductorIdealChar.v — Primitive Conductor <-> Phase Character
  *   Bridge, Principal Zeta Reduction & [P108r] 7/8 Common Probe Synthesis.
  *

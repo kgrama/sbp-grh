@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P201d_IntMasterShimura.v — P112 (Shimura Modularity) & P113 Corollaries
  *   Directly on [int_master]
  *

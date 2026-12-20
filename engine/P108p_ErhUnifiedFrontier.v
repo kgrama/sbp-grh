@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108p_ErhUnifiedFrontier.v — Unified ERH Upper-Bound Frontier &
     Quasi-RH 7/8 / Force-Polyhedron / Hilbert-Polya Circle Synthesis
     ([P108o] + [P108j] + [P108l] + [P108n] + [P03e])

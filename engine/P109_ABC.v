@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P109_ABC.v — The ABC Conjecture on the SBP Cylinder Stack.
  *
  *  Pure composition reusing existing SBP proof modules with zero duplicated

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87t_RamanujanCFError.v — Formal Euler-Wallis Convergent Determinant,
     Alternating Mirror-Bracket, and Error Bounds for Ramanujan's `exp` and `ln`
     Continued Fractions (`P96c_CFChain`) (P87 composed analysis series).

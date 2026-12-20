@@ -739,8 +739,8 @@ type bilinearMM = { bm_U : (int -> int -> int -> RbaseSymbolsImpl.coq_R);
                     bm_W : (int -> int -> int -> RbaseSymbolsImpl.coq_R) }
 
 (** val bounded_val_polyhedron :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
-    -> halfSpace list **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> halfSpace list **)
 
 let bounded_val_polyhedron lo hi val0 =
   { hs_normal = ((iZR 1) :: []); hs_rhs = hi } :: ({ hs_normal =
@@ -750,8 +750,8 @@ let bounded_val_polyhedron lo hi val0 =
     (RbaseSymbolsImpl.coq_Ropp val0) } :: [])))
 
 (** val rect_mat_mul :
-    int -> int -> int -> (int -> int -> RbaseSymbolsImpl.coq_R) -> (int -> int
-    -> RbaseSymbolsImpl.coq_R) -> int -> int -> RbaseSymbolsImpl.coq_R **)
+    int -> int -> int -> (int -> int -> RbaseSymbolsImpl.coq_R) -> (int ->
+    int -> RbaseSymbolsImpl.coq_R) -> int -> int -> RbaseSymbolsImpl.coq_R **)
 
 let rect_mat_mul _ m _ a b i j =
   sum_fin m (fun k -> RbaseSymbolsImpl.coq_Rmult (a i k) (b k j))
@@ -779,11 +779,13 @@ let rect_naive_alg m p =
     let ij = Nat.div t m in
     let k0 = Nat.modulo t m in
     let i0 = Nat.div ij p in
-    if (&&) ((=) a i0) ((=) b k0) then iZR 1 else iZR 0); bm_V = (fun t b c ->
+    if (&&) ((=) a i0) ((=) b k0) then iZR 1 else iZR 0); bm_V =
+    (fun t b c ->
     let ij = Nat.div t m in
     let k0 = Nat.modulo t m in
     let j0 = Nat.modulo ij p in
-    if (&&) ((=) b k0) ((=) c j0) then iZR 1 else iZR 0); bm_W = (fun t i j ->
+    if (&&) ((=) b k0) ((=) c j0) then iZR 1 else iZR 0); bm_W =
+    (fun t i j ->
     let ij = Nat.div t m in
     let i0 = Nat.div ij p in
     let j0 = Nat.modulo ij p in

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87af_RadicalHeightRamanujanCF.v — Radical-Height Gaps (ABC / Roth):
  *   Ramanujan Continued Fractions, Signed Kuttaka Reduction, and Explicit
  *   Half-Space Polyhedron Gap Isolation (Facade).

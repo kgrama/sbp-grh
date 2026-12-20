@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P202e_SbpRidout.v — Ridout's S-Unit Diophantine Approximation Bound
  *   via [P00T_ArakelovDivisor], [P109_ABC], and [P110a_ABCRothBridge]
  *

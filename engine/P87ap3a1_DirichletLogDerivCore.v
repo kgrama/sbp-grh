@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ap3a1_DirichletLogDerivCore.v — Complex Exponential & Power-Difference
     Box Bounds, Dirichlet L Logarithmic Derivative Identity on Re(s) > 1,
     and Principal Euler Factor E_q(s) via Kuttaka Coprimality.

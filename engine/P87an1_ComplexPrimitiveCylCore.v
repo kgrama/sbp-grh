@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87an1_ComplexPrimitiveCylCore.v — Complex Primitive Characters as
     P87k Cylinder Maps & Re(s) > 0 Strip Convergence.
 

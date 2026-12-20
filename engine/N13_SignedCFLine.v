@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N13_SignedCFLine.v — Pure 1D Aryabhata *Kuttaka* (Least-Absolute-Remainder
     Signed Continued Fraction) on the SBP Sign-Mirror Line (`N01_SignMirrorLine`)
     (N13 pure 1D axis layer).

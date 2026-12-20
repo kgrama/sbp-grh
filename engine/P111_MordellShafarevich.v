@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P111_MordellShafarevich.v — Genus Trichotomy on SBP Lines & Cylinders:
  *   - Genus 0: Rational 1D line parametrization of [x^2 + y^2 = 1] (infinitely many
  *              rational points + discrete Pythagorean line identity).

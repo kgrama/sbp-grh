@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ad_HilbertPolyaSpectral.v — Poincare S^3 Shell, Discrete Ricci-Flow
  *   Contraction, Self-Adjoint Hilbert-Polya Real-Eigenvalue Theorem, and
  *   P03e Polyhedron Budget Shrink Bridge (Facade).

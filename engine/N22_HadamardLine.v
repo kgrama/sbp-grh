@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N22_HadamardLine.v — The 1D Walsh-Hadamard Number Line & Exact Integer FWHT.
  *
  *  The bipolar [{-1, +1}] spectral dual of [N04_GrayLine]:

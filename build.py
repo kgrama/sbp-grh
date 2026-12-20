@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+# Copyright (c) 2026 kgrama. No patent license is granted.
 """Build index.html, a browsable map of the grh-lean repository (readable edition).
 
 Usage: python3 build.py /path/to/grh-lean

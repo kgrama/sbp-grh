@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87d_EtaZeroMirror.v — Functional Equation & Mirror Symmetry of Eta Zeros
     in the Critical Strip (P87 composed analysis series).
 

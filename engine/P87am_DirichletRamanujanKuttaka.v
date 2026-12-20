@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87am_DirichletRamanujanKuttaka.v — CF 3: Quadratic Dirichlet L(s, chi_p)
     Heterodyne-Kuttaka CF Equivalence, Euler Product Convergence, Twisted 3-4-1,
     and Unconditional All-t Critical-Strip Zero-Free Collar CF (Facade).

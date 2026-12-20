@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P120a_UniversalWitness_AbcAndArtin.v — Universal 4-Piece SBP Solver
  *   Instantiations for Alpoge #1-#5 (+ #10 Dedekind) and OpenAI ABC / HeckeArtin:
  *     1. AbcInequalityFields          (#1)

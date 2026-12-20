@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P116k_IntegerDynamicsAndPrimes.v — Goldbach & Collatz Open-Problem
  *   Modules, Ternary Goldbach Reduction, Even Cases <= 20, Prime-Cylinder
  *   AM-GM Bound, Compressed Collatz Syracuse Step, Cycle-Elimination Bridge,

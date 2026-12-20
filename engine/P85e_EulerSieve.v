@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P85e_EulerSieve.v — Backward-Compatible Re-Export Shim for [N09a_PrimeSieveLine].
  *
  *  All pure arithmetic prime-sieve & radial-tail machinery now lives at the

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00N_CompositeHyperplane.v — Composite Number-Line Intersecting Hyperplane:
     decoupled unbound cylinder/log-linear subspace intersecting the 1D Complex
     Number Line FIRST before meeting the Rebase Number Line.

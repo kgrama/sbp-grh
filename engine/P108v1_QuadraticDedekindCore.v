@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108v1_QuadraticDedekindCore.v — Odd-Prime Quadratic Character Primitivity,
  *   Nonresidue Witness & Quadratic Dedekind Zeta Factorization on Re(s) > 1
  *

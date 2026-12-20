@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87z_AdelicUnitaryOp.v — Adelic Rank-1 Unitary Operator U(1)(A)
  *   extending [SBP.polar.P38_QuantumPolar] across all finite places via
  *   [P00U_KuttakaNumberField] and [N19_ResidueModLine].

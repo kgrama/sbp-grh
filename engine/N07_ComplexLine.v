@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N07_ComplexLine.v — The 1D SBP Complex Number Line L_C.
     A single W-bit SBP number line (W = Wr + Wt, Wr >= 3, Wt >= 2,
     Hc = 2^(W - 1), Fc = 2^W) representing the complex plane C \ {0} as one

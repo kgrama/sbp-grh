@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108a2_EtaComplexHolomorphic.v — Complex Holomorphicity of eta(s) on
     Re(s) > 1 and Second-Order MVT Derivative Bounds (Section 6 + Pairwise MVT Helpers).
 

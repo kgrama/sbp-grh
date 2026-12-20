@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P96c_CFChain.v — the P94 correction from Ramanujan continued fractions.
 
     P96_ChainCorrection.v reads corr from chord pieces. This file reads it

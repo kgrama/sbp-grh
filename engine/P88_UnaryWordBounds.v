@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P88_UnaryWordBounds.v — accuracy bounds for the unary word maps:
     guarded widen/narrow, the log<->linear mode map, relu/sign, the finite band.
 

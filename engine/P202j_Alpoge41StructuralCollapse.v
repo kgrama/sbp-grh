@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P202j_Alpoge41StructuralCollapse.v — Zero-Admit Alpoge-41 Structural
  *   Collapse, Cross-Implication Closures, and Unconditional SBP Bundle
  *

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00Q_DecayOscillationCylinder.v — The SBP Decay-Oscillation Rebase Cylinder,
     extending P00M_RebaseCylinder (L_rho x S^1_theta x L_beta) with the
     1D mirrored radial decay line (N09_RadialDecayLine) and the 1D mirrored
