@@ -38,6 +38,45 @@ main { max-width: 1400px; }
 .row { padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .row span { color: var(--ink2); font-size: 13px; }
 [hidden] { display: none !important; }
+/* ---- layout and touch fixes (review of 20 Dec) ---- */
+code { overflow-wrap: break-word; }
+.split > *, .grid > *, #d3-wrap > * { min-width: 0; }
+.box { overflow-x: auto; }
+.bar-row select, #d3-card { max-width: 100%; min-width: 0; }
+.lg-grid { grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); }
+.lg-row { grid-template-columns: minmax(0, 220px) minmax(0, 1fr); }
+/* card kinds: status rule on statement and release cards, explainers stay plain */
+.card.sb-proved { border-left: 3px solid var(--ok-bd); }
+.card.sb-conditional { border-left: 3px solid var(--cond-bd); }
+.card.sb-special-case { border-left: 3px solid var(--warn-bd); }
+.card.sb-stated-only { border-left: 3px solid var(--line); }
+/* declarations: one heading row per statement */
+#dtable tr.grp td { background: var(--bg, transparent); padding-top: 14px; font-weight: 600; border-bottom: 2px solid var(--line); }
+#dtable tr.grp .num { color: var(--ink2); font-weight: 700; margin-right: 6px; }
+#dtable td { overflow-wrap: anywhere; }
+#dtable .chip { white-space: nowrap; }
+@media (max-width: 720px) {
+  header { padding: 12px 16px 8px; }
+  header h1 { font-size: 19px; }
+  header p { font-size: 13px; }
+  nav { flex-wrap: nowrap; overflow-x: auto; padding: 0 12px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  nav button { flex: none; white-space: nowrap; padding: 11px 11px; }
+  nav .ext { flex: none; margin-left: 10px; padding-left: 12px; border-left: 1px solid var(--line); white-space: nowrap; align-items: center; }
+  main { padding-left: 14px; padding-right: 14px; }
+  .lg-row { grid-template-columns: 1fr; gap: 0; }
+  /* declarations stack: no header row, one block per declaration */
+  #dtable thead { display: none; }
+  #dtable table, #dtable tbody, #dtable tr, #dtable td { display: block; width: auto; }
+  #dtable td { border-bottom: 0; padding: 2px 0; }
+  #dtable tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  #dtable tr.grp { border-bottom: 2px solid var(--line); padding: 14px 0 4px; }
+  #dtable tr.grp td { border-bottom: 0; padding: 0; }
+}
+@media (max-width: 720px), (pointer: coarse) {
+  main a, main summary, main button { padding-block: 5px; }
+  .card .acts { gap: 6px 18px; }
+  .row { padding: 8px 0; }
+}
 .rel-note { margin: 8px 0 0; font-size: 13.5px; color: var(--ink2); }
 .rel-grid { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); margin-bottom: 18px; }
 .rel-grid .card h3 { font-size: 15.5px; line-height: 1.35; }
@@ -193,7 +232,8 @@ let stFilter = "all";
 const math = (el) => window.renderMathInElement && renderMathInElement(el, { delimiters: [
   { left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
 const page = (c, kind) => `papers/cards/${c.slug}${kind}`;
-const modLink = (n) => MODS.has(n) ? `<a href="#" data-mod="${esc(n)}"><code>${esc(n)}</code></a>` : `<code>${esc(n)}</code>`;
+const brk = (x) => esc(x).replace(/([_.\/])/g, "$1<wbr>");
+const modLink = (n) => MODS.has(n) ? `<a href="#" data-mod="${esc(n)}"><code>${brk(n)}</code></a>` : `<code>${brk(n)}</code>`;
 
 const chip = (cls, txt) => `<span class="chip ${cls}">${txt}</span>`;
 const lgRow = (k, v) => `<div class="lg-row"><span>${k}</span><span>${v}</span></div>`;
@@ -274,8 +314,8 @@ function renderExplainers(q, cl) {
       `<div><span class="chip chip-explainer">${esc(c.badge || "SBP Explainer")}</span> ` +
       `<span class="chip st-${c.status}">${STATUS[c.status]}</span></div>` +
       noteBlock(c.status_note) +
-      (md ? `<div class="coq-decl-bar"><a href="${page(c, "-flowchart.html")}#${esc(md.id)}"><code>${esc(md.coq)}</code></a>` +
-        ` · <a href="${esc(md.file)}"><code>${esc(md.file)}:${md.line}</code></a>` +
+      (md ? `<div class="coq-decl-bar"><a href="${page(c, "-flowchart.html")}#${esc(md.id)}"><code>${brk(md.coq)}</code></a>` +
+        ` · <a href="${esc(md.file)}"><code>${brk(md.file)}:${md.line}</code></a>` +
         ` <span class="chip ax-${md.ax}">${AX[md.ax]}</span></div>` +
         `<details class="coq-peek"><summary>Explicit Coq statement</summary><pre>${esc(md.src)}</pre></details>` : "") +
       `<p>${c.n_nodes} Coq declarations · ${c.n_ex} exercises · ${c.modules.map(modLink).join(" ")}</p>` +
@@ -309,8 +349,8 @@ function renderSpecial(q) {
       (overview ? `<details class="st-note"><summary>Full detailed explanation</summary><div class="mono-overview">${overview}</div></details>` : "") +
       (secRows ? `<details class="mono-sections"><summary>Monograph sections (${c.monograph_sections.length} sections — full chapter guide)</summary>` +
         `<table><thead><tr><th>Section</th><th>Topic</th><th>Summary</th></tr></thead><tbody>${secRows}</tbody></table></details>` : "") +
-      (md ? `<div class="coq-decl-bar"><a href="${page(c, "-flowchart.html")}#${esc(md.id)}"><code>${esc(md.coq)}</code></a>` +
-        ` · <a href="${esc(md.file)}"><code>${esc(md.file)}:${md.line}</code></a>` +
+      (md ? `<div class="coq-decl-bar"><a href="${page(c, "-flowchart.html")}#${esc(md.id)}"><code>${brk(md.coq)}</code></a>` +
+        ` · <a href="${esc(md.file)}"><code>${brk(md.file)}:${md.line}</code></a>` +
         ` <span class="chip ax-${md.ax}">${AX[md.ax]}</span></div>` +
         `<details class="coq-peek"><summary>Explicit Coq statement</summary><pre>${esc(md.src)}</pre></details>` : "") +
       `<p>${c.modules.map(modLink).join(" ")}</p>` +
@@ -330,15 +370,15 @@ function renderSpecial(q) {
 
 const statementCard = (c) => {
     const md = c.main_decl, cp = c.classical_paper;
-    return `<div class="card"><div class="num">#${String(c.index).padStart(2, "0")} · ${esc(c.cluster)}</div>` +
+    return `<div class="card sb-${c.status}"><div class="num">#${String(c.index).padStart(2, "0")} · ${esc(c.cluster)}</div>` +
       `<h3><a href="${page(c, "-workbook.html")}">${esc(c.title)}</a></h3>` +
       `<div><span class="chip st-${c.status}">${STATUS[c.status]}</span>` +
       (cp ? ` <span class="chip chip-classical">Hand-solved PDF</span>` : "") +
       (c.expansion ? (c.expansion.scope ? ` <span class="chip xp-yes" title="${esc(c.expansion.areas.join(", "))}">Specialist expansion: open</span>`
         : ` <span class="chip xp-no">Specialist expansion: none identified</span>`) : "") + `</div>` +
       noteBlock(c.status_note) +
-      (md ? `<div class="coq-decl-bar"><a href="${page(c, "-flowchart.html")}#${esc(md.id)}"><code>${esc(md.coq)}</code></a>` +
-        ` · <a href="${esc(md.file)}"><code>${esc(md.file)}:${md.line}</code></a>` +
+      (md ? `<div class="coq-decl-bar"><a href="${page(c, "-flowchart.html")}#${esc(md.id)}"><code>${brk(md.coq)}</code></a>` +
+        ` · <a href="${esc(md.file)}"><code>${brk(md.file)}:${md.line}</code></a>` +
         ` <span class="chip ax-${md.ax}">${AX[md.ax]}</span></div>` +
         `<details class="coq-peek"><summary>Explicit Coq statement</summary><pre>${esc(md.src)}</pre></details>` : "") +
       `<p>${c.n_nodes} Coq declarations · ${c.n_ex} exercises · ${c.modules.map(modLink).join(" ")}</p>` +
@@ -364,14 +404,17 @@ function renderCards() {
 
 function renderDecls() {
   const q = $("#dq").value.trim().toLowerCase();
-  let h = `<table><thead><tr><th>#</th><th>Statement</th><th>Status</th><th>Coq declaration</th><th>Source</th><th>Assumptions</th></tr></thead><tbody>`;
-  for (const c of ALL_CARDS) for (const d of c.decls) {
-    if (q && !`${c.title} ${d.coq} ${d.file}`.toLowerCase().includes(q)) continue;
-    const node = c.decls.indexOf(d);
-    h += `<tr><td>${c.explainer ? "E" + String(c.index).padStart(2, "0") : (c.special ? "★" : c.index)}</td><td><a href="${page(c, "-workbook.html")}">${esc(c.title)}</a></td>` +
-      `<td><span class="chip st-${c.status}">${STATUS[c.status]}</span></td>` +
-      `<td><a href="${page(c, "-flowchart.html")}${d.id ? "#" + esc(d.id) : ""}"><code>${esc(d.coq)}</code></a></td>` +
-      `<td><code>${esc(d.file)}:${d.line}</code></td><td><span class="chip ax-${d.ax}">${AX[d.ax]}</span></td></tr>`;
+  let h = `<table><thead><tr><th>Coq declaration</th><th>Source</th><th>Assumptions</th></tr></thead><tbody>`;
+  for (const c of ALL_CARDS) {
+    const rows = c.decls.filter((d) => !q || `${c.title} ${d.coq} ${d.file}`.toLowerCase().includes(q));
+    if (!rows.length) continue;
+    const num = c.explainer ? "E" + String(c.index).padStart(2, "0") : (c.special ? "★" : "#" + String(c.index).padStart(2, "0"));
+    h += `<tr class="grp"><td colspan="3"><span class="num">${num}</span><a href="${page(c, "-workbook.html")}">${esc(c.title)}</a> ` +
+      `<span class="chip st-${c.status}">${STATUS[c.status]}</span></td></tr>`;
+    for (const d of rows) {
+      h += `<tr><td><a href="${page(c, "-flowchart.html")}${d.id ? "#" + esc(d.id) : ""}"><code>${brk(d.coq)}</code></a></td>` +
+        `<td><code>${brk(d.file)}:${d.line}</code></td><td><span class="chip ax-${d.ax}">${AX[d.ax]}</span></td></tr>`;
+    }
   }
   $("#dtable").innerHTML = h + `</tbody></table>`;
   math($("#dtable"));
@@ -837,9 +880,9 @@ function renderReleases() {
       `<div class="grid rel-grid">`;
     for (const r of R.rows) {
       if (r.cards === "1-41") continue;
-      const thms = r.sbp.map((t) => `<div class="coq-decl-bar rel-thm"><code>${esc(t[1])}</code><br>${modLink(t[0])}</div>`).join("");
+      const thms = r.sbp.map((t) => `<div class="coq-decl-bar rel-thm"><code>${brk(t[1])}</code><br>${modLink(t[0])}</div>`).join("");
       const cl = (r.cards || []).map((i) => cardBy.get(i)).filter(Boolean).map(cardLink).join(" · ");
-      h += `<div class="card"><h3>${prose(r.item)}</h3>` +
+      h += `<div class="card${r.status ? " sb-" + r.status : ""}"><h3>${prose(r.item)}</h3>` +
         (r.status ? `<div><span class="chip st-${r.status}">${STATUS[r.status]}</span></div>` : "") +
         `<p>${prose(r.says)}</p>` +
         (r.needs ? `<details class="st-note" open><summary>Interface</summary><p>${prose(r.needs)}</p></details>` : "") +
