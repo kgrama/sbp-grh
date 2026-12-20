@@ -328,13 +328,7 @@ function renderSpecial(q) {
   math(host);
 }
 
-function renderCards() {
-  const q = $("#q").value.trim().toLowerCase(), cl = $("#cl").value;
-  renderExplainers(q, cl);
-  renderSpecial(cl === "all" ? q : "__none__");
-  const items = CARDS.filter((c) => (stFilter === "all" || c.status === stFilter) && (cl === "all" || c.cluster === cl) &&
-    (!q || `${c.id} ${c.title} ${c.cluster} ${c.modules.join(" ")} ${c.decls.map((d) => d.coq).join(" ")}`.toLowerCase().includes(q)));
-  const card = (c) => {
+const statementCard = (c) => {
     const md = c.main_decl, cp = c.classical_paper;
     return `<div class="card"><div class="num">#${String(c.index).padStart(2, "0")} · ${esc(c.cluster)}</div>` +
       `<h3><a href="${page(c, "-workbook.html")}">${esc(c.title)}</a></h3>` +
@@ -353,7 +347,15 @@ function renderCards() {
       (cp ? `<a href="${esc(cp.pdf)}">Classical PDF</a><a href="${esc(cp.wb)}">Classical WB</a>` : "") +
       `<button type="button" class="hw-btn" data-hw="${esc(c.slug)}">&#9889; Run on hardware</button>` +
       `</div></div>`;
-  };
+};
+
+function renderCards() {
+  const q = $("#q").value.trim().toLowerCase(), cl = $("#cl").value;
+  renderExplainers(q, cl);
+  renderSpecial(cl === "all" ? q : "__none__");
+  const items = CARDS.filter((c) => (stFilter === "all" || c.status === stFilter) && (cl === "all" || c.cluster === cl) &&
+    (!q || `${c.id} ${c.title} ${c.cluster} ${c.modules.join(" ")} ${c.decls.map((d) => d.coq).join(" ")}`.toLowerCase().includes(q)));
+  const card = statementCard;
   const groups = [...new Set(items.map((c) => c.cluster))];
   $("#cards").innerHTML = groups.map((g) => `<h2>${esc(g)}</h2><div class="grid">${items.filter((c) => c.cluster === g).map(card).join("")}</div>`).join("")
     || (cl === "SBP Explainers" ? "" : `<p class="legend">No statement matches.</p>`);
@@ -848,10 +850,8 @@ function renderReleases() {
     h += `</div>`;
     const all = R.rows.find((r) => r.cards === "1-41");
     if (all) {
-      h += `<h3 class="cluster-h">${prose(all.item)}</h3><p class="rel-note">${prose(all.says)}</p><div class="rel-list">` +
-        CARDS.filter((c) => c.index <= 41).map((c) => `<div class="row"><a href="${page(c, "-workbook.html")}">${c.index}. ${esc(c.title)}</a> ` +
-          `<span class="chip st-${c.status}">${STATUS[c.status]}</span><br><span><code>${esc(c.id)}</code></span></div>`).join("") +
-        `</div>`;
+      h += `<h2>${prose(all.item)}</h2><p class="rel-note">${prose(all.says)}</p>` +
+        `<div class="grid rel-grid">` + CARDS.filter((c) => c.index <= 41).map(statementCard).join("") + `</div>`;
     }
     el.innerHTML = h; math(el);
   }
@@ -975,7 +975,7 @@ $("#foot").innerHTML = `Coq sources: <code>engine/</code> (${DATA.modules.length
   `. Build: <code>cd engine && make</code>, then <code>python3 build_cards.py && python3 build_index.py</code>.`;
 $("#q").oninput = renderCards; $("#cl").onchange = renderCards;
 $("#dq").oninput = renderDecls; $("#mq").oninput = listMods;
-document.addEventListener("DOMContentLoaded", () => { renderCards(); renderDecls(); });
+document.addEventListener("DOMContentLoaded", () => { renderCards(); renderDecls(); renderReleases(); });
 renderLegend(); renderHelp(); if (["openai", "anthropic", "decls", "modules", "3dview", "sdk", "help"].includes(location.hash.slice(1))) showTab(location.hash.slice(1));
 renderCards(); renderDecls(); listMods(); renderReleases();
 </script>
