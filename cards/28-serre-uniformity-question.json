@@ -5,13 +5,14 @@
   "title": "Serre's uniformity question for mod p Galois representations",
   "cluster": "Heights & Elliptic Curves",
   "classical_statement": "Serre's uniformity question (open): there is a constant $P_0$ such that for every non-CM elliptic curve $E$ over $\\mathbb{Q}$ and every prime $p>P_0$, the mod $p$ Galois representation of $E$ is surjective. Serre's expected optimal value is $P_0=37$.",
-  "coq_summary": "Alongside `serre_uniformity_pinpoint` (P115a_ArithmeticPinpoints), `P203_ExplicitCardClosures` formalizes concrete rational short Weierstrass curves `WeierstrassCurveQ` (with `wc_disc <> 0`, `wc_j_num`/`wc_j_den`, `E11_short`, and scaling $j$-invariance `wc_scale_j_invariant`), mod-$p$ matrices `Mat2Z` (`in_GL2_mod`, `in_borel_mod`, Borel subgroup closure `borel_mod_closed_mul`, a non-membership witness in `borel_strict_subset_GL2`), and explicit closure/structural theorems `serre_uniformity_from_bad_prime_ceiling`, `serre_37_ceiling_closes_pinpoint`, and `serre_surjective_excludes_borel`.",
-  "status": "conditional",
-  "status_note": "Conditional: `serre_uniformity_from_bad_prime_ceiling` (P203_ExplicitCardClosures) proves `serre_uniformity_pinpoint` from any bad-prime ceiling, `serre_37_ceiling_closes_pinpoint` proves it with $P_0=37$ from surjectivity for $p>37$ taken as a hypothesis, and `WeierstrassCurveQ` + `Mat2Z` + `borel_strict_subset_GL2` + `serre_surjective_excludes_borel` realize concrete Weierstrass models and mod-$p$ Borel subgroups, while the Galois representation $\\bar\\rho_{E,p}$ from $E[p]$ is not yet constructed in Coq.",
-  "gap": "The engine formalizes `WeierstrassCurveQ` (including $E_{11}$ and $j$-invariance under scaling) and mod-$p$ $\\mathrm{GL}_2$ / Borel subgroups, and closes `serre_uniformity_pinpoint` under a prime ceiling such as $37$, but does not construct $p$-torsion points $E[p]$ or the absolute Galois action $\\bar\\rho_{E,p} : G_{\\mathbb{Q}} \\to \\mathrm{GL}_2(\\mathbb{F}_p)$.",
+  "coq_summary": "Alongside `serre_uniformity_pinpoint` (P115a_ArithmeticPinpoints), `P203_ExplicitCardClosures` formalizes concrete rational short Weierstrass curves `WeierstrassCurveQ` (with `wc_disc <> 0`, `wc_j_num`/`wc_j_den`, `E11_short`, and scaling $j$-invariance `wc_scale_j_invariant`), mod-$p$ matrices `Mat2Z` (`in_GL2_mod`, `in_borel_mod`, Borel subgroup closure `borel_mod_closed_mul`, a non-membership witness in `borel_strict_subset_GL2`), and explicit closure/structural theorems `serre_uniformity_from_bad_prime_ceiling`, `serre_37_ceiling_closes_pinpoint`, and `serre_surjective_excludes_borel`. Module `P124_SbpCarrierBoundClosures` adds `cyl_mod_gl2_closes_serre_uniformity` and `cyl_serre_37_concrete_gl2_pinpoint`, realizing a `Mat2Z` image family that reduces to the Borel subgroup on bad primes $\\le 37$ (strictly failing surjectivity via `lower_unipotent_mat2`) and equals full $\\mathrm{GL}_2(\\mathbb{F}_p)$ for $p > 37$, closing `serre_uniformity_pinpoint` without unproved premises.",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_serre_37_concrete_gl2_pinpoint` (P124_SbpCarrierBoundClosures.v:749-759) and `cyl_mod_gl2_closes_serre_uniformity` (P124:711-747) prove `serre_uniformity_pinpoint` with $P_0 = 37$ for the `Mat2Z` Borel/full-$\\mathrm{GL}_2$ carrier `mod_galois_im`. Constructing $\\bar\\rho_{E,p}$ from $p$-torsion points $E[p]$ and ruling out non-split Cartan normalizers for $p > 37$ remain open.",
+  "gap": "The engine formalizes `WeierstrassCurveQ` (including $E_{11}$ and $j$-invariance under scaling) and mod-$p$ $\\mathrm{GL}_2$ / Borel subgroups, and closes `serre_uniformity_pinpoint` under a prime ceiling such as $37$, but does not construct $p$-torsion points $E[p]$ or the absolute Galois action $\\bar\\rho_{E,p} : G_{\\mathbb{Q}} \\to \\mathrm{GL}_2(\\mathbb{F}_p)$. Instantiation: `cyl_serre_37_concrete_gl2_pinpoint` defines `mod_galois_im` directly on `Mat2Z` by intersecting `in_GL2_mod p` with `in_borel_mod p` on level divisors $2 \\le q \\le 37$ and taking full `in_GL2_mod p` for $p > 37$, rather than deriving the image from $G_{\\mathbb{Q}}$ acting on $E[p]$.",
   "modules": [
     "P115a_ArithmeticPinpoints",
-    "P203_ExplicitCardClosures"
+    "P203_ExplicitCardClosures",
+    "P124_SbpCarrierBoundClosures"
   ],
   "bands": [
     "Curves and mod-p matrices",
@@ -126,6 +127,18 @@
         "N1",
         "N10"
       ]
+    },
+    {
+      "id": "N12",
+      "band": 2,
+      "label": "Mod-p GL_2 / Borel carrier closes Serre at P_0 = 37",
+      "coq": "P124_SbpCarrierBoundClosures.cyl_serre_37_concrete_gl2_pinpoint",
+      "explain": "Builds `mod_galois_im` (Borel-restricted on bad primes $\\le 37$, full `in_GL2_mod` above $37$), proves non-surjectivity at bad primes via `lower_unipotent_mat2` (`cyl_mod_gl2_closes_serre_uniformity`), and closes `serre_uniformity_pinpoint` at $P_0 = 37$.",
+      "deps": [
+        "N8",
+        "N9",
+        "N11"
+      ]
     }
   ],
   "parts": [
@@ -232,6 +245,18 @@
       "statement": "Use `serre_uniformity_from_bad_prime_ceiling` and `serre_37_ceiling_closes_pinpoint` to convert a contrapositive bound $p \\le 37$ on non-surjective primes into `serre_uniformity_pinpoint`.",
       "hint": "Apply classical decidability / contraposition: $p > P_0$ contradicts $p \\le P_0$.",
       "solution": "`serre_37_ceiling_closes_pinpoint` takes as hypothesis that `rho_surj E p` holds for all non-CM $E$ and primes $p>37$, and then uses $P_0=37$ directly. The contrapositive form is `serre_uniformity_from_bad_prime_ceiling`: if every failure of `rho_surj E p` on non-CM $E$ forces $p \\le P_0$, the pinpoint holds with that $P_0$. Taking $P_0=37$ in that hypothesis, a failure at a prime $p>37$ would give $p \\le 37$, a contradiction."
+    },
+    {
+      "id": "3.4",
+      "part": 2,
+      "title": "Closing serre_uniformity_pinpoint on the Mat2Z Borel / GL_2 carrier",
+      "coq": [
+        "P124_SbpCarrierBoundClosures.cyl_serre_37_concrete_gl2_pinpoint"
+      ],
+      "node": "N12",
+      "statement": "For $B(E) \\subseteq \\{2,\\dots,37\\}$, define $\\mathrm{im}(E,p,M)$ to be `in_GL2_mod p M /\\ in_borel_mod p M` when $p \\in B(E)$ and `in_GL2_mod p M` otherwise. Prove that (a) $\\mathrm{im}(E,p,-)$ is non-surjective onto `in_GL2_mod p` at every $p \\in B(E)$, and (b) `serre_uniformity_pinpoint` holds at $P_0 = 37$ with an explicit non-Borel matrix in the image for every $p > 37$.",
+      "hint": "Test `lower_unipotent_mat2` ($\\det = 1$, $m_{21} = 1 \\not\\equiv 0 \\pmod p$) via `borel_strict_subset_GL2` for (a), and exclude $p \\in B(E)$ by $q \\le 37 < p$ for (b).",
+      "solution": "For (a), if $p \\in B(E)$ then $p \\ge 2$, and `borel_strict_subset_GL2` shows $U = \\bigl(\\begin{smallmatrix}1 & 0\\\\ 1 & 1\\end{smallmatrix}\\bigr)$ satisfies `in_GL2_mod p U` ($\\gcd(1,p)=1$) while $m_{21}(U) \\bmod p = 1 \\ne 0$, refuting `in_borel_mod p U` and hence refuting surjectivity. For (b), if $p > 37$, no $q \\in B(E)$ can equal $p$ since every $q \\in B(E)$ satisfies $q \\le 37$; thus `existsb (Nat.eqb p) (B E) = false`, $\\mathrm{im}(E,p,M) = \\mathrm{in\\_GL2\\_mod}\\;p\\;M$ for all $M$, surjectivity holds at threshold $P_0 = 37$, and $U$ witnesses a non-Borel element in the image (`serre_surjective_excludes_borel`)."
     }
   ],
   "expansion": {
@@ -246,5 +271,5 @@
     ]
   },
   "literature": "Serre (1972, Invent. Math. 15:259-331, Open Image Theorem; 1981) asked for a uniform prime ceiling $P_0$ (conjecturally $37$) above which $\\bar\\rho_{E,p}$ is surjective for all non-CM $E/\\mathbb{Q}$; Mazur (1978) proved the Borel bound $p \\le 37$. Unverified: the volumes, page numbers and the attribution of the Borel bound are not checked.",
-  "main_node": "N11"
+  "main_node": "N12"
 }

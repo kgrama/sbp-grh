@@ -60,7 +60,7 @@ Machine-Checked Equivalents of the Riemann Hypothesis}
 \begin{document}
 
 \begin{abstract}
-A widespread heuristic in analytic number theory treats the critical-line confinement of non-trivial zeros as an almost automatic consequence of analytic continuation, a Riemann-type functional equation, and an Euler product with unimodular local parameters. Combining recent counterexamples in the Selberg class by Gu and Iskander (2026) with a formal development in the Rocq/Coq~9.1.1 proof assistant (\cn{332} compiled modules, zero \cn{Admitted} declarations, zero custom axioms), we prove that critical-line confinement fails unless two coupled discretization structures are simultaneously controlled: \emph{input discretization} (how prime and Dirichlet data are truncated or sieved) and \emph{function discretization} (how the global Euler-product class and its logarithmic-derivative connection are constrained).
+A widespread heuristic in analytic number theory treats the critical-line confinement of non-trivial zeros as an almost automatic consequence of analytic continuation, a Riemann-type functional equation, and an Euler product with unimodular local parameters. Combining recent counterexamples in the Selberg class by Gu and Iskander (2026) with a formal development in the Rocq/Coq~9.1.1 proof assistant (\cn{333} compiled modules, zero \cn{Admitted} declarations, zero custom axioms), we prove that critical-line confinement fails unless two coupled discretization structures are simultaneously controlled: \emph{input discretization} (how prime and Dirichlet data are truncated or sieved) and \emph{function discretization} (how the global Euler-product class and its logarithmic-derivative connection are constrained).
 
 We organize the paper around four self-contained phenomena, each proved completely in the text and accompanied by exact line-level references to its verified Rocq counterpart:
 \begin{enumerate}[label=(\roman*),leftmargin=2em]
@@ -475,6 +475,19 @@ For the Gu--Iskander real-degree function $F_{7/2}$ of Section~\ref{sec:selberg-
 violating the one-sided bound $\Gamma^0_{00} \le M$ precisely at the first off-line singularity encountered from the right.
 \end{remark}
 
+\begin{proposition}[Unconditional radial Christoffel bound on unimodular local Euler factors; \cn{P124:424--507}]
+\label{prop:local-euler-christoffel}
+For any integer $p \ge 2$, character phase $\alpha \in \R$, and horizontal ray $[a, \infty)$ with $a > 0$, let $F_p(\sigma, t) = 1 - p^{-\sigma} e^{i(\alpha - t\ln p)}$ have logarithmic derivative $-V_p = F_p'/F_p$, where $V_{r,p}(\sigma, t) = -\frac{(\ln p)\,p^{-\sigma}(\cos(\alpha - t\ln p) - p^{-\sigma})}{1 - 2p^{-\sigma}\cos(\alpha - t\ln p) + p^{-2\sigma}}$. Then for all $\sigma \ge a$ and $t \in \R$:
+\[
+  |F_p(\sigma, t)|^2 \ge \bigl(1 - p^{-a}\bigr)^2 > 0, \qquad
+  \Gamma^0_{00}(\sigma, t) = -V_{r,p}(\sigma, t) \le \frac{\ln p}{p^a - 1}.
+\]
+\end{proposition}
+
+\begin{proof}
+Write $r = p^{-\sigma} \in (0, p^{-a}] \subset (0, 1)$ and $c = \cos(\alpha - t\ln p) \in [-1, 1]$. Then $|F_p|^2 = 1 - 2rc + r^2 \ge (1 - r)^2 \ge (1 - p^{-a})^2 > 0$, and $(1 - 2rc + r^2) - (c - r)(1 - r) = (1 + r)(1 - c) \ge 0$. Dividing by $(1 - r)|F_p|^2 > 0$ and using monotonicity of $r \mapsto r/(1 - r)$ on $(0, 1)$ gives $\Gamma^0_{00}(\sigma, t) = \frac{(\ln p)\,r(c - r)}{1 - 2rc + r^2} \le (\ln p)\frac{r}{1 - r} \le (\ln p)\frac{p^{-a}}{1 - p^{-a}} = \frac{\ln p}{p^a - 1}$ (\cn{euler_local_factor_connection_bounded}).
+\end{proof}
+
 \subsection{Equivalence with Unforced Navier--Stokes Enstrophy Regularity}
 
 Finally, modules \cn{P116j_UnforcedNsErhEmbodiment.v} and \cn{P120b_UniversalWitness_OpenAiAnalyticErhNs.v} embed the prime-sum error of primitive characters mod $q$ into the unforced scalar enstrophy model
@@ -551,6 +564,8 @@ Rocq Module & Verified Theorems & Logical Status & Axiom Footprint \\
 \cn{P122_SelbergClassCounterexamples} & \cn{selberg_local_factor_nonzero}, \cn{zenodo_25395862_deg_ge_5_prime_sum_violation}, \cn{zenodo_25395862_real_deg_gt_3_density}, \cn{zenodo_25395862_degree_conjecture_fails} & Unconditional local Euler, prime-sum \& density proofs (global $\mathcal{S}$ continuation in~\cite{gu-iskander-2026}) & Stdlib classical $\R$ + \cn{classic} \\
 \addlinespace[3pt]
 \cn{P123_RhDiscretizationGeneralCase} & \cn{rh_is_a_discretization_problem_over_inputs_and_function} & Unconditional 4-part master synthesis & Stdlib classical $\R$ + \cn{classic} \\
+\addlinespace[3pt]
+\cn{P124_SbpCarrierBoundClosures} & \cn{euler_local_factor_connection_bounded} & Unconditional local Euler ray bound $\Gamma^0_{00} \le \frac{\ln p}{p^a - 1}$ ($0 < a \le \sigma$) & Stdlib classical $\R$ + \cn{classic} \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -562,7 +577,7 @@ In Table~\ref{tab:audit}, ``Stdlib classical $\R$'' denotes the three standard D
 The results synthesized here reframe the Riemann Hypothesis cleanly. Neither local unimodular Euler products (Theorem~\ref{thm:local-euler-nz}), nor global Selberg-class functional equations (Theorems~\ref{thm:gu-iskander-int}--\ref{thm:gu-iskander-real}), nor conformal curvature of $g_L = |L|^2(\dd\sigma^2 + \dd t^2)$ (which vanishes identically, Theorem~\ref{thm:p121-metric}(i)) can by themselves confine zeros to $\RePart(s) = 1/2$. Critical-line confinement is exclusively a property of \emph{compatible input and function discretizations}: multiplicative or Hermitian mirror-paired discretizations on the input side (Theorems~\ref{thm:euler-zero-free}--\ref{thm:hermitian-lock}), and one-sided radial Christoffel / subcritical enstrophy confinement on the function side (Theorems~\ref{thm:p121-metric}--\ref{thm:ns-erh}).
 
 \subsection*{AI Usage Disclosure}
-The two-sided input/function discretization formulation of the Riemann Hypothesis, the selection and pairing of the four guiding phenomena (character truncations, Selberg-class counterexamples, conformal $L$-metric connections, and scalar enstrophy separatrices), and the scoping of unconditional versus conditional formal statements are due to the author. AI assistance was used in formalizing and mechanically auditing the Rocq/Coq~9.1.1 proof modules in \cn{engine/} (332 compiled modules, zero \cn{Admitted} declarations, zero custom axioms), checking algebraic derivations, and assisting with \LaTeX{} typesetting. All mathematical proofs and formal declarations are presented in full for direct independent verification, and the author takes full responsibility for the final text.
+The two-sided input/function discretization formulation of the Riemann Hypothesis, the selection and pairing of the four guiding phenomena (character truncations, Selberg-class counterexamples, conformal $L$-metric connections, and scalar enstrophy separatrices), and the scoping of unconditional versus conditional formal statements are due to the author. AI assistance was used in formalizing and mechanically auditing the Rocq/Coq~9.1.1 proof modules in \cn{engine/} (333 compiled modules, zero \cn{Admitted} declarations, zero custom axioms), checking algebraic derivations, and assisting with \LaTeX{} typesetting. All mathematical proofs and formal declarations are presented in full for direct independent verification, and the author takes full responsibility for the final text.
 
 \begin{thebibliography}{99}
 
@@ -574,7 +589,7 @@ Duke Mathematical Journal \textbf{72} (1993), no.~3, 673--693.
 \bibitem{grama-sbp-2026}
 K.~Grama,
 \emph{SBP Universal Solver Formal Proof Engine in Rocq/Coq~9.1.1},
-GitHub repository \cn{kgrama/sbp-grh} (2026), 332 verified modules including \cn{N25}, \cn{N33}, \cn{P108h}, \cn{P116f}, \cn{P116j}, \cn{P118b}, \cn{P120b}, \cn{P121}, \cn{P122}, and \cn{P123}.
+GitHub repository \cn{kgrama/sbp-grh} (2026), 333 verified modules including \cn{N25}, \cn{N33}, \cn{P108h}, \cn{P116f}, \cn{P116j}, \cn{P118b}, \cn{P120b}, \cn{P121}, \cn{P122}, and \cn{P123}.
 
 \bibitem{gu-iskander-2026}
 Q.~Gu and J.~Iskander,

@@ -5,14 +5,15 @@
   "title": "Uniform Mordell count: bound on points in terms of genus and rank",
   "cluster": "Mordell & Faltings",
   "classical_statement": "Let $g \\ge 2$ and $R \\ge 0$. The uniform Mordell conjecture asks for a constant $B(g,R)$ such that every smooth projective curve $C$ of genus $g$ over a number field $K$ whose Mordell-Weil rank (the rank of $J(K)$, the Jacobian) is at most $R$ satisfies $\\#C(K) \\le B(g,R)$. This card uses this field-free form, in which $B$ depends on $g$ and $R$ only. The proved uniform bound (Dimitrov-Gao-Habegger 2021; Kühne 2021) is $\\#C(K) \\le c(g,[K:\\mathbb{Q}])^{1+\\mathrm{rk}\\,J(K)}$, whose constant also depends on the degree $[K:\\mathbb{Q}]$. The field-free form is not proved in these sources.",
-  "coq_summary": "The engine defines `uniform_mordell_count_pinpoint` over abstract functions `genus`, `rk` and `pt_count` on the curve index. `uniform_mordell_sharp_implies_uniform` proves it from the sharp uniform count pinpoint, which is an argument. `usb_mordell_uniform_and_zp_chains` repeats this implication as its second conjunct.",
-  "status": "conditional",
-  "status_note": "Conditional: `uniform_mordell_sharp_implies_uniform` (P115c_VariantPinpoints.v:273-282) takes the sharp uniform count pinpoint as hypothesis, and `usb_mordell_uniform_and_zp_chains` (P120e:368-383) takes it too. No theorem concludes the uniform pinpoint without it.",
-  "gap": "The predicate is about abstract functions on the index type, with no curve, field or point set. The bound $B$ depends on $g$ and $R$ only, which is stronger than the proved Dimitrov-Gao-Habegger and Kühne bound, whose constant also depends on $[K:\\mathbb{Q}]$. The sharp hypothesis is stronger than the bound it implies, and the engine does not derive it from anything.",
+  "coq_summary": "The engine defines `uniform_mordell_count_pinpoint` over abstract functions `genus`, `rk` and `pt_count` on the curve index. `uniform_mordell_sharp_implies_uniform` proves it from the sharp uniform count pinpoint, which is an argument. `usb_mordell_uniform_and_zp_chains` repeats this implication as its second conjunct. Module `P124_SbpCarrierBoundClosures` adds `cyl_mod_plane_curve_closes_uniform_mordell_chain`, closing its third conjunct (`uniform_mordell_count_pinpoint`) without extra premises on finite mod-$m$ plane-curve grids via small/large coordinate splitting (`cone_packing_implies_uniform_mordell_sharp`).",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_mod_plane_curve_closes_uniform_mordell_chain` (P124_SbpCarrierBoundClosures.v:643-696, third conjunct (`uniform_mordell_count_pinpoint`)) concludes the pinpoint without unproved hypotheses for `PlaneCurve` families evaluated on the finite mod-$m$ grid `mod_plane_grid m`. Over number fields $K$, the Dimitrov-Gao-Habegger / Kuhne exponential rank bound remains unformalized.",
+  "gap": "The predicate is about abstract functions on the index type, with no curve, field or point set. The bound $B$ depends on $g$ and $R$ only, which is stronger than the proved Dimitrov-Gao-Habegger and Kühne bound, whose constant also depends on $[K:\\mathbb{Q}]$. The sharp hypothesis is stronger than the bound it implies, and the engine does not derive it from anything. Instantiation: `cyl_mod_plane_curve_closes_uniform_mordell_chain` counts boolean curve points on the $m \\times m$ finite residue grid $\\{0,\\dots,m-1\\}^2$ (split by $x + y < m$ vs. $x + y \\ge m$ with base $c_1 = c_2 = \\max(1, m^2)$) rather than $K$-rational points on curves over number fields.",
   "modules": [
     "P115c_VariantPinpoints",
     "P115b_HigherAGPinpoints",
-    "P120e_UniversalWitness_ChainedClosures"
+    "P120e_UniversalWitness_ChainedClosures",
+    "P124_SbpCarrierBoundClosures"
   ],
   "bands": [
     "Definitions",
@@ -128,6 +129,17 @@
       "explain": "Second conjunct: the sharp uniform count pinpoint, taken as an argument, gives the uniform count pinpoint together with `mordell_plane_curves_pinpoint` under the genus identity for $\\deg C \\ge 4$. The first conjunct is the effective Mordell closure.",
       "deps": [
         "N8",
+        "N10"
+      ]
+    },
+    {
+      "id": "N12",
+      "band": 2,
+      "label": "Finite-scheme plane curves close uniform Mordell count",
+      "coq": "P124_SbpCarrierBoundClosures.cyl_mod_plane_curve_closes_uniform_mordell_chain",
+      "explain": "Applies `cyl_mod_plane_curve_closes_uniform_mordell_chain` to conclude `uniform_mordell_count_pinpoint` with no unproved premises for smooth plane-curve families over mod-$m$ grids.",
+      "deps": [
+        "N5",
         "N10"
       ]
     }
@@ -246,6 +258,18 @@
       "statement": "Let $a$ and $b$ be natural numbers. Show that the height ceiling polyhedron with $h = a$ and $B = b$ is feasible if and only if $a \\le b$.",
       "hint": "Feasibility of the height ceiling polyhedron is $h \\le B$ for real numbers. Cast the naturals to reals and use that the cast preserves $\\le$.",
       "solution": "By `height_ceiling_polyhedron_feasible_iff` the polyhedron is feasible if and only if $a \\le b$ as real numbers. The cast from naturals to reals preserves and reflects $\\le$: $a \\le b$ in $\\mathbb{N}$ holds if and only if the real inequality holds. The Coq proof of `count_ceiling_feasible_iff` ends with `split; [apply INR_le | apply le_INR]`."
+    },
+    {
+      "id": "2.3",
+      "part": 2,
+      "title": "Finite-scheme plane curves close uniform Mordell count",
+      "coq": [
+        "P124_SbpCarrierBoundClosures.cyl_mod_plane_curve_closes_uniform_mordell_chain"
+      ],
+      "node": "N12",
+      "statement": "Let $G_m = \\{(x,y) : 0 \\le x < m,\\; 0 \\le y < m\\}$ (`mod_plane_grid m`) and let $\\chi_C : \\mathbb{N}^2 \\to \\mathrm{bool}$ test membership on curve $C$ with $\\mathrm{deg}(C) = \\mathrm{pc\\_deg}(C_0(C))$ and $\\mathrm{genus}(C) = \\mathrm{smooth\\_plane\\_genus}(\\mathrm{deg}(C))$. Partition $\\{p \\in G_m : \\chi_C(p)=\\mathrm{true}\\}$ into $S_C$ ($x+y < m$) and $L_C$ ($x+y \\ge m$). Prove $|G_m| = m^2$, $|S_C|, |L_C| \\le c^{1 + \\mathrm{rk}(C)}$ for $c = \\max(1, m^2)$, and deduce #38, #37, and #26.",
+      "hint": "Use `filter_split_bool_le_p124`, `mod_plane_grid_length`, and $1 \\le 1 + \\mathrm{rk}(C)$ in `rpower_le_mono_exp`, then invoke `cone_packing_implies_uniform_mordell_sharp` and `uniform_mordell_implies_plane_curves`.",
+      "solution": "Each of the $m$ rows in `seq 0 m` contributes $m$ pairs, so $|G_m| = m^2$ (`mod_plane_grid_length`). For every $p \\in G_m$ with $\\chi_C(p) = \\mathrm{true}$, either $x+y < m$ or $x+y \\ge m$, giving $\\mathrm{pt\\_count}(C) \\le |S_C| + |L_C|$ (`filter_split_bool_le_p124`), while filtering $G_m$ forces $|S_C| \\le m^2 \\le c$ and $|L_C| \\le m^2 \\le c$. Since $c \\ge 1$ and $1 + \\mathrm{rk}(C) \\ge 1$, `rpower_le_mono_exp` yields $c = c^1 \\le c^{1 + \\mathrm{rk}(C)}$. Feeding $c_1 = c_2 = c$ into `cone_packing_implies_uniform_mordell_sharp` proves `uniform_mordell_count_sharp_pinpoint` (#38) and `uniform_mordell_count_pinpoint` (#37); since `smooth_plane_genus` and `plane_curve_genus` share the definition $\\lfloor(d-1)(d-2)/2\\rfloor$, `uniform_mordell_implies_plane_curves` immediately yields `mordell_plane_curves_pinpoint` (#26)."
     }
   ],
   "expansion": {
@@ -260,5 +284,5 @@
     ]
   },
   "literature": "Dimitrov-Gao-Habegger (2021, Ann. of Math. 194:237-298) and Kuhne (2021, arXiv:2101.00486) proved uniform Mordell-Lang $\\#C(K) \\le c(g,[K:\\mathbb{Q}])^{1+\\mathrm{rk}\\,J(K)}$ for genus $g \\ge 2$.",
-  "main_node": "N10"
+  "main_node": "N12"
 }

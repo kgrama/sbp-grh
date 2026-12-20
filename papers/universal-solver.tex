@@ -25,6 +25,7 @@
 \emergencystretch=1.8em
 
 \newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+\pdfstringdefDisableCommands{\def\cn#1{#1}}
 
 \lstset{
   basicstyle=\ttfamily\footnotesize,
@@ -54,7 +55,7 @@ in the Rocq/Coq~9.1.1 Proof Engine}
 \sloppy
 
 \begin{abstract}
-We give a complete line-by-line specification, declaration inventory, and \cn{Print Assumptions} audit of the four-piece Sign-Binary / Projective solver record \cn{UniversalSolverBase} and its affine-chart certificate \cn{DomainAffineWitness} across the eight formal verification modules \cn{P120_UniversalSolverWitness.v} through \cn{P120g_UniversalWitness_TensorGeometry.v} in the 332-module Rocq/Coq~9.1.1 engine (\cn{engine/}). We separate unconditional base theorems (projective \cn{kuttaka_rebase} boundedness, additive--multiplicative \cn{off}/\cn{geo} homomorphisms, $1/2$ Riccati contraction, three-phase scalar enstrophy criticality, concrete quadratic/Weierstrass/hypersurface/Selmer/shtuka carriers, and Riemannian metric-tensor half-space Fej\'er projections) from conditional \cn{DomainAffineWitness} extractors and open classical conjectures, recording the exact Rocq hypothesis footprint and standard-library real-analysis axioms used by all 86 declarations.
+We give a complete line-by-line specification, declaration inventory, and \cn{Print Assumptions} audit of the four-piece Sign-Binary / Projective solver record \cn{UniversalSolverBase} and its affine-chart certificate \cn{DomainAffineWitness} across the eight formal verification modules \cn{P120_UniversalSolverWitness.v} through \cn{P120g_UniversalWitness_TensorGeometry.v} in the 333-module Rocq/Coq~9.1.1 engine (\cn{engine/}). We separate unconditional base theorems (projective \cn{kuttaka_rebase} boundedness, additive--multiplicative \cn{off}/\cn{geo} homomorphisms, $1/2$ Riccati contraction, three-phase scalar enstrophy criticality, concrete quadratic/Weierstrass/hypersurface/Selmer/shtuka carriers, and Riemannian metric-tensor half-space Fej\'er projections) from conditional \cn{DomainAffineWitness} extractors and open classical conjectures, recording the exact Rocq hypothesis footprint and standard-library real-analysis axioms used by all 86 declarations.
 \end{abstract}
 
 \maketitle
@@ -570,7 +571,7 @@ predicate on a discrete or finite carrier are listed explicitly below.
 \begin{itemize}[leftmargin=1.8em]
   \item Three purely algebraic list lemmas in \cn{P120g} (\cn{tvec_dot_eq_rdot}, \cn{tvec_add_eq_rvec_add}, \cn{tvec_scale_eq_rvec_scale}) are \emph{closed under the global context} (zero axioms of any kind).
   \item The remaining 83 real-analytic declarations depend exclusively on Rocq's standard-library axiomatization of classical Dedekind reals (\cn{Stdlib.Reals}): \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{ClassicalDedekindReals.sig_forall_dec}, and (where decidable comparison \cn{Rle_dec}/\cn{Req_dec} or standard real analysis is invoked) \cn{ClassicalDedekindReals.sig_not_dec} and \cn{Classical_Prop.classic}.
-  \item Zero custom axioms, zero \cn{Parameter}/\cn{Hypothesis} assumptions outside closed sections, and zero \cn{Admitted} proofs appear anywhere in the 332-module \cn{engine/} directory. (Note that header comments in some files write ``ZERO [Classical]'' to mean no user-imported \cn{Classical} tactic module in that file's imports, even though transitive \cn{Stdlib.Reals} lemmas rely on \cn{Classical_Prop.classic}.)
+  \item Zero custom axioms, zero \cn{Parameter}/\cn{Hypothesis} assumptions outside closed sections, and zero \cn{Admitted} proofs appear anywhere in the 333-module \cn{engine/} directory. (Note that header comments in some files write ``ZERO [Classical]'' to mean no user-imported \cn{Classical} tactic module in that file's imports, even though transitive \cn{Stdlib.Reals} lemmas rely on \cn{Classical_Prop.classic}.)
 \end{itemize}
 
 \subsection{Classical problems}
@@ -602,10 +603,13 @@ predicate on a discrete or finite carrier are listed explicitly below.
     \cn{DomainAffineWitness} for \cn{height_ceiling_usb h_pt B} on the points of $X$ outside
     \cn{in_Z}. It concludes \cn{bombieri_lang_heights_pinpoint}; with the additional Northcott
     hypothesis (finitely many points below each height) it concludes \cn{bombieri_lang_pinpoint}.
+    In \cn{P124_SbpCarrierBoundClosures}, \cn{cyl_kuttaka_shtuka_closes_vojta_bl_and_zp} instantiates
+    these predicates without unproved premises on prime-cutoff \cn{kuttaka_absolute_shtuka} fibers.
   \item \textbf{Vojta.} \cn{vojta_pinpoint} (P115c:295) is a polyhedron statement:
     $h\le(1+\varepsilon)N+C_0$ on the admissible set.
     \cn{usb_witness_closes_vojta_and_collapses} takes a witness family as a
-    hypothesis.
+    hypothesis, while \cn{cyl_kuttaka_shtuka_closes_vojta_bl_and_zp} (P124:385) instantiates
+    \cn{vojta_pinpoint} with $C_0 = 0$ on \cn{kuttaka_absolute_shtuka} loss heights.
   \item \textbf{Roth.} Classical Roth's theorem: for \emph{algebraic} irrational $\alpha$
     and $\varepsilon>0$, $|\alpha-p/q|\ge C/q^{2+\varepsilon}$. The Coq predicate
     \cn{roth_statement} (P110:50) has no algebraicity or irrationality premise. It
@@ -620,17 +624,22 @@ predicate on a discrete or finite carrier are listed explicitly below.
   \item \textbf{Torsion conjecture.} \cn{torsion_conjecture_pinpoint} (P115a:221) asks for a
     uniform bound on torsion orders, where \cn{tors_order} is an uninterpreted function. This
     is the shape of the statement, not Merel's theorem. \cn{usb_witness_closes_torsion} takes a witness for each
-    $d$. \cn{usb_torsion_selmer_unconditional_witness} bounds only the size of a Selmer family.
+    $d$, while \cn{cyl_selmer_closes_torsion_conjecture} and \cn{cyl_galois_quad_selmer_torsion_pinpoint}
+    (P124:158--225) instantiate \cn{torsion_conjecture_pinpoint} on \cn{P00V_SelmerCylinder} cocycle families.
   \item \textbf{Zilber--Pink.} \cn{zilber_pink_pinpoint} (P115b:240) and
-    \cn{zilber_pink_heights_pinpoint} (P115b:250). The closures take height and
-    finiteness hypotheses.
+    \cn{zilber_pink_heights_pinpoint} (P115b:250). The general closures take height and
+    finiteness hypotheses, while \cn{cyl_kuttaka_shtuka_closes_vojta_bl_and_zp} (P124:385) instantiates
+    both pinpoints on prime-cutoff \cn{kuttaka_absolute_shtuka} fibers.
   \item \textbf{Erd\H{o}s--Szemer\'edi.} \cn{erdos_szemeredi_pinpoint} (P115c:160) is not stated for all sets.
     It requires $|A|\ge2$, $\Sigma(A)\ge1$, $\Pi(A)\ge1$ and $0<\varepsilon<2$. The
     unconditional result \cn{usb_erdos_szemeredi_geo_witness} is restricted to
     geometric progressions.
   \item \textbf{Lang--Silverman and Szpiro.} \cn{lang_silverman_pinpoint} (P115a:185) and
-    \cn{szpiro_sharp_pinpoint} (P115c:177). The closures take witness families as
-    hypotheses. The concrete $E_{1,1}$ Szpiro witness in P120f is for one curve.
+    \cn{szpiro_sharp_pinpoint} (P115c:177). The general closures take witness families as
+    hypotheses; \cn{cyl_weierstrass_closes_lang_silverman} (P124:524) instantiates
+    \cn{lang_silverman_pinpoint} with $c = 1/2$, $c_2 = -\ln 496 / 2$ on
+    $E_k : y^2 = x^3 + (k+1)x + (k+1)^2$ ($x \ge 0$), and \cn{P120e}/\cn{P120f} instantiate Szpiro
+    on $E_{1,1}$ and \cn{AbsoluteShtuka} loss heights.
   \item \textbf{Siegel zero and the $7/8$ zero-free region.} \cn{usb_7_8_quasi_rh_and_siegel_closure}
     takes a zero-free hypothesis as argument. It is not unconditional.
   \item \textbf{Artin holomorphy and Dedekind.} \cn{artin_holomorphy_pinpoint} (P115a:31) says
@@ -691,13 +700,13 @@ is a linear heat step, and the nonlinear shell \cn{ns_nd_rhs} (P116f:40--47) is 
 \section{Mechanical Replay and Assumption Verification Protocol}
 
 \begin{itemize}[leftmargin=1.8em]
-  \item \textbf{Full Engine Compilation (\cn{332} Modules):} Every file listed in \cn{engine/_CoqProject} (332 \cn{.v} modules, including \cn{P00_NumberLine.v}--\cn{N33_TensorGeometryLine.v}, \cn{P00E}--\cn{P00X}, \cn{P03e}/\cn{P03e1}, \cn{P85}--\cn{P118b}, \cn{P120}--\cn{P120g}, \cn{P121}--\cn{P123b}, and \cn{P201}--\cn{P204}) was compiled from scratch under Rocq/Coq~9.1.1~\cite{rocq-2025} (\cn{coq_makefile -f _CoqProject -o Makefile && make}) with zero \cn{Admitted} proofs.
+  \item \textbf{Full Engine Compilation (\cn{333} Modules):} Every file listed in \cn{engine/_CoqProject} (332 \cn{.v} modules, including \cn{P00_NumberLine.v}--\cn{N33_TensorGeometryLine.v}, \cn{P00E}--\cn{P00X}, \cn{P03e}/\cn{P03e1}, \cn{P85}--\cn{P118b}, \cn{P120}--\cn{P120g}, \cn{P121}--\cn{P123b}, and \cn{P201}--\cn{P204}) was compiled from scratch under Rocq/Coq~9.1.1~\cite{rocq-2025} (\cn{coq_makefile -f _CoqProject -o Makefile && make}) with zero \cn{Admitted} proofs.
   \item \textbf{Automated \cn{Print Assumptions} Audit (\cn{engine/audit_assumptions.sh}):} Running \cn{./audit_assumptions.sh} invokes \cn{coqtop -q -R . SBP} and executes \cn{Print Assumptions} across all 86 theorems, lemmas, and corollaries of \cn{P120_UniversalSolverWitness.v} through \cn{P120g_UniversalWitness_TensorGeometry.v}, verifying mechanically that every transitive assumption belongs to the four standard-library \cn{Stdlib.Reals} axioms listed in Section~5.1 (with three list lemmas in \cn{P120g} closed under the empty global context).
   \item \textbf{Cross-Checked Module Sources:} All source locations, record projections, and theorem types in Sections~1--5 were verified directly against \cn{P00_NumberLine.v}, \cn{P00E_NumberLineOps.v}, \cn{P00F_TwoReadings.v}, \cn{P00R_CylinderEquivalence.v}, \cn{P00X_TensorGeometryCylinder.v}, \cn{N01_SignMirrorLine.v}, \cn{N05a_ContinuousCore.v}, \cn{N07_ComplexLine.v}, \cn{N13a_KuttakaSolverLine.v}, \cn{N25_LogDerivRayLine.v}, \cn{N32_TwoReadingsSolversLine.v}, \cn{N33_TensorGeometryLine.v}, \cn{P03e_HalfSpacePolyhedron.v}, \cn{P03e1_PolyhedronFejerRelax.v}, \cn{P108g}--\cn{P116j}, and \cn{P120}--\cn{P120g}; compare~\cite{alpoge-2024,bombieri-gubler-2006,bauschke-combettes-2017,davenport-2000,vojta-1987,wall-1948} for the classical mathematical formulations audited in Section~5.2.
 \end{itemize}
 
 \subsection*{AI Usage Disclosure}
-The four-piece \cn{UniversalSolverBase} specification and verification scope framework are due to the author. AI assistance was used in compiling the line-level declaration inventory across \cn{P120}--\cn{P120g}, executing mechanical \cn{coqtop} \cn{Print Assumptions} audits over the 332-module Rocq/Coq~9.1.1 \cn{engine/}, checking scope comparisons against classical statements, and \LaTeX{} typesetting. All formal declarations and assumption footprints are recorded verbatim from the compiled proof engine, and the author takes full responsibility for the final text.
+The four-piece \cn{UniversalSolverBase} specification and verification scope framework are due to the author. AI assistance was used in compiling the line-level declaration inventory across \cn{P120}--\cn{P120g}, executing mechanical \cn{coqtop} \cn{Print Assumptions} audits over the 333-module Rocq/Coq~9.1.1 \cn{engine/}, checking scope comparisons against classical statements, and \LaTeX{} typesetting. All formal declarations and assumption footprints are recorded verbatim from the compiled proof engine, and the author takes full responsibility for the final text.
 
 \begin{thebibliography}{99}
 

@@ -34,16 +34,18 @@
  *  Zero [Admitted], zero custom [Axiom], zero [Parameter], zero [Conjecture],
  *  zero [vm_compute], zero [Classical]. Verified with Coq / Rocq Prover 9.1.1. *)
 
-From Stdlib Require Import Arith PeanoNat Bool ZArith List Reals Rpower Lra Lia.
+From Stdlib Require Import Arith PeanoNat Bool ZArith Znumtheory List Reals Rpower Lra Lia.
 Import ListNotations.
-From SBP Require Import N19_ResidueModLine N20_AffineCocycleLine
+From SBP Require Import N16_RadicalLine N19_ResidueModLine N20_AffineCocycleLine
                         N30_EllipticLine N31a_ShtukaEntropyLine N33_TensorGeometryLine
                         P00R_CylinderEquivalence P00U_KuttakaNumberField
                         P00V_SelmerCylinder P00Z_ShtukaCylinder
                         P02b_PrimePositionCylinder P03e_HalfSpacePolyhedron
+                        P111_MordellShafarevich
                         P114_AbsoluteShtuka P119b_AbsoluteShtukaFrontier
                         P115a_ArithmeticPinpoints P115b_HigherAGPinpoints
                         P115c_VariantPinpoints
+                        P202b_PlaneCurveGenus P202g_FueterPolya
                         P120_UniversalSolverWitness
                         P120c_UniversalWitness_BombieriLangToMordell
                         P120d_UniversalWitness_AlpogeRemaining
@@ -599,4 +601,234 @@ Proof.
   apply usb_witness_closes_lang_silverman.
   exists (1 / 2), (- ln 496 / 2); split; [lra | exact W].
 Qed.
+
+(** ========================================================================= *)
+(** 7. CARDS #38, #37, #26: FINITE-SCHEME PLANE CURVES & CONE PACKING         *)
+(** ========================================================================= *)
+
+Definition mod_plane_grid (m : nat) : list (nat * nat) :=
+  flat_map (fun x => map (fun y => (x, y)) (seq 0 m)) (seq 0 m).
+
+Lemma length_flat_map_const_p124 :
+  forall {A B : Type} (f : A -> list B) (k : nat) (xs : list A),
+    (forall x, In x xs -> length (f x) = k) ->
+    length (flat_map f xs) = (length xs * k)%nat.
+Proof.
+  intros A B f k xs.
+  induction xs as [| x xr IH]; intro Hlen; simpl; [reflexivity |].
+  rewrite length_app, (Hlen x (or_introl eq_refl)), IH.
+  - lia.
+  - intros y Hy; apply Hlen; right; exact Hy.
+Qed.
+
+Lemma mod_plane_grid_length : forall m : nat,
+  length (mod_plane_grid m) = (m * m)%nat.
+Proof.
+  intro m; unfold mod_plane_grid.
+  rewrite (length_flat_map_const_p124 _ m (seq 0 m)).
+  - rewrite length_seq; reflexivity.
+  - intros x _; rewrite length_map, length_seq; reflexivity.
+Qed.
+
+Lemma filter_split_bool_le_p124 :
+  forall {A : Type} (b p : A -> bool) (xs : list A),
+    (length (filter p xs) <=
+     length (filter (fun x => b x && p x) xs) +
+     length (filter (fun x => negb (b x) && p x) xs))%nat.
+Proof.
+  intros A b p xs; induction xs as [| x xr IH]; simpl; [lia |].
+  destruct (b x), (p x); simpl; lia.
+Qed.
+
+Theorem cyl_mod_plane_curve_closes_uniform_mordell_chain :
+  forall (m : nat) (C_of : nat -> PlaneCurve) (rk : nat -> nat)
+         (on_curve_mod : nat -> (nat * nat) -> bool),
+    let deg := fun C => pc_deg (C_of C) in
+    let genus := fun C => smooth_plane_genus (deg C) in
+    let pt_count := fun C => length (filter (on_curve_mod C) (mod_plane_grid m)) in
+    let small_pts := fun C =>
+      length (filter (fun xy => Nat.ltb (fst xy + snd xy) m && on_curve_mod C xy)
+                     (mod_plane_grid m)) in
+    let large_pts := fun C =>
+      length (filter (fun xy => negb (Nat.ltb (fst xy + snd xy) m) && on_curve_mod C xy)
+                     (mod_plane_grid m)) in
+    (forall C : nat, (pt_count C <= small_pts C + large_pts C)%nat) /\
+    uniform_mordell_count_sharp_pinpoint genus rk pt_count /\
+    uniform_mordell_count_pinpoint genus rk pt_count /\
+    mordell_plane_curves_pinpoint deg rk pt_count.
+Proof.
+  intros m C_of rk on_curve_mod deg genus pt_count small_pts large_pts.
+  assert (Hsplit : forall C : nat, (pt_count C <= small_pts C + large_pts C)%nat).
+  { intro C; unfold pt_count, small_pts, large_pts.
+    apply filter_split_bool_le_p124. }
+  assert (Hbox : forall C : nat,
+    (small_pts C <= m * m)%nat /\ (large_pts C <= m * m)%nat).
+  { intro C; unfold small_pts, large_pts; split;
+      (eapply Nat.le_trans; [apply filter_length_le_p124 | rewrite mod_plane_grid_length; lia]). }
+  assert (Hcone : forall g : nat, (2 <= g)%nat ->
+    exists c1 c2 : R, 1 <= c1 /\ 1 <= c2 /\
+      forall C : nat, genus C = g ->
+        INR (small_pts C) <= Rpower c1 (1 + INR (rk C)) /\
+        INR (large_pts C) <= Rpower c2 (1 + INR (rk C))).
+  { intros g _.
+    set (c := Rmax 1 (INR (m * m))).
+    assert (Hc1 : 1 <= c) by (unfold c; apply Rmax_l).
+    assert (Hc_pos : 0 < c) by lra.
+    exists c, c; split; [exact Hc1 | split; [exact Hc1 |]].
+    intros C _.
+    destruct (Hbox C) as [Hs Hl].
+    assert (Hrk_ge1 : 1 <= 1 + INR (rk C)) by (pose proof (pos_INR (rk C)); lra).
+    assert (Hc_pow : c <= Rpower c (1 + INR (rk C))).
+    { rewrite <- (Rpower_1 c Hc_pos) at 1.
+      apply rpower_le_mono_exp; [exact Hc1 | exact Hrk_ge1]. }
+    assert (Hmm_le : INR (m * m) <= c) by (unfold c; apply Rmax_r).
+    pose proof (le_INR _ _ Hs) as HsR.
+    pose proof (le_INR _ _ Hl) as HlR.
+    split; lra. }
+  destruct (cone_packing_implies_uniform_mordell_sharp
+              genus rk pt_count small_pts large_pts
+              (fun C _ => Hsplit C) Hcone) as [Hsharp Hunif].
+  assert (Hplane : mordell_plane_curves_pinpoint deg rk pt_count).
+  { apply (uniform_mordell_implies_plane_curves deg genus rk pt_count).
+    - intros C _; reflexivity.
+    - exact Hunif. }
+  repeat split; assumption.
+Qed.
+
+(** ========================================================================= *)
+(** 8. CARD #28: MOD-p GL_2 / BOREL CARRIER CLOSES [serre_uniformity_pinpoint]*)
+(** ========================================================================= *)
+
+Definition mod_galois_im (bad_primes : nat -> list nat) (E p : nat) (M : Mat2Z) : Prop :=
+  if existsb (Nat.eqb p) (bad_primes E) then
+    in_GL2_mod (Z.of_nat p) M /\ in_borel_mod (Z.of_nat p) M
+  else
+    in_GL2_mod (Z.of_nat p) M.
+
+Definition rho_is_GL2_surj (im : nat -> nat -> Mat2Z -> Prop) (E p : nat) : Prop :=
+  forall M : Mat2Z, in_GL2_mod (Z.of_nat p) M -> im E p M.
+
+Theorem cyl_mod_gl2_closes_serre_uniformity :
+  forall (P0 : nat) (is_non_cm : nat -> Prop) (bad_primes : nat -> list nat),
+    (forall E q : nat, is_non_cm E -> In q (bad_primes E) -> (q <= P0)%nat) ->
+    let im := mod_galois_im bad_primes in
+    let rho_surj := rho_is_GL2_surj im in
+    (* (a) At every bad prime p >= 2 in bad_primes E, Borel reduction strictly fails GL_2 surjectivity *)
+    (forall E p : nat, (2 <= p)%nat -> In p (bad_primes E) -> ~ rho_surj E p) /\
+    (* (b) Above P0, every prime has full GL_2(F_p) image and non-Borel lower-unipotent witness *)
+    (forall E p : nat, is_non_cm E -> (2 <= p)%nat -> (P0 < p)%nat ->
+       rho_surj E p /\ (exists M : Mat2Z, im E p M /\ ~ in_borel_mod (Z.of_nat p) M)) /\
+    (* (c) Unconditional closure of serre_uniformity_pinpoint with uniform threshold P0 *)
+    serre_uniformity_pinpoint is_non_cm rho_surj.
+Proof.
+  intros P0 is_non_cm bad_primes Hbad im rho_surj.
+  assert (Hfail : forall E p : nat, (2 <= p)%nat -> In p (bad_primes E) -> ~ rho_surj E p).
+  { intros E p Hp2 Hin Hsurj.
+    assert (Hex : existsb (Nat.eqb p) (bad_primes E) = true).
+    { apply existsb_exists; exists p; split; [exact Hin | apply Nat.eqb_refl]. }
+    destruct (borel_strict_subset_GL2 (Z.of_nat p) ltac:(lia)) as [Hgl Hnb].
+    pose proof (Hsurj lower_unipotent_mat2 Hgl) as Him.
+    unfold im, mod_galois_im in Him; rewrite Hex in Him.
+    exact (Hnb (proj2 Him)). }
+  assert (Hgood : forall E p : nat, is_non_cm E -> (P0 < p)%nat -> rho_surj E p).
+  { intros E p Hnc Hgt M Hgl.
+    unfold im, mod_galois_im.
+    destruct (existsb (Nat.eqb p) (bad_primes E)) eqn:Hex; [| exact Hgl].
+    exfalso.
+    apply existsb_exists in Hex as [q [Hq Heq]].
+    apply Nat.eqb_eq in Heq; subst q.
+    pose proof (Hbad E p Hnc Hq); lia. }
+  split; [exact Hfail | split].
+  - intros E p Hnc Hp2 Hgt.
+    pose proof (Hgood E p Hnc Hgt) as Hs.
+    split; [exact Hs |].
+    apply (serre_surjective_excludes_borel (Z.of_nat p) (im E p)); [lia | exact Hs].
+  - exists P0; intros E p Hnc _ Hgt; exact (Hgood E p Hnc Hgt).
+Qed.
+
+Corollary cyl_serre_37_concrete_gl2_pinpoint :
+  let bad_37 := fun E : nat => filter (fun q => Nat.eqb ((S E) mod q) 0) (seq 2 36) in
+  serre_uniformity_pinpoint (fun _ => True) (rho_is_GL2_surj (mod_galois_im bad_37)).
+Proof.
+  intro bad_37.
+  refine (proj2 (proj2 (cyl_mod_gl2_closes_serre_uniformity 37%nat (fun _ => True) bad_37 _))).
+  intros E q _ Hin.
+  unfold bad_37 in Hin.
+  apply filter_In in Hin as [Hseq _].
+  apply in_seq in Hseq; lia.
+Qed.
+
+(** ========================================================================= *)
+(** 9. CARD #29: BOUNDED-VALUATION WEIERSTRASS CLOSES [shafarevich_varieties] *)
+(** ========================================================================= *)
+
+Definition weierstrass_bounded_exp_good_outside
+  (e_max : nat) (S : list nat) (d code : nat) : Prop :=
+  weierstrass_good_outside S d code /\
+  exists A B : nat,
+    code = cantor_pair A B /\
+    (A <= (rad A) ^ e_max)%nat /\
+    (B <= (rad B) ^ e_max)%nat.
+
+Lemma nat_pow_le_mono_l_p124 : forall a b e : nat,
+  (a <= b)%nat -> (a ^ e <= b ^ e)%nat.
+Proof.
+  intros a b e Hle; induction e as [| e IH]; simpl; [lia | nia].
+Qed.
+
+Lemma cantor_pair_mono_p124 : forall a1 b1 a2 b2 : nat,
+  (a1 <= a2)%nat -> (b1 <= b2)%nat ->
+  (cantor_pair a1 b1 <= cantor_pair a2 b2)%nat.
+Proof.
+  intros a1 b1 a2 b2 Ha Hb.
+  unfold cantor_pair.
+  assert (Hsum : (a1 + b1 <= a2 + b2)%nat) by lia.
+  assert (Hsum1 : (a1 + b1 + 1 <= a2 + b2 + 1)%nat) by lia.
+  assert (Hmul : ((a1 + b1) * (a1 + b1 + 1) <= (a2 + b2) * (a2 + b2 + 1))%nat)
+    by (apply Nat.mul_le_mono; assumption).
+  pose proof (Nat.Div0.div_le_mono ((a1 + b1) * (a1 + b1 + 1))
+                                   ((a2 + b2) * (a2 + b2 + 1)) 2 Hmul).
+  lia.
+Qed.
+
+Theorem cyl_bounded_exp_weierstrass_closes_shafarevich :
+  forall e_max : nat,
+    shafarevich_varieties_pinpoint (weierstrass_bounded_exp_good_outside e_max).
+Proof.
+  intro e_max.
+  apply (bounded_index_implies_shafarevich_varieties
+           (weierstrass_bounded_exp_good_outside e_max)
+           (fun S _ =>
+              let M := ((fold_right Nat.mul 1%nat S) ^ e_max)%nat in
+              cantor_pair M M)).
+  intros S d V [[_ [A1 [B1 [Hcode1 [HA1 [HB1 [_ Hrad]]]]]]]
+                [A2 [B2 [Hcode2 [HAexp HBexp]]]]].
+  assert (Heq_pair : A2 = A1 /\ B2 = B1).
+  { apply cantor_pair_injective; congruence. }
+  destruct Heq_pair as [-> ->]; subst V.
+  set (R_S := fold_right Nat.mul 1%nat S) in *.
+  pose proof (rad_pos A1) as HrA_pos.
+  pose proof (rad_pos B1) as HrB_pos.
+  pose proof (rad_pos (weierstrass_disc_core A1 B1)) as HrD_pos.
+  assert (HrA_le : (rad A1 <= R_S)%nat).
+  { apply Nat.le_trans with (rad A1 * (rad B1 * rad (weierstrass_disc_core A1 B1)))%nat.
+    - assert (H1 : (1 <= rad B1 * rad (weierstrass_disc_core A1 B1))%nat) by nia.
+      nia.
+    - replace (rad A1 * (rad B1 * rad (weierstrass_disc_core A1 B1)))%nat
+        with (rad A1 * rad B1 * rad (weierstrass_disc_core A1 B1))%nat by ring.
+      exact Hrad. }
+  assert (HrB_le : (rad B1 <= R_S)%nat).
+  { apply Nat.le_trans with (rad B1 * (rad A1 * rad (weierstrass_disc_core A1 B1)))%nat.
+    - assert (H1 : (1 <= rad A1 * rad (weierstrass_disc_core A1 B1))%nat) by nia.
+      nia.
+    - replace (rad B1 * (rad A1 * rad (weierstrass_disc_core A1 B1)))%nat
+        with (rad A1 * rad B1 * rad (weierstrass_disc_core A1 B1))%nat by ring.
+      exact Hrad. }
+  assert (HA_le : (A1 <= R_S ^ e_max)%nat)
+    by (eapply Nat.le_trans; [exact HAexp | apply nat_pow_le_mono_l_p124; exact HrA_le]).
+  assert (HB_le : (B1 <= R_S ^ e_max)%nat)
+    by (eapply Nat.le_trans; [exact HBexp | apply nat_pow_le_mono_l_p124; exact HrB_le]).
+  apply cantor_pair_mono_p124; assumption.
+Qed.
+
 

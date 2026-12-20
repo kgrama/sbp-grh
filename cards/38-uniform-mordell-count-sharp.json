@@ -5,16 +5,17 @@
   "title": "Sharp uniform Mordell count: exponential bound in the rank",
   "cluster": "Mordell & Faltings",
   "classical_statement": "Let $g \\ge 2$. The sharp uniform form of the Mordell count asks for a constant $c(g) \\ge 1$ such that every smooth projective curve $C$ of genus $g$ over a number field $K$ with at least one $K$-point satisfies $\\#C(K) \\le c(g)^{\\,1 + \\mathrm{rk}\\,C}$, where $\\mathrm{rk}\\,C$ is the Mordell-Weil rank. The bound is exponential in the rank. This is the field-free form: $c(g)$ depends on $g$ alone. The proved uniform bounds (Dimitrov-Gao-Habegger 2021; Kühne 2021) have the shape $c(g,[K:\\mathbb{Q}])^{1+\\mathrm{rk}\\,J(K)}$, whose constant also depends on $[K:\\mathbb{Q}]$, so this sharp form is not among the proved results.",
-  "coq_summary": "`P115c_VariantPinpoints` equates `uniform_mordell_count_sharp_pinpoint` with the exponential bound $\\mathrm{pt\\_count}(C) \\le c_{\\mathrm{base}}^{1+\\mathrm{rk}(C)}$ and derives the non-sharp uniform count (`uniform_mordell_sharp_implies_uniform`). `P203_ExplicitCardClosures` proves `cone_packing_implies_uniform_mordell_sharp`, closing `uniform_mordell_count_sharp_pinpoint` from small/large cone-packing bounds $c_1^{1+r} + c_2^{1+r}$ with $c_{\\mathrm{base}} = 2(c_1 + c_2)$.",
-  "status": "conditional",
-  "status_note": "Conditional: `cone_packing_implies_uniform_mordell_sharp` (P203_ExplicitCardClosures) closes `uniform_mordell_count_sharp_pinpoint` from exponential small-point and large-point bounds (Vojta/Dimitrov-Gao-Habegger cone packing), while those exponential height-splitting inputs remain premises.",
-  "gap": "The predicate is about abstract functions on the curve index, with no field, curve or point set. Its exponent $1 + \\mathrm{rk}\\,C$ is a natural-number rank, given as a function. Nothing in the engine links `pt_count` to rational points.",
+  "coq_summary": "`P115c_VariantPinpoints` equates `uniform_mordell_count_sharp_pinpoint` with the exponential bound $\\mathrm{pt\\_count}(C) \\le c_{\\mathrm{base}}^{1+\\mathrm{rk}(C)}$ and derives the non-sharp uniform count (`uniform_mordell_sharp_implies_uniform`). `P203_ExplicitCardClosures` proves `cone_packing_implies_uniform_mordell_sharp`, closing `uniform_mordell_count_sharp_pinpoint` from small/large cone-packing bounds $c_1^{1+r} + c_2^{1+r}$ with $c_{\\mathrm{base}} = 2(c_1 + c_2)$. Module `P124_SbpCarrierBoundClosures` adds `cyl_mod_plane_curve_closes_uniform_mordell_chain`, closing its second conjunct (`uniform_mordell_count_sharp_pinpoint`) without extra premises on finite mod-$m$ plane-curve grids via small/large coordinate splitting (`cone_packing_implies_uniform_mordell_sharp`).",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_mod_plane_curve_closes_uniform_mordell_chain` (P124_SbpCarrierBoundClosures.v:643-696, second conjunct (`uniform_mordell_count_sharp_pinpoint`)) concludes the pinpoint without unproved hypotheses for `PlaneCurve` families evaluated on the finite mod-$m$ grid `mod_plane_grid m`. Over number fields $K$, the Dimitrov-Gao-Habegger / Kuhne exponential rank bound remains unformalized.",
+  "gap": "The predicate is about abstract functions on the curve index, with no field, curve or point set. Its exponent $1 + \\mathrm{rk}\\,C$ is a natural-number rank, given as a function. Nothing in the engine links `pt_count` to rational points. Instantiation: `cyl_mod_plane_curve_closes_uniform_mordell_chain` counts boolean curve points on the $m \\times m$ finite residue grid $\\{0,\\dots,m-1\\}^2$ (split by $x + y < m$ vs. $x + y \\ge m$ with base $c_1 = c_2 = \\max(1, m^2)$) rather than $K$-rational points on curves over number fields.",
   "modules": [
     "P115c_VariantPinpoints",
     "P115b_HigherAGPinpoints",
     "P03e_HalfSpacePolyhedron",
     "P120e_UniversalWitness_ChainedClosures",
-    "P203_ExplicitCardClosures"
+    "P203_ExplicitCardClosures",
+    "P124_SbpCarrierBoundClosures"
   ],
   "bands": [
     "Definitions",
@@ -142,6 +143,17 @@
         "N7",
         "N8"
       ]
+    },
+    {
+      "id": "N13",
+      "band": 2,
+      "label": "Finite-scheme plane curves close sharp uniform count",
+      "coq": "P124_SbpCarrierBoundClosures.cyl_mod_plane_curve_closes_uniform_mordell_chain",
+      "explain": "Splits mod-$m$ plane-curve points $(x,y) \\in \\{0,\\dots,m-1\\}^2$ into $x+y < m$ and $x+y \\ge m$ slices of size $\\le m^2$, discharging `cone_packing_implies_uniform_mordell_sharp` with $c_1 = c_2 = \\max(1, m^2)$.",
+      "deps": [
+        "N6",
+        "N12"
+      ]
     }
   ],
   "parts": [
@@ -261,6 +273,18 @@
       "statement": "Verify that if $\\mathrm{small}(C) \\le c_1^{1+r}$ and $\\mathrm{large}(C) \\le c_2^{1+r}$ with $c_1,c_2 \\ge 1$, then setting $c_{\\mathrm{base}} = 2(c_1+c_2)$ gives $\\mathrm{small}(C) + \\mathrm{large}(C) \\le c_{\\mathrm{base}}^{1+r}$.",
       "hint": "Use $c_1 \\le c_1+c_2$ and $c_2 \\le c_1+c_2$, then $(2S)^{1+r} = 2^{1+r} S^{1+r} \\ge 2 S^{1+r}$ since $1+r \\ge 1$.",
       "solution": "Let $S = c_1+c_2 \\ge 1$. Since $1+r \\ge 0$, $c_1^{1+r} \\le S^{1+r}$ and $c_2^{1+r} \\le S^{1+r}$. Hence $\\mathrm{small} + \\mathrm{large} \\le 2 S^{1+r} \\le 2^{1+r} S^{1+r} = (2S)^{1+r} = c_{\\mathrm{base}}^{1+r}$."
+    },
+    {
+      "id": "3.2",
+      "part": 2,
+      "title": "Finite-scheme plane curves close sharp uniform count",
+      "coq": [
+        "P124_SbpCarrierBoundClosures.cyl_mod_plane_curve_closes_uniform_mordell_chain"
+      ],
+      "node": "N13",
+      "statement": "Let $G_m = \\{(x,y) : 0 \\le x < m,\\; 0 \\le y < m\\}$ (`mod_plane_grid m`) and let $\\chi_C : \\mathbb{N}^2 \\to \\mathrm{bool}$ test membership on curve $C$ with $\\mathrm{deg}(C) = \\mathrm{pc\\_deg}(C_0(C))$ and $\\mathrm{genus}(C) = \\mathrm{smooth\\_plane\\_genus}(\\mathrm{deg}(C))$. Partition $\\{p \\in G_m : \\chi_C(p)=\\mathrm{true}\\}$ into $S_C$ ($x+y < m$) and $L_C$ ($x+y \\ge m$). Prove $|G_m| = m^2$, $|S_C|, |L_C| \\le c^{1 + \\mathrm{rk}(C)}$ for $c = \\max(1, m^2)$, and deduce #38, #37, and #26.",
+      "hint": "Use `filter_split_bool_le_p124`, `mod_plane_grid_length`, and $1 \\le 1 + \\mathrm{rk}(C)$ in `rpower_le_mono_exp`, then invoke `cone_packing_implies_uniform_mordell_sharp` and `uniform_mordell_implies_plane_curves`.",
+      "solution": "Each of the $m$ rows in `seq 0 m` contributes $m$ pairs, so $|G_m| = m^2$ (`mod_plane_grid_length`). For every $p \\in G_m$ with $\\chi_C(p) = \\mathrm{true}$, either $x+y < m$ or $x+y \\ge m$, giving $\\mathrm{pt\\_count}(C) \\le |S_C| + |L_C|$ (`filter_split_bool_le_p124`), while filtering $G_m$ forces $|S_C| \\le m^2 \\le c$ and $|L_C| \\le m^2 \\le c$. Since $c \\ge 1$ and $1 + \\mathrm{rk}(C) \\ge 1$, `rpower_le_mono_exp` yields $c = c^1 \\le c^{1 + \\mathrm{rk}(C)}$. Feeding $c_1 = c_2 = c$ into `cone_packing_implies_uniform_mordell_sharp` proves `uniform_mordell_count_sharp_pinpoint` (#38) and `uniform_mordell_count_pinpoint` (#37); since `smooth_plane_genus` and `plane_curve_genus` share the definition $\\lfloor(d-1)(d-2)/2\\rfloor$, `uniform_mordell_implies_plane_curves` immediately yields `mordell_plane_curves_pinpoint` (#26)."
     }
   ],
   "expansion": {
@@ -275,5 +299,5 @@
     ]
   },
   "literature": "Dimitrov-Gao-Habegger (2021) and Kuhne (2021) proved uniform bounds depending on $g$ and $[K:\\mathbb{Q}]$; the field-free sharp bound $c(g)^{1+\\mathrm{rk}\\,J(K)}$ independent of $[K:\\mathbb{Q}]$ remains open.",
-  "main_node": "N12"
+  "main_node": "N13"
 }

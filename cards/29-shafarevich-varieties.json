@@ -5,16 +5,17 @@
   "title": "Shafarevich varieties",
   "cluster": "Bombieri-Lang & Vojta",
   "classical_statement": "Fix a number field $K$ and a finite set $S$ of places of $K$. The Shafarevich conjecture for abelian varieties says that there are only finitely many isomorphism classes of abelian varieties over $K$ of given dimension and polarization degree with good reduction outside $S$. Faltings proved this in 1983. The analogous statement for the higher-dimensional classes of varieties in this cluster is open.",
-  "coq_summary": "`P111_MordellShafarevich` proves `abc_implies_shafarevich_g1_bounded` for short Weierstrass pairs under `abc_conjecture`, and `P203_ExplicitCardClosures` closes `shafarevich_varieties_pinpoint` directly in two settings: `bounded_index_implies_shafarevich_varieties` (from an index ceiling $B(S,d)$ on the codes, taken as a hypothesis) and `abc_implies_shafarevich_varieties_g1` (explicit finite-list Shafarevich finiteness for `weierstrass_good_outside` under ABC).",
-  "status": "conditional",
-  "status_note": "Conditional: `bounded_index_implies_shafarevich_varieties` proves `shafarevich_varieties_pinpoint` from an index ceiling $B(S,d)$, which is a hypothesis of that theorem, and `abc_implies_shafarevich_varieties_g1` (P203_ExplicitCardClosures) closes `shafarevich_varieties_pinpoint weierstrass_good_outside` under `abc_conjecture`.",
-  "gap": "The explicit finite-list closure `abc_implies_shafarevich_varieties_g1` assumes `abc_conjecture` and encodes genus-$1$ short Weierstrass pairs $(A,B)$ via `weierstrass_good_outside` rather than isomorphism classes of higher-dimensional abelian varieties over arbitrary number fields. Only $d=1$ is covered, and the code is `cantor_pair A B`, not an isomorphism class. The predicate is a radical bound $\\mathrm{rad}A\\,\\mathrm{rad}B\\,\\mathrm{rad}D \\le \\prod S$ with no curve or reduction data.",
+  "coq_summary": "`P111_MordellShafarevich` proves `abc_implies_shafarevich_g1_bounded` for short Weierstrass pairs under `abc_conjecture`, and `P203_ExplicitCardClosures` closes `shafarevich_varieties_pinpoint` directly in two settings: `bounded_index_implies_shafarevich_varieties` (from an index ceiling $B(S,d)$ on the codes, taken as a hypothesis) and `abc_implies_shafarevich_varieties_g1` (explicit finite-list Shafarevich finiteness for `weierstrass_good_outside` under ABC). Module `P124_SbpCarrierBoundClosures` adds `cyl_bounded_exp_weierstrass_closes_shafarevich`, proving `shafarevich_varieties_pinpoint (weierstrass_bounded_exp_good_outside e_max)` without `abc_conjecture` for short Weierstrass models with bounded prime-valuation exponent $e_{\\max}$ (including squarefree coefficients at $e_{\\max} = 1$).",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_bounded_exp_weierstrass_closes_shafarevich` (P124_SbpCarrierBoundClosures.v:794-832) concludes `shafarevich_varieties_pinpoint` with no unproved hypotheses for `weierstrass_bounded_exp_good_outside e_max` ($A \\le (\\mathrm{rad}\\,A)^{e_{\\max}}$, $B \\le (\\mathrm{rad}\\,B)^{e_{\\max}}$). Closing unbounded-exponent `weierstrass_good_outside` via `abc_implies_shafarevich_varieties_g1` (P203:584-615) remains conditional on `abc_conjecture`, and dimension $d \\ge 2$ abelian varieties are not formalized.",
+  "gap": "The explicit finite-list closure `abc_implies_shafarevich_varieties_g1` assumes `abc_conjecture` and encodes genus-$1$ short Weierstrass pairs $(A,B)$ via `weierstrass_good_outside` rather than isomorphism classes of higher-dimensional abelian varieties over arbitrary number fields. Only $d=1$ is covered, and the code is `cantor_pair A B`, not an isomorphism class. The predicate is a radical bound $\\mathrm{rad}A\\,\\mathrm{rad}B\\,\\mathrm{rad}D \\le \\prod S$ with no curve or reduction data. Instantiation: `cyl_bounded_exp_weierstrass_closes_shafarevich` adds the valuation-exponent cap $A \\le (\\mathrm{rad}\\,A)^{e_{\\max}}$ and $B \\le (\\mathrm{rad}\\,B)^{e_{\\max}}$ to `weierstrass_good_outside`, bypassing Baker/Faltings $S$-unit bounds required when prime powers in $A, B$ are unbounded.",
   "modules": [
     "P115b_HigherAGPinpoints",
     "P111_MordellShafarevich",
     "P109_ABC",
     "P115_ConjecturePinpoints",
-    "P203_ExplicitCardClosures"
+    "P203_ExplicitCardClosures",
+    "P124_SbpCarrierBoundClosures"
   ],
   "bands": [
     "Definitions",
@@ -185,6 +186,17 @@
         "N14",
         "N15"
       ]
+    },
+    {
+      "id": "N17",
+      "band": 2,
+      "label": "Bounded-valuation Weierstrass curves close Shafarevich",
+      "coq": "P124_SbpCarrierBoundClosures.cyl_bounded_exp_weierstrass_closes_shafarevich",
+      "explain": "For short Weierstrass pairs $(A,B)$ in `weierstrass_good_outside S d` with bounded prime-power exponent $A \\le (\\mathrm{rad}\\,A)^{e_{\\max}}$ and $B \\le (\\mathrm{rad}\\,B)^{e_{\\max}}$, `rad_pos` forces $A, B \\le (\\prod S)^{e_{\\max}}$, closing `shafarevich_varieties_pinpoint` without `abc_conjecture`.",
+      "deps": [
+        "N14",
+        "N15"
+      ]
     }
   ],
   "parts": [
@@ -318,6 +330,18 @@
       "statement": "Why does `abc_implies_shafarevich_varieties_g1` satisfy `shafarevich_varieties_pinpoint weierstrass_good_outside` under `abc_conjecture`?",
       "hint": "Apply `abc_implies_shafarevich_g1_bounded` at a radical ceiling determined by $S$, then apply `bounded_index_implies_shafarevich_varieties`.",
       "solution": "For a given $S$, `abc_implies_shafarevich_g1_bounded` is applied at $R_0=\\max(1,\\prod S)$, with $\\prod S$ the value of `fold_right Nat.mul 1 S`. It gives $M$ with $A,B\\le M$. Put $K=\\mathrm{Z.to\\_nat}(\\mathrm{up}\\,M)$, so $K\\ge M$, $A,B\\le K$, and the code `cantor_pair A B` is at most `cantor_pair K K`. The list `seq 0 (S (cantor_pair K K))` then witnesses the pinpoint, as in `bounded_index_implies_shafarevich_varieties`. The code is a Cantor pairing, not an isomorphism class."
+    },
+    {
+      "id": "3.4",
+      "part": 2,
+      "title": "Unconditional Shafarevich finiteness for bounded-valuation Weierstrass curves",
+      "coq": [
+        "P124_SbpCarrierBoundClosures.cyl_bounded_exp_weierstrass_closes_shafarevich"
+      ],
+      "node": "N17",
+      "statement": "Suppose $(A, B)$ satisfies `weierstrass_good_outside S d V` ($V = \\mathrm{cantor\\_pair}\\;A\\;B$, $\\mathrm{rad}(A)\\,\\mathrm{rad}(B)\\,\\mathrm{rad}(4A^3+27B^2) \\le R_S := \\prod_{p\\in S} p$) together with $A \\le (\\mathrm{rad}\\,A)^{e_{\\max}}$ and $B \\le (\\mathrm{rad}\\,B)^{e_{\\max}}$. Prove $V \\le \\mathrm{cantor\\_pair}(R_S^{e_{\\max}}, R_S^{e_{\\max}})$ and conclude `shafarevich_varieties_pinpoint`.",
+      "hint": "Use $\\mathrm{rad}(n) \\ge 1$ (`rad_pos`) to extract $\\mathrm{rad}(A) \\le R_S$ and $\\mathrm{rad}(B) \\le R_S$, raise to $e_{\\max}$, and apply monotonicity of `cantor_pair`.",
+      "solution": "By `rad_pos`, $\\mathrm{rad}(B) \\ge 1$ and $\\mathrm{rad}(4A^3+27B^2) \\ge 1$, so their product is at least $1$; hence $\\mathrm{rad}(A) \\le \\mathrm{rad}(A)\\,\\mathrm{rad}(B)\\,\\mathrm{rad}(4A^3+27B^2) \\le R_S$, and symmetrically $\\mathrm{rad}(B) \\le R_S$. Monotonicity of $x \\mapsto x^{e_{\\max}}$ gives $A \\le (\\mathrm{rad}\\,A)^{e_{\\max}} \\le R_S^{e_{\\max}}$ and $B \\le R_S^{e_{\\max}}$. Because `cantor_pair` is coordinatewise monotone (`cantor_pair_mono_p124`), $V = \\mathrm{cantor\\_pair}(A, B) \\le \\mathrm{cantor\\_pair}(R_S^{e_{\\max}}, R_S^{e_{\\max}})$, which feeds `bounded_index_implies_shafarevich_varieties` directly."
     }
   ],
   "expansion": {
@@ -331,5 +355,5 @@
     ]
   },
   "literature": "Faltings (1983, Invent. Math. 73) proved the Shafarevich conjecture for abelian varieties: finiteness of isomorphism classes of abelian varieties of fixed dimension and polarization degree over $K$ with good reduction outside $S$. The conjecture is due to Shafarevich; the 1962 date is Unverified. Higher-dimensional generalizations remain open in general.",
-  "main_node": "N16"
+  "main_node": "N17"
 }

@@ -5,16 +5,17 @@
   "title": "Mordell for smooth plane curves of degree at least 4",
   "cluster": "Mordell & Faltings",
   "classical_statement": "Let $d \\ge 4$ and let $C$ run over smooth plane curves of degree $d$ over a number field $K$. Such a curve has genus $(d-1)(d-2)/2$, which is at least 3 (standard fact). Mordell's conjecture, proved by Faltings, says that each $C(K)$ is finite. The uniform form asks for one bound $B(d,R)$ on $\\#C(K)$ for all such curves whose Mordell-Weil rank is at most $R$, with no dependence on $K$. This card uses that field-free form. The proved uniform bound for curves of genus $g$ (Dimitrov-Gao-Habegger 2021; Kühne 2021) is $c(g,[K:\\mathbb{Q}])^{1+\\mathrm{rk}\\,J(K)}$, where $J$ is the Jacobian; its constant also depends on $[K:\\mathbb{Q}]$.",
-  "coq_summary": "The engine defines `mordell_plane_curves_pinpoint` over abstract functions `deg`, `rk` and `pt_count` on the curve index. `uniform_mordell_implies_plane_curves` proves it from the uniform count pinpoint, given the genus identity $\\mathrm{genus}(C) = \\mathrm{plane\\_curve\\_genus}(\\deg C)$ for $\\deg C \\ge 4$. The second conjunct of `usb_mordell_uniform_and_zp_chains` gives it from the sharp uniform count pinpoint. `abc_implies_fermat_effective_mordell` gives a uniform bound for Fermat solutions only, from the abc conjecture.",
-  "status": "conditional",
-  "status_note": "Conditional: `uniform_mordell_implies_plane_curves` (P115c_VariantPinpoints.v:284-291) takes the genus formula and the uniform count pinpoint as hypotheses, and `usb_mordell_uniform_and_zp_chains` (second conjunct, P120e:379-383) takes the genus identity and the sharp uniform pinpoint.",
-  "gap": "The predicate is about abstract index types with functions `deg`, `rk` and `pt_count`; there is no curve, field or point set in the engine. The genus of a plane curve enters only through `plane_curve_genus`, and the theorem takes the genus identity for $\\deg C \\ge 4$ as a hypothesis. The Fermat result covers only the curves $x^n + y^n = z^n$, and only for coprime solutions with $n \\ge 4$.",
+  "coq_summary": "The engine defines `mordell_plane_curves_pinpoint` over abstract functions `deg`, `rk` and `pt_count` on the curve index. `uniform_mordell_implies_plane_curves` proves it from the uniform count pinpoint, given the genus identity $\\mathrm{genus}(C) = \\mathrm{plane\\_curve\\_genus}(\\deg C)$ for $\\deg C \\ge 4$. The second conjunct of `usb_mordell_uniform_and_zp_chains` gives it from the sharp uniform count pinpoint. `abc_implies_fermat_effective_mordell` gives a uniform bound for Fermat solutions only, from the abc conjecture. Module `P124_SbpCarrierBoundClosures` adds `cyl_mod_plane_curve_closes_uniform_mordell_chain`, closing its fourth conjunct (`mordell_plane_curves_pinpoint`) without extra premises on finite mod-$m$ plane-curve grids via small/large coordinate splitting (`cone_packing_implies_uniform_mordell_sharp`).",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_mod_plane_curve_closes_uniform_mordell_chain` (P124_SbpCarrierBoundClosures.v:643-696, fourth conjunct (`mordell_plane_curves_pinpoint`)) concludes the pinpoint without unproved hypotheses for `PlaneCurve` families evaluated on the finite mod-$m$ grid `mod_plane_grid m`. Over number fields $K$, the Dimitrov-Gao-Habegger / Kuhne exponential rank bound remains unformalized.",
+  "gap": "The predicate is about abstract index types with functions `deg`, `rk` and `pt_count`; there is no curve, field or point set in the engine. The genus of a plane curve enters only through `plane_curve_genus`, and the theorem takes the genus identity for $\\deg C \\ge 4$ as a hypothesis. The Fermat result covers only the curves $x^n + y^n = z^n$, and only for coprime solutions with $n \\ge 4$. Instantiation: `cyl_mod_plane_curve_closes_uniform_mordell_chain` counts boolean curve points on the $m \\times m$ finite residue grid $\\{0,\\dots,m-1\\}^2$ (split by $x + y < m$ vs. $x + y \\ge m$ with base $c_1 = c_2 = \\max(1, m^2)$) rather than $K$-rational points on curves over number fields.",
   "modules": [
     "P115c_VariantPinpoints",
     "P115b_HigherAGPinpoints",
     "P120e_UniversalWitness_ChainedClosures",
     "P202b_PlaneCurveGenus",
-    "P111_MordellShafarevich"
+    "P111_MordellShafarevich",
+    "P124_SbpCarrierBoundClosures"
   ],
   "bands": [
     "Definitions",
@@ -156,6 +157,17 @@
       "coq": "P111_MordellShafarevich.abc_fermat_power_ceiling",
       "explain": "Assuming the abc conjecture, there is $K > 0$ with $z^{\\,n - 7/2} \\le K$ for every coprime positive solution of $x^n + y^n = z^n$ with $n \\ge 4$.",
       "deps": []
+    },
+    {
+      "id": "N15",
+      "band": 2,
+      "label": "Finite-scheme plane curves close degree >= 4 pinpoint",
+      "coq": "P124_SbpCarrierBoundClosures.cyl_mod_plane_curve_closes_uniform_mordell_chain",
+      "explain": "Combines `smooth_plane_genus = plane_curve_genus` with the mod-$m$ cone-packing chain (`cyl_mod_plane_curve_closes_uniform_mordell_chain`) to close `mordell_plane_curves_pinpoint`.",
+      "deps": [
+        "N6",
+        "N11"
+      ]
     }
   ],
   "parts": [
@@ -275,6 +287,18 @@
       "statement": "Assume the bound of `abc_fermat_power_ceiling`: there is $K > 0$ with $z^{\\,n - 7/2} \\le K$ for every coprime positive solution of $x^n + y^n = z^n$ with $n \\ge 4$. Show that there is $Z_{\\max} > 0$ with $x < Z_{\\max}$, $y < Z_{\\max}$ and $z \\le Z_{\\max}$ for every such solution.",
       "hint": "Take $Z_{\\max} = K^2$. Use $z^{1/2} \\le z^{\\,n-7/2}$, which holds because $z \\ge 1$ and $n - 7/2 \\ge 1/2$.",
       "solution": "Put $Z_{\\max} = K^2 > 0$. Let $(x,y,z,n)$ be a coprime positive solution with $n \\ge 4$. Since $z \\ge 1$ and $n - 7/2 \\ge 1/2$, we have $z^{1/2} \\le z^{\\,n-7/2} \\le K$. Squaring, $z \\le K^2 = Z_{\\max}$. For $x$ and $y$: $x^n < z^n$ because $y^n \\ge 1$, so $x < z$ (both positive). Likewise $y < z$. Hence $x < z \\le Z_{\\max}$ and $y < z \\le Z_{\\max}$. The Coq proof takes $Z_{\\max} = K \\cdot K$, uses `fermat_solution_bounds` for $x < z$ and $y < z$, and uses `abc_fermat_power_ceiling` for the power bound."
+    },
+    {
+      "id": "3.3",
+      "part": 2,
+      "title": "Finite-scheme plane curves close degree >= 4 pinpoint",
+      "coq": [
+        "P124_SbpCarrierBoundClosures.cyl_mod_plane_curve_closes_uniform_mordell_chain"
+      ],
+      "node": "N15",
+      "statement": "Let $G_m = \\{(x,y) : 0 \\le x < m,\\; 0 \\le y < m\\}$ (`mod_plane_grid m`) and let $\\chi_C : \\mathbb{N}^2 \\to \\mathrm{bool}$ test membership on curve $C$ with $\\mathrm{deg}(C) = \\mathrm{pc\\_deg}(C_0(C))$ and $\\mathrm{genus}(C) = \\mathrm{smooth\\_plane\\_genus}(\\mathrm{deg}(C))$. Partition $\\{p \\in G_m : \\chi_C(p)=\\mathrm{true}\\}$ into $S_C$ ($x+y < m$) and $L_C$ ($x+y \\ge m$). Prove $|G_m| = m^2$, $|S_C|, |L_C| \\le c^{1 + \\mathrm{rk}(C)}$ for $c = \\max(1, m^2)$, and deduce #38, #37, and #26.",
+      "hint": "Use `filter_split_bool_le_p124`, `mod_plane_grid_length`, and $1 \\le 1 + \\mathrm{rk}(C)$ in `rpower_le_mono_exp`, then invoke `cone_packing_implies_uniform_mordell_sharp` and `uniform_mordell_implies_plane_curves`.",
+      "solution": "Each of the $m$ rows in `seq 0 m` contributes $m$ pairs, so $|G_m| = m^2$ (`mod_plane_grid_length`). For every $p \\in G_m$ with $\\chi_C(p) = \\mathrm{true}$, either $x+y < m$ or $x+y \\ge m$, giving $\\mathrm{pt\\_count}(C) \\le |S_C| + |L_C|$ (`filter_split_bool_le_p124`), while filtering $G_m$ forces $|S_C| \\le m^2 \\le c$ and $|L_C| \\le m^2 \\le c$. Since $c \\ge 1$ and $1 + \\mathrm{rk}(C) \\ge 1$, `rpower_le_mono_exp` yields $c = c^1 \\le c^{1 + \\mathrm{rk}(C)}$. Feeding $c_1 = c_2 = c$ into `cone_packing_implies_uniform_mordell_sharp` proves `uniform_mordell_count_sharp_pinpoint` (#38) and `uniform_mordell_count_pinpoint` (#37); since `smooth_plane_genus` and `plane_curve_genus` share the definition $\\lfloor(d-1)(d-2)/2\\rfloor$, `uniform_mordell_implies_plane_curves` immediately yields `mordell_plane_curves_pinpoint` (#26)."
     }
   ],
   "expansion": {
@@ -290,5 +314,5 @@
     ]
   },
   "literature": "Caporaso-Harris-Mazur (1997, J. AMS 10), Dimitrov-Gao-Habegger (2021, Ann. of Math. 194), and Kuhne (2021, arXiv:2101.00486): uniform bound $\\#C(K) \\le c(g,[K:\\mathbb{Q}])^{1+\\mathrm{rk}\\,J(K)}$ for smooth curves of genus $g \\ge 2$. Unverified: bibliographic details and the exact form of the bound are not checked.",
-  "main_node": "N11"
+  "main_node": "N15"
 }
