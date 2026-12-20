@@ -1020,16 +1020,18 @@ const clusters = [...(EXPLAINERS.length ? ["SBP Explainers"] : []), ...new Set(C
 $("#cl").innerHTML = `<option value="all">All clusters</option>` + clusters.map((c) => `<option>${esc(c)}</option>`).join("");
 const nDecl = new Set(ALL_CARDS.flatMap((c) => c.decls.map((d) => d.coq))).size;
 $("#lede").innerHTML = `Each card states a classical problem or core engine layer, then what the Coq/Rocq 9.1.1 engine in <code>engine/</code> proves about it: ` +
-  `${nDecl} declarations across ${EXPLAINERS.length} SBP explainers, ${CARDS.length} statement cards, and ${SPECIAL.length} monograph, each checked with <code>Print Assumptions</code>.`;
+  `${nDecl} declarations across ${EXPLAINERS.length} SBP explainers, ${CARDS.length} statement cards, and ${SPECIAL.length} monograph${SPECIAL.length === 1 ? "" : "s"}, each checked with <code>Print Assumptions</code>.`;
 $("#ext").innerHTML = `<a href="papers/sbp-p00-ns-erh-map.html">P00 &rarr; NS &rarr; ERH Visual</a>` +
   (DATA.solver_pdf ? `<a href="papers/universal-solver.pdf">Universal solver (PDF)</a>` : "") +
+  `<a href="papers/rh-discretization-monograph.pdf">RH-Discretization (PDF)</a>` +
   `<a href="papers/ns-erh.pdf">NS-ERH Monograph (PDF)</a>` +
   `<a href="papers/erdos-szemeredi.pdf">ES (PDF)</a>` +
   `<a href="papers/effective-roth.pdf">Roth (PDF)</a>` +
   `<a href="papers/dedekind-artin.pdf">Dedekind-Artin (PDF)</a>` +
   `<a href="engine/README.md">Engine README</a>`;
 $("#foot").innerHTML = `Coq sources: <code>engine/</code> (${DATA.modules.length} modules)` + (DATA.commit ? `, commit <code>${esc(DATA.commit)}</code>` : "") +
-  `. Build: <code>cd engine && make</code>, then <code>python3 build_cards.py && python3 build_index.py</code>.`;
+  `. Build: <code>cd engine && make</code>, then <code>python3 build_cards.py && python3 build_index.py</code>.` +
+  `<br><strong>AI Usage Disclosure:</strong> Mathematical architecture, SBP solver design, and exact scoping of proved versus conditional or open statements are due to the author (K.&nbsp;Grama); Rocq/Coq&nbsp;9.1.1 formalization, mechanical <code>Print Assumptions</code> auditing, workbook/monograph drafting, and typesetting were assisted by AI. The author takes full responsibility for the final content.`;
 $("#q").oninput = renderCards; $("#cl").onchange = renderCards;
 $("#dq").oninput = renderDecls; $("#mq").oninput = listMods;
 document.addEventListener("DOMContentLoaded", () => { renderCards(); renderDecls(); renderReleases(); });

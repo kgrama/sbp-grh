@@ -169,7 +169,13 @@ def _summary_box(card, facts=None):
                if card.get("gap") else "")
             + _expansion_block(card)
             + f'<div class="lbl">Coq modules</div><p>'
-            + " ".join(f"<code>{html.escape(m)}.v</code>" for m in card["modules"]) + "</p></div>\n")
+            + " ".join(f"<code>{html.escape(m)}.v</code>" for m in card["modules"]) + "</p>"
+            + '<div class="lbl">AI usage disclosure</div>'
+            + '<p>The SBP mathematical architecture, formalization design, and exact scoping of proved versus '
+            + 'conditional or open statements are due to the author (K.&nbsp;Grama). AI assistance was used in '
+            + 'Rocq/Coq&nbsp;9.1.1 proof engineering, mechanical <code>Print Assumptions</code> auditing, '
+            + 'guided exercise/solution drafting, and interactive workbook engineering; the author takes full '
+            + 'responsibility for the final content.</p></div>\n')
 
 
 def _data_script(obj):
@@ -244,7 +250,12 @@ def flowchart(card, facts):
                        f'<strong>{nd["id"]}</strong> · {nd["label"]}'
                        f'<small>{nd["coq"]}</small></div>')
         out.append("</div></section>\n")
-    out.append('</div><div class="box panel" id="panel"></div></div>\n</main>\n')
+    out.append('</div><div class="box panel" id="panel"></div></div>\n'
+               '<p class="legend" style="margin-top:18px"><strong>AI Usage Disclosure:</strong> '
+               'Mathematical architecture and scope boundaries by K.&nbsp;Grama; Rocq/Coq&nbsp;9.1.1 '
+               'verification, <code>Print Assumptions</code> auditing, and interactive flowchart '
+               'engineering assisted by AI. The author takes full responsibility for the final content.</p>\n'
+               '</main>\n')
     exs = [{"id": e["id"], "title": html.escape(e["title"]), "node": e.get("node"),
             "coq": [html.escape(r) for r in e["coq"]]} for e in card["exercises"]]
     out.append(_data_script({"page": "flowchart", "key": f"card_{s}_v1", "wb": f"{s}-workbook.html",

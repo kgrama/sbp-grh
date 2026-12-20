@@ -200,5 +200,12 @@ def document(card, facts):
             o.append("\\noindent\\emph{Hint.} %s\n\n" % to_tex(exi["hint"]))
             o.append("\\begin{proof}[Solution]\n%s\n\\end{proof}\n\n" % to_tex(exi["solution"]))
 
+    o.append("\\section*{AI Usage Disclosure}\n\n"
+             "The SBP mathematical architecture, formalization design, and exact scoping of unconditional "
+             "versus conditional or open statements in this verification dossier are due to the author. "
+             "AI assistance was used in Rocq/Coq~9.1.1 proof engineering across the 332-module \\cn{engine/}, "
+             "mechanical \\cn{coqtop} \\cn{Print Assumptions} auditing, guided exercise and solution drafting, "
+             "and \\LaTeX{} typesetting. Every formal declaration cited above is machine-checked without "
+             "\\cn{Admitted} proofs or custom axioms, and the author takes full responsibility for the final text.\n\n")
     o.append("\\end{document}\n")
     return "".join(o)
