@@ -126,6 +126,23 @@ nav button { font-size: 16px; }
 #d3-stage { position: relative; background: var(--page); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 #d3-canvas { width: 100%; height: 640px; display: block; cursor: grab; touch-action: none; }
 #d3-canvas:active { cursor: grabbing; }
+#d3-find, #fr-find { width: 220px; flex: 0 0 auto; }
+#fr-card { max-width: 100%; min-width: 0; }
+#fr-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+#fr-cards .grid { grid-template-columns: 1fr; }
+#fr-code pre { max-height: 60vh; overflow: auto; font-size: 12px; line-height: 1.45; background: var(--page);
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 4px 0 0; white-space: pre; }
+#fr-code .ln { color: var(--ink2); user-select: none; display: inline-block; width: 4.5ch; text-align: right; margin-right: 1.5ch; }
+#fr-wrap > * { min-width: 0; }
+@media (max-width: 980px) { #fr-wrap { grid-template-columns: 1fr; } }
+#fr-stage { position: relative; background: var(--page); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+#fr-canvas { width: 100%; height: max(520px, calc(100vh - 310px)); display: block; cursor: pointer; }
+#fr-tip { position: absolute; pointer-events: none; background: var(--page); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; font-size: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.14); max-width: 280px; z-index: 4; }
+.fr-reuse { border-collapse: collapse; font-size: 12.5px; margin: 4px 0 10px; }
+.fr-reuse th, .fr-reuse td { border-bottom: 1px solid var(--line); padding: 3px 8px 3px 0; text-align: left; }
+#fr-panel { position: sticky; top: 14px; max-height: max(520px, calc(100vh - 310px)); overflow: auto; }
 #d3-tip { position: absolute; pointer-events: none; background: var(--page); color: var(--ink);
   border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; font-size: 12px;
   box-shadow: 0 4px 12px rgba(0,0,0,0.14); max-width: 280px; z-index: 4; }
@@ -192,7 +209,8 @@ footer { max-width: 1400px; margin: 0 auto; padding: 0 20px 30px; color: var(--i
   <p id="lede"></p>
 </header>
 <nav role="tablist">
-  <button data-tab="statements" aria-selected="true">Statements</button>
+  <button data-tab="fractal" aria-selected="true">Fractal View</button>
+  <button data-tab="statements" aria-selected="false">Statements</button>
   <button data-tab="monographs" aria-selected="false">Monographs &amp; Papers</button>
   <button data-tab="openai" aria-selected="false">OpenAI</button>
   <button data-tab="anthropic" aria-selected="false">Anthropic</button>
@@ -232,10 +250,12 @@ footer { max-width: 1400px; margin: 0 auto; padding: 0 20px 30px; color: var(--i
 <section id="3dview" hidden>
   <div class="bar-row">
     <select id="d3-card" aria-label="Target theorem for 3D diamond"></select>
-    <button class="btn fbtn active" id="d3-rot">Auto-rotate</button>
+    <input id="d3-find" list="d3-find-list" placeholder="Find module…" aria-label="Find module in diamond" autocomplete="off">
+    <datalist id="d3-find-list"></datalist>
+    <button class="btn fbtn" id="d3-rot">Auto-rotate</button>
     <button class="btn" id="d3-reset">Reset camera</button>
     <button class="btn" id="d3-lbl">Labels: Key</button>
-    <button class="btn" id="d3-edge">Edges: All</button>
+    <button class="btn" id="d3-edge">Edges: Reduced</button>
     <span id="d3-stats" class="legend"></span>
   </div>
   <div id="d3-legend" class="bar-row" style="margin-bottom:10px"></div>
@@ -246,6 +266,23 @@ footer { max-width: 1400px; margin: 0 auto; padding: 0 20px 30px; color: var(--i
     </div>
     <div class="box" id="d3-panel"></div>
   </div>
+</section>
+<section id="fractal" hidden>
+  <div class="bar-row">
+    <select id="fr-card" aria-label="Highlight a theorem's dependency chain"></select>
+    <input id="fr-find" list="fr-find-list" placeholder="Find module…" aria-label="Find module" autocomplete="off">
+    <datalist id="fr-find-list"></datalist>
+    <button class="btn" id="fr-up">Up one level</button>
+  </div>
+  <div id="fr-crumbs" class="bar-row" style="margin-bottom:10px"></div>
+  <div id="fr-wrap">
+    <div id="fr-stage">
+      <canvas id="fr-canvas"></canvas>
+      <div id="fr-tip" hidden></div>
+    </div>
+    <div class="box" id="fr-panel"></div>
+  </div>
+  <p class="legend">The core (P00 foundations, N number lines, P01–P10 cylinders &amp; polyhedra) is the seed: one dot per core module on three rings. Every module above the core is a copy of the seed: a dot is solid when the module imports that core module directly, faded when it reaches it through other modules, grey when unused. Around the centre are copies of the modules it builds on (redundant imports dropped), and around each of those, theirs. Click a copy to open it; click a core dot to highlight that module in every copy; click empty space or "Up one level" to go back.</p>
 </section>
 <section id="sdk" hidden>
   <div class="bar-row" style="justify-content:space-between">
@@ -718,7 +755,8 @@ function d3LayerOf(name) {
 const d3State = {
   ready: false, active: false, raf: 0,
   yaw: 0.55, pitch: 0.24, zoom: 1.0,
-  autoRot: true, labelMode: "key", edgeMode: "all",
+  autoRot: false, labelMode: "key", edgeMode: "reduced", cones: null, conesId: null,
+  redEdges: [],
   dragging: false, moved: false, lastX: 0, lastY: 0,
   card: null, nodes: [], edges: [], nodeMap: new Map(), revEdges: new Map(), fwdEdges: new Map(),
   selId: null, hoverId: null, proj: []
@@ -815,9 +853,36 @@ function d3BuildDiamond(c) {
     const t = (ai + 0.7) / (activeLayers.length + 0.4);
     return { y: -0.92 + 1.84 * t, r: Math.max(0.22, 0.96 * Math.sin(Math.PI * t)), color: al.l.color, name: al.l.name, count: al.mods.length };
   });
+  d3State.redEdges = d3Reduce(edges, revEdges);
   d3State.selId = thmNode.id;
-  $("#d3-stats").textContent = `${closure.size} transitive Coq modules · ${edges.length} directed dependency links · ${activeLayers.length} layers`;
+  d3State.cones = null;
+  $("#d3-find-list").innerHTML = nodes.filter((nd) => !nd.isApex).map((nd) => `<option value="${esc(nd.id)}">`).join("");
+  $("#d3-stats").textContent = `${closure.size} modules · ${edges.length} links (${d3State.redEdges.length} after transitive reduction) · ${activeLayers.length} layers`;
   d3RenderPanel();
+}
+
+// Transitive reduction: drop u->v when u already reaches v through another parent of v.
+function d3Reduce(edges, revEdges) {
+  const anc = new Map();
+  const ancOf = (x) => {
+    if (anc.has(x)) return anc.get(x);
+    anc.set(x, new Set());
+    const s = new Set();
+    for (const p of (revEdges.get(x) || [])) { s.add(p); ancOf(p).forEach((a) => s.add(a)); }
+    anc.set(x, s);
+    return s;
+  };
+  return edges.filter(([u, v]) => !(revEdges.get(v) || []).some((w) => w !== u && ancOf(w).has(u)));
+}
+
+// Up/down cones of the focused node, recomputed only when the focus changes.
+function d3FocusCones() {
+  const id = d3State.selId || "__THM__";
+  if (d3State.conesId !== id || !d3State.cones) {
+    d3State.cones = d3Cones(id);
+    d3State.conesId = id;
+  }
+  return d3State.cones;
 }
 
 function d3Cones(id) {
@@ -843,7 +908,7 @@ function d3Project(x, y, z, w, h) {
   const y2 = y * cp - z1 * sp;
   const z2 = y * sp + z1 * cp;
   const fov = 3.2;
-  const scale = (Math.min(w, h) * 0.37 * d3State.zoom) / Math.max(0.4, fov - z2);
+  const scale = (Math.min(w, h) * 0.4 * d3State.zoom * fov) / Math.max(0.4, fov - z2);
   return { sx: w * 0.5 + x1 * scale, sy: h * 0.5 - y2 * scale, z: z2, s: scale };
 }
 
@@ -907,26 +972,12 @@ function d3Draw() {
   d3State.proj = projList;
 
   const focusId = d3State.selId || "__THM__";
-  const cones = d3Cones(focusId);
-
-  // Edges
-  d3State.edges.forEach(([u, v]) => {
-    const pu = projMap.get(u), pv = projMap.get(v);
-    if (!pu || !pv) return;
-    const isUp = cones.up.has(u) && cones.up.has(v);
-    const isDn = cones.down.has(u) && cones.down.has(v);
-    if (d3State.edgeMode === "cone" && !isUp && !isDn) return;
-    ctx.beginPath();
-    ctx.moveTo(pu.sx, pu.sy);
-    ctx.lineTo(pv.sx, pv.sy);
-    if (isDn && !isUp) { ctx.strokeStyle = dnCol; ctx.lineWidth = 1.6; }
-    else if (isUp) { ctx.strokeStyle = upCol; ctx.lineWidth = 1.35; }
-    else { ctx.strokeStyle = baseEdgeCol; ctx.lineWidth = 0.7; }
-    ctx.stroke();
-  });
+  const cones = d3FocusCones();
+  d3DrawEdges(ctx, projMap, cones, { base: baseEdgeCol, up: upCol, dn: dnCol });
 
   // Nodes sorted back-to-front
   const sorted = [...projList].sort((a, b) => a.z - b.z);
+  const labels = [];
   sorted.forEach((it) => {
     const nd = it.nd;
     const inCone = cones.up.has(nd.id) || cones.down.has(nd.id);
@@ -946,17 +997,60 @@ function d3Draw() {
       (d3State.labelMode === "all" && it.z > -0.25) ||
       (d3State.labelMode === "key" && (nd.isDirect || nd.layer === 0));
     if (showLbl) {
-      ctx.globalAlpha = 1.0;
-      ctx.font = nd.isApex || isSel ? "700 12px system-ui,sans-serif" : "600 10.5px ui-monospace,monospace";
       const txt = nd.id === "__THM__" ? `THEOREM: ${nd.label}` : (nd.id === "__P00__" ? "00 · P00 CORE" : (d3State.labelMode === "all" ? nd.short : nd.id));
-      ctx.fillStyle = txtCol;
-      ctx.fillText(txt, it.sx + it.r + 5, it.sy + 3.5);
+      labels.push({ it, txt, pri: nd.isApex || isSel || isHov ? 2 : (inCone ? 1 : 0) });
     }
   });
   ctx.globalAlpha = 1.0;
+  d3DrawLabels(ctx, labels, { txt: txtCol, halo: getComputedStyle($("#d3-stage")).backgroundColor });
   ctx.font = "600 11px system-ui,sans-serif";
   ctx.fillStyle = subCol;
   ctx.fillText("Drag to orbit · Scroll to zoom · Click any node to trace 00 -> Node -> Theorem", 12, h - 10);
+}
+
+// Labels drawn after all nodes, highest priority and nearest first; overlapping ones are skipped.
+function d3DrawLabels(ctx, labels, col) {
+  labels.sort((a, b) => b.pri - a.pri || b.it.z - a.it.z);
+  const placed = [];
+  ctx.lineJoin = "round";
+  for (const l of labels) {
+    const big = l.pri === 2;
+    ctx.font = big ? "700 12px system-ui,sans-serif" : "600 10.5px ui-monospace,monospace";
+    const x = l.it.sx + l.it.r + 5, y = l.it.sy + 3.5;
+    const box = { x0: x - 2, y0: y - 11, x1: x + ctx.measureText(l.txt).width + 2, y1: y + 3 };
+    if (!big && placed.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0)) continue;
+    placed.push(box);
+    ctx.lineWidth = 3; ctx.strokeStyle = col.halo; ctx.strokeText(l.txt, x, y);
+    ctx.fillStyle = col.txt; ctx.fillText(l.txt, x, y);
+  }
+}
+
+// Edges batched into three paths (background, ancestor cone, descendant cone).
+function d3DrawEdges(ctx, projMap, cones, col) {
+  const mode = d3State.edgeMode;
+  const list = mode === "all" ? d3State.edges : d3State.redEdges;
+  const paths = { base: new Path2D(), up: new Path2D(), dn: new Path2D() };
+  for (const [u, v] of list) {
+    const pu = projMap.get(u), pv = projMap.get(v);
+    if (!pu || !pv) continue;
+    const isUp = cones.up.has(u) && cones.up.has(v);
+    const isDn = cones.down.has(u) && cones.down.has(v);
+    if (mode === "cone" && !isUp && !isDn) continue;
+    const p = isDn && !isUp ? paths.dn : (isUp ? paths.up : paths.base);
+    p.moveTo(pu.sx, pu.sy);
+    p.lineTo(pv.sx, pv.sy);
+  }
+  ctx.strokeStyle = col.base; ctx.lineWidth = 0.7; ctx.stroke(paths.base);
+  ctx.strokeStyle = col.up; ctx.lineWidth = 1.35; ctx.stroke(paths.up);
+  ctx.strokeStyle = col.dn; ctx.lineWidth = 1.6; ctx.stroke(paths.dn);
+}
+
+// Select a node by id, refresh the panel, and redraw.
+function d3Select(id) {
+  if (!d3State.nodeMap.has(id)) return;
+  d3State.selId = id;
+  d3RenderPanel();
+  d3Draw();
 }
 
 function d3RenderPanel() {
@@ -1011,11 +1105,7 @@ function d3RenderPanel() {
     `<div>${dn.slice(0, 28).map(jumpBtn).join("") || `<span class="legend">Top apex (Theorem)</span>`}${dn.length > 28 ? ` <span class="legend">+${dn.length - 28} more</span>` : ""}</div>`;
 
   panel.querySelectorAll("[data-d3jump]").forEach((b) => {
-    b.addEventListener("click", () => {
-      d3State.selId = b.dataset.d3jump;
-      d3RenderPanel();
-      d3Draw();
-    });
+    b.addEventListener("click", () => d3Select(b.dataset.d3jump));
   });
   math(panel);
 }
@@ -1055,9 +1145,15 @@ function d3Init() {
       d3Draw();
     });
     $("#d3-edge").addEventListener("click", (e) => {
-      d3State.edgeMode = d3State.edgeMode === "all" ? "cone" : "all";
-      e.target.textContent = "Edges: " + (d3State.edgeMode === "all" ? "All" : "Cone Only");
+      const m = { reduced: "cone", cone: "all", all: "reduced" }[d3State.edgeMode];
+      d3State.edgeMode = m;
+      e.target.textContent = "Edges: " + { reduced: "Reduced", cone: "Cone Only", all: "All" }[m];
       d3Draw();
+    });
+    $("#d3-find").addEventListener("change", (e) => {
+      const q = e.target.value.trim();
+      const hit = d3State.nodeMap.has(q) ? q : (d3State.nodes.find((nd) => !nd.isApex && nd.id.toLowerCase().startsWith(q.toLowerCase())) || {}).id;
+      if (hit) d3Select(hit);
     });
 
     const canvas = $("#d3-canvas"), tip = $("#d3-tip");
@@ -1075,6 +1171,7 @@ function d3Init() {
     };
     canvas.addEventListener("pointerdown", (ev) => {
       d3State.dragging = true; d3State.moved = false;
+      if (d3State.autoRot) { d3State.autoRot = false; $("#d3-rot").classList.remove("active"); }
       d3State.lastX = ev.clientX; d3State.lastY = ev.clientY;
       canvas.setPointerCapture(ev.pointerId);
     });
@@ -1105,7 +1202,7 @@ function d3Init() {
       d3State.dragging = false;
       if (wasClick) {
         const { best } = hitAt(ev);
-        if (best) { d3State.selId = best.nd.id; d3RenderPanel(); d3Draw(); }
+        if (best) d3Select(best.nd.id);
       }
     });
     canvas.addEventListener("wheel", (ev) => {
@@ -1159,6 +1256,7 @@ function showTab(t) {
   document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === t));
   d3State.active = t === "3dview";
   if (d3State.active) d3Init();
+  if (t === "fractal" && typeof fractalShow === "function") fractalShow();
 }
 
 function renderHwModal(slug, card, res, modeLabel, loading) {
@@ -1280,8 +1378,9 @@ $("#q").oninput = renderCards; $("#cl").onchange = renderCards;
 $("#monoq").oninput = renderMonographs;
 $("#dq").oninput = renderDecls; $("#mq").oninput = listMods;
 document.addEventListener("DOMContentLoaded", () => { renderCards(); renderMonographs(); renderDecls(); renderReleases(); });
-renderLegend(); renderHelp(); if (["monographs", "openai", "anthropic", "decls", "modules", "3dview", "sdk", "help"].includes(location.hash.slice(1))) showTab(location.hash.slice(1));
+renderLegend(); renderHelp(); if (["monographs", "openai", "anthropic", "decls", "modules", "3dview", "fractal", "sdk", "help"].includes(location.hash.slice(1))) showTab(location.hash.slice(1));
 renderCards(); renderMonographs(); renderDecls(); listMods(); renderReleases();
 </script>
+<script src="fractal_view.js"></script>
 </body>
 </html>

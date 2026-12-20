@@ -7,6 +7,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from title_punct import punctuate
+
 ROOT = Path(__file__).resolve().parent
 ENGINE = ROOT / "engine"
 
@@ -15,10 +17,12 @@ def module_info(path):
     """Title, line count and SBP imports of one .v file."""
     txt = path.read_text(encoding="utf-8")
     title = ""
-    m = re.match(r"\s*\(\*\*?\s*\*?\s*(.*?)(?:\n\s*\n|\*\))", txt, re.S)
+    head = re.sub(r"^\s*\(\*\s*License:.*?\*\)", "", txt, count=1, flags=re.S)
+    head = re.sub(r"\n[ \t]*\*(?!\))[ \t]?", "\n", head)
+    m = re.match(r"\s*\(\*\*?\s*\*?\s*(.*?)(?:\n\s*\n|\*\))", head, re.S)
     if m:
         title = re.sub(r"\s+", " ", m.group(1)).strip()
-        title = re.sub(rf"^{re.escape(path.stem)}(\.v)?\s*[—:-]+\s*", "", title)[:240]
+        title = punctuate(re.sub(rf"^{re.escape(path.stem)}(\.v)?\s*[—:-]+\s*", "", title))
     imports = []
     for stmt in re.findall(r"From\s+SBP\s+Require\s+(?:Import\s+|Export\s+)?(.*?)\.(?:\s|$)", txt, re.S):
         imports += [t for t in stmt.split() if re.match(r"^[A-Za-z]\w*$", t)]
@@ -56,7 +60,8 @@ def main():
     hw_path = ROOT / "papers" / "hardware" / "manifest.json"
     hw = json.loads(hw_path.read_text(encoding="utf-8")) if hw_path.exists() else {}
     paper_sizes = {p.name: round(p.stat().st_size / 1024) for p in sorted((ROOT / "papers").glob("*.pdf"))}
-    data = {"cards": cards, "explainers": explainers, "special": special, "modules": engine_modules(),
+    mods = engine_modules()
+    data = {"cards": cards, "explainers": explainers, "special": special, "modules": mods,
             "hardware": hw, "commit": git_commit(),
             "solver_pdf": (ROOT / "papers" / "universal-solver.pdf").exists(),
             "paper_sizes": paper_sizes}
