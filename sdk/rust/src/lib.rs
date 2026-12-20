@@ -82,11 +82,6 @@ fn u64_mask(bits: u8) -> u64 {
     if bits >= 64 { u64::MAX } else { (1u64 << bits) - 1 }
 }
 
-#[inline]
-fn u128_pow2(bits: u8) -> u128 {
-    1u128 << bits
-}
-
 impl Format {
     pub fn new(preset: Preset, base: Base) -> Self {
         let (name, width, idx_bits, lin_bits) = match preset {
@@ -151,14 +146,14 @@ impl Format {
     }
 
     /// Geometric reading (mirror = one): unit-offset product / quotient / reciprocal.
-    pub fn unit_mul(&self, a: u64, b: u64) -> u64 { line_add_mod(self.one as i128, u128_pow2(self.width), a as i128, b as i128) }
-    pub fn unit_div(&self, a: u64, b: u64) -> u64 { line_sub_mod(self.one as i128, u128_pow2(self.width), a as i128, b as i128) }
-    pub fn unit_recip(&self, a: u64) -> u64       { line_reflect_mod(self.one as i128, u128_pow2(self.width), a as i128) }
+    pub fn unit_mul(&self, a: u64, b: u64) -> u64 { wline_add(self.width, self.one, a, b) }
+    pub fn unit_div(&self, a: u64, b: u64) -> u64 { wline_sub(self.width, self.one, a, b) }
+    pub fn unit_recip(&self, a: u64) -> u64       { wline_reflect(self.width, self.one, a) }
 
     /// Offset reading (mirror = msb): log-format offset sum / difference / negation.
-    pub fn log_offset_add(&self, a: u64, b: u64) -> u64 { line_add_mod(self.msb as i128, u128_pow2(self.width), a as i128, b as i128) }
-    pub fn log_offset_sub(&self, a: u64, b: u64) -> u64 { line_sub_mod(self.msb as i128, u128_pow2(self.width), a as i128, b as i128) }
-    pub fn log_offset_neg(&self, a: u64) -> u64         { line_reflect_mod(self.msb as i128, u128_pow2(self.width), a as i128) }
+    pub fn log_offset_add(&self, a: u64, b: u64) -> u64 { wline_add(self.width, self.msb, a, b) }
+    pub fn log_offset_sub(&self, a: u64, b: u64) -> u64 { wline_sub(self.width, self.msb, a, b) }
+    pub fn log_offset_neg(&self, a: u64) -> u64         { wline_reflect(self.width, self.msb, a) }
 
     pub fn klein_mirror(&self, w: u64, flip_sign: bool, flip_unit: bool) -> u64 {
         let mut c = w & self.mask;
@@ -297,6 +292,54 @@ pub fn gray_line_sub(m: u64, ga: u64, gb: u64) -> u64 {
     gray_encode(line_sub(m as i128, gray_decode(ga) as i128, gray_decode(gb) as i128) as u64)
 }
 
+// ----------------------------------------------------------------------------
+// Width-tiered kernels (mirror reads reduced mod 2^bits by a mask).
+//   bits < 32      : u32 arithmetic
+//   bits 32..=63   : u64 arithmetic (SBP32, SBP48)
+//   bits == 64     : 128-bit intermediates (line_*_mod)
+// Results are identical to the 128-bit line_*_mod path; the narrow tiers auto-vectorise.
+// ----------------------------------------------------------------------------
+#[inline(always)] pub fn line_add_u32(m: u32, mask: u32, p: u32, q: u32) -> u32 { p.wrapping_add(q).wrapping_sub(m) & mask }
+#[inline(always)] pub fn line_sub_u32(m: u32, mask: u32, p: u32, q: u32) -> u32 { p.wrapping_sub(q).wrapping_add(m) & mask }
+#[inline(always)] pub fn line_reflect_u32(m: u32, mask: u32, p: u32) -> u32     { m.wrapping_mul(2).wrapping_sub(p) & mask }
+#[inline(always)] pub fn line_add_u64(m: u64, mask: u64, p: u64, q: u64) -> u64 { p.wrapping_add(q).wrapping_sub(m) & mask }
+#[inline(always)] pub fn line_sub_u64(m: u64, mask: u64, p: u64, q: u64) -> u64 { p.wrapping_sub(q).wrapping_add(m) & mask }
+#[inline(always)] pub fn line_reflect_u64(m: u64, mask: u64, p: u64) -> u64     { m.wrapping_mul(2).wrapping_sub(p) & mask }
+
+#[inline]
+pub fn wline_add(bits: u8, m: u64, a: u64, b: u64) -> u64 {
+    if bits < 32 { line_add_u32(m as u32, (1u32 << bits) - 1, a as u32, b as u32) as u64 }
+    else if bits < 64 { line_add_u64(m, (1u64 << bits) - 1, a, b) }
+    else { line_add_mod(m as i128, 1u128 << 64, a as i128, b as i128) }
+}
+#[inline]
+pub fn wline_sub(bits: u8, m: u64, a: u64, b: u64) -> u64 {
+    if bits < 32 { line_sub_u32(m as u32, (1u32 << bits) - 1, a as u32, b as u32) as u64 }
+    else if bits < 64 { line_sub_u64(m, (1u64 << bits) - 1, a, b) }
+    else { line_sub_mod(m as i128, 1u128 << 64, a as i128, b as i128) }
+}
+#[inline]
+pub fn wline_reflect(bits: u8, m: u64, a: u64) -> u64 {
+    if bits < 32 { line_reflect_u32(m as u32, (1u32 << bits) - 1, a as u32) as u64 }
+    else if bits < 64 { line_reflect_u64(m, (1u64 << bits) - 1, a) }
+    else { line_reflect_mod(m as i128, 1u128 << 64, a as i128) }
+}
+
+/// Array forms: `u32` words for widths below 32, `u64` words for widths 32 and 48.
+/// `m` is `fmt.one` for multiply/divide and `fmt.msb` for offset add/subtract.
+pub fn line_add_u32_n(m: u32, mask: u32, a: &[u32], b: &[u32], out: &mut [u32]) {
+    for ((o, &x), &y) in out.iter_mut().zip(a).zip(b) { *o = line_add_u32(m, mask, x, y); }
+}
+pub fn line_sub_u32_n(m: u32, mask: u32, a: &[u32], b: &[u32], out: &mut [u32]) {
+    for ((o, &x), &y) in out.iter_mut().zip(a).zip(b) { *o = line_sub_u32(m, mask, x, y); }
+}
+pub fn line_add_u64_n(m: u64, mask: u64, a: &[u64], b: &[u64], out: &mut [u64]) {
+    for ((o, &x), &y) in out.iter_mut().zip(a).zip(b) { *o = line_add_u64(m, mask, x, y); }
+}
+pub fn line_sub_u64_n(m: u64, mask: u64, a: &[u64], b: &[u64], out: &mut [u64]) {
+    for ((o, &x), &y) in out.iter_mut().zip(a).zip(b) { *o = line_sub_u64(m, mask, x, y); }
+}
+
 pub fn polar_pack(wr: u8, wt: u8, rho: u64, theta: u64) -> u64 {
     ((rho & u64_mask(wr)) << wt) | (theta & u64_mask(wt))
 }
@@ -308,33 +351,33 @@ pub fn polar_unpack(wr: u8, wt: u8, w: u64) -> (u64, u64) {
 pub fn polar_mul(wr: u8, wt: u8, w1: u64, w2: u64) -> u64 {
     let (r1, t1) = polar_unpack(wr, wt, w1);
     let (r2, t2) = polar_unpack(wr, wt, w2);
-    let r = line_add_mod(u128_pow2(wr - 1) as i128, u128_pow2(wr), r1 as i128, r2 as i128);
-    let t = line_add_mod(0, u128_pow2(wt), t1 as i128, t2 as i128);
+    let r = wline_add(wr, 1u64 << (wr - 1), r1, r2);
+    let t = wline_add(wt, 0, t1, t2);
     polar_pack(wr, wt, r, t)
 }
 
 pub fn polar_div(wr: u8, wt: u8, w1: u64, w2: u64) -> u64 {
     let (r1, t1) = polar_unpack(wr, wt, w1);
     let (r2, t2) = polar_unpack(wr, wt, w2);
-    let r = line_sub_mod(u128_pow2(wr - 1) as i128, u128_pow2(wr), r1 as i128, r2 as i128);
-    let t = line_sub_mod(0, u128_pow2(wt), t1 as i128, t2 as i128);
+    let r = wline_sub(wr, 1u64 << (wr - 1), r1, r2);
+    let t = wline_sub(wt, 0, t1, t2);
     polar_pack(wr, wt, r, t)
 }
 
 pub fn polar_conj(wr: u8, wt: u8, w: u64) -> u64 {
     let (r, t) = polar_unpack(wr, wt, w);
-    polar_pack(wr, wt, r, line_reflect_mod(0, u128_pow2(wt), t as i128))
+    polar_pack(wr, wt, r, wline_reflect(wt, 0, t))
 }
 
 pub fn polar_recip(wr: u8, wt: u8, w: u64) -> u64 {
     let (r, t) = polar_unpack(wr, wt, w);
-    polar_pack(wr, wt, u64_mask(wr) - r, line_reflect_mod(0, u128_pow2(wt), t as i128))
+    polar_pack(wr, wt, u64_mask(wr) - r, wline_reflect(wt, 0, t))
 }
 
 pub fn polar_neg(wr: u8, wt: u8, w: u64) -> u64 {
     let (r, t) = polar_unpack(wr, wt, w);
     let half_turn = 1u64 << (wt - 1);
-    polar_pack(wr, wt, r, line_add_mod(0, u128_pow2(wt), t as i128, half_turn as i128))
+    polar_pack(wr, wt, r, wline_add(wt, 0, t, half_turn))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -662,5 +705,24 @@ mod tests {
         assert_eq!(shtuka_frob_char(7, 2, 3, 1, 5), (0, 0));
         assert_eq!(tensor2x2_invariants(5, 2, 3), (8, 11, 2, 2));
         assert_eq!(halfspace_defect(&[1, 2], &[3, 4], 10), 1);
+    }
+    #[test]
+    fn width_tiers_match_128bit_reference() {
+        let presets = [Preset::Sbp4, Preset::Sbp6, Preset::Sbp8, Preset::Sbp16, Preset::Sbp32, Preset::Sbp48, Preset::Sbp64];
+        let mut s: u64 = 0x9E3779B97F4A7C15;
+        let mut next = || { s ^= s << 13; s ^= s >> 7; s ^= s << 17; s };
+        for p in presets {
+            let f = Format::new(p, Base::default());
+            let n = 1u128 << f.width;
+            for _ in 0..200_000 {
+                let (a, b) = (next() & f.mask, next() & f.mask);
+                assert_eq!(f.unit_mul(a, b), line_add_mod(f.one as i128, n, a as i128, b as i128));
+                assert_eq!(f.unit_div(a, b), line_sub_mod(f.one as i128, n, a as i128, b as i128));
+                assert_eq!(f.unit_recip(a), line_reflect_mod(f.one as i128, n, a as i128));
+                assert_eq!(f.log_offset_add(a, b), line_add_mod(f.msb as i128, n, a as i128, b as i128));
+                assert_eq!(f.log_offset_sub(a, b), line_sub_mod(f.msb as i128, n, a as i128, b as i128));
+                assert_eq!(f.log_offset_neg(a), line_reflect_mod(f.msb as i128, n, a as i128));
+            }
+        }
     }
 }

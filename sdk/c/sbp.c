@@ -4,10 +4,6 @@
  */
 #include "sbp.h"
 
-static sbp_u128 u128_pow2(uint8_t bits) {
-    return ((sbp_u128)1) << bits;
-}
-
 static uint64_t u64_mask(uint8_t bits) {
     return bits >= 64 ? UINT64_MAX : (((uint64_t)1ULL << bits) - 1ULL);
 }
@@ -123,30 +119,6 @@ uint64_t sbp_line_reflect_mod(sbp_i128 M, sbp_u128 N, sbp_i128 p) {
     return sbp_mod_euc(sbp_line_reflect(M, p), N);
 }
 
-uint64_t sbp_unit_mul(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
-    return sbp_line_add_mod((sbp_i128)fmt->one, u128_pow2(fmt->width), (sbp_i128)a, (sbp_i128)b);
-}
-
-uint64_t sbp_unit_div(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
-    return sbp_line_sub_mod((sbp_i128)fmt->one, u128_pow2(fmt->width), (sbp_i128)a, (sbp_i128)b);
-}
-
-uint64_t sbp_unit_recip(const sbp_format_t *fmt, uint64_t a) {
-    return sbp_line_reflect_mod((sbp_i128)fmt->one, u128_pow2(fmt->width), (sbp_i128)a);
-}
-
-uint64_t sbp_log_offset_add(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
-    return sbp_line_add_mod((sbp_i128)fmt->msb, u128_pow2(fmt->width), (sbp_i128)a, (sbp_i128)b);
-}
-
-uint64_t sbp_log_offset_sub(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
-    return sbp_line_sub_mod((sbp_i128)fmt->msb, u128_pow2(fmt->width), (sbp_i128)a, (sbp_i128)b);
-}
-
-uint64_t sbp_log_offset_neg(const sbp_format_t *fmt, uint64_t a) {
-    return sbp_line_reflect_mod((sbp_i128)fmt->msb, u128_pow2(fmt->width), (sbp_i128)a);
-}
-
 sbp_i128 sbp_rebase_word(sbp_i128 M, sbp_i128 p, sbp_base_t from_base, sbp_base_t to_base) {
     sbp_i128 num = (sbp_i128)from_base.scale_num * (sbp_i128)to_base.scale_den;
     sbp_i128 den = (sbp_i128)from_base.scale_den * (sbp_i128)to_base.scale_num;
@@ -218,36 +190,36 @@ sbp_polar_t sbp_polar_unpack(uint8_t wr, uint8_t wt, uint64_t w) {
 uint64_t sbp_polar_mul(uint8_t wr, uint8_t wt, uint64_t w1, uint64_t w2) {
     sbp_polar_t a = sbp_polar_unpack(wr, wt, w1);
     sbp_polar_t b = sbp_polar_unpack(wr, wt, w2);
-    uint64_t r = sbp_line_add_mod((sbp_i128)u128_pow2(wr - 1), u128_pow2(wr), (sbp_i128)a.rho, (sbp_i128)b.rho);
-    uint64_t t = sbp_line_add_mod(0, u128_pow2(wt), (sbp_i128)a.theta, (sbp_i128)b.theta);
+    uint64_t r = sbp_wline_add(wr, (uint64_t)1ULL << (wr - 1), a.rho, b.rho);
+    uint64_t t = sbp_wline_add(wt, 0, a.theta, b.theta);
     return sbp_polar_pack(wr, wt, r, t);
 }
 
 uint64_t sbp_polar_div(uint8_t wr, uint8_t wt, uint64_t w1, uint64_t w2) {
     sbp_polar_t a = sbp_polar_unpack(wr, wt, w1);
     sbp_polar_t b = sbp_polar_unpack(wr, wt, w2);
-    uint64_t r = sbp_line_sub_mod((sbp_i128)u128_pow2(wr - 1), u128_pow2(wr), (sbp_i128)a.rho, (sbp_i128)b.rho);
-    uint64_t t = sbp_line_sub_mod(0, u128_pow2(wt), (sbp_i128)a.theta, (sbp_i128)b.theta);
+    uint64_t r = sbp_wline_sub(wr, (uint64_t)1ULL << (wr - 1), a.rho, b.rho);
+    uint64_t t = sbp_wline_sub(wt, 0, a.theta, b.theta);
     return sbp_polar_pack(wr, wt, r, t);
 }
 
 uint64_t sbp_polar_conj(uint8_t wr, uint8_t wt, uint64_t w) {
     sbp_polar_t a = sbp_polar_unpack(wr, wt, w);
-    uint64_t t = sbp_line_reflect_mod(0, u128_pow2(wt), (sbp_i128)a.theta);
+    uint64_t t = sbp_wline_reflect(wt, 0, a.theta);
     return sbp_polar_pack(wr, wt, a.rho, t);
 }
 
 uint64_t sbp_polar_recip(uint8_t wr, uint8_t wt, uint64_t w) {
     sbp_polar_t a = sbp_polar_unpack(wr, wt, w);
     uint64_t r = u64_mask(wr) - a.rho;
-    uint64_t t = sbp_line_reflect_mod(0, u128_pow2(wt), (sbp_i128)a.theta);
+    uint64_t t = sbp_wline_reflect(wt, 0, a.theta);
     return sbp_polar_pack(wr, wt, r, t);
 }
 
 uint64_t sbp_polar_neg(uint8_t wr, uint8_t wt, uint64_t w) {
     sbp_polar_t a = sbp_polar_unpack(wr, wt, w);
     uint64_t half_turn = (uint64_t)1ULL << (wt - 1);
-    uint64_t t = sbp_line_add_mod(0, u128_pow2(wt), (sbp_i128)a.theta, (sbp_i128)half_turn);
+    uint64_t t = sbp_wline_add(wt, 0, a.theta, half_turn);
     return sbp_polar_pack(wr, wt, a.rho, t);
 }
 

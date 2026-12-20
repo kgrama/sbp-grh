@@ -16,6 +16,12 @@
 #include <stdint.h>
 
 #ifdef __cplusplus
+#define SBP_RESTRICT __restrict
+#else
+#define SBP_RESTRICT restrict
+#endif
+
+#ifdef __cplusplus
 extern "C" {
 #endif
 
@@ -111,12 +117,65 @@ uint64_t sbp_line_sub_mod(sbp_i128 M, sbp_u128 N, sbp_i128 p, sbp_i128 q);
 uint64_t sbp_line_reflect_mod(sbp_i128 M, sbp_u128 N, sbp_i128 p);
 
 /* Format-level unit-offset geometric ops (mirror = one) & log-format offset sum/diff (mirror = msb) */
-uint64_t sbp_unit_mul(const sbp_format_t *fmt, uint64_t a, uint64_t b);
-uint64_t sbp_unit_div(const sbp_format_t *fmt, uint64_t a, uint64_t b);
-uint64_t sbp_unit_recip(const sbp_format_t *fmt, uint64_t a);
-uint64_t sbp_log_offset_add(const sbp_format_t *fmt, uint64_t a, uint64_t b);
-uint64_t sbp_log_offset_sub(const sbp_format_t *fmt, uint64_t a, uint64_t b);
-uint64_t sbp_log_offset_neg(const sbp_format_t *fmt, uint64_t a);
+/* Width-tiered kernels for the two mirror reads (unit mirror = 1.0, sign mirror = MSB).
+ *   width < 32      : uint32_t arithmetic
+ *   width 32 or 48  : uint64_t arithmetic
+ *   width 64        : 128-bit intermediates (sbp_line_*_mod)
+ * The reduction mod 2^width is a mask, so the narrow tiers are plain add/sub/and and
+ * auto-vectorise. Results are identical to the 128-bit sbp_line_*_mod path. */
+static inline uint32_t sbp32_line_add(uint32_t M, uint32_t mask, uint32_t p, uint32_t q) { return (p + q - M) & mask; }
+static inline uint32_t sbp32_line_sub(uint32_t M, uint32_t mask, uint32_t p, uint32_t q) { return (p - q + M) & mask; }
+static inline uint32_t sbp32_line_reflect(uint32_t M, uint32_t mask, uint32_t p)         { return (2u * M - p) & mask; }
+static inline uint64_t sbp64_line_add(uint64_t M, uint64_t mask, uint64_t p, uint64_t q) { return (p + q - M) & mask; }
+static inline uint64_t sbp64_line_sub(uint64_t M, uint64_t mask, uint64_t p, uint64_t q) { return (p - q + M) & mask; }
+static inline uint64_t sbp64_line_reflect(uint64_t M, uint64_t mask, uint64_t p)         { return (2ULL * M - p) & mask; }
+
+/* Tier dispatch on a field width in bits (1..64); used by the word, polar and cylinder ops. */
+static inline uint64_t sbp_wline_add(uint8_t bits, uint64_t M, uint64_t a, uint64_t b) {
+    if (bits < 32) return sbp32_line_add((uint32_t)M, (uint32_t)((1u << bits) - 1u), (uint32_t)a, (uint32_t)b);
+    if (bits < 64) return sbp64_line_add(M, (1ULL << bits) - 1ULL, a, b);
+    return sbp_line_add_mod((sbp_i128)M, ((sbp_u128)1) << 64, (sbp_i128)a, (sbp_i128)b);
+}
+static inline uint64_t sbp_wline_sub(uint8_t bits, uint64_t M, uint64_t a, uint64_t b) {
+    if (bits < 32) return sbp32_line_sub((uint32_t)M, (uint32_t)((1u << bits) - 1u), (uint32_t)a, (uint32_t)b);
+    if (bits < 64) return sbp64_line_sub(M, (1ULL << bits) - 1ULL, a, b);
+    return sbp_line_sub_mod((sbp_i128)M, ((sbp_u128)1) << 64, (sbp_i128)a, (sbp_i128)b);
+}
+static inline uint64_t sbp_wline_reflect(uint8_t bits, uint64_t M, uint64_t a) {
+    if (bits < 32) return sbp32_line_reflect((uint32_t)M, (uint32_t)((1u << bits) - 1u), (uint32_t)a);
+    if (bits < 64) return sbp64_line_reflect(M, (1ULL << bits) - 1ULL, a);
+    return sbp_line_reflect_mod((sbp_i128)M, ((sbp_u128)1) << 64, (sbp_i128)a);
+}
+static inline uint64_t sbp_mirror_add(const sbp_format_t *fmt, uint64_t M, uint64_t a, uint64_t b) { return sbp_wline_add(fmt->width, M, a, b); }
+static inline uint64_t sbp_mirror_sub(const sbp_format_t *fmt, uint64_t M, uint64_t a, uint64_t b) { return sbp_wline_sub(fmt->width, M, a, b); }
+static inline uint64_t sbp_mirror_reflect(const sbp_format_t *fmt, uint64_t M, uint64_t a)         { return sbp_wline_reflect(fmt->width, M, a); }
+
+static inline uint64_t sbp_unit_mul(const sbp_format_t *fmt, uint64_t a, uint64_t b)       { return sbp_mirror_add(fmt, fmt->one, a, b); }
+static inline uint64_t sbp_unit_div(const sbp_format_t *fmt, uint64_t a, uint64_t b)       { return sbp_mirror_sub(fmt, fmt->one, a, b); }
+static inline uint64_t sbp_unit_recip(const sbp_format_t *fmt, uint64_t a)                 { return sbp_mirror_reflect(fmt, fmt->one, a); }
+static inline uint64_t sbp_log_offset_add(const sbp_format_t *fmt, uint64_t a, uint64_t b) { return sbp_mirror_add(fmt, fmt->msb, a, b); }
+static inline uint64_t sbp_log_offset_sub(const sbp_format_t *fmt, uint64_t a, uint64_t b) { return sbp_mirror_sub(fmt, fmt->msb, a, b); }
+static inline uint64_t sbp_log_offset_neg(const sbp_format_t *fmt, uint64_t a)             { return sbp_mirror_reflect(fmt, fmt->msb, a); }
+
+/* Array forms. uint32_t words for width < 32 (SBP4/6/8/16), uint64_t words for width 32/48.
+ * M is fmt->one for multiply/divide and fmt->msb for offset add/subtract. */
+static inline void sbp32_line_add_n(const sbp_format_t *fmt, uint32_t M, const uint32_t *SBP_RESTRICT a, const uint32_t *SBP_RESTRICT b, uint32_t *SBP_RESTRICT out, size_t n) {
+    const uint32_t mask = (uint32_t)fmt->mask;
+    for (size_t i = 0; i < n; i++) out[i] = sbp32_line_add(M, mask, a[i], b[i]);
+}
+static inline void sbp32_line_sub_n(const sbp_format_t *fmt, uint32_t M, const uint32_t *SBP_RESTRICT a, const uint32_t *SBP_RESTRICT b, uint32_t *SBP_RESTRICT out, size_t n) {
+    const uint32_t mask = (uint32_t)fmt->mask;
+    for (size_t i = 0; i < n; i++) out[i] = sbp32_line_sub(M, mask, a[i], b[i]);
+}
+static inline void sbp64_line_add_n(const sbp_format_t *fmt, uint64_t M, const uint64_t *SBP_RESTRICT a, const uint64_t *SBP_RESTRICT b, uint64_t *SBP_RESTRICT out, size_t n) {
+    const uint64_t mask = fmt->mask;
+    for (size_t i = 0; i < n; i++) out[i] = sbp64_line_add(M, mask, a[i], b[i]);
+}
+static inline void sbp64_line_sub_n(const sbp_format_t *fmt, uint64_t M, const uint64_t *SBP_RESTRICT a, const uint64_t *SBP_RESTRICT b, uint64_t *SBP_RESTRICT out, size_t n) {
+    const uint64_t mask = fmt->mask;
+    for (size_t i = 0; i < n; i++) out[i] = sbp64_line_sub(M, mask, a[i], b[i]);
+}
+
 sbp_i128 sbp_rebase_word(sbp_i128 M, sbp_i128 p, sbp_base_t from_base, sbp_base_t to_base);
 
 typedef struct {
