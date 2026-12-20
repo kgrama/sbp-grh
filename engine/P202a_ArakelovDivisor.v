@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P202a_ArakelovDivisor.v — Arakelov Divisor Bridge onto [P02b]
  *
  *  Re-exports [P00T_ArakelovDivisor] and bridges [P00S_ProjCylinder.pc_log_rho]

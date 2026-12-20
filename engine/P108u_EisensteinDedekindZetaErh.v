@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108u_EisensteinDedekindZetaErh.v — Eisenstein Field Dedekind Zeta [Q(omega)]
  *   Factorization, Critical-Strip Mirror & Full Two-Sided ERH ([fst s = 1/2]) Closure.
  *

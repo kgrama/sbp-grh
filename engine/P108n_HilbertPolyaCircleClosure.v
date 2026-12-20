@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108n_HilbertPolyaCircleClosure.v — Full Closure of the Hilbert-Polya
  *   Spectral / S^1 / Cayley / Gray-Mirror / GRH Gap Circle
  *

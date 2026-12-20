@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87h_EulerPhasePositivity.v — Classical 3-4-1 Phase Positivity on the SBP
     Cylinder & Euler-Product Inequality `|zeta(sg)|^3 |zeta(sg+it)|^4 |zeta(sg+2it)| >= 1`
     (P87 composed analysis series).

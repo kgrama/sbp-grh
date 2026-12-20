@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P85_LogNoExpAddSub.v — Heterodyne Wave Interference Logarithmic Arithmetic.
     
     This development formalizes the True Wave-Cancellation Architecture for

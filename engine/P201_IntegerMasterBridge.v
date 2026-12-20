@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P201_IntegerMasterBridge.v — Top-Level Integer Master Bridge
  *
  *  Composes the five single-purpose [int_master] ([P02d_IntegerMaster])

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P116l_GeometryOpenProblems.v — Open Problems in Discrete & Metric Geometry:
  *   1. Hadwiger-Nelson Chromatic Number of the Plane (4 <= chi(R^2) <= 7):
  *      Euclidean [N33.Metric2] unit-distance graph, Moser spindle lower bound

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P120e_UniversalWitness_ChainedClosures.v — Universal 4-Piece SBP Solver
  *   Chained Closures, Witness Transfers, and Transitive Dependency Audit
  *

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N20a_BlochKatoCohomLine.v — Pure 1D Bloch-Kato Mod-p^k Cocycle Reduction,
  *   Cup Products, Cyclic Norm-Kernels, and Finite Trace Corestriction
  *   (N20a pure 1D axis layer; CNN-placed extension of N20_AffineCocycleLine).

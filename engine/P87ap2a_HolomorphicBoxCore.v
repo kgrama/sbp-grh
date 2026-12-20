@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ap2a_HolomorphicBoxCore.v — Complex Box Holomorphicity, Closure
     Laws, Series Limits, Finite Product Log-Derivative, Horizontal
     Differentiability & Quotient Estimates (P87 composed analysis series,

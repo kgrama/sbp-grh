@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N03_PhaseCircleLine.v — The 1D Wrapped Angular Phase Circle S^1_theta.
     A Wt-bit cyclic SBP number line (Wt >= 2, Qt = 2^(Wt-2), Ht = 2^(Wt-1),
     Ft = 2^Wt) with virtual real-axis mirror between Ft - 1 and 0:

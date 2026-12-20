@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87i_DiscreteCylinderBridge.v — Row 7 W-Bit Discrete Cylinder Bridge
     (`cx_word`, `cx_rho`, `cx_theta`) onto `P00R` and the P87 Zeta/Eta Theorems
     (P87 composed analysis series).

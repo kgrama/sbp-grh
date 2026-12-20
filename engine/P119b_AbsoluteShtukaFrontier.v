@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P119b_AbsoluteShtukaFrontier.v — Absolute Shtuka CF Kuttaka Bridges for
  *   Relative ABC, Szpiro Sharp, Beal, Hodge Betti Saturation, BMY, Mordell,
  *   Zilber-Pink Heights & Class Groups (Alpoge-41 AG Core).

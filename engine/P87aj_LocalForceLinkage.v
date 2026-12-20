@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87aj_LocalForceLinkage.v — Direct Linkage of the Five Local Opposing
  *   Force Pairs Across P87ae (Primes), P87af (Radical-Height/ABC),
  *   P87ag (Rank/BSD), P87ah (PDE Regularity), and P87ai (Circuit Bounds)

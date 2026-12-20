@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P85l1_GammaIntegral.v — Complex Powers t^s, Complex Gamma Integral,
     and Mellin Scaling Law (P85 sum/ops series).
 

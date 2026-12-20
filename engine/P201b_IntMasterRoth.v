@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P201b_IntMasterRoth.v — P110 (Roth) Directly on [int_master]
  *
  *  Defines the rational reading [im_rat m = IZR (im_signed m) / INR (im_n m)]

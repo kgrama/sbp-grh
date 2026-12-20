@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00I_MirrorIntersections.v — Planes and axes intersecting at different
     sign and multiplicative mirrors, with EVERY mirror inversion as bitwise NOT.
 

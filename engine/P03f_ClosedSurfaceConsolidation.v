@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P03f_ClosedSurfaceConsolidation.v — Unified Base-Tier Consolidation of
  *   Mirror-Intercept Bounds and Topological Surface Closures (N05–P03e)
  *

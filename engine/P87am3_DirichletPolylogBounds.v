@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87am3_DirichletPolylogBounds.v — Polylogarithmic Growth & Horizontal
     Lipschitz Bounds for L(s, chi_p)
     (Section 3 part 1 of P87am_DirichletRamanujanKuttaka).

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N06_RebaseLine.v — The standalone 1D SBP Rebase Number Line L_beta.
     A Wb-bit SBP number line representing positive base-scale factors
     alpha(beta) = ln(B) / ln(B0) > 0 about the virtual identity-rebase mirror

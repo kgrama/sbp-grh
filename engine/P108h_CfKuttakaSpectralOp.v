@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108h_CfKuttakaSpectralOp.v — Concrete CF + Kuttaka Spectral Operator
  *   & Unconditional Resolution to Layer 4 and GRH/RH
  *

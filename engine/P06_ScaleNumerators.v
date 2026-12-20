@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P06_ScaleNumerators.v — every rebase scale, over 2^128, narrowed per width.
 
     A rebase from base A to base B multiplies a displacement by

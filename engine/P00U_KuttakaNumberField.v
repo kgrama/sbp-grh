@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00U_KuttakaNumberField.v — Quadratic Number-Field Cylinders via
  *   *Kuttaka* / Pell Units, Multiplicative Norm & Normalized Height
  *

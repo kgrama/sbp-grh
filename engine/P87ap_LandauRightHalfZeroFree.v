@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ap_LandauRightHalfZeroFree.v — Unconditional theorem discharging
     Axiom 2 ([grh_axiom_2_landau_right_half_zero_free]) via [P87ap1..P87ap5b]
     + [P87ab2_RealPoleCFBridge].

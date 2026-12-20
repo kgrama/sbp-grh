@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P02b_PrimePositionCylinder.v — The Universal SBP Prime-Position Cylinder.
 
     Places `1` (the unit mirror) and all primes (`primes_up_to M` / `first_n_primes n`)

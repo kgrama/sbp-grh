@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P202g_FueterPolya.v — Cantor Quadratic Pairing Bijection & Fueter-Polya
  *   4-Term Cylinder Reduction ([P00S_ProjCylinder] + [P202d_HigherCylinderVojta])
  *

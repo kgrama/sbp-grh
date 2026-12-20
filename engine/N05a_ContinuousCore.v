@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N05_ContinuousLine.v — The 1D Continuous SBP Number Line.
 
     Extends the discrete W-bit SBP number line (P00_NumberLine, P00A_WordStructure,

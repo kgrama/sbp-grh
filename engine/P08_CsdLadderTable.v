@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P08_CsdLadderTable.v — every CSD ladder, recoded at shift 128.
 
     P07_CsdLadder.v models the evaluator and carries four of the twenty-four tap

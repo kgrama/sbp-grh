@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P31_PolarAdd.v — Formal Proofs of SBP Log-Polar Multiplication, Division & Operations. *)
 
 From Stdlib Require Import ZArith.

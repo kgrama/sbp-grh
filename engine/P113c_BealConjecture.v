@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P113c_BealConjecture.v — Beal's Conjecture, ABC Quality Threshold 12/11,
  *   SBP Half-Space Polyhedron, Uniform Height Bound, and Cubic Closure Bridge.
  *

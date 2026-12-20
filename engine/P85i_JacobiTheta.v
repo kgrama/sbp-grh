@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P85i_JacobiTheta.v — Composed Jacobi Theta & Psi Values (P85 sum/ops series).
 
     Pure composition of `N11_GaussianLine`, `P85g_FourierIntegral`, and

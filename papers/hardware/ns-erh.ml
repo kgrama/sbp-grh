@@ -793,16 +793,16 @@ let rdiv = ( /. )
 let sqrt = Stdlib.sqrt
 
 (** val ns_instability_omega :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
-    -> RbaseSymbolsImpl.coq_R **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R **)
 
 let ns_instability_omega nu lam1 c_S =
   RbaseSymbolsImpl.coq_Rmult (rdiv (RbaseSymbolsImpl.coq_Rmult nu lam1) c_S)
     (rdiv (RbaseSymbolsImpl.coq_Rmult nu lam1) c_S)
 
 (** val ns_enstrophy_rhs :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
-    -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R **)
 
 let ns_enstrophy_rhs nu lam1 c_S om =
   rminus
@@ -810,8 +810,8 @@ let ns_enstrophy_rhs nu lam1 c_S om =
     (RbaseSymbolsImpl.coq_Rmult (RbaseSymbolsImpl.coq_Rmult nu lam1) om)
 
 (** val ns_fold_omega :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
-    -> RbaseSymbolsImpl.coq_R **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R **)
 
 let ns_fold_omega nu lam1 c_S =
   RbaseSymbolsImpl.coq_Rmult
@@ -820,8 +820,8 @@ let ns_fold_omega nu lam1 c_S =
     (ns_instability_omega nu lam1 c_S)
 
 (** val ns_critical_forcing :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
-    -> RbaseSymbolsImpl.coq_R **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R **)
 
 let ns_critical_forcing nu lam1 c_S =
   RbaseSymbolsImpl.coq_Rmult
@@ -833,8 +833,8 @@ let ns_critical_forcing nu lam1 c_S =
     (ns_instability_omega nu lam1 c_S)
 
 (** val ns_critical_viscosity :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
-    -> RbaseSymbolsImpl.coq_R **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R **)
 
 let ns_critical_viscosity lam1 c_S omega0 =
   rdiv (RbaseSymbolsImpl.coq_Rmult c_S (sqrt omega0)) lam1

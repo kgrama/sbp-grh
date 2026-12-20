@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ab1_QuadLogDerivLandau.v — Quadratic Dirichlet Log-Derivative Identity
  *   & Landau Half-Plane Polar Zero-Free Bridge (Sections 1–3 of P87ab)
  *

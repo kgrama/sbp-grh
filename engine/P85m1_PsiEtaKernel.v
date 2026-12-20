@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P85m1_PsiEtaKernel.v — Constructive Jacobi Psi & Alternating Eta-Theta
     Kernel psi_eta(t) = psi(t) - 2*psi(4t) (P85 sum/ops series).
 

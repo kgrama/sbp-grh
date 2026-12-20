@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108s1_FiniteConductorCore.v — Finite Conductor Minimal Descent,
  *   Source Mask / Deletion, Twist Factorization & Unit-Invariant Eisenstein Characters.
  *

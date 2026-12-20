@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P114_AbsoluteShtuka.v — Local Shtukas over F_p and Absolute Shtukas:
  *   Rational Filtered Subspace Systems, Weighted Log-p Loss Cost Bounds,
  *   Concrete Frobenius Compatibility & Archimedean-Mirror Assembly.

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N28a_AtanhPadeRemainder.v — Pade remainder integrals for artanh(u)/u.
  *
  *  Imports [N09b_RiemannCalculusLine] (FTC, [RiemannInt_ftc]), [N27_RebaseIntegralLine]

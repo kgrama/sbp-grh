@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ao3_TwistedMellinLambda.v — Completed Primitive Dirichlet L-Functions
     Lambda0 / Lambda1 and Exact Functional Equations (P87 composed analysis series,
     strictly below P108/P117).

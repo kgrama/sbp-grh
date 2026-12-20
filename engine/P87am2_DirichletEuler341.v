@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87am2_DirichletEuler341.v — Dirichlet Euler Product Convergence &
     Twisted 3-4-1 Inequality on Re(s) > 1
     (Section 2 of P87am_DirichletRamanujanKuttaka).

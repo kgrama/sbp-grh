@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N13e_DTupleKuttakaLine.v — Arbitrary-Dimension d-Tuple Signed Kuttaka
     (GL_d(Z) Companion Operators, Exact Integer Inverses, Degree-d Euler
     Polynomials, and Generalized Plastic Equations x^d - x - 1 = 0)

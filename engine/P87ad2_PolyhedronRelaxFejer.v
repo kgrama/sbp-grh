@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ad2_PolyhedronRelaxFejer.v — P03e Polyhedron Budget Shrink,
  *   Poincare Ricci-Flow Pinch, Damped Convex-Relaxation Dynamics, Blind Fejer
  *   Projection, and Idele-Spectral Collapse Bridge (Sections 4, 5b, 6b, 7, 7B, 7C, 8 of P87ad)

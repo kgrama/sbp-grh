@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ao2a_TwistedThetaCore.v — Complex Sum Helpers, Constructive Twisted
     Theta Limits (theta0_val / theta1_val), and Continuity on (0, infty)
     (P87 composed analysis series, strictly below P108/P117).

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00M_RebaseCylinder.v — The SBP Rebase Cylinder (L_rho x S^1_theta x L_beta).
 
     Re-export facade for [P00M1_RebaseCore] (Sections 1-4: topology, (Z2)^4

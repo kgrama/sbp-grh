@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P85h1_HeatKernelC1.v — `C^1` Regularity & Uniform Tail of the Periodized
     Gaussian Heat Kernel `F_heat` on `[0, 1/2]` (P85 series).
 

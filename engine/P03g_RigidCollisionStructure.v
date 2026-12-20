@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P03g_RigidCollisionStructure.v — Unified Rigid-Collision Interface Across
  *   Analytic Detectors, Twisted Lattices, Arakelov Divisors & P03e Polyhedra
  *

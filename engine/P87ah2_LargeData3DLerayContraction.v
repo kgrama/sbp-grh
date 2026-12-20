@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ah2_LargeData3DLerayContraction.v — Large-Data 3D Navier-Stokes
  *   Leray Energy-Enstrophy Eventual Contraction & BKM Gronwall Control
  *

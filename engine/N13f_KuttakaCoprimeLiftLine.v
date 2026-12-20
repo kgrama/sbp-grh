@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N13f_KuttakaCoprimeLiftLine.v — Pure-Kuttaka Coprime Factor-Stripping,
  *   CRT Lifting, Modular Inversion, and Euclidean Step Helpers (Pure [N*] Foundation).
  *

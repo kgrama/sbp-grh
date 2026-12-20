@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00_NumberLine.v — The full-word SBP number line at any width.
 
     For a word of W bits, HALF = 2^(W-1) and FULL = 2^W, the line runs:

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ap5b_DirichletSeriesHol.v — Dirichlet series on [Re > 1]:
     continued-fraction dominated convergence of the twisted von Mangoldt series,
     holomorphy of bounded-coefficient Dirichlet series, the log-derivative of

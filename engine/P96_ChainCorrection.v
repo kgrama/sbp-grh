@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P96_ChainCorrection.v — the add/sub correction of P94 as a chain of
     bases, five linear pieces per base, and the difference by squaring.
 

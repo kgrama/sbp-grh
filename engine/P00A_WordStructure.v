@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00A_WordStructure.v — the SBP word: two mirrors, geometric lin, IEEE range.
 
     A word of I + L bits is idx * 2^L + lin, idx in [0, 2^I), lin in [0, 2^L).

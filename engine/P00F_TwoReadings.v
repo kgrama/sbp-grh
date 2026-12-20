@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00F_TwoReadings.v — two readings of one displacement add.
 
     geo d = exp(lnB*d/Q): adding displacements is the product.

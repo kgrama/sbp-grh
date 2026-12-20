@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108a1_EtaStripRealMirror.v — Terms n^(-s), Mirror Forms, Real Segment
     Non-Vanishing, Zeta/Eta Strip Bridge & Cauchy-Riemann Checks (Sections 1-5 & 7 of P108a).
 

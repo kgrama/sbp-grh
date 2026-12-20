@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87w_EulerLogDeriv.v — Euler-Product Domain Switch on Re(s) > 1:
     zeta(s) * (sum Lambda(n) n^(-s)) = sum (ln n) n^(-s) = - zeta'(s),
     and the 3-4-1 de la Vallee Poussin log-derivative positivity inequality.

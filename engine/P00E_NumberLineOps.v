@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00E_NumberLineOps.v — canonical number-line primitives for all SBP domains.
 
     Every SBP operation across log, linear, polar, and heterodyne arithmetic

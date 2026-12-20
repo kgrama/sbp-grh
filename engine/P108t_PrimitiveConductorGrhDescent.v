@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108t_PrimitiveConductorGrhDescent.v — Primitive Conductor Descent via
  *   [P108s] & Functional-Equation Mirror Closure for Full Two-Sided [fst s = 1/2] GRH.
  *

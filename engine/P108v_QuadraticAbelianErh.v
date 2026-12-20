@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108v_QuadraticAbelianErh.v — General Odd-Prime Quadratic ERH,
  *   Finite Abelian Dedekind Zeta ERH & Direct Dirichlet/Dedekind Hilbert-Polya
  *  Verified with Rocq Prover 9.1.1. Zero Admitted, zero custom Axiom, zero Parameter, zero vm_compute. *)

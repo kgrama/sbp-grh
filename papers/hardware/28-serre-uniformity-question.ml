@@ -816,9 +816,9 @@ let hs_defect hs pt =
   rmax (iZR 0) (rminus (rdot hs.hs_normal pt) hs.hs_rhs)
 
 (** val bsd_leading_term_polyhedron :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
-    -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
-    RbaseSymbolsImpl.coq_R -> halfSpace list **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> halfSpace list **)
 
 let bsd_leading_term_polyhedron l_star omega reg sha tam tors =
   { hs_normal =
@@ -847,8 +847,8 @@ let bsd_leading_term_polyhedron l_star omega reg sha tam tors =
     (RbaseSymbolsImpl.coq_Ropp (ln tors)) } :: [])))))))
 
 (** val hodge_betti_polyhedron :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
-    -> halfSpace list **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> halfSpace list **)
 
 let hodge_betti_polyhedron r_alg r_hodge b_2p =
   { hs_normal = ((iZR 1) :: ((iZR ((~-) 1)) :: ((iZR 0) :: []))); hs_rhs =

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ai_CircuitBoundsRamanujanCF.v — Circuit Lower Bounds (P vs NP /
  *   Walsh-Hadamard Spectral Energy): Ramanujan Continued Fractions, Exact
  *   FWHT Parseval Conservation, Kuttaka Gate/Depth Lattice Reduction, and

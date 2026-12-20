@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N13d_CubicKuttakaLine.v — Cubic Kuttaka (Signed 3-Tuple Jacobi-Perron,
     SL_3(Z) Companion Matrices, and the Plastic Ratio x^3 - x - 1 = 0)
     (N13d pure 1D/3x3 number-line axis).

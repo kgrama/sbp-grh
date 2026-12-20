@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P85m2_MellinEta.v — Mellin–Eta Integral Identity on Re(s) > 0
     (P85 sum/ops series).
 

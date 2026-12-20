@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N20_AffineCocycleLine.v — Pure 1D Affine Shift / 1-Cocycle Line
  *   (N20 pure 1D axis layer).
  *

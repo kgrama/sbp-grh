@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ap3a_DirichletLogDerivHol.v — Constructive Dirichlet L and Derivative
     on Re(s) > 0 via Abel Summation Clamp, Holomorphicity, Tail Bound & Non-Vanishing.
 

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N04_GrayLine.v — The 1D Gray-Coded Number Line & Cyclic Gray Circle.
     Individual 1D Gray-code symmetry and 1-bit adjacency foundation (split from
     P00K_GrayPolarCylinder) for composition onto any line, plane, or cylinder:

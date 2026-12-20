@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87c_PsiEtaModular.v — Modular Identity for psi_eta, Completed Zeta xi(s),
     Mirror Symmetry xi(1 - s) = xi(s), and Critical-Strip Mellin–Xi Link
     (P87 composed analysis series).

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00C_Integers.v — The SBP number line as a signed integer line.
 
     For a W-bit word with half = 2^(W-1) and full = 2^W, the codes in

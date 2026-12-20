@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N05_ContinuousLine.v — The 1D Continuous SBP Number Line.
 
     Re-export facade for [N05a_ContinuousCore] (Sections 1-4: continuous

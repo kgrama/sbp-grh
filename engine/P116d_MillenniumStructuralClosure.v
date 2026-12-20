@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P116d_MillenniumStructuralClosure.v — Zero-Admit Millennium Structural
  *   Closures & Navier-Stokes Conditional Blow-Up Refutation Bridge
  *

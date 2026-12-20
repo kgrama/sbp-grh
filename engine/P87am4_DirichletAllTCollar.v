@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87am4_DirichletAllTCollar.v — Vertical Lipschitz & Unconditional All-t
     Zero-Free Collar CF for Dirichlet L(s, chi_p)
     (Section 3 part 2 of P87am_DirichletRamanujanKuttaka).

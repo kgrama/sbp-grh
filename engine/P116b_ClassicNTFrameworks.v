@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P116b_ClassicNTFrameworks.v — SBP Polyhedron & Single-Point Pinpoints for
  *   Classic Number-Theory Frameworks:
  *     1. Twin Prime & Hardy-Littlewood k-Tuples

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ao3a_TwistedMellinL.v — Twisted Mellin-L Integral Identities on Re(s) > 0
     (P87 composed analysis series, strictly below P108/P117).
 

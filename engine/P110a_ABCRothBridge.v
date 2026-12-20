@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P110a_ABCRothBridge.v — Direct Bridge from [P109_ABC.abc_conjecture]
  *   to Roth's Exponent-2 Inequality for Irrational [n]-th Roots [m^(1/n)].
  *

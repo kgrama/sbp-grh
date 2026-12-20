@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00M_RebaseCylinder.v — The SBP Rebase Cylinder (L_rho x S^1_theta x L_beta),
     composed from P00J_PolarMirrorCylinder (L_rho x S^1_theta),
     P00K_GrayPolarCylinder, and N06_RebaseLine (L_beta).

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P120g_UniversalWitness_TensorGeometry.v — Universal 4-Piece SBP Solver
  *   Instantiations, Metric-Tensor Half-Space Polyhedra, Riemannian Fejer
  *   Projection, Heterodyne Hessian Bridge & Master Tensor Geometry Witness.

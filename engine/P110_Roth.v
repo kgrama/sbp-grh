@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P110_Roth.v — Roth's Theorem Composed on the SBP Cylinder Stack.
  *
  *  Pure top-level composition (zero duplicated helpers, zero [vm_compute],

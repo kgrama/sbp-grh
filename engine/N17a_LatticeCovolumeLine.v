@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N17a_LatticeCovolumeLine.v — Pure 1D/2D Integer Lattice Covolume, Colength,
  *   Gram Discriminant, Smith Elementary Divisors, p-Neighbours & Minkowski Boxes
  *   (N17a pure N-series layer; CNN-placed extension of N13 + N13a + N17).

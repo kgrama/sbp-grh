@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87l_LandauCylinderCriterion.v — Cylinder-Native Landau Non-Negative Ray
     Dominance, Abscissa Convergence, and One-Sided Tail Criterion
     (P87 composed analysis series).

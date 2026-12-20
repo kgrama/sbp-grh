@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+# Copyright (c) 2026 kgrama. No patent license is granted.
 """Extract Rocq/Coq modules to OCaml, compile natively with ocamlopt, and execute on CPU.
 
 Usage:

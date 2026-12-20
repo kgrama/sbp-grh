@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P116q_MatrixMultOpenProblems.v — Four Open Problems in Matrix Multiplication
  *   and Bilinear Tensor Complexity:
  *   1. Exact 3x3 Matrix Multiplication Rank (Laderman 1976 23-product upper bound

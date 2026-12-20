@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+# Copyright (c) 2026 kgrama. No patent license is granted.
 """Build index.html (Coq-only map) from cards/index.json and engine/*.v."""
 import json
 import re

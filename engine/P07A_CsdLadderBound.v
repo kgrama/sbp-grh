@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P07A_CsdLadderBound.v — the guarded CSD rebase of one ladder: magnitude and sign.
 
     For a single tap list ts in range at csd_m with numerator N = num csd_m ts, the

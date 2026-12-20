@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P85l2b_GammaNonzeroBridge.v — Convergence euler_gamma_val (S n) s -> Gamma(s)
     and Non-Vanishing of Complex Gamma(s) for Re(s) > 0.
 

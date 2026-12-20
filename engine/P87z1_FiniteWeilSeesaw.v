@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87z1_FiniteWeilSeesaw.v — Finite Definite Theta-Lift Seesaw, 2x2 Gram
  *   Positivity, Bordered Schur Complement, Finite U(1)(Z/mZ) Norm-Sum
  *   Invariance & Finite Weil Cocycle Triviality.

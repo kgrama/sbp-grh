@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00V1_CohomologyBaseChange.v — Cylinder Base Change, Finite Kummer /
  *   Greenberg-Wiles Ratio, and Kunneth / P^1 Leray-Hirsch Formulas
  *   (CNN-placed extension of P00V_SelmerCylinder, P00R_CylinderEquivalence,

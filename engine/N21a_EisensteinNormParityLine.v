@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N21a_EisensteinNormParityLine.v — Pure Eisenstein Integer Ring Z[omega],
  *   6-Unit Classification, Real Norm-Form Parity Shear, and Coset Constant
  *   (N21a pure number-line extension of N21_EisensteinLine).

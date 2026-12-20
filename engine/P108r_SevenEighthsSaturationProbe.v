@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108r_SevenEighthsSaturationProbe.v — Port of OpenAI DirichletL
  *   7/8 Simultaneous Energy Saturation, Buffered Binning, Compensated
  *   Geometry, and Common-Probe Exponent Margin to SBP Coq.

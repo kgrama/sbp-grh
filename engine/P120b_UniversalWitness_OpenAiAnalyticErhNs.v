@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P120b_UniversalWitness_OpenAiAnalyticErhNs.v — Universal 4-Piece SBP Solver
  *   Instantiations for OpenAI Top Frontiers & Alpoge #20:
  *     1. Quasi-RH 7/8 & Uniform Siegel Zero Exclusion (OpenAI #1-#2)

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108g_ErhComparisonBridge.v — OpenAI ERH Finite-Comparison Contradiction
  *   Bridge & Quasi-RH 7/8 Symmetric Critical-Strip Confinement.
  *

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P02d_IntegerMaster.v — The Pure-Integer Master Cylinder merging
  *   [P00C_Integers] (signed integer number line across the virtual sign mirror)
  *   with [P02_MasterCylinder] ([discrete_cyl], [dc_mode], [dc_euler_step/pow],

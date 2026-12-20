@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P85n1_PrimeAbelCancel.v — Prime Progression Abel Summation, Non-Negative
  *   Landau Tail, Exact Main/Twist Cancellation, and Two-Rail Differential Pair
  *

@@ -800,7 +800,8 @@ let hs_defect hs pt =
 let m2_hs_defect a b x =
   rmax (iZR 0)
     (rminus
-      (RbaseSymbolsImpl.coq_Rplus (RbaseSymbolsImpl.coq_Rmult (fst a) (fst x))
+      (RbaseSymbolsImpl.coq_Rplus
+        (RbaseSymbolsImpl.coq_Rmult (fst a) (fst x))
         (RbaseSymbolsImpl.coq_Rmult (snd a) (snd x)))
       b)
 

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87y_FrobeniusOp.v — Universal Frobenius Endomorphism Operator Composed on
  *   [P02d_IntegerMaster], [N12_QuadraticLine], and [P87s_KuttakaModularInversion].
  *

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P120d_UniversalWitness_AlpogeRemaining.v — Universal 4-Piece SBP Solver
  *   Instantiations for Alpoge #19-#41 & Matching OpenAI Frontiers:
  *     1. ErdosSzemeredi (#19 + unconditional geometric-progression witness)

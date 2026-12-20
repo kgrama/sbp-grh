@@ -1,0 +1,141 @@
+#!/usr/bin/env node
+/*
+ * License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+ * Copyright (c) 2026 kgrama. No patent license is granted.
+ */
+/**
+ * Berkeley TestFloat-style Integer, IEEE 754 Float/Double, and SBP Boundary Suite
+ * Verifies sdk/js/sbp.js across all 7 SBP presets (SBP4..SBP64) and all 49 mutual format pairs.
+ */
+import assert from "node:assert/strict";
+import * as sbp from "./js/sbp.js";
+
+let passed = 0;
+const ok = (cond, msg) => { assert.ok(cond, msg); passed++; };
+
+// ============================================================================
+// 1. INTEGER BOUNDARY SUITE (Berkeley i8/i16/i32/i64 & ui8/ui16/ui32/ui64)
+// ============================================================================
+const INT_BOUNDARIES = [
+  0n, 1n, -1n, 2n, -2n,
+  127n, -128n, 255n,
+  32767n, -32768n, 65535n,
+  2147483647n, -2147483648n, 4294967295n,
+  9223372036854775807n, -9223372036854775808n, 18446744073709551615n,
+];
+
+for (const M of [0n, 12n, 192n, 0xC000n, 0xC0000000n, 0xC000000000000000n]) {
+  for (const p of INT_BOUNDARIES) {
+    // Reflection involution & displacement negation
+    ok(sbp.lineReflect(M, sbp.lineReflect(M, p)) === p, `lineReflect involutive M=${M} p=${p}`);
+    ok(sbp.lineAdd(M, p, M) === p, `lineAdd identity M=${M} p=${p}`);
+    ok(sbp.lineSub(M, p, p) === M, `lineSub self M=${M} p=${p}`);
+  }
+  for (const a of [0n, 1n, -1n, 0x7FFFFFFFn, -0x80000000n, 0x7FFFFFFFFFFFFFFFn]) {
+    for (const b of [0n, 1n, -1n, 0x7FFFFFFFn, -0x80000000n]) {
+      ok(sbp.lineSub(M, sbp.lineAdd(M, a, b), b) === a, `add/sub cancel M=${M} a=${a} b=${b}`);
+      ok(sbp.lineAdd(M, a, b) === sbp.lineAdd(M, b, a), `add comm M=${M} a=${a} b=${b}`);
+    }
+  }
+}
+
+// Unsigned 64-bit Gray code boundaries
+for (const x of [0n, 1n, 2n, 3n, 0x7Fn, 0x80n, 0xFFn, 0x7FFFn, 0x8000n, 0xFFFFn,
+                 0x7FFFFFFFn, 0x80000000n, 0xFFFFFFFFn, 0x7FFFFFFFFFFFFFFFn, 0x8000000000000000n, 0xFFFFFFFFFFFFFFFFn]) {
+  ok(sbp.grayDecode(sbp.grayEncode(x)) === x, `gray bijection x=0x${x.toString(16)}`);
+}
+
+// ============================================================================
+// 2. IEEE 754 FLOAT (f32) & DOUBLE (f64) BOUNDARY SUITE
+// ============================================================================
+const F32_SUBNORMAL_MIN = 1.401298464324817e-45;
+const F32_NORMAL_MIN    = 1.1754943508222875e-38;
+const F32_MAX           = 3.4028234663852886e+38;
+const F64_SUBNORMAL_MIN = 5e-324;
+const F64_NORMAL_MIN    = 2.2250738585072014e-308;
+const F64_MAX           = 1.7976931348623157e+308;
+
+const IEEE_CASES = [
+  0.0, -0.0, Infinity, -Infinity, NaN,
+  1.0, -1.0, 2.0, -2.0, 0.5, -0.5,
+  1.0 + Number.EPSILON, 1.0 - Number.EPSILON / 2,
+  Math.E, -Math.E, Math.PI, -Math.PI,
+  F32_SUBNORMAL_MIN, -F32_SUBNORMAL_MIN,
+  F32_NORMAL_MIN, -F32_NORMAL_MIN,
+  F32_MAX, -F32_MAX,
+  F64_SUBNORMAL_MIN, -F64_SUBNORMAL_MIN,
+  F64_NORMAL_MIN, -F64_NORMAL_MIN,
+  F64_MAX, -F64_MAX,
+];
+
+const ALL_FMTS = Object.keys(sbp.PRESETS).map((k) => sbp.makeFormat(k, sbp.BASES.E));
+
+for (const fmt of ALL_FMTS) {
+  for (const x of IEEE_CASES) {
+    const w = sbp.doubleToSbp(fmt, x, 1.0);
+    const y = sbp.sbpToDouble(fmt, w, 1.0);
+    if (Number.isNaN(x)) {
+      ok(w === fmt.nan && Number.isNaN(y), `${fmt.name} NaN`);
+    } else if (x === 0) {
+      ok(w === fmt.zero && y === 0, `${fmt.name} zero`);
+    } else if (x === Infinity) {
+      ok(w === fmt.posInf && y === Infinity, `${fmt.name} +Inf`);
+    } else if (x === -Infinity) {
+      ok(w === fmt.negInf && y === -Infinity, `${fmt.name} -Inf`);
+    } else {
+      // Sign preservation (unless underflowed to 0)
+      if (w !== fmt.zero) {
+        ok((x > 0) === (y > 0), `${fmt.name} sign preserved for ${x}`);
+      }
+    }
+  }
+}
+
+// Verify P00A_WordStructure range theorem: SBP32 covers f32 subnormal_min..max; SBP64 covers f64 subnormal_min..max
+const f32Fmt = sbp.makeFormat("SBP32", sbp.BASES.E);
+const f64Fmt = sbp.makeFormat("SBP64", sbp.BASES.E);
+for (const x of [F32_SUBNORMAL_MIN, F32_NORMAL_MIN, 1.0, F32_MAX]) {
+  const w = sbp.doubleToSbp(f32Fmt, x, 1.0);
+  ok(sbp.classify(f32Fmt, w) === "finite_pos", `SBP32 reaches f32 boundary ${x}`);
+}
+for (const x of [F64_SUBNORMAL_MIN, F64_NORMAL_MIN, 1.0, F64_MAX]) {
+  const w = sbp.doubleToSbp(f64Fmt, x, 1.0);
+  ok(sbp.classify(f64Fmt, w) === "finite_pos", `SBP64 reaches f64 boundary ${x}`);
+}
+
+// ============================================================================
+// 3. SBP BOUNDARY CODES, 49 MUTUAL CONVERSIONS & OVERFLOW RECOVERY REBASE
+// ============================================================================
+for (const fmt of ALL_FMTS) {
+  const bounds = [
+    fmt.zero, fmt.negInf, fmt.largestNeg, fmt.smallestNeg,
+    fmt.smallestPos, fmt.one - 1n, fmt.one, fmt.one + 1n,
+    fmt.largestPos, fmt.posInf, fmt.nan,
+  ];
+  for (const w of bounds) {
+    // Negation involution on every boundary code
+    ok(sbp.sbpNeg(fmt, sbp.sbpNeg(fmt, w)) === w, `${fmt.name} sbpNeg involutive on 0x${w.toString(16)}`);
+  }
+  // Virtual sign mirror flanks
+  ok(fmt.smallestNeg + 1n === fmt.smallestPos, `${fmt.name} virtual sign mirror flanks`);
+  ok(sbp.sbpNeg(fmt, fmt.smallestNeg) === fmt.smallestPos, `${fmt.name} mirror neg->pos`);
+  ok(sbp.sbpNeg(fmt, fmt.largestNeg) === fmt.largestPos, `${fmt.name} mirror largest`);
+
+  // Overflow recovery rebase at extreme boundary
+  const recHi = sbp.overflowRecoverAdd(fmt, fmt.one, fmt.largestPos, fmt.largestPos);
+  ok(recHi.word >= fmt.smallestPos && recHi.word <= fmt.largestPos, `${fmt.name} overflowRecoverAdd hi in-range`);
+  const recLo = sbp.overflowRecoverAdd(fmt, fmt.one, fmt.smallestPos, fmt.smallestPos);
+  ok(recLo.word >= fmt.smallestPos && recLo.word <= fmt.largestPos, `${fmt.name} overflowRecoverAdd lo in-range`);
+
+  // Mutual conversion across all 7x7 = 49 format pairs
+  for (const toFmt of ALL_FMTS) {
+    ok(sbp.convertFormat(fmt, toFmt, fmt.zero) === toFmt.zero, `${fmt.name}->${toFmt.name} 0`);
+    ok(sbp.convertFormat(fmt, toFmt, fmt.negInf) === toFmt.negInf, `${fmt.name}->${toFmt.name} -inf`);
+    ok(sbp.convertFormat(fmt, toFmt, fmt.posInf) === toFmt.posInf, `${fmt.name}->${toFmt.name} +inf`);
+    ok(sbp.convertFormat(fmt, toFmt, fmt.nan) === toFmt.nan, `${fmt.name}->${toFmt.name} NaN`);
+    ok(sbp.convertFormat(fmt, toFmt, fmt.one) === toFmt.one, `${fmt.name}->${toFmt.name} 1.0`);
+    ok(sbp.convertFormat(fmt, toFmt, fmt.negOne) === toFmt.negOne, `${fmt.name}->${toFmt.name} -1.0`);
+  }
+}
+
+console.log(`Berkeley TestFloat-style Integer/Float/Boundary Suite (JS): ${passed} assertions PASSED`);

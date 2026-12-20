@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00R1_StarHeightSandwich.v — Cylinder-Native `star_inequality` Radial-Shell
     Height Sandwich on `P00P_SbpLogHeights` & `P00R_CylinderEquivalence`.
 

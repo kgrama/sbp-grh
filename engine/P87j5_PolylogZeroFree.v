@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87j5_PolylogZeroFree.v — Dynamic Cutoff Polylogarithmic Zero-Free
     Region O((ln(|t|+3))^(-9)) (Section 8 of P87j_BoundaryNonVanishing).
 

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P00Z_ShtukaCylinder.v — Shtuka Cylinder Promotion: Base-Variant Radial
  *   Loss, Arakelov Divisors, SBP Log-Bounds, Concrete Frobenius Compatibility
  *   & Rank-2 / Kuttaka Cylinder Packages.

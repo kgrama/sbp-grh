@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P03d_PrimeKuttakaCF.v — Prime Number Line Fed Through Signed *Kuttaka* & CF
  *
  *  Connects [P02b_PrimePositionCylinder] ([primes_up_to], [first_n_primes])

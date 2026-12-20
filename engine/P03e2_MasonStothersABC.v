@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P03e2_MasonStothersABC.v — Univariate Polynomials over R &
  *   Unconditional Mason-Stothers Polynomial ABC Theorem (lowered from P87af2)
  *

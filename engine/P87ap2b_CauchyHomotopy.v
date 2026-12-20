@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ap2b_CauchyHomotopy.v — 1D Riemann Leibniz Rule & Cauchy Integral
     Formula on Disks via 1-Parameter Circle Homotopy (strictly below P108/P117).
 

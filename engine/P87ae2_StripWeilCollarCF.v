@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ae2_StripWeilCollarCF.v — Two-Sided Ramanujan CF Bracket, 3-4-1
  *   Phase Positivity, Idele-Spectral Weil Bridge, Outer Mobius Un_cv & Polylog
  *   Zero-Free Collar CF (Sections 5–9 of P87ae)

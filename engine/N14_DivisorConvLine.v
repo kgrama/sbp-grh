@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N14_DivisorConvLine.v — Pure 1D Divisor Convolution Axis for Quadratic Legendre
     Characters (1 * qleg_p)(n) = sum_{d | n} qleg p d.
 

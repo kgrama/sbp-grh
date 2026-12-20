@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108m_LatticeCohomGrhBridge.v — Conditional GRH / Layer-1–4 Collision
  *   Bridge Over SBP Lattice Math (N17a / P00P1), Cohomology Base-Change (P00V1 / N20a),
  *   Finite Schemes (P00O1), and Finite Weil Seesaw (P87z1).

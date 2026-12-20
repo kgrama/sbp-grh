@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108k_HilbertPolyaLandauOpenAi.v — Application of One-Sided Landau
  *   Positivity ([P108i]) & OpenAI Analytic / ERH Primitives ([P108j]) to
  *   SBP Hilbert-Polya Spectral Operators ([P87ad1], [P108h])

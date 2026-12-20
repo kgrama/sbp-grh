@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ao2_TwistedThetaModular.v — Twisted Modular Transformation Laws
     for Even and Odd Primitive Dirichlet Characters
     (P87 composed analysis series, strictly below P108/P117).

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * N01_SignMirrorLine.v — The 1D SBP Number Line with Virtual Sign &
     Multiplicative Mirrors and its Klein Four-Group of Bitwise NOT Inversions.
 

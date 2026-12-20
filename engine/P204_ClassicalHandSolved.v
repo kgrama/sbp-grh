@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P204_ClassicalHandSolved.v — Formalizations of Results From the Classical
  *   Hand-Solved Companions (`erdos-szemeredi.tex`, `effective-roth.tex`,
  *   `dedekind-artin.tex`, `ns-prelinimary.tex`).

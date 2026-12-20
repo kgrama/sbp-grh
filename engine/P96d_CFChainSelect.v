@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P96d_CFChainSelect.v — the gap from leading zeros, and a three-stage
     continued fraction whose stages are rebases.
 

@@ -1,3 +1,5 @@
+(* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P87ap4b_SecondDiffWeights.v — Second Differences of [n^(1 - s)] and their
     Weighted Quadratic Box Bounds, via the factorisation
     [d2w_weight s (S n) = (s - 1) * (abel_step n - zeta_reg_term n + zeta_reg_term (S n))].
