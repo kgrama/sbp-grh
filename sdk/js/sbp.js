@@ -181,6 +181,47 @@ export function lineReflectMod(M, N, p) {
   return modEuc(lineReflect(M, p), N);
 }
 
+/**
+ * Width-tiered kernels (mirror reads reduced mod 2^bits by a mask).
+ *   bits < 32     : unsigned 32-bit arithmetic (Number / Uint32Array)
+ *   bits 32..63   : unsigned 64-bit arithmetic (BigInt.asUintN(64) / BigUint64Array) — SBP32, SBP48
+ *   bits == 64    : wide intermediates (lineAddMod / lineSubMod / lineReflectMod)
+ * Results are identical to the wide line*Mod path.
+ */
+export function lineAddU32(M, mask, p, q)  { return ((p + q - M) & mask) >>> 0; }
+export function lineSubU32(M, mask, p, q)  { return ((p - q + M) & mask) >>> 0; }
+export function lineReflectU32(M, mask, p) { return ((2 * M - p) & mask) >>> 0; }
+export function lineAddU64(M, mask, p, q)  { return BigInt.asUintN(64, p + q - M) & mask; }
+export function lineSubU64(M, mask, p, q)  { return BigInt.asUintN(64, p - q + M) & mask; }
+export function lineReflectU64(M, mask, p) { return BigInt.asUintN(64, 2n * M - p) & mask; }
+
+const mask32 = (bits) => (bits >= 32 ? 0xFFFFFFFF : ((1 << bits) >>> 0) - 1);
+
+export function wlineAdd(bits, M, a, b) {
+  bits = Number(bits);
+  if (bits < 32) return BigInt(lineAddU32(Number(M), mask32(bits), Number(a), Number(b)));
+  if (bits < 64) return lineAddU64(BigInt(M), (1n << BigInt(bits)) - 1n, BigInt(a), BigInt(b));
+  return lineAddMod(M, 1n << 64n, a, b);
+}
+export function wlineSub(bits, M, a, b) {
+  bits = Number(bits);
+  if (bits < 32) return BigInt(lineSubU32(Number(M), mask32(bits), Number(a), Number(b)));
+  if (bits < 64) return lineSubU64(BigInt(M), (1n << BigInt(bits)) - 1n, BigInt(a), BigInt(b));
+  return lineSubMod(M, 1n << 64n, a, b);
+}
+export function wlineReflect(bits, M, a) {
+  bits = Number(bits);
+  if (bits < 32) return BigInt(lineReflectU32(Number(M), mask32(bits), Number(a)));
+  if (bits < 64) return lineReflectU64(BigInt(M), (1n << BigInt(bits)) - 1n, BigInt(a));
+  return lineReflectMod(M, 1n << 64n, a);
+}
+
+/** Array forms: Uint32Array words for widths below 32, BigUint64Array words for widths 32 and 48. */
+export function lineAddU32N(M, mask, a, b, out) { for (let i = 0; i < out.length; i++) out[i] = (a[i] + b[i] - M) & mask; return out; }
+export function lineSubU32N(M, mask, a, b, out) { for (let i = 0; i < out.length; i++) out[i] = (a[i] - b[i] + M) & mask; return out; }
+export function lineAddU64N(M, mask, a, b, out) { for (let i = 0; i < out.length; i++) out[i] = (a[i] + b[i] - M) & mask; return out; }
+export function lineSubU64N(M, mask, a, b, out) { for (let i = 0; i < out.length; i++) out[i] = (a[i] - b[i] + M) & mask; return out; }
+
 /** P00E.het_prod: two-lane offset product. */
 export function hetProd(Ma, Mb, a1, b1, a2, b2) {
   return [lineAdd(Ma, a1, a2), lineAdd(Mb, b1, b2)];
@@ -197,14 +238,14 @@ export function hetSum(M, remap, a, b) {
  * - Offset reading (mirror = fmt.msb):    add -> log-format offset sum, sub -> log-format offset diff, reflect -> offset negation.
  * All pure integer unit-offset ops, wrapped to [0, full).
  */
-export function unitMul(fmt, a, b) { return lineAddMod(fmt.one, fmt.full, a, b); }
-export function unitDiv(fmt, a, b) { return lineSubMod(fmt.one, fmt.full, a, b); }
-export function unitRecip(fmt, a)  { return lineReflectMod(fmt.one, fmt.full, a); }
+export function unitMul(fmt, a, b) { return wlineAdd(fmt.width, fmt.one, a, b); }
+export function unitDiv(fmt, a, b) { return wlineSub(fmt.width, fmt.one, a, b); }
+export function unitRecip(fmt, a)  { return wlineReflect(fmt.width, fmt.one, a); }
 
 /** Log-format offset sum & difference using the unit-offset mechanism about the sign mirror (fmt.msb). */
-export function logOffsetAdd(fmt, a, b) { return lineAddMod(fmt.msb, fmt.full, a, b); }
-export function logOffsetSub(fmt, a, b) { return lineSubMod(fmt.msb, fmt.full, a, b); }
-export function logOffsetNeg(fmt, a)    { return lineReflectMod(fmt.msb, fmt.full, a); }
+export function logOffsetAdd(fmt, a, b) { return wlineAdd(fmt.width, fmt.msb, a, b); }
+export function logOffsetSub(fmt, a, b) { return wlineSub(fmt.width, fmt.msb, a, b); }
+export function logOffsetNeg(fmt, a)    { return wlineReflect(fmt.width, fmt.msb, a); }
 
 /**
  * Fluent SBP Word value type (JS does not support custom operator overloading):
@@ -302,7 +343,7 @@ export function grayLineSub(M, ga, gb) {
 export function kleinMirror(fmt, w, flipSign, flipUnit) {
   let c = BigInt(w) & fmt.mask;
   if (flipSign) c = fmt.full - 1n - c;
-  if (flipUnit) c = lineReflectMod(fmt.one, fmt.full, c);
+  if (flipUnit) c = wlineReflect(fmt.width, fmt.one, c);
   return c;
 }
 
@@ -328,8 +369,8 @@ export function polarMul(Wr, Wt, w1, w2) {
   const nt = 1n << BigInt(Wt);
   const a = polarUnpack(Wr, Wt, w1);
   const b = polarUnpack(Wr, Wt, w2);
-  const rho = lineAddMod(mr, nr, a.rho, b.rho);
-  const theta = lineAddMod(0n, nt, a.theta, b.theta);
+  const rho = wlineAdd(Wr, mr, a.rho, b.rho);
+  const theta = wlineAdd(Wt, 0n, a.theta, b.theta);
   return polarPack(Wr, Wt, rho, theta);
 }
 
@@ -339,29 +380,29 @@ export function polarDiv(Wr, Wt, w1, w2) {
   const nt = 1n << BigInt(Wt);
   const a = polarUnpack(Wr, Wt, w1);
   const b = polarUnpack(Wr, Wt, w2);
-  const rho = lineSubMod(mr, nr, a.rho, b.rho);
-  const theta = lineSubMod(0n, nt, a.theta, b.theta);
+  const rho = wlineSub(Wr, mr, a.rho, b.rho);
+  const theta = wlineSub(Wt, 0n, a.theta, b.theta);
   return polarPack(Wr, Wt, rho, theta);
 }
 
 export function polarConj(Wr, Wt, w) {
   const nt = 1n << BigInt(Wt);
   const a = polarUnpack(Wr, Wt, w);
-  return polarPack(Wr, Wt, a.rho, lineReflectMod(0n, nt, a.theta));
+  return polarPack(Wr, Wt, a.rho, wlineReflect(Wt, 0n, a.theta));
 }
 
 export function polarRecip(Wr, Wt, w) {
   const nr = 1n << BigInt(Wr);
   const nt = 1n << BigInt(Wt);
   const a = polarUnpack(Wr, Wt, w);
-  return polarPack(Wr, Wt, nr - 1n - a.rho, lineReflectMod(0n, nt, a.theta));
+  return polarPack(Wr, Wt, nr - 1n - a.rho, wlineReflect(Wt, 0n, a.theta));
 }
 
 export function polarNeg(Wr, Wt, w) {
   const nt = 1n << BigInt(Wt);
   const halfTurn = 1n << (BigInt(Wt) - 1n);
   const a = polarUnpack(Wr, Wt, w);
-  return polarPack(Wr, Wt, a.rho, lineAddMod(0n, nt, a.theta, halfTurn));
+  return polarPack(Wr, Wt, a.rho, wlineAdd(Wt, 0n, a.theta, halfTurn));
 }
 
 /**

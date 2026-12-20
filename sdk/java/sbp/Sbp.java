@@ -99,13 +99,13 @@ public final class Sbp {
             return mask.subtract(c);
         }
 
-        public BigInteger unitMul(BigInteger a, BigInteger b) { return lineAddMod(one, full, a, b); }
-        public BigInteger unitDiv(BigInteger a, BigInteger b) { return lineSubMod(one, full, a, b); }
-        public BigInteger unitRecip(BigInteger a)             { return lineReflectMod(one, full, a); }
+        public BigInteger unitMul(BigInteger a, BigInteger b) { return wlineAdd(width, one, a, b); }
+        public BigInteger unitDiv(BigInteger a, BigInteger b) { return wlineSub(width, one, a, b); }
+        public BigInteger unitRecip(BigInteger a)             { return wlineReflect(width, one, a); }
 
-        public BigInteger logOffsetAdd(BigInteger a, BigInteger b) { return lineAddMod(msb, full, a, b); }
-        public BigInteger logOffsetSub(BigInteger a, BigInteger b) { return lineSubMod(msb, full, a, b); }
-        public BigInteger logOffsetNeg(BigInteger a)               { return lineReflectMod(msb, full, a); }
+        public BigInteger logOffsetAdd(BigInteger a, BigInteger b) { return wlineAdd(width, msb, a, b); }
+        public BigInteger logOffsetSub(BigInteger a, BigInteger b) { return wlineSub(width, msb, a, b); }
+        public BigInteger logOffsetNeg(BigInteger a)               { return wlineReflect(width, msb, a); }
 
         public Word word(BigInteger bits) { return new Word(this, bits.and(mask)); }
     }
@@ -139,6 +139,41 @@ public final class Sbp {
     public static BigInteger lineAddMod(BigInteger M, BigInteger N, BigInteger p, BigInteger q) { return modEuc(lineAdd(M, p, q), N); }
     public static BigInteger lineSubMod(BigInteger M, BigInteger N, BigInteger p, BigInteger q) { return modEuc(lineSub(M, p, q), N); }
     public static BigInteger lineReflectMod(BigInteger M, BigInteger N, BigInteger p)           { return modEuc(lineReflect(M, p), N); }
+
+    // Width-tiered kernels (mirror reads reduced mod 2^bits by a mask).
+    //   bits < 32    : 32-bit int arithmetic (unsigned by wrap)
+    //   bits 32..63  : 64-bit long arithmetic (unsigned by wrap) — SBP32, SBP48
+    //   bits == 64   : BigInteger intermediates (lineAddMod / lineSubMod / lineReflectMod)
+    // Results are identical to the BigInteger line*Mod path.
+    public static int  lineAddInt(int M, int mask, int p, int q)      { return (p + q - M) & mask; }
+    public static int  lineSubInt(int M, int mask, int p, int q)      { return (p - q + M) & mask; }
+    public static int  lineReflectInt(int M, int mask, int p)         { return (2 * M - p) & mask; }
+    public static long lineAddLong(long M, long mask, long p, long q) { return (p + q - M) & mask; }
+    public static long lineSubLong(long M, long mask, long p, long q) { return (p - q + M) & mask; }
+    public static long lineReflectLong(long M, long mask, long p)     { return (2L * M - p) & mask; }
+
+    private static final BigInteger TWO_64 = BigInteger.ONE.shiftLeft(64);
+    public static BigInteger wlineAdd(int bits, BigInteger M, BigInteger a, BigInteger b) {
+        if (bits < 32) return BigInteger.valueOf(lineAddInt(M.intValue(), (1 << bits) - 1, a.intValue(), b.intValue()));
+        if (bits < 64) return BigInteger.valueOf(lineAddLong(M.longValue(), (1L << bits) - 1L, a.longValue(), b.longValue()));
+        return lineAddMod(M, TWO_64, a, b);
+    }
+    public static BigInteger wlineSub(int bits, BigInteger M, BigInteger a, BigInteger b) {
+        if (bits < 32) return BigInteger.valueOf(lineSubInt(M.intValue(), (1 << bits) - 1, a.intValue(), b.intValue()));
+        if (bits < 64) return BigInteger.valueOf(lineSubLong(M.longValue(), (1L << bits) - 1L, a.longValue(), b.longValue()));
+        return lineSubMod(M, TWO_64, a, b);
+    }
+    public static BigInteger wlineReflect(int bits, BigInteger M, BigInteger a) {
+        if (bits < 32) return BigInteger.valueOf(lineReflectInt(M.intValue(), (1 << bits) - 1, a.intValue()));
+        if (bits < 64) return BigInteger.valueOf(lineReflectLong(M.longValue(), (1L << bits) - 1L, a.longValue()));
+        return lineReflectMod(M, TWO_64, a);
+    }
+
+    // Array forms: int[] words for widths below 32, long[] words for widths 32 and 48.
+    public static void lineAddIntN(int M, int mask, int[] a, int[] b, int[] out)       { for (int i = 0; i < out.length; i++) out[i] = (a[i] + b[i] - M) & mask; }
+    public static void lineSubIntN(int M, int mask, int[] a, int[] b, int[] out)       { for (int i = 0; i < out.length; i++) out[i] = (a[i] - b[i] + M) & mask; }
+    public static void lineAddLongN(long M, long mask, long[] a, long[] b, long[] out) { for (int i = 0; i < out.length; i++) out[i] = (a[i] + b[i] - M) & mask; }
+    public static void lineSubLongN(long M, long mask, long[] a, long[] b, long[] out) { for (int i = 0; i < out.length; i++) out[i] = (a[i] - b[i] + M) & mask; }
 
     public record RecoverResult(BigInteger word, Base base, long scaleFactor, boolean rebased) {}
 
@@ -190,29 +225,29 @@ public final class Sbp {
     }
     public static BigInteger polarMul(int wr, int wt, BigInteger w1, BigInteger w2) {
         BigInteger[] a = polarUnpack(wr, wt, w1), b = polarUnpack(wr, wt, w2);
-        BigInteger r = lineAddMod(BigInteger.ONE.shiftLeft(wr - 1), BigInteger.ONE.shiftLeft(wr), a[0], b[0]);
-        BigInteger t = lineAddMod(BigInteger.ZERO, BigInteger.ONE.shiftLeft(wt), a[1], b[1]);
+        BigInteger r = wlineAdd(wr, BigInteger.ONE.shiftLeft(wr - 1), a[0], b[0]);
+        BigInteger t = wlineAdd(wt, BigInteger.ZERO, a[1], b[1]);
         return polarPack(wr, wt, r, t);
     }
     public static BigInteger polarDiv(int wr, int wt, BigInteger w1, BigInteger w2) {
         BigInteger[] a = polarUnpack(wr, wt, w1), b = polarUnpack(wr, wt, w2);
-        BigInteger r = lineSubMod(BigInteger.ONE.shiftLeft(wr - 1), BigInteger.ONE.shiftLeft(wr), a[0], b[0]);
-        BigInteger t = lineSubMod(BigInteger.ZERO, BigInteger.ONE.shiftLeft(wt), a[1], b[1]);
+        BigInteger r = wlineSub(wr, BigInteger.ONE.shiftLeft(wr - 1), a[0], b[0]);
+        BigInteger t = wlineSub(wt, BigInteger.ZERO, a[1], b[1]);
         return polarPack(wr, wt, r, t);
     }
     public static BigInteger polarConj(int wr, int wt, BigInteger w) {
         BigInteger[] a = polarUnpack(wr, wt, w);
-        return polarPack(wr, wt, a[0], lineReflectMod(BigInteger.ZERO, BigInteger.ONE.shiftLeft(wt), a[1]));
+        return polarPack(wr, wt, a[0], wlineReflect(wt, BigInteger.ZERO, a[1]));
     }
     public static BigInteger polarRecip(int wr, int wt, BigInteger w) {
         BigInteger[] a = polarUnpack(wr, wt, w);
         BigInteger mr = BigInteger.ONE.shiftLeft(wr).subtract(BigInteger.ONE);
-        return polarPack(wr, wt, mr.subtract(a[0]), lineReflectMod(BigInteger.ZERO, BigInteger.ONE.shiftLeft(wt), a[1]));
+        return polarPack(wr, wt, mr.subtract(a[0]), wlineReflect(wt, BigInteger.ZERO, a[1]));
     }
     public static BigInteger polarNeg(int wr, int wt, BigInteger w) {
         BigInteger[] a = polarUnpack(wr, wt, w);
         BigInteger halfTurn = BigInteger.ONE.shiftLeft(wt - 1);
-        return polarPack(wr, wt, a[0], lineAddMod(BigInteger.ZERO, BigInteger.ONE.shiftLeft(wt), a[1], halfTurn));
+        return polarPack(wr, wt, a[0], wlineAdd(wt, BigInteger.ZERO, a[1], halfTurn));
     }
 
     public record Polar(int wr, int wt, BigInteger bits) {
