@@ -73,6 +73,10 @@ main { max-width: 1400px; }
 .fbtn { font-size: 16px; padding: 8px 12px; }
 #cards > h2, #explainer-cards > h2, #special-cards > h2 { font-size: 24px; margin: 30px 0 4px; }
 nav button { font-size: 16px; }
+.walk { margin: 6px 0 14px; padding-left: 1.4em; max-width: 46em; }
+.walk li { margin: 0 0 12px; padding-left: 4px; }
+.walk li strong { font-size: 18px; }
+.legend-card h3 { font-size: 18px; margin: 16px 0 4px; }
 .lg-grid > *, .lg-row > *, .help > * { min-width: 0; }
 .legend-card, .help { overflow-wrap: anywhere; }
 .lg-grid { max-width: 100%; overflow: hidden; }
@@ -315,9 +319,22 @@ function legendHTML() {
     lgRow("Workbook · Flowchart · PDF", "Exercises with solutions; the dependency graph of the card's declarations; a printable PDF of the card.") +
     `</div></div>`;
 }
+function walkHTML() {
+  const eg = CARDS.find((c) => c.index === 20) || CARDS[0];
+  const step = (t, b) => `<li><strong>${t}</strong><br>${b}</li>`;
+  return `<ol class="walk">` +
+    step("Find a statement.", `On the Statements tab, choose a status or a cluster, or type part of a name or a Coq module in the filter box. The list shortens as you type. The ${EXPLAINERS.length} explainers at the top are the place to start if the SBP word is new to you.`) +
+    step("Read the row.", `Each row is one statement: its title, its number and cluster, and its status in words (for example <span class="chip st-conditional">${STATUS["conditional"]}</span>). The status says what the Coq engine proves about it; the legend below explains each one.`) +
+    step("Open the workbook.", `Select the title or <em>Open the workbook</em>. Try it with <a href="${page(eg, "-workbook.html")}">${esc(eg.title)}</a>. The workbook opens on the classical statement, with the background folded underneath, followed by the list of exercises.`) +
+    step("Work through the exercises.", `Select <em>Start the exercises</em>. Each exercise opens on its own, with a hint and a solution you can unfold. <em>Mark as solved and continue</em> takes you to the next one you have not solved. Your progress is kept in this browser, and <em>Back to the exercise list</em> shows what is solved and what is left.`) +
+    step("See how the proof fits together.", `From the bar at the top of a workbook, open the <em>Flowchart</em>: the card's Coq declarations in order, with arrows from each declaration to the ones that use it. Select a node to read its statement, source and assumptions. <em>PDF</em> gives the same card for printing.`) +
+    step("Check it against the Coq source.", `Back on this page, open <em>Coq declaration, files and other formats</em> under any row for the main theorem, its file and line, its assumptions, and <em>Run on hardware</em>. The Declarations and Coq modules tabs list every declaration and module behind the cards.`) +
+    step("Come back.", `<em>Map</em> at the top of every workbook and flowchart returns here. The OpenAI and Anthropic tabs list the December 2026 releases and the cards that correspond to them.`) +
+    `</ol>`;
+}
 function renderLegend() {
   const open = localStorage.getItem("legend_open") === "1";
-  $("#legend-card").innerHTML = `<details class="legend-card"${open ? " open" : ""}><summary>Legend: how to read a card</summary>${legendHTML()}</details>`;
+  $("#legend-card").innerHTML = `<details class="legend-card"${open ? " open" : ""}><summary>How to use this site and read a row</summary><h3>Finding a statement and working through it</h3>${walkHTML()}<h3>What the labels mean</h3>${legendHTML()}</details>`;
   $("#legend-card details").addEventListener("toggle", (e) => localStorage.setItem("legend_open", e.target.open ? "1" : "0"));
 }
 function renderHelp() {
@@ -326,9 +343,11 @@ function renderHelp() {
     `<h2 style="margin-top:4px">What this site is</h2>` +
     `<p>Each card takes one classical statement (ABC, Bombieri–Lang, Vojta, ERH, …) and records what the Coq/Rocq 9.1.1 engine in <code>engine/</code> proves about it. ` +
     `The card text refers only to Coq declarations; every declaration is listed with its file, line and the output of <code>Print Assumptions</code>.</p>` +
+    `<h2>Finding a statement and working through it</h2>${walkHTML()}` +
     `<h2>Tabs</h2>` +
     lgRow("Statements", `Displays the ${EXPLAINERS.length} top-level SBP explainers first (word structure → complex number lines → cylinders → polyhedra), then the ${CARDS.length} statement cards grouped by cluster. Filter by status, cluster, or text (title, module, declaration).`) +
     lgRow("Monographs & Papers", `All ${PAPER_CATALOG.length} standalone full-length PDFs (flagship monographs, 6 SBP suite monographs, 4 classical hand-solved papers, and the Universal Solver specification/audit) with one-click PDF, workbook, flowchart, and LaTeX source links.`) +
+    lgRow("OpenAI, Anthropic", "The December 2026 releases, each with its Coq composition file: the release statement as an SBP class, its interface, and the engine theorems it inherits. The Anthropic tab also lists the 41 statements.") +
     lgRow("Declarations", "One row per Coq declaration cited by any card: card, status, declaration, source file:line and assumptions.") +
     lgRow("Coq modules", `All ${DATA.modules.length} engine modules. Select one to see the cards that use it, what it requires and what requires it.`) +
     lgRow("3D View", "Interactive 3D bipyramid diamond from the P00 word foundations (bottom apex) through N*, cylinders, polyhedra, P85–P87, and P108–P119 to any chosen theorem (top apex).") +
@@ -336,7 +355,7 @@ function renderHelp() {
     lgRow("Help", "This page.") +
     `<h2>Legend</h2>${legendHTML()}` +
     `<h2>Card pages</h2>` +
-    lgRow("Workbook", "Classical statement, what Coq proves, the difference from the classical statement, specialist expansion tasks, the dependency chain of Coq declarations (N1, N2, …), then exercises. Tick an exercise to mark it solved; progress is kept in this browser. <em>Next unsolved</em>, <em>Show hints</em> and <em>Reset</em> act on the exercise list.") +
+    lgRow("Workbook", "Opens on the classical statement, with what Coq proves, the difference from the classical statement, expansion tasks and modules folded underneath. Then the exercise list by part, each marked Solved or Not solved yet. Exercises open one at a time; progress is kept in this browser.") +
     lgRow("Flowchart", "The card's declarations in bands. Arrows run from a declaration to the declarations whose proofs use it. Click a node, or use the arrow keys, to see its statement, source and assumptions.") +
     lgRow("PDF", "The card as a printable document: statement, what Coq proves, the gap, expansion tasks, dependency chain and exercises with solutions.") +
     lgRow("Run on hardware", "Extracts the card's Rocq/Coq declarations to OCaml, compiles natively with <code>ocamlopt</code>, and executes its test harness on host CPU. Runs live when served via <code>python3 hardware_runner.py --serve</code>, and replays the verified CPU run plus downloadable <code>papers/hardware/&lt;slug&gt;.ml</code> script on static hosting.") +
