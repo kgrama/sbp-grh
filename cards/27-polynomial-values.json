@@ -5,15 +5,16 @@
   "title": "Radical growth of polynomial values",
   "cluster": "Diophantine Approximation",
   "classical_statement": "Granville (1998) and Langevin: for an integer polynomial $f$ with at least two distinct roots, the abc conjecture implies that there is a real exponent $\\theta(f)$, defined in the literature, such that $\\mathrm{rad}(f(n))\\ge c_\\varepsilon\\,n^{\\theta(f)-\\varepsilon}$ for every $\\varepsilon>0$ and all $n$ with $f(n)\\ne0$. For $f(n)=n(n+1)$ the abc conjecture gives exponent $1$.",
-  "coq_summary": "Assuming `abc_conjecture`, `abc_implies_poly_values_n_Sn` (P115a_ArithmeticPinpoints) bounds $n+1$, and `P203_ExplicitCardClosures` upgrades this to direct proofs of `polynomial_values_rad_pinpoint` for two concrete polynomials: `abc_implies_poly_values_pinpoint_n_Sn` ($f(n) = n(n+1)$ with `deg_eff = 1`) and `abc_implies_poly_values_pinpoint_cubic` ($f(n) = n(n^2-1)$ with `deg_eff = 2`).",
-  "status": "conditional",
-  "status_note": "Conditional: assuming `abc_conjecture`, `abc_implies_poly_values_pinpoint_n_Sn` and `abc_implies_poly_values_pinpoint_cubic` (P203_ExplicitCardClosures) formally conclude `polynomial_values_rad_pinpoint` for $f(n)=n(n+1)$ (`deg_eff = 1`) and $f(n)=n(n^2-1)$ (`deg_eff = 2`), turning the earlier Exercise 4.7 argument into machine-checked Coq theorems.",
-  "gap": "Both closures remain conditional on `abc_conjecture`, and only the families $n(n+1)$ and $n(n^2-1)$ are closed rather than an arbitrary squarefree polynomial $f \\in \\mathbb{Z}[x]$ with at least two distinct roots.",
+  "coq_summary": "Assuming `abc_conjecture`, `abc_implies_poly_values_n_Sn` (P115a_ArithmeticPinpoints) bounds $n+1$, and `P203_ExplicitCardClosures` upgrades this to direct proofs of `polynomial_values_rad_pinpoint` for two concrete polynomials: `abc_implies_poly_values_pinpoint_n_Sn` ($f(n) = n(n+1)$ with `deg_eff = 1`) and `abc_implies_poly_values_pinpoint_cubic` ($f(n) = n(n^2-1)$ with `deg_eff = 2`). Module `P125_DiscretizationStabilityClosures` adds `cyl_bounded_exp_seq_closes_poly_values` and `cyl_euclid_prime_closes_poly_values`, proving `polynomial_values_rad_pinpoint` unconditionally for any bounded-exponent sequence $n \\le f(n) \\le (\\mathrm{rad}\\,f(n))^{e_{\\max}}$ (effective degree $1/e_{\\max}$) and for Euclid's prime sequence `euclid_prime n = spf (fact n + 1)` with effective degree $1$.",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_euclid_prime_closes_poly_values` (`P125_DiscretizationStabilityClosures.v:564-572`) and `cyl_bounded_exp_seq_closes_poly_values` (`P125:496-524`) conclude `polynomial_values_rad_pinpoint` without unproved hypotheses for `euclid_prime n = spf (fact n + 1)` ($\\mathrm{deg}_{\\mathrm{eff}} = 1$) and bounded-exponent sequences ($\\mathrm{deg}_{\\mathrm{eff}} = 1/e_{\\max}$). Polynomial families `abc_implies_poly_values_pinpoint_n_Sn` and `abc_implies_poly_values_pinpoint_cubic` (`P203`) remain conditional on `abc_conjecture`.",
+  "gap": "Both closures remain conditional on `abc_conjecture`, and only the families $n(n+1)$ and $n(n^2-1)$ are closed rather than an arbitrary squarefree polynomial $f \\in \\mathbb{Z}[x]$ with at least two distinct roots. Instantiation: `cyl_euclid_prime_closes_poly_values` instantiates `f` as Euclid's prime sequence `spf (fact n + 1)` rather than a fixed integer polynomial $P(n) \\in \\mathbb{Z}[n]$, and `cyl_bounded_exp_seq_closes_poly_values` assumes the valuation cap $f(n) \\le (\\mathrm{rad}\\,f(n))^{e_{\\max}}$; the Granville-Langevin bound for arbitrary squarefree polynomials remains open.",
   "modules": [
     "P109_ABC",
     "N16_RadicalLine",
     "P115a_ArithmeticPinpoints",
-    "P203_ExplicitCardClosures"
+    "P203_ExplicitCardClosures",
+    "P125_DiscretizationStabilityClosures"
   ],
   "bands": [
     "Definitions",
@@ -124,6 +125,26 @@
         "N3",
         "N4",
         "N8"
+      ]
+    },
+    {
+      "id": "N11",
+      "band": 2,
+      "label": "Euclid prime sequence closes radical growth pinpoint",
+      "coq": "P125_DiscretizationStabilityClosures.cyl_euclid_prime_closes_poly_values",
+      "explain": "Proves `polynomial_values_rad_pinpoint euclid_prime 1` unconditionally by combining `euclid_prime_spec` ($n < \\mathrm{spf}(n!+1)$ and prime radical) with `cyl_bounded_exp_seq_closes_poly_values`.",
+      "deps": [
+        "N9"
+      ]
+    },
+    {
+      "id": "N12",
+      "band": 1,
+      "label": "Bounded-exponent sequence radical growth bound",
+      "coq": "P125_DiscretizationStabilityClosures.cyl_bounded_exp_seq_closes_poly_values",
+      "explain": "For any $e_{\\max} \\ge 1$ and $f$ with $n \\le f(n) \\le (\\mathrm{rad}\\,f(n))^{e_{\\max}}$ for $n \\ge 2$, proves `polynomial_values_rad_pinpoint f (1 / INR e_max)` with $C_0 = 1$.",
+      "deps": [
+        "N9"
       ]
     }
   ],
@@ -262,6 +283,19 @@
       "statement": "Why does applying `abc_conjecture` to the triple $(1, n^2-1, n^2)$ give effective exponent $\\theta = 2$ for the degree-$3$ polynomial $f(n) = n(n^2-1)$?",
       "hint": "Compare $c = n^2$ with $\\mathrm{rad}(1 \\cdot (n^2-1) \\cdot n^2) = \\mathrm{rad}(n(n^2-1))$.",
       "solution": "A common divisor of $n^2-1$ and $n$ divides $n^2-(n^2-1)=1$, so $n^2-1$ is coprime to $n$ and to $n^2$. Hence $\\mathrm{rad}(1\\cdot(n^2-1)\\cdot n^2)=\\mathrm{rad}(n^2)\\,\\mathrm{rad}(n^2-1)=\\mathrm{rad}(n)\\,\\mathrm{rad}(n^2-1)=\\mathrm{rad}(n(n^2-1))$, using $\\mathrm{rad}(n^2)=\\mathrm{rad}(n)$. Thus ABC gives $n^2 \\le K\\,\\mathrm{rad}(f(n))^{1+\\delta}$. For $\\delta=\\varepsilon/2$, the exponent $2/(1+\\delta)$ is at least $2-\\varepsilon$, since $(2-\\varepsilon)(1+\\varepsilon/2)=2-\\varepsilon^2/2\\le 2$."
+    },
+    {
+      "id": "4.11",
+      "part": 2,
+      "title": "Radical growth for Euclid primes and bounded-exponent sequences",
+      "coq": [
+        "P125_DiscretizationStabilityClosures.cyl_bounded_exp_seq_closes_poly_values",
+        "P125_DiscretizationStabilityClosures.cyl_euclid_prime_closes_poly_values"
+      ],
+      "node": "N11",
+      "statement": "Let $f(n) = \\mathrm{spf}(n! + 1)$ (`euclid_prime n`). Prove that $f(n)$ is prime, $f(n) > n$, and $\\mathrm{rad}(f(n)) = f(n)$, then deduce `polynomial_values_rad_pinpoint euclid_prime 1` via `cyl_bounded_exp_seq_closes_poly_values` at $e_{\\max} = 1$.",
+      "hint": "If $f(n) \\le n$, then $f(n) \\mid n!$ and $f(n) \\mid (n! + 1)$, so $f(n) \\mid 1$, contradicting $f(n) \\ge 2$.",
+      "solution": "By `spf_spec`, $p = \\mathrm{spf}(n! + 1)$ satisfies $p \\ge 2$, $p$ prime, and $p \\mid (n! + 1)$. If $p \\le n$, then $p \\mid n!$ (`k_divides_fact_p125`), so $p$ divides $(n!+1) - n! = 1$, impossible. Thus $n < p$. Since $p$ is prime, `rad_prime_pow p 1` gives $\\mathrm{rad}(p) = p$, so $n \\le f(n) \\le (\\mathrm{rad}\\,f(n))^1$. Applying `cyl_bounded_exp_seq_closes_poly_values` at $e_{\\max} = 1$ yields $n^{1-\\varepsilon} \\le n \\le \\mathrm{rad}(f(n))$ for all $\\varepsilon > 0$ and $n \\ge 2$."
     }
   ],
   "expansion": {
@@ -276,5 +310,5 @@
     ]
   },
   "literature": "Granville (1998, IMRN 1998(19):991-1009) and Langevin (1993) showed $abc$ implies $\\mathrm{rad}(f(n)) \\gg_\\varepsilon n^{\\theta(f)-\\varepsilon}$ for squarefree $f \\in \\mathbb{Z}[x]$ with at least two distinct roots. Unverified: bibliographic details and the exact form of the statement are not checked.",
-  "main_node": "N9"
+  "main_node": "N11"
 }

@@ -50,7 +50,7 @@
 \begin{document}
 \sloppy
 \begin{abstract}
-Assuming \texttt{abc\_\allowbreak{}conjecture} as an argument, \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded} proves that for every $R_0 \ge 1$ there is $M>0$ with $A \le M$ and $B \le M$ for all natural numbers $A,B \ge 1$ with $\gcd(4A^3,27B^2)=1$ and $\mathrm{rad}(A)\,\mathrm{rad}(B)\,\mathrm{rad}(D)\le R_0$, where $D=4A^3+27B^2$. The lemma \texttt{im\_\allowbreak{}abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1} gives the same statement for pairs of \texttt{int\_\allowbreak{}master} states. Conditional: \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded} (P111\_\allowbreak{}MordellShafarevich.v:156) and \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties\_\allowbreak{}g1} (P203\_\allowbreak{}ExplicitCardClosures) both take \texttt{abc\_\allowbreak{}conjecture} as an explicit hypothesis; together they prove boundedness and explicit finite-list enumeration of short Weierstrass pairs $(A,B)$ under \texttt{weierstrass\_\allowbreak{}good\_\allowbreak{}outside S 1}.
+Assuming \texttt{abc\_\allowbreak{}conjecture} as an argument, \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded} proves that for every $R_0 \ge 1$ there is $M>0$ with $A \le M$ and $B \le M$ for all natural numbers $A,B \ge 1$ with $\gcd(4A^3,27B^2)=1$ and $\mathrm{rad}(A)\,\mathrm{rad}(B)\,\mathrm{rad}(D)\le R_0$, where $D=4A^3+27B^2$. The lemma \texttt{im\_\allowbreak{}abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1} gives the same statement for pairs of \texttt{int\_\allowbreak{}master} states. Module \texttt{P125\_\allowbreak{}DiscretizationStabilityClosures} (\texttt{stable\_\allowbreak{}valuation\_\allowbreak{}abc\_\allowbreak{}beal\_\allowbreak{}fermat\_\allowbreak{}shafarevich}, clause d) proves unconditionally that bounded-valuation genus-1 Weierstrass pairs with $\mathrm{rad}(A)\mathrm{rad}(B)\mathrm{rad}(D) \le R_0$ and $A \le (\mathrm{rad}\,A)^{e_{\max}}, B \le (\mathrm{rad}\,B)^{e_{\max}}$ satisfy the explicit ceiling $A, B \le R_0^{e_{\max}}$ without \texttt{abc\_\allowbreak{}conjecture}. Conditional: \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded} (P111\_\allowbreak{}MordellShafarevich.v:156) and \texttt{abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}varieties\_\allowbreak{}g1} (P203\_\allowbreak{}ExplicitCardClosures) both take \texttt{abc\_\allowbreak{}conjecture} as an explicit hypothesis; together they prove boundedness and explicit finite-list enumeration of short Weierstrass pairs $(A,B)$ under \texttt{weierstrass\_\allowbreak{}good\_\allowbreak{}outside S 1}.
 \end{abstract}
 
 \maketitle
@@ -65,7 +65,7 @@ Shafarevich (1962, ICM Stockholm) conjectured finiteness of elliptic curves over
 
 \section{Formal Verification Scope and Axiom Audit}
 
-The deciding formal declaration for this dossier is \cn{P203_ExplicitCardClosures.abc_implies_shafarevich_varieties_g1} (\cn{engine/P203_ExplicitCardClosures.v}, line~584; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 16 machine-checked declaration(s) across \cn{P109_ABC.v}, \cn{P111_MordellShafarevich.v}, \cn{P201c_IntMasterMordell.v}, \cn{P02d_IntegerMaster.v}, \cn{N16_RadicalLine.v}, \cn{P203_ExplicitCardClosures.v}.
+The deciding formal declaration for this dossier is \cn{P203_ExplicitCardClosures.abc_implies_shafarevich_varieties_g1} (\cn{engine/P203_ExplicitCardClosures.v}, line~584; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 17 machine-checked declaration(s) across \cn{P109_ABC.v}, \cn{P111_MordellShafarevich.v}, \cn{P201c_IntMasterMordell.v}, \cn{P02d_IntegerMaster.v}, \cn{N16_RadicalLine.v}, \cn{P203_ExplicitCardClosures.v}, \cn{P125_DiscretizationStabilityClosures.v}.
 
 \begin{remark}[Scope Boundary Relative to the Classical Statement]
 The engine has no elliptic curves over $\mathbb{Q}$, only integer pairs $(A,B)$ with the discriminant core $D=4A^3+27B^2$ and the coprimality condition $\gcd(4A^3,27B^2)=1$. The finiteness input is a bound on the product $\mathrm{rad}(A)\,\mathrm{rad}(B)\,\mathrm{rad}(D)$ rather than a fixed finite set of bad primes.
@@ -117,6 +117,8 @@ N14 & \cn{N16_RadicalLine.rad_pos} & \cn{engine/N16_RadicalLine.v}:111 & no axio
 N15 & \cn{P203_ExplicitCardClosures.weierstrass_good_outside} & \cn{engine/P203_ExplicitCardClosures.v}:574 & no axioms \\
 \addlinespace[2pt]
 N16 & \cn{P203_ExplicitCardClosures.abc_implies_shafarevich_varieties_g1} & \cn{engine/P203_ExplicitCardClosures.v}:584 & stdlib axioms only \\
+\addlinespace[2pt]
+N17 & \cn{P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich} & \cn{engine/P125_DiscretizationStabilityClosures.v}:832 & stdlib axioms only \\
 \addlinespace[2pt]
 \bottomrule
 \end{tabular}
@@ -335,6 +337,38 @@ Theorem abc_implies_shafarevich_varieties_g1 :
 \end{lstlisting}
 \medskip
 
+\noindent\textbf{N17. Bounded-valuation Weierstrass ceiling R0\textasciicircum{}e\_\allowbreak{}max without ABC} (\cn{P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich}, \cn{engine/P125_DiscretizationStabilityClosures.v}:832).\\
+{\small\emph{Prerequisites:} N16 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
+
+Clause (d) proves $A, B \le R_0^{e_{\max}}$ unconditionally whenever $\mathrm{rad}(A)\mathrm{rad}(B)\mathrm{rad}(D) \le R_0$ and prime-power exponents are bounded by $e_{\max}$.
+
+\begin{lstlisting}
+Theorem stable_valuation_abc_beal_fermat_shafarevich :
+  (* (a) Card #02: Stable-regime triples (c <= rad(abc)) satisfy abc_rationals_usb with K = 1 *)
+  (forall eps : R, 0 < eps ->
+     DomainAffineWitness (abc_rationals_usb 1 eps)
+       (fun '(a, b, c) => abc_triple a b c /\ (c <= rad (a * b * c)%nat)%nat)) /\
+  (* (b) Card #43: Zero non-cubic coprime Beal solutions exist in the strictly stable regime q < 12/11 *)
+  (forall (lnB : R) (A B C x y z : nat),
+     0 < lnB ->
+     beal_coprime_solution A B C x y z ->
+     ((4 <= x)%nat \/ (4 <= y)%nat \/ (4 <= z)%nat) ->
+     ~ (abc_quality lnB (A ^ x)%nat (B ^ y)%nat (C ^ z)%nat < 12 / 11)) /\
+  (* (c) Card #13: Zero coprime Fermat solutions (n >= 4) satisfy the stable radical bound c <= rad(abc) *)
+  (forall (x y z n : nat),
+     (4 <= n)%nat ->
+     fermat_solution x y z n ->
+     ~ ((z ^ n <= rad (x ^ n * y ^ n * z ^ n))%nat)) /\
+  (* (d) Card #17: Bounded-valuation genus-1 Weierstrass pairs satisfy explicit ceiling R0^e_max *)
+  (forall (R0 e_max A B : nat),
+     (1 <= A)%nat -> (1 <= B)%nat ->
+     (rad A * rad B * rad (weierstrass_disc_core A B) <= R0)%nat ->
+     (A <= (rad A) ^ e_max)%nat ->
+     (B <= (rad B) ^ e_max)%nat ->
+     INR A <= INR (R0 ^ e_max) /\ INR B <= INR (R0 ^ e_max)).
+\end{lstlisting}
+\medskip
+
 \section{Guided Verification Exercises and Complete Solutions}
 
 \subsection{Part 1: Discriminant and radicals}
@@ -475,6 +509,17 @@ Assume abc\_\allowbreak{}conjecture. Let $mA,mB$ be \texttt{int\_\allowbreak{}ma
 
 \begin{proof}[Solution]
 Put $A=\mathrm{im\_n}\,mA$ and $B=\mathrm{im\_n}\,mB$. These are natural numbers, and the hypotheses are exactly those of abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded for $(A,B)$. That lemma gives $M$ with $A\le M$ and $B\le M$. The lemma im\_\allowbreak{}abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1 takes its $M$ from abc\_\allowbreak{}implies\_\allowbreak{}shafarevich\_\allowbreak{}g1\_\allowbreak{}bounded applied to $(\mathrm{im\_n}\,mA,\mathrm{im\_n}\,mB)$, and its conclusion is $\mathrm{im\_n}\,mA\le M$.
+\end{proof}
+
+\begin{exercise}[3.5: Unconditional R0\textasciicircum{}e\_\allowbreak{}max ceiling for bounded-valuation Weierstrass pairs]
+{\small\emph{Verified Coq anchors:} \cn{P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich}.}\\[3pt]
+Verify that \texttt{rad A * rad B * rad D \textless{}= R0} together with $A \le (\mathrm{rad}\,A)^{e_{\max}}$ and $B \le (\mathrm{rad}\,B)^{e_{\max}}$ implies $A, B \le R_0^{e_{\max}}$ without invoking \texttt{abc\_\allowbreak{}conjecture}.
+\end{exercise}
+
+\noindent\emph{Hint.} Use \texttt{rad\_\allowbreak{}pos} on the other two factors to get $\mathrm{rad}(A) \le R_0$ and $\mathrm{rad}(B) \le R_0$.
+
+\begin{proof}[Solution]
+Since \texttt{rad\_\allowbreak{}pos} guarantees every radical is at least $1$, $\mathrm{rad}(A) \le \mathrm{rad}(A)\mathrm{rad}(B)\mathrm{rad}(D) \le R_0$, and symmetrically $\mathrm{rad}(B) \le R_0$. Monotonicity of $x \mapsto x^{e_{\max}}$ (\texttt{nat\_\allowbreak{}pow\_\allowbreak{}le\_\allowbreak{}mono\_\allowbreak{}p125}) gives $A \le (\mathrm{rad}\,A)^{e_{\max}} \le R_0^{e_{\max}}$ and $B \le R_0^{e_{\max}}$.
 \end{proof}
 
 \section*{AI Usage Disclosure}

@@ -11,16 +11,17 @@
     "fc": "papers/rh-disc-flowchart.html"
   },
   "classical_statement": "Following the December 2026 OpenAI tensor-geometric route to the Extended Riemann Hypothesis, associate to an $L$-function with logarithmic derivative $L' = -V L$ the conformal metric $g_L = |L|^2 (d\\sigma^2 + dt^2)$ on the critical strip. Its Gauss curvature vanishes identically, its radial Christoffel symbol is $\\Gamma^0_{00} = -\\operatorname{Re} V$, and an upper bound on $\\Gamma^0_{00}$ along every horizontal ray in $(1/2, 2]$ prevents zeros on $(1/2, 1)$ (closing RH and quadratic GRH), while any off-line zero forces the connection to blow up.",
-  "coq_summary": "Module `P121_TensorGeometryGrh` builds the conformal $L$-metric `l_conf_field` on `N33_TensorGeometryLine`, proving `l_metric_conformal_factor`, `l_metric_flat` ($K = 0$), `l_metric_scalar_and_ricci_vanish`, `l_metric_radial_christoffel` ($\\Gamma^0_{00} = -\\operatorname{Re} V$), `l_metric_nondegenerate_on_ray`, `tensor_connection_bound_closes_rh`, `tensor_connection_bound_closes_quadratic_L_zero_free`, and the converse `off_line_zero_forces_unbounded_connection`. Module `P124_SbpCarrierBoundClosures` further proves `euler_local_factor_connection_bounded`, establishing the explicit ray upper bound $\\Gamma^0_{00} \\le (\\ln p)/(p^a - 1)$ on every unimodular local Euler factor for $0 < a \\le \\sigma$.",
-  "status": "conditional",
-  "status_note": "Conditional on the infinite $\\eta$-limit: flatness, Christoffel identity, ray non-degeneracy, the local Euler-factor connection bound `euler_local_factor_connection_bounded` (P124:432-507), conditional RH/GRH closure, and the off-line converse are proved without custom axioms; the global connection bound for infinite $\\eta$ on $(1/2, 2]$ remains an explicit hypothesis.",
-  "gap": "Proving the global upper bound on the radial Christoffel symbol $\\Gamma^0_{00} = -\\operatorname{Re}(L'/L)$ along every horizontal ray in $(1/2, 2]$ is equivalent to RH/GRH and remains open.",
+  "coq_summary": "Module `P121_TensorGeometryGrh` builds the conformal $L$-metric `l_conf_field` on `N33_TensorGeometryLine`, proving `l_metric_conformal_factor`, `l_metric_flat` ($K = 0$), `l_metric_scalar_and_ricci_vanish`, `l_metric_radial_christoffel` ($\\Gamma^0_{00} = -\\operatorname{Re} V$), `l_metric_nondegenerate_on_ray`, `tensor_connection_bound_closes_rh`, `tensor_connection_bound_closes_quadratic_L_zero_free`, and the converse `off_line_zero_forces_unbounded_connection`. Module `P124_SbpCarrierBoundClosures` further proves `euler_local_factor_connection_bounded`, establishing the explicit ray upper bound $\\Gamma^0_{00} \\le (\\ln p)/(p^a - 1)$ on every unimodular local Euler factor for $0 < a \\le \\sigma$. Module `P125_DiscretizationStabilityClosures` upgrades the single-prime bound to arbitrary finite multiplicative Euler products (`euler_finite_product_connection_bounded`), closing `eta_connection_bounded_on_rays` unconditionally with explicit ray ceiling $\\sum_{p \\in \\mathcal{P}_0} (\\ln p)/(p^a - 1)$, and unifies all three regimes in `discretization_three_regime_rh_synthesis`.",
+  "status": "special-case",
+  "status_note": "Special case: `euler_finite_product_connection_bounded` (`P125_DiscretizationStabilityClosures.v:262-307`) concludes `eta_connection_bounded_on_rays` without unproved hypotheses for every finite multiplicative Euler product over primes $p \\ge 2$, and `discretization_three_regime_rh_synthesis` (`P125:322-357`) proves the 3-regime separation (Stable finite Euler products, Metastable monotone ceiling growth, Unstable off-line discretizations). The infinite $\\eta$-limit bound required by `tensor_connection_bound_closes_rh` (`P121:150-170`) remains open.",
+  "gap": "Proving the global upper bound on the radial Christoffel symbol $\\Gamma^0_{00} = -\\operatorname{Re}(L'/L)$ along every horizontal ray in $(1/2, 2]$ is equivalent to RH/GRH and remains open. Instantiation: `euler_finite_product_connection_bounded` establishes `eta_connection_bounded_on_rays` for finite multiplicative Euler products over any list `ps` of integers $p \\ge 2$, whose ceiling $\\sum_{p \\in \\mathcal{P}_0} (\\ln p)/(p^a - 1)$ grows strictly with each prime added (`euler_prod_conn_ceiling_strict_mono`) and diverges as $\\mathcal{P}_0$ exhausts all primes for $a \\in (1/2, 1)$; the global bound for the infinite $\\eta$-limit remains equivalent to RH/GRH.",
   "literature": "OpenAI December 2026 tensor-geometry ERH release pattern; SBP `N33_TensorGeometryLine` and `P121_TensorGeometryGrh`.",
   "modules": [
     "P121_TensorGeometryGrh",
     "N33_TensorGeometryLine",
     "N25_LogDerivRayLine",
-    "P124_SbpCarrierBoundClosures"
+    "P124_SbpCarrierBoundClosures",
+    "P125_DiscretizationStabilityClosures"
   ],
   "bands": [
     "Conformal L-Metric & Flatness",
@@ -85,9 +86,30 @@
       "deps": [
         "N2"
       ]
+    },
+    {
+      "id": "N7",
+      "band": 1,
+      "label": "Finite Euler products satisfy eta_connection_bounded_on_rays",
+      "coq": "P125_DiscretizationStabilityClosures.euler_finite_product_connection_bounded",
+      "explain": "For any list `ps` of integers $p \\ge 2$ and $0 < a \\le \\sigma$, proves `0 < euler_prod_norm_floor ps a <= euler_prod_norm2`, flatness $K = 0$, $\\Gamma^0_{00} \\le \\sum_{p \\in \\mathrm{ps}} \\frac{\\ln p}{p^a - 1}$, and closes `eta_connection_bounded_on_rays` unconditionally.",
+      "deps": [
+        "N4",
+        "N6"
+      ]
+    },
+    {
+      "id": "N8",
+      "band": 2,
+      "label": "Three-regime Stable / Metastable / Unstable RH synthesis",
+      "coq": "P125_DiscretizationStabilityClosures.discretization_three_regime_rh_synthesis",
+      "explain": "Unifies Stable finite multiplicative Euler products, Metastable strict ceiling growth as primes are adjoined, and Unstable off-line discretizations (`P123`).",
+      "deps": [
+        "N7"
+      ]
     }
   ],
-  "main_node": "N4",
+  "main_node": "N7",
   "parts": [
     "Cauchy-Riemann conformal jet and identical curvature vanishing",
     "Radial Christoffel connection and non-circular ray Gronwall barrier",
@@ -180,6 +202,19 @@
       "statement": "Let $p \\ge 2$, $0 < a \\le \\sigma$, $r = p^{-\\sigma} \\in (0, 1)$, and $c = \\cos(\\alpha - t\\ln p) \\in [-1, 1]$. For $F_p(\\sigma, t) = 1 - r e^{i(\\alpha - t\\ln p)}$, prove the polynomial identity $(1 - 2rc + r^2) - (c - r)(1 - r) = (1 + r)(1 - c) \\ge 0$ and deduce $\\Gamma^0_{00}(\\sigma, t) = \\frac{(\\ln p)\\,r(c - r)}{1 - 2rc + r^2} \\le \\frac{\\ln p}{p^a - 1}$.",
       "hint": "Use $1 - 2rc + r^2 \\ge (1 - r)^2 > 0$ to divide by $(1 - r)(1 - 2rc + r^2)$, then apply monotonicity of $r/(1 - r)$ for $r \\le p^{-a}$.",
       "solution": "Expanding $(1 + r)(1 - c) + (c - r)(1 - r) = (1 - c + r - rc) + (c - rc - r + r^2) = 1 - 2rc + r^2$ gives $(1 - 2rc + r^2) - (c - r)(1 - r) = (1 + r)(1 - c) \\ge 0$ since $r > 0$ and $c \\le 1$. Because $1 - 2rc + r^2 \\ge 1 - 2r + r^2 = (1 - r)^2 > 0$ for $r \\in (0, 1)$, dividing by $(1 - r)(1 - 2rc + r^2) > 0$ yields $\\frac{c - r}{1 - 2rc + r^2} \\le \\frac{1}{1 - r}$. Multiplying by $(\\ln p)\\,r > 0$ gives $\\Gamma^0_{00}(\\sigma, t) \\le (\\ln p)\\frac{r}{1 - r}$. Since $\\sigma \\ge a > 0$ implies $r = p^{-\\sigma} \\le p^{-a} < 1$ and $x \\mapsto x/(1 - x)$ is increasing on $(0, 1)$, $\\frac{r}{1 - r} \\le \\frac{p^{-a}}{1 - p^{-a}} = \\frac{1}{p^a - 1}$, proving $\\Gamma^0_{00}(\\sigma, t) \\le \\frac{\\ln p}{p^a - 1}$."
+    },
+    {
+      "id": "72.8",
+      "part": 2,
+      "title": "Inductive finite Euler-product connection bound and 3-regime growth",
+      "coq": [
+        "P125_DiscretizationStabilityClosures.euler_finite_product_connection_bounded",
+        "P125_DiscretizationStabilityClosures.discretization_three_regime_rh_synthesis"
+      ],
+      "node": "N8",
+      "statement": "Prove by induction on a finite list `ps` of integers $p \\ge 2$ that the multiplicative Euler product satisfies $|F_{\\mathrm{ps}}(\\sigma, t)|^2 \\ge \\prod_{p \\in \\mathrm{ps}} (1 - p^{-a})^2 > 0$ and $\\Gamma^0_{00}(\\sigma, t) \\le \\sum_{p \\in \\mathrm{ps}} \\frac{\\ln p}{p^a - 1}$ for all $0 < a \\le \\sigma$, closing `eta_connection_bounded_on_rays`, and explain why adjoining a prime strictly raises the ceiling.",
+      "hint": "Since $\\ln(F_p F_{\\mathrm{rest}}) = \\ln F_p + \\ln F_{\\mathrm{rest}}$, `euler_prod_Vr` adds linearly and `euler_prod_norm2` multiplies; reuse `euler_local_factor_connection_bounded` on the head prime.",
+      "solution": "The base case `ps = []` holds trivially ($1 \\ge 1 > 0$ and $0 \\le 0$). In the inductive step `p :: rest`, `euler_local_factor_connection_bounded` gives $0 < (1 - p^{-b})^2 \\le |F_p|^2$ and $-V_{r,p} \\le \\frac{\\ln p}{p^b - 1}$. Multiplying positive lower bounds gives the product floor, and adding upper bounds gives $-V_{r,\\mathrm{ps}} \\le \\sum_{p\\in\\mathrm{ps}} \\frac{\\ln p}{p^b - 1}$ for every $u \\ge b$, closing `eta_connection_bounded_on_rays`. Since each term $\\frac{\\ln p}{p^a - 1} > 0$, adjoining any prime $p \\ge 2$ strictly raises the ceiling (`euler_prod_conn_ceiling_strict_mono`), separating Stable finite products from the Metastable/Unstable infinite limit."
     }
   ]
 }

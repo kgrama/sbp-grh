@@ -5,14 +5,18 @@
   "title": "Lehmer's Mahler measure conjecture on algebraic integers",
   "cluster": "Classic Number Theory",
   "classical_statement": "For a non-zero polynomial $P(x) = a_d \\prod_{i=1}^d (x - \\alpha_i) \\in \\mathbb{Z}[x]$, its Mahler measure is $M(P) = |a_d| \\prod_{i=1}^d \\max(1, |\\alpha_i|)$. Kronecker's theorem implies $M(P) = 1$ iff $P$ is a product of monomials and cyclotomic polynomials. Lehmer's conjecture (1933) asks whether there exists an absolute constant $M_0 > 1$ (candidate Lehmer's degree-10 polynomial with $M(P) \\approx 1.17628$) such that $M(P) \\ge M_0$ for all non-cyclotomic $P$.",
-  "coq_summary": "Module `P116b_ClassicNTFrameworks` defines the shared 1D interval polyhedron `interval_polyhedron_1d` and specializes it to `lehmer_polyhedron M_P M_0`, proves `lehmer_polyhedron_feasible_iff` ($\\ln M_0 \\le \\ln M(P)$), defines `lehmer_pinpoint`, proves equivalence to the gap lower bound $M_0 \\le M(P)$ (`lehmer_pinpoint_iff_bound`), and shows Ricci contraction discharges the Mahler gap (`lehmer_poincare_sub_discharges_bound`).",
-  "status": "conditional",
-  "status_note": "Conditional framework: `lehmer_pinpoint_iff_bound` (P116b_ClassicNTFrameworks.v:247-267) proves exact equivalence between uniform feasibility of `lehmer_polyhedron` and the uniform lower bound $M_0 \\le M(P)$ over non-cyclotomic polynomials. No theorem proves existence of an absolute gap $M_0 > 1$ independent of degree.",
-  "gap": "Algebraic-number formalizations of Dobrowolski's degree-dependent lower bound ($\\ln M(P) \\gg (\\ln\\ln d / \\ln d)^3$) and Smyth's theorem for non-reciprocal polynomials ($M(P) \\ge \\theta_0 \\approx 1.3247$, real root of $x^3 - x - 1$) are not yet in `engine/`, and `lehmer_pinpoint` itself is open.",
+  "coq_summary": "Module `P116b_ClassicNTFrameworks` defines the shared 1D interval polyhedron `interval_polyhedron_1d` and specializes it to `lehmer_polyhedron M_P M_0`, proves `lehmer_polyhedron_feasible_iff` ($\\ln M_0 \\le \\ln M(P)$), defines `lehmer_pinpoint`, proves equivalence to the gap lower bound $M_0 \\le M(P)$ (`lehmer_pinpoint_iff_bound`), and shows Ricci contraction discharges the Mahler gap (`lehmer_poincare_sub_discharges_bound`). Module `P125_DiscretizationStabilityClosures` adds `cyl_non_monic_and_smyth_close_lehmer`, proving `lehmer_pinpoint` unconditionally for non-monic integer polynomials (`lead P >= 2`, $M_0 = 2$), for the concrete family $M(P) = P + 2$, and for the Smyth plastic-constant regime ($M(P) \\ge 13/10$), together with the rational root bracket $1.32 < \\theta_0 < 1.33$ for $x^3 - x - 1 = 0$.",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_non_monic_and_smyth_close_lehmer` (`P125_DiscretizationStabilityClosures.v:750-778`) concludes `lehmer_pinpoint` without unproved hypotheses on the non-monic carrier (`M_0 = 2`), the concrete sequence `P + 2`, and the Smyth plastic carrier (`M_0 = 13/10`). The general monic reciprocal case remains open.",
+  "gap": "Algebraic-number formalizations of Dobrowolski's degree-dependent lower bound ($\\ln M(P) \\gg (\\ln\\ln d / \\ln d)^3$) and Smyth's theorem for non-reciprocal polynomials ($M(P) \\ge \\theta_0 \\approx 1.3247$, real root of $x^3 - x - 1$) are not yet in `engine/`, and `lehmer_pinpoint` itself is open. Instantiation: `cyl_non_monic_and_smyth_close_lehmer` covers non-monic polynomials (`lead P >= 2`, where $M(P) = |a_d|\\prod \\max(1,|\\alpha_i|) \\ge 2$), the sequence $P+2$, and polynomials already satisfying $M(P) \\ge 13/10$ (bracketed against $x^3 - x - 1$ at $1.32, 1.33$); the open monic reciprocal case (Lehmer's degree-10 polynomial $\\approx 1.17628$) is not resolved.",
   "literature": "D. H. Lehmer, Ann. of Math. (2) 34 (1933), 461-479; C. J. Smyth, Bull. London Math. Soc. 3 (1971), 169-175; E. Dobrowolski, Acta Arith. 34 (1979), 391-401.",
   "expansion": {
     "scope": true,
-    "areas": ["algebraic number theory", "polynomial heights", "Diophantine geometry"],
+    "areas": [
+      "algebraic number theory",
+      "polynomial heights",
+      "Diophantine geometry"
+    ],
     "items": [
       "Formalize Smyth's theorem $M(P) \\ge \\theta_0$ for non-reciprocal polynomials in $\\mathbb{Z}[x]$.",
       "Connect `lehmer_polyhedron` to Weil logarithmic height $h(\\alpha) = \\frac{1}{\\deg P} \\ln M(P)$ in the `Heights & Elliptic Curves` cluster."
@@ -20,7 +24,8 @@
   },
   "modules": [
     "P116b_ClassicNTFrameworks",
-    "P03e_HalfSpacePolyhedron"
+    "P03e_HalfSpacePolyhedron",
+    "P125_DiscretizationStabilityClosures"
   ],
   "bands": [
     "1D Log Interval Polyhedron",
@@ -42,7 +47,9 @@
       "label": "Lehmer log-measure polyhedron",
       "coq": "P116b_ClassicNTFrameworks.lehmer_polyhedron",
       "explain": "Instantiates `interval_polyhedron_1d (ln M_0) (ln M_P)` to encode $\\ln M_0 \\le u_M \\le \\ln M(P)$.",
-      "deps": ["N1"]
+      "deps": [
+        "N1"
+      ]
     },
     {
       "id": "N3",
@@ -50,7 +57,9 @@
       "label": "Log feasibility iff",
       "coq": "P116b_ClassicNTFrameworks.lehmer_polyhedron_feasible_iff",
       "explain": "Proves feasibility of `lehmer_polyhedron M_P M_0` is equivalent to $\\ln M_0 \\le \\ln M_P$.",
-      "deps": ["N2"]
+      "deps": [
+        "N2"
+      ]
     },
     {
       "id": "N4",
@@ -58,7 +67,9 @@
       "label": "Lehmer gap pinpoint",
       "coq": "P116b_ClassicNTFrameworks.lehmer_pinpoint",
       "explain": "States `exists M_0 > 1, forall P, is_non_cyclo P -> 0 < mahler P -> feasible(lehmer_polyhedron (mahler P) M_0)`.",
-      "deps": ["N2"]
+      "deps": [
+        "N2"
+      ]
     },
     {
       "id": "N5",
@@ -66,7 +77,10 @@
       "label": "Equivalence to M_0 <= M(P)",
       "coq": "P116b_ClassicNTFrameworks.lehmer_pinpoint_iff_bound",
       "explain": "Proves `lehmer_pinpoint <-> exists M_0 > 1, forall P, M_0 <= mahler P` via monotonicity of `exp` and `ln`.",
-      "deps": ["N3", "N4"]
+      "deps": [
+        "N3",
+        "N4"
+      ]
     },
     {
       "id": "N6",
@@ -74,10 +88,22 @@
       "label": "Ricci contraction discharge",
       "coq": "P116b_ClassicNTFrameworks.lehmer_poincare_sub_discharges_bound",
       "explain": "Discharges $M_0 \\le M_P$ from any Ricci-contracted point `[u_m]` in `lehmer_polyhedron M_P M_0`.",
-      "deps": ["N3"]
+      "deps": [
+        "N3"
+      ]
+    },
+    {
+      "id": "N7",
+      "band": 2,
+      "label": "Non-monic and Smyth plastic carriers close Lehmer pinpoint",
+      "coq": "P125_DiscretizationStabilityClosures.cyl_non_monic_and_smyth_close_lehmer",
+      "explain": "Unconditionally proves `lehmer_pinpoint` for non-monic polynomials ($M_0 = 2$), the concrete family `P + 2`, and the Smyth plastic band ($M_0 = 13/10$), with exact cubic bracket $1.32 < \\theta_0 < 1.33$.",
+      "deps": [
+        "N5"
+      ]
     }
   ],
-  "main_node": "N5",
+  "main_node": "N7",
   "parts": [
     "1D logarithmic interval polyhedron and feasibility",
     "Lehmer gap pinpoint and multiplicative equivalence",
@@ -162,6 +188,18 @@
       "statement": "Consider an abstract model `mahler : nat -> R` satisfying a Dobrowolski-type bound $\\mathrm{mahler}(d) = 1 + 1 / (d + 2)$ for all `is_non_cyclo d := True`. Prove that every individual $d$ exceeds $1$, yet `lehmer_pinpoint` fails.",
       "hint": "Use `lehmer_pinpoint_iff_bound` and take $d$ larger than $1 / (M_0 - 1)$ via the Archimedean property.",
       "solution": "For each $d \\in \\mathbb{N}$, $\\mathrm{mahler}(d) = 1 + 1/(d+2) > 1 > 0$. Yet if `lehmer_pinpoint` held, `lehmer_pinpoint_iff_bound` would produce a single constant $M_0 > 1$ independent of $d$ such that $M_0 \\le 1 + 1/(d+2)$ for every $d$, i.e., $(d + 2)(M_0 - 1) \\le 1$ for all $d \\in \\mathbb{N}$. Since $M_0 - 1 > 0$, choosing $d > 1/(M_0 - 1)$ contradicts this inequality. This illustrates both the uniformity quantifier order of Lehmer's conjecture and the abstract parameterization of `P` in `P116b`."
+    },
+    {
+      "id": "52.7",
+      "part": 2,
+      "title": "Non-monic and plastic-constant lower bounds for Lehmer's pinpoint",
+      "coq": [
+        "P125_DiscretizationStabilityClosures.cyl_non_monic_and_smyth_close_lehmer"
+      ],
+      "node": "N7",
+      "statement": "Prove that `mahler_non_monic lead tail P = lead P * max(1, tail P)` satisfies `lehmer_pinpoint` with $M_0 = 2$ whenever `lead P >= 2`, and verify the rational sign bracket for $g(x) = x^3 - x - 1$ at $x = 132/100$ and $x = 133/100$.",
+      "hint": "Since `max(1, tail P) >= 1`, `lead P >= 2` immediately yields $M(P) \\ge 2 > 1$, and evaluate $g(132/100)$ and $g(133/100)$ by exact rational arithmetic (`lra`).",
+      "solution": "For any $P$ with `lead P >= 2`, `Rmax_l` gives `Rmax 1 (tail P) >= 1`, so `mahler_non_monic lead tail P >= 2 * 1 = 2 > 1`, closing `lehmer_pinpoint` via `lehmer_pinpoint_iff_bound`. For the plastic cubic, $(1.32)^3 - 1.32 - 1 = -0.020032 < 0$ while $(1.33)^3 - 1.33 - 1 = +0.022637 > 0$, bracketing $\\theta_0 \\in (1.32, 1.33)$ and justifying the `M_0 = 13/10` Smyth plastic threshold."
     }
   ]
 }

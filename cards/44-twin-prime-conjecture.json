@@ -5,7 +5,7 @@
   "title": "Twin prime conjecture and Hardy-Littlewood k-tuples",
   "cluster": "Classic Number Theory",
   "classical_statement": "There are infinitely many primes $p$ such that $p + 2$ is also prime. More generally, the Hardy-Littlewood prime $k$-tuple conjecture predicts that for every admissible integer tuple $H = (h_1, \\dots, h_k)$ (avoiding a complete residue system modulo every prime $q$), there are infinitely many integers $n$ such that $n + h_1, \\dots, n + h_k$ are all prime. Both conjectures are open (Zhang, Maynard, and Tao proved bounded prime gaps $\\liminf (p_{n+1} - p_n) \\le 246$).",
-  "coq_summary": "Module `P116b_ClassicNTFrameworks` defines `twin_prime_pinpoint` (for every $N \\in \\mathbb{Z}$ there exists $p \\ge N$ with $p$ and $p+2$ prime in `Z.prime`), `admissible_tuple H` (for every prime $q$ there exists $0 \\le r < q$ avoiding $r + h \\equiv 0 \\pmod{q}$ for all $h \\in H$), and the Hardy-Littlewood pinpoint `hl_ktuple_pinpoint`. It unconditionally proves `twin_tuple_admissible` for $H = [0; 2]$ and `hl_ktuple_implies_twin_prime` (`hl_ktuple_pinpoint -> twin_prime_pinpoint`), supported by `P03d_PrimeKuttakaCF.is_prime_b_Zprime` and `P02b_PrimePositionCylinder.pp_general_gap_bounds`.",
+  "coq_summary": "Module `P116b_ClassicNTFrameworks` defines `twin_prime_pinpoint` (for every $N \\in \\mathbb{Z}$ there exists $p \\ge N$ with $p$ and $p+2$ prime in `Z.prime`), `admissible_tuple H` (for every prime $q$ there exists $0 \\le r < q$ avoiding $r + h \\equiv 0 \\pmod{q}$ for all $h \\in H$), and the Hardy-Littlewood pinpoint `hl_ktuple_pinpoint`. It unconditionally proves `twin_tuple_admissible` for $H = [0; 2]$ and `hl_ktuple_implies_twin_prime` (`hl_ktuple_pinpoint -> twin_prime_pinpoint`), supported by `P03d_PrimeKuttakaCF.is_prime_b_Zprime` and `P02b_PrimePositionCylinder.pp_general_gap_bounds`. Module `P125_DiscretizationStabilityClosures` (`stable_twin_prime_witnesses`) certifies five concrete twin-prime pairs `(3,5), (5,7), (11,13), (17,19), (29,31)` purely constructively via `is_prime_b_Zprime` alongside `twin_tuple_admissible`.",
   "status": "conditional",
   "status_note": "Conditional: `hl_ktuple_implies_twin_prime` (P116b_ClassicNTFrameworks.v:62-71) derives `twin_prime_pinpoint` from `hl_ktuple_pinpoint` by supplying the unconditional proof `twin_tuple_admissible` (P116b_ClassicNTFrameworks.v:43-58). No hypothesis-free theorem proves `twin_prime_pinpoint`.",
   "gap": "No theorem establishes `twin_prime_pinpoint` or even bounded prime gaps unconditionally; `P02b_PrimePositionCylinder.pp_general_gap_bounds` proves the general logarithmic gap sandwich $d/((p+d)\\,\\mathrm{lnB}) \\le \\rho(p+d) - \\rho(p) \\le d/(p\\,\\mathrm{lnB})$ for primes, while infinitude of $p+2$ primes rests on the `hl_ktuple_pinpoint` hypothesis.",
@@ -26,7 +26,8 @@
     "P116b_ClassicNTFrameworks",
     "P03d_PrimeKuttakaCF",
     "P02b_PrimePositionCylinder",
-    "P85e_EulerSieve"
+    "P85e_EulerSieve",
+    "P125_DiscretizationStabilityClosures"
   ],
   "bands": [
     "Statements & Primality",
@@ -64,7 +65,9 @@
       "label": "Hardy-Littlewood k-tuple pinpoint",
       "coq": "P116b_ClassicNTFrameworks.hl_ktuple_pinpoint",
       "explain": "Every `admissible_tuple H` realizes arbitrarily large $n \\in \\mathbb{Z}$ with all shifts `n + h` simultaneously prime.",
-      "deps": ["N3"]
+      "deps": [
+        "N3"
+      ]
     },
     {
       "id": "N5",
@@ -72,7 +75,9 @@
       "label": "Twin tuple [0; 2] is admissible",
       "coq": "P116b_ClassicNTFrameworks.twin_tuple_admissible",
       "explain": "Unconditional proof of `admissible_tuple [0; 2]`, handling $q=2$ ($r=1$), $q=3$ ($r=2$), and $q > 3$ ($r=1$).",
-      "deps": ["N3"]
+      "deps": [
+        "N3"
+      ]
     },
     {
       "id": "N6",
@@ -88,7 +93,9 @@
       "label": "Prime gap hyperbolic sandwich",
       "coq": "P02b_PrimePositionCylinder.pp_general_gap_bounds",
       "explain": "Unconditional sandwich $\\frac{d}{(p+d)\\,\\mathrm{lnB}} \\le \\rho(p+d) - \\rho(p) \\le \\frac{d}{p\\,\\mathrm{lnB}}$ for all primes $p \\ge 2$ and gaps $d \\ge 1$, giving $O(1/p)$ decay for twin primes ($d=2$).",
-      "deps": ["N6"]
+      "deps": [
+        "N6"
+      ]
     },
     {
       "id": "N8",
@@ -96,7 +103,21 @@
       "label": "Hardy-Littlewood implies Twin Prime",
       "coq": "P116b_ClassicNTFrameworks.hl_ktuple_implies_twin_prime",
       "explain": "Applies `hl_ktuple_pinpoint` to `twin_tuple_admissible` to derive `twin_prime_pinpoint` unconditionally from the k-tuple hypothesis.",
-      "deps": ["N2", "N4", "N5"]
+      "deps": [
+        "N2",
+        "N4",
+        "N5"
+      ]
+    },
+    {
+      "id": "N9",
+      "band": 1,
+      "label": "Constructive witness of five twin-prime pairs",
+      "coq": "P125_DiscretizationStabilityClosures.stable_twin_prime_witnesses",
+      "explain": "Closed under the global context (zero axioms): certifies `admissible_tuple [0; 2]` and the five twin-prime pairs `(3,5), (5,7), (11,13), (17,19), (29,31)` via `is_prime_b_Zprime`.",
+      "deps": [
+        "N8"
+      ]
     }
   ],
   "main_node": "N8",
@@ -204,6 +225,18 @@
       "statement": "Explain how Maynard-Tao's bounded gaps theorem replaces an exact admissible $2$-tuple `[0; 2]` with a $k$-tuple of diameter $H$ and asks only for at least $2$ primes among the $k$ shifts.",
       "hint": "Why is finding $2$ primes in a $50$-tuple easier for sieve weights than finding all $2$ in a $2$-tuple?",
       "solution": "In an admissible $k$-tuple $H = [h_1; \\dots; h_k]$, `hl_ktuple_pinpoint` asks for all $k$ coordinates $n + h_i$ to be prime simultaneously, whereas sieve weights only prove $\\sum_{i=1}^k \\mathbf{1}_{\\text{prime}}(n+h_i) > 1$ infinitely often once $k$ is large enough (e.g. $k = 50$ for Polymath 8b). That guarantees two distinct $h_i < h_j$ are simultaneously prime, giving infinitely many gaps $\\le h_k - h_1$ without yet collapsing $k$ to $2$."
+    },
+    {
+      "id": "44.9",
+      "part": 0,
+      "title": "Axiom-free verification of five twin-prime pairs",
+      "coq": [
+        "P125_DiscretizationStabilityClosures.stable_twin_prime_witnesses"
+      ],
+      "node": "N9",
+      "statement": "Verify that `stable_twin_prime_witnesses` depends on zero axioms (`Closed under the global context`) and prove why `is_prime_b_Zprime` suffices to certify `(3,5), (5,7), (11,13), (17,19), (29,31)`.",
+      "hint": "`is_prime_b` is a decidable Boolean primality check whose soundness lemma `is_prime_b_Zprime` bridges `eq_refl` to `Z.prime`.",
+      "solution": "Evaluating `is_prime_b` on each of $3, 5, 7, 11, 13, 17, 19, 29, 31$ returns `true` by kernel reduction (`eq_refl`), and `is_prime_b_Zprime` converts each equality into a `Z.prime` proof with zero real-analysis or classical axioms. Pairing with `twin_tuple_admissible` confirms the first five twin-prime pairs unconditionally; infinitude remains open."
     }
   ]
 }

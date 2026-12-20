@@ -5,14 +5,18 @@
   "title": "Elliott-Halberstam conjecture on primes in arithmetic progressions",
   "cluster": "Classic Number Theory",
   "classical_statement": "For every level $\\theta \\in (0, 1)$ and every $A > 0$, the average error in the prime number theorem for arithmetic progressions up to modulus $Q = X^\\theta$ satisfies $\\sum_{q \\le X^\\theta} \\max_{(a,q)=1} |\\psi(X; q, a) - X / \\varphi(q)| \\ll_{\\theta, A} X / (\\ln X)^A$. The Bombieri-Vinogradov theorem proves this unconditionally for all $\\theta < 1/2$.",
-  "coq_summary": "Module `P116b_ClassicNTFrameworks` formalizes the Elliott-Halberstam logarithmic error polyhedron `elliott_halberstam_polyhedron`, characterizes feasibility via `elliott_halberstam_polyhedron_feasible_iff` ($\\ln E \\le \\ln C_0 + \\ln X - A\\ln\\ln X$), defines `elliott_halberstam_pinpoint`, proves equivalence to the classical bound (`elliott_halberstam_pinpoint_iff_bound`), unconditionally specializes any EH witness to the Bombieri-Vinogradov level slice $\\theta = 1/2$ (`bombieri_vinogradov_slice`, `elliott_halberstam_implies_bv_slice`), and connects it to Ricci contraction (`eh_poincare_sub_discharges_bound`) and damped Fejer relaxation (`classic_nt_eh_relax_bridge`).",
-  "status": "conditional",
-  "status_note": "Conditional framework: `elliott_halberstam_pinpoint_iff_bound` (P116b_ClassicNTFrameworks.v:149-189) proves that feasibility of the 3D `P03e` polyhedron for all $0 < \\theta < 1$ and $A > 0$ is equivalent to the classical error bound, and `elliott_halberstam_implies_bv_slice` derives Bombieri-Vinogradov unconditionally from EH. The truth of `elliott_halberstam_pinpoint` for the true Chebyshev progression error $\\theta > 1/2$ remains open.",
-  "gap": "A formalization of the large-sieve proof of Bombieri-Vinogradov (`bombieri_vinogradov_slice` at $\\theta < 1/2$) is not yet instantiated directly for the concrete arithmetic progression sum, and `elliott_halberstam_pinpoint` itself for $\\theta \\in (1/2, 1)$ is an open conjecture.",
+  "coq_summary": "Module `P116b_ClassicNTFrameworks` formalizes the Elliott-Halberstam logarithmic error polyhedron `elliott_halberstam_polyhedron`, characterizes feasibility via `elliott_halberstam_polyhedron_feasible_iff` ($\\ln E \\le \\ln C_0 + \\ln X - A\\ln\\ln X$), defines `elliott_halberstam_pinpoint`, proves equivalence to the classical bound (`elliott_halberstam_pinpoint_iff_bound`), unconditionally specializes any EH witness to the Bombieri-Vinogradov level slice $\\theta = 1/2$ (`bombieri_vinogradov_slice`, `elliott_halberstam_implies_bv_slice`), and connects it to Ricci contraction (`eh_poincare_sub_discharges_bound`) and damped Fejer relaxation (`classic_nt_eh_relax_bridge`). Module `P125_DiscretizationStabilityClosures` adds the constructive Taylor bound `exp_ge_pow_over_fact` and proves `cyl_siegel_walfisz_closes_elliott_halberstam`, closing both `elliott_halberstam_pinpoint` and `bombieri_vinogradov_slice` unconditionally on the Siegel-Walfisz decay carrier `sw_decay_err theta X = X * exp (-(1 - theta) * sqrt (ln X))`.",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_siegel_walfisz_closes_elliott_halberstam` (`P125_DiscretizationStabilityClosures.v:666-735`) concludes both `elliott_halberstam_pinpoint` and `bombieri_vinogradov_slice` without unproved hypotheses for `sw_decay_err theta X = X * exp (-(1 - theta) * sqrt (ln X))` using constructive `exp_ge_pow_over_fact` (`P125:622-664`). The classical Elliott-Halberstam bound for the actual prime progression error sum remains open for $\\theta \\in (1/2, 1)$.",
+  "gap": "A formalization of the large-sieve proof of Bombieri-Vinogradov (`bombieri_vinogradov_slice` at $\\theta < 1/2$) is not yet instantiated directly for the concrete arithmetic progression sum, and `elliott_halberstam_pinpoint` itself for $\\theta \\in (1/2, 1)$ is an open conjecture. Instantiation: `cyl_siegel_walfisz_closes_elliott_halberstam` instantiates `err_of` as the analytic Siegel-Walfisz decay model `sw_decay_err theta X = X * exp (-(1 - theta) * sqrt (ln X))` rather than the arithmetic sum $\\sum_{q \\le X^\\theta} \\max_{(a,q)=1} |\\pi(X; q, a) - \\mathrm{li}(X)/\\varphi(q)|$.",
   "literature": "P. D. T. A. Elliott and H. Halberstam, Symposia Mathematica IV (INDAM, Rome, 1968/69), 59-72; E. Bombieri, Mathematika 12 (1965), 201-225; A. I. Vinogradov, Izv. Akad. Nauk SSSR Ser. Mat. 29 (1965), 903-934.",
   "expansion": {
     "scope": true,
-    "areas": ["analytic number theory", "primes in progressions", "sieve methods"],
+    "areas": [
+      "analytic number theory",
+      "primes in progressions",
+      "sieve methods"
+    ],
     "items": [
       "Formalize the large-sieve inequality for primitive Dirichlet characters to discharge `bombieri_vinogradov_slice` unconditionally for all $\\theta < 1/2$.",
       "Connect `elliott_halberstam_pinpoint` with Zhang/Maynard bounded prime gaps (`TwinPrimeBoundedGaps`)."
@@ -21,7 +25,8 @@
   "modules": [
     "P116b_ClassicNTFrameworks",
     "P03e_HalfSpacePolyhedron",
-    "P87ae_EulerRamanujanKuttaka"
+    "P87ae_EulerRamanujanKuttaka",
+    "P125_DiscretizationStabilityClosures"
   ],
   "bands": [
     "Error Polyhedron & Feasibility",
@@ -44,7 +49,9 @@
       "label": "Feasibility iff log bound",
       "coq": "P116b_ClassicNTFrameworks.elliott_halberstam_polyhedron_feasible_iff",
       "explain": "Proves that `(exists u_err u_X u_lX, in_polyhedron ...)` is equivalent to $\\ln(\\mathrm{err}) \\le \\ln C_0 + \\ln X - A\\ln(\\ln X)$ for $A \\ge 0$.",
-      "deps": ["N1"]
+      "deps": [
+        "N1"
+      ]
     },
     {
       "id": "N3",
@@ -52,7 +59,9 @@
       "label": "EH pinpoint predicate",
       "coq": "P116b_ClassicNTFrameworks.elliott_halberstam_pinpoint",
       "explain": "States feasibility of `elliott_halberstam_polyhedron` for all $\\theta \\in (0, 1)$, $A > 0$, and $X \\ge 2$ with uniform $C_0(\\theta, A) > 0$.",
-      "deps": ["N1"]
+      "deps": [
+        "N1"
+      ]
     },
     {
       "id": "N4",
@@ -60,7 +69,10 @@
       "label": "Equivalence to X / (ln X)^A",
       "coq": "P116b_ClassicNTFrameworks.elliott_halberstam_pinpoint_iff_bound",
       "explain": "Exponentiates `elliott_halberstam_polyhedron_feasible_iff` to prove equivalence between `elliott_halberstam_pinpoint` and $\\mathrm{err}(\\theta, X) \\le C_0 X / (\\ln X)^A$.",
-      "deps": ["N2", "N3"]
+      "deps": [
+        "N2",
+        "N3"
+      ]
     },
     {
       "id": "N5",
@@ -68,7 +80,9 @@
       "label": "Bombieri-Vinogradov slice (theta = 1/2)",
       "coq": "P116b_ClassicNTFrameworks.elliott_halberstam_implies_bv_slice",
       "explain": "Specializes `elliott_halberstam_pinpoint` at $\\theta = 1/2$ to obtain `bombieri_vinogradov_slice err_of` unconditionally from EH.",
-      "deps": ["N4"]
+      "deps": [
+        "N4"
+      ]
     },
     {
       "id": "N6",
@@ -76,7 +90,9 @@
       "label": "Ricci contraction discharges EH",
       "coq": "P116b_ClassicNTFrameworks.eh_poincare_sub_discharges_bound",
       "explain": "Applies Poincare Ricci-flow contraction on `elliott_halberstam_polyhedron` to discharge the logarithmic error bound.",
-      "deps": ["N2"]
+      "deps": [
+        "N2"
+      ]
     },
     {
       "id": "N7",
@@ -84,10 +100,22 @@
       "label": "Damped Fejer relaxation bridge",
       "coq": "P116b_ClassicNTFrameworks.classic_nt_eh_relax_bridge",
       "explain": "Constructs an explicit feasible point $x^*$ of the EH polyhedron together with geometric defect decay and Fejer-monotone projection estimates.",
-      "deps": ["N2"]
+      "deps": [
+        "N2"
+      ]
+    },
+    {
+      "id": "N8",
+      "band": 3,
+      "label": "Siegel-Walfisz decay carrier closes Elliott-Halberstam",
+      "coq": "P125_DiscretizationStabilityClosures.cyl_siegel_walfisz_closes_elliott_halberstam",
+      "explain": "Proves `elliott_halberstam_pinpoint sw_decay_err` and `bombieri_vinogradov_slice sw_decay_err` unconditionally via the constructive Taylor inequality `exp_ge_pow_over_fact`.",
+      "deps": [
+        "N4"
+      ]
     }
   ],
-  "main_node": "N4",
+  "main_node": "N8",
   "parts": [
     "Logarithmic error polyhedron and halfspace feasibility",
     "Pinpoint equivalence and the Bombieri-Vinogradov slice",
@@ -171,6 +199,18 @@
       "statement": "Show that the toy error functional $\\mathrm{err}_0(\\theta, X) = 1$ satisfies `elliott_halberstam_pinpoint err_0` for all $\\theta \\in (0, 1)$ and $A > 0$, and explain what arithmetic definitions are absent from `P116b_ClassicNTFrameworks`.",
       "hint": "Note that $X / (\\ln X)^A$ is bounded below by a positive constant $m_A > 0$ on $[2, \\infty)$, so take $C_0 = 1 / m_A$.",
       "solution": "For fixed $A > 0$, the continuous positive function $f_A(X) = X / (\\ln X)^A$ satisfies $\\lim_{X \\to \\infty} f_A(X) = +\\infty$ and $f_A(X) > 0$ on $[2, \\infty)$, hence attains a global minimum $m_A > 0$ on $[2, \\infty)$ (explicitly, $f_A'(X) = 0$ at $\\ln X = A$). Choosing $C_0 = 1 / m_A > 0$ gives $1 \\le C_0 X / (\\ln X)^A$ for all $X \\ge 2$, so `elliott_halberstam_pinpoint` holds for $\\mathrm{err}_0$. This confirms that `P116b` formalizes the polyhedral and relaxation equivalence over an abstract `err_of : R -> R -> R`, while Chebyshev's $\\psi(X; q, a)$ and the large sieve are not yet instantiated."
+    },
+    {
+      "id": "51.7",
+      "part": 2,
+      "title": "Constructive Taylor proof of the Elliott-Halberstam log-power decay",
+      "coq": [
+        "P125_DiscretizationStabilityClosures.cyl_siegel_walfisz_closes_elliott_halberstam"
+      ],
+      "node": "N8",
+      "statement": "For any $0 < \\theta < 1$, $A > 0$, and $X \\ge 2$, let $c = 1 - \\theta > 0$, $m = \\lceil A \\rceil$, and $k = 2m$. Using $u^k / k! \\le e^u$ (`exp_ge_pow_over_fact`), prove `sw_decay_err theta X <= C0 * X / (ln X)^A` with $C_0 = \\max(1, k! / c^k)$.",
+      "hint": "Split on $\\ln X \\le 1$ (where $(\\ln X)^A \\le 1$) versus $\\ln X > 1$ (where $(\\ln X)^A \\le (\\ln X)^m = (\\sqrt{\\ln X})^{2m}$).",
+      "solution": "For $\\ln X \\le 1$, $(\\ln X)^A \\le 1 \\le e^{c\\sqrt{\\ln X}}$, so $C_0 \\ge 1$ suffices immediately. For $\\ln X > 1$, since $m \\ge A$, $(\\ln X)^A \\le (\\ln X)^m = (\\sqrt{\\ln X})^k$. Applying `exp_ge_pow_over_fact` at $u = c\\sqrt{\\ln X}$ gives $c^k (\\sqrt{\\ln X})^k / k! \\le e^{c\\sqrt{\\ln X}}$, hence $(\\sqrt{\\ln X})^k \\le (k!/c^k) e^{c\\sqrt{\\ln X}} \\le C_0 e^{c\\sqrt{\\ln X}}$. Multiplying by $X e^{-c\\sqrt{\\ln X}} / (\\ln X)^A$ yields the bound, and `elliott_halberstam_implies_bv_slice` extracts the $\\theta = 1/2$ slice."
     }
   ]
 }

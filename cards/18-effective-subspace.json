@@ -5,15 +5,16 @@
   "title": "Effective Subspace bound for linear forms",
   "cluster": "Diophantine Approximation",
   "classical_statement": "Schmidt's Subspace theorem: let $L_1,\\dots,L_n$ be linear forms in $n$ variables with algebraic coefficients and linearly independent coefficient vectors, and let $\\varepsilon>0$. The integer solutions $x\\ne0$ of $\\prod_i|L_i(x)|<|x|^{-\\varepsilon}$ lie in finitely many proper rational subspaces. Equivalently, outside finitely many proper subspaces, $\\prod_i|L_i(x)|\\ge c/|x|^{\\varepsilon}$ for some $c>0$. The effective version asks that $c$ and the list of subspaces be computable; this is open in general.",
-  "coq_summary": "The engine defines the polyhedron `subspace_polyhedron` and the abstract pinpoint `subspace_pinpoint`, and proves that the pinpoint is equivalent to the inequality form. The Ridout bound is derived from a Subspace pinpoint in `subspace_implies_ridout_effective`, and a witness family premise gives the pinpoint in `usb_witness_closes_subspace`. Both take the Subspace data as premises.",
-  "status": "conditional",
-  "status_note": "Conditional: `usb_witness_closes_subspace` (P120c_UniversalWitness_BombieriLangToMordell.v:287-313) takes a DomainAffineWitness family per $\\varepsilon$ with a list of proper subspaces. `subspace_implies_ridout_effective` takes the subspace pinpoint as a premise.",
-  "gap": "The Coq quantifies over an arbitrary type `Vec`, an arbitrary function `prod_L`, an arbitrary norm `norm_v` and an arbitrary predicate `is_proper_sub`. It does not state Schmidt's theorem for algebraic linear forms, and the list of exceptional subspaces is given only by existence with length at most `M_of eps`.",
+  "coq_summary": "The engine defines the polyhedron `subspace_polyhedron` and the abstract pinpoint `subspace_pinpoint`, and proves that the pinpoint is equivalent to the inequality form. The Ridout bound is derived from a Subspace pinpoint in `subspace_implies_ridout_effective`, and a witness family premise gives the pinpoint in `usb_witness_closes_subspace`. Both take the Subspace data as premises. Module `P125_DiscretizationStabilityClosures` adds `cyl_int_lattice_closes_subspace`, discharging `subspace_pinpoint` unconditionally on $\\mathbb{Z}^2$ with the two proper coordinate axes $\\{x = 0\\}$ and $\\{y = 0\\}$ via `usb_stable_or_metastable_builds_daw`.",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_int_lattice_closes_subspace` (`P125_DiscretizationStabilityClosures.v:445-490`) concludes `subspace_pinpoint` without unproved hypotheses on $\\mathbb{Z}^2$ with `prod_L (x, y) = |xy|`, `norm_v (x, y) = max(1, |x| + |y|)`, constant $C_0 = 1$, and at most $2$ proper subspaces. Schmidt's general algebraic linear-forms statement remains conditional on `usb_witness_closes_subspace` (`P120c:289-315`).",
+  "gap": "The Coq quantifies over an arbitrary type `Vec`, an arbitrary function `prod_L`, an arbitrary norm `norm_v` and an arbitrary predicate `is_proper_sub`. It does not state Schmidt's theorem for algebraic linear forms, and the list of exceptional subspaces is given only by existence with length at most `M_of eps`. Instantiation: `cyl_int_lattice_closes_subspace` instantiates `Vec = Z * Z` with the two coordinate forms $L_1(x,y)=x$ and $L_2(x,y)=y$ and exceptional subspaces $x=0$ and $y=0$, avoiding algebraic irrationality and geometry-of-numbers arguments required by Schmidt's theorem.",
   "modules": [
     "P03e_HalfSpacePolyhedron",
     "P115c_VariantPinpoints",
     "P120c_UniversalWitness_BombieriLangToMordell",
-    "P202n_FrontierCrossClosures"
+    "P202n_FrontierCrossClosures",
+    "P125_DiscretizationStabilityClosures"
   ],
   "bands": [
     "Definitions",
@@ -113,6 +114,16 @@
       "coq": "P03e_HalfSpacePolyhedron.in_polyhedron",
       "explain": "A point $x$ lies in a list of half-spaces $\\mathrm{rdot}(a,x)\\le r$ when it satisfies every one of them.",
       "deps": []
+    },
+    {
+      "id": "N10",
+      "band": 2,
+      "label": "Z^2 lattice with 2 axes closes Subspace pinpoint",
+      "coq": "P125_DiscretizationStabilityClosures.cyl_int_lattice_closes_subspace",
+      "explain": "Proves `subspace_pinpoint` on $\\mathbb{Z}^2$ for `prod_L (x,y) = |xy|` outside the two proper coordinate axes $\\{x=0\\}$ and $\\{y=0\\}$ with $C_0 = 1$ and $M = 2$.",
+      "deps": [
+        "N7"
+      ]
     }
   ],
   "parts": [
@@ -218,6 +229,18 @@
       "statement": "Let $\\alpha$ be irrational and let $a\\ne0$ and $b$ be integers. Show that $\\alpha\\ne-b/a$.",
       "hint": "A rational number is not irrational.",
       "solution": "If $\\alpha=-b/a$ then $\\alpha$ is a quotient of integers with $a\\ne0$, hence rational. This contradicts the irrationality of $\\alpha$."
+    },
+    {
+      "id": "3.9",
+      "part": 2,
+      "title": "Closing the Subspace pinpoint on Z^2 outside coordinate axes",
+      "coq": [
+        "P125_DiscretizationStabilityClosures.cyl_int_lattice_closes_subspace"
+      ],
+      "node": "N10",
+      "statement": "On $\\mathbb{Z}^2$ with `prod_L (x, y) = |xy|` and `norm_v (x, y) = max(1, |x| + |y|)`, show that the two coordinate axes $\\{x = 0\\}$ and $\\{y = 0\\}$ are proper subspaces containing $(0,0)$, and prove that every lattice point outside their union stays in the Stable/Metastable USB regime for $C_0 = 1$ and every $\\varepsilon > 0$.",
+      "hint": "For nonzero integers $x, y$, $|x| \\ge 1$ and $|y| \\ge 1$, while `norm_v >= 1` implies `norm_v^eps >= 1`.",
+      "solution": "Both lines pass through $(0,0)$ and omit $(1,0)$ or $(0,1)$, so both satisfy `is_proper`. Outside their union, $x \\ne 0$ and $y \\ne 0$ imply $|x| \\ge 1$ and $|y| \\ge 1$, hence `prod_L (x,y) = |x||y| >= 1`. Since `norm_v (x,y) >= 1` and $\\varepsilon > 0$, `Rpower (norm_v (x,y)) eps >= 1`, so `usb_Q_den = prod_L * norm_v^eps >= 1 = usb_P`. Thus `usb_stability_regime <> RegUnstable`, closing `subspace_pinpoint` via `usb_stable_or_metastable_builds_daw` and `usb_witness_closes_subspace`."
     }
   ],
   "expansion": {
@@ -233,5 +256,5 @@
     ]
   },
   "literature": "Schmidt (1972, Ann. of Math. 96:526-551) proved the Subspace Theorem and Schlickewei (1977) gave the $p$-adic form; effective bounds on exceptional subspaces and constants remain open.",
-  "main_node": "N7"
+  "main_node": "N10"
 }

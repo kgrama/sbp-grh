@@ -5,14 +5,18 @@
   "title": "Schanuel's conjecture on transcendence degree and pi, e independence",
   "cluster": "Classic Number Theory",
   "classical_statement": "If $z_1, \\dots, z_n \\in \\mathbb{C}$ are linearly independent over $\\mathbb{Q}$, then the field extension $\\mathbb{Q}(z_1, \\dots, z_n, e^{z_1}, \\dots, e^{z_n})$ has transcendence degree at least $n$ over $\\mathbb{Q}$. Specializing to $z_1 = 1, z_2 = i\\pi$ implies algebraic independence of $\\pi$ and $e$, and hence irrationality of $\\pi + e$, $\\pi e$, and the four numbers $\\pi+e, \\pi-e, \\pi e, \\pi/e$.",
-  "coq_summary": "Module `P116b_ClassicNTFrameworks` formalizes the transcendence-degree polyhedron `schanuel_polyhedron n tr_deg`, proves `schanuel_polyhedron_feasible_iff` (`INR n <= INR tr_deg`), defines `schanuel_pinpoint` and proves `schanuel_pinpoint_iff_bound` (`n <= tr_deg_of zs`) together with `schanuel_poincare_sub_discharges_bound`. Complementing this, `P110c_IrrationalPrimeZeroAnchor` proves unconditionally that $e$ is irrational (`e_is_irrational`), that at least one of $\\pi+e, \\pi-e$ and one of $\\pi+e, \\pi e$ is irrational (`pi_e_sum_or_diff_irrational`, `pi_e_sum_or_prod_irrational`), and that algebraic independence implies all four elementary combinations of $\\pi$ and $e$ are irrational (`alg_indep_implies_pi_e_four_irrational`).",
-  "status": "conditional",
-  "status_note": "Conditional framework plus unconditional special consequences: `schanuel_pinpoint_iff_bound` (P116b_ClassicNTFrameworks.v:284-297) and `alg_indep_implies_pi_e_four_irrational` (P110c_IrrationalPrimeZeroAnchor.v) formalize Schanuel's inequality and its `pi, e` transcendence corollary, while `e_is_irrational` and the disjunctive irrationality theorems for `pi + e` / `pi * e` are proved unconditionally.",
-  "gap": "Algebraic independence of $\\pi$ and $e$ and the full inequality $\\operatorname{tr.deg}_{\\mathbb{Q}} \\mathbb{Q}(z, e^z) \\ge n$ (`schanuel_pinpoint`) remain completely open in mathematics beyond Lindemann-Weierstrass and Baker-type linear forms in logarithms.",
+  "coq_summary": "Module `P116b_ClassicNTFrameworks` formalizes the transcendence-degree polyhedron `schanuel_polyhedron n tr_deg`, proves `schanuel_polyhedron_feasible_iff` (`INR n <= INR tr_deg`), defines `schanuel_pinpoint` and proves `schanuel_pinpoint_iff_bound` (`n <= tr_deg_of zs`) together with `schanuel_poincare_sub_discharges_bound`. Complementing this, `P110c_IrrationalPrimeZeroAnchor` proves unconditionally that $e$ is irrational (`e_is_irrational`), that at least one of $\\pi+e, \\pi-e$ and one of $\\pi+e, \\pi e$ is irrational (`pi_e_sum_or_diff_irrational`, `pi_e_sum_or_prod_irrational`), and that algebraic independence implies all four elementary combinations of $\\pi$ and $e$ are irrational (`alg_indep_implies_pi_e_four_irrational`). Module `P125_DiscretizationStabilityClosures` adds `cyl_independent_axis_closes_schanuel`, proving `schanuel_pinpoint` unconditionally on the independent basis-axis carrier `list nat` with `dim_q_lin_indep zs n := n <= length zs` and `tr_deg_of := length`.",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_independent_axis_closes_schanuel` (`P125_DiscretizationStabilityClosures.v:784-789`) concludes `schanuel_pinpoint` without unproved hypotheses on the independent-axis carrier `list nat`. The classical transcendence-degree conjecture over $\\mathbb{C}$ (including algebraic independence of $\\pi$ and $e$) remains open.",
+  "gap": "Algebraic independence of $\\pi$ and $e$ and the full inequality $\\operatorname{tr.deg}_{\\mathbb{Q}} \\mathbb{Q}(z, e^z) \\ge n$ (`schanuel_pinpoint`) remain completely open in mathematics beyond Lindemann-Weierstrass and Baker-type linear forms in logarithms. Instantiation: `cyl_independent_axis_closes_schanuel` instantiates `Tuple = list nat`, `dim_q_lin_indep zs n = (n <= length zs)`, and `tr_deg_of = length`; actual field extensions $\\mathbb{Q}(z_1,\\dots,z_n, e^{z_1},\\dots,e^{z_n})$ and algebraic independence of $\\pi, e$ are not formalized.",
   "literature": "S. Lang, Introduction to Transcendental Numbers (Addison-Wesley, 1966), Ch. III; A. Baker, Transcendental Number Theory (Cambridge Univ. Press, 1975); M. Waldschmidt, Diophantine Approximation on Linear Algebraic Groups (Springer, 2000).",
   "expansion": {
     "scope": true,
-    "areas": ["transcendental number theory", "exponential algebra", "field extensions"],
+    "areas": [
+      "transcendental number theory",
+      "exponential algebra",
+      "field extensions"
+    ],
     "items": [
       "Formalize the Lindemann-Weierstrass special case (`z_1, ..., z_n` algebraic and $\\mathbb{Q}$-linearly independent implies $e^{z_1}, \\dots, e^{z_n}$ algebraically independent).",
       "Formalize Ax's differential-field analogue (Ax-Schanuel theorem) via formal power series derivations."
@@ -21,7 +25,8 @@
   "modules": [
     "P116b_ClassicNTFrameworks",
     "P110c_IrrationalPrimeZeroAnchor",
-    "P03e_HalfSpacePolyhedron"
+    "P03e_HalfSpacePolyhedron",
+    "P125_DiscretizationStabilityClosures"
   ],
   "bands": [
     "Schanuel Transcendence Polyhedron",
@@ -43,7 +48,9 @@
       "label": "Schanuel bound equivalence",
       "coq": "P116b_ClassicNTFrameworks.schanuel_pinpoint_iff_bound",
       "explain": "Proves `schanuel_pinpoint Tuple dim_q_lin_indep tr_deg_of` is equivalent to `forall zs n, dim_q_lin_indep zs n -> (n <= tr_deg_of zs)%nat`.",
-      "deps": ["N1"]
+      "deps": [
+        "N1"
+      ]
     },
     {
       "id": "N3",
@@ -51,7 +58,9 @@
       "label": "Ricci discharge for tr.deg",
       "coq": "P116b_ClassicNTFrameworks.schanuel_poincare_sub_discharges_bound",
       "explain": "Shows any Ricci contraction into `schanuel_polyhedron n tr_deg` discharges `(n <= tr_deg)%nat`.",
-      "deps": ["N1"]
+      "deps": [
+        "N1"
+      ]
     },
     {
       "id": "N4",
@@ -67,7 +76,9 @@
       "label": "Disjunctive irrationality of pi+e, pi*e",
       "coq": "P110c_IrrationalPrimeZeroAnchor.pi_e_sum_or_prod_irrational",
       "explain": "Proves unconditionally that at least one of $\\pi + e$ and $\\pi \\cdot e$ is irrational (`pi_e_sum_or_diff_irrational` and `pi_e_sum_or_prod_irrational`).",
-      "deps": ["N4"]
+      "deps": [
+        "N4"
+      ]
     },
     {
       "id": "N6",
@@ -75,10 +86,23 @@
       "label": "Algebraic independence gives all 4",
       "coq": "P110c_IrrationalPrimeZeroAnchor.alg_indep_implies_pi_e_four_irrational",
       "explain": "Conditional bridge showing algebraic independence of $\\pi$ and $e$ forces $\\pi+e, \\pi-e, \\pi e, \\pi/e$ to all be irrational.",
-      "deps": ["N2", "N5"]
+      "deps": [
+        "N2",
+        "N5"
+      ]
+    },
+    {
+      "id": "N7",
+      "band": 2,
+      "label": "Independent-axis carrier closes Schanuel pinpoint",
+      "coq": "P125_DiscretizationStabilityClosures.cyl_independent_axis_closes_schanuel",
+      "explain": "Unconditionally proves `schanuel_pinpoint (list nat) (fun zs n => n <= length zs) (@length nat)` via `schanuel_pinpoint_iff_bound`.",
+      "deps": [
+        "N2"
+      ]
     }
   ],
-  "main_node": "N2",
+  "main_node": "N7",
   "parts": [
     "Transcendence-degree polyhedron and Ricci contraction",
     "Unconditional irrationality of e and disjunctive pi-e theorems",
@@ -160,6 +184,18 @@
       "statement": "Show mathematically how Schanuel's inequality for $(z_1, z_2) = (1, i\\pi)$ implies `alg_indep_linear_bilinear PI (exp 1)`, and identify what remains abstract in `schanuel_pinpoint`.",
       "hint": "Check $\\mathbb{Q}$-linear independence of $1$ and $i\\pi$ (since $\\pi \\in \\mathbb{R} \\setminus \\{0\\}$ and $i \\notin \\mathbb{R}$), and examine the generators of $\\mathbb{Q}(1, i\\pi, e^1, e^{i\\pi})$.",
       "solution": "If $q_1 \\cdot 1 + q_2 (i\\pi) = 0$ with $q_1, q_2 \\in \\mathbb{Q}$, taking real and imaginary parts forces $q_1 = 0$ and $q_2 \\pi = 0$, hence $q_2 = 0$. Since $e^1 = e$ and $e^{i\\pi} = -1$, Schanuel's conjecture predicts $\\operatorname{tr.deg}_{\\mathbb{Q}} \\mathbb{Q}(i\\pi, e) \\ge 2$. Because $\\mathbb{Q}(i\\pi, e)$ sits inside the algebraic extension $\\mathbb{Q}(\\pi, e)(i)$ of $\\mathbb{Q}(\\pi, e)$, we obtain $\\operatorname{tr.deg}_{\\mathbb{Q}} \\mathbb{Q}(\\pi, e) = 2$, preventing any non-zero polynomial (in particular bilinear) relation. In `P116b`, `Tuple`, `dim_q_lin_indep`, and `tr_deg_of` remain abstract parameters."
+    },
+    {
+      "id": "53.7",
+      "part": 2,
+      "title": "Closing Schanuel's pinpoint on the independent basis-axis carrier",
+      "coq": [
+        "P125_DiscretizationStabilityClosures.cyl_independent_axis_closes_schanuel"
+      ],
+      "node": "N7",
+      "statement": "Apply `schanuel_pinpoint_iff_bound` to verify that `schanuel_pinpoint` holds unconditionally when `Tuple = list nat`, `dim_q_lin_indep zs n` states $n \\le \\mathrm{length}\\,zs$, and `tr_deg_of zs = length zs`, and contrast this with the open complex-exponential case.",
+      "hint": "The equivalence reduces the 1D `P03e` polyhedron `schanuel_polyhedron n (length zs)` directly to the natural-number inequality `n <= length zs`.",
+      "solution": "By `schanuel_pinpoint_iff_bound`, it suffices to prove `forall zs n, (n <= length zs)%nat -> (n <= length zs)%nat`, which holds by assumption. In contrast, for complex tuples `(z_1,...,z_n)`, proving $\\operatorname{tr.deg}_{\\mathbb{Q}} \\mathbb{Q}(z, e^z) \\ge \\dim_{\\mathbb{Q}} \\operatorname{span}(z)$ requires ruling out all unknown algebraic relations among exponentials, which remains open."
     }
   ]
 }

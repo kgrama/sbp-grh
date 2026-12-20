@@ -5,7 +5,7 @@
   "title": "Effective Shafarevich finiteness (genus 1)",
   "cluster": "Mordell & Faltings",
   "classical_statement": "Shafarevich's theorem: for every finite set $S$ of primes there are only finitely many elliptic curves over $\\mathbb{Q}$, up to isomorphism, with good reduction outside $S$. The effective version asks for an explicit bound on the coefficients $A,B$ of a model $y^2=x^3+Ax+B$ of such a curve, in terms of $S$.",
-  "coq_summary": "Assuming `abc_conjecture` as an argument, `abc_implies_shafarevich_g1_bounded` proves that for every $R_0 \\ge 1$ there is $M>0$ with $A \\le M$ and $B \\le M$ for all natural numbers $A,B \\ge 1$ with $\\gcd(4A^3,27B^2)=1$ and $\\mathrm{rad}(A)\\,\\mathrm{rad}(B)\\,\\mathrm{rad}(D)\\le R_0$, where $D=4A^3+27B^2$. The lemma `im_abc_implies_shafarevich_g1` gives the same statement for pairs of `int_master` states.",
+  "coq_summary": "Assuming `abc_conjecture` as an argument, `abc_implies_shafarevich_g1_bounded` proves that for every $R_0 \\ge 1$ there is $M>0$ with $A \\le M$ and $B \\le M$ for all natural numbers $A,B \\ge 1$ with $\\gcd(4A^3,27B^2)=1$ and $\\mathrm{rad}(A)\\,\\mathrm{rad}(B)\\,\\mathrm{rad}(D)\\le R_0$, where $D=4A^3+27B^2$. The lemma `im_abc_implies_shafarevich_g1` gives the same statement for pairs of `int_master` states. Module `P125_DiscretizationStabilityClosures` (`stable_valuation_abc_beal_fermat_shafarevich`, clause d) proves unconditionally that bounded-valuation genus-1 Weierstrass pairs with $\\mathrm{rad}(A)\\mathrm{rad}(B)\\mathrm{rad}(D) \\le R_0$ and $A \\le (\\mathrm{rad}\\,A)^{e_{\\max}}, B \\le (\\mathrm{rad}\\,B)^{e_{\\max}}$ satisfy the explicit ceiling $A, B \\le R_0^{e_{\\max}}$ without `abc_conjecture`.",
   "status": "conditional",
   "status_note": "Conditional: `abc_implies_shafarevich_g1_bounded` (P111_MordellShafarevich.v:156) and `abc_implies_shafarevich_varieties_g1` (P203_ExplicitCardClosures) both take `abc_conjecture` as an explicit hypothesis; together they prove boundedness and explicit finite-list enumeration of short Weierstrass pairs $(A,B)$ under `weierstrass_good_outside S 1`.",
   "gap": "The engine has no elliptic curves over $\\mathbb{Q}$, only integer pairs $(A,B)$ with the discriminant core $D=4A^3+27B^2$ and the coprimality condition $\\gcd(4A^3,27B^2)=1$. The finiteness input is a bound on the product $\\mathrm{rad}(A)\\,\\mathrm{rad}(B)\\,\\mathrm{rad}(D)$ rather than a fixed finite set of bad primes.",
@@ -15,7 +15,8 @@
     "P201c_IntMasterMordell",
     "P02d_IntegerMaster",
     "N16_RadicalLine",
-    "P203_ExplicitCardClosures"
+    "P203_ExplicitCardClosures",
+    "P125_DiscretizationStabilityClosures"
   ],
   "bands": [
     "Definitions",
@@ -195,6 +196,16 @@
         "N10",
         "N15"
       ]
+    },
+    {
+      "id": "N17",
+      "band": 2,
+      "label": "Bounded-valuation Weierstrass ceiling R0^e_max without ABC",
+      "coq": "P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich",
+      "explain": "Clause (d) proves $A, B \\le R_0^{e_{\\max}}$ unconditionally whenever $\\mathrm{rad}(A)\\mathrm{rad}(B)\\mathrm{rad}(D) \\le R_0$ and prime-power exponents are bounded by $e_{\\max}$.",
+      "deps": [
+        "N16"
+      ]
     }
   ],
   "parts": [
@@ -356,6 +367,18 @@
       "statement": "Explain how `abc_implies_shafarevich_varieties_g1` converts the coordinate bounds $A \\le M, B \\le M$ of `abc_implies_shafarevich_g1_bounded` into an explicit finite list of encoded curves.",
       "hint": "Map $(A,B)$ with $A,B\\le K$ to a code, and bound the code by the Cantor code of $(K,K)$.",
       "solution": "Choosing $R_0=\\max(1,\\prod S)$, `abc_implies_shafarevich_g1_bounded` gives $M$ with $A,B\\le M$. Put $K=\\lceil M\\rceil$. The Cantor pairing is increasing in each argument, so $\\mathrm{cantor\\_pair}(A,B)\\le\\mathrm{cantor\\_pair}(K,K)$. The list `seq 0 (cantor_pair K K + 1)` therefore contains every code of a good pair, which proves `shafarevich_varieties_pinpoint weierstrass_good_outside`."
+    },
+    {
+      "id": "3.5",
+      "part": 3,
+      "title": "Unconditional R0^e_max ceiling for bounded-valuation Weierstrass pairs",
+      "coq": [
+        "P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich"
+      ],
+      "node": "N17",
+      "statement": "Verify that `rad A * rad B * rad D <= R0` together with $A \\le (\\mathrm{rad}\\,A)^{e_{\\max}}$ and $B \\le (\\mathrm{rad}\\,B)^{e_{\\max}}$ implies $A, B \\le R_0^{e_{\\max}}$ without invoking `abc_conjecture`.",
+      "hint": "Use `rad_pos` on the other two factors to get $\\mathrm{rad}(A) \\le R_0$ and $\\mathrm{rad}(B) \\le R_0$.",
+      "solution": "Since `rad_pos` guarantees every radical is at least $1$, $\\mathrm{rad}(A) \\le \\mathrm{rad}(A)\\mathrm{rad}(B)\\mathrm{rad}(D) \\le R_0$, and symmetrically $\\mathrm{rad}(B) \\le R_0$. Monotonicity of $x \\mapsto x^{e_{\\max}}$ (`nat_pow_le_mono_p125`) gives $A \\le (\\mathrm{rad}\\,A)^{e_{\\max}} \\le R_0^{e_{\\max}}$ and $B \\le R_0^{e_{\\max}}$."
     }
   ],
   "expansion": {

@@ -5,7 +5,7 @@
   "title": "Effective Mordell bound for Fermat curves",
   "cluster": "Mordell & Faltings",
   "classical_statement": "For a smooth projective curve $C$ of genus $g \\ge 2$ over a number field $K$, the effective Mordell statement asks for a computable bound on the heights of the points of $C(K)$. The Fermat curves $x^n + y^n = z^n$ with $n \\ge 4$ have genus $(n-1)(n-2)/2 \\ge 3$. By the Fermat-Wiles theorem (Wiles 1995, with Taylor) their solutions in positive integers are empty for $n \\ge 3$. Effective Mordell is open in general.",
-  "coq_summary": "The Coq theorem `abc_implies_fermat_effective_mordell` derives from `abc_conjecture` one bound $Z_{\\max}$ on $x$, $y$ and $z$ for all coprime positive solutions of $x^n + y^n = z^n$ with $n \\ge 4$. The `int_master` version and the plane-curve trichotomy restate it and take the same hypothesis.",
+  "coq_summary": "The Coq theorem `abc_implies_fermat_effective_mordell` derives from `abc_conjecture` one bound $Z_{\\max}$ on $x$, $y$ and $z$ for all coprime positive solutions of $x^n + y^n = z^n$ with $n \\ge 4$. The `int_master` version and the plane-curve trichotomy restate it and take the same hypothesis. Module `P125_DiscretizationStabilityClosures` (`stable_valuation_abc_beal_fermat_shafarevich`, clause c) proves unconditionally that no coprime Fermat solution $(x, y, z, n)$ with $n \\ge 4$ satisfies the stable radical bound $z^n \\le \\mathrm{rad}(x^n y^n z^n)$.",
   "status": "conditional",
   "status_note": "Conditional: `abc_implies_fermat_effective_mordell` (P111_MordellShafarevich.v:279) takes `abc_conjecture` as a hypothesis. No hypothesis-free theorem gives the bound for Fermat curves.",
   "gap": "The Coq statement covers only the Fermat family with $n \\ge 4$ and bounds coprime positive solutions. Effective Mordell asks for a bound on rational points of every curve of genus at least 2. The engine does not use the fact that the Fermat solution sets are empty.",
@@ -14,7 +14,8 @@
     "P111_MordellShafarevich",
     "P201c_IntMasterMordell",
     "P202b_PlaneCurveGenus",
-    "N16_RadicalLine"
+    "N16_RadicalLine",
+    "P125_DiscretizationStabilityClosures"
   ],
   "bands": [
     "Definitions",
@@ -184,6 +185,16 @@
       "coq": "P201c_IntMasterMordell.im_genus0_pythagorean",
       "explain": "For `int_master` states $\\mu, \\nu$ with signed readings $u, v$: $(u^2 - v^2)^2 + (2uv)^2 = (u^2 + v^2)^2$.",
       "deps": []
+    },
+    {
+      "id": "N17",
+      "band": 2,
+      "label": "No Fermat n >= 4 solution satisfies stable radical bound",
+      "coq": "P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich",
+      "explain": "Clause (c) proves that every coprime Fermat solution with $n \\ge 4$ satisfies $\\mathrm{rad}(x^n y^n z^n) \\le z^3 < z^n$, excluding it from the stable radical regime $c \\le \\mathrm{rad}(abc)$.",
+      "deps": [
+        "N7"
+      ]
     }
   ],
   "parts": [
@@ -287,6 +298,18 @@
       "statement": "Show that `smooth_plane_genus` takes the value $0$ at $d = 1$ and $d = 2$.",
       "hint": "Compute $d - 1$ and $d - 2$ with truncated subtraction.",
       "solution": "For $d = 1$, $d - 1 = 0$, so the product $(d-1)(d-2)$ is $0$ and $0/2 = 0$. For $d = 2$, $d - 2 = 0$, so the product is $0$ and again the genus is $0$."
+    },
+    {
+      "id": "3.3",
+      "part": 2,
+      "title": "Excluding Fermat n >= 4 solutions from the stable radical regime",
+      "coq": [
+        "P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich"
+      ],
+      "node": "N17",
+      "statement": "Prove without `abc_conjecture` that for any coprime Fermat solution $x^n + y^n = z^n$ with $n \\ge 4$, $z^n \\le \\mathrm{rad}(x^n y^n z^n)$ is impossible.",
+      "hint": "Use `fermat_solution_bounds` to get $x, y < z$ and $z \\ge 2$, then bound $\\mathrm{rad}(x^n y^n z^n) \\le xyz < z^3 < z^n$.",
+      "solution": "From `fermat_solution_bounds`, $1 \\le x, y < z$ and $z \\ge 2$. By `rad_mul_le` and `rad_pow_le`, $\\mathrm{rad}(x^n y^n z^n) \\le \\mathrm{rad}(x^n)\\mathrm{rad}(y^n)\\mathrm{rad}(z^n) \\le xyz \\le z^3$. Since $z \\ge 2$ and $n \\ge 4$, `Nat.pow_lt_mono_r` gives $z^3 < z^n$, contradicting $z^n \\le \\mathrm{rad}(x^n y^n z^n)$."
     }
   ],
   "expansion": {

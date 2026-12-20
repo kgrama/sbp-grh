@@ -5,7 +5,7 @@
   "title": "Beal's conjecture and the ABC 12/11 quality threshold",
   "cluster": "ABC & Szpiro",
   "classical_statement": "If $A^x + B^y = C^z$ where $A, B, C, x, y, z$ are positive integers with $x, y, z \\ge 3$, then $A, B, C$ must share a common prime factor, equivalently $\\gcd(A, B, C) > 1$. This is Beal's conjecture (formulated by Andrew Beal in 1993), generalizing Fermat's Last Theorem ($x = y = z$). It is open; non-coprime solutions such as $2^3 + 2^3 = 2^4$ and $3^3 + 6^3 = 3^5$ exist abundantly.",
-  "coq_summary": "Module `P113c_BealConjecture` formalizes `beal_solution`, `beal_coprime_solution`, and `beal_conjecture`. Unconditionally, it proves $\\gcd(\\gcd(A,B),C)=1 \\iff \\gcd(A,B)=1$ (`beal_gcd_eq_1_iff`), pairwise coprimality of $(A, B, C)$ (`beal_pairwise_coprime`), equivalence to having no coprime solution (`beal_conjecture_iff_no_coprime`), implication of Fermat's Last Theorem (`beal_implies_flt`), concrete non-coprime witnesses, the exact reciprocal bound $1/x + 1/y + 1/z \\le 11/12$ whenever $\\max(x,y,z) \\ge 4$, the base-invariant quality floor $q(A^x, B^y, C^z) \\ge 12/11$ (`beal_quality_lower_bound`), and the `P03e` quality polyhedron `beal_quality_polyhedron`. Conditionally, `abc_implies_beal_uniform_bound` deduces a uniform height bound $(C^z)^{13/288} \\le K$ from `P109_ABC.abc_conjecture`, and `quality_cap_and_cubic_close_beal` closes full `beal_conjecture` from any ABC quality cap $q < 12/11$ together with cubic $(3,3,3)$ closure.",
+  "coq_summary": "Module `P113c_BealConjecture` formalizes `beal_solution`, `beal_coprime_solution`, and `beal_conjecture`. Unconditionally, it proves $\\gcd(\\gcd(A,B),C)=1 \\iff \\gcd(A,B)=1$ (`beal_gcd_eq_1_iff`), pairwise coprimality of $(A, B, C)$ (`beal_pairwise_coprime`), equivalence to having no coprime solution (`beal_conjecture_iff_no_coprime`), implication of Fermat's Last Theorem (`beal_implies_flt`), concrete non-coprime witnesses, the exact reciprocal bound $1/x + 1/y + 1/z \\le 11/12$ whenever $\\max(x,y,z) \\ge 4$, the base-invariant quality floor $q(A^x, B^y, C^z) \\ge 12/11$ (`beal_quality_lower_bound`), and the `P03e` quality polyhedron `beal_quality_polyhedron`. Conditionally, `abc_implies_beal_uniform_bound` deduces a uniform height bound $(C^z)^{13/288} \\le K$ from `P109_ABC.abc_conjecture`, and `quality_cap_and_cubic_close_beal` closes full `beal_conjecture` from any ABC quality cap $q < 12/11$ together with cubic $(3,3,3)$ closure. Module `P125_DiscretizationStabilityClosures` (`stable_valuation_abc_beal_fermat_shafarevich`, clause b) records directly that zero non-cubic coprime Beal solutions ($x \\ge 4$, $y \\ge 4$, or $z \\ge 4$) exist in the strictly stable ABC quality regime $q < 12/11$.",
   "status": "conditional",
   "status_note": "Conditional: `quality_cap_and_cubic_close_beal` (P113c_BealConjecture.v:401-419) closes `beal_conjecture` from two explicit hypotheses: a uniform ABC quality cap $q < 12/11$ (or `abc_conjecture` via `abc_implies_beal_uniform_bound`) and exclusion of coprime cubic solutions $A^3 + B^3 = C^3$. The Fermat reduction `beal_implies_flt`, quality floor $12/11$, and non-coprime witnesses are unconditional.",
   "gap": "No theorem proves `beal_conjecture` unconditionally. While `abc_implies_beal_uniform_bound` bounds $(C^z)^{13/288}$ uniformly across all non-cubic exponent triples under `P109_ABC.abc_conjecture`, ruling out finitely many surviving large solutions under an asymptotic ABC constant $K$ requires computational search, whereas an explicit quality cap $q < 12/11$ paired with Fermat's $n=3$ theorem (`quality_cap_and_cubic_close_beal`) closes the full conjecture.",
@@ -31,7 +31,8 @@
     "N14_DivisorConvLine",
     "N16_RadicalLine",
     "P02b_PrimePositionCylinder",
-    "P03e_HalfSpacePolyhedron"
+    "P03e_HalfSpacePolyhedron",
+    "P125_DiscretizationStabilityClosures"
   ],
   "bands": [
     "Definitions & Witnesses",
@@ -54,7 +55,9 @@
       "label": "Coprime Beal solution",
       "coq": "P113c_BealConjecture.beal_coprime_solution",
       "explain": "A `beal_solution` satisfying $\\gcd(\\gcd(A,B),C) = 1$, i.e. a potential counterexample to Beal's conjecture.",
-      "deps": ["N1"]
+      "deps": [
+        "N1"
+      ]
     },
     {
       "id": "N3",
@@ -62,7 +65,9 @@
       "label": "Beal conjecture statement",
       "coq": "P113c_BealConjecture.beal_conjecture",
       "explain": "Universal statement asserting that every `beal_solution` satisfies $2 \\le \\gcd(\\gcd(A,B),C)$.",
-      "deps": ["N1"]
+      "deps": [
+        "N1"
+      ]
     },
     {
       "id": "N4",
@@ -70,7 +75,9 @@
       "label": "Concrete non-coprime witnesses",
       "coq": "P113c_BealConjecture.beal_concrete_noncoprime_witnesses",
       "explain": "Verifies $2^3+2^3=2^4$ ($\\gcd=2$), $3^3+6^3=3^5$ ($\\gcd=3$), and $7^3+7^4=14^3$ ($\\gcd=7$) satisfy `beal_solution` with shared prime factors.",
-      "deps": ["N1"]
+      "deps": [
+        "N1"
+      ]
     },
     {
       "id": "N5",
@@ -78,7 +85,9 @@
       "label": "Pairwise coprimality of A, B, C",
       "coq": "P113c_BealConjecture.beal_pairwise_coprime",
       "explain": "Proves via prime factors (`N14.exists_prime_factor`) that $\\gcd(\\gcd(A,B),C)=1$ forces $\\gcd(A,B)=\\gcd(A,C)=\\gcd(B,C)=1$ for any `beal_solution`.",
-      "deps": ["N2"]
+      "deps": [
+        "N2"
+      ]
     },
     {
       "id": "N6",
@@ -86,7 +95,9 @@
       "label": "Kuttaka ABC triple lift",
       "coq": "P113c_BealConjecture.beal_coprime_implies_abc_triple",
       "explain": "Uses `P113_DiophantineCorollaries.kuttaka_gcd_pow_pq` to lift $\\gcd(A,B)=1$ to $\\gcd(A^x, B^y)=1$, forming `P109_ABC.abc_triple (A^x) (B^y) (C^z)`.",
-      "deps": ["N5"]
+      "deps": [
+        "N5"
+      ]
     },
     {
       "id": "N7",
@@ -94,7 +105,9 @@
       "label": "Beal implies Fermat's Last Theorem",
       "coq": "P113c_BealConjecture.beal_implies_flt",
       "explain": "Specializes $x=y=z=n \\ge 3$: `beal_conjecture` forbids every coprime `P111_MordellShafarevich.fermat_solution x y z n`.",
-      "deps": ["N3"]
+      "deps": [
+        "N3"
+      ]
     },
     {
       "id": "N8",
@@ -102,7 +115,9 @@
       "label": "Radical product bound",
       "coq": "P113c_BealConjecture.beal_rad_le_prod",
       "explain": "Proves $\\mathrm{rad}(A^x B^y C^z) \\le ABC$ by combining `N16_RadicalLine.rad_mul_le`, `rad_pow_le_rad`, and `rad_le`.",
-      "deps": ["N2"]
+      "deps": [
+        "N2"
+      ]
     },
     {
       "id": "N9",
@@ -118,7 +133,11 @@
       "label": "ABC quality floor 12/11",
       "coq": "P113c_BealConjecture.beal_quality_lower_bound",
       "explain": "Proves $\\mathrm{rad}(A^x B^y C^z)^{12/11} \\le C^z$ (`beal_abc_rad_power_lower`) and hence `P109_ABC.abc_quality lnB (A^x) (B^y) (C^z) >= 12/11` for every base $\\mathrm{lnB} > 0$.",
-      "deps": ["N6", "N8", "N9"]
+      "deps": [
+        "N6",
+        "N8",
+        "N9"
+      ]
     },
     {
       "id": "N11",
@@ -126,7 +145,9 @@
       "label": "Beal quality P03e polyhedron",
       "coq": "P113c_BealConjecture.beal_quality_polyhedron_feasible_iff",
       "explain": "Characterizes feasibility of `beal_quality_polyhedron hC hr q_cap` in `P03e_HalfSpacePolyhedron` as $(12/11)\\,h_r \\le h_C \\le q_{\\mathrm{cap}}\\,h_r$.",
-      "deps": ["N10"]
+      "deps": [
+        "N10"
+      ]
     },
     {
       "id": "N12",
@@ -134,7 +155,9 @@
       "label": "Uniform ABC height bound (13/288)",
       "coq": "P113c_BealConjecture.abc_implies_beal_uniform_bound",
       "explain": "Instantiates `P109_ABC.abc_conjecture` at $\\varepsilon = 1/24$ to obtain a single constant $K > 0$ with $(C^z)^{13/288} \\le K$ for all non-cubic coprime Beal solutions.",
-      "deps": ["N10"]
+      "deps": [
+        "N10"
+      ]
     },
     {
       "id": "N13",
@@ -142,7 +165,10 @@
       "label": "Quality cap refutes non-cubic Beal",
       "coq": "P113c_BealConjecture.quality_cap_refutes_beal_non_cubic",
       "explain": "Any global quality ceiling $q_{\\mathrm{cap}} < 12/11$ over `abc_triple` makes non-cubic coprime Beal solutions impossible.",
-      "deps": ["N10", "N11"]
+      "deps": [
+        "N10",
+        "N11"
+      ]
     },
     {
       "id": "N14",
@@ -150,7 +176,20 @@
       "label": "Quality cap + cubic closure = Beal",
       "coq": "P113c_BealConjecture.quality_cap_and_cubic_close_beal",
       "explain": "Deciding theorem: combining any ABC quality cap $q < 12/11$ with exclusion of $(3,3,3)$ coprime solutions implies full `beal_conjecture`.",
-      "deps": ["N3", "N13"]
+      "deps": [
+        "N3",
+        "N13"
+      ]
+    },
+    {
+      "id": "N15",
+      "band": 3,
+      "label": "No non-cubic Beal solution in strictly stable q < 12/11 regime",
+      "coq": "P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich",
+      "explain": "Clause (b) proves directly from `beal_quality_lower_bound` that any non-cubic coprime Beal solution violates the strictly stable quality threshold $q < 12/11$.",
+      "deps": [
+        "N14"
+      ]
     }
   ],
   "main_node": "N14",
@@ -257,6 +296,18 @@
       "statement": "Why must $(x, y, z) = (3, 3, 3)$ be handled separately from all other exponent triples $(x, y, z) \\ge 3$ in the ABC quality approach to Beal's conjecture?",
       "hint": "Evaluate $\\frac{1}{3} + \\frac{1}{3} + \\frac{1}{3}$.",
       "solution": "When $x = y = z = 3$, the reciprocal sum is $1/3 + 1/3 + 1/3 = 1$, so the radical bound $\\mathrm{rad}(A^3 B^3 C^3) \\le ABC \\le (C^3)^{1}$ gives no power saving below $C^3$: the quality lower bound drops to $1$, which ABC allows infinitely often in principle (though Fermat's theorem at $n=3$ excludes coprime cubic solutions by Euler's descent). For every other triple $x, y, z \\ge 3$, at least one exponent is $\\ge 4$, yielding the gap $12/11 > 1$."
+    },
+    {
+      "id": "43.9",
+      "part": 2,
+      "title": "Ruling out non-cubic coprime Beal solutions for q < 12/11",
+      "coq": [
+        "P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich"
+      ],
+      "node": "N15",
+      "statement": "Using `beal_quality_lower_bound`, prove clause (b) of `stable_valuation_abc_beal_fermat_shafarevich`: no non-cubic coprime Beal solution can have ABC quality strictly below $12/11$.",
+      "hint": "Combine `12 / 11 <= abc_quality` with the assumption `abc_quality < 12 / 11` by `lra`.",
+      "solution": "By `beal_quality_lower_bound`, any coprime Beal solution with $\\max(x, y, z) \\ge 4$ satisfies $q(A^x, B^y, C^z) \\ge 12/11$ for every $\\ln B > 0$. This immediately contradicts $q < 12/11$, so all non-cubic coprime Beal solutions are forced out of the strictly stable quality regime."
     }
   ]
 }

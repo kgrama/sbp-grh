@@ -11,7 +11,7 @@
     "fc": "papers/rh-disc-flowchart.html"
   },
   "classical_statement": "Combining input discretization (`P118b`), Selberg-class function discretization (`P122`, Zenodo 25395862), flat conformal $L$-metric connection bounds (`P121`), and unforced 3D Navier-Stokes equivalence (`P120b`), the Riemann Hypothesis is proved to be a discretization problem over both its inputs (additive truncation vs multiplicative Euler sieve vs Hermitian Kuttaka spectrum) and the function (Selberg-class degree/parameters and $L$-metric connection regularity).",
-  "coq_summary": "Module `P123_RhDiscretizationGeneralCase` proves `rh_is_a_discretization_problem_over_inputs_and_function`, unifying all four machine-checked proofs: (1) on $\\chi_5$, additive $N=3$ truncation has an exact off-line zero $\\sigma^* \\in (1/2, 1)$ while the multiplicative Euler sieve on `[3; 2]` is nonzero at the same $\\sigma^*$ (`P118b`), (2) real degree $d = 7/2 > 3$ in the Selberg class has no critical-line zeros and saturates the off-line zero-density exponent (`P122`), (3) the $N33$ conformal $L$-metric is flat ($K = 0$) with radial Christoffel symbol $-\\operatorname{Re} V$ (`P121`), and (4) integer degree $d \\ge 5$ Selberg witnesses violate RH and Selberg A & B (`P122`).",
+  "coq_summary": "Module `P123_RhDiscretizationGeneralCase` proves `rh_is_a_discretization_problem_over_inputs_and_function`, unifying all four machine-checked proofs: (1) on $\\chi_5$, additive $N=3$ truncation has an exact off-line zero $\\sigma^* \\in (1/2, 1)$ while the multiplicative Euler sieve on `[3; 2]` is nonzero at the same $\\sigma^*$ (`P118b`), (2) real degree $d = 7/2 > 3$ in the Selberg class has no critical-line zeros and saturates the off-line zero-density exponent (`P122`), (3) the $N33$ conformal $L$-metric is flat ($K = 0$) with radial Christoffel symbol $-\\operatorname{Re} V$ (`P121`), and (4) integer degree $d \\ge 5$ Selberg witnesses violate RH and Selberg A & B (`P122`). Module `P125_DiscretizationStabilityClosures` (`discretization_three_regime_rh_synthesis`) extends this 4-proof synthesis with the explicit Stable/Metastable/Unstable classification: Stable finite multiplicative Euler products (`euler_finite_product_connection_bounded`), Metastable strict growth of the ray Christoffel ceiling (`euler_prod_conn_ceiling_strict_mono`), and Unstable off-line discretizations (`P123`).",
   "status": "proved",
   "status_note": "Unconditionally proved in `P123_RhDiscretizationGeneralCase.v` with zero `Admitted`, zero custom `Axiom`, and zero `Parameter`.",
   "gap": "None for the 4-proof discretization synthesis itself; the classical Riemann Hypothesis for $\\zeta(s)$ remains conditional on the global radial Christoffel connection bound in `P121_TensorGeometryGrh`.",
@@ -20,7 +20,8 @@
     "P123_RhDiscretizationGeneralCase",
     "P122_SelbergClassCounterexamples",
     "P121_TensorGeometryGrh",
-    "P118b_ErhDiscretizationDependence"
+    "P118b_ErhDiscretizationDependence",
+    "P125_DiscretizationStabilityClosures"
   ],
   "bands": [
     "Input Discretization (P118b)",
@@ -42,7 +43,9 @@
       "label": "Euler sieve zero-free on Re(s) > 0",
       "coq": "P118b_ErhDiscretizationDependence.multiplicative_euler_discretization_zero_free",
       "explain": "Multiplicative Euler-sieve discretization on the exact same primes `[3; 2]` is unconditionally nonzero at $\\sigma^*$.",
-      "deps": ["N1"]
+      "deps": [
+        "N1"
+      ]
     },
     {
       "id": "N3",
@@ -58,7 +61,21 @@
       "label": "RH as input + function discretization",
       "coq": "P123_RhDiscretizationGeneralCase.rh_is_a_discretization_problem_over_inputs_and_function",
       "explain": "Combines `P118b`, `P121`, and `P122` into one machine-checked theorem establishing RH as a discretization problem over both inputs and the function.",
-      "deps": ["N1", "N2", "N3"]
+      "deps": [
+        "N1",
+        "N2",
+        "N3"
+      ]
+    },
+    {
+      "id": "N5",
+      "band": 2,
+      "label": "Three-regime Stable / Metastable / Unstable RH synthesis",
+      "coq": "P125_DiscretizationStabilityClosures.discretization_three_regime_rh_synthesis",
+      "explain": "Unconditionally extends `rh_is_a_discretization_problem_over_inputs_and_function` with Stable finite multiplicative Euler products and Metastable monotone ceiling growth.",
+      "deps": [
+        "N4"
+      ]
     }
   ],
   "main_node": "N4",
@@ -145,6 +162,18 @@
       "statement": "Distinguish clearly what `rh_is_a_discretization_problem_over_inputs_and_function` proves unconditionally under `Print Assumptions` versus what hypothesis remains open to close classical RH for $\\zeta(s)$ via `P121`.",
       "hint": "Check the four conjuncts of `P123` (zero hypotheses!) versus the premise `eta_connection_bounded_on_rays` in `P121.tensor_connection_bound_closes_rh`.",
       "solution": "`rh_is_a_discretization_problem_over_inputs_and_function` has zero hypotheses and depends only on Rocq's standard Dedekind-real axioms plus `Classical_Prop.classic` (used via `P118b`), unconditionally proving the $\\chi_5$ additive/multiplicative split, local $S^1$ nonvanishing, $d \\ge 5$ prime-sum correlation, $d = 7/2$ non-integrality/saturation, and $K = 0, \\Gamma^0_{00} = -V_r$. Closing classical RH for $\\zeta(s)$ requires proving the open ray upper bound $\\Gamma^0_{00} \\le M_{a,t}$ on $(1/2, 2]$."
+    },
+    {
+      "id": "71.7",
+      "part": 2,
+      "title": "Connecting P123 four-proof synthesis to the P125 three-regime law",
+      "coq": [
+        "P125_DiscretizationStabilityClosures.discretization_three_regime_rh_synthesis"
+      ],
+      "node": "N5",
+      "statement": "Explain how `discretization_three_regime_rh_synthesis` embeds the entire `P123` four-proof theorem as the Unstable regime alongside Stable finite multiplicative Euler products and Metastable ceiling growth.",
+      "hint": "Check the four top-level conjuncts of `discretization_three_regime_rh_synthesis`.",
+      "solution": "The first two conjuncts prove that every finite multiplicative Euler product has bounded ray Christoffel symbol (`eta_connection_bounded_on_rays`) and nonzero sieve denominator on $\\operatorname{Re}(s) > 0$ (Stable). The third conjunct proves adjoining each prime $p \\ge 2$ strictly increases the ray ceiling $\\sum (\\ln p)/(p^a - 1)$ (Metastable growth). The fourth conjunct embeds `rh_is_a_discretization_problem_over_inputs_and_function` verbatim, capturing the Unstable off-line phenomena from `P118b`, `P121`, and `P122`."
     }
   ]
 }

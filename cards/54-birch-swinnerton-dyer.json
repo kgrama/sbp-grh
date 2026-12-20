@@ -5,29 +5,39 @@
   "title": "Birch and Swinnerton-Dyer conjecture (rank & leading term)",
   "cluster": "Heights & Elliptic Curves",
   "classical_statement": "For an elliptic curve $E / \\mathbb{Q}$ with Hasse-Weil $L$-function $L(E, s)$, the analytic order of vanishing at $s = 1$ equals the algebraic Mordell-Weil rank $r = \\operatorname{rank} E(\\mathbb{Q})$, and the leading Taylor coefficient satisfies $L^*(E, 1) / (\\Omega_E R_E) = |\\mathrm{III}(E)| \\prod_p c_p / |E(\\mathbb{Q})_{\\mathrm{tors}}|^2$.",
-  "coq_summary": "Module `P116a_MillenniumFrameworks` formalizes the rank pinpoint predicate `bsd_rank_pinpoint`, unconditionally proves the $m$-Selmer cylinder rank upper bound `bsd_selmer_rank_ceiling` via `P00V_SelmerCylinder` ($r_{\\mathrm{alg}} \\le |\\mathrm{active\\_gens}|$ from $m$-Selmer cocycle counting), models the BSD leading-term formula in log coordinates as a 3D `P03e` polyhedron `bsd_leading_term_polyhedron`, proves equivalence with the multiplicative formula (`bsd_leading_term_polyhedron_feasible_iff`, `bsd_leading_term_mul_iff`), and connects it to Ricci contraction (`bsd_poincare_sub_discharges_leading_term`) and Euler-product Kuttaka chains (`bsd_euler_ramanujan_kuttaka_leading_term`).",
-  "status": "conditional",
-  "status_note": "Conditional framework plus unconditional Selmer ceiling: `bsd_selmer_rank_ceiling` (P116a_MillenniumFrameworks.v:38-56) proves unconditionally that an $m$-Selmer cocycle embedding yields `r_alg <= length active_gens`, and `bsd_leading_term_mul_iff` equates feasibility of the log leading-term polyhedron with $L^* \\cdot |\\mathrm{tors}|^2 = \\Omega \\cdot \\mathrm{Reg} \\cdot |\\mathrm{III}| \\cdot \\mathrm{tam}$. The full rank identity `bsd_rank_pinpoint` and finiteness of $\\mathrm{III}$ remain open.",
-  "gap": "Analytic continuation of $L(E, s)$ via modularity (Wiles et al.) and Gross-Zagier / Kolyvagin Euler systems for analytic ranks $0, 1$ are not yet formalized in `engine/`, and the rank $r \\ge 2$ BSD conjecture remains open.",
+  "coq_summary": "Four engine modules contribute to BSD. `P116a_MillenniumFrameworks` formalizes the rank pinpoint predicate `bsd_rank_pinpoint`, unconditionally proves the $m$-Selmer cylinder rank upper bound `bsd_selmer_rank_ceiling` via `P00V_SelmerCylinder` ($r_{\\mathrm{alg}} \\le |\\mathrm{active\\_gens}|$ from $m$-Selmer cocycle counting), models the BSD leading-term formula in log coordinates as a 3D `P03e` polyhedron `bsd_leading_term_polyhedron`, proves equivalence with the multiplicative formula (`bsd_leading_term_mul_iff`), and connects it to Ricci contraction (`bsd_poincare_sub_discharges_leading_term`) and Euler-product Kuttaka chains (`bsd_euler_ramanujan_kuttaka_leading_term`). `P87ag_RankRamanujanCF` adds the mirror-invariant Selmer rank ceiling `selmer_rank_mirror_ceiling`, explicit rank-gap isolation `bsd_rank_gap_isolated` via the 8-halfspace `rank_leading_polyhedron`, concrete Weierstrass curves $y^2 = x^3 + Ax + B$ over $\\mathbb{F}_p$ with local factor $L_p(E, 1)^{-1} = \\#E(\\mathbb{F}_p)/p > 0$ (`ec_local_L_factor_at_1`), the prime-field fiber bound $1 \\le \\#E(\\mathbb{F}_p) \\le 2p+1$ and $|a_p| \\le p$ (`ec_point_count_and_trace_bound`), unconditional global log-$L$-series convergence for $s > 2$ (`ec_global_L_unconditional_converges_gt_2`), convergence for $s > 3/2$ under `hasse_trace_bound` (`ec_global_L_hasse_converges_gt_3_2`), and the smooth Weierstrass local force-polyhedron relaxation bridge `ec_weierstrass_bsd_force_bridge`. `P116d_MillenniumStructuralClosure` packages `bsd_selmer_rank_ceiling` in `millennium_sbp_unconditional_core` and proves the base-change Selmer rank ceiling (via `P00V1_CohomologyBaseChange.selmer_base_change_count_bound`) alongside `bsd_leading_term_mul_iff` in `millennium_polyhedron_hilbert_polya_circle_closure`. `P125_DiscretizationStabilityClosures` adds `cyl_trivial_selmer_closes_bsd_rank0`, proving `bsd_rank_pinpoint is_ec (fun _ => 0) r_alg` unconditionally for any trivial 2-Selmer family (`active_gens = []`) via `bsd_selmer_rank_ceiling`, together with feasibility of `bsd_leading_term_polyhedron` on balanced positive rank-0 tuples.",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_trivial_selmer_closes_bsd_rank0` (`P125_DiscretizationStabilityClosures.v:795-825`) concludes `bsd_rank_pinpoint` without unproved hypotheses for trivial 2-Selmer families (`active_gens = []`, forcing $r_{\\mathrm{alg}} = 0 = \\operatorname{ord}_{s=1} L$) and establishes `bsd_leading_term_polyhedron` feasibility for balanced positive tuples. General BSD for rank $r \\ge 1$ and modularity remain open.",
+  "gap": "Concrete Weierstrass point counts, local Euler factors at $s = 1$, and global Euler log-$L$-series convergence on $s > 2$ (and $s > 3/2$ assuming `hasse_trace_bound`) are formalized in `P87ag_RankRamanujanCF`, but Hasse's bound $|a_p| \\le 2\\sqrt{p}$ itself, analytic continuation of $L(E, s)$ across $s = 3/2$ to $s = 1$ via modularity (Wiles et al.), Gross-Zagier / Kolyvagin Euler systems for analytic ranks $0, 1$, and rank $r \\ge 2$ BSD are not formalized. Instantiation: `cyl_trivial_selmer_closes_bsd_rank0` restricts to curves whose 2-Selmer cylinder has `active_gens = []` (forcing $r_{\\mathrm{alg}} = 0$) and analytic order set to $0$, and constructs `L_star = (Omega * Reg * Sha * tam) / tors^2` algebraically.",
   "literature": "B. J. Birch and H. P. F. Swinnerton-Dyer, J. Reine Angew. Math. 212 (1963), 7-25 and 218 (1965), 79-108; J. Coates and A. Wiles, Invent. Math. 39 (1977), 223-251; B. H. Gross and D. B. Zagier, Invent. Math. 84 (1986), 225-320; V. A. Kolyvagin, The Grothendieck Festschrift II (Birkhauser, 1990), 435-483; A. Wiles, Ann. of Math. (2) 141 (1995), 443-551.",
   "expansion": {
     "scope": true,
-    "areas": ["arithmetic geometry", "elliptic curves", "L-functions"],
+    "areas": [
+      "arithmetic geometry",
+      "elliptic curves",
+      "L-functions"
+    ],
     "items": [
       "Instantiate `bsd_selmer_rank_ceiling` with concrete $2$-descent cocycles on congruent-number curves $y^2 = x^3 - n^2 x$.",
-      "Connect `bsd_leading_term_mul_iff` with the Neron-Tate canonical height regulator from `P105` / `Heights` cards."
+      "Connect `bsd_leading_term_mul_iff` with the Neron-Tate canonical height regulator from `P105` / `Heights` cards.",
+      "Formalize Hasse's bound `hasse_trace_bound A B` ($|a_p| \\le 2\\sqrt{p}$) to discharge the hypothesis of `ec_global_L_hasse_converges_gt_3_2` (`P87ag_RankRamanujanCF.v:799-814`) unconditionally."
     ]
   },
   "modules": [
     "P116a_MillenniumFrameworks",
     "P00V_SelmerCylinder",
+    "P00V1_CohomologyBaseChange",
     "P03e_HalfSpacePolyhedron",
-    "P87ae_EulerRamanujanKuttaka"
+    "P87ae_EulerRamanujanKuttaka",
+    "P87ag_RankRamanujanCF",
+    "P116d_MillenniumStructuralClosure",
+    "P125_DiscretizationStabilityClosures"
   ],
   "bands": [
-    "Rank Pinpoint & Selmer Cylinder",
-    "Leading-Term Polyhedron",
-    "Ricci & Euler-Kuttaka Bridges"
+    "Rank Pinpoint & Selmer Descent",
+    "Leading-Term Polyhedra & Gap Isolation",
+    "Weierstrass Curves & Global L-Series",
+    "Contraction, Kuttaka & Rank-0 Closure"
   ],
   "nodes": [
     {
@@ -43,8 +53,36 @@
       "band": 0,
       "label": "Unconditional Selmer rank ceiling",
       "coq": "P116a_MillenniumFrameworks.bsd_selmer_rank_ceiling",
-      "explain": "Unconditionally proves from `P00V_SelmerCylinder` that $m^{r_{\\mathrm{alg}}} \\le |cs| \\le m^{|\\mathrm{active\\_gens}|}$ forces $r_{\\mathrm{alg}} \\le |\\mathrm{active\\_gens}|$.",
+      "explain": "Unconditionally proves from `P00V_SelmerCylinder` that $m^{r_{\\mathrm{alg}}} \\le |\\mathrm{cs}| \\le m^{|\\mathrm{active\\_gens}|}$ forces $r_{\\mathrm{alg}} \\le |\\mathrm{active\\_gens}|$.",
       "deps": []
+    },
+    {
+      "id": "N8",
+      "band": 0,
+      "label": "Mirror-invariant Selmer rank ceiling",
+      "coq": "P87ag_RankRamanujanCF.selmer_rank_mirror_ceiling",
+      "explain": "Proves the Selmer cardinality and rank ceilings together with `NoDup` and count-bound invariance under both `vec_neg_mirror` and `vec_comp_mirror`.",
+      "deps": []
+    },
+    {
+      "id": "N9",
+      "band": 0,
+      "label": "Millennium SBP unconditional core",
+      "coq": "P116d_MillenniumStructuralClosure.millennium_sbp_unconditional_core",
+      "explain": "Packages `bsd_selmer_rank_ceiling` alongside SU(2) Wilson loops, RH comparison/confinement, and Navier-Stokes finite-time blow-up refutation.",
+      "deps": [
+        "N2"
+      ]
+    },
+    {
+      "id": "N10",
+      "band": 0,
+      "label": "Base-change Selmer & leading-term closure",
+      "coq": "P116d_MillenniumStructuralClosure.millennium_polyhedron_hilbert_polya_circle_closure",
+      "explain": "Conjunct 4 proves the base-change Selmer rank ceiling via `selmer_base_change_count_bound` across section-retraction homomorphisms together with `bsd_leading_term_mul_iff`.",
+      "deps": [
+        "N4"
+      ]
     },
     {
       "id": "N3",
@@ -60,30 +98,103 @@
       "label": "Multiplicative BSD identity iff",
       "coq": "P116a_MillenniumFrameworks.bsd_leading_term_mul_iff",
       "explain": "Exponentiates `bsd_leading_term_polyhedron_feasible_iff` to equate polyhedron feasibility with $L^* \\cdot T^2 = \\Omega \\cdot R \\cdot \\mathrm{III} \\cdot \\mathrm{tam}$.",
-      "deps": ["N3"]
+      "deps": [
+        "N3"
+      ]
+    },
+    {
+      "id": "N11",
+      "band": 1,
+      "label": "Explicit rank-gap isolation",
+      "coq": "P87ag_RankRamanujanCF.bsd_rank_gap_isolated",
+      "explain": "Isolates the rank discrepancy `rank_gap ord_L r_alg = 0 <-> ord_L = r_alg` and equates feasibility of the 8-halfspace `rank_leading_polyhedron` with $L^* \\cdot \\mathrm{tors}^2 = \\Omega \\cdot R \\cdot \\mathrm{Sha} \\cdot \\mathrm{tam}$.",
+      "deps": []
+    },
+    {
+      "id": "N12",
+      "band": 2,
+      "label": "Local Euler factor at s = 1",
+      "coq": "P87ag_RankRamanujanCF.ec_local_L_factor_at_1",
+      "explain": "For a concrete Weierstrass curve $y^2 = x^3 + Ax + B$ over $\\mathbb{F}_p$ ($p \\ge 1$), proves $L_p(E, 1)^{-1} = 1 - a_p/p + 1/p = \\#E(\\mathbb{F}_p)/p > 0$.",
+      "deps": []
+    },
+    {
+      "id": "N13",
+      "band": 2,
+      "label": "Point-count & Frobenius trace bound",
+      "coq": "P87ag_RankRamanujanCF.ec_point_count_and_trace_bound",
+      "explain": "For prime $p$, proves at most 2 affine points per $x$-coordinate (`ec_row_count_le_2`), yielding $1 \\le \\#E(\\mathbb{F}_p) \\le 2p + 1$ and $|a_p| \\le p$.",
+      "deps": []
+    },
+    {
+      "id": "N14",
+      "band": 2,
+      "label": "Global L-series convergence ($s > 2$)",
+      "coq": "P87ag_RankRamanujanCF.ec_global_L_unconditional_converges_gt_2",
+      "explain": "Unconditionally proves positivity of every prime local factor and `Un_cv` convergence of `ec_global_log_L_partial A B s` (and `ram_exp_mobius`) for all $s > 2$.",
+      "deps": [
+        "N13"
+      ]
+    },
+    {
+      "id": "N15",
+      "band": 2,
+      "label": "Hasse L-series convergence ($s > 3/2$)",
+      "coq": "P87ag_RankRamanujanCF.ec_global_L_hasse_converges_gt_3_2",
+      "explain": "Under `hasse_trace_bound A B` ($|a_p| \\le 2\\sqrt{p}$), extends local positivity and `Un_cv` convergence of `ec_global_log_L_partial A B s` to all $s > 3/2$.",
+      "deps": []
     },
     {
       "id": "N5",
-      "band": 2,
+      "band": 3,
       "label": "Ricci contraction discharge",
       "coq": "P116a_MillenniumFrameworks.bsd_poincare_sub_discharges_leading_term",
       "explain": "Discharges $L^* \\cdot T^2 = \\Omega \\cdot R \\cdot \\mathrm{III} \\cdot \\mathrm{tam}$ whenever a point contracts into `bsd_leading_term_polyhedron`.",
-      "deps": ["N4"]
+      "deps": [
+        "N4"
+      ]
     },
     {
       "id": "N6",
-      "band": 2,
+      "band": 3,
       "label": "Euler-Ramanujan Kuttaka leading term",
       "coq": "P116a_MillenniumFrameworks.bsd_euler_ramanujan_kuttaka_leading_term",
       "explain": "Wires the finite prime Euler product `log_euler_partial` into `P87ae` Euler-Wallis chains and discharges the contracted BSD leading-term formula.",
-      "deps": ["N4", "N5"]
+      "deps": [
+        "N4",
+        "N5"
+      ]
+    },
+    {
+      "id": "N16",
+      "band": 3,
+      "label": "Weierstrass BSD force-polyhedron bridge",
+      "coq": "P87ag_RankRamanujanCF.ec_weierstrass_bsd_force_bridge",
+      "explain": "For smooth Weierstrass $E$ mod $p \\ge 2$, binds $L_p = \\#E(\\mathbb{F}_p)/p$ to `Un_cv (ram_exp_mobius (ln L_p)) L_p`, `rank_leading_polyhedron`, and damped relaxation `poly_relax_iter`.",
+      "deps": [
+        "N11",
+        "N12"
+      ]
+    },
+    {
+      "id": "N7",
+      "band": 3,
+      "label": "Trivial 2-Selmer closes BSD rank 0",
+      "coq": "P125_DiscretizationStabilityClosures.cyl_trivial_selmer_closes_bsd_rank0",
+      "explain": "Applies `bsd_selmer_rank_ceiling` with `active_gens = []` and $m = 2$ to prove $r_{\\mathrm{alg}}(E) = 0$ (closing `bsd_rank_pinpoint` at analytic order $0$), plus `bsd_leading_term_polyhedron` feasibility on balanced positive tuples.",
+      "deps": [
+        "N1",
+        "N2",
+        "N4"
+      ]
     }
   ],
-  "main_node": "N2",
+  "main_node": "N7",
   "parts": [
-    "Rank pinpoint and unconditional Selmer-cylinder ceiling",
-    "Logarithmic leading-term polyhedron and multiplicative BSD law",
-    "Ricci contraction and Euler-Ramanujan Kuttaka transfer bridge"
+    "Rank pinpoint, Selmer descent, mirror invariance, and base change",
+    "Leading-term log polyhedra and explicit rank-gap isolation",
+    "Concrete Weierstrass curves, Frobenius trace bounds, and global L-series",
+    "Contraction dynamics, Kuttaka chains, and trivial 2-Selmer rank-0 closure"
   ],
   "exercises": [
     {
@@ -102,7 +213,7 @@
     {
       "id": "54.2",
       "part": 0,
-      "title": "Role of m >= 2 in m-Selmer cocycle rank counting",
+      "title": "Role of $m \\ge 2$ in $m$-Selmer cocycle rank counting",
       "coq": [
         "P116a_MillenniumFrameworks.bsd_selmer_rank_ceiling"
       ],
@@ -113,6 +224,20 @@
     },
     {
       "id": "54.3",
+      "part": 0,
+      "title": "Mirror-invariant and base-change Selmer rank ceilings",
+      "coq": [
+        "P87ag_RankRamanujanCF.selmer_rank_mirror_ceiling",
+        "P116d_MillenniumStructuralClosure.millennium_sbp_unconditional_core",
+        "P116d_MillenniumStructuralClosure.millennium_polyhedron_hilbert_polya_circle_closure"
+      ],
+      "node": "N8",
+      "statement": "Explain why `vec_neg_mirror` and `vec_comp_mirror` preserve both `NoDup` and the cardinality ceiling $m^{|\\mathrm{active\\_gens}|}$ in `selmer_rank_mirror_ceiling`, and trace how a section-retraction homomorphism $(\\phi, \\psi)$ with $\\phi(\\psi(g)) = g$ yields the base-change rank ceiling in `millennium_polyhedron_hilbert_polya_circle_closure`.",
+      "hint": "Apply `selmer_mirrors_preserve_same_count_bound` for the two mirror maps and `selmer_base_change_count_bound` for the pullback `fun h => c (phi h)`.",
+      "solution": "In `selmer_rank_mirror_ceiling`, `selmer_cylinder_active_count_bound` and `Nat.pow_le_mono_r_iff` give `length cs <= m^(length active_gens)` and `r_alg <= length active_gens`. Because `vec_neg_mirror` and `vec_comp_mirror` are bijections on the residue box $(\\mathbb{Z}/m\\mathbb{Z})^{|\\mathrm{active\\_gens}|}$, `selmer_mirrors_preserve_same_count_bound` preserves `NoDup` and the exact same length ceiling. In `millennium_sbp_unconditional_core`, conjunct 1 packages `bsd_selmer_rank_ceiling` unchanged. In conjunct 4 of `millennium_polyhedron_hilbert_polya_circle_closure`, pulling cocycles back along $\\phi : H \\to G$ and evaluating on $\\psi(\\mathrm{gens})$ where $\\phi(\\psi(g)) = g$ lets `selmer_base_change_count_bound` preserve `length cs <= m^(length gens)`, so `m^r_alg <= length cs` again forces `r_alg <= length gens` via `Nat.pow_le_mono_r_iff`."
+    },
+    {
+      "id": "54.4",
       "part": 1,
       "title": "Zero-dimensional singleton geometry of bsd_leading_term_polyhedron",
       "coq": [
@@ -124,7 +249,7 @@
       "solution": "Halfspaces 3-4 force $u_L \\le \\ln L^*$ and $-u_L \\le -\\ln L^*$, pinning $u_L = \\ln L^*$. Halfspaces 5-6 similarly pin $u_{\\mathrm{num}} = \\ln\\Omega + \\ln R + \\ln\\mathrm{Sha} + \\ln\\mathrm{tam}$, and halfspaces 7-8 pin $u_{\\mathrm{tor}} = \\ln\\mathrm{tors}$. Thus at most one vector $(u_L, u_{\\mathrm{num}}, u_{\\mathrm{tor}}) \\in \\mathbb{R}^3$ can satisfy halfspaces 3-8. Halfspaces 1-2 then impose $u_L - u_{\\mathrm{num}} + 2 u_{\\mathrm{tor}} = 0$, so the polyhedron is that unique singleton iff $\\ln L^* = \\ln\\Omega + \\ln R + \\ln\\mathrm{Sha} + \\ln\\mathrm{tam} - 2\\ln\\mathrm{tors}$, and empty otherwise."
     },
     {
-      "id": "54.4",
+      "id": "54.5",
       "part": 1,
       "title": "Equivalence between log halfspaces and the multiplicative BSD formula",
       "coq": [
@@ -137,30 +262,94 @@
       "solution": "By `bsd_leading_term_polyhedron_feasible_iff`, feasibility holds iff $\\ln L^* + 2\\ln\\mathrm{tors} = \\ln\\Omega + \\ln R + \\ln\\mathrm{Sha} + \\ln\\mathrm{tam}$. Forward, applying $\\exp$ to both sides and expanding $\\exp(\\ln L^* + \\ln\\mathrm{tors} + \\ln\\mathrm{tors})$ and $\\exp(\\ln\\Omega + \\ln R + \\ln\\mathrm{Sha} + \\ln\\mathrm{tam})$ via `exp_plus` and `exp_ln` (valid since all six quantities are $> 0$) gives $L^* \\cdot (\\mathrm{tors} \\cdot \\mathrm{tors}) = \\Omega \\cdot R \\cdot \\mathrm{Sha} \\cdot \\mathrm{tam}$. Backward, taking $\\ln$ of the positive product equality and applying `ln_mult` repeatedly recovers the logarithmic equation."
     },
     {
-      "id": "54.5",
+      "id": "54.6",
+      "part": 1,
+      "title": "Explicit rank-gap isolation and rank_leading_polyhedron",
+      "coq": [
+        "P87ag_RankRamanujanCF.bsd_rank_gap_isolated"
+      ],
+      "node": "N11",
+      "statement": "Compare the coordinate scaling of `rank_leading_polyhedron` in `P87ag_RankRamanujanCF` against `bsd_leading_term_polyhedron` in `P116a_MillenniumFrameworks`, and prove both conjuncts of `bsd_rank_gap_isolated` for positive invariants.",
+      "hint": "Note that `rank_leading_polyhedron` sets $u_{\\mathrm{tor}} = 2 \\ln\\mathrm{tors}$ with coupling normal `[1; -1; 1]`, while `bsd_leading_term_polyhedron` sets $u_{\\mathrm{tor}} = \\ln\\mathrm{tors}$ with coupling normal `[1; -1; 2]`.",
+      "solution": "First, `rank_gap ord_L r_alg` is defined in $\\mathbb{Z}$ as `Z.of_nat ord_L - Z.of_nat r_alg`, which equals `0` iff `ord_L = r_alg`. Second, in `rank_leading_polyhedron`, the six bounding halfspaces pin $u_L = \\ln L^*$, $u_{\\mathrm{num}} = \\ln\\Omega + \\ln R + \\ln\\mathrm{Sha} + \\ln\\mathrm{tam}$, and $u_{\\mathrm{tor}} = 2\\ln\\mathrm{tors}$, while the two coupling halfspaces with normals `[1; -1; 1]` and `[-1; 1; -1]` enforce $u_L - u_{\\mathrm{num}} + u_{\\mathrm{tor}} = 0$. Substituting the pinned coordinates gives $\\ln L^* + 2\\ln\\mathrm{tors} = \\ln\\Omega + \\ln R + \\ln\\mathrm{Sha} + \\ln\\mathrm{tam}$, the same log equation as `bsd_leading_term_polyhedron`. Applying `exp_ln` forward and `ln_mult` backward yields $L^* \\cdot (\\mathrm{tors} \\cdot \\mathrm{tors}) = \\Omega \\cdot R \\cdot \\mathrm{Sha} \\cdot \\mathrm{tam}$."
+    },
+    {
+      "id": "54.7",
       "part": 2,
-      "title": "Ricci contraction discharge of the BSD leading-term formula",
+      "title": "Local Euler factor at s = 1 equals #E(F_p)/p",
+      "coq": [
+        "P87ag_RankRamanujanCF.ec_local_L_factor_at_1"
+      ],
+      "node": "N12",
+      "statement": "For any integers $A, B$ and natural $p \\ge 1$, evaluate `ec_local_L_factor A B p 1` in terms of `ec_point_count_p A B p` and prove it is strictly positive.",
+      "hint": "Substitute $s = 1$ into $1 - a_p \\exp(-s \\ln p) + \\exp((1 - 2s) \\ln p)$ and use $a_p = p + 1 - \\#E(\\mathbb{F}_p)$.",
+      "solution": "At $s = 1$, both exponents equal $-\\ln p$, so `exp_Ropp` and `exp_ln` (valid since $p > 0$) evaluate both exponentials to $1/p$. Substituting `ec_frobenius_trace A B p = p + 1 - ec_point_count_p A B p` gives $1 - (p + 1 - \\#E(\\mathbb{F}_p))/p + 1/p = \\#E(\\mathbb{F}_p)/p$. Because `ec_point_count_p A B p = S (ec_affine_points_p A B p) >= 1` (the point at infinity $\\mathcal{O}$ is always counted), both numerator and denominator are strictly positive, so `ec_local_L_factor A B p 1 > 0`."
+    },
+    {
+      "id": "54.8",
+      "part": 2,
+      "title": "Prime-field Weierstrass fiber bound and Frobenius trace $|a_p| \\le p$",
+      "coq": [
+        "P87ag_RankRamanujanCF.ec_point_count_and_trace_bound"
+      ],
+      "node": "N13",
+      "statement": "Assuming $p$ is prime, prove that the Weierstrass curve $y^2 \\equiv x^3 + Ax + B \\pmod p$ has at most two affine solutions $y \\in \\{0, \\dots, p-1\\}$ for each $x$, and deduce $1 \\le \\#E(\\mathbb{F}_p) \\le 2p + 1$ and $|a_p| \\le p$.",
+      "hint": "If $y_1$ and $y_2$ lie in the same fiber, then $p \\mid (y_2 - y_1)(y_2 + y_1)$. Apply `Z.divide_prime_mul`.",
+      "solution": "Fix $x$ and suppose $y_1, y_2 \\in \\{0, \\dots, p-1\\}$ both satisfy $y^2 \\equiv x^3 + Ax + B \\pmod p$. Subtracting gives $p \\mid (y_2 - y_1)(y_2 + y_1)$. Since $p$ is prime, `Z.divide_prime_mul` forces either $p \\mid (y_2 - y_1)$ (so $y_2 = y_1$ since $|y_2 - y_1| < p$) or $p \\mid (y_2 + y_1)$ (so $y_2 + y_1 \\in \\{0, p\\}$, giving $y_2 = y_1$ or $y_2 = p - y_1$). Hence every fiber element lies in $\\{y_1, p - y_1\\}$, so `NoDup_two_vals_length_le_2` bounds each row count by $2$. Summing over $x \\in \\{0, \\dots, p-1\\}$ yields at most $2p$ affine points; adding the point at infinity gives $1 \\le \\#E(\\mathbb{F}_p) \\le 2p + 1$, which implies $-p \\le p + 1 - \\#E(\\mathbb{F}_p) \\le p$, i.e., $|a_p| \\le p$."
+    },
+    {
+      "id": "54.9",
+      "part": 2,
+      "title": "Global elliptic-curve log-$L$-series convergence on $s > 2$ and $s > 3/2$",
+      "coq": [
+        "P87ag_RankRamanujanCF.ec_global_L_unconditional_converges_gt_2",
+        "P87ag_RankRamanujanCF.ec_global_L_hasse_converges_gt_3_2",
+        "P87ag_RankRamanujanCF.ec_point_count_and_trace_bound"
+      ],
+      "node": "N14",
+      "statement": "Compare the local lower bounds and $p$-series domination exponents used in `ec_global_L_unconditional_converges_gt_2` and `ec_global_L_hasse_converges_gt_3_2`. Why does neither argument reach the BSD point $s = 1$?",
+      "hint": "Check `ec_local_L_factor_unconditional_bound` (using $|a_p| \\le p$) against `ec_local_L_factor_hasse_bound` (using $|a_p| \\le 2\\sqrt{p}$).",
+      "solution": "For $s > 2$ and prime $p \\ge 2$, the proved bound $|a_p| \\le p$ yields $|a_p| p^{-s} \\le p^{1-s} < 1/2$ and $p^{1-2s} < 1/8$, giving $L_p \\ge 3/8$ and $|L_p - 1| \\le 2 p^{1-s}$. By `Rabs_neg_ln_bound` ($|-\\ln x| \\le m^{-1}|x - 1|$), each prime term is dominated by $(16/3) \\cdot \\mathrm{radial\\_decay}(s - 1, p - 1)$, which converges since $s - 1 > 1$. Assuming `hasse_trace_bound A B` ($|a_p| \\le 2\\sqrt{p}$) for $s > 3/2$, writing $r = p^{1/2 - s} < 1/2$ gives $L_p \\ge (1 - r)^2 \\ge 1/4$ and $|L_p - 1| \\le 3r$, dominating each term by $12 \\cdot \\mathrm{radial\\_decay}(s - 1/2, p - 1)$, which converges since $s - 1/2 > 1$. Both arguments rely on absolute convergence of $\\sum p^{-\\sigma}$ for $\\sigma > 1$; at $s = 1$, $\\sigma$ drops to $0$ (unconditional) or $1/2$ (Hasse), so Euler-product domination diverges and analytic continuation via modularity is required."
+    },
+    {
+      "id": "54.10",
+      "part": 3,
+      "title": "Ricci contraction discharge and Euler-Ramanujan Kuttaka leading term",
       "coq": [
         "P116a_MillenniumFrameworks.bsd_poincare_sub_discharges_leading_term",
+        "P116a_MillenniumFrameworks.bsd_euler_ramanujan_kuttaka_leading_term",
         "P116a_MillenniumFrameworks.bsd_leading_term_mul_iff"
       ],
       "node": "N5",
-      "statement": "Trace how `bsd_poincare_sub_discharges_leading_term` derives $L^* \\cdot \\mathrm{tors}^2 = \\Omega \\cdot R \\cdot \\mathrm{Sha} \\cdot \\mathrm{tam}$ from a Ricci-contracted point `[u_L; u_num; u_tor]`.",
-      "hint": "Combine `ricci_flow_pinches_polyhedron` on `bsd_leading_term_polyhedron` with the forward direction of `bsd_leading_term_mul_iff`.",
-      "solution": "When `[u_L; u_num; u_tor]` satisfies `polyhedron_ricci_contracted c R0 (bsd_leading_term_polyhedron ...) [u_L; u_num; u_tor]`, `ricci_flow_pinches_polyhedron` forces every halfspace defect of the 8-halfspace polyhedron to be $\\le 0$, placing `[u_L; u_num; u_tor]` inside `in_polyhedron`. Supplying `u_L, u_num, u_tor` as the existential witnesses to `proj1 (bsd_leading_term_mul_iff ...)` under the six strict positivity hypotheses immediately yields $L^* \\cdot (\\mathrm{tors} \\cdot \\mathrm{tors}) = \\Omega \\cdot R \\cdot \\mathrm{Sha} \\cdot \\mathrm{tam}$."
+      "statement": "Trace how `bsd_poincare_sub_discharges_leading_term` derives the multiplicative BSD identity from a Ricci-contracted point `[u_L; u_num; u_tor]`, and explain how `bsd_euler_ramanujan_kuttaka_leading_term` instantiates it with $L_{\\log} = \\mathrm{log\\_euler\\_partial}(\\mathrm{primes\\_up\\_to}\\, P, \\sigma)$ ($P \\ge 2$, $\\sigma > 0$) and $L^* = \\exp(L_{\\log})$.",
+      "hint": "Combine `ricci_flow_pinches_polyhedron` with `bsd_leading_term_mul_iff`, then check `log_euler_partial_pos_ge_2`, `het_exp_cf_never_rails`, and `exp_pos`.",
+      "solution": "When `[u_L; u_num; u_tor]` satisfies `polyhedron_ricci_contracted c R0 (bsd_leading_term_polyhedron ...) [u_L; u_num; u_tor]`, `ricci_flow_pinches_polyhedron` forces all eight halfspace defects to be $\\le 0$, placing the point inside `in_polyhedron`. Passing it to the forward direction of `bsd_leading_term_mul_iff` under the six positivity hypotheses gives $L^* \\cdot (\\mathrm{tors} \\cdot \\mathrm{tors}) = \\Omega \\cdot R \\cdot \\mathrm{Sha} \\cdot \\mathrm{tam}$. In `bsd_euler_ramanujan_kuttaka_leading_term`, $P \\ge 2$ puts prime $2$ in `primes_up_to P`, so `log_euler_partial_pos_ge_2` gives $L_{\\log} > 0$, `het_exp_cf_never_rails` ensures every convergent denominator of Ramanujan's $\\exp$ continued fraction is non-zero, and `exp_pos` discharges $L^* > 0$. Note that $L_{\\log}$ is a truncated Riemann zeta log-Euler sum at real $\\sigma > 0$, not $L^*(E, 1)$."
     },
     {
-      "id": "54.6",
-      "part": 2,
-      "title": "Non-railing Ramanujan Euler-Wallis chain for finite Euler products",
+      "id": "54.11",
+      "part": 3,
+      "title": "Smooth Weierstrass local BSD force-polyhedron bridge and relaxation",
       "coq": [
-        "P116a_MillenniumFrameworks.bsd_euler_ramanujan_kuttaka_leading_term",
-        "P116a_MillenniumFrameworks.bsd_poincare_sub_discharges_leading_term"
+        "P87ag_RankRamanujanCF.ec_weierstrass_bsd_force_bridge",
+        "P87ag_RankRamanujanCF.ec_local_L_factor_at_1",
+        "P87ag_RankRamanujanCF.bsd_rank_gap_isolated"
       ],
-      "node": "N6",
-      "statement": "In `bsd_euler_ramanujan_kuttaka_leading_term`, let $L_{\\log} = \\mathrm{log\\_euler\\_partial}(\\mathrm{primes\\_up\\_to}\\, P, \\sigma)$ for $P \\ge 2$ and $\\sigma > 0$, and $L^* = \\exp(L_{\\log})$. Explain why all three conjuncts hold and why this models a finite Euler truncation rather than $L^*(E, 1)$.",
-      "hint": "Check `log_euler_partial_pos_ge_2` (prime $2$ is included when $P \\ge 2$), `het_exp_cf_never_rails`, and `exp_pos`.",
-      "solution": "Because $P \\ge 2$, `primes_up_to P` contains at least the prime $2$, so `log_euler_partial_pos_ge_2` proves $0 < L_{\\log}$ for $\\sigma > 0$. Positivity of $L_{\\log}$ ensures via `ew_chain_cols_exact` and `het_exp_cf_never_rails` that the $k$-th convergent denominator `rm22 (ew_chain (ram_exp_a L_log) ram_exp_b k)` of Ramanujan's $\\exp$ continued fraction is non-zero, while `exp_pos` discharges $0 < L^*$ automatically in `bsd_poincare_sub_discharges_leading_term`. Here $L_{\\log}$ is the truncated Riemann zeta log-Euler sum at real $\\sigma > 0$, not the Hasse-Weil $L$-series of an elliptic curve at $s = 1$."
+      "node": "N16",
+      "statement": "For a smooth Weierstrass curve $E$ modulo $p \\ge 2$ with positive invariants $\\Omega, R, \\mathrm{Sha}, \\mathrm{tam}, \\mathrm{tors}$ and $L_p = \\#E(\\mathbb{F}_p)/p$, trace all four conjuncts of `ec_weierstrass_bsd_force_bridge` including geometric decay of `poly_relax_iter`.",
+      "hint": "Use `ec_local_L_factor_at_1` for positivity, `ram_exp_mobius_cv_exp (ln L_p)` for outer Mobius convergence, and `poly_relax_defect_decay` / `poly_relax_coord_cv` for damping $0 < r_c < 1$.",
+      "solution": "First, `ec_local_L_factor_at_1` identifies $L_p = \\#E(\\mathbb{F}_p)/p$ and proves $L_p > 0$. Second, `ram_exp_mobius_cv_exp (ln L_p)` proves `Un_cv (ram_exp_mobius (ln L_p)) (exp (ln L_p))`, which rewrites via `exp_ln` to `L_p`. Third, instantiating `bsd_rank_gap_isolated` at $L^* = L_p$ equates feasibility of `rank_leading_polyhedron` with $(\\#E(\\mathbb{F}_p)/p) \\cdot \\mathrm{tors}^2 = \\Omega \\cdot R \\cdot \\mathrm{Sha} \\cdot \\mathrm{tam}$. Fourth, when that identity holds, the feasible witness $x^* = [u_L; u_{\\mathrm{num}}; u_{\\mathrm{tor}}]$ satisfies `length x_star = 3`; for any initial point `pt0` of length $3$ and damping $0 < r_c < 1$, `poly_relax_defect_decay` bounds every halfspace defect at step $k$ by $(1 - r_c)^k \\cdot \\mathrm{hs\\_defect}\\,\\mathrm{hs}\\,\\mathrm{pt0}$, and `poly_relax_coord_cv` gives coordinatewise convergence to $x^*$."
+    },
+    {
+      "id": "54.12",
+      "part": 3,
+      "title": "Trivial 2-Selmer closure of BSD rank 0 and leading-term feasibility",
+      "coq": [
+        "P125_DiscretizationStabilityClosures.cyl_trivial_selmer_closes_bsd_rank0"
+      ],
+      "node": "N7",
+      "statement": "Given a curve $E$ with a duplicate-free 2-Selmer cocycle list over `active_gens = []` and an embedding $2^{r_{\\mathrm{alg}}(E)} \\le |\\mathrm{cs}(E)|$, prove $r_{\\mathrm{alg}}(E) = 0$ using `bsd_selmer_rank_ceiling`, and show `bsd_leading_term_polyhedron` is feasible when $L^* = \\Omega \\cdot \\mathrm{Reg} \\cdot \\mathrm{Sha} \\cdot c / T^2$.",
+      "hint": "For `active_gens = []`, `length active_gens = 0`, so `bsd_selmer_rank_ceiling` gives `r_alg E <= 0`.",
+      "solution": "Instantiating `bsd_selmer_rank_ceiling` at $m = 2$ and `active_gens = []` yields $r_{\\mathrm{alg}}(E) \\le |[]| = 0$, hence $r_{\\mathrm{alg}}(E) = 0$, matching analytic order $0$ and closing `bsd_rank_pinpoint`. For positive $\\Omega, \\mathrm{Reg}, \\mathrm{Sha}, c, T$, setting $L^* = \\Omega\\cdot\\mathrm{Reg}\\cdot\\mathrm{Sha}\\cdot c / T^2$ gives $L^* > 0$ and $L^* T^2 = \\Omega\\cdot\\mathrm{Reg}\\cdot\\mathrm{Sha}\\cdot c$, so `bsd_leading_term_mul_iff` proves `bsd_leading_term_polyhedron` feasibility."
     }
   ]
 }

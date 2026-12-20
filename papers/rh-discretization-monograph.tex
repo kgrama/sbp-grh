@@ -60,7 +60,7 @@ Machine-Checked Equivalents of the Riemann Hypothesis}
 \begin{document}
 
 \begin{abstract}
-A widespread heuristic in analytic number theory treats the critical-line confinement of non-trivial zeros as an almost automatic consequence of analytic continuation, a Riemann-type functional equation, and an Euler product with unimodular local parameters. Combining recent counterexamples in the Selberg class by Gu and Iskander (2026) with a formal development in the Rocq/Coq~9.1.1 proof assistant (\cn{333} compiled modules, zero \cn{Admitted} declarations, zero custom axioms), we prove that critical-line confinement fails unless two coupled discretization structures are simultaneously controlled: \emph{input discretization} (how prime and Dirichlet data are truncated or sieved) and \emph{function discretization} (how the global Euler-product class and its logarithmic-derivative connection are constrained).
+A widespread heuristic in analytic number theory treats the critical-line confinement of non-trivial zeros as an almost automatic consequence of analytic continuation, a Riemann-type functional equation, and an Euler product with unimodular local parameters. Combining recent counterexamples in the Selberg class by Gu and Iskander (2026) with a formal development in the Rocq/Coq~9.1.1 proof assistant (\cn{334} compiled modules, zero \cn{Admitted} declarations, zero custom axioms), we prove that critical-line confinement fails unless two coupled discretization structures are simultaneously controlled: \emph{input discretization} (how prime and Dirichlet data are truncated or sieved) and \emph{function discretization} (how the global Euler-product class and its logarithmic-derivative connection are constrained).
 
 We organize the paper around four self-contained phenomena, each proved completely in the text and accompanied by exact line-level references to its verified Rocq counterpart:
 \begin{enumerate}[label=(\roman*),leftmargin=2em]
@@ -538,6 +538,22 @@ The following four statements hold simultaneously and unconditionally in Rocq~9.
 Clause~(1) combines Proposition~\ref{prop:chi5-add} with Theorem~\ref{thm:euler-zero-free} specialized to $f = 5$, $\phi = \chi_5$ (\cn{qleg_cyl_is_dirichlet}), and $\mathcal{P}_0 = [3; 2]$ (\cn{primes_3_2_PrimeDescList}). Clause~(2) pairs Theorem~\ref{thm:local-euler-nz} with Proposition~\ref{prop:p122-prime-sum}(ii). Clause~(3) is Proposition~\ref{prop:p122-real}(iii). Clause~(4) combines Theorem~\ref{thm:p121-metric}(i) and~(ii).
 \end{proof}
 
+\subsection{General Stable--Metastable--Unstable Law and SBP Carrier Closures (\texorpdfstring{\cn{P125}}{P125})}
+
+Module \cn{P125_DiscretizationStabilityClosures.v} lifts the dichotomy of Sections~\ref{sec:input}--\ref{sec:metric-ns} into a single three-regime classification on every \cn{UniversalSolverBase} instance (\cn{usb_three_regime_stability_dichotomy}) and applies it to close conditional SBP carrier pinpoints without custom axioms:
+
+\begin{proposition}[Three-regime discretization law and finite Euler-product closure; \cn{P125:88--357}]
+\label{prop:p125-three-regime}
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{USB three-regime dichotomy}: For any \cn{UniversalSolverBase} $U$, state $x$ with $Q = \cn{usb_Q_den}\,U\,x > 0$, and parameters $\nu,\lambda_1,C_S > 0$, setting $r = (\nu\lambda_1/C_S)(|\cn{usb_P}\,U\,x|/Q)$ and $\Omega_x = r^2$ partitions states into \cn{RegStable} ($|\cn{usb_P}\,U\,x| \le \tfrac{2}{3}Q$, i.e., $\Omega_x \le \Omega_{\mathrm{fold}}$, affine-closed with margin $Q/3$ and $\dot\Omega \le 0$), \cn{RegMetastable} ($\tfrac{2}{3}Q < |\cn{usb_P}\,U\,x| \le Q$, i.e., $\Omega_{\mathrm{fold}} < \Omega_x \le \Omega_\star$, still affine-closed and decaying yet pairwise gap-amplifying), and \cn{RegUnstable} ($|\cn{usb_P}\,U\,x| > Q$, i.e., $\Omega_x > \Omega_\star$, chart-flipped to \cn{false} with finite-time blow-up while projective rebase stays bounded by $1$). Any admissible domain free of \cn{RegUnstable} yields a \cn{DomainAffineWitness} (\cn{usb_stable_or_metastable_builds_daw}).
+  \item \emph{Finite multiplicative Euler products and RH synthesis}: For any finite list $\mathcal{P}_0$ of integers $p \ge 2$ and every $0 < a \le \sigma$, the multiplicative Euler product satisfies $|F_{\mathcal{P}_0}(\sigma,t)|^2 \ge \prod_{p\in\mathcal{P}_0}(1-p^{-a})^2 > 0$, $K \equiv 0$, and $\Gamma^0_{00}(\sigma,t) \le \sum_{p\in\mathcal{P}_0} \frac{\ln p}{p^a - 1}$, closing \cn{eta_connection_bounded_on_rays} unconditionally (\cn{euler_finite_product_connection_bounded}). Adjoining each prime $p \ge 2$ strictly raises this ray ceiling (\cn{euler_prod_conn_ceiling_strict_mono}), separating Stable finite Euler products from the Metastable/Unstable infinite limit alongside Theorem~\ref{thm:master-synthesis} (\cn{discretization_three_regime_rh_synthesis}).
+\end{enumerate}
+\end{proposition}
+
+\begin{remark}[Concrete conditional-to-\cn{special-case} carrier closures in \cn{P125}]
+Using Proposition~\ref{prop:p125-three-regime} and explicit Stable/Metastable SBP carriers, \cn{P125_DiscretizationStabilityClosures.v} additionally closes nine parameterized card pinpoints unconditionally (upgrading Cards~\#15, \#18, \#27, \#47, \#51, \#52, \#53, \#54, and \#72 from \emph{conditional} to \emph{special-case}): bounded-exponent $S$-smooth Ridout at $\alpha = \sqrt{2}$ (\cn{cyl_sqrt2_bounded_exp_closes_ridout}), $\Z^2$ coordinate-axis Subspace (\cn{cyl_int_lattice_closes_subspace}), Euclid-prime radical growth (\cn{cyl_euclid_prime_closes_poly_values}), projective-space $\PP^X$ Hodge and Betti saturation (\cn{cyl_proj_space_closes_hodge_and_betti}), Siegel--Walfisz decay Elliott--Halberstam via constructive $u^k/k! \le e^u$ (\cn{cyl_siegel_walfisz_closes_elliott_halberstam}), non-monic and Smyth plastic Lehmer bounds (\cn{cyl_non_monic_and_smyth_close_lehmer}), independent-axis Schanuel (\cn{cyl_independent_axis_closes_schanuel}), trivial $2$-Selmer BSD rank~$0$ (\cn{cyl_trivial_selmer_closes_bsd_rank0}), and finite Euler-product ray connection bounds (\cn{euler_finite_product_connection_bounded}). For the remaining open classical conjectures (Cards~\#02, \#13, \#17, \#43, \#44), \cn{P125} proves the corresponding stable-valuation bounds (\cn{stable_valuation_abc_beal_fermat_shafarevich}) and zero-axiom twin-prime witnesses (\cn{stable_twin_prime_witnesses}) while leaving the open classical statements explicitly conditional.
+\end{remark}
+
 \subsection{Formal Verification Scope and \texorpdfstring{\texttt{Print Assumptions}}{Print Assumptions} Audit}
 
 To avoid any ambiguity between unconditional machine-checked theorems, conditional equivalences, and external analytic citations, Table~\ref{tab:audit} records the exact formalization status and axiom footprint of every module cited in this monograph, audited via \cn{coqtop -q -R . SBP} \cn{Print Assumptions} under Rocq~9.1.1 (\cn{rocq-stdlib 9.1.0}).
@@ -566,6 +582,8 @@ Rocq Module & Verified Theorems & Logical Status & Axiom Footprint \\
 \cn{P123_RhDiscretizationGeneralCase} & \cn{rh_is_a_discretization_problem_over_inputs_and_function} & Unconditional 4-part master synthesis & Stdlib classical $\R$ + \cn{classic} \\
 \addlinespace[3pt]
 \cn{P124_SbpCarrierBoundClosures} & \cn{euler_local_factor_connection_bounded} & Unconditional local Euler ray bound $\Gamma^0_{00} \le \frac{\ln p}{p^a - 1}$ ($0 < a \le \sigma$) & Stdlib classical $\R$ + \cn{classic} \\
+\addlinespace[3pt]
+\cn{P125_DiscretizationStabilityClosures} & \cn{usb_three_regime_stability_dichotomy}, \cn{euler_finite_product_connection_bounded}, \cn{discretization_three_regime_rh_synthesis}, 9 carrier closures & Unconditional 3-regime law, finite Euler-product ray closure, and 9 \cn{special-case} carrier closures & Stdlib classical $\R$ + \cn{classic} (zero axioms for Euclid/twin witnesses) \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -577,7 +595,7 @@ In Table~\ref{tab:audit}, ``Stdlib classical $\R$'' denotes the three standard D
 The results synthesized here reframe the Riemann Hypothesis cleanly. Neither local unimodular Euler products (Theorem~\ref{thm:local-euler-nz}), nor global Selberg-class functional equations (Theorems~\ref{thm:gu-iskander-int}--\ref{thm:gu-iskander-real}), nor conformal curvature of $g_L = |L|^2(\dd\sigma^2 + \dd t^2)$ (which vanishes identically, Theorem~\ref{thm:p121-metric}(i)) can by themselves confine zeros to $\RePart(s) = 1/2$. Critical-line confinement is exclusively a property of \emph{compatible input and function discretizations}: multiplicative or Hermitian mirror-paired discretizations on the input side (Theorems~\ref{thm:euler-zero-free}--\ref{thm:hermitian-lock}), and one-sided radial Christoffel / subcritical enstrophy confinement on the function side (Theorems~\ref{thm:p121-metric}--\ref{thm:ns-erh}).
 
 \subsection*{AI Usage Disclosure}
-The two-sided input/function discretization formulation of the Riemann Hypothesis, the selection and pairing of the four guiding phenomena (character truncations, Selberg-class counterexamples, conformal $L$-metric connections, and scalar enstrophy separatrices), and the scoping of unconditional versus conditional formal statements are due to the author. AI assistance was used in formalizing and mechanically auditing the Rocq/Coq~9.1.1 proof modules in \cn{engine/} (333 compiled modules, zero \cn{Admitted} declarations, zero custom axioms), checking algebraic derivations, and assisting with \LaTeX{} typesetting. All mathematical proofs and formal declarations are presented in full for direct independent verification, and the author takes full responsibility for the final text.
+The two-sided input/function discretization formulation of the Riemann Hypothesis, the selection and pairing of the four guiding phenomena (character truncations, Selberg-class counterexamples, conformal $L$-metric connections, and scalar enstrophy separatrices), and the scoping of unconditional versus conditional formal statements are due to the author. AI assistance was used in formalizing and mechanically auditing the Rocq/Coq~9.1.1 proof modules in \cn{engine/} (334 compiled modules, zero \cn{Admitted} declarations, zero custom axioms), checking algebraic derivations, and assisting with \LaTeX{} typesetting. All mathematical proofs and formal declarations are presented in full for direct independent verification, and the author takes full responsibility for the final text.
 
 \begin{thebibliography}{99}
 
@@ -589,7 +607,7 @@ Duke Mathematical Journal \textbf{72} (1993), no.~3, 673--693.
 \bibitem{grama-sbp-2026}
 K.~Grama,
 \emph{SBP Universal Solver Formal Proof Engine in Rocq/Coq~9.1.1},
-GitHub repository \cn{kgrama/sbp-grh} (2026), 333 verified modules including \cn{N25}, \cn{N33}, \cn{P108h}, \cn{P116f}, \cn{P116j}, \cn{P118b}, \cn{P120b}, \cn{P121}, \cn{P122}, and \cn{P123}.
+GitHub repository \cn{kgrama/sbp-grh} (2026), 334 verified modules including \cn{N25}, \cn{N33}, \cn{P108h}, \cn{P116f}, \cn{P116j}, \cn{P118b}, \cn{P120b}, \cn{P121}, \cn{P122}, \cn{P123}, \cn{P124}, and \cn{P125}.
 
 \bibitem{gu-iskander-2026}
 Q.~Gu and J.~Iskander,

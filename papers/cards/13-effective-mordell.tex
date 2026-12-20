@@ -50,7 +50,7 @@
 \begin{document}
 \sloppy
 \begin{abstract}
-The Coq theorem \texttt{abc\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}effective\_\allowbreak{}mordell} derives from \texttt{abc\_\allowbreak{}conjecture} one bound $Z_{\max}$ on $x$, $y$ and $z$ for all coprime positive solutions of $x^n + y^n = z^n$ with $n \ge 4$. The \texttt{int\_\allowbreak{}master} version and the plane-curve trichotomy restate it and take the same hypothesis. Conditional: \texttt{abc\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}effective\_\allowbreak{}mordell} (P111\_\allowbreak{}MordellShafarevich.v:279) takes \texttt{abc\_\allowbreak{}conjecture} as a hypothesis. No hypothesis-free theorem gives the bound for Fermat curves.
+The Coq theorem \texttt{abc\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}effective\_\allowbreak{}mordell} derives from \texttt{abc\_\allowbreak{}conjecture} one bound $Z_{\max}$ on $x$, $y$ and $z$ for all coprime positive solutions of $x^n + y^n = z^n$ with $n \ge 4$. The \texttt{int\_\allowbreak{}master} version and the plane-curve trichotomy restate it and take the same hypothesis. Module \texttt{P125\_\allowbreak{}DiscretizationStabilityClosures} (\texttt{stable\_\allowbreak{}valuation\_\allowbreak{}abc\_\allowbreak{}beal\_\allowbreak{}fermat\_\allowbreak{}shafarevich}, clause c) proves unconditionally that no coprime Fermat solution $(x, y, z, n)$ with $n \ge 4$ satisfies the stable radical bound $z^n \le \mathrm{rad}(x^n y^n z^n)$. Conditional: \texttt{abc\_\allowbreak{}implies\_\allowbreak{}fermat\_\allowbreak{}effective\_\allowbreak{}mordell} (P111\_\allowbreak{}MordellShafarevich.v:279) takes \texttt{abc\_\allowbreak{}conjecture} as a hypothesis. No hypothesis-free theorem gives the bound for Fermat curves.
 \end{abstract}
 
 \maketitle
@@ -65,7 +65,7 @@ Mordell (1922), Faltings (1983) for genus $g \ge 2$, and Wiles (1995, Ann. of Ma
 
 \section{Formal Verification Scope and Axiom Audit}
 
-The deciding formal declaration for this dossier is \cn{P111_MordellShafarevich.abc_implies_fermat_effective_mordell} (\cn{engine/P111_MordellShafarevich.v}, line~281; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 16 machine-checked declaration(s) across \cn{P109_ABC.v}, \cn{P111_MordellShafarevich.v}, \cn{P201c_IntMasterMordell.v}, \cn{P202b_PlaneCurveGenus.v}, \cn{N16_RadicalLine.v}.
+The deciding formal declaration for this dossier is \cn{P111_MordellShafarevich.abc_implies_fermat_effective_mordell} (\cn{engine/P111_MordellShafarevich.v}, line~281; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 17 machine-checked declaration(s) across \cn{P109_ABC.v}, \cn{P111_MordellShafarevich.v}, \cn{P201c_IntMasterMordell.v}, \cn{P202b_PlaneCurveGenus.v}, \cn{N16_RadicalLine.v}, \cn{P125_DiscretizationStabilityClosures.v}.
 
 \begin{remark}[Scope Boundary Relative to the Classical Statement]
 The Coq statement covers only the Fermat family with $n \ge 4$ and bounds coprime positive solutions. Effective Mordell asks for a bound on rational points of every curve of genus at least 2. The engine does not use the fact that the Fermat solution sets are empty.
@@ -117,6 +117,8 @@ N14 & \cn{P202b_PlaneCurveGenus.geometric_curve_trichotomy_on_int_master} & \cn{
 N15 & \cn{P201c_IntMasterMordell.im_abc_implies_shafarevich_g1} & \cn{engine/P201c_IntMasterMordell.v}:31 & stdlib axioms only \\
 \addlinespace[2pt]
 N16 & \cn{P201c_IntMasterMordell.im_genus0_pythagorean} & \cn{engine/P201c_IntMasterMordell.v}:20 & no axioms \\
+\addlinespace[2pt]
+N17 & \cn{P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich} & \cn{engine/P125_DiscretizationStabilityClosures.v}:832 & stdlib axioms only \\
 \addlinespace[2pt]
 \bottomrule
 \end{tabular}
@@ -359,6 +361,38 @@ Theorem im_abc_implies_shafarevich_g1 :
 \end{lstlisting}
 \medskip
 
+\noindent\textbf{N17. No Fermat n \textgreater{}= 4 solution satisfies stable radical bound} (\cn{P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich}, \cn{engine/P125_DiscretizationStabilityClosures.v}:832).\\
+{\small\emph{Prerequisites:} N7 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
+
+Clause (c) proves that every coprime Fermat solution with $n \ge 4$ satisfies $\mathrm{rad}(x^n y^n z^n) \le z^3 < z^n$, excluding it from the stable radical regime $c \le \mathrm{rad}(abc)$.
+
+\begin{lstlisting}
+Theorem stable_valuation_abc_beal_fermat_shafarevich :
+  (* (a) Card #02: Stable-regime triples (c <= rad(abc)) satisfy abc_rationals_usb with K = 1 *)
+  (forall eps : R, 0 < eps ->
+     DomainAffineWitness (abc_rationals_usb 1 eps)
+       (fun '(a, b, c) => abc_triple a b c /\ (c <= rad (a * b * c)%nat)%nat)) /\
+  (* (b) Card #43: Zero non-cubic coprime Beal solutions exist in the strictly stable regime q < 12/11 *)
+  (forall (lnB : R) (A B C x y z : nat),
+     0 < lnB ->
+     beal_coprime_solution A B C x y z ->
+     ((4 <= x)%nat \/ (4 <= y)%nat \/ (4 <= z)%nat) ->
+     ~ (abc_quality lnB (A ^ x)%nat (B ^ y)%nat (C ^ z)%nat < 12 / 11)) /\
+  (* (c) Card #13: Zero coprime Fermat solutions (n >= 4) satisfy the stable radical bound c <= rad(abc) *)
+  (forall (x y z n : nat),
+     (4 <= n)%nat ->
+     fermat_solution x y z n ->
+     ~ ((z ^ n <= rad (x ^ n * y ^ n * z ^ n))%nat)) /\
+  (* (d) Card #17: Bounded-valuation genus-1 Weierstrass pairs satisfy explicit ceiling R0^e_max *)
+  (forall (R0 e_max A B : nat),
+     (1 <= A)%nat -> (1 <= B)%nat ->
+     (rad A * rad B * rad (weierstrass_disc_core A B) <= R0)%nat ->
+     (A <= (rad A) ^ e_max)%nat ->
+     (B <= (rad B) ^ e_max)%nat ->
+     INR A <= INR (R0 ^ e_max) /\ INR B <= INR (R0 ^ e_max)).
+\end{lstlisting}
+\medskip
+
 \section{Guided Verification Exercises and Complete Solutions}
 
 \subsection{Part 1: Fermat solutions and radical}
@@ -453,6 +487,17 @@ Show that \texttt{smooth\_\allowbreak{}plane\_\allowbreak{}genus} takes the valu
 
 \begin{proof}[Solution]
 For $d = 1$, $d - 1 = 0$, so the product $(d-1)(d-2)$ is $0$ and $0/2 = 0$. For $d = 2$, $d - 2 = 0$, so the product is $0$ and again the genus is $0$.
+\end{proof}
+
+\begin{exercise}[3.3: Excluding Fermat n \textgreater{}= 4 solutions from the stable radical regime]
+{\small\emph{Verified Coq anchors:} \cn{P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich}.}\\[3pt]
+Prove without \texttt{abc\_\allowbreak{}conjecture} that for any coprime Fermat solution $x^n + y^n = z^n$ with $n \ge 4$, $z^n \le \mathrm{rad}(x^n y^n z^n)$ is impossible.
+\end{exercise}
+
+\noindent\emph{Hint.} Use \texttt{fermat\_\allowbreak{}solution\_\allowbreak{}bounds} to get $x, y < z$ and $z \ge 2$, then bound $\mathrm{rad}(x^n y^n z^n) \le xyz < z^3 < z^n$.
+
+\begin{proof}[Solution]
+From \texttt{fermat\_\allowbreak{}solution\_\allowbreak{}bounds}, $1 \le x, y < z$ and $z \ge 2$. By \texttt{rad\_\allowbreak{}mul\_\allowbreak{}le} and \texttt{rad\_\allowbreak{}pow\_\allowbreak{}le}, $\mathrm{rad}(x^n y^n z^n) \le \mathrm{rad}(x^n)\mathrm{rad}(y^n)\mathrm{rad}(z^n) \le xyz \le z^3$. Since $z \ge 2$ and $n \ge 4$, \texttt{Nat.pow\_\allowbreak{}lt\_\allowbreak{}mono\_\allowbreak{}r} gives $z^3 < z^n$, contradicting $z^n \le \mathrm{rad}(x^n y^n z^n)$.
 \end{proof}
 
 \section*{AI Usage Disclosure}

@@ -5,7 +5,7 @@
   "title": "ABC inequality over the rationals",
   "cluster": "ABC & Szpiro",
   "classical_statement": "For every $\\varepsilon > 0$ there is a constant $K > 0$ such that every triple of coprime positive integers a, b, c with a + b = c satisfies $c < K\\,\\mathrm{rad}(abc)^{1+\\varepsilon}$, where rad(n) is the product of the distinct primes dividing n. This is the ABC conjecture of Masser and Oesterlé. It is open.",
-  "coq_summary": "`abc_conjecture` in P109_ABC is a Definition with this statement for triples with $a, b \\ge 1$, $a+b=c$ and $\\gcd(a,b)=1$. No theorem proves it. The engine proves it from hypotheses: a DomainAffineWitness family (`usb_witness_closes_abc_rationals_and_cascades`) or a log-radical cutoff (`abc_log_rad_closes_sbp_abc`). It also proves the equivalence with a cylinder-height form for each $\\mathrm{lnB} > 0$ (`abc_iff_cylinder_height_form`) and the converse cutoff (`abc_conjecture_implies_effective_cutoff`).",
+  "coq_summary": "`abc_conjecture` in P109_ABC is a Definition with this statement for triples with $a, b \\ge 1$, $a+b=c$ and $\\gcd(a,b)=1$. No theorem proves it. The engine proves it from hypotheses: a DomainAffineWitness family (`usb_witness_closes_abc_rationals_and_cascades`) or a log-radical cutoff (`abc_log_rad_closes_sbp_abc`). It also proves the equivalence with a cylinder-height form for each $\\mathrm{lnB} > 0$ (`abc_iff_cylinder_height_form`) and the converse cutoff (`abc_conjecture_implies_effective_cutoff`). Module `P125_DiscretizationStabilityClosures` (`stable_valuation_abc_beal_fermat_shafarevich`, clause a) verifies unconditionally that stable-regime triples satisfying $c \\le \\mathrm{rad}(abc)$ yield `DomainAffineWitness (abc_rationals_usb 1 eps)` for every $\\varepsilon > 0$ via `usb_stable_or_metastable_builds_daw`.",
   "status": "conditional",
   "status_note": "Conditional: `usb_witness_closes_abc_rationals_and_cascades` (P120a_UniversalWitness_AbcAndArtin.v:82-97) takes a DomainAffineWitness family for `abc_rationals_usb`, which is ABC itself. `usb_effective_abc_cutoff_builds_affine_witness` (P120a:127-158) takes the named hypothesis `abc_log_radical_bound`. No hypothesis-free theorem proves `abc_conjecture` (P109_ABC.v:503-507).",
   "gap": "`abc_conjecture` (P109_ABC.v:503-507) matches the Masser-Oesterlé statement except for one point. It uses a non-strict $\\le$ where the usual form has $<$; the two are equivalent because $K$ can be replaced by $2K$. The witness condition $c \\le K\\,\\mathrm{rad}^{1+\\varepsilon}$ is the ABC inequality itself, so the witness closure restates it.",
@@ -25,7 +25,8 @@
     "P02b_PrimePositionCylinder",
     "N16_RadicalLine",
     "P120a_UniversalWitness_AbcAndArtin",
-    "P202n_FrontierCrossClosures"
+    "P202n_FrontierCrossClosures",
+    "P125_DiscretizationStabilityClosures"
   ],
   "bands": [
     "Definitions",
@@ -195,6 +196,16 @@
       "deps": [
         "N2"
       ]
+    },
+    {
+      "id": "N17",
+      "band": 2,
+      "label": "Stable-valuation ABC triples yield K=1 affine witness",
+      "coq": "P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich",
+      "explain": "Clause (a) proves `DomainAffineWitness (abc_rationals_usb 1 eps)` for all triples with $c \\le \\mathrm{rad}(abc)$; clauses (b)-(d) cover non-cubic Beal, Fermat $n \\ge 4$, and bounded-valuation Weierstrass ceilings.",
+      "deps": [
+        "N9"
+      ]
     }
   ],
   "parts": [
@@ -308,6 +319,18 @@
       "statement": "Let $\\mathrm{lnB} \\ne 0$ and let a, b, c be positive integers. Show that abc_quality lnB a b c equals pp_rho lnB c divided by pp_rho lnB (rad(abc)).",
       "hint": "Unfold the definition.",
       "solution": "The definition of abc_quality is pp_rho lnB c divided by pp_rho lnB (rad (a*b*c)). Writing $\\mathrm{rad}(abc)$ for rad (a*b*c) gives exactly the stated expression, so the equality holds by unfolding."
+    },
+    {
+      "id": "2.9",
+      "part": 2,
+      "title": "Why stable-valuation triples c <= rad(abc) stay off RegUnstable",
+      "coq": [
+        "P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich"
+      ],
+      "node": "N17",
+      "statement": "Show that any ABC triple $(a, b, c)$ satisfying $c \\le \\mathrm{rad}(abc)$ lies in `RegStable` or `RegMetastable` of `abc_rationals_usb 1 eps` for every $\\varepsilon > 0$, yielding an unconditional `DomainAffineWitness` with $K = 1$.",
+      "hint": "Because $\\mathrm{rad}(abc) \\ge 1$, $\\mathrm{rad}(abc) \\le \\mathrm{rad}(abc)^{1+\\varepsilon}$ for all $\\varepsilon > 0$.",
+      "solution": "By `rad_pos`, $R = \\mathrm{rad}(abc) \\ge 1$, so `rpower_le_mono_exp` yields $R \\le R^{1+\\varepsilon}$. Combining with $c \\le R$ gives $0 \\le c \\le 1 \\cdot R^{1+\\varepsilon}$, so `usb_P <= usb_Q_den` and `usb_stability_regime <> RegUnstable`. Applying `usb_stable_or_metastable_builds_daw` produces `DomainAffineWitness (abc_rationals_usb 1 eps)` unconditionally."
     }
   ],
   "literature": "Masser (1985) and Oesterle (1988): for every $\\varepsilon>0$ there is $K_\\varepsilon>0$ with $c \\le K_\\varepsilon\\,\\mathrm{rad}(abc)^{1+\\varepsilon}$ (equivalent up to constant rescaling to the strict $< $ form).",

@@ -5,10 +5,10 @@
   "title": "Effective Ridout bound for S-smooth denominators",
   "cluster": "Diophantine Approximation",
   "classical_statement": "Ridout's theorem: let $\\alpha$ be a real algebraic number, $S$ a finite set of primes and $\\varepsilon>0$. There is $c>0$ with $|\\alpha-p/q|\\ge c/q^{1+\\varepsilon}$ for all rationals $p/q$ whose denominator $q\\ge1$ has all prime factors in $S$ and $\\alpha\\ne p/q$. Equivalently, only finitely many such $p/q$ satisfy $|\\alpha-p/q|<q^{-(1+\\varepsilon)}$. The effective version asks that $c$ be computable from $\\alpha$, $S$ and $\\varepsilon$; this is open in general.",
-  "coq_summary": "The engine defines the Ridout polyhedron `ridout_polyhedron` and the pinpoint `ridout_pinpoint`, and proves that the pinpoint is equivalent to an inequality with constant `C0_of`. The Ridout inequality for $\\alpha=m^{1/n}$ with $m,n\\ge2$ and denominators of bounded radical is proved from the premise `abc_conjecture`. The witness route `usb_witness_closes_ridout` takes a domain affine witness for each $\\varepsilon$ as a premise, and the Subspace route `subspace_implies_ridout_effective` takes a Subspace pinpoint as a premise.",
-  "status": "conditional",
-  "status_note": "Conditional: `abc_implies_ridout_nth_root` (P202e_SbpRidout.v) takes `abc_conjecture` as a premise, and `usb_witness_closes_ridout` (P120c_UniversalWitness_BombieriLangToMordell.v:179-207) takes a DomainAffineWitness per $\\varepsilon$. No Ridout bound is proved without a premise.",
-  "gap": "The proved denominators are those with rad q at most $R_S$. This radical bound contains every S-smooth q when $R_S$ is the product of S, but it is not itself a prime-set condition. The constant is only asserted to exist, not computed. The pinpoint takes `C0_of` and `is_S_smooth` as free parameters. If `is_S_smooth` is the predicate that is always false, `ridout_pinpoint` holds with $C_0$ the constant $1$, so the pinpoint says nothing for such predicates.",
+  "coq_summary": "The engine defines the Ridout polyhedron `ridout_polyhedron` and the pinpoint `ridout_pinpoint`, and proves that the pinpoint is equivalent to an inequality with constant `C0_of`. The Ridout inequality for $\\alpha=m^{1/n}$ with $m,n\\ge2$ and denominators of bounded radical is proved from the premise `abc_conjecture`. The witness route `usb_witness_closes_ridout` takes a domain affine witness for each $\\varepsilon$ as a premise, and the Subspace route `subspace_implies_ridout_effective` takes a Subspace pinpoint as a premise. Module `P125_DiscretizationStabilityClosures` adds `cyl_sqrt2_bounded_exp_closes_ridout`, discharging `ridout_pinpoint` for $\\alpha = \\sqrt{2}$ on the bounded-exponent $S$-smooth carrier `s_smooth_bounded_exp R_S e_max` via `usb_stable_or_metastable_builds_daw` and `effective_liouville_quadratic`, with explicit positive constant $C_0 = C_{\\mathrm{liouv}} / R_S^{e_{\\max}}$.",
+  "status": "special-case",
+  "status_note": "Special case: `cyl_sqrt2_bounded_exp_closes_ridout` (`P125_DiscretizationStabilityClosures.v:372-439`) concludes `ridout_pinpoint` without unproved hypotheses for $\\alpha = \\sqrt{2}$ and denominators in `s_smooth_bounded_exp R_S e_max` ($\\mathrm{rad}\\,q \\le R_S$ and $q \\le (\\mathrm{rad}\\,q)^{e_{\\max}}$). The general unbounded-exponent `abc_implies_ridout_nth_root` (`P202e_SbpRidout.v`) remains conditional on `abc_conjecture`.",
+  "gap": "The proved denominators are those with rad q at most $R_S$. This radical bound contains every S-smooth q when $R_S$ is the product of S, but it is not itself a prime-set condition. The constant is only asserted to exist, not computed. The pinpoint takes `C0_of` and `is_S_smooth` as free parameters. If `is_S_smooth` is the predicate that is always false, `ridout_pinpoint` holds with $C_0$ the constant $1$, so the pinpoint says nothing for such predicates. Instantiation: `cyl_sqrt2_bounded_exp_closes_ridout` fixes $\\alpha = \\sqrt{2}$ and adds the valuation-exponent cap $q \\le (\\mathrm{rad}\\,q)^{e_{\\max}}$ alongside $\\mathrm{rad}\\,q \\le R_S$, bypassing Baker/Ridout $S$-unit bounds for unbounded prime powers in $q$.",
   "modules": [
     "P109_ABC",
     "N16_RadicalLine",
@@ -18,7 +18,8 @@
     "P120c_UniversalWitness_BombieriLangToMordell",
     "P202n_FrontierCrossClosures",
     "P110_Roth",
-    "P120_UniversalSolverWitness"
+    "P120_UniversalSolverWitness",
+    "P125_DiscretizationStabilityClosures"
   ],
   "bands": [
     "Definitions",
@@ -161,6 +162,16 @@
       "coq": "P120_UniversalSolverWitness.DomainAffineWitness",
       "explain": "A proposition with two fields. For admissible $x$ it requires $0 < Q(x)$ and `kuttaka_rebase_is_affine` $(P(x), Q(x)) = $ true.",
       "deps": []
+    },
+    {
+      "id": "N15",
+      "band": 2,
+      "label": "Stable sqrt(2) carrier closes Ridout pinpoint",
+      "coq": "P125_DiscretizationStabilityClosures.cyl_sqrt2_bounded_exp_closes_ridout",
+      "explain": "Proves `ridout_pinpoint (sqrt 2) (s_smooth_bounded_exp R_S e_max)` with explicit constant $C_{\\mathrm{liouv}} / R_S^{e_{\\max}}$ using `effective_liouville_quadratic` and `usb_stable_or_metastable_builds_daw`.",
+      "deps": [
+        "N11"
+      ]
     }
   ],
   "parts": [
@@ -267,6 +278,18 @@
       "statement": "Let $C>0$, $\\varepsilon\\ge0$, let $q\\ge1$ be an integer, and let $d>0$ with $C/q^{1+\\varepsilon}\\le d$. Show that $C/q^{2+\\varepsilon}\\le d$. Deduce that a bound with exponent $1+\\varepsilon$ on a set of denominators implies the Roth-type bound with exponent $2+\\varepsilon$ on the same set.",
       "hint": "Compare $q^{2+\\varepsilon}$ with $q^{1+\\varepsilon}$.",
       "solution": "Since $q\\ge1$, $q^{2+\\varepsilon}=q^{1+\\varepsilon}\\cdot q\\ge q^{1+\\varepsilon}>0$. Therefore $C/q^{2+\\varepsilon}\\le C/q^{1+\\varepsilon}\\le d$. This is the clause of `roth_statement` at the same $\\varepsilon$ and the same denominators."
+    },
+    {
+      "id": "3.1",
+      "part": 2,
+      "title": "Closing Ridout for sqrt(2) on bounded-exponent denominators",
+      "coq": [
+        "P125_DiscretizationStabilityClosures.cyl_sqrt2_bounded_exp_closes_ridout"
+      ],
+      "node": "N15",
+      "statement": "Suppose $1 \\le R_S$, $\\mathrm{rad}\\,q \\le R_S$, and $q \\le (\\mathrm{rad}\\,q)^{e_{\\max}}$. Starting from the Liouville bound $C_{\\mathrm{liouv}}/q^2 \\le |\\sqrt{2} - p/q|$, prove $C_0 / q^{1+\\varepsilon} \\le |\\sqrt{2} - p/q|$ with $C_0 = C_{\\mathrm{liouv}} / R_S^{e_{\\max}}$ and verify the Stable/Metastable USB regime.",
+      "hint": "Use $q \\le R_S^{e_{\\max}}$ to convert $1/q^2$ into $1/(R_S^{e_{\\max}} q)$, then apply $q \\le q^{1+\\varepsilon}$ for $\\varepsilon > 0$.",
+      "solution": "Since $\\mathrm{rad}\\,q \\le R_S$, monotonicity of exponentiation gives $q \\le (\\mathrm{rad}\\,q)^{e_{\\max}} \\le R_S^{e_{\\max}}$. Thus $C_0 = C_{\\mathrm{liouv}} / R_S^{e_{\\max}} \\le C_{\\mathrm{liouv}} / q$. Multiplying the Liouville bound $C_{\\mathrm{liouv}} \\le |\\sqrt{2}-p/q|\\,q^2$ by $1/q$ yields $C_0 \\le |\\sqrt{2}-p/q|\\,q \\le |\\sqrt{2}-p/q|\\,q^{1+\\varepsilon}$ for all $\\varepsilon > 0$. Hence `usb_stability_regime` is never `RegUnstable`, so `usb_stable_or_metastable_builds_daw` yields `DomainAffineWitness` and `usb_witness_closes_ridout` closes `ridout_pinpoint`."
     }
   ],
   "expansion": {
@@ -282,5 +305,5 @@
     ]
   },
   "literature": "Ridout (1957, Mathematika 4:125-131) proved the $p$-adic extension of Roth's theorem; computing the constant $C_0(\\varepsilon)$ effectively remains open.",
-  "main_node": "N11"
+  "main_node": "N15"
 }

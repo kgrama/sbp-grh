@@ -17,7 +17,7 @@
   },
   "classical_statement": "The standalone NS-ERH monograph (`papers/ns-erh.pdf`) describes a four-part threshold theory: continued-fraction Worpitzky criticality at $\\rho = 1/4$ and a dyadic shell resolvent; unforced enstrophy dynamics $\\dot\\Omega = C_S\\Omega^{3/2} - \\nu\\lambda_1\\Omega$ with separatrix $\\Omega_* = (\\nu\\lambda_1/C_S)^2$ and fold $\\frac49\\Omega_*$; forced saddle-node dynamics with $F_{\\mathrm{crit}} = 4(\\nu\\lambda_1)^3/(27C_S^2)$; and a proposed dynamical embodiment of the Extended Riemann Hypothesis (ERH) in which subcritical prime-enstrophy confinement, uniform in $q$ and $\\varepsilon$, is claimed to imply RH and related strip statements. The monograph's own claims are not checked here; see `coq_summary` for what the engine proves.",
   "literature": "Sections 2-6 generalize classical Worpitzky continued-fraction stability, dyadic shell models (Katz-Pavlovic 2005; Cheskidov 2008), and scalar enstrophy / Leray energy inequalities; Section 7 connects explicit-formula zero-to-oscillation duality (Riemann 1859, Piltz 1884, Littlewood 1914) to reciprocal-ray Gronwall barriers and functional-equation reflection. These attributions are not web-checked (Unverified).",
-  "coq_summary": "The Coq modules `P116f_NDNavierStokesKuttakaCF`, `P116i_NsPhaseTransitionCriticality`, `P116j_UnforcedNsErhEmbodiment`, `P108w_PrimeBlowupFilterErh`, `P120b_UniversalWitness_OpenAiAnalyticErhNs` and `P204_ClassicalHandSolved` prove the discrete CF identities, the scalar enstrophy statements (fold, forced factorization, closed-form blow-up time, viscosity threshold), the four-way equivalence for prime confinement (`unforced_subcritical_prime_confinement_iff_no_blowup`), the conditional closures `unforced_ns_erh_equivalence_and_converse` and `prime_blowup_filter_all_primitive_closes_full_erh`, and the reciprocal-ray Gronwall bound. The closures take a bound or non-blow-up family as hypothesis. The Coq has no PDE, no ODE solution map, and no proof of the Littlewood oscillation claims or of the monograph's quantized pole formula.",
+  "coq_summary": "The Coq modules `P116f_NDNavierStokesKuttakaCF`, `P116i_NsPhaseTransitionCriticality`, `P116j_UnforcedNsErhEmbodiment`, `P108w_PrimeBlowupFilterErh`, `P120b_UniversalWitness_OpenAiAnalyticErhNs` and `P204_ClassicalHandSolved` prove the discrete CF identities, the scalar enstrophy statements (fold, forced factorization, closed-form blow-up time, viscosity threshold), the four-way equivalence for prime confinement (`unforced_subcritical_prime_confinement_iff_no_blowup`), the conditional closures `unforced_ns_erh_equivalence_and_converse` and `prime_blowup_filter_all_primitive_closes_full_erh`, and the reciprocal-ray Gronwall bound. The closures take a bound or non-blow-up family as hypothesis. The Coq has no PDE, no ODE solution map, and no proof of the Littlewood oscillation claims or of the monograph's quantized pole formula. Module `P125_DiscretizationStabilityClosures` formalizes the general 3-regime law `usb_three_regime_stability_dichotomy` (`RegStable`, `RegMetastable`, `RegUnstable`) on every `UniversalSolverBase` and unifies it with finite Euler products in `discretization_three_regime_rh_synthesis`.",
   "status_note": "Conditional: `prime_blowup_filter_all_primitive_closes_full_erh` (P108w:301) concludes `critical_line_eta` and `riemann_hypothesis` only from the hypothesis that for every $q > 1$ there is $c_q$ with $\\neg$`ns_blowup_dual_pinpoint` of `prime_compact_field_eps q c_q eps` for all $\\varepsilon > 0$; equivalently a uniform bound on `prime_unforced_omega` (P116j:58-121). Unconditional ERH is not established by these files.",
   "gap": "The Coq proves scalar and discrete models of the NS quantities, not 3D Navier-Stokes. Prime confinement is equivalent to the bound family in P116j:58-121, which is the ERH content itself. The closures use that family as hypothesis, so they are not a proof of ERH. The monograph's Littlewood and pole-formula claims are not formalized.",
   "detailed_overview": [
@@ -83,7 +83,8 @@
     "P116j_UnforcedNsErhEmbodiment",
     "P108w_PrimeBlowupFilterErh",
     "P120b_UniversalWitness_OpenAiAnalyticErhNs",
-    "P204_ClassicalHandSolved"
+    "P204_ClassicalHandSolved",
+    "P125_DiscretizationStabilityClosures"
   ],
   "bands": [
     "CF Worpitzky & Dyadic Shell",
@@ -94,130 +95,184 @@
   ],
   "nodes": [
     {
-      "id": "N1", "band": 0,
+      "id": "N1",
+      "band": 0,
       "label": "Dyadic CF ratio at Sobolev criticality",
       "coq": "P116f_NDNavierStokesKuttakaCF.ns_nd_cf_ratio_sobolev_critical",
       "explain": "For $2 \\le n$, $\\nu > 0$, $c_n > 0$: the ratio $\\rho_m = (c_n\\beta_m u_m)^2/((\\nu k_m^2)(\\nu k_{m+1}^2))$ equals $c_n^2 k_m^{n-2}u_m^2/(4\\nu^2)$, and $\\rho_m \\le 1/4$ (resp. $< 1/4$) if and only if $\\sqrt{k_m^{n-2}}\\,|u_m| \\le \\nu/c_n$ (resp. $<$).",
       "deps": []
     },
     {
-      "id": "N2", "band": 0,
+      "id": "N2",
+      "band": 0,
       "label": "Worpitzky stability for signed CF",
       "coq": "P116f_NDNavierStokesKuttakaCF.ns_signed_cf_worpitzky_stability",
       "explain": "If $b_k > 0$ and $a_{k+1} \\ge -\\frac14 b_k b_{k+1}$ for all $k$, then $Q_k > 0$ and $Q_{k+1} \\ge \\frac12 b_k Q_k$ for the denominators `kcf_Q`.",
       "deps": []
     },
     {
-      "id": "N3", "band": 0,
+      "id": "N3",
+      "band": 0,
       "label": "Parabolic Jordan growth at rho = 1/4",
       "coq": "P116i_NsPhaseTransitionCriticality.ns_cf_parabolic_critical_jordan_growth",
       "explain": "For $b > 0$ and constant coefficients $a = -b^2/4$: the discriminant is $0$, $Q_k = (k+1)(b/2)^k > 0$, and $|P_{k+1}/Q_{k+1} + b/2| = (b/2)/(k+2)$.",
       "deps": []
     },
     {
-      "id": "N4", "band": 0,
+      "id": "N4",
+      "band": 0,
       "label": "Supercritical quantized Hopf poles",
       "coq": "P116i_NsPhaseTransitionCriticality.ns_cf_supercritical_quantized_hopf_poles",
       "explain": "For $b > 0$ and $\\rho > 1/4$ with constant coefficients $a = -\\rho b^2$: $1 - 4\\rho < 0$, no real $w$ satisfies $w = a_0/(b+w)$, and $Q_2 = (1-\\rho)b^2$, $Q_3 = (1-2\\rho)b^3$, $Q_5 = (1-\\rho)(1-3\\rho)b^5$. The quantized poles $\\rho_{N,m}$ are not stated in this declaration.",
       "deps": []
     },
     {
-      "id": "N5", "band": 1,
+      "id": "N5",
+      "band": 1,
       "label": "Unforced fold and semicritical band",
       "coq": "P116i_NsPhaseTransitionCriticality.ns_unforced_fold_contraction_amplification_transition",
       "explain": "For $\\Omega \\ge 0$, $\\mathrm{rhs}(\\Omega) \\ge -F_{\\mathrm{crit}}$ with equality iff $\\Omega = \\Omega_{\\mathrm{fold}} = \\frac49\\Omega_*$. On $[0,\\Omega_{\\mathrm{fold}}]$ the right-hand side is nonpositive and decreasing. On $[\\Omega_{\\mathrm{fold}},\\Omega_*)$ it is negative and increasing, and Euler gaps strictly grow.",
       "deps": []
     },
     {
-      "id": "N6", "band": 1,
+      "id": "N6",
+      "band": 1,
       "label": "Critical separatrix and slowing down",
       "coq": "P116i_NsPhaseTransitionCriticality.ns_unforced_critical_separatrix_and_slowing_down",
       "explain": "$\\mathrm{rhs}(\\Omega_*) = 0$, and the constant sequence at $\\Omega_*$ neither blows up nor tends to $0$. For every $T_{\\min} > 0$ some $\\Omega_0 > \\Omega_*$ has closed-form time $T_\\star = T_{\\min}+1 > T_{\\min}$, with a function of value $\\Omega_0$ at $0$ satisfying the blow-up predicate.",
       "deps": []
     },
     {
-      "id": "N7", "band": 1,
+      "id": "N7",
+      "band": 1,
       "label": "Critical viscosity trichotomy",
       "coq": "P116i_NsPhaseTransitionCriticality.ns_unforced_viscosity_phase_transition",
       "explain": "With $\\nu_{\\mathrm{crit}} = C_S\\sqrt{\\Omega_0}/\\lambda_1$: for $\\nu > \\nu_{\\mathrm{crit}}$ the right-hand side is negative; for $\\nu = \\nu_{\\mathrm{crit}}$ it is zero; for $\\nu < \\nu_{\\mathrm{crit}}$ it is positive and a function with the blow-up predicate exists.",
       "deps": []
     },
     {
-      "id": "N8", "band": 1,
+      "id": "N8",
+      "band": 1,
       "label": "Exact blow-up time vanishes dual radius",
       "coq": "P204_ClassicalHandSolved.ns_exact_blowup_time_vanishes",
       "explain": "For $\\Omega_0 > \\Omega_*$, the closed form $r(t) = r_* + (r_0 - r_*)e^{\\nu\\lambda_1 t/2}$ with $r = \\Omega^{-1/2}$ vanishes at $T(\\Omega_0) = \\frac{2}{\\nu\\lambda_1}\\ln\\frac{\\sqrt{\\Omega_0}}{\\sqrt{\\Omega_0}-\\sqrt{\\Omega_*}}$. This is an identity for the closed form only.",
       "deps": []
     },
     {
-      "id": "N9", "band": 2,
+      "id": "N9",
+      "band": 2,
       "label": "Forced saddle-node factorization",
       "coq": "P116i_NsPhaseTransitionCriticality.ns_forced_saddle_node_factorization",
       "explain": "For $\\Omega \\ge 0$: $C_S\\Omega^{3/2} - \\nu\\lambda_1\\Omega + F = (F-F_{\\mathrm{crit}}) + C_S(x-\\frac23 s)^2(x+\\frac13 s)$ with $x = \\sqrt\\Omega$, $s = \\sqrt{\\Omega_*}$. Also $\\frac49\\Omega_* < \\Omega_*$ and $\\frac14\\Omega_* < \\frac49\\Omega_*$, and $27F_{\\mathrm{crit}} = 4\\nu\\lambda_1\\Omega_*$.",
       "deps": []
     },
     {
-      "id": "N10", "band": 2,
+      "id": "N10",
+      "band": 2,
       "label": "Forced three-phase CFL trapping",
       "coq": "P116i_NsPhaseTransitionCriticality.ns_forced_three_phase_transition",
       "explain": "For $0 \\le F < F_{\\mathrm{crit}}$, a discrete sequence from $[0,\\Omega_{\\mathrm{fold}}]$ with $\\Delta t\\,\\nu\\lambda_1 \\le 1$ and the step inequality stays at or below $\\Omega_{\\mathrm{fold}}$. For $F > F_{\\mathrm{crit}}$ the forced right-hand side is at least $F-F_{\\mathrm{crit}}$, and a discrete sequence from $0$ reaches some $\\Omega_K > \\Omega_*$ with $K\\Delta t(F-F_{\\mathrm{crit}}) \\le \\Omega_K$. At $F = F_{\\mathrm{crit}}$ the right-hand side is nonnegative.",
-      "deps": ["N9"]
+      "deps": [
+        "N9"
+      ]
     },
     {
-      "id": "N11", "band": 2,
+      "id": "N11",
+      "band": 2,
       "label": "3D NS complete three-phase witness",
       "coq": "P120b_UniversalWitness_OpenAiAnalyticErhNs.usb_ns_three_phase_complete_witness",
       "explain": "Three hypothesis-free parts for $\\nu, B, C, \\lambda_1, C_S > 0$: a Riccati `DomainAffineWitness` with a regularity clause; the enstrophy `DomainAffineWitness` on $[0,\\Omega_*]$ with the band and supercritical clauses (non-affine rebase and a function with the blow-up predicate); and the non-blow-up of $|$`kuttaka_rebase_val`$|$ for any index.",
-      "deps": ["N5"]
+      "deps": [
+        "N5"
+      ]
     },
     {
-      "id": "N12", "band": 3,
+      "id": "N12",
+      "band": 3,
       "label": "Unforced prime enstrophy observable",
       "coq": "P116j_UnforcedNsErhEmbodiment.prime_unforced_omega",
       "explain": "Defined as $\\Omega_{q,\\varepsilon}(X) = G_{q,\\varepsilon}(X)^2$, where $G_{q,\\varepsilon}(X) =$ `prime_erh_gain_eps` $= |R_q(X)|\\exp((1/2-\\varepsilon)\\ln X)$ with the free constant $c_q$ in $R_q$.",
       "deps": []
     },
     {
-      "id": "N13", "band": 3,
+      "id": "N13",
+      "band": 3,
       "label": "Four-way unforced prime confinement equivalence",
       "coq": "P116j_UnforcedNsErhEmbodiment.unforced_subcritical_prime_confinement_iff_no_blowup",
       "explain": "Four equivalences: non-blow-up of `prime_compact_field_eps` on $[0,1]$ iff some $(\\nu,\\lambda_1,C_S) > 0$ bounds $\\Omega_{q,\\varepsilon}(X) \\le \\Omega_*$ for all $X \\ge 1$; this existential condition is equivalent to non-positive `ns_enstrophy_rhs` at $\\Omega_{q,\\varepsilon}(X)$, and to $\\nu_{\\mathrm{crit}} \\le \\nu$ for some $\\nu$.",
-      "deps": ["N12"]
+      "deps": [
+        "N12"
+      ]
     },
     {
-      "id": "N14", "band": 3,
+      "id": "N14",
+      "band": 3,
       "label": "Unforced NS-ERH forward closure and converse",
       "coq": "P116j_UnforcedNsErhEmbodiment.unforced_ns_erh_equivalence_and_converse",
       "explain": "Three parts. Forward: if for every primitive $q > 1$ and $\\varepsilon > 0$ some $(\\nu,\\lambda_1,C_S) > 0$ bounds $\\Omega_{q,\\varepsilon}$ by $\\Omega_*$, then `critical_line_eta`, `riemann_hypothesis` and strip statements hold. Part 2: the same for one $q$ gives Hermitian strip statements. Converse: if `critical_line_eta` fails for a primitive $q > 1$, some $\\varepsilon > 0$ gives, for each $(\\nu,\\lambda_1,C_S)$, an $X$ with $\\Omega_0 > \\Omega_*$ and a function with the blow-up predicate. The forward premise is a hypothesis, not a proof.",
-      "deps": ["N12"]
+      "deps": [
+        "N12"
+      ]
     },
     {
-      "id": "N15", "band": 3,
+      "id": "N15",
+      "band": 3,
       "label": "Unified semicritical and parabolic bundle",
       "coq": "P116j_UnforcedNsErhEmbodiment.unforced_semicritical_and_parabolic_embodiment_bundle",
       "explain": "Collects: rest invariance for $F = 0$ from $\\Omega_0 = 0$; the band facts of N5; the separatrix facts of N6; the trapping of N10; the discriminant-zero and Jordan facts of N3; and the statement that $\\mathrm{fst}(u_{\\mathrm{sign\\_mirror}}, \\mathrm{fst}\\,\\lambda) = 1/2$ with $\\mathrm{snd}\\,\\lambda = 0$. The last item holds by the definition of $u_{\\mathrm{sign\\_mirror}} = 1/2$ and is not a zero-location result.",
-      "deps": ["N3", "N5", "N6", "N10"]
+      "deps": [
+        "N3",
+        "N5",
+        "N6",
+        "N10"
+      ]
     },
     {
-      "id": "N16", "band": 4,
+      "id": "N16",
+      "band": 4,
       "label": "1D reciprocal-ray Gronwall no-blow-up barrier",
       "coq": "P116j_UnforcedNsErhEmbodiment.n25_ray_ode_reciprocal_ns_no_blowup",
       "explain": "From $r' = -Vr$, $V \\ge -M$ on $[0,T]$ and $r(T) \\ne 0$: $r(u)^2 \\ge r(T)^2 e^{-2M(T-u)} > 0$, and $1/r(u)^2$ is bounded on $[0,T]$ by $r(T)^{-2}e^{2\\max(M,0)T}$, so the blow-up predicate fails on $[0,T]$.",
       "deps": []
     },
     {
-      "id": "N17", "band": 4,
+      "id": "N17",
+      "band": 4,
       "label": "Horizontal eta-ray ODE and mirror collapse",
       "coq": "P116j_UnforcedNsErhEmbodiment.n25_ray_mirror_and_eta_ode_embodiment",
       "explain": "For abstract $E, D, V$ with the eta-limit and derivative relations on $(1/2, 2]$, and a uniform lower bound on $V$ for each $a \\in (1/2,1)$: `riemann_hypothesis` and `critical_line_eta` hold. The contrapositive is the negation of the bound family. The bound on $V$ is a hypothesis.",
-      "deps": ["N14", "N16"]
+      "deps": [
+        "N14",
+        "N16"
+      ]
     },
     {
-      "id": "N18", "band": 4,
+      "id": "N18",
+      "band": 4,
       "label": "Global primitive prime blow-up filter closes ERH",
       "coq": "P108w_PrimeBlowupFilterErh.prime_blowup_filter_all_primitive_closes_full_erh",
       "explain": "Hypothesis: for every $q > 1$ there is $c_q$ such that for all $\\varepsilon > 0$, $\\neg$`ns_blowup_dual_pinpoint` of `prime_compact_field_eps q c_q eps`. Conclusion: `critical_line_eta`, `riemann_hypothesis`, a Dirichlet strip dichotomy (the trivial modulus-1 case, or strip zeros on $\\mathrm{Re}\\,s = 1/2$), and strip zeros on $\\mathrm{Re}\\,s = 1/2$ for the $\\mathbb{Q}(\\omega)$ Dedekind zeta and odd-prime quadratic and abelian Dedekind zeta functions.",
       "deps": []
+    },
+    {
+      "id": "N19",
+      "band": 4,
+      "label": "General Stable / Metastable / Unstable law on USB",
+      "coq": "P125_DiscretizationStabilityClosures.usb_three_regime_stability_dichotomy",
+      "explain": "Partitions every `UniversalSolverBase` state with `0 < usb_Q_den` into `RegStable` ($\\Omega \\le \\Omega_{\\mathrm{fold}}$), `RegMetastable` ($\\Omega_{\\mathrm{fold}} < \\Omega \\le \\Omega_\\star$, affine-closed yet gap-amplifying), and `RegUnstable` ($\\Omega_\\star < \\Omega$, chart flip and blow-up with bounded projective rebase).",
+      "deps": [
+        "N18"
+      ]
+    },
+    {
+      "id": "N20",
+      "band": 4,
+      "label": "Three-regime Stable / Metastable / Unstable RH synthesis",
+      "coq": "P125_DiscretizationStabilityClosures.discretization_three_regime_rh_synthesis",
+      "explain": "Connects the 3-regime law directly to Stable finite multiplicative Euler products, Metastable ceiling growth, and Unstable off-line discretizations (`P123`).",
+      "deps": [
+        "N19"
+      ]
     }
   ],
   "parts": [
@@ -228,112 +283,165 @@
   ],
   "exercises": [
     {
-      "id": "1.1", "part": 0,
+      "id": "1.1",
+      "part": 0,
       "title": "Worpitzky threshold matching critical Sobolev scaling",
-      "coq": ["P116f_NDNavierStokesKuttakaCF.ns_nd_cf_ratio_sobolev_critical", "P116f_NDNavierStokesKuttakaCF.ns_signed_cf_worpitzky_stability"],
+      "coq": [
+        "P116f_NDNavierStokesKuttakaCF.ns_nd_cf_ratio_sobolev_critical",
+        "P116f_NDNavierStokesKuttakaCF.ns_signed_cf_worpitzky_stability"
+      ],
       "node": "N1",
       "statement": "Let $k_m = 2^m$, $\\beta_m = k_m\\sqrt{k_m^n}$, and $\\rho_m = (c_n\\beta_m u_m)^2/((\\nu k_m^2)(\\nu k_{m+1}^2))$ with $\\nu, c_n > 0$ and $n \\ge 2$. Show that $\\rho_m \\le 1/4$ if and only if $k_m^{(n-2)/2}|u_m| \\le \\nu/c_n$.",
       "hint": "Use $k_{m+1} = 2k_m$, so $\\beta_m^2 = k_m^{n+2}$. Then take square roots.",
       "solution": "Since $\\beta_m^2 = k_m^{n+2}$ and $k_{m+1}^2 = 4k_m^2$, $\\rho_m = c_n^2 k_m^{n+2}u_m^2/(4\\nu^2 k_m^4) = c_n^2 k_m^{n-2}u_m^2/(4\\nu^2) = (c_n k_m^{(n-2)/2}|u_m|/(2\\nu))^2$. Thus $\\rho_m \\le 1/4 \\iff c_n k_m^{(n-2)/2}|u_m| \\le \\nu \\iff k_m^{(n-2)/2}|u_m| \\le \\nu/c_n$. This matches N1 (`ns_nd_cf_ratio_sobolev_critical`). The threshold is $\\nu/c_n$, not $\\nu/(2c_n)$."
     },
     {
-      "id": "1.2", "part": 0,
+      "id": "1.2",
+      "part": 0,
       "title": "Parabolic Jordan block growth at rho = 1/4",
-      "coq": ["P116i_NsPhaseTransitionCriticality.ns_cf_parabolic_critical_jordan_growth"],
+      "coq": [
+        "P116i_NsPhaseTransitionCriticality.ns_cf_parabolic_critical_jordan_growth"
+      ],
       "node": "N3",
       "statement": "Prove by induction on $k$ that when $b_k \\equiv b$ and $a_k \\equiv -\\frac14 b^2$, the denominators $Q_0 = 1$, $Q_1 = b$, $Q_{k+2} = bQ_{k+1} - \\frac14 b^2 Q_k$ satisfy $Q_k = (k+1)(b/2)^k$.",
       "hint": "Write $b(k+2)(b/2)^{k+1} = 2(k+2)(b/2)^{k+2}$ and $\\frac14 b^2 (k+1)(b/2)^k = (k+1)(b/2)^{k+2}$.",
       "solution": "Base cases: $Q_0 = 1 = (0+1)(b/2)^0$ and $Q_1 = b = 2(b/2)$. Inductive step: $bQ_{k+1} - \\frac14 b^2 Q_k = b(k+2)(b/2)^{k+1} - \\frac14 b^2(k+1)(b/2)^k = [2(k+2) - (k+1)](b/2)^{k+2} = (k+3)(b/2)^{k+2}$. The Coq (N3) also gives the error $|P_{k+1}/Q_{k+1} + b/2| = (b/2)/(k+2)$, which is $O(1/k)$."
     },
     {
-      "id": "1.3", "part": 0,
+      "id": "1.3",
+      "part": 0,
       "title": "Quantized Hopf poles above 1/4: the Coq-proved content",
-      "coq": ["P116i_NsPhaseTransitionCriticality.ns_cf_supercritical_quantized_hopf_poles"],
+      "coq": [
+        "P116i_NsPhaseTransitionCriticality.ns_cf_supercritical_quantized_hopf_poles"
+      ],
       "node": "N4",
       "statement": "For $b > 0$, $\\rho > 1/4$, and constant coefficients $a_k = -\\rho b^2$, $b_k = b$: show that $1 - 4\\rho < 0$, that no real $w$ satisfies $w = a_0/(b+w)$, and that $Q_2 = (1-\\rho)b^2$, $Q_3 = (1-2\\rho)b^3$, $Q_5 = (1-\\rho)(1-3\\rho)b^5$.",
       "hint": "Use $Q_{k+2} = bQ_{k+1} - \\rho b^2 Q_k$ and $w(b+w) = -\\rho b^2$, whose discriminant is $b^2(1-4\\rho)$.",
       "solution": "$w^2 + bw + \\rho b^2 = 0$ has discriminant $b^2 - 4\\rho b^2 = b^2(1-4\\rho) < 0$, so no real root. $Q_2 = b^2 - \\rho b^2$; $Q_3 = bQ_2 - \\rho b^2 Q_1 = (1-2\\rho)b^3$; $Q_4 = bQ_3 - \\rho b^2 Q_2 = (1-3\\rho+\\rho^2)b^4$; $Q_5 = bQ_4 - \\rho b^2 Q_3 = (1-4\\rho+3\\rho^2)b^5 = (1-\\rho)(1-3\\rho)b^5$. The quantized poles $\\rho_{N,m} = [4\\cos^2(m\\pi/(N+1))]^{-1}$ of the monograph are not proved in the Coq and are not part of this exercise."
     },
     {
-      "id": "2.1", "part": 1,
+      "id": "2.1",
+      "part": 1,
       "title": "Intrinsic unforced fold and semicritical gap amplification",
-      "coq": ["P116i_NsPhaseTransitionCriticality.ns_unforced_fold_contraction_amplification_transition"],
+      "coq": [
+        "P116i_NsPhaseTransitionCriticality.ns_unforced_fold_contraction_amplification_transition"
+      ],
       "node": "N5",
       "statement": "Let $f(\\Omega) = C_S\\Omega^{3/2} - \\nu\\lambda_1\\Omega$. Show that its unique interior minimum on $\\Omega \\ge 0$ is at $\\Omega_{\\mathrm{fold}} = \\frac49\\Omega_*$ with value $-F_{\\mathrm{crit}}$, and that $f(\\Omega_1) < f(\\Omega_2) < 0$ for $\\Omega_{\\mathrm{fold}} \\le \\Omega_1 < \\Omega_2 < \\Omega_*$.",
       "hint": "Solve $f'(\\Omega) = \\frac32 C_S\\sqrt\\Omega - \\nu\\lambda_1 = 0$, and note $f' > 0$ for $\\Omega > \\Omega_{\\mathrm{fold}}$.",
       "solution": "$f' = 0$ gives $\\sqrt{\\Omega_{\\mathrm{fold}}} = \\frac23 \\nu\\lambda_1/C_S = \\frac23\\sqrt{\\Omega_*}$, so $\\Omega_{\\mathrm{fold}} = \\frac49\\Omega_*$. With $s = \\nu\\lambda_1/C_S$, $f(\\Omega_{\\mathrm{fold}}) = C_S s^3(\\frac{8}{27} - \\frac{12}{27}) = -\\frac{4}{27}C_S s^3 = -F_{\\mathrm{crit}}$. Since $f' > 0$ on $(\\Omega_{\\mathrm{fold}},\\infty)$, $f$ is strictly increasing there, so $f(\\Omega_1) < f(\\Omega_2)$; and $f(\\Omega_2) < 0$ for $\\Omega_2 < \\Omega_*$. Hence Euler gaps grow by the factor $1 + dt\\,(f(\\Omega_2)-f(\\Omega_1))/(\\Omega_2-\\Omega_1) > 1$. This matches N5."
     },
     {
-      "id": "2.2", "part": 1,
+      "id": "2.2",
+      "part": 1,
       "title": "Forced saddle-node factorization and the 27/4 ratio",
-      "coq": ["P116i_NsPhaseTransitionCriticality.ns_forced_saddle_node_factorization", "P116i_NsPhaseTransitionCriticality.ns_forced_three_phase_transition"],
+      "coq": [
+        "P116i_NsPhaseTransitionCriticality.ns_forced_saddle_node_factorization",
+        "P116i_NsPhaseTransitionCriticality.ns_forced_three_phase_transition"
+      ],
       "node": "N9",
       "statement": "Factor $C_S\\Omega^{3/2} - \\nu\\lambda_1\\Omega + F_{\\mathrm{crit}}$ at $x = \\sqrt\\Omega$, and compute the ratio $\\nu\\lambda_1\\Omega_*/F_{\\mathrm{crit}}$.",
       "hint": "With $s = \\nu\\lambda_1/C_S$, show $C_S(x-\\frac23 s)^2(x+\\frac13 s)$ has $x^2$-coefficient $-C_S s$ and constant term $\\frac{4}{27}C_S s^3$.",
       "solution": "Expanding, $(x^2 - \\frac43 s x + \\frac49 s^2)(x + \\frac13 s) = x^3 - s x^2 + 0\\cdot x + \\frac{4}{27}s^3$. Multiplying by $C_S$ and using $C_S s = \\nu\\lambda_1$ gives $C_S x^3 - \\nu\\lambda_1 x^2 + \\frac{4}{27}C_S s^3$, with $\\frac{4}{27}C_S s^3 = \\frac{4(\\nu\\lambda_1)^3}{27 C_S^2} = F_{\\mathrm{crit}}$. Since $\\Omega_* = s^2$, $\\nu\\lambda_1\\Omega_* = (\\nu\\lambda_1)^3/C_S^2$, so $\\nu\\lambda_1\\Omega_*/F_{\\mathrm{crit}} = 27/4 = 6.75$. This is the identity in N9 (`27 F_crit = 4 nu lam1 Omega_*`). The Coq does not name $\\nu\\lambda_1\\Omega_*$ as a comparison forcing."
     },
     {
-      "id": "2.3", "part": 1,
+      "id": "2.3",
+      "part": 1,
       "title": "Exact blow-up time and logarithmic critical slowing down",
-      "coq": ["P204_ClassicalHandSolved.ns_exact_blowup_time_vanishes", "P116i_NsPhaseTransitionCriticality.ns_unforced_critical_separatrix_and_slowing_down"],
+      "coq": [
+        "P204_ClassicalHandSolved.ns_exact_blowup_time_vanishes",
+        "P116i_NsPhaseTransitionCriticality.ns_unforced_critical_separatrix_and_slowing_down"
+      ],
       "node": "N8",
       "statement": "For $\\Omega_0 > \\Omega_*$ and $r = \\Omega^{-1/2}$, solve $\\dot r = \\frac12\\nu\\lambda_1(r - r_*)$ with $r_* = C_S/(\\nu\\lambda_1)$, and derive the instant $T(\\Omega_0)$ where $r(T) = 0$. The Coq (N8) proves only that the closed form vanishes at this instant.",
       "hint": "$r(t) - r_* = (r_0 - r_*)e^{\\nu\\lambda_1 t/2}$ with $r_0 < r_*$.",
       "solution": "Setting $r(T) = 0$ gives $e^{\\nu\\lambda_1 T/2} = r_*/(r_* - r_0) = \\sqrt{\\Omega_0}/(\\sqrt{\\Omega_0} - \\sqrt{\\Omega_*})$, so $T(\\Omega_0) = \\frac{2}{\\nu\\lambda_1}\\ln\\frac{\\sqrt{\\Omega_0}}{\\sqrt{\\Omega_0}-\\sqrt{\\Omega_*}}$, which diverges logarithmically as $\\Omega_0 \\downarrow \\Omega_*$. The ODE step (from $\\dot\\Omega = C_S\\Omega^{3/2}-\\nu\\lambda_1\\Omega$ to the linear equation for $r$) is a textbook computation outside the Coq; the Coq verifies only the closed-form identity."
     },
     {
-      "id": "3.1", "part": 2,
+      "id": "3.1",
+      "part": 2,
       "title": "Prime enstrophy as the square of the prime gain",
-      "coq": ["P116j_UnforcedNsErhEmbodiment.prime_unforced_omega"],
+      "coq": [
+        "P116j_UnforcedNsErhEmbodiment.prime_unforced_omega"
+      ],
       "node": "N12",
       "statement": "Show that `prime_unforced_omega q c_q eps X` equals $G^2$ with $G = $ `prime_erh_gain_eps q c_q eps X`, and that for $\\Omega = G^2$ one has $\\Omega \\le \\Omega_*(\\nu,\\lambda_1,C_S)$ if and only if $G \\le \\nu\\lambda_1/C_S$.",
       "hint": "Both $G$ and $\\nu\\lambda_1/C_S$ are nonnegative; $G \\ge 0$ because it is an absolute value times an exponential.",
       "solution": "The Coq definition (P116j:34-35) is `prime_erh_gain_eps q c_q eps X * prime_erh_gain_eps q c_q eps X`, so the first claim is the definition. For $G \\ge 0$ and $c = \\nu\\lambda_1/C_S > 0$: $G^2 \\le c^2 \\iff G \\le c$, because $t \\mapsto t^2$ is strictly increasing on $[0,\\infty)$. This is the step used in the bound family of P116j:127. The compactification identity $\\mathrm{prime\\_compact\\_field\\_eps}(t_X) = G(X)$ at $t_X = 1 - 1/(X-\\frac12)$ is proved in P108w:67-70 and is outside this card's nodes."
     },
     {
-      "id": "3.2", "part": 2,
+      "id": "3.2",
+      "part": 2,
       "title": "Four-way equivalence of subcritical prime confinement",
-      "coq": ["P116j_UnforcedNsErhEmbodiment.unforced_subcritical_prime_confinement_iff_no_blowup"],
+      "coq": [
+        "P116j_UnforcedNsErhEmbodiment.unforced_subcritical_prime_confinement_iff_no_blowup"
+      ],
       "node": "N13",
       "statement": "Prove the four-way equivalence between: non-blow-up of `prime_compact_field_eps q c_q eps` on $[0,1]$; the existence of $(\\nu,\\lambda_1,C_S) > 0$ with $\\Omega_{q,\\varepsilon}(X) \\le \\Omega_*$ for all $X \\ge 1$; the existence of such a triple with non-positive `ns_enstrophy_rhs`; and the existence of $\\nu$ with `ns_critical_viscosity` $\\le \\nu$.",
       "hint": "Given a uniform bound $G \\le B$ with $B \\ge 0$, take $(\\nu,\\lambda_1,C_S) = (B+1, 1, 1)$. Use $\\mathrm{rhs}(\\Omega) \\le 0 \\iff \\Omega \\le \\Omega_*$ for $\\Omega \\ge 0$.",
       "solution": "Non-blow-up gives $B \\ge 0$ with $G(X) \\le B$ for all $X \\ge 1$ (P108w:120-132); then $\\Omega \\le B^2 \\le (B+1)^2 = \\Omega_*(B+1,1,1)$. Conversely a bound $\\Omega \\le \\Omega_*(\\nu,\\lambda_1,C_S)$ gives $G \\le \\nu\\lambda_1/C_S$, which bounds the prime gain and so rules out blow-up (P108w:93-118). For $\\Omega \\ge 0$: $\\mathrm{rhs}(\\Omega) = \\sqrt\\Omega(C_S\\Omega - \\nu\\lambda_1 \\sqrt\\Omega) \\le 0 \\iff \\sqrt\\Omega \\le \\nu\\lambda_1/C_S \\iff \\Omega \\le \\Omega_*$. Also $\\nu_{\\mathrm{crit}}(\\Omega) = C_S\\sqrt\\Omega/\\lambda_1 \\le \\nu \\iff \\sqrt\\Omega \\le \\nu\\lambda_1/C_S \\iff \\Omega \\le \\Omega_*$. So the three threshold conditions coincide."
     },
     {
-      "id": "3.3", "part": 2,
+      "id": "3.3",
+      "part": 2,
       "title": "Quantifier alternation in the converse",
-      "coq": ["P116j_UnforcedNsErhEmbodiment.unforced_ns_erh_equivalence_and_converse"],
+      "coq": [
+        "P116j_UnforcedNsErhEmbodiment.unforced_ns_erh_equivalence_and_converse"
+      ],
       "node": "N14",
       "statement": "Explain why `critical_line_eta` failing for a primitive $q > 1$ produces ONE $\\varepsilon > 0$ that forces blow-up for EVERY $(\\nu,\\lambda_1,C_S) \\in (0,\\infty)^3$ (P116j:164-177).",
       "hint": "Once $\\varepsilon$ is fixed, $G_{q,\\varepsilon}$ is unbounded, so for any fixed $\\Omega_*$ some $X$ has $\\Omega_{q,\\varepsilon}(X) > \\Omega_*$.",
       "solution": "The Coq takes $\\neg$`critical_line_eta` and uses `not_critical_line_forces_erh_s_lower` (P108o:318-324, outside the nodes) to produce, from the Hosc-type oscillation bound in P108w:185-207, an exponent $\\theta$ and $\\varepsilon = (\\theta - 1/2)/2 > 0$ for which $\\sup_X G_{q,\\varepsilon}(X) = \\infty$ (the `prime_gain_eps_blowup_dual` property). Since $\\varepsilon$ is chosen before $(\\nu,\\lambda_1,C_S)$, the same $\\varepsilon$ serves all triples. For a given triple, a large $X$ gives $\\Omega_0 = \\Omega_{q,\\varepsilon}(X) > \\Omega_* > \\Omega_{\\mathrm{fold}}$ and $\\nu < \\nu_{\\mathrm{crit}}(\\Omega_0)$ for $\\nu$ small enough. The existential over $\\varepsilon$ comes before the universal over triples. The Coq also needs a primitive $\\phi$ for $q$."
     },
     {
-      "id": "4.1", "part": 3,
+      "id": "4.1",
+      "part": 3,
       "title": "Exponential lower bound on reciprocal ray ODE energy",
-      "coq": ["P116j_UnforcedNsErhEmbodiment.n25_ray_ode_reciprocal_ns_no_blowup"],
+      "coq": [
+        "P116j_UnforcedNsErhEmbodiment.n25_ray_ode_reciprocal_ns_no_blowup"
+      ],
       "node": "N16",
       "statement": "From $r'(u) = -V(u)r(u)$ and $-M \\le V(u)$ on $[0,T]$, prove that $y(u) := r(u)^2 e^{-2Mu}$ is non-increasing, deducing $r(u)^2 \\ge r(T)^2 e^{-2M(T-u)} > 0$ whenever $r(T) \\ne 0$.",
       "hint": "Compute $y'(u) = -2(V(u)+M)r(u)^2 e^{-2Mu} \\le 0$.",
       "solution": "$y' = e^{-2Mu}(2rr' - 2Mr^2) = -2(V+M)r^2e^{-2Mu} \\le 0$ since $V + M \\ge 0$. A differentiable function with $y' \\le 0$ on $[0,T]$ is non-increasing (mean value theorem), so $y(u) \\ge y(T)$. Multiplying by $e^{2Mu}$ gives $r(u)^2 \\ge r(T)^2 e^{-2M(T-u)} > 0$, and hence $\\Omega(u) = r(u)^{-2} \\le r(T)^{-2}e^{2M(T-u)}$. This matches N16 (`n25_ray_ode_reciprocal_ns_no_blowup`), which assumes differentiability of $r$ on $[0,T]$."
     },
     {
-      "id": "4.2", "part": 3,
+      "id": "4.2",
+      "part": 3,
       "title": "Mirror symmetry collapse from the right half-strip",
-      "coq": ["P116j_UnforcedNsErhEmbodiment.n25_ray_mirror_and_eta_ode_embodiment"],
+      "coq": [
+        "P116j_UnforcedNsErhEmbodiment.n25_ray_mirror_and_eta_ode_embodiment"
+      ],
       "node": "N17",
       "statement": "Show that if a predicate $Z(\\sigma)$ on $(0,1)$ obeys $Z(\\sigma) \\iff Z(1-\\sigma)$ and $Z(\\sigma)$ is false on $(\\frac12, 1)$, then $Z(\\sigma)$ forces $\\sigma = \\frac12$.",
       "hint": "Split into $\\sigma < 1/2$, $\\sigma = 1/2$, $\\sigma > 1/2$.",
       "solution": "For $\\sigma > 1/2$ the hypothesis gives $Z(\\sigma)$ false. For $\\sigma < 1/2$, symmetry gives $Z(\\sigma) \\iff Z(1-\\sigma)$ with $1-\\sigma \\in (1/2,1)$, where $Z$ is false, so $Z(\\sigma)$ is false. Hence any true $Z(\\sigma)$ has $\\sigma = 1/2$. This is an elementary step. The predicate $Z$ does not appear in the Coq statement of N17, which has the eta-ray hypotheses and the conclusion `riemann_hypothesis` ∧ `critical_line_eta` (conditional on the $V$ bound)."
     },
     {
-      "id": "4.3", "part": 3,
+      "id": "4.3",
+      "part": 3,
       "title": "Primitive-to-Dedekind ERH closure",
-      "coq": ["P108w_PrimeBlowupFilterErh.prime_blowup_filter_all_primitive_closes_full_erh", "P116j_UnforcedNsErhEmbodiment.unforced_ns_erh_equivalence_and_converse"],
+      "coq": [
+        "P108w_PrimeBlowupFilterErh.prime_blowup_filter_all_primitive_closes_full_erh",
+        "P116j_UnforcedNsErhEmbodiment.unforced_ns_erh_equivalence_and_converse"
+      ],
       "node": "N18",
       "statement": "Explain how the non-blow-up family over primitive $q > 1$ in P108w:301 propagates to the Eisenstein $\\zeta_{\\mathbb{Q}(\\sqrt{-3})}(s)$ and odd-prime multiquadratic Dedekind zeta functions, and state the hypothesis that is used.",
       "hint": "Use $\\zeta_{\\mathbb{Q}(\\sqrt{-3})} = \\zeta \\cdot L(\\cdot,\\chi_{-3})$ and primitive-character descent.",
       "solution": "The hypothesis is that for each $q > 1$ there is $c_q$ with no blow-up of `prime_compact_field_eps` for all $\\varepsilon > 0$. From it, P108w:301 builds the cf-step-error bound at $q = 3$ and the odd-prime $q$, and applies P108u (`eis_dedekind_erh_and_hp_closure_via_cf_frontier`) and P108v (`quad_dedekind_erh_and_hp_closure_via_cf_frontier`, `multiquadratic_dedekind_erh_and_hp_closure`), which are outside the card's nodes. Their Dedekind partial sums factor as $\\zeta$ times a quadratic or $\\chi_{-3}$ $L$-function (P108u:42-48, P108v1:359-363). So zeros of the Dedekind zeta lie on $\\mathrm{Re}\\,s = 1/2$ under that hypothesis. The conclusion is conditional and is not an unconditional Dedekind ERH."
+    },
+    {
+      "id": "4.4",
+      "part": 3,
+      "title": "Classifying any USB state into RegStable, RegMetastable, or RegUnstable",
+      "coq": [
+        "P125_DiscretizationStabilityClosures.usb_three_regime_stability_dichotomy",
+        "P125_DiscretizationStabilityClosures.discretization_three_regime_rh_synthesis"
+      ],
+      "node": "N20",
+      "statement": "For `U : UniversalSolverBase` with $Q = \\mathrm{usb\\_Q\\_den}\\,U\\,x > 0$ and $p = |\\mathrm{usb\\_P}\\,U\\,x|$, verify how the ratio thresholds $p \\le \\frac{2}{3}Q$ and $p \\le Q$ map to $\\Omega_{\\mathrm{fold}} = \\frac{4}{9}\\Omega_\\star$ and $\\Omega_\\star$, and state which regimes preserve `kuttaka_rebase_is_affine = true`.",
+      "hint": "Square $r = (\\nu\\lambda_1/C_S)(p/Q)$ and compare $(2/3)^2 = 4/9$ and $1^2 = 1$.",
+      "solution": "Squaring gives $\\Omega_x = \\Omega_\\star (p/Q)^2$. Thus $p \\le (2/3)Q \\iff \\Omega_x \\le (4/9)\\Omega_\\star = \\Omega_{\\mathrm{fold}}$ (`RegStable`, affine-closed with margin $Q/3$ and $\\dot\\Omega \\le 0$); $(2/3)Q < p \\le Q \\iff \\Omega_{\\mathrm{fold}} < \\Omega_x \\le \\Omega_\\star$ (`RegMetastable`, still affine-closed and decaying yet pairwise gap-amplifying); and $p > Q \\iff \\Omega_x > \\Omega_\\star$ (`RegUnstable`, affine chart flips to `false` and finite-time blow-up launches while projective rebase stays bounded by $1$)."
     }
   ]
 }

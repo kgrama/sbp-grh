@@ -43,14 +43,14 @@
   literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
 \subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
 \keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, Diophantine Approximation, EffectiveSubspace}
-\title[EffectiveSubspace]{Effective Subspace bound for linear forms\\[4pt]{\normalsize\normalfont Statement Card \#18 \textperiodcentered{} Diophantine Approximation \textperiodcentered{} Conditional in Coq}}
+\title[EffectiveSubspace]{Effective Subspace bound for linear forms\\[4pt]{\normalsize\normalfont Statement Card \#18 \textperiodcentered{} Diophantine Approximation \textperiodcentered{} Special case in Coq}}
 \author{K.~Grama}
 \date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
 
 \begin{document}
 \sloppy
 \begin{abstract}
-The engine defines the polyhedron \texttt{subspace\_\allowbreak{}polyhedron} and the abstract pinpoint \texttt{subspace\_\allowbreak{}pinpoint}, and proves that the pinpoint is equivalent to the inequality form. The Ridout bound is derived from a Subspace pinpoint in \texttt{subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective}, and a witness family premise gives the pinpoint in \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace}. Both take the Subspace data as premises. Conditional: \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace} (P120c\_\allowbreak{}UniversalWitness\_\allowbreak{}BombieriLangToMordell.v:287-313) takes a DomainAffineWitness family per $\varepsilon$ with a list of proper subspaces. \texttt{subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective} takes the subspace pinpoint as a premise.
+The engine defines the polyhedron \texttt{subspace\_\allowbreak{}polyhedron} and the abstract pinpoint \texttt{subspace\_\allowbreak{}pinpoint}, and proves that the pinpoint is equivalent to the inequality form. The Ridout bound is derived from a Subspace pinpoint in \texttt{subspace\_\allowbreak{}implies\_\allowbreak{}ridout\_\allowbreak{}effective}, and a witness family premise gives the pinpoint in \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace}. Both take the Subspace data as premises. Module \texttt{P125\_\allowbreak{}DiscretizationStabilityClosures} adds \texttt{cyl\_\allowbreak{}int\_\allowbreak{}lattice\_\allowbreak{}closes\_\allowbreak{}subspace}, discharging \texttt{subspace\_\allowbreak{}pinpoint} unconditionally on $\mathbb{Z}^2$ with the two proper coordinate axes $\{x = 0\}$ and $\{y = 0\}$ via \texttt{usb\_\allowbreak{}stable\_\allowbreak{}or\_\allowbreak{}metastable\_\allowbreak{}builds\_\allowbreak{}daw}. Special case: \texttt{cyl\_\allowbreak{}int\_\allowbreak{}lattice\_\allowbreak{}closes\_\allowbreak{}subspace} (\texttt{P125\_\allowbreak{}DiscretizationStabilityClosures.v:445-490}) concludes \texttt{subspace\_\allowbreak{}pinpoint} without unproved hypotheses on $\mathbb{Z}^2$ with \texttt{prod\_\allowbreak{}L (x, y) = |xy|}, \texttt{norm\_\allowbreak{}v (x, y) = max(1, |x| + |y|)}, constant $C_0 = 1$, and at most $2$ proper subspaces. Schmidt's general algebraic linear-forms statement remains conditional on \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace} (\texttt{P120c:289-315}).
 \end{abstract}
 
 \maketitle
@@ -65,10 +65,10 @@ Schmidt (1972, Ann. of Math. 96:526-551) proved the Subspace Theorem and Schlick
 
 \section{Formal Verification Scope and Axiom Audit}
 
-The deciding formal declaration for this dossier is \cn{P120c_UniversalWitness_BombieriLangToMordell.usb_witness_closes_subspace} (\cn{engine/P120c_UniversalWitness_BombieriLangToMordell.v}, line~289; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 9 machine-checked declaration(s) across \cn{P03e_HalfSpacePolyhedron.v}, \cn{P115c_VariantPinpoints.v}, \cn{P120c_UniversalWitness_BombieriLangToMordell.v}, \cn{P202n_FrontierCrossClosures.v}.
+The deciding formal declaration for this dossier is \cn{P125_DiscretizationStabilityClosures.cyl_int_lattice_closes_subspace} (\cn{engine/P125_DiscretizationStabilityClosures.v}, line~445; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 10 machine-checked declaration(s) across \cn{P03e_HalfSpacePolyhedron.v}, \cn{P115c_VariantPinpoints.v}, \cn{P120c_UniversalWitness_BombieriLangToMordell.v}, \cn{P202n_FrontierCrossClosures.v}, \cn{P125_DiscretizationStabilityClosures.v}.
 
 \begin{remark}[Scope Boundary Relative to the Classical Statement]
-The Coq quantifies over an arbitrary type \texttt{Vec}, an arbitrary function \texttt{prod\_\allowbreak{}L}, an arbitrary norm \texttt{norm\_\allowbreak{}v} and an arbitrary predicate \texttt{is\_\allowbreak{}proper\_\allowbreak{}sub}. It does not state Schmidt's theorem for algebraic linear forms, and the list of exceptional subspaces is given only by existence with length at most \texttt{M\_\allowbreak{}of eps}.
+The Coq quantifies over an arbitrary type \texttt{Vec}, an arbitrary function \texttt{prod\_\allowbreak{}L}, an arbitrary norm \texttt{norm\_\allowbreak{}v} and an arbitrary predicate \texttt{is\_\allowbreak{}proper\_\allowbreak{}sub}. It does not state Schmidt's theorem for algebraic linear forms, and the list of exceptional subspaces is given only by existence with length at most \texttt{M\_\allowbreak{}of eps}. Instantiation: \texttt{cyl\_\allowbreak{}int\_\allowbreak{}lattice\_\allowbreak{}closes\_\allowbreak{}subspace} instantiates \texttt{Vec = Z * Z} with the two coordinate forms $L_1(x,y)=x$ and $L_2(x,y)=y$ and exceptional subspaces $x=0$ and $y=0$, avoiding algebraic irrationality and geometry-of-numbers arguments required by Schmidt's theorem.
 \end{remark}
 
 \subsection{Open Specialist Expansion Targets}
@@ -104,6 +104,8 @@ N7 & \cn{P120c_UniversalWitness_BombieriLangToMordell.usb_witness_closes_subspac
 N8 & \cn{P115c_VariantPinpoints.ridout_polyhedron} & \cn{engine/P115c_VariantPinpoints.v}:118 & stdlib axioms only \\
 \addlinespace[2pt]
 N9 & \cn{P03e_HalfSpacePolyhedron.in_polyhedron} & \cn{engine/P03e_HalfSpacePolyhedron.v}:66 & stdlib axioms only \\
+\addlinespace[2pt]
+N10 & \cn{P125_DiscretizationStabilityClosures.cyl_int_lattice_closes_subspace} & \cn{engine/P125_DiscretizationStabilityClosures.v}:445 & stdlib axioms only \\
 \addlinespace[2pt]
 \bottomrule
 \end{tabular}
@@ -243,6 +245,21 @@ Theorem usb_witness_closes_subspace :
 \end{lstlisting}
 \medskip
 
+\noindent\textbf{N10. Z\textasciicircum{}2 lattice with 2 axes closes Subspace pinpoint} (\cn{P125_DiscretizationStabilityClosures.cyl_int_lattice_closes_subspace}, \cn{engine/P125_DiscretizationStabilityClosures.v}:445).\\
+{\small\emph{Prerequisites:} N7 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
+
+Proves \texttt{subspace\_\allowbreak{}pinpoint} on $\mathbb{Z}^2$ for \texttt{prod\_\allowbreak{}L (x,y) = |xy|} outside the two proper coordinate axes $\{x=0\}$ and $\{y=0\}$ with $C_0 = 1$ and $M = 2$.
+
+\begin{lstlisting}
+Theorem cyl_int_lattice_closes_subspace :
+  let is_nz := fun v : Z * Z => v <> (0%Z, 0%Z) in
+  let is_proper := fun W : (Z * Z) -> Prop => W (0%Z, 0%Z) /\ exists v : Z * Z, ~ W v in
+  let prod_L := fun '(x, y) => Rabs (IZR x * IZR y) in
+  let norm_v := fun '(x, y) => Rmax 1 (Rabs (IZR x) + Rabs (IZR y)) in
+  subspace_pinpoint is_nz is_proper prod_L norm_v (fun _ => 1) (fun _ => 2%nat).
+\end{lstlisting}
+\medskip
+
 \section{Guided Verification Exercises and Complete Solutions}
 
 \subsection{Part 1: Polyhedron feasibility}
@@ -337,6 +354,17 @@ Let $\alpha$ be real, $C_0>0$ and $\varepsilon\ge0$. For integers $p$ and $q\ge1
 
 \begin{proof}[Solution]
 Since $\alpha\ne p/q$, $P=q|\alpha-p/q|>0$, and $N=q\ge1$. Exercise 3.2 with these values says the polyhedron has a point iff $C_0/q^{\varepsilon}\le q|\alpha-p/q|$.
+\end{proof}
+
+\begin{exercise}[3.9: Closing the Subspace pinpoint on Z\textasciicircum{}2 outside coordinate axes]
+{\small\emph{Verified Coq anchors:} \cn{P125_DiscretizationStabilityClosures.cyl_int_lattice_closes_subspace}.}\\[3pt]
+On $\mathbb{Z}^2$ with \texttt{prod\_\allowbreak{}L (x, y) = |xy|} and \texttt{norm\_\allowbreak{}v (x, y) = max(1, |x| + |y|)}, show that the two coordinate axes $\{x = 0\}$ and $\{y = 0\}$ are proper subspaces containing $(0,0)$, and prove that every lattice point outside their union stays in the Stable/Metastable USB regime for $C_0 = 1$ and every $\varepsilon > 0$.
+\end{exercise}
+
+\noindent\emph{Hint.} For nonzero integers $x, y$, $|x| \ge 1$ and $|y| \ge 1$, while \texttt{norm\_\allowbreak{}v \textgreater{}= 1} implies \texttt{norm\_\allowbreak{}v\textasciicircum{}eps \textgreater{}= 1}.
+
+\begin{proof}[Solution]
+Both lines pass through $(0,0)$ and omit $(1,0)$ or $(0,1)$, so both satisfy \texttt{is\_\allowbreak{}proper}. Outside their union, $x \ne 0$ and $y \ne 0$ imply $|x| \ge 1$ and $|y| \ge 1$, hence \texttt{prod\_\allowbreak{}L (x,y) = |x||y| \textgreater{}= 1}. Since \texttt{norm\_\allowbreak{}v (x,y) \textgreater{}= 1} and $\varepsilon > 0$, \texttt{Rpower (norm\_\allowbreak{}v (x,y)) eps \textgreater{}= 1}, so \texttt{usb\_\allowbreak{}Q\_\allowbreak{}den = prod\_\allowbreak{}L * norm\_\allowbreak{}v\textasciicircum{}eps \textgreater{}= 1 = usb\_\allowbreak{}P}. Thus \texttt{usb\_\allowbreak{}stability\_\allowbreak{}regime \textless{}\textgreater{} RegUnstable}, closing \texttt{subspace\_\allowbreak{}pinpoint} via \texttt{usb\_\allowbreak{}stable\_\allowbreak{}or\_\allowbreak{}metastable\_\allowbreak{}builds\_\allowbreak{}daw} and \texttt{usb\_\allowbreak{}witness\_\allowbreak{}closes\_\allowbreak{}subspace}.
 \end{proof}
 
 \section*{AI Usage Disclosure}
