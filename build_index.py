@@ -55,9 +55,11 @@ def main():
     special = json.loads(special_path.read_text(encoding="utf-8")) if special_path.exists() else []
     hw_path = ROOT / "papers" / "hardware" / "manifest.json"
     hw = json.loads(hw_path.read_text(encoding="utf-8")) if hw_path.exists() else {}
+    paper_sizes = {p.name: round(p.stat().st_size / 1024) for p in sorted((ROOT / "papers").glob("*.pdf"))}
     data = {"cards": cards, "explainers": explainers, "special": special, "modules": engine_modules(),
             "hardware": hw, "commit": git_commit(),
-            "solver_pdf": (ROOT / "papers" / "universal-solver.pdf").exists()}
+            "solver_pdf": (ROOT / "papers" / "universal-solver.pdf").exists(),
+            "paper_sizes": paper_sizes}
     tpl = (ROOT / "map_template.html").read_text(encoding="utf-8")
     js = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     (ROOT / "index.html").write_text(tpl.replace("__DATA__", js), encoding="utf-8")
