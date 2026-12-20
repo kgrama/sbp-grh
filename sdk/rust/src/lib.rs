@@ -3,7 +3,7 @@
 //! Copyright (c) 2026 kgrama. No patent license is granted.
 //!
 //! Base-agnostic & format-agnostic pure unit-offset arithmetic across all 33 N-series axes (N01-N33)
-//! and cylinder layers (P00-P03e, P06, P85, P88, P94, P96), derived from the Rocq/Coq 9.1.1 engine.
+//! and cylinder layers (P00-P03e, P06, P85, P88), derived from the Rocq/Coq 9.1.1 engine.
 //!
 //! Zero external dependencies. Uses `u64` words and `i128`/`u128` intermediates for exact 64-bit ops.
 
@@ -132,7 +132,7 @@ pub fn scale_base(base: Base, k: u64) -> Base {
     normalize_base(b)
 }
 
-/// Exact Rocq `Z.div` floor division (toward -infinity), used by P06/P88/P96 rebase ladders.
+/// Exact Rocq `Z.div` floor division (toward -infinity), used by P06/P88 rebase ladders.
 pub fn floor_div(mut num: i128, mut den: i128) -> i128 {
     assert!(den != 0, "division by zero");
     if den < 0 { num = -num; den = -den; }
@@ -326,10 +326,6 @@ impl Format {
     pub fn log_offset_sub_sat(&self, a: u64, b: u64) -> u64  { log_offset_sub_sat(self, a, b) }
     pub fn log_offset_neg(&self, a: u64) -> u64              { self.sbp_neg(a) }
 
-    /// P94/P96 geometric 1.0-anchored dominant+chain-correction add/sub.
-    pub fn rebase_dominant_add(&self, a: u64, b: u64) -> OpResult { rebase_dominant_add(self, a, b) }
-    pub fn rebase_dominant_sub(&self, a: u64, b: u64) -> OpResult { rebase_dominant_sub(self, a, b) }
-
     /// N01 commuting (Z2 x Z2) Klein four-group of bitwise NOT involutions.
     pub fn klein_mirror(&self, w: u64, flip_sign: bool, flip_unit: bool) -> u64 {
         klein_mirror(self, w, flip_sign, flip_unit)
@@ -504,165 +500,6 @@ pub fn log_offset_neg(fmt: &Format, a: u64) -> u64 { fmt.sbp_neg(a) }
 pub fn log_offset_sub(fmt: &Format, a: u64, b: u64) -> OpResult { log_offset_add(fmt, a, fmt.sbp_neg(b)) }
 pub fn log_offset_sub_sat(fmt: &Format, a: u64, b: u64) -> u64  { log_offset_add_sat(fmt, a, fmt.sbp_neg(b)) }
 
-// ============================================================================
-// P94 / P96 EXACT 128-BIT STAGE CHAIN (ZERO EXP / ZERO LN)
-// ============================================================================
-
-#[derive(Clone, Copy)]
-struct P96S128 { top: u64, hi64: u64, lo64: u64 }
-
-#[derive(Clone, Copy)]
-struct P96Stage { to: P96S128, back: P96S128, k0: i64, end: i64, pts: [i64; 6] }
-
-const P96_SUM: [P96Stage; 6] = [
-    P96Stage { to: P96S128 { top: 3, hi64: 0x8E62AC9DA88D28A4, lo64: 0xB0C19C7D41180197 }, back: P96S128 { top: 0, hi64: 0x47FCB1FF5DC21112, lo64: 0x54A74D890FC4CCBF }, k0: 0,  end: 11794364,  pts: [20677627, 16777216, 13453232, 10673300, 8388608, 6540075] },
-    P96Stage { to: P96S128 { top: 2, hi64: 0x13FD8124F32434A2, lo64: 0x63C75F4076C79883 }, back: P96S128 { top: 0, hi64: 0x7B30B2BB14582652, lo64: 0xF810812A5A31C083 }, k0: 2,  end: 28256881,  pts: [5639459, 3694511, 2374075, 1504989, 945363, 590291] },
-    P96Stage { to: P96S128 { top: 1, hi64: 0xA419C04531462B8F, lo64: 0xF910E44BAD429094 }, back: P96S128 { top: 0, hi64: 0x9C00300A5D2F2A9E, lo64: 0x25F2FA69565DF079 }, k0: 5,  end: 51118320,  pts: [638909, 351041, 191967, 104702, 57024, 31033] },
-    P96Stage { to: P96S128 { top: 1, hi64: 0x2274AA148DE07CEE, lo64: 0x38138651DFD2A977 }, back: P96S128 { top: 0, hi64: 0xE1A1B30BCEA13660, lo64: 0xD8F99E8DD2518A53 }, k0: 6,  end: 81328472,  pts: [47949, 19891, 8244, 3416, 1415, 586] },
-    P96Stage { to: P96S128 { top: 1, hi64: 0, lo64: 0 },                                   back: P96S128 { top: 1, hi64: 0, lo64: 0 },                                   k0: 9,  end: 117440512, pts: [1035, 381, 140, 52, 19, 7] },
-    P96Stage { to: P96S128 { top: 0, hi64: 0xDFA22FDD8CFD9612, lo64: 0xAC6FC499F6F932F5 }, back: P96S128 { top: 1, hi64: 0x250D048E7A1BD0BD, lo64: 0x5F956C6A843F4998 }, k0: 12, end: 138415082, pts: [8, 3, 1, 0, 0, 0] },
-];
-
-const P96_DIF: [P96Stage; 6] = [
-    P96Stage { to: P96S128 { top: 3, hi64: 0x8E62AC9DA88D28A4, lo64: 0xB0C19C7D41180197 }, back: P96S128 { top: 0, hi64: 0x47FCB1FF5DC21112, lo64: 0x54A74D890FC4CCBF }, k0: 0,  end: 11794364,  pts: [-513432385, -41943040, -25165824, -16777216, -11712592, -8388608] },
-    P96Stage { to: P96S128 { top: 2, hi64: 0x13FD8124F32434A2, lo64: 0x63C75F4076C79883 }, back: P96S128 { top: 0, hi64: 0x7B30B2BB14582652, lo64: 0xF810812A5A31C083 }, k0: 2,  end: 28256881,  pts: [-8388608, -4694097, -2749149, -1647304, -999585, -610982] },
-    P96Stage { to: P96S128 { top: 1, hi64: 0xA419C04531462B8F, lo64: 0xF910E44BAD429094 }, back: P96S128 { top: 0, hi64: 0x9C00300A5D2F2A9E, lo64: 0x25F2FA69565DF079 }, k0: 5,  end: 51118320,  pts: [-670011, -360227, -194681, -105504, -57261, -31103] },
-    P96Stage { to: P96S128 { top: 1, hi64: 0x2274AA148DE07CEE, lo64: 0x38138651DFD2A977 }, back: P96S128 { top: 0, hi64: 0xE1A1B30BCEA13660, lo64: 0xD8F99E8DD2518A53 }, k0: 6,  end: 81328472,  pts: [-48192, -19932, -8251, -3417, -1415, -586] },
-    P96Stage { to: P96S128 { top: 1, hi64: 0, lo64: 0 },                                   back: P96S128 { top: 1, hi64: 0, lo64: 0 },                                   k0: 9,  end: 117440512, pts: [-1035, -381, -140, -52, -19, -7] },
-    P96Stage { to: P96S128 { top: 0, hi64: 0xDFA22FDD8CFD9612, lo64: 0xAC6FC499F6F932F5 }, back: P96S128 { top: 1, hi64: 0x250D048E7A1BD0BD, lo64: 0x5F956C6A843F4998 }, k0: 12, end: 144229622, pts: [-8, -3, -1, 0, 0, 0] },
-];
-
-fn p96_rb(x: i64, s: P96S128) -> i64 {
-    if x == 0 { return 0; }
-    let neg = x < 0;
-    let ax = x.unsigned_abs() as u128;
-    let p0 = ax * (s.lo64 as u128);
-    let p1 = ax * (s.hi64 as u128) + (p0 >> 64);
-    let q_pos = (ax * (s.top as u128) + (p1 >> 64)) as i64;
-    if !neg { return q_pos; }
-    let rem_nz = ((p1 as u64) != 0) || ((p0 as u64) != 0);
-    if rem_nz { -q_pos - 1 } else { -q_pos }
-}
-
-fn p96_piece(st: &P96Stage, g: i64) -> i64 {
-    const CH_R: i64 = 1 << 23;
-    let lo = st.k0 * CH_R;
-    let hi = (st.k0 + 5) * CH_R - 1;
-    let gc = p96_rb(g, st.to).clamp(lo, hi);
-    let idx = ((gc >> 23) - st.k0) as usize;
-    let frac = gc & (CH_R - 1);
-    let interp = st.pts[idx] + (floor_div(((st.pts[idx + 1] - st.pts[idx]) as i128) * (frac as i128), CH_R as i128) as i64);
-    p96_rb(interp, st.back)
-}
-
-pub fn p96_chain_sum(g: i64) -> i64 {
-    for st in &P96_SUM {
-        if g < st.end { return p96_piece(st, g); }
-    }
-    0
-}
-
-pub fn p96_chain_dif(g: i64) -> i64 {
-    for st in &P96_DIF {
-        if g < st.end { return p96_piece(st, g); }
-    }
-    0
-}
-
-pub fn p96_dif_sq(g: i64, fuel: usize) -> i64 {
-    const SQ_T: i64 = 1 << 24;
-    let (mut cur, mut acc) = (g, 0i64);
-    for _ in 0..fuel {
-        if cur > 0 && cur < SQ_T {
-            acc -= p96_chain_sum(cur);
-            cur *= 2;
-        } else {
-            return p96_chain_dif(cur) + acc;
-        }
-    }
-    p96_chain_dif(cur) + acc
-}
-
-pub fn p96_corr_chain(same_sign: bool, g: i64) -> i64 {
-    if same_sign { p96_chain_sum(g) } else { p96_dif_sq(g, 25) }
-}
-
-fn rebase_dominant_engine(fmt: &Format, a: u64, b: u64, is_sub: bool, auto_recover: bool) -> (OpResult, u64) {
-    let (a, b) = (a & fmt.mask, b & fmt.mask);
-    let fixed = |w: u64| (OpResult::new(*fmt, w, 1), w);
-    if is_sub && a == b { return fixed(fmt.zero); }
-    if !is_sub && b == fmt.sbp_neg(a) { return fixed(fmt.zero); }
-    if a == fmt.nan || b == fmt.nan { return fixed(fmt.nan); }
-
-    let a_inf = a == fmt.pos_inf || a == fmt.neg_inf;
-    let b_inf = b == fmt.pos_inf || b == fmt.neg_inf;
-    let a_pos = a >= fmt.msb;
-    let eff_b_pos = if is_sub { !(b >= fmt.msb) } else { b >= fmt.msb };
-    if a_inf || b_inf {
-        let w = if a_inf && b_inf { if a_pos == eff_b_pos { a } else { fmt.nan } }
-                else if a_inf { a }
-                else if is_sub { fmt.sbp_neg(b) } else { b };
-        return fixed(w);
-    }
-    if a == fmt.zero && b == fmt.zero { return fixed(fmt.zero); }
-    if a == fmt.zero { return fixed(if is_sub { fmt.sbp_neg(b) } else { b }); }
-    if b == fmt.zero { return fixed(a); }
-
-    let same_sign = a_pos == eff_b_pos;
-    let fold_a = if a_pos { a } else { fmt.sbp_neg(a) };
-    let fold_b = if b >= fmt.msb { b } else { fmt.sbp_neg(b) };
-    let da = (fold_a as i128) - (fmt.one as i128);
-    let db = (fold_b as i128) - (fmt.one as i128);
-    let inv = fmt.base.scale_num < 0;
-    let a_is_dom = if inv { da <= db } else { db <= da };
-    let (dom, sub, dom_pos) = if a_is_dom { (da, db, a_pos) } else { (db, da, eff_b_pos) };
-    let gap = abs_u128(dom - sub);
-    if !same_sign && gap == 0 { return fixed(fmt.zero); }
-
-    let abs_num = abs_u128(fmt.base.scale_num);
-    let den = abs_u128(fmt.base.scale_den);
-    let corr_codes: i128 = if fmt.width == 32 && fmt.lin_bits == 23 && abs_num == 1 && den == 1 && !inv {
-        let g64 = gap.min(200_000_000) as i64;
-        p96_corr_chain(same_sign, g64) as i128
-    } else {
-        let mut extra_doublings = 0i128;
-        let mn = 23u8.min(fmt.lin_bits);
-        let r_num = 1u128 << (23 - mn);
-        let r_den = 1u128 << (fmt.lin_bits - mn);
-        let mut g_work = gap * r_num;
-        if !same_sign && gap > 0 {
-            while g_work.saturating_mul(abs_num) < den.saturating_mul(r_den) {
-                g_work <<= 1;
-                extra_doublings += 1;
-            }
-        }
-        let g23 = u256_mul_div_round(g_work, abs_num, den * r_den)
-            .map(|v| v.min(200_000_000) as i64)
-            .unwrap_or(200_000_000);
-        let g23 = if !same_sign && g23 <= 0 { 1 } else { g23 };
-        let mut c23 = p96_corr_chain(same_sign, g23) as i128;
-        if extra_doublings > 0 { c23 -= extra_doublings * (p96_chain_sum(0) as i128); }
-        let c_neg = c23 < 0;
-        let mc_u = u256_mul_div_round(abs_u128(c23) * r_den, den, abs_num * r_num).unwrap_or(0);
-        let mag_corr = if c_neg { -(mc_u as i128) } else { mc_u as i128 };
-        if inv { -mag_corr } else { mag_corr }
-    };
-
-    let d_out = dom + corr_codes;
-    if auto_recover {
-        let r = recover_pos_disp(fmt, d_out, !dom_pos);
-        (r, r.word)
-    } else {
-        let w = clamp_pos_rail(fmt, (fmt.one as i128) + d_out, !dom_pos);
-        fixed(w)
-    }
-}
-
-pub fn rebase_dominant_add(fmt: &Format, a: u64, b: u64) -> OpResult { rebase_dominant_engine(fmt, a, b, false, true).0 }
-pub fn rebase_dominant_sub(fmt: &Format, a: u64, b: u64) -> OpResult { rebase_dominant_engine(fmt, a, b, true, true).0 }
-pub fn rebase_dominant_add_sat(fmt: &Format, a: u64, b: u64) -> u64  { rebase_dominant_engine(fmt, a, b, false, false).1 }
-pub fn rebase_dominant_sub_sat(fmt: &Format, a: u64, b: u64) -> u64  { rebase_dominant_engine(fmt, a, b, true, false).1 }
-
 fn same_format_scale(f1: &Format, f2: &Format) -> bool {
     f1.width == f2.width &&
         f1.idx_bits == f2.idx_bits &&
@@ -701,16 +538,6 @@ impl SbpWord {
         let a = if same_format_scale(&self.fmt, &cf) { self.bits } else { convert_offset_format(&self.fmt, &cf, self.bits) };
         let b = if same_format_scale(&rhs.fmt, &cf)  { rhs.bits }  else { convert_offset_format(&rhs.fmt, &cf, rhs.bits) };
         (cf, a, b)
-    }
-    pub fn dom_add(self, rhs: Self) -> Self {
-        let (cf, a, b) = self.align_geo(rhs);
-        let r = rebase_dominant_add(&cf, a, b);
-        Self { fmt: r.fmt, bits: r.word }
-    }
-    pub fn dom_sub(self, rhs: Self) -> Self {
-        let (cf, a, b) = self.align_geo(rhs);
-        let r = rebase_dominant_sub(&cf, a, b);
-        Self { fmt: r.fmt, bits: r.word }
     }
     pub fn recip(self) -> Self { !self }
 }
@@ -1474,26 +1301,6 @@ mod tests {
             assert_eq!(polar_mul(16, 16, w1, polar_recip(16, 16, w1)), json_field(obj, "identity").parse().unwrap());
             checks += 7;
         }
-        for obj in json_objects(doc, "chainSum") {
-            let g: i64 = json_field(obj, "g").parse().unwrap();
-            assert_eq!(p96_chain_sum(g), json_field(obj, "val").parse().unwrap());
-            checks += 1;
-        }
-        for obj in json_objects(doc, "difSq") {
-            let g: i64 = json_field(obj, "g").parse().unwrap();
-            assert_eq!(p96_dif_sq(g, 25), json_field(obj, "val").parse().unwrap());
-            checks += 1;
-        }
-        let p96_sec = &doc[doc.find("\"p96\"").unwrap()..];
-        let f32_fmt = Format::new(Preset::Sbp32, Base::E);
-        let one32: u64 = json_field(p96_sec, "one32").parse().unwrap();
-        let two32: u64 = json_field(p96_sec, "two32").parse().unwrap();
-        assert_eq!(f32_fmt.rebase_dominant_add(one32, one32).word, json_field(p96_sec, "onePlusOne").parse().unwrap());
-        assert_eq!(f32_fmt.rebase_dominant_sub(two32, one32).word, json_field(p96_sec, "twoMinusOne").parse().unwrap());
-        assert_eq!(f32_fmt.rebase_dominant_sub(0xC123_4567, 0xC123_4567).word, 0);
-        assert_eq!(f32_fmt.rebase_dominant_add(0xC123_4567, f32_fmt.sbp_neg(0xC123_4567)).word, 0);
-        checks += 4;
-
         for obj in json_objects(doc, "gray") {
             let x: u64 = json_field(obj, "x").parse().unwrap();
             let g: u64 = json_field(obj, "g").parse().unwrap();
@@ -1524,7 +1331,7 @@ mod tests {
             assert_eq!(eisenstein_norm(a, b), json_field(obj, "val").parse().unwrap());
             checks += 1;
         }
-        assert_eq!(checks, 185);
+        assert_eq!(checks, 171);
     }
 
     #[test]

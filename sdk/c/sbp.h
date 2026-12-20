@@ -4,7 +4,7 @@
  * Copyright (c) 2026 kgrama. No patent license is granted.
  *
  * Base-agnostic & format-agnostic pure unit-offset arithmetic across all 33 N-series axes (N01-N33)
- * and cylinder layers (P00-P03e, P06, P85, P88, P94, P96), derived from the Rocq/Coq 9.1.1 engine.
+ * and cylinder layers (P00-P03e, P06, P85, P88), derived from the Rocq/Coq 9.1.1 engine.
  *
  * Zero external dependencies (standard C11 + libm -lm). Uses uint64_t words and __int128 intermediates.
  */
@@ -207,16 +207,6 @@ sbp_op_result_t sbp_log_offset_sub(const sbp_format_t *fmt, uint64_t a, uint64_t
 uint64_t        sbp_log_offset_add_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b);
 uint64_t        sbp_log_offset_sub_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b);
 uint64_t        sbp_log_offset_neg(const sbp_format_t *fmt, uint64_t a);
-
-/* P94 / P96 Rebase-Dominant geometric 1.0-anchored add/sub (zero exp / zero ln) */
-int64_t         sbp_p96_chain_sum(int64_t g);
-int64_t         sbp_p96_chain_dif(int64_t g);
-int64_t         sbp_p96_dif_sq(int64_t g, int fuel);
-int64_t         sbp_p96_corr_chain(bool same_sign, int64_t g);
-sbp_op_result_t sbp_rebase_dominant_add(const sbp_format_t *fmt, uint64_t a, uint64_t b);
-sbp_op_result_t sbp_rebase_dominant_sub(const sbp_format_t *fmt, uint64_t a, uint64_t b);
-uint64_t        sbp_rebase_dominant_add_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b);
-uint64_t        sbp_rebase_dominant_sub_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b);
 
 /* Rebase & Overflow Recovery */
 sbp_i128        sbp_rebase_word(sbp_i128 M, sbp_i128 p, sbp_base_t from_base, sbp_base_t to_base);

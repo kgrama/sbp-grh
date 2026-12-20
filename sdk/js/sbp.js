@@ -4,7 +4,7 @@
  * Copyright (c) 2026 kgrama. No patent license is granted.
  *
  * Base-agnostic & format-agnostic pure unit-offset arithmetic across all 33 N-series axes (N01-N33)
- * and cylinder layers (P00-P03e, P06, P85, P88, P94, P96), derived from the Rocq/Coq 9.1.1 engine.
+ * and cylinder layers (P00-P03e, P06, P85, P88), derived from the Rocq/Coq 9.1.1 engine.
  *
  * Zero dependencies. Works in Node.js (v18+) and modern browsers.
  * Uses BigInt for exact 4..64-bit unsigned words and overflow-free unit-offset intermediates.
@@ -175,7 +175,7 @@ export function modEuc(a, n) {
   return r < 0n ? r + N : r;
 }
 
-/** Exact Rocq Z.div floor division (toward -infinity), used by P06/P88/P96 rebase ladders. */
+/** Exact Rocq Z.div floor division (toward -infinity), used by P06/P88 rebase ladders. */
 export function floorDiv(num, den) {
   let n = BigInt(num), d = BigInt(den);
   if (d === 0n) throw new RangeError("division by zero");
@@ -543,172 +543,7 @@ export function logOffsetSubSat(fmt, a, b) {
 }
 
 // ============================================================================
-// 2b. P94 / P96 REBASE-DOMINANT GEOMETRIC ADD/SUB (ZERO EXP / ZERO LN)
-// ============================================================================
-
-const P96_CH_L = 23n;
-const P96_CH_R = 1n << P96_CH_L;
-const P96_CH_PIECES = 5n;
-const P96_SCALE_BITS = 128n;
-const P96_SQ_T = 1n << 24n;
-const P96_DIF_FUEL = 25;
-
-const P96_ONE = 1n << P96_SCALE_BITS;
-const S128_E_TO_PLASTIC  = 1210109822321847332400087945025527742871n;
-const S128_PLASTIC_TO_E  = 95687256727777809162392972405458128063n;
-const T128_E2PHI         = 707136336225300988755653054716659079299n;
-const T128_PHI2E         = 163747898821626430907091605614239006851n;
-const T128_E2TRIB        = 558409465355764747921482113426460414100n;
-const T128_TRIB2E        = 207360541719228603279436973195153764473n;
-const S128_E_TO_SILVER   = 386081874851320289952485425940182247799n;
-const S128_SILVER_TO_E   = 299915890332607825831930845963786226259n;
-const S128_E_TO_PI       = 297259965977428637321089449180589011701n;
-const T128_PI            = 389531395041969593093088289785991088536n;
-
-const P96_SUM_STAGES = Object.freeze([
-  { to: S128_E_TO_PLASTIC, back: S128_PLASTIC_TO_E, k0: 0n,  end: 11794364n,  pts: [20677627n, 16777216n, 13453232n, 10673300n, 8388608n, 6540075n] },
-  { to: T128_E2PHI,        back: T128_PHI2E,        k0: 2n,  end: 28256881n,  pts: [5639459n, 3694511n, 2374075n, 1504989n, 945363n, 590291n] },
-  { to: T128_E2TRIB,       back: T128_TRIB2E,       k0: 5n,  end: 51118320n,  pts: [638909n, 351041n, 191967n, 104702n, 57024n, 31033n] },
-  { to: S128_E_TO_SILVER,  back: S128_SILVER_TO_E,  k0: 6n,  end: 81328472n,  pts: [47949n, 19891n, 8244n, 3416n, 1415n, 586n] },
-  { to: P96_ONE,           back: P96_ONE,           k0: 9n,  end: 117440512n, pts: [1035n, 381n, 140n, 52n, 19n, 7n] },
-  { to: S128_E_TO_PI,      back: T128_PI,           k0: 12n, end: 138415082n, pts: [8n, 3n, 1n, 0n, 0n, 0n] },
-]);
-
-const P96_DIF_STAGES = Object.freeze([
-  { to: S128_E_TO_PLASTIC, back: S128_PLASTIC_TO_E, k0: 0n,  end: 11794364n,  pts: [-513432385n, -41943040n, -25165824n, -16777216n, -11712592n, -8388608n] },
-  { to: T128_E2PHI,        back: T128_PHI2E,        k0: 2n,  end: 28256881n,  pts: [-8388608n, -4694097n, -2749149n, -1647304n, -999585n, -610982n] },
-  { to: T128_E2TRIB,       back: T128_TRIB2E,       k0: 5n,  end: 51118320n,  pts: [-670011n, -360227n, -194681n, -105504n, -57261n, -31103n] },
-  { to: S128_E_TO_SILVER,  back: S128_SILVER_TO_E,  k0: 6n,  end: 81328472n,  pts: [-48192n, -19932n, -8251n, -3417n, -1415n, -586n] },
-  { to: P96_ONE,           back: P96_ONE,           k0: 9n,  end: 117440512n, pts: [-1035n, -381n, -140n, -52n, -19n, -7n] },
-  { to: S128_E_TO_PI,      back: T128_PI,           k0: 12n, end: 144229622n, pts: [-8n, -3n, -1n, 0n, 0n, 0n] },
-]);
-
-function p96Rb(x, s) { return (x * s) >> P96_SCALE_BITS; }
-function p96Interp(a, b, f, d) { return a + floorDiv((b - a) * f, d); }
-
-function p96Piece(st, g) {
-  const k0 = st.k0;
-  const lo = k0 * P96_CH_R;
-  const hi = (k0 + P96_CH_PIECES) * P96_CH_R - 1n;
-  let gc = p96Rb(g, st.to);
-  if (gc > hi) gc = hi;
-  if (gc < lo) gc = lo;
-  const idx = Number((gc >> P96_CH_L) - k0);
-  const frac = gc & (P96_CH_R - 1n);
-  return p96Rb(p96Interp(st.pts[idx], st.pts[idx + 1], frac, P96_CH_R), st.back);
-}
-
-function p96Chain(sts, g) {
-  for (const st of sts) {
-    if (g < st.end) return p96Piece(st, g);
-  }
-  return 0n;
-}
-
-/** P96_ChainCorrection.chain_sum (23-bit lin base-e codes). */
-export function p96ChainSum(g) { return p96Chain(P96_SUM_STAGES, BigInt(g)); }
-
-/** P96_ChainCorrection.chain_dif (23-bit lin base-e codes). */
-export function p96ChainDif(g) { return p96Chain(P96_DIF_STAGES, BigInt(g)); }
-
-/** P96_ChainCorrection.dif_sq (squaring step d(g) = d(2g) - n(g)). */
-export function p96DifSq(g, fuel = P96_DIF_FUEL) {
-  let cur = BigInt(g);
-  let acc = 0n;
-  for (let f = fuel; f > 0; f--) {
-    if (cur > 0n && cur < P96_SQ_T) {
-      acc -= p96ChainSum(cur);
-      cur *= 2n;
-    } else {
-      return p96ChainDif(cur) + acc;
-    }
-  }
-  return p96ChainDif(cur) + acc;
-}
-
-/** P96_ChainCorrection.corr_chain (exact Coq match). */
-export function p96CorrChain(sameSign, g) {
-  return sameSign ? p96ChainSum(g) : p96DifSq(g, P96_DIF_FUEL);
-}
-
-function rebaseDominantEngine(fmt, a, b, isSub, autoRecover) {
-  const A = BigInt(a) & fmt.mask;
-  const B = BigInt(b) & fmt.mask;
-  if (isSub && A === B) return autoRecover ? makeOpResult(fmt, fmt.zero, 1n) : fmt.zero;
-  if (!isSub && B === sbpNeg(fmt, A)) return autoRecover ? makeOpResult(fmt, fmt.zero, 1n) : fmt.zero;
-  if (A === fmt.nan || B === fmt.nan) return autoRecover ? makeOpResult(fmt, fmt.nan, 1n) : fmt.nan;
-
-  const aInf = A === fmt.posInf || A === fmt.negInf;
-  const bInf = B === fmt.posInf || B === fmt.negInf;
-  const aPos = A >= fmt.msb;
-  const effBPos = isSub ? !(B >= fmt.msb) : (B >= fmt.msb);
-  if (aInf || bInf) {
-    let w;
-    if (aInf && bInf) w = aPos === effBPos ? A : fmt.nan;
-    else if (aInf) w = A;
-    else w = isSub ? sbpNeg(fmt, B) : B;
-    return autoRecover ? makeOpResult(fmt, w, 1n) : w;
-  }
-  if (A === fmt.zero && B === fmt.zero) return autoRecover ? makeOpResult(fmt, fmt.zero, 1n) : fmt.zero;
-  if (A === fmt.zero) {
-    const w = isSub ? sbpNeg(fmt, B) : B;
-    return autoRecover ? makeOpResult(fmt, w, 1n) : w;
-  }
-  if (B === fmt.zero) return autoRecover ? makeOpResult(fmt, A, 1n) : A;
-
-  const sameSign = aPos === effBPos;
-  const foldA = aPos ? A : sbpNeg(fmt, A);
-  const foldB = B >= fmt.msb ? B : sbpNeg(fmt, B);
-  const da = foldA - fmt.one;
-  const db = foldB - fmt.one;
-  const invBase = fmt.base.scaleNum < 0n;
-  // Compare real magnitudes: when scaleNum < 0, smaller displacement = larger real magnitude!
-  const aIsDom = invBase ? (da <= db) : (db <= da);
-  const dom = aIsDom ? da : db;
-  const sub = aIsDom ? db : da;
-  const domPos = aIsDom ? aPos : effBPos;
-  const gap = absBig(dom - sub);
-  if (!sameSign && gap === 0n) return autoRecover ? makeOpResult(fmt, fmt.zero, 1n) : fmt.zero;
-
-  const absNum = absBig(fmt.base.scaleNum);
-  const den = fmt.base.scaleDen;
-  // Exact SBP32 base-e fast path matching P94/P96 Coq theorems bit-for-bit
-  let corrCodes;
-  if (fmt.width === 32 && fmt.linBits === 23 && absNum === 1n && den === 1n && !invBase) {
-    corrCodes = p96CorrChain(sameSign, gap);
-  } else {
-    let extraDoublings = 0n;
-    let gapScaledNum = gap * absNum * P96_CH_R;
-    const gapScaledDen = den * fmt.rdx;
-    if (!sameSign && gap > 0n) {
-      while (gapScaledNum < gapScaledDen) {
-        gapScaledNum *= 2n;
-        extraDoublings += 1n;
-      }
-    }
-    const g23 = floorDiv(gapScaledNum, gapScaledDen);
-    let c23 = p96CorrChain(sameSign, g23);
-    if (extraDoublings > 0n) c23 -= extraDoublings * p96ChainSum(0n);
-    const magCorr = floorDiv(c23 * den * fmt.rdx, absNum * P96_CH_R);
-    corrCodes = invBase ? -magCorr : magCorr;
-  }
-
-  const dOut = dom + corrCodes;
-  if (autoRecover) {
-    return recoverPosDisp(fmt, dOut, !domPos);
-  }
-  const target = fmt.one + dOut;
-  return clampPosRail(fmt, target, !domPos);
-}
-
-/** P94/P96 Rebase-Dominant geometric 1.0-anchored addition & subtraction (zero exp / zero ln). */
-export function rebaseDominantAdd(fmt, a, b)    { return rebaseDominantEngine(fmt, a, b, false, true); }
-export function rebaseDominantSub(fmt, a, b)    { return rebaseDominantEngine(fmt, a, b, true,  true); }
-export function rebaseDominantAddSat(fmt, a, b) { return rebaseDominantEngine(fmt, a, b, false, false); }
-export function rebaseDominantSubSat(fmt, a, b) { return rebaseDominantEngine(fmt, a, b, true,  false); }
-
-// ============================================================================
-// 2c. FLUENT SBP WORD VALUE TYPE (AUTO-REBASING & FORMAT-ALIGNING)
+// 2b. FLUENT SBP WORD VALUE TYPE (AUTO-REBASING & FORMAT-ALIGNING)
 // ============================================================================
 
 function sameFormatScale(f1, f2) {
@@ -728,7 +563,6 @@ function chooseWiderFormat(f1, f2) {
  * Fluent SBP Word value type carrying its active (fmt, bits) across auto-rebases:
  *   a.add(b) / a.sub(b) -> P00F virtual sign-mirror offset sum / diff (auto-rebasing)
  *   a.mul(b) / a.div(b) -> P00F geometric 1.0-mirror product / quotient (auto-rebasing)
- *   a.domAdd(b) / a.domSub(b) -> P94/P96 geometric dominant+chain-correction add / sub
  *   a.neg()             -> sentinel-safe sign-mirror negation (sbpNeg)
  *   a.recip()           -> geometric reciprocal (auto-rebasing)
  */
@@ -771,16 +605,6 @@ export class SbpWord {
   div(rhs) {
     const [f, a, b] = SbpWord._alignGeo(this, rhs);
     const r = unitDiv(f, a, b);
-    return new SbpWord(r.fmt, r.word);
-  }
-  domAdd(rhs) {
-    const [f, a, b] = SbpWord._alignGeo(this, rhs);
-    const r = rebaseDominantAdd(f, a, b);
-    return new SbpWord(r.fmt, r.word);
-  }
-  domSub(rhs) {
-    const [f, a, b] = SbpWord._alignGeo(this, rhs);
-    const r = rebaseDominantSub(f, a, b);
     return new SbpWord(r.fmt, r.word);
   }
   neg()     { return new SbpWord(this.fmt, sbpNeg(this.fmt, this.bits)); }

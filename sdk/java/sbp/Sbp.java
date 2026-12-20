@@ -9,7 +9,7 @@ import java.util.function.UnaryOperator;
  * Copyright (c) 2026 kgrama. No patent license is granted.
  *
  * Base-agnostic & format-agnostic pure unit-offset arithmetic across all 33 N-series axes (N01-N33)
- * and cylinder layers (P00-P03e, P06, P85, P88, P94, P96), derived from the Rocq/Coq 9.1.1 engine.
+ * and cylinder layers (P00-P03e, P06, P85, P88), derived from the Rocq/Coq 9.1.1 engine.
  *
  * Zero external dependencies. Uses BigInteger for exact 4..64-bit unsigned words and overflow-free ops.
  */
@@ -191,9 +191,6 @@ public final class Sbp {
         public BigInteger logOffsetSubSat(BigInteger a, BigInteger b){ return Sbp.logOffsetSubSat(this, a, b); }
         public BigInteger logOffsetNeg(BigInteger a)                 { return sbpNeg(a); }
 
-        public OpResult rebaseDominantAdd(BigInteger a, BigInteger b){ return Sbp.rebaseDominantAdd(this, a, b); }
-        public OpResult rebaseDominantSub(BigInteger a, BigInteger b){ return Sbp.rebaseDominantSub(this, a, b); }
-
         public BigInteger kleinMirror(BigInteger w, boolean flipSign, boolean flipUnit) {
             return Sbp.kleinMirror(this, w, flipSign, flipUnit);
         }
@@ -244,20 +241,6 @@ public final class Sbp {
             BigInteger a = sameFormatScale(fmt, cf) ? bits : convertFormat(fmt, cf, bits);
             BigInteger b = sameFormatScale(rhs.fmt, cf) ? rhs.bits : convertFormat(rhs.fmt, cf, rhs.bits);
             OpResult r = Sbp.unitDiv(cf, a, b);
-            return new Word(r.fmt(), r.word());
-        }
-        public Word domAdd(Word rhs) {
-            Format cf = sameFormatScale(fmt, rhs.fmt) ? fmt : chooseWiderFormat(fmt, rhs.fmt);
-            BigInteger a = sameFormatScale(fmt, cf) ? bits : convertFormat(fmt, cf, bits);
-            BigInteger b = sameFormatScale(rhs.fmt, cf) ? rhs.bits : convertFormat(rhs.fmt, cf, rhs.bits);
-            OpResult r = Sbp.rebaseDominantAdd(cf, a, b);
-            return new Word(r.fmt(), r.word());
-        }
-        public Word domSub(Word rhs) {
-            Format cf = sameFormatScale(fmt, rhs.fmt) ? fmt : chooseWiderFormat(fmt, rhs.fmt);
-            BigInteger a = sameFormatScale(fmt, cf) ? bits : convertFormat(fmt, cf, bits);
-            BigInteger b = sameFormatScale(rhs.fmt, cf) ? rhs.bits : convertFormat(rhs.fmt, cf, rhs.bits);
-            OpResult r = Sbp.rebaseDominantSub(cf, a, b);
             return new Word(r.fmt(), r.word());
         }
         public Word neg()   { return new Word(fmt, fmt.sbpNeg(bits)); }
@@ -478,157 +461,6 @@ public final class Sbp {
     public static BigInteger logOffsetNeg(Format fmt, BigInteger a)               { return fmt.sbpNeg(a); }
     public static OpResult logOffsetSub(Format fmt, BigInteger a, BigInteger b)   { return logOffsetAdd(fmt, a, fmt.sbpNeg(b)); }
     public static BigInteger logOffsetSubSat(Format fmt, BigInteger a, BigInteger b) { return logOffsetAddSat(fmt, a, fmt.sbpNeg(b)); }
-
-    // =========================================================================
-    // 2b. P94 / P96 EXACT 128-BIT STAGE CHAIN (ZERO EXP / ZERO LN)
-    // =========================================================================
-    private static final BigInteger P96_CH_R = BigInteger.ONE.shiftLeft(23);
-    private static final BigInteger P96_SQ_T = BigInteger.ONE.shiftLeft(24);
-    private static final BigInteger P96_ONE  = BigInteger.ONE.shiftLeft(128);
-    private static final BigInteger S128_E2PLASTIC = new BigInteger("1210109822321847332400087945025527742871");
-    private static final BigInteger S128_PLASTIC2E = new BigInteger("95687256727777809162392972405458128063");
-    private static final BigInteger T128_E2PHI     = new BigInteger("707136336225300988755653054716659079299");
-    private static final BigInteger T128_PHI2E     = new BigInteger("163747898821626430907091605614239006851");
-    private static final BigInteger T128_E2TRIB    = new BigInteger("558409465355764747921482113426460414100");
-    private static final BigInteger T128_TRIB2E    = new BigInteger("207360541719228603279436973195153764473");
-    private static final BigInteger S128_E2SILVER  = new BigInteger("386081874851320289952485425940182247799");
-    private static final BigInteger S128_SILVER2E  = new BigInteger("299915890332607825831930845963786226259");
-    private static final BigInteger S128_E2PI      = new BigInteger("297259965977428637321089449180589011701");
-    private static final BigInteger T128_PI        = new BigInteger("389531395041969593093088289785991088536");
-
-    private record P96Stage(BigInteger to, BigInteger back, long k0, long end, long[] pts) {}
-
-    private static final P96Stage[] P96_SUM = {
-        new P96Stage(S128_E2PLASTIC, S128_PLASTIC2E, 0,  11794364L,  new long[]{20677627, 16777216, 13453232, 10673300, 8388608, 6540075}),
-        new P96Stage(T128_E2PHI,     T128_PHI2E,     2,  28256881L,  new long[]{5639459, 3694511, 2374075, 1504989, 945363, 590291}),
-        new P96Stage(T128_E2TRIB,    T128_TRIB2E,    5,  51118320L,  new long[]{638909, 351041, 191967, 104702, 57024, 31033}),
-        new P96Stage(S128_E2SILVER,  S128_SILVER2E,  6,  81328472L,  new long[]{47949, 19891, 8244, 3416, 1415, 586}),
-        new P96Stage(P96_ONE,        P96_ONE,        9,  117440512L, new long[]{1035, 381, 140, 52, 19, 7}),
-        new P96Stage(S128_E2PI,      T128_PI,        12, 138415082L, new long[]{8, 3, 1, 0, 0, 0})
-    };
-
-    private static final P96Stage[] P96_DIF = {
-        new P96Stage(S128_E2PLASTIC, S128_PLASTIC2E, 0,  11794364L,  new long[]{-513432385, -41943040, -25165824, -16777216, -11712592, -8388608}),
-        new P96Stage(T128_E2PHI,     T128_PHI2E,     2,  28256881L,  new long[]{-8388608, -4694097, -2749149, -1647304, -999585, -610982}),
-        new P96Stage(T128_E2TRIB,    T128_TRIB2E,    5,  51118320L,  new long[]{-670011, -360227, -194681, -105504, -57261, -31103}),
-        new P96Stage(S128_E2SILVER,  S128_SILVER2E,  6,  81328472L,  new long[]{-48192, -19932, -8251, -3417, -1415, -586}),
-        new P96Stage(P96_ONE,        P96_ONE,        9,  117440512L, new long[]{-1035, -381, -140, -52, -19, -7}),
-        new P96Stage(S128_E2PI,      T128_PI,        12, 144229622L, new long[]{-8, -3, -1, 0, 0, 0})
-    };
-
-    private static BigInteger p96Piece(P96Stage st, BigInteger g) {
-        BigInteger k0 = BigInteger.valueOf(st.k0());
-        BigInteger lo = k0.multiply(P96_CH_R);
-        BigInteger hi = k0.add(BigInteger.valueOf(5)).multiply(P96_CH_R).subtract(BigInteger.ONE);
-        BigInteger gc = g.multiply(st.to()).shiftRight(128);
-        if (gc.compareTo(hi) > 0) gc = hi;
-        if (gc.compareTo(lo) < 0) gc = lo;
-        int idx = gc.shiftRight(23).subtract(k0).intValue();
-        BigInteger frac = gc.and(P96_CH_R.subtract(BigInteger.ONE));
-        BigInteger p0 = BigInteger.valueOf(st.pts()[idx]);
-        BigInteger p1 = BigInteger.valueOf(st.pts()[idx + 1]);
-        BigInteger interp = p0.add(floorDiv(p1.subtract(p0).multiply(frac), P96_CH_R));
-        return interp.multiply(st.back()).shiftRight(128);
-    }
-
-    public static BigInteger p96ChainSum(BigInteger g) {
-        for (P96Stage st : P96_SUM) {
-            if (g.compareTo(BigInteger.valueOf(st.end())) < 0) return p96Piece(st, g);
-        }
-        return BigInteger.ZERO;
-    }
-
-    public static BigInteger p96ChainDif(BigInteger g) {
-        for (P96Stage st : P96_DIF) {
-            if (g.compareTo(BigInteger.valueOf(st.end())) < 0) return p96Piece(st, g);
-        }
-        return BigInteger.ZERO;
-    }
-
-    public static BigInteger p96DifSq(BigInteger g, int fuel) {
-        BigInteger cur = g, acc = BigInteger.ZERO;
-        for (int f = fuel; f > 0; f--) {
-            if (cur.signum() > 0 && cur.compareTo(P96_SQ_T) < 0) {
-                acc = acc.subtract(p96ChainSum(cur));
-                cur = cur.shiftLeft(1);
-            } else {
-                return p96ChainDif(cur).add(acc);
-            }
-        }
-        return p96ChainDif(cur).add(acc);
-    }
-
-    public static BigInteger p96CorrChain(boolean sameSign, BigInteger g) {
-        return sameSign ? p96ChainSum(g) : p96DifSq(g, 25);
-    }
-
-    private static Object rebaseDominantEngine(Format fmt, BigInteger a, BigInteger b, boolean isSub, boolean autoRecover) {
-        BigInteger A = a.and(fmt.mask), B = b.and(fmt.mask);
-        if (isSub && A.equals(B)) return autoRecover ? OpResult.of(fmt, fmt.zero, BigInteger.ONE) : fmt.zero;
-        if (!isSub && B.equals(fmt.sbpNeg(A))) return autoRecover ? OpResult.of(fmt, fmt.zero, BigInteger.ONE) : fmt.zero;
-        if (A.equals(fmt.nan) || B.equals(fmt.nan)) return autoRecover ? OpResult.of(fmt, fmt.nan, BigInteger.ONE) : fmt.nan;
-
-        boolean aInf = A.equals(fmt.posInf) || A.equals(fmt.negInf);
-        boolean bInf = B.equals(fmt.posInf) || B.equals(fmt.negInf);
-        boolean aPos = A.compareTo(fmt.msb) >= 0;
-        boolean effBPos = isSub ? !(B.compareTo(fmt.msb) >= 0) : (B.compareTo(fmt.msb) >= 0);
-        if (aInf || bInf) {
-            BigInteger w;
-            if (aInf && bInf) w = (aPos == effBPos) ? A : fmt.nan;
-            else if (aInf) w = A;
-            else w = isSub ? fmt.sbpNeg(B) : B;
-            return autoRecover ? OpResult.of(fmt, w, BigInteger.ONE) : w;
-        }
-        if (A.equals(fmt.zero) && B.equals(fmt.zero)) return autoRecover ? OpResult.of(fmt, fmt.zero, BigInteger.ONE) : fmt.zero;
-        if (A.equals(fmt.zero)) {
-            BigInteger w = isSub ? fmt.sbpNeg(B) : B;
-            return autoRecover ? OpResult.of(fmt, w, BigInteger.ONE) : w;
-        }
-        if (B.equals(fmt.zero)) return autoRecover ? OpResult.of(fmt, A, BigInteger.ONE) : A;
-
-        boolean sameSign = (aPos == effBPos);
-        BigInteger foldA = aPos ? A : fmt.sbpNeg(A);
-        BigInteger foldB = (B.compareTo(fmt.msb) >= 0) ? B : fmt.sbpNeg(B);
-        BigInteger da = foldA.subtract(fmt.one);
-        BigInteger db = foldB.subtract(fmt.one);
-        boolean inv = fmt.base.scaleNum().signum() < 0;
-        boolean aIsDom = inv ? (da.compareTo(db) <= 0) : (db.compareTo(da) <= 0);
-        BigInteger dom = aIsDom ? da : db;
-        BigInteger sub = aIsDom ? db : da;
-        boolean domPos = aIsDom ? aPos : effBPos;
-        BigInteger gap = dom.subtract(sub).abs();
-        if (!sameSign && gap.signum() == 0) return autoRecover ? OpResult.of(fmt, fmt.zero, BigInteger.ONE) : fmt.zero;
-
-        BigInteger absNum = fmt.base.scaleNum().abs();
-        BigInteger den = fmt.base.scaleDen();
-        BigInteger corrCodes;
-        if (fmt.width == 32 && fmt.linBits == 23 && absNum.equals(BigInteger.ONE) && den.equals(BigInteger.ONE) && !inv) {
-            corrCodes = p96CorrChain(sameSign, gap);
-        } else {
-            long extraDoublings = 0;
-            BigInteger gNum = gap.multiply(absNum).multiply(P96_CH_R);
-            BigInteger gDen = den.multiply(fmt.rdx);
-            if (!sameSign && gap.signum() > 0) {
-                while (gNum.compareTo(gDen) < 0) {
-                    gNum = gNum.shiftLeft(1);
-                    extraDoublings++;
-                }
-            }
-            BigInteger g23 = floorDiv(gNum, gDen);
-            BigInteger c23 = p96CorrChain(sameSign, g23);
-            if (extraDoublings > 0) c23 = c23.subtract(BigInteger.valueOf(extraDoublings).multiply(p96ChainSum(BigInteger.ZERO)));
-            BigInteger magCorr = floorDiv(c23.multiply(den).multiply(fmt.rdx), absNum.multiply(P96_CH_R));
-            corrCodes = inv ? magCorr.negate() : magCorr;
-        }
-        BigInteger dOut = dom.add(corrCodes);
-        if (autoRecover) return recoverPosDisp(fmt, dOut, !domPos);
-        return clampPosRail(fmt, fmt.one.add(dOut), !domPos);
-    }
-
-    public static OpResult rebaseDominantAdd(Format fmt, BigInteger a, BigInteger b)       { return (OpResult) rebaseDominantEngine(fmt, a, b, false, true); }
-    public static OpResult rebaseDominantSub(Format fmt, BigInteger a, BigInteger b)       { return (OpResult) rebaseDominantEngine(fmt, a, b, true, true); }
-    public static BigInteger rebaseDominantAddSat(Format fmt, BigInteger a, BigInteger b)  { return (BigInteger) rebaseDominantEngine(fmt, a, b, false, false); }
-    public static BigInteger rebaseDominantSubSat(Format fmt, BigInteger a, BigInteger b)  { return (BigInteger) rebaseDominantEngine(fmt, a, b, true, false); }
 
     public static BigInteger rebaseWord(BigInteger M, BigInteger p, Base fromBase, Base toBase) {
         BigInteger num = fromBase.scaleNum().multiply(toBase.scaleDen());

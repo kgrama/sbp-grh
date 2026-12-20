@@ -65,20 +65,6 @@ struct Word {
         sbp_op_result_t r = sbp_unit_div(&cf, a, b);
         return Word(r.fmt, r.word);
     }
-    Word dom_add(const Word &rhs) const {
-        sbp_format_t cf = same_format_scale(fmt, rhs.fmt) ? fmt : choose_wider_format(fmt, rhs.fmt);
-        uint64_t a = same_format_scale(fmt, cf) ? bits : sbp_convert_format(&fmt, &cf, bits);
-        uint64_t b = same_format_scale(rhs.fmt, cf) ? rhs.bits : sbp_convert_format(&rhs.fmt, &cf, rhs.bits);
-        sbp_op_result_t r = sbp_rebase_dominant_add(&cf, a, b);
-        return Word(r.fmt, r.word);
-    }
-    Word dom_sub(const Word &rhs) const {
-        sbp_format_t cf = same_format_scale(fmt, rhs.fmt) ? fmt : choose_wider_format(fmt, rhs.fmt);
-        uint64_t a = same_format_scale(fmt, cf) ? bits : sbp_convert_format(&fmt, &cf, bits);
-        uint64_t b = same_format_scale(rhs.fmt, cf) ? rhs.bits : sbp_convert_format(&rhs.fmt, &cf, rhs.bits);
-        sbp_op_result_t r = sbp_rebase_dominant_sub(&cf, a, b);
-        return Word(r.fmt, r.word);
-    }
     Word operator-() const { return Word(fmt, sbp_neg(&fmt, bits)); }
     Word operator~() const {
         sbp_op_result_t r = sbp_unit_recip(&fmt, bits);

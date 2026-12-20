@@ -5,7 +5,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SBP 4–64-bit Number System SDK (C11/C++17, Rust, Java, JS)</title>
+<title>SBP 4–64-bit Number System SDK (C11/C++17, Rust, Go, Java, JS, WASM, WebGPU)</title>
 <link rel="stylesheet" href="papers/cards/assets/card.css">
 <style>
   body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -50,7 +50,7 @@
 <body>
 <header>
   <h1>SBP 4–64-bit Number System SDK</h1>
-  <p>Base-agnostic &amp; format-agnostic pure unit-offset arithmetic (<code>P00E</code> / <code>P00F</code> / <code>P94</code> / <code>P96</code>) across all 33 N-series axes (<code>N01</code>–<code>N33</code>) and cylinder layers — implemented in <strong>C11 / C++17</strong>, <strong>Rust</strong>, <strong>Java 21+</strong>, and <strong>JavaScript</strong>.</p>
+  <p>Base-agnostic &amp; format-agnostic pure unit-offset arithmetic (<code>P00E</code> / <code>P00F</code>) across all 33 N-series axes (<code>N01</code>–<code>N33</code>) and cylinder layers — implemented in <strong>C11 / C++17</strong>, <strong>Rust</strong>, <strong>Go 1.22+</strong>, <strong>Java 21+</strong>, and <strong>JavaScript</strong>, plus freestanding 4/8/16/32-bit pure-integer <strong>WASM</strong> and <strong>WebGPU WGSL</strong> backends.</p>
   <div class="top-links">
     <a href="index.html" target="_top">&larr; Back to SBP Coq Engine</a>
     <a href="sdk/c/sbp.h" download>Download C11 (sbp.h)</a>
@@ -58,8 +58,15 @@
     <a href="sdk/c/sbp.hpp" download>Download C++17 (sbp.hpp)</a>
     <a href="sdk/rust/src/lib.rs" download>Download Rust (lib.rs)</a>
     <a href="sdk/rust/Cargo.toml" download>Download Cargo.toml</a>
+    <a href="sdk/go/sbp.go" download>Download Go (sbp.go)</a>
+    <a href="sdk/go/go.mod" download>Download go.mod</a>
     <a href="sdk/java/sbp/Sbp.java" download>Download Java (Sbp.java)</a>
     <a href="sdk/js/sbp.js" download>Download JS (sbp.js)</a>
+    <a href="sdk/wasm/sbp.wasm" download>Download WASM (sbp.wasm)</a>
+    <a href="sdk/wasm/sbp_wasm.c" download>Download WASM C (sbp_wasm.c)</a>
+    <a href="sdk/wasm/sbp_wasm.js" download>Download WASM JS (sbp_wasm.js)</a>
+    <a href="sdk/wgsl/sbp.wgsl" download>Download WGSL (sbp.wgsl)</a>
+    <a href="sdk/wgsl/sbp_webgpu.js" download>Download WebGPU JS (sbp_webgpu.js)</a>
     <a href="sdk/vectors.json" download>Rocq 9.1.1 Vectors (vectors.json)</a>
   </div>
 </header>
@@ -68,7 +75,7 @@
   <!-- 1. Interactive Playground -->
   <section class="panel">
     <h2>1. Interactive SBP Playground (Live <code>sdk/js/sbp.js</code>)</h2>
-    <p class="sub">Runs directly in your browser using the zero-dependency ES module <code>sdk/js/sbp.js</code>. Signed geometric ops (mirror = <code>1.0</code>), virtual sign-mirror offset sum/diff (<code>P00F.vadd</code> across flanks <code>MSB</code> / <code>MSB−1</code>), and <code>P94</code>/<code>P96</code> 6-stage chain geometric sum/diff execute in pure integer arithmetic with automatic overflow-recovery rebase (<code>B → B^k</code>) and exact arbitrary-range decoding beyond IEEE <code>f64</code> (<code>10^±308</code>).</p>
+    <p class="sub">Runs directly in your browser using the zero-dependency ES module <code>sdk/js/sbp.js</code>. Signed geometric ops (mirror = <code>1.0</code>) and virtual sign-mirror offset sum/diff (<code>P00F.vadd</code> across flanks <code>MSB</code> / <code>MSB−1</code>) execute in pure integer arithmetic with automatic overflow-recovery rebase (<code>B → B^k</code>) and exact arbitrary-range decoding beyond IEEE <code>f64</code> (<code>10^±308</code>).</p>
     <div class="controls">
       <label class="field">Preset Width
         <select id="pg-preset">
@@ -112,13 +119,14 @@
   <!-- 2. Conformance Status -->
   <section class="panel">
     <h2>2. Cross-Language Conformance &amp; Live Browser Suites</h2>
-    <p class="sub">All four zero-dependency implementations share 1-to-1 API and rounding parity (symmetric round-half-away-from-zero, Rocq <code>Z.div</code> floor rebase, 106-bit Dekker <code>SBP64</code> log split, and inverted <code>ALPHA &lt; 1</code> sentinel safety) and directly parse and verify all 185 assertions in <code>sdk/vectors.json</code> extracted via <code>vm_compute</code> from the compiled Rocq 9.1.1 engine.</p>
+    <p class="sub">Five full-range 4–64-bit host SDKs share 1-to-1 API and rounding parity (symmetric round-half-away-from-zero, Rocq <code>Z.div</code> floor rebase, 106-bit Dekker <code>SBP64</code> log split, and inverted <code>ALPHA &lt; 1</code> sentinel safety) against all 171 assertions in <code>sdk/vectors.json</code>. The freestanding <strong>WebAssembly (<code>wasm32</code>)</strong> and <strong>WebGPU (<code>WGSL</code>)</strong> backends target <strong>4, 8, 16, and 32-bit ONLY</strong> with <strong>zero IEEE floats</strong>, <strong>zero 128-bit runtime math</strong>, and <strong>zero host imports</strong>, pairing narrowed <code>P06</code> <code>scale_at(n, W)</code> (24 scales) with multiplier-free <code>P07</code>/<code>P08</code> CSD shift-add ladders (22 ladders, 242 taps).</p>
     <div class="controls">
       <button class="btn primary" id="run-all-suites">Run All Browser Suites &amp; Benches</button>
-      <button class="btn" id="run-rocq-suite">1. Rocq 9.1.1 Vectors (185 checks)</button>
+      <button class="btn" id="run-rocq-suite">1. Rocq 9.1.1 Vectors (171 checks)</button>
       <button class="btn" id="run-berkeley-suite">2. Berkeley TestFloat Boundaries (13 Bases)</button>
       <button class="btn" id="run-dr-suite">3. Dynamic Range Verify</button>
       <button class="btn" id="run-polar-bench-top">4. Polar vs CORDIC vs Std Complex</button>
+      <button class="btn" id="run-wasm-suite">5. Live WASM Conformance (sbp.wasm)</button>
     </div>
     <div class="out-grid" id="suite-out" style="margin-bottom:14px"></div>
     <table>
@@ -128,22 +136,29 @@
       <tbody>
         <tr><td><strong>C11 / C++17</strong></td><td><code>sdk/c/sbp.h</code>, <code>sdk/c/sbp.c</code>, <code>sdk/c/sbp.hpp</code></td><td><code>uint64_t</code> + <code>__int128</code> + 256-bit mul-div</td><td><code>gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/test_sbp.c -o test_sbp -lm &amp;&amp; ./test_sbp</code></td><td><span class="badge-ok">PASS</span></td></tr>
         <tr><td><strong>Rust</strong></td><td><code>sdk/rust/src/lib.rs</code></td><td><code>u64</code> + <code>i128</code>/<code>u128</code> + 256-bit mul-div</td><td><code>cargo test --manifest-path sdk/rust/Cargo.toml</code></td><td><span class="badge-ok">PASS</span></td></tr>
+        <tr><td><strong>Go 1.22+</strong></td><td><code>sdk/go/sbp.go</code>, <code>sdk/go/go.mod</code></td><td><code>uint64</code> + <code>math/big.Int</code> (arbitrary precision)</td><td><code>cd sdk/go &amp;&amp; go test -v ./...</code></td><td><span class="badge-ok">PASS</span></td></tr>
         <tr><td><strong>Java 21+</strong></td><td><code>sdk/java/sbp/Sbp.java</code></td><td><code>BigInteger</code> (arbitrary precision)</td><td><code>javac -Xlint:all -Werror sdk/java/sbp/Sbp.java sdk/java/TestSbp.java &amp;&amp; java -cp sdk/java TestSbp</code></td><td><span class="badge-ok">PASS</span></td></tr>
         <tr><td><strong>JavaScript</strong></td><td><code>sdk/js/sbp.js</code></td><td><code>BigInt</code> (arbitrary precision)</td><td><code>node sdk/js/test_sbp.mjs &amp;&amp; node sdk/test_berkeley.mjs</code></td><td><span class="badge-ok">PASS</span></td></tr>
+        <tr><td><strong>WebAssembly (wasm32)</strong></td><td><code>sdk/wasm/sbp.wasm</code>, <code>sbp_wasm.c</code>, <code>sbp_wasm.js</code></td><td>4/8/16/32-bit only · <code>u32</code>/<code>i32</code> (0 IEEE, 0 i128, 0 imports)</td><td><code>node sdk/wasm/test_wasm.mjs</code></td><td><span class="badge-ok">PASS</span></td></tr>
+        <tr><td><strong>WebGPU (WGSL)</strong></td><td><code>sdk/wgsl/sbp.wgsl</code>, <code>sbp_webgpu.js</code></td><td>4/8/16/32-bit only · pure <code>u32</code>/<code>i32</code> (0 IEEE, 0 <code>u64</code>, 9 kernels)</td><td><code>node sdk/wgsl/test_wgsl.mjs</code></td><td><span class="badge-ok">PASS (static + parity)</span></td></tr>
       </tbody>
     </table>
   </section>
 
   <!-- 3. Code Browser -->
   <section class="panel">
-    <h2>3. Source Code Browser (C11 / C++17 / Rust / Java / JS)</h2>
+    <h2>3. Source Code Browser (C11 / C++17 / Rust / Go / Java / JS / WASM / WGSL)</h2>
     <div class="tabs" id="code-tabs">
       <button class="btn active" data-src="sdk/js/sbp.js">JavaScript (sdk/js/sbp.js)</button>
       <button class="btn" data-src="sdk/c/sbp.h">C11 Header (sdk/c/sbp.h)</button>
       <button class="btn" data-src="sdk/c/sbp.c">C11 Source (sdk/c/sbp.c)</button>
       <button class="btn" data-src="sdk/c/sbp.hpp">C++17 Ops (sdk/c/sbp.hpp)</button>
       <button class="btn" data-src="sdk/rust/src/lib.rs">Rust (sdk/rust/src/lib.rs)</button>
+      <button class="btn" data-src="sdk/go/sbp.go">Go (sdk/go/sbp.go)</button>
       <button class="btn" data-src="sdk/java/sbp/Sbp.java">Java (sdk/java/sbp/Sbp.java)</button>
+      <button class="btn" data-src="sdk/wasm/sbp_wasm.c">WASM C (sdk/wasm/sbp_wasm.c)</button>
+      <button class="btn" data-src="sdk/wasm/sbp_wasm.js">WASM JS (sdk/wasm/sbp_wasm.js)</button>
+      <button class="btn" data-src="sdk/wgsl/sbp.wgsl">WGSL (sdk/wgsl/sbp.wgsl)</button>
       <button class="btn" data-src="sdk/vectors.json">Rocq Vectors (sdk/vectors.json)</button>
       <button class="btn" id="copy-btn">Copy Active File</button>
     </div>
@@ -161,8 +176,8 @@
     </table>
     <div class="layer-grid">
       <div class="layer-card">
-        <h3>Core Word, Two-Readings &amp; P94/P96 (P00–P00G, P06, P74, P94, P96)</h3>
-        <p><code>lineAdd</code>/<code>Sub</code>/<code>Reflect</code>/<code>Scale</code>/<code>Remap</code>/<code>Integrate</code>/<code>Sum</code>, <code>hetProd</code>/<code>hetSum</code>, signed auto-rebasing <code>unitMul</code>/<code>Div</code>/<code>Recip</code> (mirror = <code>1.0</code>), virtual sign-mirror <code>logOffsetAdd</code>/<code>Sub</code>/<code>Neg</code> (<code>P00F.vadd</code>), and 0-exp <code>rebaseDominantAdd</code>/<code>Sub</code> (<code>P94</code>/<code>P96</code>).</p>
+        <h3>Core Word &amp; Two-Readings (P00–P00G, P06, P74)</h3>
+        <p><code>lineAdd</code>/<code>Sub</code>/<code>Reflect</code>/<code>Scale</code>/<code>Remap</code>/<code>Integrate</code>/<code>Sum</code>, <code>hetProd</code>/<code>hetSum</code>, signed auto-rebasing <code>unitMul</code>/<code>Div</code>/<code>Recip</code> (mirror = <code>1.0</code>), and virtual sign-mirror <code>logOffsetAdd</code>/<code>Sub</code>/<code>Neg</code> (<code>P00F.vadd</code>).</p>
       </div>
       <div class="layer-card">
         <h3>Layer 1: Polar, Gray, Rebase &amp; Complex (N01–N08, P00J, P00M)</h3>
@@ -230,6 +245,7 @@
 
 <script type="module">
 import * as sbp from "./sdk/js/sbp.js";
+import { loadSbpWasm, PRESETS as WASM_PRESETS } from "./sdk/wasm/sbp_wasm.js";
 
 const hex = (v, width) => "0x" + v.toString(16).toUpperCase().padStart(Math.ceil(width / 4), "0");
 const parseWord = (s, mask) => {
@@ -309,8 +325,6 @@ function runPlayground() {
     const rRec = sbp.unitRecip(f, a);
     const rOAdd = sbp.logOffsetAdd(f, a, b);
     const rOSub = sbp.logOffsetSub(f, a, b);
-    const rDAdd = sbp.rebaseDominantAdd(f, a, b);
-    const rDSub = sbp.rebaseDominantSub(f, a, b);
 
     const log10A = sbp.sbpLog10(f, a, baseObj.lnBase);
     let ieeeDesc;
@@ -334,8 +348,6 @@ function runPlayground() {
       ["unitRecip(A) [mirror=1.0]", `${hex(rRec.word, f.width)}${rebBadge(rRec)}<br>geo=${fmtGeo(rRec.fmt, rRec.word)}`],
       ["logOffsetAdd(A, B) [P00F vadd]", `${hex(rOAdd.word, f.width)}${rebBadge(rOAdd)}<br>off=${fmtOff(rOAdd.fmt, rOAdd.word)}`],
       ["logOffsetSub(A, B) [P00F vadd]", `${hex(rOSub.word, f.width)}${rebBadge(rOSub)}<br>off=${fmtOff(rOSub.fmt, rOSub.word)}`],
-      ["rebaseDominantAdd(A, B) [P94/P96]", `${hex(rDAdd.word, f.width)}${rebBadge(rDAdd)}<br>geo=${fmtGeo(rDAdd.fmt, rDAdd.word)}`],
-      ["rebaseDominantSub(A, B) [P94/P96]", `${hex(rDSub.word, f.width)}${rebBadge(rDSub)}<br>geo=${fmtGeo(rDSub.fmt, rDSub.word)}`],
       ["kleinMirror(A) [N01 Z₂×Z₂]", `~sign=${hex(sbp.kleinMirror(f, a, true, false), f.width)} · ~mult=${hex(sbp.kleinMirror(f, a, false, true), f.width)} · ~msb=${hex(sbp.kleinMirror(f, a, true, true), f.width)}`],
       ["grayEncode(A) / roundtrip [N04]", `${hex(sbp.grayEncode(a), f.width)} → ${hex(sbp.grayDecode(sbp.grayEncode(a)), f.width)}`],
       [`IEEE 754 f64(A) (base ${baseObj.name})`, ieeeDesc],
@@ -561,15 +573,6 @@ async function runRocqSuite() {
         sbp.polarMul(16, 16, w1, sbp.polarRecip(16, 16, w1)) !== BigInt(v.identity)) throw new Error("polar32 mismatch");
     n += 7;
   }
-  const f32 = sbp.makeFormat("SBP32", sbp.BASES.E);
-  const one32 = BigInt(vecs.p96.one32), two32 = BigInt(vecs.p96.two32);
-  if (sbp.rebaseDominantAdd(f32, one32, one32).word !== BigInt(vecs.p96.onePlusOne) ||
-      sbp.rebaseDominantSub(f32, two32, one32).word !== BigInt(vecs.p96.twoMinusOne) ||
-      sbp.rebaseDominantSub(f32, 0xC1234567n, 0xC1234567n).word !== 0n ||
-      sbp.rebaseDominantAdd(f32, 0xC1234567n, sbp.sbpNeg(f32, 0xC1234567n)).word !== 0n) throw new Error("P94/P96 mismatch");
-  n += 4;
-  for (const c of vecs.p96.chainSum) { if (sbp.p96ChainSum(BigInt(c.g)) !== BigInt(c.val)) throw new Error("chainSum"); n++; }
-  for (const c of vecs.p96.difSq) { if (sbp.p96DifSq(BigInt(c.g)) !== BigInt(c.val)) throw new Error("difSq"); n++; }
   for (const v of vecs.gray) {
     if (sbp.grayEncode(BigInt(v.x)) !== BigInt(v.g) || sbp.grayDecode(BigInt(v.g)) !== BigInt(v.x)) throw new Error("gray mismatch");
     n += 2;
@@ -578,7 +581,7 @@ async function runRocqSuite() {
   for (const v of vecs.div_conv_qleg) { if (sbp.divisorConvQleg(BigInt(v.p), BigInt(v.n)) !== BigInt(v.val)) throw new Error("div_conv"); n++; }
   for (const v of vecs.radical) { if (sbp.radical(BigInt(v.n)) !== BigInt(v.val)) throw new Error("radical"); n++; }
   for (const v of vecs.eisenstein) { if (sbp.eisensteinNorm(BigInt(v.a), BigInt(v.b)) !== BigInt(v.val)) throw new Error("eisenstein"); n++; }
-  suiteResults.set("1. Rocq 9.1.1 Vectors", `PASS (${n} checks across 13 proof groups in ${(performance.now() - t0).toFixed(2)} ms)`);
+  suiteResults.set("1. Rocq 9.1.1 Vectors", `PASS (${n} checks across 12 proof groups in ${(performance.now() - t0).toFixed(2)} ms)`);
   renderSuiteOut();
 }
 
@@ -639,6 +642,85 @@ function runDynamicRangeSuite() {
   renderSuiteOut();
 }
 
+async function runWasmSuite() {
+  const t0 = performance.now();
+  try {
+    const wasm = await loadSbpWasm("./sdk/wasm/sbp.wasm");
+    const r = await fetch("sdk/vectors.json");
+    const vecs = await r.json();
+    const pMap = { SBP4: WASM_PRESETS.SBP4, SBP8: WASM_PRESETS.SBP8, SBP16: WASM_PRESETS.SBP16, SBP32: WASM_PRESETS.SBP32 };
+    let n = 0;
+    for (const p of vecs.presets) {
+      if (!(p.name in pMap)) continue;
+      const f = wasm.formatInfo(pMap[p.name]);
+      if (f.msb !== Number(p.msb) || f.one !== Number(p.one) || f.negOne !== Number(p.negOne) ||
+          f.largestPos !== Number(p.largestPos) || f.posInf !== Number(p.posInf) || f.nan !== Number(p.nan)) {
+        throw new Error(`WASM preset mismatch: ${p.name}`);
+      }
+      n += 6;
+    }
+    for (const v of vecs.line_ops) {
+      if (wasm.lineAddI64(v.M, v.p, v.q) !== BigInt(v.add) ||
+          wasm.lineSubI64(v.M, v.p, v.q) !== BigInt(v.sub) ||
+          wasm.lineReflectI64(v.M, v.p) !== BigInt(v.reflect) ||
+          wasm.lineScaleI64(v.M, v.scaleN, v.p) !== BigInt(v.scale)) {
+        throw new Error("WASM line_ops mismatch");
+      }
+      n += 4;
+    }
+    for (const v of vecs.klein) {
+      const pid = pMap[v.preset];
+      if (wasm.kleinMirror(pid, Number(v.w), true, false) !== Number(v.notSign) ||
+          wasm.kleinMirror(pid, Number(v.w), false, true) !== Number(v.notMult) ||
+          wasm.kleinMirror(pid, Number(v.w), true, true) !== Number(v.notMsb)) {
+        throw new Error("WASM klein mismatch");
+      }
+      n += 3;
+    }
+    for (const v of vecs.vadd_sbp8) {
+      const res = wasm.logOffsetAdd(WASM_PRESETS.SBP8, Number(v.a), Number(v.b));
+      if (res.word !== Number(v.word) || res.scaleFactor !== Number(v.scaleFactor)) throw new Error("WASM vadd mismatch");
+      n += 2;
+    }
+    for (const v of vecs.unit_ops_sbp8) {
+      const res = v.op === "mul"
+        ? wasm.unitMul(WASM_PRESETS.SBP8, Number(v.a), Number(v.b))
+        : wasm.unitRecip(WASM_PRESETS.SBP8, Number(v.a));
+      if (res.word !== Number(v.word) || res.scaleFactor !== Number(v.scaleFactor)) throw new Error("WASM unit_ops mismatch");
+      n += 2;
+    }
+    for (const v of vecs.cx32) {
+      const w = Number(v.w);
+      if (wasm.cxRecip(16, 16, w) !== Number(v.recip) || wasm.cxConj(16, 16, w) !== Number(v.conj) ||
+          wasm.cxRad(16, 16, w) !== Number(v.rad) || wasm.cxNeg(16, 16, w) !== Number(v.neg) ||
+          wasm.cxImag(16, 16, w) !== Number(v.imag) || wasm.cxRot90(16, 16, w) !== Number(v.rot90)) {
+        throw new Error("WASM cx32 mismatch");
+      }
+      n += 6;
+    }
+    for (const v of vecs.polar32) {
+      const w1 = Number(v.w1), w2 = Number(v.w2);
+      if (wasm.polarMul(16, 16, w1, w2) !== Number(v.mul) || wasm.polarDiv(16, 16, w1, w2) !== Number(v.div) ||
+          wasm.polarAdd(16, 16, w1, w2) !== Number(v.add) || wasm.polarSub(16, 16, w1, w2) !== Number(v.sub) ||
+          wasm.polarConj(16, 16, w1) !== Number(v.conj1) || wasm.polarRecip(16, 16, w1) !== Number(v.recip1) ||
+          wasm.polarMul(16, 16, w1, wasm.polarRecip(16, 16, w1)) !== Number(v.identity)) {
+        throw new Error("WASM polar32 mismatch");
+      }
+      n += 7;
+    }
+    for (const v of vecs.gray) {
+      if (wasm.grayEncode(Number(v.x)) !== Number(v.g) || wasm.grayDecode(Number(v.g)) !== Number(v.x)) {
+        throw new Error("WASM gray mismatch");
+      }
+      n += 2;
+    }
+    suiteResults.set("5. Live WASM Conformance (sbp.wasm)", `PASS (${n} checks, 4/8/16/32-bit, 0 imports, 0 IEEE floats in ${(performance.now() - t0).toFixed(2)} ms)`);
+  } catch (err) {
+    suiteResults.set("5. Live WASM Conformance (sbp.wasm)", `FAIL: ${err.message}`);
+  }
+  renderSuiteOut();
+}
+
 document.getElementById("run-rocq-suite").addEventListener("click", runRocqSuite);
 document.getElementById("run-berkeley-suite").addEventListener("click", runBerkeleySuite);
 document.getElementById("run-dr-suite").addEventListener("click", runDynamicRangeSuite);
@@ -647,12 +729,14 @@ document.getElementById("run-polar-bench-top").addEventListener("click", () => {
   suiteResults.set("4. Polar vs CORDIC vs Std Complex", "Completed — see Section 6 below");
   renderSuiteOut();
 });
+document.getElementById("run-wasm-suite").addEventListener("click", runWasmSuite);
 document.getElementById("run-all-suites").addEventListener("click", async () => {
   await runRocqSuite();
   runBerkeleySuite();
   runDynamicRangeSuite();
   runBenchmark();
   suiteResults.set("4. Polar vs CORDIC vs Std Complex", "Completed — see Section 6 below");
+  await runWasmSuite();
   renderSuiteOut();
 });
 </script>

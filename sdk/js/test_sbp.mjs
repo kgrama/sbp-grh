@@ -260,24 +260,6 @@ for (const v of vecs.polar32) {
   assert.equal(sbp.polarMul(16, 16, w1, sbp.polarRecip(16, 16, w1)), BigInt(v.identity));
   vecCount += 7;
 }
-{
-  const f32 = sbp.makeFormat("SBP32", sbp.BASES.E);
-  const one = BigInt(vecs.p96.one32);
-  const two = BigInt(vecs.p96.two32);
-  assert.equal(sbp.rebaseDominantAdd(f32, one, one).word, BigInt(vecs.p96.onePlusOne));
-  assert.equal(sbp.rebaseDominantSub(f32, two, one).word, BigInt(vecs.p96.twoMinusOne));
-  assert.equal(sbp.rebaseDominantSub(f32, 0xC1234567n, 0xC1234567n).word, 0n);
-  assert.equal(sbp.rebaseDominantAdd(f32, 0xC1234567n, sbp.sbpNeg(f32, 0xC1234567n)).word, 0n);
-  vecCount += 4;
-  for (const c of vecs.p96.chainSum) {
-    assert.equal(sbp.p96ChainSum(BigInt(c.g)), BigInt(c.val));
-    vecCount++;
-  }
-  for (const c of vecs.p96.difSq) {
-    assert.equal(sbp.p96DifSq(BigInt(c.g)), BigInt(c.val));
-    vecCount++;
-  }
-}
 for (const v of vecs.gray) {
   assert.equal(sbp.grayEncode(BigInt(v.x)), BigInt(v.g));
   assert.equal(sbp.grayDecode(BigInt(v.g)), BigInt(v.x));

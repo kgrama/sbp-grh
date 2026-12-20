@@ -124,25 +124,6 @@ public class TestSbp {
             check(Sbp.polarMul(16, 16, w1, Sbp.polarRecip(16, 16, w1)).equals(new BigInteger(jsonField(obj, "identity"))), "polar identity");
             checks += 7;
         }
-        for (String obj : jsonObjects(doc, "chainSum")) {
-            check(Sbp.p96ChainSum(new BigInteger(jsonField(obj, "g"))).equals(new BigInteger(jsonField(obj, "val"))), "p96ChainSum");
-            checks++;
-        }
-        for (String obj : jsonObjects(doc, "difSq")) {
-            check(Sbp.p96DifSq(new BigInteger(jsonField(obj, "g")), 25).equals(new BigInteger(jsonField(obj, "val"))), "p96DifSq");
-            checks++;
-        }
-        String p96Sec = doc.substring(doc.indexOf("\"p96\""));
-        Sbp.Format f32 = new Sbp.Format(Sbp.Preset.SBP32, Sbp.Base.E);
-        BigInteger one32 = new BigInteger(jsonField(p96Sec, "one32"));
-        BigInteger two32 = new BigInteger(jsonField(p96Sec, "two32"));
-        check(f32.rebaseDominantAdd(one32, one32).word().equals(new BigInteger(jsonField(p96Sec, "onePlusOne"))), "onePlusOne");
-        check(f32.rebaseDominantSub(two32, one32).word().equals(new BigInteger(jsonField(p96Sec, "twoMinusOne"))), "twoMinusOne");
-        BigInteger sample = BigInteger.valueOf(0xC1234567L);
-        check(f32.rebaseDominantSub(sample, sample).word().equals(BigInteger.ZERO), "P94 cancel sub");
-        check(f32.rebaseDominantAdd(sample, f32.sbpNeg(sample)).word().equals(BigInteger.ZERO), "P94 cancel add");
-        checks += 4;
-
         for (String obj : jsonObjects(doc, "gray")) {
             BigInteger x = new BigInteger(jsonField(obj, "x"));
             BigInteger g = new BigInteger(jsonField(obj, "g"));

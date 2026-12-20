@@ -161,18 +161,6 @@ static int verify_vectors_json(const char *path) {
         checks += 7;
     });
 
-    FOR_SECTION("chainSum", {
-        json_str_field(cur, obj_end, "g", tmp, sizeof(tmp)); int64_t g = parse_i64(tmp);
-        json_str_field(cur, obj_end, "val", tmp, sizeof(tmp)); assert(sbp_p96_chain_sum(g) == parse_i64(tmp));
-        checks++;
-    });
-
-    FOR_SECTION("difSq", {
-        json_str_field(cur, obj_end, "g", tmp, sizeof(tmp)); int64_t g = parse_i64(tmp);
-        json_str_field(cur, obj_end, "val", tmp, sizeof(tmp)); assert(sbp_p96_dif_sq(g, 25) == parse_i64(tmp));
-        checks++;
-    });
-
     FOR_SECTION("gray", {
         json_str_field(cur, obj_end, "x", tmp, sizeof(tmp)); uint64_t x = parse_u64(tmp);
         json_str_field(cur, obj_end, "g", tmp, sizeof(tmp)); uint64_t g = parse_u64(tmp);
@@ -206,17 +194,6 @@ static int verify_vectors_json(const char *path) {
         json_str_field(cur, obj_end, "val", tmp, sizeof(tmp)); assert(sbp_eisenstein_norm(a, b) == (sbp_i128)parse_i64(tmp));
         checks++;
     });
-
-    const char *p96 = strstr(buf, "\"p96\"");
-    assert(p96 != NULL);
-    sbp_format_t f32 = sbp_make_format(SBP_32, SBP_BASE_E);
-    json_str_field(p96, buf + rd, "one32", tmp, sizeof(tmp)); uint64_t one32 = parse_u64(tmp);
-    json_str_field(p96, buf + rd, "two32", tmp, sizeof(tmp)); uint64_t two32 = parse_u64(tmp);
-    json_str_field(p96, buf + rd, "onePlusOne", tmp, sizeof(tmp)); assert(sbp_rebase_dominant_add(&f32, one32, one32).word == parse_u64(tmp));
-    json_str_field(p96, buf + rd, "twoMinusOne", tmp, sizeof(tmp)); assert(sbp_rebase_dominant_sub(&f32, two32, one32).word == parse_u64(tmp));
-    assert(sbp_rebase_dominant_sub(&f32, 0xC1234567ULL, 0xC1234567ULL).word == 0ULL);
-    assert(sbp_rebase_dominant_add(&f32, 0xC1234567ULL, sbp_neg(&f32, 0xC1234567ULL)).word == 0ULL);
-    checks += 4;
 
     #undef FOR_SECTION
     free(buf);
