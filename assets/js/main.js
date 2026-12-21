@@ -18,4 +18,4 @@ renderReleases();
 window.addEventListener("hashchange", routeApply);
 routeApply();
 // KaTeX loads deferred; typeset the static views again once it is there.
-document.addEventListener("DOMContentLoaded", () => { renderDecls(); renderReleases(); renderHelp(); routeApply(); });
+document.addEventListener("DOMContentLoaded", () => { renderHome(); renderDecls(); renderReleases(); renderHelp(); routeApply(); });
