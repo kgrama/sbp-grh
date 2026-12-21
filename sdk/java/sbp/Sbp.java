@@ -643,6 +643,21 @@ public final class Sbp {
         return neg ? -mag : mag;
     }
 
+    private static final double SBP_LN2_HI = 0.6931471803691238;
+    private static final double SBP_LN2_LO = 1.9082149292705877e-10;
+    private static final double SBP_LN2_FULL = Math.log(2.0);
+    private static final double DEKKER_SPLIT = 134217729.0; // 2^27 + 1
+
+    private static double twoProdLo(double a, double b, double p) {
+        double ca = DEKKER_SPLIT * a;
+        double ah = ca - (ca - a);
+        double al = a - ah;
+        double cb = DEKKER_SPLIT * b;
+        double bh = cb - (cb - b);
+        double bl = b - bh;
+        return ((ah * bh - p) + ah * bl + al * bh) + al * bl;
+    }
+
     public static double sbpToDouble(Format fmt, BigInteger w, double lnBase) {
         WordClass cls = fmt.classify(w);
         if (cls == WordClass.ZERO) return 0.0;
@@ -653,10 +668,23 @@ public final class Sbp {
         BigInteger posW = neg ? fmt.sbpNeg(w) : w.and(fmt.mask);
         BigInteger d = posW.subtract(fmt.one);
         BigInteger[] qr = d.divideAndRemainder(fmt.rdx);
-        double halfA = 0.5 * lnBase * qr[0].doubleValue();
-        double b = lnBase * (qr[1].doubleValue() / fmt.rdx.doubleValue());
-        double eh = Math.exp(halfA);
-        double val = (eh * Math.exp(b)) * eh;
+        double qD = qr[0].doubleValue();
+        double fracD = qr[1].doubleValue() / fmt.rdx.doubleValue();
+        double approx = lnBase * (qD + fracD);
+        if (approx > 710.0) return neg ? Double.NEGATIVE_INFINITY : Double.POSITIVE_INFINITY;
+        if (approx < -746.0) return 0.0;
+        double val;
+        if (Math.abs(lnBase - SBP_LN2_FULL) < 1e-16) {
+            val = Math.scalb(Math.exp(fracD * SBP_LN2_FULL), qr[0].intValueExact());
+        } else {
+            double pHi = qD * lnBase;
+            double pLo = twoProdLo(qD, lnBase, pHi);
+            double b = lnBase * fracD;
+            double total = pHi + (pLo + b);
+            double kF = Math.floor(total / SBP_LN2_FULL + 0.5);
+            double rem = ((pHi - kF * SBP_LN2_HI) + (pLo - kF * SBP_LN2_LO)) + b;
+            val = Math.scalb(Math.exp(rem), (int) kF);
+        }
         return neg ? -val : val;
     }
 
@@ -669,9 +697,6 @@ public final class Sbp {
         if (x == 0.0) return fmt.zero;
         if (Double.isInfinite(x)) return x < 0.0 ? fmt.negInf : fmt.posInf;
         boolean neg = x < 0.0;
-        final double LN2_HI = 0.6931471803691238;
-        final double LN2_LO = 1.9082149292705877e-10;
-        final double LN2_FULL = Math.log(2.0);
 
         double v = Math.abs(x);
         int expAdj = 0;
@@ -686,20 +711,25 @@ public final class Sbp {
 
         BigInteger d;
         if (lnBase == 1.0 && fmt.linBits >= 32) {
-            BigInteger hiShift = BigInteger.valueOf(Math.round((double) e * LN2_HI * 4294967296.0)).shiftLeft(fmt.linBits - 32);
-            double loPart = ((double) e * LN2_LO + Math.log(m)) * rdxD;
+            BigInteger hiShift = BigInteger.valueOf(Math.round((double) e * SBP_LN2_HI * 4294967296.0)).shiftLeft(fmt.linBits - 32);
+            double loPart = ((double) e * SBP_LN2_LO + Math.log(m)) * rdxD;
             d = hiShift.add(BigInteger.valueOf((long) roundHalfAwayF64(loPart)));
-        } else if (Math.abs(lnBase - LN2_FULL) < 1e-16) {
-            double loPart = (Math.log(m) / LN2_FULL) * rdxD;
+        } else if (Math.abs(lnBase - SBP_LN2_FULL) < 1e-16) {
+            double loPart = (Math.log(m) / SBP_LN2_FULL) * rdxD;
             d = BigInteger.valueOf(e).multiply(fmt.rdx).add(BigInteger.valueOf((long) roundHalfAwayF64(loPart)));
         } else {
-            double lnHi = (double) e * LN2_HI;
-            double lnLo = (double) e * LN2_LO + Math.log(m);
+            double lnHi = (double) e * SBP_LN2_HI;
+            double lnLo = (double) e * SBP_LN2_LO + Math.log(m);
             double qRaw = (lnHi + lnLo) / lnBase;
             double qF = qRaw < 0.0 ? Math.ceil(qRaw) : Math.floor(qRaw);
-            double rem = (lnHi - qF * lnBase) + lnLo;
+            if (!Double.isFinite(qF) || Math.abs(qF) > 1e18) {
+                return neg ? fmt.negInf : fmt.posInf;
+            }
+            double pHi = qF * lnBase;
+            double pLo = twoProdLo(qF, lnBase, pHi);
+            double rem = ((lnHi - pHi) + lnLo) - pLo;
             double rawR = (rem / lnBase) * rdxD;
-            if (!Double.isFinite(rawR) || !Double.isFinite(qF) || Math.abs(qF) > 1e18) {
+            if (!Double.isFinite(rawR)) {
                 return neg ? fmt.negInf : fmt.posInf;
             }
             d = BigInteger.valueOf((long) qF).multiply(fmt.rdx).add(BigInteger.valueOf((long) roundHalfAwayF64(rawR)));

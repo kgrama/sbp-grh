@@ -905,6 +905,31 @@ export function sbpLinearOffset(fmt, w, lnBase = fmt.base.lnBase) {
 /**
  * IEEE 754 binary64 (JS Number) & binary32 <-> SBP conversion (symmetric roundHalfAway, 62-bit exact SBP64, lnBase < 0 safe).
  */
+const _f64Buf = new ArrayBuffer(8);
+const _f64View = new DataView(_f64Buf);
+const LN2_HI = 0.6931471803691238;
+const LN2_LO = 1.9082149292705877e-10;
+const DEKKER_SPLIT = 134217729.0; // 2^27 + 1
+
+function dekkerTwoProd(a, b) {
+  const p = a * b;
+  const ca = DEKKER_SPLIT * a;
+  const ah = ca - (ca - a);
+  const al = a - ah;
+  const cb = DEKKER_SPLIT * b;
+  const bh = cb - (cb - b);
+  const bl = b - bh;
+  return [p, ((ah * bh - p) + ah * bl + al * bh) + al * bl];
+}
+
+function ldexpF64(m, k) {
+  if (k > 1024) return Infinity;
+  if (k < -1075) return 0.0;
+  if (k > 1023) return (m * Math.pow(2, 1023)) * Math.pow(2, k - 1023);
+  if (k < -1022) return (m * Math.pow(2, -512)) * Math.pow(2, k + 512);
+  return m * Math.pow(2, k);
+}
+
 export function sbpToDouble(fmt, w, lnBase = fmt.base.lnBase) {
   const cls = classify(fmt, w);
   if (cls === "zero") return 0.0;
@@ -916,17 +941,24 @@ export function sbpToDouble(fmt, w, lnBase = fmt.base.lnBase) {
   const d = posW - fmt.one;
   const qIdx = d / fmt.rdx;
   const rLin = d - qIdx * fmt.rdx;
-  const halfA = 0.5 * lnBase * Number(qIdx);
-  const b = lnBase * (Number(rLin) / Number(fmt.rdx));
-  const eh = Math.exp(halfA);
-  const val = (eh * Math.exp(b)) * eh;
+  const qD = Number(qIdx);
+  const fracD = Number(rLin) / Number(fmt.rdx);
+  const approx = lnBase * (qD + fracD);
+  if (approx > 710.0) return neg ? -Infinity : Infinity;
+  if (approx < -746.0) return 0.0;
+  let val;
+  if (Math.abs(lnBase - Math.LN2) < 1e-16) {
+    val = ldexpF64(Math.exp(fracD * Math.LN2), qD);
+  } else {
+    const [pHi, pLo] = dekkerTwoProd(qD, lnBase);
+    const b = lnBase * fracD;
+    const total = pHi + (pLo + b);
+    const kF = Math.floor(total / Math.LN2 + 0.5);
+    const rem = ((pHi - kF * LN2_HI) + (pLo - kF * LN2_LO)) + b;
+    val = ldexpF64(Math.exp(rem), kF);
+  }
   return neg ? -val : val;
 }
-
-const _f64Buf = new ArrayBuffer(8);
-const _f64View = new DataView(_f64Buf);
-const LN2_HI = 0.6931471803691238;
-const LN2_LO = 1.9082149292705877e-10;
 
 function frexpF64(absX) {
   let v = absX;
@@ -960,14 +992,16 @@ export function doubleToSbp(fmt, x, lnBase = fmt.base.lnBase) {
     const hiShift = BigInt(Math.round(e * LN2_HI * 4294967296.0)) << BigInt(fmt.linBits - 32);
     const loPart = (e * LN2_LO + Math.log(m)) * rdxNum;
     d = hiShift + BigInt(Math.trunc(roundHalfAwayF64(loPart)));
-  } else if (lnBase === Math.LN2) {
+  } else if (Math.abs(lnBase - Math.LN2) < 1e-16) {
     const loPart = (Math.log(m) / Math.LN2) * rdxNum;
     d = BigInt(e) * fmt.rdx + BigInt(Math.trunc(roundHalfAwayF64(loPart)));
   } else {
     const lnHi = e * LN2_HI;
     const lnLo = e * LN2_LO + Math.log(m);
     const q = Math.trunc((lnHi + lnLo) / lnBase);
-    const rem = (lnHi - q * lnBase) + lnLo;
+    if (!Number.isFinite(q) || Math.abs(q) > 1e18) return neg ? fmt.negInf : fmt.posInf;
+    const [pHi, pLo] = dekkerTwoProd(q, lnBase);
+    const rem = ((lnHi - pHi) + lnLo) - pLo;
     const rawRem = (rem / lnBase) * rdxNum;
     if (!Number.isFinite(rawRem)) return neg ? fmt.negInf : fmt.posInf;
     d = BigInt(q) * fmt.rdx + BigInt(Math.trunc(roundHalfAwayF64(rawRem)));

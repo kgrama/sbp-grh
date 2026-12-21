@@ -1,6 +1,6 @@
 # SBP 4–64-bit Number System SDK
 
-Zero-dependency, base-agnostic, format-agnostic **pure unit-offset arithmetic** across fixed 4–64-bit words, all 33 N-series axes (`N01`–`N33`), and cylinder layers (`P00`–`P03e`, `P06`, `P74`, `P85`, `P88`). Derived from the formally verified **Rocq / Coq 9.1.1** engine in [`../engine/`](../engine/) and verified against 171 `vm_compute` ground-truth assertions in [`vectors.json`](vectors.json).
+Zero-dependency, base-agnostic, format-agnostic **pure unit-offset arithmetic** across fixed 4–64-bit words, all 33 N-series axes (`N01`–`N33`), and cylinder layers (`P00`–`P03e`, `P06`, `P74`, `P85`, `P88`). Derived from the formally verified **Rocq / Coq 9.1.1** engine in [`../engine/`](../engine/) and verified against 379 `vm_compute` ground-truth assertions across all 7 presets (`SBP4`–`SBP64`) in [`vectors.json`](vectors.json).
 
 > **Required Notice:** Copyright (c) 2026 kgrama. Licensed under the [PolyForm Noncommercial License 1.0.0, modified: no patent license](LICENSE.md). No patent license is granted.
 
@@ -15,7 +15,7 @@ Zero-dependency, base-agnostic, format-agnostic **pure unit-offset arithmetic** 
 | **[Language Guides & Cookbook](docs/LANGUAGE_GUIDES.md)** | Per-language setup, compiler flags, SIMD-friendly modular ring patterns, 5 verified end-to-end cookbook recipes, and complete test-suite commands. |
 | **[Technical Review & Parity Audit](docs/REVIEW_AND_PARITY_AUDIT.md)** | Line-by-line review findings, cross-language parity audit with exact file/line citations, unchecked preconditions & footguns, and full conformance-suite breakdown. |
 | **[Interactive Browser Workbench](../sdk.html)** | Live playground (`js/sbp.js`), browser-runnable Rocq/Berkeley/Dynamic-Range suites, source browser, and 500k-op Polar vs CORDIC vs IEEE `f64` benchmark. |
-| **[Rocq 9.1.1 Ground-Truth Vectors](vectors.json)** | 171 assertions across 12 proof groups extracted via `vm_compute`. |
+| **[Rocq 9.1.1 Ground-Truth Vectors](vectors.json)** | 379 assertions across 12 proof groups (all 7 presets `SBP4`–`SBP64`, 16/32/64-bit `cx`/`polar`, 4–64-bit `gray`) extracted via `vm_compute`. |
 
 ---
 
@@ -255,10 +255,11 @@ cd sdk/go && go vet ./... && go test -v ./... && cd ../..
 # Java 21+ (Rocq vectors + unit tests + 2,240 Berkeley checks)
 javac -d /tmp/sbp_java -Xlint:all -Werror sdk/java/sbp/Sbp.java sdk/java/TestSbp.java && java -cp /tmp/sbp_java TestSbp
 
-# JavaScript (Rocq vectors + unit tests + Berkeley + dynamic range)
+# JavaScript (Rocq vectors + unit tests + Berkeley accuracy + SBP-native dynamic range/BigInt + BF16/F16 comparator)
 node sdk/js/test_sbp.mjs
 node sdk/test_berkeley.mjs
 node sdk/test_dynamic_range.mjs
+node sdk/test_sbp_vs_bf16_f16.mjs
 
 # WebAssembly (wasm32, 4/8/16/32-bit pure integer) & WebGPU WGSL (static + parity vs WASM)
 node sdk/wasm/test_wasm.mjs

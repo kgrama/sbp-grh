@@ -916,6 +916,32 @@ pub fn sbp_linear_offset(fmt: &Format, w: u64, ln_base: f64) -> f64 {
     }
 }
 
+const SBP_LN2_HI: f64 = 0.6931471803691238;
+const SBP_LN2_LO: f64 = 1.9082149292705877e-10;
+
+/// Dekker exact product (Veltkamp split 2^27 + 1): a * b == p_hi + p_lo exactly.
+#[inline]
+fn dekker_two_prod(a: f64, b: f64) -> (f64, f64) {
+    const SPLIT: f64 = 134_217_729.0;
+    let p = a * b;
+    let ca = SPLIT * a;
+    let ah = ca - (ca - a);
+    let al = a - ah;
+    let cb = SPLIT * b;
+    let bh = cb - (cb - b);
+    let bl = b - bh;
+    (p, ((ah * bh - p) + ah * bl + al * bh) + al * bl)
+}
+
+#[inline]
+fn ldexp_f64(m: f64, k: i32) -> f64 {
+    if k > 1024 { return f64::INFINITY; }
+    if k < -1075 { return 0.0; }
+    if k > 1023 { (m * 2f64.powi(1023)) * 2f64.powi(k - 1023) }
+    else if k < -1022 { (m * 2f64.powi(-512)) * 2f64.powi(k + 512) }
+    else { m * 2f64.powi(k) }
+}
+
 pub fn sbp_to_f64(fmt: &Format, w: u64, ln_base: f64) -> f64 {
     match fmt.classify(w) {
         WordClass::Zero => 0.0,
@@ -929,10 +955,21 @@ pub fn sbp_to_f64(fmt: &Format, w: u64, ln_base: f64) -> f64 {
             let rdx = fmt.rdx as i128;
             let q_idx = d / rdx;
             let r_lin = d - q_idx * rdx;
-            let half_a = 0.5 * ln_base * (q_idx as f64);
-            let b = ln_base * ((r_lin as f64) / (fmt.rdx as f64));
-            let eh = half_a.exp();
-            let val = (eh * b.exp()) * eh;
+            let q_d = q_idx as f64;
+            let frac_d = (r_lin as f64) / (fmt.rdx as f64);
+            let approx = ln_base * (q_d + frac_d);
+            if approx > 710.0 { return if neg { f64::NEG_INFINITY } else { f64::INFINITY }; }
+            if approx < -746.0 { return 0.0; }
+            let val = if (ln_base - core::f64::consts::LN_2).abs() < 1e-16 {
+                ldexp_f64((frac_d * core::f64::consts::LN_2).exp(), q_idx as i32)
+            } else {
+                let (p_hi, p_lo) = dekker_two_prod(q_d, ln_base);
+                let b = ln_base * frac_d;
+                let total = p_hi + (p_lo + b);
+                let k_f = (total / core::f64::consts::LN_2 + 0.5).floor();
+                let rem = ((p_hi - k_f * SBP_LN2_HI) + (p_lo - k_f * SBP_LN2_LO)) + b;
+                ldexp_f64(rem.exp(), k_f as i32)
+            };
             if neg { -val } else { val }
         }
     }
@@ -962,25 +999,27 @@ pub fn f64_to_sbp(fmt: &Format, x: f64, ln_base: f64) -> u64 {
     if x == 0.0 { return fmt.zero; }
     if x.is_infinite() { return if x.is_sign_negative() { fmt.neg_inf } else { fmt.pos_inf }; }
     let neg = x < 0.0;
-    const LN2_HI: f64 = 0.6931471803691238;
-    const LN2_LO: f64 = 1.9082149292705877e-10;
     let (m, e) = frexp_f64(x.abs());
     let rdx_d = fmt.rdx as f64;
 
     let d: i128 = if ln_base == 1.0 && fmt.lin_bits >= 32 {
-        let hi_shift = (((e as f64) * LN2_HI * 4294967296.0).round() as i128) << (fmt.lin_bits - 32);
-        let lo_part = ((e as f64) * LN2_LO + m.ln()) * rdx_d;
+        let hi_shift = (((e as f64) * SBP_LN2_HI * 4294967296.0).round() as i128) << (fmt.lin_bits - 32);
+        let lo_part = ((e as f64) * SBP_LN2_LO + m.ln()) * rdx_d;
         hi_shift + (round_half_away_f64(lo_part) as i128)
     } else if (ln_base - core::f64::consts::LN_2).abs() < 1e-16 {
         let lo_part = (m.ln() / core::f64::consts::LN_2) * rdx_d;
         (e as i128) * (fmt.rdx as i128) + (round_half_away_f64(lo_part) as i128)
     } else {
-        let ln_hi = (e as f64) * LN2_HI;
-        let ln_lo = (e as f64) * LN2_LO + m.ln();
+        let ln_hi = (e as f64) * SBP_LN2_HI;
+        let ln_lo = (e as f64) * SBP_LN2_LO + m.ln();
         let q_f = ((ln_hi + ln_lo) / ln_base).trunc();
-        let rem = (ln_hi - q_f * ln_base) + ln_lo;
+        if !q_f.is_finite() || q_f.abs() > 1e18 {
+            return if neg { fmt.neg_inf } else { fmt.pos_inf };
+        }
+        let (p_hi, p_lo) = dekker_two_prod(q_f, ln_base);
+        let rem = ((ln_hi - p_hi) + ln_lo) - p_lo;
         let raw_r = (rem / ln_base) * rdx_d;
-        if !raw_r.is_finite() || !q_f.is_finite() || q_f.abs() > 1e18 {
+        if !raw_r.is_finite() {
             return if neg { fmt.neg_inf } else { fmt.pos_inf };
         }
         (q_f as i128) * (fmt.rdx as i128) + (round_half_away_f64(raw_r) as i128)
@@ -1261,44 +1300,53 @@ mod tests {
             assert_eq!(f.klein_mirror(w, true, true), json_field(obj, "notMsb").parse().unwrap());
             checks += 3;
         }
-        let f8 = Format::new(Preset::Sbp8, Base::E);
-        for obj in json_objects(doc, "vadd_sbp8") {
+        for obj in json_objects(doc, "vadd") {
+            let f = Format::new(Preset::from_name(json_field(obj, "preset")).unwrap(), Base::E);
             let a: u64 = json_field(obj, "a").parse().unwrap();
             let b: u64 = json_field(obj, "b").parse().unwrap();
-            let r = f8.log_offset_add(a, b);
+            let r = f.log_offset_add(a, b);
             assert_eq!(r.word, json_field(obj, "word").parse().unwrap());
             assert_eq!(r.scale_factor, json_field(obj, "scaleFactor").parse().unwrap());
             checks += 2;
         }
-        for obj in json_objects(doc, "unit_ops_sbp8") {
+        for obj in json_objects(doc, "unit_ops") {
+            let f = Format::new(Preset::from_name(json_field(obj, "preset")).unwrap(), Base::E);
             let op = json_field(obj, "op");
             let a: u64 = json_field(obj, "a").parse().unwrap();
             let b: u64 = json_field(obj, "b").parse().unwrap();
-            let r = if op == "mul" { f8.unit_mul(a, b) } else { f8.unit_recip(a) };
+            let r = match op {
+                "mul" => f.unit_mul(a, b),
+                "div" => f.unit_div(a, b),
+                _ => f.unit_recip(a),
+            };
             assert_eq!(r.word, json_field(obj, "word").parse().unwrap());
             assert_eq!(r.scale_factor, json_field(obj, "scaleFactor").parse().unwrap());
             checks += 2;
         }
-        for obj in json_objects(doc, "cx32") {
+        for obj in json_objects(doc, "cx") {
+            let wr: u8 = json_field(obj, "wr").parse().unwrap();
+            let wt: u8 = json_field(obj, "wt").parse().unwrap();
             let w: u64 = json_field(obj, "w").parse().unwrap();
-            assert_eq!(cx_recip(16, 16, w), json_field(obj, "recip").parse().unwrap());
-            assert_eq!(cx_conj(16, 16, w), json_field(obj, "conj").parse().unwrap());
-            assert_eq!(cx_rad(16, 16, w), json_field(obj, "rad").parse().unwrap());
-            assert_eq!(cx_neg(16, 16, w), json_field(obj, "neg").parse().unwrap());
-            assert_eq!(cx_imag(16, 16, w), json_field(obj, "imag").parse().unwrap());
-            assert_eq!(cx_rot90(16, 16, w), json_field(obj, "rot90").parse().unwrap());
+            assert_eq!(cx_recip(wr, wt, w), json_field(obj, "recip").parse().unwrap());
+            assert_eq!(cx_conj(wr, wt, w), json_field(obj, "conj").parse().unwrap());
+            assert_eq!(cx_rad(wr, wt, w), json_field(obj, "rad").parse().unwrap());
+            assert_eq!(cx_neg(wr, wt, w), json_field(obj, "neg").parse().unwrap());
+            assert_eq!(cx_imag(wr, wt, w), json_field(obj, "imag").parse().unwrap());
+            assert_eq!(cx_rot90(wr, wt, w), json_field(obj, "rot90").parse().unwrap());
             checks += 6;
         }
-        for obj in json_objects(doc, "polar32") {
+        for obj in json_objects(doc, "polar") {
+            let wr: u8 = json_field(obj, "wr").parse().unwrap();
+            let wt: u8 = json_field(obj, "wt").parse().unwrap();
             let w1: u64 = json_field(obj, "w1").parse().unwrap();
             let w2: u64 = json_field(obj, "w2").parse().unwrap();
-            assert_eq!(polar_mul(16, 16, w1, w2), json_field(obj, "mul").parse().unwrap());
-            assert_eq!(polar_div(16, 16, w1, w2), json_field(obj, "div").parse().unwrap());
-            assert_eq!(polar_add(16, 16, w1, w2), json_field(obj, "add").parse().unwrap());
-            assert_eq!(polar_sub(16, 16, w1, w2), json_field(obj, "sub").parse().unwrap());
-            assert_eq!(polar_conj(16, 16, w1), json_field(obj, "conj1").parse().unwrap());
-            assert_eq!(polar_recip(16, 16, w1), json_field(obj, "recip1").parse().unwrap());
-            assert_eq!(polar_mul(16, 16, w1, polar_recip(16, 16, w1)), json_field(obj, "identity").parse().unwrap());
+            assert_eq!(polar_mul(wr, wt, w1, w2), json_field(obj, "mul").parse().unwrap());
+            assert_eq!(polar_div(wr, wt, w1, w2), json_field(obj, "div").parse().unwrap());
+            assert_eq!(polar_add(wr, wt, w1, w2), json_field(obj, "add").parse().unwrap());
+            assert_eq!(polar_sub(wr, wt, w1, w2), json_field(obj, "sub").parse().unwrap());
+            assert_eq!(polar_conj(wr, wt, w1), json_field(obj, "conj1").parse().unwrap());
+            assert_eq!(polar_recip(wr, wt, w1), json_field(obj, "recip1").parse().unwrap());
+            assert_eq!(polar_mul(wr, wt, w1, polar_recip(wr, wt, w1)), json_field(obj, "identity").parse().unwrap());
             checks += 7;
         }
         for obj in json_objects(doc, "gray") {
@@ -1331,7 +1379,7 @@ mod tests {
             assert_eq!(eisenstein_norm(a, b), json_field(obj, "val").parse().unwrap());
             checks += 1;
         }
-        assert_eq!(checks, 171);
+        assert_eq!(checks, 379);
     }
 
     #[test]
@@ -1359,8 +1407,11 @@ mod tests {
             }
         }
 
-        // SBP64 62-bit 1-LSB roundtrip at idx = 100
+        // SBP64 uniform step (0-ULP exact, pure integer) + 1-LSB IEEE roundtrip at idx = 100
         let f64_fmt = Format::new(Preset::Sbp64, Base::E);
+        assert_eq!(f64_fmt.unit_div(f64_fmt.smallest_pos + 1, f64_fmt.smallest_pos).word, f64_fmt.one + 1);
+        assert_eq!(f64_fmt.unit_div(f64_fmt.one + 1, f64_fmt.one).word, f64_fmt.one + 1);
+        assert_eq!(f64_fmt.unit_div(f64_fmt.largest_pos, f64_fmt.largest_pos - 1).word, f64_fmt.one + 1);
         let w_base = f64_fmt.one + (100u64 << 48);
         let v0 = sbp_to_f64(&f64_fmt, w_base, 1.0);
         let v1 = sbp_to_f64(&f64_fmt, w_base + 1, 1.0);

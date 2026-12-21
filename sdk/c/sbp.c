@@ -662,6 +662,24 @@ double sbp_linear_offset(const sbp_format_t *fmt, uint64_t w, double ln_base) {
     return neg ? -mag : mag;
 }
 
+static const double SBP_LN2_HI   = 0.6931471803691238;
+static const double SBP_LN2_LO   = 1.9082149292705877e-10;
+static const double SBP_LN2_FULL = 0.69314718055994530942;
+
+/* Dekker exact product (Veltkamp split 2^27 + 1): a * b == p_hi + p_lo exactly. */
+static void dekker_two_prod(double a, double b, double *p_hi, double *p_lo) {
+    static const double SPLIT = 134217729.0;
+    double p  = a * b;
+    double ca = SPLIT * a;
+    double ah = ca - (ca - a);
+    double al = a - ah;
+    double cb = SPLIT * b;
+    double bh = cb - (cb - b);
+    double bl = b - bh;
+    *p_hi = p;
+    *p_lo = ((ah * bh - p) + ah * bl + al * bh) + al * bl;
+}
+
 double sbp_to_double(const sbp_format_t *fmt, uint64_t w, double ln_base) {
     sbp_class_t cls = sbp_classify(fmt, w);
     if (cls == SBP_CLS_ZERO) return 0.0;
@@ -673,10 +691,23 @@ double sbp_to_double(const sbp_format_t *fmt, uint64_t w, double ln_base) {
     sbp_i128 d = (sbp_i128)pos_w - (sbp_i128)fmt->one;
     sbp_i128 q_idx = d / (sbp_i128)fmt->rdx;
     sbp_i128 r_lin = d - q_idx * (sbp_i128)fmt->rdx;
-    double half_a = 0.5 * ln_base * (double)q_idx;
-    double b      = ln_base * ((double)r_lin / (double)fmt->rdx);
-    double eh     = exp(half_a);
-    double val    = (eh * exp(b)) * eh;
+    double q_d = (double)q_idx;
+    double frac_d = (double)r_lin / (double)fmt->rdx;
+    double approx = ln_base * (q_d + frac_d);
+    if (approx > 710.0) return neg ? -INFINITY : INFINITY;
+    if (approx < -746.0) return 0.0;
+    double val;
+    if (fabs(ln_base - SBP_LN2_FULL) < 1e-16) {
+        val = ldexp(exp(frac_d * SBP_LN2_FULL), (int)q_idx);
+    } else {
+        double p_hi = 0.0, p_lo = 0.0;
+        dekker_two_prod(q_d, ln_base, &p_hi, &p_lo);
+        double b = ln_base * frac_d;
+        double total = p_hi + (p_lo + b);
+        double k_f = floor(total / SBP_LN2_FULL + 0.5);
+        double rem = ((p_hi - k_f * SBP_LN2_HI) + (p_lo - k_f * SBP_LN2_LO)) + b;
+        val = ldexp(exp(rem), (int)k_f);
+    }
     return neg ? -val : val;
 }
 
@@ -690,10 +721,6 @@ uint64_t sbp_from_double(const sbp_format_t *fmt, double x, double ln_base) {
     if (isinf(x)) return x < 0.0 ? fmt->neg_inf : fmt->pos_inf;
     bool neg = x < 0.0;
 
-    static const double LN2_HI = 0.6931471803691238;
-    static const double LN2_LO = 1.9082149292705877e-10;
-    static const double LN2_FULL = 0.69314718055994530942;
-
     int exp2 = 0;
     double m_half = frexp(fabs(x), &exp2); /* m_half in [0.5, 1.0) */
     double m = m_half * 2.0;               /* m in [1.0, 2.0) */
@@ -702,19 +729,24 @@ uint64_t sbp_from_double(const sbp_format_t *fmt, double x, double ln_base) {
 
     sbp_i128 d;
     if (ln_base == 1.0 && fmt->lin_bits >= 32) {
-        sbp_i128 hi_shift = (sbp_i128)llround((double)e * LN2_HI * 4294967296.0) << (fmt->lin_bits - 32);
-        double lo_part = ((double)e * LN2_LO + log(m)) * rdx_d;
+        sbp_i128 hi_shift = (sbp_i128)llround((double)e * SBP_LN2_HI * 4294967296.0) << (fmt->lin_bits - 32);
+        double lo_part = ((double)e * SBP_LN2_LO + log(m)) * rdx_d;
         d = hi_shift + (sbp_i128)round_half_away_f64(lo_part);
-    } else if (fabs(ln_base - LN2_FULL) < 1e-16) {
-        double lo_part = (log(m) / LN2_FULL) * rdx_d;
+    } else if (fabs(ln_base - SBP_LN2_FULL) < 1e-16) {
+        double lo_part = (log(m) / SBP_LN2_FULL) * rdx_d;
         d = (sbp_i128)e * (sbp_i128)fmt->rdx + (sbp_i128)round_half_away_f64(lo_part);
     } else {
-        double ln_hi = (double)e * LN2_HI;
-        double ln_lo = (double)e * LN2_LO + log(m);
+        double ln_hi = (double)e * SBP_LN2_HI;
+        double ln_lo = (double)e * SBP_LN2_LO + log(m);
         double q_f   = trunc((ln_hi + ln_lo) / ln_base);
-        double rem   = (ln_hi - q_f * ln_base) + ln_lo;
+        if (!isfinite(q_f) || fabs(q_f) > 1e18) {
+            return neg ? fmt->neg_inf : fmt->pos_inf;
+        }
+        double p_hi = 0.0, p_lo = 0.0;
+        dekker_two_prod(q_f, ln_base, &p_hi, &p_lo);
+        double rem   = ((ln_hi - p_hi) + ln_lo) - p_lo;
         double raw_r = (rem / ln_base) * rdx_d;
-        if (!isfinite(raw_r) || !isfinite(q_f) || fabs(q_f) > 1e18) {
+        if (!isfinite(raw_r)) {
             return neg ? fmt->neg_inf : fmt->pos_inf;
         }
         d = (sbp_i128)q_f * (sbp_i128)fmt->rdx + (sbp_i128)round_half_away_f64(raw_r);

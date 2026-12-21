@@ -119,14 +119,15 @@
   <!-- 2. Conformance Status -->
   <section class="panel">
     <h2>2. Cross-Language Conformance &amp; Live Browser Suites</h2>
-    <p class="sub">Five full-range 4–64-bit host SDKs share 1-to-1 API and rounding parity (symmetric round-half-away-from-zero, Rocq <code>Z.div</code> floor rebase, 106-bit Dekker <code>SBP64</code> log split, and inverted <code>ALPHA &lt; 1</code> sentinel safety) against all 171 assertions in <code>sdk/vectors.json</code>. The freestanding <strong>WebAssembly (<code>wasm32</code>)</strong> and <strong>WebGPU (<code>WGSL</code>)</strong> backends target <strong>4, 8, 16, and 32-bit ONLY</strong> with <strong>zero IEEE floats</strong>, <strong>zero 128-bit runtime math</strong>, and <strong>zero host imports</strong>, pairing narrowed <code>P06</code> <code>scale_at(n, W)</code> (24 scales) with multiplier-free <code>P07</code>/<code>P08</code> CSD shift-add ladders (22 ladders, 242 taps).</p>
+    <p class="sub">Five full-range 4–64-bit host SDKs share 1-to-1 API and rounding parity (symmetric round-half-away-from-zero, Rocq <code>Z.div</code> floor rebase, Dekker <code>two_prod</code> + Cody-Waite <code>ldexp</code> IEEE bridge, and inverted <code>ALPHA &lt; 1</code> sentinel safety) against all 379 Rocq 9.1.1 assertions in <code>sdk/vectors.json</code> (all 7 presets <code>SBP4..SBP64</code>, 16/32/64-bit <code>cx</code>/<code>polar</code>, 4–64-bit <code>gray</code>). The freestanding <strong>WebAssembly (<code>wasm32</code>)</strong> and <strong>WebGPU (<code>WGSL</code>)</strong> backends target <strong>4, 8, 16, and 32-bit ONLY</strong> with <strong>zero IEEE floats</strong>, <strong>zero 128-bit runtime math</strong>, and <strong>zero host imports</strong>, pairing narrowed <code>P06</code> <code>scale_at(n, W)</code> (24 scales) with multiplier-free <code>P07</code>/<code>P08</code> CSD shift-add ladders (22 ladders, 242 taps).</p>
     <div class="controls">
       <button class="btn primary" id="run-all-suites">Run All Browser Suites &amp; Benches</button>
-      <button class="btn" id="run-rocq-suite">1. Rocq 9.1.1 Vectors (171 checks)</button>
-      <button class="btn" id="run-berkeley-suite">2. Berkeley TestFloat Boundaries (13 Bases)</button>
-      <button class="btn" id="run-dr-suite">3. Dynamic Range Verify</button>
+      <button class="btn" id="run-rocq-suite">1. Rocq 9.1.1 Vectors (379 checks)</button>
+      <button class="btn" id="run-berkeley-suite">2. Berkeley Accuracy &amp; 32–64b Sweep</button>
+      <button class="btn" id="run-dr-suite">3. Dynamic Range &amp; BigInt (0 floats)</button>
       <button class="btn" id="run-polar-bench-top">4. Polar vs CORDIC vs Std Complex</button>
       <button class="btn" id="run-wasm-suite">5. Live WASM Conformance (sbp.wasm)</button>
+      <button class="btn" id="run-cmp-suite">6. SBP4/8/16 vs BF16 &amp; F16 (SBP-Native)</button>
     </div>
     <div class="out-grid" id="suite-out" style="margin-bottom:14px"></div>
     <table>
@@ -246,6 +247,7 @@
 <script type="module">
 import * as sbp from "./sdk/js/sbp.js";
 import { loadSbpWasm, PRESETS as WASM_PRESETS } from "./sdk/wasm/sbp_wasm.js";
+import { runSbpVsBf16F16Suite } from "./sdk/test_sbp_vs_bf16_f16.mjs";
 
 const hex = (v, width) => "0x" + v.toString(16).toUpperCase().padStart(Math.ceil(width / 4), "0");
 const parseWord = (s, mask) => {
@@ -547,30 +549,33 @@ async function runRocqSuite() {
         sbp.kleinMirror(f, BigInt(v.w), true, true) !== BigInt(v.notMsb)) throw new Error("klein mismatch");
     n += 3;
   }
-  const f8 = sbp.makeFormat("SBP8", sbp.BASES.E);
-  for (const v of vecs.vadd_sbp8) {
-    const res = sbp.logOffsetAdd(f8, BigInt(v.a), BigInt(v.b));
-    if (res.word !== BigInt(v.word) || res.scaleFactor !== BigInt(v.scaleFactor)) throw new Error("vadd mismatch");
+  for (const v of vecs.vadd) {
+    const f = sbp.makeFormat(v.preset, sbp.BASES.E);
+    const res = sbp.logOffsetAdd(f, BigInt(v.a), BigInt(v.b));
+    if (res.word !== BigInt(v.word) || res.scaleFactor !== BigInt(v.scaleFactor)) throw new Error(`vadd ${v.preset} mismatch`);
     n += 2;
   }
-  for (const v of vecs.unit_ops_sbp8) {
-    const res = v.op === "mul" ? sbp.unitMul(f8, BigInt(v.a), BigInt(v.b)) : sbp.unitRecip(f8, BigInt(v.a));
-    if (res.word !== BigInt(v.word) || res.scaleFactor !== BigInt(v.scaleFactor)) throw new Error("unit_ops mismatch");
+  for (const v of vecs.unit_ops) {
+    const f = sbp.makeFormat(v.preset, sbp.BASES.E);
+    const res = v.op === "mul" ? sbp.unitMul(f, BigInt(v.a), BigInt(v.b))
+              : v.op === "div" ? sbp.unitDiv(f, BigInt(v.a), BigInt(v.b))
+              : sbp.unitRecip(f, BigInt(v.a));
+    if (res.word !== BigInt(v.word) || res.scaleFactor !== BigInt(v.scaleFactor)) throw new Error(`unit_ops ${v.preset} mismatch`);
     n += 2;
   }
-  for (const v of vecs.cx32) {
+  for (const v of vecs.cx) {
     const w = BigInt(v.w);
-    if (sbp.cxRecip(16, 16, w) !== BigInt(v.recip) || sbp.cxConj(16, 16, w) !== BigInt(v.conj) ||
-        sbp.cxRad(16, 16, w) !== BigInt(v.rad) || sbp.cxNeg(16, 16, w) !== BigInt(v.neg) ||
-        sbp.cxImag(16, 16, w) !== BigInt(v.imag) || sbp.cxRot90(16, 16, w) !== BigInt(v.rot90)) throw new Error("cx32 mismatch");
+    if (sbp.cxRecip(v.wr, v.wt, w) !== BigInt(v.recip) || sbp.cxConj(v.wr, v.wt, w) !== BigInt(v.conj) ||
+        sbp.cxRad(v.wr, v.wt, w) !== BigInt(v.rad) || sbp.cxNeg(v.wr, v.wt, w) !== BigInt(v.neg) ||
+        sbp.cxImag(v.wr, v.wt, w) !== BigInt(v.imag) || sbp.cxRot90(v.wr, v.wt, w) !== BigInt(v.rot90)) throw new Error("cx mismatch");
     n += 6;
   }
-  for (const v of vecs.polar32) {
+  for (const v of vecs.polar) {
     const w1 = BigInt(v.w1), w2 = BigInt(v.w2);
-    if (sbp.polarMul(16, 16, w1, w2) !== BigInt(v.mul) || sbp.polarDiv(16, 16, w1, w2) !== BigInt(v.div) ||
-        sbp.polarAdd(16, 16, w1, w2) !== BigInt(v.add) || sbp.polarSub(16, 16, w1, w2) !== BigInt(v.sub) ||
-        sbp.polarConj(16, 16, w1) !== BigInt(v.conj1) || sbp.polarRecip(16, 16, w1) !== BigInt(v.recip1) ||
-        sbp.polarMul(16, 16, w1, sbp.polarRecip(16, 16, w1)) !== BigInt(v.identity)) throw new Error("polar32 mismatch");
+    if (sbp.polarMul(v.wr, v.wt, w1, w2) !== BigInt(v.mul) || sbp.polarDiv(v.wr, v.wt, w1, w2) !== BigInt(v.div) ||
+        sbp.polarAdd(v.wr, v.wt, w1, w2) !== BigInt(v.add) || sbp.polarSub(v.wr, v.wt, w1, w2) !== BigInt(v.sub) ||
+        sbp.polarConj(v.wr, v.wt, w1) !== BigInt(v.conj1) || sbp.polarRecip(v.wr, v.wt, w1) !== BigInt(v.recip1) ||
+        sbp.polarMul(v.wr, v.wt, w1, sbp.polarRecip(v.wr, v.wt, w1)) !== BigInt(v.identity)) throw new Error("polar mismatch");
     n += 7;
   }
   for (const v of vecs.gray) {
@@ -588,11 +593,14 @@ async function runRocqSuite() {
 function runBerkeleySuite() {
   const t0 = performance.now();
   let n = 0;
-  const ieee = [0, -0, Infinity, -Infinity, NaN, 1, -1, 2, -2, 0.5, -0.5, 1.40129846e-45, 3.40282347e38, 5e-324, 1.7976931348623157e308];
+  const F64_MIN_NORMAL = 2.2250738585072014e-308;
+  const F64_TRUE_MIN = 5e-324;
+  const ieee = [0, -0, Infinity, -Infinity, NaN, 1, -1, 2, -2, 0.5, -0.5, 1.401298464324817e-45, 3.4028234663852886e38, F64_TRUE_MIN, F64_MIN_NORMAL, 1.7976931348623157e308];
   for (const baseKey of Object.keys(sbp.BASES)) {
     const bObj = sbp.BASES[baseKey];
     for (const pName of Object.keys(sbp.PRESETS)) {
       const f = sbp.makeFormat(pName, bObj);
+      const halfStep = Math.expm1(0.5 * Math.abs(bObj.lnBase) / Number(f.rdx));
       for (const x of ieee) {
         const w = sbp.doubleToSbp(f, x, bObj.lnBase);
         const y = sbp.sbpToDouble(f, w, bObj.lnBase);
@@ -600,12 +608,46 @@ function runBerkeleySuite() {
         else if (x === 0) { if (w !== f.zero) throw new Error("zero"); }
         else if (x === Infinity) { if (w !== f.posInf) throw new Error("+Inf"); }
         else if (x === -Infinity) { if (w !== f.negInf) throw new Error("-Inf"); }
-        else if (w !== f.zero && (x > 0) !== (y > 0)) throw new Error(`sign (${pName}/${baseKey})`);
+        else if (w !== f.zero && !sbp.isSentinel(f, w)) {
+          if ((x > 0) !== (w >= f.msb)) throw new Error(`sign (${pName}/${baseKey})`);
+          if (Number.isFinite(y) && y !== 0) {
+            if (Math.abs(x) >= F64_MIN_NORMAL) {
+              if (Math.abs(y / x - 1.0) > halfStep * (1.0 + 1e-12) + 2.0 * Number.EPSILON) {
+                throw new Error(`half-ULP (${pName}/${baseKey}, x=${x})`);
+              }
+            } else if (Math.abs(y - x) > Math.abs(x) * halfStep * (1.0 + 1e-12) + 2.0 * F64_TRUE_MIN) {
+              throw new Error(`subnormal half-ULP (${pName}/${baseKey}, x=${x})`);
+            }
+          } else if (!Number.isFinite(y)) {
+            const wp = x > 0 ? w : sbp.sbpNeg(f, w);
+            const win = wp > f.one ? wp - 1n : wp + 1n;
+            const yin = Math.abs(sbp.sbpToDouble(f, win, bObj.lnBase));
+            if (!Number.isFinite(yin) || Math.abs(yin / Math.abs(x) - 1.0) > 2.0 * halfStep * (1.0 + 1e-12) + 4.0 * Number.EPSILON) {
+              throw new Error(`DBL_MAX step-in (${pName}/${baseKey})`);
+            }
+          }
+        }
         n++;
       }
     }
   }
   const fmts = Object.keys(sbp.PRESETS).map((k) => sbp.makeFormat(k, sbp.BASES.E));
+  const f32s = fmts[4], f48s = fmts[5], f64s = fmts[6];
+  const absBig = (v) => (v < 0n ? -v : v);
+  for (let e = -300; e <= 300; e += 20) {
+    const x = 1.23456789012345 * Math.pow(10, e);
+    const w64 = sbp.doubleToSbp(f64s, x, 1.0);
+    const w48 = sbp.convertFormat(f64s, f48s, w64);
+    const back48 = sbp.convertFormat(f48s, f64s, w48);
+    if (2n * absBig(back48 - w64) > (1n << BigInt(48 - f48s.linBits))) throw new Error("SBP48 code-space half-ULP");
+    n++;
+    if (e >= -40 && e <= 36) {
+      const w32 = sbp.convertFormat(f64s, f32s, w64);
+      const back32 = sbp.convertFormat(f32s, f64s, w32);
+      if (2n * absBig(back32 - w64) > (1n << BigInt(48 - f32s.linBits))) throw new Error("SBP32 code-space half-ULP");
+      n++;
+    }
+  }
   for (const f of fmts) {
     const mhi = sbp.unitMul(f, f.largestPos, f.largestPos);
     const ohi = sbp.logOffsetAdd(f, f.largestPos, f.largestPos);
@@ -618,7 +660,7 @@ function runBerkeleySuite() {
       n += 3;
     }
   }
-  suiteResults.set("2. Berkeley TestFloat Boundaries", `PASS (${n} checks across 7 presets, 13 bases & 49 pairs in ${(performance.now() - t0).toFixed(2)} ms)`);
+  suiteResults.set("2. Berkeley Accuracy & 32–64b Sweep", `PASS (${n} half-ULP checks across 7 presets, 13 bases & 49 pairs in ${(performance.now() - t0).toFixed(2)} ms)`);
   renderSuiteOut();
 }
 
@@ -627,18 +669,44 @@ function runDynamicRangeSuite() {
   let n = 0;
   for (const name of Object.keys(sbp.PRESETS)) {
     const f = sbp.makeFormat(name, sbp.BASES.E);
-    const q = Number(f.quarter), rdx = Number(f.rdx);
-    const log10Max = (q - 3 / rdx) / Math.LN10;
-    if (log10Max < 300) {
-      const minV = sbp.sbpToDouble(f, f.smallestPos, 1.0);
-      const s0 = (sbp.sbpToDouble(f, f.smallestPos + 1n, 1.0) - minV) / minV;
-      const s1 = (sbp.sbpToDouble(f, f.one + 1n, 1.0) - 1.0) / 1.0;
-      if (Math.abs(s0 - s1) > 1e-12) throw new Error("subnormal cliff");
-      n++;
-    }
-    n++;
+    // 100% SBP-native zero-subnormal-cliff & exact BigInt checks across ALL 7 presets (incl. SBP48 & SBP64!)
+    if (sbp.unitDiv(f, f.smallestPos + 1n, f.smallestPos).word !== f.one + 1n) throw new Error(`${name} min step`);
+    if (sbp.unitDiv(f, f.one + 1n, f.one).word !== f.one + 1n) throw new Error(`${name} one step`);
+    if (sbp.unitDiv(f, f.largestPos, f.largestPos - 1n).word !== f.one + 1n) throw new Error(`${name} max step`);
+    const ovf = sbp.unitMul(f, f.largestPos, f.largestPos);
+    if (!ovf.rebased || ovf.scaleFactor < 2n) throw new Error(`${name} geo rebase`);
+    const oOvf = sbp.logOffsetAdd(f, f.largestPos, f.largestPos);
+    if (!oOvf.rebased || oOvf.scaleFactor < 2n) throw new Error(`${name} off rebase`);
+    n += 5;
   }
-  suiteResults.set("3. Dynamic Range (Zero Subnormal Cliff)", `PASS (${n} checks, SBP32 > f32, SBP48/64 > f64 in ${(performance.now() - t0).toFixed(2)} ms)`);
+  const f64 = sbp.makeFormat("SBP64", sbp.BASES.E);
+  const f48 = sbp.makeFormat("SBP48", sbp.BASES.E);
+  const f32 = sbp.makeFormat("SBP32", sbp.BASES.E);
+  if ((f32.largestPos - f32.one) / f32.rdx <= 89n || (f48.largestPos - f48.one) / f48.rdx < 1023n || (f64.largestPos - f64.one) / f64.rdx < 16383n) {
+    throw new Error("BigInt dynamic range inequality failed");
+  }
+  n += 3;
+  suiteResults.set("3. Dynamic Range & BigInt (0 floats)", `PASS (${n} exact BigInt checks, SBP4–SBP64 uniform step = one+1 in ${(performance.now() - t0).toFixed(2)} ms)`);
+  renderSuiteOut();
+}
+
+function runComparatorSuite() {
+  const t0 = performance.now();
+  try {
+    const res = runSbpVsBf16F16Suite();
+    const se = res.normalStats.e, s2 = res.normalStats["2"];
+    const sub2 = res.subnormalStats["2"];
+    const ch2 = res.chainedStats["2"];
+    suiteResults.set(
+      "6. SBP4/8/16 vs BF16 & F16 (SBP-Native)",
+      `PASS (${res.assertions} checks, 0 floats in SBP, ${(performance.now() - t0).toFixed(2)} ms)<br>` +
+      `Base e max SBP64-ULP: SBP16=${se.SBP16.maxErr} &lt; F16=${se.F16.maxErr} &lt; BF16=${se.BF16.maxErr} · SBP8=${se.SBP8.maxErr}<br>` +
+      `Base 2 max SBP64-ULP: SBP16=${s2.SBP16.maxErr} &lt; F16=${s2.F16.maxErr} &lt; BF16=${s2.BF16.maxErr} · 24-op chained SBP16=${ch2.SBP16.err64} vs F16=${ch2.F16.err64} vs BF16=${ch2.BF16.err64} (SBP 0-ULP drift)<br>` +
+      `F16 subnormal cliff [1e-6, 5e-5] (base 2^3): SBP16=${sub2.SBP16.maxErr} vs F16=${sub2.F16.maxErr} vs BF16=${sub2.BF16.maxErr}`
+    );
+  } catch (err) {
+    suiteResults.set("6. SBP4/8/16 vs BF16 & F16 (SBP-Native)", `FAIL: ${err.message}`);
+  }
   renderSuiteOut();
 }
 
@@ -659,7 +727,9 @@ async function runWasmSuite() {
       }
       n += 6;
     }
+    const I64_MAX = (1n << 63n) - 1n;
     for (const v of vecs.line_ops) {
+      if (BigInt(v.M) > I64_MAX || BigInt(v.p) > I64_MAX || BigInt(v.q) > I64_MAX) continue;
       if (wasm.lineAddI64(v.M, v.p, v.q) !== BigInt(v.add) ||
           wasm.lineSubI64(v.M, v.p, v.q) !== BigInt(v.sub) ||
           wasm.lineReflectI64(v.M, v.p) !== BigInt(v.reflect) ||
@@ -669,6 +739,7 @@ async function runWasmSuite() {
       n += 4;
     }
     for (const v of vecs.klein) {
+      if (!(v.preset in pMap)) continue;
       const pid = pMap[v.preset];
       if (wasm.kleinMirror(pid, Number(v.w), true, false) !== Number(v.notSign) ||
           wasm.kleinMirror(pid, Number(v.w), false, true) !== Number(v.notMult) ||
@@ -677,38 +748,46 @@ async function runWasmSuite() {
       }
       n += 3;
     }
-    for (const v of vecs.vadd_sbp8) {
-      const res = wasm.logOffsetAdd(WASM_PRESETS.SBP8, Number(v.a), Number(v.b));
+    for (const v of vecs.vadd) {
+      if (!(v.preset in pMap)) continue;
+      const res = wasm.logOffsetAdd(pMap[v.preset], Number(v.a), Number(v.b));
       if (res.word !== Number(v.word) || res.scaleFactor !== Number(v.scaleFactor)) throw new Error("WASM vadd mismatch");
       n += 2;
     }
-    for (const v of vecs.unit_ops_sbp8) {
+    for (const v of vecs.unit_ops) {
+      if (!(v.preset in pMap)) continue;
+      const pid = pMap[v.preset];
       const res = v.op === "mul"
-        ? wasm.unitMul(WASM_PRESETS.SBP8, Number(v.a), Number(v.b))
-        : wasm.unitRecip(WASM_PRESETS.SBP8, Number(v.a));
+        ? wasm.unitMul(pid, Number(v.a), Number(v.b))
+        : v.op === "div"
+          ? wasm.unitDiv(pid, Number(v.a), Number(v.b))
+          : wasm.unitRecip(pid, Number(v.a));
       if (res.word !== Number(v.word) || res.scaleFactor !== Number(v.scaleFactor)) throw new Error("WASM unit_ops mismatch");
       n += 2;
     }
-    for (const v of vecs.cx32) {
+    for (const v of vecs.cx) {
+      if (v.wr + v.wt > 32) continue;
       const w = Number(v.w);
-      if (wasm.cxRecip(16, 16, w) !== Number(v.recip) || wasm.cxConj(16, 16, w) !== Number(v.conj) ||
-          wasm.cxRad(16, 16, w) !== Number(v.rad) || wasm.cxNeg(16, 16, w) !== Number(v.neg) ||
-          wasm.cxImag(16, 16, w) !== Number(v.imag) || wasm.cxRot90(16, 16, w) !== Number(v.rot90)) {
-        throw new Error("WASM cx32 mismatch");
+      if (wasm.cxRecip(v.wr, v.wt, w) !== Number(v.recip) || wasm.cxConj(v.wr, v.wt, w) !== Number(v.conj) ||
+          wasm.cxRad(v.wr, v.wt, w) !== Number(v.rad) || wasm.cxNeg(v.wr, v.wt, w) !== Number(v.neg) ||
+          wasm.cxImag(v.wr, v.wt, w) !== Number(v.imag) || wasm.cxRot90(v.wr, v.wt, w) !== Number(v.rot90)) {
+        throw new Error("WASM cx mismatch");
       }
       n += 6;
     }
-    for (const v of vecs.polar32) {
+    for (const v of vecs.polar) {
+      if (v.wr + v.wt > 32) continue;
       const w1 = Number(v.w1), w2 = Number(v.w2);
-      if (wasm.polarMul(16, 16, w1, w2) !== Number(v.mul) || wasm.polarDiv(16, 16, w1, w2) !== Number(v.div) ||
-          wasm.polarAdd(16, 16, w1, w2) !== Number(v.add) || wasm.polarSub(16, 16, w1, w2) !== Number(v.sub) ||
-          wasm.polarConj(16, 16, w1) !== Number(v.conj1) || wasm.polarRecip(16, 16, w1) !== Number(v.recip1) ||
-          wasm.polarMul(16, 16, w1, wasm.polarRecip(16, 16, w1)) !== Number(v.identity)) {
-        throw new Error("WASM polar32 mismatch");
+      if (wasm.polarMul(v.wr, v.wt, w1, w2) !== Number(v.mul) || wasm.polarDiv(v.wr, v.wt, w1, w2) !== Number(v.div) ||
+          wasm.polarAdd(v.wr, v.wt, w1, w2) !== Number(v.add) || wasm.polarSub(v.wr, v.wt, w1, w2) !== Number(v.sub) ||
+          wasm.polarConj(v.wr, v.wt, w1) !== Number(v.conj1) || wasm.polarRecip(v.wr, v.wt, w1) !== Number(v.recip1) ||
+          wasm.polarMul(v.wr, v.wt, w1, wasm.polarRecip(v.wr, v.wt, w1)) !== Number(v.identity)) {
+        throw new Error("WASM polar mismatch");
       }
       n += 7;
     }
     for (const v of vecs.gray) {
+      if (BigInt(v.x) > 0xFFFFFFFFn) continue;
       if (wasm.grayEncode(Number(v.x)) !== Number(v.g) || wasm.grayDecode(Number(v.g)) !== Number(v.x)) {
         throw new Error("WASM gray mismatch");
       }
@@ -730,6 +809,7 @@ document.getElementById("run-polar-bench-top").addEventListener("click", () => {
   renderSuiteOut();
 });
 document.getElementById("run-wasm-suite").addEventListener("click", runWasmSuite);
+document.getElementById("run-cmp-suite").addEventListener("click", runComparatorSuite);
 document.getElementById("run-all-suites").addEventListener("click", async () => {
   await runRocqSuite();
   runBerkeleySuite();
@@ -737,6 +817,7 @@ document.getElementById("run-all-suites").addEventListener("click", async () => 
   runBenchmark();
   suiteResults.set("4. Polar vs CORDIC vs Std Complex", "Completed — see Section 6 below");
   await runWasmSuite();
+  runComparatorSuite();
   renderSuiteOut();
 });
 </script>

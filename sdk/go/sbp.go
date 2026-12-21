@@ -1293,6 +1293,24 @@ func SbpLinearOffset(f Format, w uint64, lnBase float64) float64 {
 	return mag
 }
 
+const (
+	sbpLn2Hi = 0.6931471803691238
+	sbpLn2Lo = 1.9082149292705877e-10
+)
+
+// dekkerTwoProd computes exact product (pHi, pLo) with a*b == pHi + pLo (Veltkamp split 2^27 + 1).
+func dekkerTwoProd(a, b float64) (float64, float64) {
+	const split = 134217729.0
+	p := a * b
+	ca := split * a
+	ah := ca - (ca - a)
+	al := a - ah
+	cb := split * b
+	bh := cb - (cb - b)
+	bl := b - bh
+	return p, ((ah*bh - p) + ah*bl + al*bh) + al*bl
+}
+
 func SbpToFloat64(f Format, w uint64, lnBase float64) float64 {
 	cls := f.Classify(w)
 	switch cls {
@@ -1313,10 +1331,29 @@ func SbpToFloat64(f Format, w uint64, lnBase float64) float64 {
 	d := new(big.Int).Sub(u64ToBig(posW), u64ToBig(f.One))
 	rdx := u64ToBig(f.Rdx)
 	qIdx, rLin := new(big.Int).QuoRem(d, rdx, new(big.Int))
-	halfA := 0.5 * lnBase * float64(qIdx.Int64())
-	b := lnBase * (float64(rLin.Int64()) / float64(f.Rdx))
-	eh := math.Exp(halfA)
-	val := (eh * math.Exp(b)) * eh
+	qD := float64(qIdx.Int64())
+	fracD := float64(rLin.Int64()) / float64(f.Rdx)
+	approx := lnBase * (qD + fracD)
+	if approx > 710.0 {
+		if neg {
+			return math.Inf(-1)
+		}
+		return math.Inf(1)
+	}
+	if approx < -746.0 {
+		return 0.0
+	}
+	var val float64
+	if math.Abs(lnBase-ln2Full) < 1e-16 {
+		val = math.Ldexp(math.Exp(fracD*ln2Full), int(qIdx.Int64()))
+	} else {
+		pHi, pLo := dekkerTwoProd(qD, lnBase)
+		b := lnBase * fracD
+		total := pHi + (pLo + b)
+		kF := math.Floor(total/ln2Full + 0.5)
+		rem := ((pHi - kF*sbpLn2Hi) + (pLo - kF*sbpLn2Lo)) + b
+		val = math.Ldexp(math.Exp(rem), int(kF))
+	}
 	if neg {
 		return -val
 	}
@@ -1344,10 +1381,6 @@ func Float64ToSbp(f Format, x, lnBase float64) uint64 {
 		return f.PosInf
 	}
 	neg := x < 0.0
-	const (
-		ln2Hi = 0.6931471803691238
-		ln2Lo = 1.9082149292705877e-10
-	)
 	mHalf, exp2 := math.Frexp(math.Abs(x))
 	m := mHalf * 2.0
 	e := exp2 - 1
@@ -1355,21 +1388,28 @@ func Float64ToSbp(f Format, x, lnBase float64) uint64 {
 
 	var d *big.Int
 	if lnBase == 1.0 && f.LinBits >= 32 {
-		hi := big.NewInt(int64(math.Round(float64(e) * ln2Hi * 4294967296.0)))
+		hi := big.NewInt(int64(math.Round(float64(e) * sbpLn2Hi * 4294967296.0)))
 		hi.Lsh(hi, uint(f.LinBits-32))
-		loPart := (float64(e)*ln2Lo + math.Log(m)) * rdxD
+		loPart := (float64(e)*sbpLn2Lo + math.Log(m)) * rdxD
 		d = hi.Add(hi, big.NewInt(int64(roundHalfAwayF64(loPart))))
 	} else if math.Abs(lnBase-ln2Full) < 1e-16 {
 		loPart := (math.Log(m) / ln2Full) * rdxD
 		d = new(big.Int).Mul(big.NewInt(int64(e)), u64ToBig(f.Rdx))
 		d.Add(d, big.NewInt(int64(roundHalfAwayF64(loPart))))
 	} else {
-		lnHi := float64(e) * ln2Hi
-		lnLo := float64(e)*ln2Lo + math.Log(m)
+		lnHi := float64(e) * sbpLn2Hi
+		lnLo := float64(e)*sbpLn2Lo + math.Log(m)
 		qF := math.Trunc((lnHi + lnLo) / lnBase)
-		rem := (lnHi - qF*lnBase) + lnLo
+		if math.IsNaN(qF) || math.IsInf(qF, 0) || math.Abs(qF) > 1e18 {
+			if neg {
+				return f.NegInf
+			}
+			return f.PosInf
+		}
+		pHi, pLo := dekkerTwoProd(qF, lnBase)
+		rem := ((lnHi - pHi) + lnLo) - pLo
 		rawR := (rem / lnBase) * rdxD
-		if math.IsNaN(rawR) || math.IsInf(rawR, 0) || math.IsNaN(qF) || math.IsInf(qF, 0) || math.Abs(qF) > 1e18 {
+		if math.IsNaN(rawR) || math.IsInf(rawR, 0) {
 			if neg {
 				return f.NegInf
 			}

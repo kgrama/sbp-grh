@@ -123,9 +123,12 @@ for (const [name, expOne] of Object.entries(expectedOne)) {
   assert.equal(sbp.convertFormat(f64e, fAlpha, tiny64), fAlpha.zero, "convert E->ALPHA tiny -> 0");
 }
 
-// SBP64 62-bit exactness test (low lin bits preserved in sbpToDouble even at high idx = 100)
+// SBP64 uniform step (0-ULP exact, pure BigInt) + 1-LSB IEEE roundtrip at idx = 100
 {
   const f64 = sbp.makeFormat("SBP64", sbp.BASES.E);
+  assert.equal(sbp.unitDiv(f64, f64.smallestPos + 1n, f64.smallestPos).word, f64.one + 1n, "SBP64 uniform step at min_pos");
+  assert.equal(sbp.unitDiv(f64, f64.one + 1n, f64.one).word, f64.one + 1n, "SBP64 uniform step at 1.0");
+  assert.equal(sbp.unitDiv(f64, f64.largestPos, f64.largestPos - 1n).word, f64.one + 1n, "SBP64 uniform step at max_pos");
   const wBase = f64.one + (100n << 48n);
   const v0 = sbp.sbpToDouble(f64, wBase);
   const v1 = sbp.sbpToDouble(f64, wBase + 1n);
@@ -224,40 +227,41 @@ for (const v of vecs.klein) {
   assert.equal(sbp.kleinMirror(f, BigInt(v.w), true, true), BigInt(v.notMsb));
   vecCount += 3;
 }
-{
-  const f8 = sbp.makeFormat("SBP8", sbp.BASES.E);
-  for (const v of vecs.vadd_sbp8) {
-    const r = sbp.logOffsetAdd(f8, BigInt(v.a), BigInt(v.b));
-    assert.equal(r.word, BigInt(v.word));
-    assert.equal(r.scaleFactor, BigInt(v.scaleFactor));
-    vecCount += 2;
-  }
-  for (const v of vecs.unit_ops_sbp8) {
-    const r = v.op === "mul" ? sbp.unitMul(f8, BigInt(v.a), BigInt(v.b)) : sbp.unitRecip(f8, BigInt(v.a));
-    assert.equal(r.word, BigInt(v.word));
-    assert.equal(r.scaleFactor, BigInt(v.scaleFactor));
-    vecCount += 2;
-  }
+for (const v of vecs.vadd) {
+  const f = sbp.makeFormat(v.preset, sbp.BASES.E);
+  const r = sbp.logOffsetAdd(f, BigInt(v.a), BigInt(v.b));
+  assert.equal(r.word, BigInt(v.word), `vadd ${v.preset} word`);
+  assert.equal(r.scaleFactor, BigInt(v.scaleFactor), `vadd ${v.preset} sf`);
+  vecCount += 2;
 }
-for (const v of vecs.cx32) {
+for (const v of vecs.unit_ops) {
+  const f = sbp.makeFormat(v.preset, sbp.BASES.E);
+  const r = v.op === "mul" ? sbp.unitMul(f, BigInt(v.a), BigInt(v.b))
+          : v.op === "div" ? sbp.unitDiv(f, BigInt(v.a), BigInt(v.b))
+          : sbp.unitRecip(f, BigInt(v.a));
+  assert.equal(r.word, BigInt(v.word), `unit_ops ${v.preset} ${v.op} word`);
+  assert.equal(r.scaleFactor, BigInt(v.scaleFactor), `unit_ops ${v.preset} ${v.op} sf`);
+  vecCount += 2;
+}
+for (const v of vecs.cx) {
   const w = BigInt(v.w);
-  assert.equal(sbp.cxRecip(16, 16, w), BigInt(v.recip));
-  assert.equal(sbp.cxConj(16, 16, w), BigInt(v.conj));
-  assert.equal(sbp.cxRad(16, 16, w), BigInt(v.rad));
-  assert.equal(sbp.cxNeg(16, 16, w), BigInt(v.neg));
-  assert.equal(sbp.cxImag(16, 16, w), BigInt(v.imag));
-  assert.equal(sbp.cxRot90(16, 16, w), BigInt(v.rot90));
+  assert.equal(sbp.cxRecip(v.wr, v.wt, w), BigInt(v.recip));
+  assert.equal(sbp.cxConj(v.wr, v.wt, w), BigInt(v.conj));
+  assert.equal(sbp.cxRad(v.wr, v.wt, w), BigInt(v.rad));
+  assert.equal(sbp.cxNeg(v.wr, v.wt, w), BigInt(v.neg));
+  assert.equal(sbp.cxImag(v.wr, v.wt, w), BigInt(v.imag));
+  assert.equal(sbp.cxRot90(v.wr, v.wt, w), BigInt(v.rot90));
   vecCount += 6;
 }
-for (const v of vecs.polar32) {
+for (const v of vecs.polar) {
   const w1 = BigInt(v.w1), w2 = BigInt(v.w2);
-  assert.equal(sbp.polarMul(16, 16, w1, w2), BigInt(v.mul));
-  assert.equal(sbp.polarDiv(16, 16, w1, w2), BigInt(v.div));
-  assert.equal(sbp.polarAdd(16, 16, w1, w2), BigInt(v.add));
-  assert.equal(sbp.polarSub(16, 16, w1, w2), BigInt(v.sub));
-  assert.equal(sbp.polarConj(16, 16, w1), BigInt(v.conj1));
-  assert.equal(sbp.polarRecip(16, 16, w1), BigInt(v.recip1));
-  assert.equal(sbp.polarMul(16, 16, w1, sbp.polarRecip(16, 16, w1)), BigInt(v.identity));
+  assert.equal(sbp.polarMul(v.wr, v.wt, w1, w2), BigInt(v.mul));
+  assert.equal(sbp.polarDiv(v.wr, v.wt, w1, w2), BigInt(v.div));
+  assert.equal(sbp.polarAdd(v.wr, v.wt, w1, w2), BigInt(v.add));
+  assert.equal(sbp.polarSub(v.wr, v.wt, w1, w2), BigInt(v.sub));
+  assert.equal(sbp.polarConj(v.wr, v.wt, w1), BigInt(v.conj1));
+  assert.equal(sbp.polarRecip(v.wr, v.wt, w1), BigInt(v.recip1));
+  assert.equal(sbp.polarMul(v.wr, v.wt, w1, sbp.polarRecip(v.wr, v.wt, w1)), BigInt(v.identity));
   vecCount += 7;
 }
 for (const v of vecs.gray) {

@@ -70,20 +70,24 @@ func TestRocq911VectorsJSON(t *testing.T) {
 			NotMult string `json:"notMult"`
 			NotMsb  string `json:"notMsb"`
 		} `json:"klein"`
-		VaddSbp8 []struct {
+		Vadd []struct {
+			Preset      string `json:"preset"`
 			A           string `json:"a"`
 			B           string `json:"b"`
 			Word        string `json:"word"`
 			ScaleFactor string `json:"scaleFactor"`
-		} `json:"vadd_sbp8"`
-		UnitOpsSbp8 []struct {
+		} `json:"vadd"`
+		UnitOps []struct {
+			Preset      string `json:"preset"`
 			Op          string `json:"op"`
 			A           string `json:"a"`
 			B           string `json:"b"`
 			Word        string `json:"word"`
 			ScaleFactor string `json:"scaleFactor"`
-		} `json:"unit_ops_sbp8"`
-		Cx32 []struct {
+		} `json:"unit_ops"`
+		Cx []struct {
+			Wr    uint8  `json:"wr"`
+			Wt    uint8  `json:"wt"`
 			W     string `json:"w"`
 			Recip string `json:"recip"`
 			Conj  string `json:"conj"`
@@ -91,8 +95,10 @@ func TestRocq911VectorsJSON(t *testing.T) {
 			Neg   string `json:"neg"`
 			Imag  string `json:"imag"`
 			Rot90 string `json:"rot90"`
-		} `json:"cx32"`
-		Polar32 []struct {
+		} `json:"cx"`
+		Polar []struct {
+			Wr       uint8  `json:"wr"`
+			Wt       uint8  `json:"wt"`
 			W1       string `json:"w1"`
 			W2       string `json:"w2"`
 			Mul      string `json:"mul"`
@@ -102,7 +108,7 @@ func TestRocq911VectorsJSON(t *testing.T) {
 			Conj1    string `json:"conj1"`
 			Recip1   string `json:"recip1"`
 			Identity string `json:"identity"`
-		} `json:"polar32"`
+		} `json:"polar"`
 		Gray []struct {
 			X string `json:"x"`
 			G string `json:"g"`
@@ -165,49 +171,55 @@ func TestRocq911VectorsJSON(t *testing.T) {
 		}
 		checks += 3
 	}
-	f8 := MakeFormat(SBP8, BaseE)
-	for _, v := range vec.VaddSbp8 {
-		r := f8.LogOffsetAdd(parseU64(t, v.A), parseU64(t, v.B))
+	for _, v := range vec.Vadd {
+		pr, _ := PresetFromName(v.Preset)
+		f := MakeFormat(pr, BaseE)
+		r := f.LogOffsetAdd(parseU64(t, v.A), parseU64(t, v.B))
 		if r.Word != parseU64(t, v.Word) || r.ScaleFactor != parseU64(t, v.ScaleFactor) {
-			t.Fatalf("vadd_sbp8 mismatch for a=%s b=%s: got word=%d sf=%d", v.A, v.B, r.Word, r.ScaleFactor)
+			t.Fatalf("vadd %s mismatch for a=%s b=%s: got word=%d sf=%d", v.Preset, v.A, v.B, r.Word, r.ScaleFactor)
 		}
 		checks += 2
 	}
-	for _, v := range vec.UnitOpsSbp8 {
+	for _, v := range vec.UnitOps {
+		pr, _ := PresetFromName(v.Preset)
+		f := MakeFormat(pr, BaseE)
 		a, b := parseU64(t, v.A), parseU64(t, v.B)
 		var r OpResult
-		if v.Op == "mul" {
-			r = f8.UnitMul(a, b)
-		} else {
-			r = f8.UnitRecip(a)
+		switch v.Op {
+		case "mul":
+			r = f.UnitMul(a, b)
+		case "div":
+			r = f.UnitDiv(a, b)
+		default:
+			r = f.UnitRecip(a)
 		}
 		if r.Word != parseU64(t, v.Word) || r.ScaleFactor != parseU64(t, v.ScaleFactor) {
-			t.Fatalf("unit_ops_sbp8 mismatch for op=%s a=%d b=%d", v.Op, a, b)
+			t.Fatalf("unit_ops %s mismatch for op=%s a=%d b=%d", v.Preset, v.Op, a, b)
 		}
 		checks += 2
 	}
-	for _, v := range vec.Cx32 {
+	for _, v := range vec.Cx {
 		w := parseU64(t, v.W)
-		if CxRecip(16, 16, w) != parseU64(t, v.Recip) ||
-			CxConj(16, 16, w) != parseU64(t, v.Conj) ||
-			CxRad(16, 16, w) != parseU64(t, v.Rad) ||
-			CxNeg(16, 16, w) != parseU64(t, v.Neg) ||
-			CxImag(16, 16, w) != parseU64(t, v.Imag) ||
-			CxRot90(16, 16, w) != parseU64(t, v.Rot90) {
-			t.Fatalf("cx32 mismatch for w=%d", w)
+		if CxRecip(v.Wr, v.Wt, w) != parseU64(t, v.Recip) ||
+			CxConj(v.Wr, v.Wt, w) != parseU64(t, v.Conj) ||
+			CxRad(v.Wr, v.Wt, w) != parseU64(t, v.Rad) ||
+			CxNeg(v.Wr, v.Wt, w) != parseU64(t, v.Neg) ||
+			CxImag(v.Wr, v.Wt, w) != parseU64(t, v.Imag) ||
+			CxRot90(v.Wr, v.Wt, w) != parseU64(t, v.Rot90) {
+			t.Fatalf("cx %d:%d mismatch for w=%d", v.Wr, v.Wt, w)
 		}
 		checks += 6
 	}
-	for _, v := range vec.Polar32 {
+	for _, v := range vec.Polar {
 		w1, w2 := parseU64(t, v.W1), parseU64(t, v.W2)
-		if PolarMul(16, 16, w1, w2) != parseU64(t, v.Mul) ||
-			PolarDiv(16, 16, w1, w2) != parseU64(t, v.Div) ||
-			PolarAdd(16, 16, w1, w2) != parseU64(t, v.Add) ||
-			PolarSub(16, 16, w1, w2) != parseU64(t, v.Sub) ||
-			PolarConj(16, 16, w1) != parseU64(t, v.Conj1) ||
-			PolarRecip(16, 16, w1) != parseU64(t, v.Recip1) ||
-			PolarMul(16, 16, w1, PolarRecip(16, 16, w1)) != parseU64(t, v.Identity) {
-			t.Fatalf("polar32 mismatch for w1=%d w2=%d", w1, w2)
+		if PolarMul(v.Wr, v.Wt, w1, w2) != parseU64(t, v.Mul) ||
+			PolarDiv(v.Wr, v.Wt, w1, w2) != parseU64(t, v.Div) ||
+			PolarAdd(v.Wr, v.Wt, w1, w2) != parseU64(t, v.Add) ||
+			PolarSub(v.Wr, v.Wt, w1, w2) != parseU64(t, v.Sub) ||
+			PolarConj(v.Wr, v.Wt, w1) != parseU64(t, v.Conj1) ||
+			PolarRecip(v.Wr, v.Wt, w1) != parseU64(t, v.Recip1) ||
+			PolarMul(v.Wr, v.Wt, w1, PolarRecip(v.Wr, v.Wt, w1)) != parseU64(t, v.Identity) {
+			t.Fatalf("polar %d:%d mismatch for w1=%d w2=%d", v.Wr, v.Wt, w1, w2)
 		}
 		checks += 7
 	}
@@ -242,10 +254,10 @@ func TestRocq911VectorsJSON(t *testing.T) {
 		}
 		checks++
 	}
-	if checks != 171 {
-		t.Fatalf("expected 171 Rocq assertions, got %d", checks)
+	if checks != 379 {
+		t.Fatalf("expected 379 Rocq assertions, got %d", checks)
 	}
-	t.Logf("Rocq 9.1.1 vectors: %d/171 assertions PASSED", checks)
+	t.Logf("Rocq 9.1.1 vectors: %d/379 assertions PASSED", checks)
 }
 
 func TestCoreUnitsAndLayers(t *testing.T) {
@@ -430,9 +442,11 @@ func TestBerkeleyBoundaries(t *testing.T) {
 		2.2250738585072014e-308, -2.2250738585072014e-308,
 		math.MaxFloat64, -math.MaxFloat64,
 	}
+	const f64Eps = 2.220446049250313e-16
 	for _, b := range AllBases {
 		for _, pr := range AllPresets {
 			f := MakeFormat(pr, b)
+			halfStep := math.Expm1(0.5 * math.Abs(f.Base.LnBase) / float64(f.Rdx))
 			for _, x := range ieeeCases {
 				w := Float64ToSbp(f, x, f.Base.LnBase)
 				y := SbpToFloat64(f, w, f.Base.LnBase)
@@ -453,9 +467,31 @@ func TestBerkeleyBoundaries(t *testing.T) {
 					if w != f.NegInf || !math.IsInf(y, -1) {
 						t.Fatalf("%s/%s -Inf failed", f.Name, b.Name)
 					}
-				case w != f.Zero:
-					if (x > 0) != (y > 0) {
+				case w != f.Zero && !f.IsSentinel(w):
+					if (x > 0) != (w >= f.Msb) {
 						t.Fatalf("%s/%s sign mismatch for %g", f.Name, b.Name, x)
+					}
+					if !math.IsInf(y, 0) && !math.IsNaN(y) && y != 0 {
+						if math.Abs(x) >= 2.2250738585072014e-308 {
+							if math.Abs(y/x-1.0) > halfStep*(1.0+1e-12)+2.0*f64Eps {
+								t.Fatalf("%s/%s accuracy fail x=%g y=%g halfStep=%g", f.Name, b.Name, x, y, halfStep)
+							}
+						} else if math.Abs(y-x) > math.Abs(x)*halfStep*(1.0+1e-12)+2.0*math.SmallestNonzeroFloat64 {
+							t.Fatalf("%s/%s subnormal accuracy fail x=%g y=%g", f.Name, b.Name, x, y)
+						}
+					} else if math.IsInf(y, 0) {
+						wp := w
+						if x < 0 {
+							wp = f.SbpNeg(w)
+						}
+						win := wp + 1
+						if wp > f.One {
+							win = wp - 1
+						}
+						yin := math.Abs(SbpToFloat64(f, win, f.Base.LnBase))
+						if math.IsInf(yin, 0) || math.Abs(yin/math.Abs(x)-1.0) > 2.0*halfStep*(1.0+1e-12)+4.0*f64Eps {
+							t.Fatalf("%s/%s DBL_MAX step-in fail x=%g yin=%g", f.Name, b.Name, x, yin)
+						}
 					}
 				}
 				passed++
@@ -467,6 +503,55 @@ func TestBerkeleyBoundaries(t *testing.T) {
 	fmts := make([]Format, 7)
 	for i, pr := range AllPresets {
 		fmts[i] = MakeFormat(pr, BaseE)
+	}
+	// Dense 32-to-64-bit half-ULP sweep (SBP64 code-space + IEEE boundary + pure-integer two-domain exactness)
+	f32s, f48s, f64s := fmts[4], fmts[5], fmts[6]
+	mants := []float64{1.0, 1.0000001192092896, 1.23456789012345, math.Sqrt2, 1.718281828459045, 1.999999999999999}
+	hs64 := math.Expm1(0.5 / float64(f64s.Rdx))
+	hs48 := math.Expm1(0.5 / float64(f48s.Rdx))
+	hs32 := math.Expm1(0.5 / float64(f32s.Rdx))
+	for e := -300; e <= 300; e += 12 {
+		sc := math.Pow10(e)
+		for _, m := range mants {
+			x := m * sc
+			w64 := Float64ToSbp(f64s, x, 1.0)
+			if f64s.Classify(w64) != ClassFinitePos || math.Abs(SbpToFloat64(f64s, w64, 1.0)/x-1.0) > hs64*(1.0+1e-12)+2.0*f64Eps {
+				t.Fatalf("SBP64 sweep fail at %g", x)
+			}
+			w48 := ConvertFormat(f64s, f48s, w64)
+			back48 := ConvertFormat(f48s, f64s, w48)
+			diff48 := new(big.Int).Abs(new(big.Int).Sub(u64ToBig(back48), u64ToBig(w64)))
+			if diff48.Mul(diff48, big.NewInt(2)).Cmp(new(big.Int).Lsh(big.NewInt(1), uint(48-f48s.LinBits))) > 0 ||
+				math.Abs(SbpToFloat64(f48s, w48, 1.0)/x-1.0) > hs48*(1.0+1e-12)+2.0*f64Eps {
+				t.Fatalf("SBP48 sweep fail at %g", x)
+			}
+			passed += 2
+			if e >= -42 && e <= 36 {
+				w32 := ConvertFormat(f64s, f32s, w64)
+				back32 := ConvertFormat(f32s, f64s, w32)
+				diff32 := new(big.Int).Abs(new(big.Int).Sub(u64ToBig(back32), u64ToBig(w64)))
+				if diff32.Mul(diff32, big.NewInt(2)).Cmp(new(big.Int).Lsh(big.NewInt(1), uint(48-f32s.LinBits))) > 0 ||
+					math.Abs(SbpToFloat64(f32s, w32, 1.0)/x-1.0) > hs32*(1.0+1e-12)+2.0*f64Eps {
+					t.Fatalf("SBP32 sweep fail at %g", x)
+				}
+				passed++
+			}
+		}
+	}
+	for _, f := range fmts[4:] {
+		if f.UnitDiv(f.SmallestPos+1, f.SmallestPos).Word != f.One+1 ||
+			f.UnitDiv(f.One+1, f.One).Word != f.One+1 ||
+			f.UnitDiv(f.LargestPos, f.LargestPos-1).Word != f.One+1 {
+			t.Fatalf("%s uniform step fail", f.Name)
+		}
+		a, b := f.One+1234567, f.One-765432
+		m := f.UnitMul(a, b)
+		oa, ob := f.Msb+1234567, f.Msb+765432
+		s := f.LogOffsetAdd(oa, ob)
+		if m.Rebased || f.UnitDiv(m.Word, b).Word != a || s.Rebased || f.LogOffsetSub(s.Word, ob).Word != oa {
+			t.Fatalf("%s two-domain 0-ULP fail", f.Name)
+		}
+		passed += 5
 	}
 	for _, f := range fmts {
 		if m := f.UnitMul(f.LargestPos, f.LargestPos); !m.Rebased {
@@ -528,10 +613,12 @@ func TestIEEESmallFloats(t *testing.T) {
 		fmts[i] = MakeFormat(pr, BaseE)
 	}
 	var passed uint64
+	f64Fmt := fmts[6]
 	for _, s := range small {
 		half := uint32(1) << (s.eb + s.mb)
 		for _, f := range fmts {
 			halfStep := math.Expm1(0.5 / float64(f.Rdx))
+			step64 := new(big.Int).Lsh(big.NewInt(1), uint(48-f.LinBits))
 			var prev uint64
 			havePrev := false
 			for b := uint32(0); b < half; b++ {
@@ -563,8 +650,19 @@ func TestIEEESmallFloats(t *testing.T) {
 					if cls != ClassFinitePos && cls != ClassZero && cls != ClassPosInf {
 						t.Fatalf("%s/%s unexpected class %d", s.name, f.Name, cls)
 					}
-					if cls == ClassFinitePos && math.Abs(y/x-1.0) > halfStep*(1.0+1e-9)+1e-15 {
-						t.Fatalf("%s/%s roundtrip error too large: x=%g y=%g", s.name, f.Name, x, y)
+					if cls == ClassFinitePos {
+						w64 := Float64ToSbp(f64Fmt, x, 1.0)
+						wnConv := ConvertFormat(f64Fmt, f, w64)
+						if f.Classify(wnConv) == ClassFinitePos {
+							wBack := ConvertFormat(f, f64Fmt, wnConv)
+							diff := new(big.Int).Abs(new(big.Int).Sub(u64ToBig(wBack), u64ToBig(w64)))
+							if diff.Mul(diff, big.NewInt(2)).Cmp(step64) > 0 {
+								t.Fatalf("%s/%s SBP64 code-space half-ULP fail at x=%g", s.name, f.Name, x)
+							}
+						}
+						if math.Abs(y/x-1.0) > halfStep*(1.0+1e-12)+2.0*2.220446049250313e-16 {
+							t.Fatalf("%s/%s roundtrip error too large: x=%g y=%g", s.name, f.Name, x, y)
+						}
 					}
 					if havePrev && w < prev {
 						t.Fatalf("%s/%s monotonicity violated", s.name, f.Name)

@@ -49,6 +49,16 @@ static bool json_str_field(const char *obj, const char *end, const char *key, ch
 
 static uint64_t parse_u64(const char *s) { return strtoull(s, NULL, 10); }
 static int64_t  parse_i64(const char *s) { return strtoll(s, NULL, 10); }
+static sbp_i128 parse_i128(const char *s) {
+    bool neg = false;
+    if (*s == '-') { neg = true; s++; }
+    sbp_u128 acc = 0;
+    while (*s >= '0' && *s <= '9') {
+        acc = acc * 10U + (sbp_u128)(*s - '0');
+        s++;
+    }
+    return neg ? -(sbp_i128)acc : (sbp_i128)acc;
+}
 
 static int verify_vectors_json(const char *path) {
     FILE *fp = fopen(path, "rb");
@@ -95,14 +105,14 @@ static int verify_vectors_json(const char *path) {
     });
 
     FOR_SECTION("line_ops", {
-        json_str_field(cur, obj_end, "M", tmp, sizeof(tmp)); sbp_i128 M = (sbp_i128)parse_i64(tmp);
-        json_str_field(cur, obj_end, "p", tmp, sizeof(tmp)); sbp_i128 p = (sbp_i128)parse_i64(tmp);
-        json_str_field(cur, obj_end, "q", tmp, sizeof(tmp)); sbp_i128 q = (sbp_i128)parse_i64(tmp);
-        json_str_field(cur, obj_end, "add", tmp, sizeof(tmp)); assert(sbp_line_add(M, p, q) == (sbp_i128)parse_i64(tmp));
-        json_str_field(cur, obj_end, "sub", tmp, sizeof(tmp)); assert(sbp_line_sub(M, p, q) == (sbp_i128)parse_i64(tmp));
-        json_str_field(cur, obj_end, "reflect", tmp, sizeof(tmp)); assert(sbp_line_reflect(M, p) == (sbp_i128)parse_i64(tmp));
+        json_str_field(cur, obj_end, "M", tmp, sizeof(tmp)); sbp_i128 M = parse_i128(tmp);
+        json_str_field(cur, obj_end, "p", tmp, sizeof(tmp)); sbp_i128 p = parse_i128(tmp);
+        json_str_field(cur, obj_end, "q", tmp, sizeof(tmp)); sbp_i128 q = parse_i128(tmp);
+        json_str_field(cur, obj_end, "add", tmp, sizeof(tmp)); assert(sbp_line_add(M, p, q) == parse_i128(tmp));
+        json_str_field(cur, obj_end, "sub", tmp, sizeof(tmp)); assert(sbp_line_sub(M, p, q) == parse_i128(tmp));
+        json_str_field(cur, obj_end, "reflect", tmp, sizeof(tmp)); assert(sbp_line_reflect(M, p) == parse_i128(tmp));
         json_str_field(cur, obj_end, "scaleN", tmp, sizeof(tmp)); uint64_t sn = parse_u64(tmp);
-        json_str_field(cur, obj_end, "scale", tmp, sizeof(tmp)); assert(sbp_line_scale(M, sn, p) == (sbp_i128)parse_i64(tmp));
+        json_str_field(cur, obj_end, "scale", tmp, sizeof(tmp)); assert(sbp_line_scale(M, sn, p) == parse_i128(tmp));
         checks += 4;
     });
 
@@ -116,48 +126,57 @@ static int verify_vectors_json(const char *path) {
         checks += 3;
     });
 
-    sbp_format_t f8 = sbp_make_format(SBP_8, SBP_BASE_E);
-    FOR_SECTION("vadd_sbp8", {
+    FOR_SECTION("vadd", {
+        json_str_field(cur, obj_end, "preset", tmp, sizeof(tmp));
+        sbp_format_t f = sbp_make_format(preset_from_name(tmp), SBP_BASE_E);
         json_str_field(cur, obj_end, "a", tmp, sizeof(tmp)); uint64_t a = parse_u64(tmp);
         json_str_field(cur, obj_end, "b", tmp, sizeof(tmp)); uint64_t b = parse_u64(tmp);
-        sbp_op_result_t r = sbp_log_offset_add(&f8, a, b);
+        sbp_op_result_t r = sbp_log_offset_add(&f, a, b);
         json_str_field(cur, obj_end, "word", tmp, sizeof(tmp)); assert(r.word == parse_u64(tmp));
         json_str_field(cur, obj_end, "scaleFactor", tmp, sizeof(tmp)); assert(r.scale_factor == parse_u64(tmp));
         checks += 2;
     });
 
-    FOR_SECTION("unit_ops_sbp8", {
+    FOR_SECTION("unit_ops", {
         char op[16];
+        json_str_field(cur, obj_end, "preset", tmp, sizeof(tmp));
+        sbp_format_t f = sbp_make_format(preset_from_name(tmp), SBP_BASE_E);
         json_str_field(cur, obj_end, "op", op, sizeof(op));
         json_str_field(cur, obj_end, "a", tmp, sizeof(tmp)); uint64_t a = parse_u64(tmp);
         json_str_field(cur, obj_end, "b", tmp, sizeof(tmp)); uint64_t b = parse_u64(tmp);
-        sbp_op_result_t r = strcmp(op, "mul") == 0 ? sbp_unit_mul(&f8, a, b) : sbp_unit_recip(&f8, a);
+        sbp_op_result_t r = strcmp(op, "mul") == 0 ? sbp_unit_mul(&f, a, b)
+                          : strcmp(op, "div") == 0 ? sbp_unit_div(&f, a, b)
+                          : sbp_unit_recip(&f, a);
         json_str_field(cur, obj_end, "word", tmp, sizeof(tmp)); assert(r.word == parse_u64(tmp));
         json_str_field(cur, obj_end, "scaleFactor", tmp, sizeof(tmp)); assert(r.scale_factor == parse_u64(tmp));
         checks += 2;
     });
 
-    FOR_SECTION("cx32", {
+    FOR_SECTION("cx", {
+        json_str_field(cur, obj_end, "wr", tmp, sizeof(tmp)); uint8_t wr = (uint8_t)parse_u64(tmp);
+        json_str_field(cur, obj_end, "wt", tmp, sizeof(tmp)); uint8_t wt = (uint8_t)parse_u64(tmp);
         json_str_field(cur, obj_end, "w", tmp, sizeof(tmp)); uint64_t w = parse_u64(tmp);
-        json_str_field(cur, obj_end, "recip", tmp, sizeof(tmp)); assert(sbp_cx_recip(16, 16, w) == parse_u64(tmp));
-        json_str_field(cur, obj_end, "conj", tmp, sizeof(tmp));  assert(sbp_cx_conj(16, 16, w) == parse_u64(tmp));
-        json_str_field(cur, obj_end, "rad", tmp, sizeof(tmp));   assert(sbp_cx_rad(16, 16, w) == parse_u64(tmp));
-        json_str_field(cur, obj_end, "neg", tmp, sizeof(tmp));   assert(sbp_cx_neg(16, 16, w) == parse_u64(tmp));
-        json_str_field(cur, obj_end, "imag", tmp, sizeof(tmp));  assert(sbp_cx_imag(16, 16, w) == parse_u64(tmp));
-        json_str_field(cur, obj_end, "rot90", tmp, sizeof(tmp)); assert(sbp_cx_rot90(16, 16, w) == parse_u64(tmp));
+        json_str_field(cur, obj_end, "recip", tmp, sizeof(tmp)); assert(sbp_cx_recip(wr, wt, w) == parse_u64(tmp));
+        json_str_field(cur, obj_end, "conj", tmp, sizeof(tmp));  assert(sbp_cx_conj(wr, wt, w) == parse_u64(tmp));
+        json_str_field(cur, obj_end, "rad", tmp, sizeof(tmp));   assert(sbp_cx_rad(wr, wt, w) == parse_u64(tmp));
+        json_str_field(cur, obj_end, "neg", tmp, sizeof(tmp));   assert(sbp_cx_neg(wr, wt, w) == parse_u64(tmp));
+        json_str_field(cur, obj_end, "imag", tmp, sizeof(tmp));  assert(sbp_cx_imag(wr, wt, w) == parse_u64(tmp));
+        json_str_field(cur, obj_end, "rot90", tmp, sizeof(tmp)); assert(sbp_cx_rot90(wr, wt, w) == parse_u64(tmp));
         checks += 6;
     });
 
-    FOR_SECTION("polar32", {
+    FOR_SECTION("polar", {
+        json_str_field(cur, obj_end, "wr", tmp, sizeof(tmp)); uint8_t wr = (uint8_t)parse_u64(tmp);
+        json_str_field(cur, obj_end, "wt", tmp, sizeof(tmp)); uint8_t wt = (uint8_t)parse_u64(tmp);
         json_str_field(cur, obj_end, "w1", tmp, sizeof(tmp)); uint64_t w1 = parse_u64(tmp);
         json_str_field(cur, obj_end, "w2", tmp, sizeof(tmp)); uint64_t w2 = parse_u64(tmp);
-        json_str_field(cur, obj_end, "mul", tmp, sizeof(tmp)); assert(sbp_polar_mul(16, 16, w1, w2) == parse_u64(tmp));
-        json_str_field(cur, obj_end, "div", tmp, sizeof(tmp)); assert(sbp_polar_div(16, 16, w1, w2) == parse_u64(tmp));
-        json_str_field(cur, obj_end, "add", tmp, sizeof(tmp)); assert(sbp_polar_add(16, 16, w1, w2) == parse_u64(tmp));
-        json_str_field(cur, obj_end, "sub", tmp, sizeof(tmp)); assert(sbp_polar_sub(16, 16, w1, w2) == parse_u64(tmp));
-        json_str_field(cur, obj_end, "conj1", tmp, sizeof(tmp)); assert(sbp_polar_conj(16, 16, w1) == parse_u64(tmp));
-        json_str_field(cur, obj_end, "recip1", tmp, sizeof(tmp)); assert(sbp_polar_recip(16, 16, w1) == parse_u64(tmp));
-        json_str_field(cur, obj_end, "identity", tmp, sizeof(tmp)); assert(sbp_polar_mul(16, 16, w1, sbp_polar_recip(16, 16, w1)) == parse_u64(tmp));
+        json_str_field(cur, obj_end, "mul", tmp, sizeof(tmp)); assert(sbp_polar_mul(wr, wt, w1, w2) == parse_u64(tmp));
+        json_str_field(cur, obj_end, "div", tmp, sizeof(tmp)); assert(sbp_polar_div(wr, wt, w1, w2) == parse_u64(tmp));
+        json_str_field(cur, obj_end, "add", tmp, sizeof(tmp)); assert(sbp_polar_add(wr, wt, w1, w2) == parse_u64(tmp));
+        json_str_field(cur, obj_end, "sub", tmp, sizeof(tmp)); assert(sbp_polar_sub(wr, wt, w1, w2) == parse_u64(tmp));
+        json_str_field(cur, obj_end, "conj1", tmp, sizeof(tmp)); assert(sbp_polar_conj(wr, wt, w1) == parse_u64(tmp));
+        json_str_field(cur, obj_end, "recip1", tmp, sizeof(tmp)); assert(sbp_polar_recip(wr, wt, w1) == parse_u64(tmp));
+        json_str_field(cur, obj_end, "identity", tmp, sizeof(tmp)); assert(sbp_polar_mul(wr, wt, w1, sbp_polar_recip(wr, wt, w1)) == parse_u64(tmp));
         checks += 7;
     });
 
@@ -191,7 +210,7 @@ static int verify_vectors_json(const char *path) {
     FOR_SECTION("eisenstein", {
         json_str_field(cur, obj_end, "a", tmp, sizeof(tmp)); int64_t a = parse_i64(tmp);
         json_str_field(cur, obj_end, "b", tmp, sizeof(tmp)); int64_t b = parse_i64(tmp);
-        json_str_field(cur, obj_end, "val", tmp, sizeof(tmp)); assert(sbp_eisenstein_norm(a, b) == (sbp_i128)parse_i64(tmp));
+        json_str_field(cur, obj_end, "val", tmp, sizeof(tmp)); assert(sbp_eisenstein_norm(a, b) == parse_i128(tmp));
         checks++;
     });
 
@@ -236,8 +255,11 @@ int main(void) {
     assert(sbp_from_double(&f_alpha, -1e300, f_alpha.base.ln_base) == f_alpha.neg_inf);
     assert(sbp_from_double(&f_alpha, 1e-300, f_alpha.base.ln_base) == f_alpha.zero);
 
-    /* SBP64 62-bit exactness at idx = 100 */
+    /* SBP64 uniform step (0-ULP exact, pure integer) + 1-LSB IEEE roundtrip at idx = 100 */
     sbp_format_t f64 = sbp_make_format(SBP_64, SBP_BASE_E);
+    assert(sbp_unit_div(&f64, f64.smallest_pos + 1ULL, f64.smallest_pos).word == f64.one + 1ULL);
+    assert(sbp_unit_div(&f64, f64.one + 1ULL, f64.one).word == f64.one + 1ULL);
+    assert(sbp_unit_div(&f64, f64.largest_pos, f64.largest_pos - 1ULL).word == f64.one + 1ULL);
     uint64_t w_base = f64.one + (100ULL << 48);
     double v0 = sbp_to_double(&f64, w_base, 1.0);
     double v1 = sbp_to_double(&f64, w_base + 1ULL, 1.0);

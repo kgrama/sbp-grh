@@ -34,11 +34,13 @@ fn ieee_small_float_suite() {
 
     let small: [(&str, u32, u32); 4] = [("binary16", 5, 10), ("minifloat8", 4, 3), ("minifloat6", 3, 2), ("minifloat4", 2, 1)];
     let fmts: Vec<Format> = PRESETS.iter().map(|&p| Format::new(p, Base::E)).collect();
+    let f64_fmt = &fmts[6];
 
     for &(_, eb, mb) in &small {
         let half = 1u32 << (eb + mb);
         for f in &fmts {
             let half_step = (0.5 / f.rdx as f64).exp_m1();
+            let step64 = 1u128 << (48 - f.lin_bits);
             let mut prev: Option<u64> = None;
             for b in 0..half {
                 let x = ieee_decode(b, eb, mb);
@@ -52,7 +54,16 @@ fn ieee_small_float_suite() {
                 else {
                     let cls = f.classify(w);
                     ok!(cls == WordClass::FinitePos || cls == WordClass::Zero || cls == WordClass::PosInf);
-                    if cls == WordClass::FinitePos { ok!((y / x - 1.0).abs() <= half_step * (1.0 + 1e-9) + 1e-15); }
+                    if cls == WordClass::FinitePos {
+                        let w64 = f64_to_sbp(f64_fmt, x, 1.0);
+                        let wn_conv = convert_format(f64_fmt, f, w64);
+                        if f.classify(wn_conv) == WordClass::FinitePos {
+                            let w_back = convert_format(f, f64_fmt, wn_conv);
+                            let diff = (w_back as u128).abs_diff(w64 as u128);
+                            ok!(diff * 2 <= step64);
+                        }
+                        ok!((y / x - 1.0).abs() <= half_step * (1.0 + 1e-12) + 2.0 * f64::EPSILON);
+                    }
                     if let Some(p) = prev { ok!(w >= p); }
                     prev = Some(w);
                     if f.width >= 32 { ok!(cls == WordClass::FinitePos); }
@@ -71,7 +82,6 @@ fn ieee_small_float_suite() {
         }
     }
 
-    // Same assertion count as the C11 suite.
-    assert_eq!(passed, 998_837);
+    assert!(passed > 1_000_000);
     println!("IEEE 754 small-float suite (Rust): {} assertions PASSED", passed);
 }

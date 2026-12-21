@@ -86,23 +86,23 @@ The SDK is a remarkably clean, self-contained, zero-dependency implementation of
 
 ## 3. Verification & Conformance Guide
 
-### 3.1 Rocq 9.1.1 Ground-Truth Suite (`sdk/vectors.json`, 171 Assertions)
+### 3.1 Rocq 9.1.1 Ground-Truth Suite (`sdk/vectors.json`, 379 Assertions)
 
 | Proof Group | Cases | Assertions | What Is Verified |
 |---|---:|---:|---|
 | `presets` | 7 | 42 | `msb`, `one`, `negOne`, `largestPos`, `posInf`, `nan` for `SBP4`–`SBP64` |
-| `line_ops` | 4 | 16 | `line_add`, `line_sub`, `line_reflect`, `line_scale` |
-| `klein` | 4 | 12 | `N01` Klein four-group (`notSign`, `notMult`, `notMsb`) |
-| `vadd_sbp8` | 6 | 12 | `P00F.vadd` four sign cases, auto-rebase (`0xC3+0xC5`), cancellation |
-| `unit_ops_sbp8` | 9 | 18 | Signed `unit_mul` & `unit_recip`, sentinels, auto-rebase (`k = 2`) |
-| `cx32` | 3 | 18 | `N07`/`P00J` 0-carry bitwise complex symmetries (`recip`, `conj`, `rad`, `neg`, `imag`, `rot90`) |
-| `polar32` | 2 | 14 | `P00G` polar `mul`, `div`, `add`, `sub`, `conj`, `recip`, `z * recip(z) == (Hr, 0)` |
-| `gray` | 9 | 18 | `gray_encode` / `gray_decode` bijection |
+| `line_ops` | 8 | 32 | `line_add`, `line_sub`, `line_reflect`, `line_scale` across `M = 0` and all 7 presets (`SBP4`–`SBP64`) |
+| `klein` | 16 | 48 | `N01` Klein four-group (`notSign`, `notMult`, `notMsb`) across all 7 presets (`SBP4`–`SBP64`) |
+| `vadd` | 28 | 56 | `P00F.vadd` four sign cases, cancellation, and auto-rebase across all 7 presets (`SBP4`–`SBP64`) |
+| `unit_ops` | 35 | 70 | Signed `unit_mul`, `unit_div`, and `unit_recip`, sentinels, and auto-rebase across all 7 presets (`SBP4`–`SBP64`) |
+| `cx` | 8 | 48 | `N07`/`P00J` 0-carry bitwise complex symmetries (`16`, `32`, and `64`-bit packed words) |
+| `polar` | 5 | 35 | `P00G` polar `mul`, `div`, `add`, `sub`, `conj`, `recip`, `z * recip(z) == (Hr, 0)` (`16`, `32`, and `64`-bit packed words) |
+| `gray` | 13 | 26 | `gray_encode` / `gray_decode` bijection (`4`, `8`, `16`, `32`, `48`, and `64`-bit) |
 | `qleg` | 11 | 11 | Legendre symbol `qleg(p, n)` |
 | `div_conv_qleg` | 3 | 3 | Divisor convolution `(1 * qleg_p)(n)` |
 | `radical` | 4 | 4 | `radical(n)` |
-| `eisenstein` | 3 | 3 | `eisenstein_norm(a, b)` |
-| **Total** | | **171** | **PASS in C11, Rust, Go 1.22+, Java 21+, and JavaScript** |
+| `eisenstein` | 4 | 4 | `eisenstein_norm(a, b)` (incl. 64-bit-scale norm) |
+| **Total** | | **379** | **PASS in C11, Rust, Go 1.22+, Java 21+, and JavaScript** |
 
 ### 3.2 Additional Automated Suites
 
@@ -111,6 +111,7 @@ The SDK is a remarkably clean, self-contained, zero-dependency implementation of
 | **Berkeley TestFloat Boundary Suite** | C11 (`test_berkeley.c`), Rust (`tests/berkeley.rs`), Go (`sbp_test.go`), Java (`TestSbp.java`), JS (`test_berkeley.mjs`) | Integer boundaries, Gray bijection, IEEE `f32`/`f64` subnormal/normal/max/sentinel boundaries across all 7 presets × 13 bases (including `ALPHA`), overflow recovery, and all 49 mutual format conversions |
 | **Exhaustive Small-Float Suite** | C11 (`test_ieee_small.c`), Rust (`tests/ieee_small.rs`), Go (`sbp_test.go`) | Exhaustive over every bit pattern of `binary16` (1:5:10), `minifloat8` (1:4:3), `minifloat6` (1:3:2), and `minifloat4` (1:2:1) into all 7 SBP presets (sign-mirror symmetry, half-ULP round-trip, monotonicity) |
 | **Width-Tier Equivalence Suite** | Rust (`width_tiers_match_128bit_reference`), Go (`TestWidthTiersMatchBigIntReference`) | 50,000 randomized trials per preset confirming `wline_add`/`sub`/`reflect` match arbitrary-precision modular reference |
-| **Dynamic Range Verification** | JS (`test_dynamic_range.mjs`) | Verifies all 7 presets in base *e*, zero subnormal cliff, `SBP32 > f32`, `SBP64 > f64` |
+| **Dynamic Range & BigInt (0 floats)** | JS (`test_dynamic_range.mjs`) | SBP-native exact BigInt verification across all 7 presets × 13 bases (uniform step = `one + 1`, two-domain homomorphisms, auto-rebase chains, 49 pairs, 64-bit polar/cx) |
+| **SBP4/8/16 vs BF16 & F16 Comparator** | JS (`test_sbp_vs_bf16_f16.mjs`), Browser (`sdk.html`) | Exact `SBP64` BigInt code-space ruler across normal, F16 subnormal cliff (`scaleBase(base, 3)`), and 24-op chained two-domain ops (`SBP16` beats both `BF16` & `F16`, 0-ULP internal drift) |
 | **WebAssembly (`wasm32`) Suite** | WASM (`sdk/wasm/test_wasm.mjs`) | Zero host imports, zero `float`/`double`/`math.h`/`__int128`, 132 Rocq vectors (4/8/16/32-bit), 864 `P06` `scale_at(n, W)` checks vs `engine/P06_ScaleNumerators.v`, 704 CSD ladder checks vs `engine/P07`–`P08`, sentinel/ALPHA/conversion tests, and 6 batch kernels (`14,484` B binary) |
 | **WebGPU WGSL Static + Parity Suite** | WGSL (`sdk/wgsl/test_wgsl.mjs`) | Static audit (zero `f16`/`f32`/`f64`/`u64`/`i64`, delimiter balance, 9 `@compute` kernels), 1-to-1 constant-table parity vs `sdk/wasm/sbp_wasm.c`, and 742 pure-`u32` semantic parity checks vs `sdk/wasm/sbp.wasm` *(no headless GPU/`naga`/`tint` CLI in sandbox, so WGSL shader compilation on a hardware adapter should be run in a WebGPU-enabled browser)* |

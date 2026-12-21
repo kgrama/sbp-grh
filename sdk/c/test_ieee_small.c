@@ -9,8 +9,10 @@
  */
 #include "sbp.h"
 #include <assert.h>
+#include <float.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 static long passed = 0;
 #define OK(cond) do { assert(cond); passed++; } while (0)
@@ -34,6 +36,7 @@ int main(void) {
     };
     sbp_format_t fmts[7];
     for (int i = 0; i < 7; i++) fmts[i] = sbp_make_format((sbp_preset_t)i, SBP_BASE_E);
+    const sbp_format_t *f64 = &fmts[SBP_64];
 
     for (size_t si = 0; si < sizeof(small) / sizeof(small[0]); si++) {
         int eb = small[si].eb, mb = small[si].mb;
@@ -41,6 +44,7 @@ int main(void) {
         for (int fi = 0; fi < 7; fi++) {
             const sbp_format_t *f = &fmts[fi];
             double half_step = expm1(0.5 / (double)f->rdx);
+            uint64_t step64 = 1ULL << (48 - f->lin_bits);
             uint64_t prev_w = 0; int have_prev = 0;
             for (uint32_t b = 0; b < half; b++) {
                 double x = ieee_decode(b, eb, mb);
@@ -55,8 +59,17 @@ int main(void) {
                 else {
                     sbp_class_t cls = sbp_classify(f, w);
                     OK(cls == SBP_CLS_FINITE_POS || cls == SBP_CLS_ZERO || cls == SBP_CLS_POS_INF);
-                    /* in range: round trip within half a relative step */
-                    if (cls == SBP_CLS_FINITE_POS) OK(fabs(y / x - 1.0) <= half_step * (1.0 + 1e-9) + 1e-15);
+                    /* in range: strict half-ULP in both SBP64 code-space (zero floats) and IEEE boundary */
+                    if (cls == SBP_CLS_FINITE_POS) {
+                        uint64_t w64 = sbp_from_double(f64, x, 1.0);
+                        uint64_t w_n = sbp_convert_format(f64, f, w64);
+                        if (sbp_classify(f, w_n) == SBP_CLS_FINITE_POS) {
+                            uint64_t w_back = sbp_convert_format(f, f64, w_n);
+                            uint64_t diff = w_back >= w64 ? (w_back - w64) : (w64 - w_back);
+                            OK((sbp_u128)diff * 2U <= (sbp_u128)step64);
+                        }
+                        OK(fabs(y / x - 1.0) <= half_step * (1.0 + 1e-12) + 2.0 * DBL_EPSILON);
+                    }
                     /* order: larger IEEE value never gets a smaller code */
                     if (have_prev) OK(w >= prev_w);
                     prev_w = w; have_prev = 1;
