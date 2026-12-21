@@ -3,6 +3,7 @@
 // Fractal view: the core (P00, N lines, P01-P10) is a seed pattern; every higher module is drawn as a
 // scaled copy of that seed with the core modules it reuses lit, orbited by copies of the modules it builds on.
 // Uses globals from index.html: DATA, MODS, $, esc, D3_LAYERS, d3LayerOf, ALL_CARDS, SPECIAL, EXPLAINERS, CARDS.
+// After every change of focus it calls engineSync() (assets/js/engine.js) to update the 3D view and card pane.
 
 const FR_CORE = [
   { key: "P00", name: "P00 foundations", ring: 0.24, test: (n) => n.startsWith("P00") },
@@ -236,14 +237,13 @@ function frPanel() {
       `<button class="d3-chip-btn" data-frclear="1">clear</button></p>` + h;
   }
   const ent = frEntity();
-  h += `<div id="fr-cards">${frCardsHtml(ent)}</div><div id="fr-code"></div>`;
+  h += `<div id="fr-code"></div>`;
   const panel = $("#fr-panel");
   panel.innerHTML = h;
-  panel.scrollTop = 0;
   panel.querySelectorAll("[data-frgo]").forEach((b) => b.addEventListener("click", () => frOpen(b.dataset.frgo)));
   panel.querySelectorAll("[data-frclear]").forEach((b) => b.addEventListener("click", () => { FR.selCore = null; frPanel(); frDraw(); }));
-  math($("#fr-cards"));
   frLoadCode(ent);
+  if (typeof engineSync === "function") engineSync();
 }
 
 // Selected entity: the clicked core module if any, else the centre module (null at the engine root).
@@ -251,32 +251,6 @@ function frEntity() {
   if (FR.selCore) return FR.selCore;
   const n = frFocus();
   return n === FR_ROOT ? null : n;
-}
-
-// Cards that name the module, and cards that only reach it through their dependency chain.
-function frCardsFor(n) {
-  const mainMod = (c) => c.main_decl && c.main_decl.coq ? c.main_decl.coq.split(".")[0] : null;
-  const direct = ALL_CARDS.filter((c) => c.modules.includes(n) || mainMod(c) === n);
-  const via = ALL_CARDS.filter((c) => !direct.includes(c) &&
-    [...c.modules, mainMod(c)].some((m) => m && MODS.has(m) && frClosure(m).has(n)));
-  return { direct, via };
-}
-
-function frCardHtml(c) {
-  return EXPLAINERS.includes(c) ? resultRow(c, "explainer", ` <span class="chip chip-explainer">${esc(c.badge || "SBP Explainer")}</span>`, "")
-    : statementCard(c);
-}
-
-function frCardsHtml(n) {
-  if (!n) {
-    return `<div class="lbl">Explainers for the core (${EXPLAINERS.length})</div><div class="grid">${EXPLAINERS.map(frCardHtml).join("")}</div>`;
-  }
-  const { direct, via } = frCardsFor(n);
-  const link = (c) => `<a href="${page(c, "-workbook.html")}">${esc(c.title)}</a>`;
-  return `<div class="lbl">Cards using <code>${esc(n)}</code> directly (${direct.length})</div>` +
-    (direct.length ? `<div class="grid">${direct.map(frCardHtml).join("")}</div>` : `<span class="legend">None</span>`) +
-    `<details style="margin:8px 0"><summary class="lbl">Cards that reach it through their dependencies (${via.length})</summary>` +
-    `<p style="font-size:13px">${via.map(link).join(" · ") || "None"}</p></details>`;
 }
 
 // Coq source of the selected module, fetched from engine/ (needs the page served over http).
@@ -372,10 +346,10 @@ function frBindCanvas() {
     if (!best) { if (FR.path.length > 1) frGo(FR.path.slice(0, -1)); return; }
     if (best.depth > 0) frOpen(best.id);
   });
-  window.addEventListener("resize", () => { if (!$("#fractal").hidden) frDraw(); });
+  window.addEventListener("resize", () => { if (!$("#v-engine").hidden) frDraw(); });
 }
 
-// Entry point, called when the Fractal tab is shown.
+// Entry point, called when the Analytic Engine view is shown.
 function fractalShow() {
   if (!FR.ready) {
     frBuildSeed();
@@ -388,11 +362,4 @@ function fractalShow() {
     frPanel();
   }
   frDraw();
-}
-
-// Default tab, plus deep links: #fractal opens the tab; #fractal/<Module> opens that module.
-if (!location.hash || location.hash === "#" || location.hash.startsWith("#fractal")) {
-  showTab("fractal");
-  const target = decodeURIComponent(location.hash.slice("#fractal/".length));
-  if (location.hash.startsWith("#fractal/") && MODS.has(target)) frOpen(target);
 }

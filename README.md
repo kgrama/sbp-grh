@@ -1,4 +1,4 @@
-# SBP Coq / Rocq 9.1.1 Proof Engine Documentation
+# SBP Documentation
 
 This repository is a static documentation site and statement-card index for the **SBP Universal Solver formal proof engine** in **Coq / Rocq 9.1.1** (`engine/`). Every statement card, dependency flowchart, interactive workbook, and printable PDF is mechanically verified against the compiled Coq modules using `coqtop` (`About` and `Print Assumptions`).
 

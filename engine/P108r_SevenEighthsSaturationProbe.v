@@ -2,7 +2,7 @@
    Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108r_SevenEighthsSaturationProbe.v — Port of OpenAI DirichletL
  *   7/8 Simultaneous Energy Saturation, Buffered Binning, Compensated
- *   Geometry, and Common-Probe Exponent Margin to SBP Coq.
+ *   Geometry, and Common-Probe Exponent Margin to SBP.
  *
  *  Ports the core algebraic/analytic machinery from:
  *    - `DirichletL/Parameters.lean` (`compensated_geometry`, `exists_height_cutoff`,
