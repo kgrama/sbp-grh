@@ -153,6 +153,7 @@
       <button class="btn active" data-src="sdk/js/sbp.js">JavaScript (sdk/js/sbp.js)</button>
       <button class="btn" data-src="sdk/c/sbp.h">C11 Header (sdk/c/sbp.h)</button>
       <button class="btn" data-src="sdk/c/sbp.c">C11 Source (sdk/c/sbp.c)</button>
+      <button class="btn" data-src="sdk/c/sbp_simd.h">C11 SIMD (sdk/c/sbp_simd.h)</button>
       <button class="btn" data-src="sdk/c/sbp.hpp">C++17 Ops (sdk/c/sbp.hpp)</button>
       <button class="btn" data-src="sdk/rust/src/lib.rs">Rust (sdk/rust/src/lib.rs)</button>
       <button class="btn" data-src="sdk/go/sbp.go">Go (sdk/go/sbp.go)</button>
@@ -237,6 +238,79 @@
       <button class="btn primary" id="bench-run">Run Fair 100k × 5-Op Benchmark (500k Complex Ops)</button>
     </div>
     <div class="out-grid" id="bench-out"></div>
+  </section>
+
+  <!-- 7. Stillwater Universal Comparison Report & Pure-Integer AVX2 SIMD -->
+  <section class="panel" id="universal-report">
+    <h2>7. Stillwater Universal Comparison Report &amp; Pure-Integer AVX2 SIMD Kernels</h2>
+    <p class="sub">Computed directly inside <strong><code>stillwater/universal:latest</code></strong> (GCC 13.3.0, C++20, <code>-O3 -march=native</code>) using the upstream <code>include/sw/math</code> headers, exact Coq <code>P00F.vadd</code> (<code>A + B - msb + (same_sign ^ carry)</code>), inline C11 fast paths, and zero-float pure-integer AVX2 kernels in <code>sdk/c/sbp_simd.h</code> (593 LOC, 0 FP instructions in disassembly, 103 integer vector ops).</p>
+
+    <h3 style="margin:18px 0 8px;font-size:15px">7.1 Effective Precision Profiles (16-bit &amp; 32-bit)</h3>
+    <p class="sub">Worst-case quantization precision <code>-log2(max rel err)</code> across 64 sub-samples per decade bin. <code>SBP16 (base 2)</code> holds a flat ~12.5-bit plateau; <code>SBP16 (base 2³)</code> shifts directly over the FP16 subnormal cliff (<code>10⁻⁷..10⁻⁴</code>). <code>SBP32 (base e)</code> holds 24.00 bits flat across <strong>111.18 decades</strong>; <code>SBP32 (base 2)</code> matches <code>lns&lt;32,23&gt;</code> flat across <strong>77.06 decades</strong> (24.53 bits) while <code>posit&lt;32,2&gt;</code> tapers toward 0 bits near <code>10±36</code>.</p>
+    <div style="display:grid;grid-template-columns:1fr;gap:14px;margin:10px 0 18px">
+      <img src="sdk/docs/plots/precision_profile_16bit.png" alt="16-bit Effective Precision Profile" style="width:100%;border-radius:8px;border:1px solid var(--border)">
+      <img src="sdk/docs/plots/precision_profile_32bit.png" alt="32-bit Effective Precision Profile" style="width:100%;border-radius:8px;border:1px solid var(--border)">
+    </div>
+
+    <h3 style="margin:18px 0 8px;font-size:15px">7.2 Exhaustive 8-bit Arithmetic Closure Maps (256 × 256 = 65,536 pairs)</h3>
+    <p class="sub"><code>SBP8</code> achieves <strong>0.0% rounding error</strong> and <strong>0.0% underflow</strong> on both <code>unit_mul</code> and <code>P00F.vadd</code>: out-of-range finite carries auto-rebase (<code>B → Bᵏ</code>, cyan) instead of overflowing or saturating. The only <code>1.5–1.6%</code> <code>±∞</code> and <code>0.8%</code> <code>NaN</code> cells are sentinel input borders.</p>
+    <img src="sdk/docs/plots/closure_maps_8bit.png" alt="8-bit Exhaustive Arithmetic Closure Maps" style="width:100%;border-radius:8px;border:1px solid var(--border);margin:8px 0 12px">
+    <table style="margin-bottom:18px">
+      <thead>
+        <tr><th>Format / Op</th><th>Exact</th><th>Auto-Rebased (<code>B→Bᵏ</code>)</th><th>Rounded</th><th>Ovf / Sat / <code>±∞</code></th><th>Underflow → 0</th><th>NaN / NaR</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong><code>SBP8 (unit_mul)</code></strong></td><td><strong>73.4%</strong></td><td><strong>24.2%</strong></td><td><strong>0.0%</strong></td><td>1.5%</td><td><strong>0.0%</strong></td><td>0.8%</td></tr>
+        <tr><td><code>posit&lt;8,2&gt; (mul)</code></td><td>26.1%</td><td>0.0%</td><td>71.5%</td><td>1.7%</td><td>0.0%</td><td>0.8%</td></tr>
+        <tr><td><code>lns&lt;8,4&gt; (mul)</code></td><td>74.6%</td><td>0.0%</td><td>0.0%</td><td>12.3%</td><td>12.3%</td><td>0.8%</td></tr>
+        <tr><td><code>cfloat&lt;8,4&gt; FP8 (mul)</code></td><td>23.0%</td><td>0.0%</td><td>55.5%</td><td>16.6%</td><td>3.3%</td><td>1.6%</td></tr>
+        <tr><td><strong><code>SBP8 (P00F.vadd)</code></strong></td><td><strong>73.6%</strong></td><td><strong>24.0%</strong></td><td><strong>0.0%</strong></td><td>1.6%</td><td><strong>0.0%</strong></td><td>0.8%</td></tr>
+        <tr><td><code>posit&lt;8,2&gt; (add)</code></td><td>12.4%</td><td>0.0%</td><td>86.7%</td><td>0.1%</td><td>0.0%</td><td>0.8%</td></tr>
+        <tr><td><code>lns&lt;8,4&gt; (add)</code></td><td>2.2%</td><td>0.0%</td><td>91.6%</td><td>3.1%</td><td>2.3%</td><td>0.8%</td></tr>
+        <tr><td><code>cfloat&lt;8,4&gt; FP8 (add)</code></td><td>18.0%</td><td>0.0%</td><td>77.8%</td><td>2.7%</td><td>0.0%</td><td>1.6%</td></tr>
+      </tbody>
+    </table>
+
+    <h3 style="margin:18px 0 8px;font-size:15px">7.3 32-bit Scalar &amp; Polar Throughput + Accuracy / Drift</h3>
+    <img src="sdk/docs/plots/throughput_32bit.png" alt="32-bit Scalar and Polar Throughput Comparison" style="width:100%;border-radius:8px;border:1px solid var(--border);margin:8px 0 12px">
+    <table style="margin-bottom:18px">
+      <thead>
+        <tr><th>Benchmark</th><th><code>SBP32 (base 2 / e)</code></th><th><code>IEEE float</code></th><th><code>posit&lt;32,2&gt;</code></th><th><code>lns&lt;32,23&gt;</code></th><th><code>takum_log&lt;32,3&gt;</code></th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Wide <code>[1e-20, 1e20]</code> max rel err</strong></td><td><strong><code>4.131e-08</code></strong> / <code>5.957e-08</code></td><td><code>5.748e-08</code></td><td><code>2.154e-04</code></td><td><strong><code>4.131e-08</code></strong></td><td><code>1.192e-07</code></td></tr>
+        <tr><td><strong>100-op geometric chain rel err</strong></td><td><strong><code>8.021e-08</code></strong> / <code>1.962e-07</code></td><td><code>3.446e-07</code></td><td><code>1.189e-08</code>*</td><td><strong><code>8.021e-08</code></strong></td><td><code>8.659e-09</code>*</td></tr>
+        <tr><td><strong>100-op offset sum/diff (<code>P00F.vadd</code>)</strong></td><td><strong><code>0 ULP</code> (rt=exact, 0 cancel)</strong></td><td><code>0.000e+00</code></td><td><code>0.000e+00</code></td><td><code>9.257e-08</code></td><td><code>1.453e-08</code></td></tr>
+        <tr><td><strong>Repeated squaring <code>4^128 = 10^77.06</code></strong></td><td><strong>Exact (<code>sf=2</code>, 1 rebase)</strong></td><td><code>INF / NaN</code></td><td>Saturated (<code>10^36.12</code>)</td><td>Saturated (<code>10^38.53</code>)</td><td>Saturated (<code>10^55.37</code>)</td></tr>
+      </tbody>
+    </table>
+    <p class="sub" style="margin-top:-10px;margin-bottom:14px">*Near <code>1.0</code> tapered zone only; <code>posit&lt;32,2&gt;</code> collapses to <code>2.154e-04</code> across <code>[1e-20, 1e20]</code>.</p>
+
+    <h3 style="margin:18px 0 8px;font-size:15px">7.4 Pure-Integer AVX2 SIMD Vectorized Throughput (<code>sdk/c/sbp_simd.h</code>, N = 4096)</h3>
+    <p class="sub">Bit-exact across AVX2, SSE2, and portable C11 scalar fallbacks (exhaustive <code>65,536 × 10</code> <code>SBP8</code> checks + tail/sentinel/ALPHA/randomized <code>SBP16/32/64</code>, <code>Polar</code>, <code>Gray</code>, and reductions). Zero floating-point types, zero math library, zero lookup tables.</p>
+    <table>
+      <thead>
+        <tr><th>Tier / Format</th><th>Operation</th><th>Gops/s</th><th>ns/op</th><th>Highlight vs Baselines</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>SBP8 (32-wide AVX2)</strong></td><td><code>neg_n</code></td><td><strong>78.35</strong></td><td>0.013</td><td>Branchless XOR mask (sentinel-safe)</td></tr>
+        <tr><td><strong>SBP8 (32-wide AVX2)</strong></td><td><code>vadd_sat_n</code> (<code>P00F</code>)</td><td><strong>12.39</strong></td><td>0.081</td><td><strong>1.06× faster than HW AVX2 <code>float[]</code> add (11.65)</strong></td></tr>
+        <tr><td><strong>SBP8 (32-wide AVX2)</strong></td><td><code>unit_mul_sat_n</code></td><td><strong>11.75</strong></td><td>0.085</td><td><strong>1.01× faster than HW AVX2 <code>float[]</code> mul (11.66)</strong></td></tr>
+        <tr><td><strong>SBP16 (16-wide AVX2)</strong></td><td><code>neg_n</code> / <code>vadd_sat_n</code> / <code>unit_mul_sat_n</code></td><td><strong>31.64 / 6.27 / 5.88</strong></td><td>0.032 / 0.160 / 0.170</td><td><strong>Faster than HW AVX2 <code>double[]</code> (5.14–5.56)</strong></td></tr>
+        <tr><td><strong>SBP32 (8-wide AVX2)</strong></td><td><code>polar_recip_n</code> / <code>polar_rot90_n</code> / <code>gray_encode_n</code></td><td><strong>31.29 / 30.92 / 30.28</strong></td><td>0.032–0.033</td><td>Pure packed-lane add/sub/shift-XOR</td></tr>
+        <tr><td><strong>SBP32 (8-wide AVX2)</strong></td><td><code>neg_n</code></td><td><strong>15.95</strong></td><td>0.063</td><td>Branchless guarded complement</td></tr>
+        <tr><td><strong>SBP32 (8-wide AVX2)</strong></td><td><code>polar_mul_n</code> / <code>polar_div_n</code> (16:16)</td><td><strong>11.83 / 11.52</strong></td><td>0.085 / 0.087</td><td><strong>8.8× mul / 91.7× div faster than <code>std::complex&lt;float&gt;[]</code></strong></td></tr>
+        <tr><td><strong>SBP32 (8-wide AVX2)</strong></td><td><code>vsum_reduce</code> / <code>gprod_reduce</code></td><td><strong>7.25 / 6.93</strong></td><td>0.138 / 0.144</td><td><strong>1.3× faster than HW <code>double[]</code> add</strong> (single final rebase)</td></tr>
+        <tr><td><strong>SBP32 (8-wide AVX2)</strong></td><td><code>vadd_n</code> (rebase) / <code>vadd_sat_n</code> / <code>vsub_sat_n</code></td><td><strong>3.56 / 3.09 / 2.99</strong></td><td>0.281–0.335</td><td><strong>356× faster than <code>lns&lt;32,23&gt;[]</code> add (0.01)</strong>, 120× vs <code>posit&lt;32,2&gt;[]</code></td></tr>
+        <tr><td><strong>SBP32 (8-wide AVX2)</strong></td><td><code>unit_div_sat_n</code> / <code>unit_mul_n</code> (rebase) / <code>unit_mul_sat_n</code></td><td><strong>3.52 / 3.05 / 2.95</strong></td><td>0.284–0.339</td><td><strong>5.4× div / 4.6× mul faster than <code>lns&lt;32,23&gt;[]</code></strong>, 292×/98× vs <code>posit</code></td></tr>
+        <tr><td><strong>SBP64 (4-wide AVX2)</strong></td><td><code>polar_mul_n</code> / <code>polar_div_n</code> (32:32)</td><td><strong>5.42 / 5.39</strong></td><td>0.184 / 0.185</td><td><strong>4.0× mul / 43× div faster than <code>std::complex&lt;float&gt;[]</code></strong></td></tr>
+        <tr><td><strong>SBP64 (4-wide AVX2)</strong></td><td><code>unit_mul_sat_n</code> / <code>vadd_sat_n</code></td><td><strong>1.95 / 1.71</strong></td><td>0.512 / 0.585</td><td>14,231 decades, pure integer, 0 floats</td></tr>
+        <tr><td><code>float[]</code> (HW AVX2)</td><td>mul / div / add</td><td>11.66 / 9.30 / 11.65</td><td>0.086 / 0.108 / 0.086</td><td>Hardware baseline (76.5 decades)</td></tr>
+        <tr><td><code>double[]</code> (HW AVX2)</td><td>mul / div / add</td><td>5.14 / 3.69 / 5.56</td><td>0.195 / 0.271 / 0.180</td><td>Hardware baseline (615.9 decades)</td></tr>
+        <tr><td><code>std::complex&lt;float&gt;[]</code></td><td>mul / div</td><td>1.34 / 0.13</td><td>0.745 / 7.964</td><td>Cartesian baseline</td></tr>
+        <tr><td><code>lns&lt;32,23&gt;[]</code> / <code>posit&lt;32,2&gt;[]</code></td><td>mul / div / add</td><td>0.64 / 0.65 / 0.01 · 0.03 / 0.01 / 0.03</td><td>1.55–100.3 · 31.0–82.8</td><td>Universal software baselines</td></tr>
+      </tbody>
+    </table>
   </section>
 </main>
 <footer style="max-width:1320px;margin:0 auto;padding:0 24px 28px;color:var(--ink2);font-size:13px;line-height:1.5">

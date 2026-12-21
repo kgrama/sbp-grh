@@ -372,6 +372,7 @@ public final class Sbp {
     public static OpResult unitRecip(Format fmt, BigInteger a)               { return unitDiv(fmt, fmt.one, a); }
     public static BigInteger unitRecipSat(Format fmt, BigInteger a)          { return unitDivSat(fmt, fmt.one, a); }
 
+    // Exact Coq P00F.vadd: vadd(A, B, cin) = A + B - msb + (sameSign ^ carry)
     private static OpResult logOffsetAddCore(Format fmt, BigInteger a, BigInteger b, boolean autoRebase) {
         BigInteger A = a.and(fmt.mask), B = b.and(fmt.mask);
         if (A.equals(fmt.nan) || B.equals(fmt.nan)) return OpResult.of(fmt, fmt.nan, BigInteger.ONE);
@@ -382,26 +383,23 @@ public final class Sbp {
         if (bInf) return OpResult.of(fmt, B, BigInteger.ONE);
         if (A.equals(fmt.zero)) return OpResult.of(fmt, B, BigInteger.ONE);
         if (B.equals(fmt.zero)) return OpResult.of(fmt, A, BigInteger.ONE);
-        if (B.equals(fmt.sbpNeg(A))) return OpResult.of(fmt, fmt.zero, BigInteger.ONE);
 
+        BigInteger sum = A.add(B);
+        if (sum.equals(fmt.mask)) return OpResult.of(fmt, fmt.zero, BigInteger.ONE);
         BigInteger mpPos = fmt.msb, mpNeg = fmt.msb.subtract(BigInteger.ONE);
-        boolean negA = A.compareTo(mpPos) < 0, negB = B.compareTo(mpPos) < 0;
-        BigInteger da = negA ? mpNeg.subtract(A) : A.subtract(mpPos);
-        BigInteger db = negB ? mpNeg.subtract(B) : B.subtract(mpPos);
+        boolean sameSign = A.xor(B).and(mpPos).signum() == 0;
+        boolean carry = sum.compareTo(fmt.mask) > 0;
+        BigInteger raw = sum.subtract(mpPos).add((sameSign ^ carry) ? BigInteger.ONE : BigInteger.ZERO);
 
-        boolean resNeg;
-        BigInteger dRes;
-        if (negA == negB) { resNeg = negA; dRes = da.add(db); }
-        else if (da.compareTo(db) > 0) { resNeg = negA; dRes = da.subtract(db); }
-        else { resNeg = negB; dRes = db.subtract(da); }
-
-        BigInteger maxD = fmt.largestPos.subtract(mpPos);
-        if (dRes.compareTo(maxD) <= 0) {
-            return OpResult.of(fmt, resNeg ? mpNeg.subtract(dRes) : mpPos.add(dRes), BigInteger.ONE);
+        if (raw.compareTo(fmt.largestNeg) >= 0 && raw.compareTo(fmt.largestPos) <= 0) {
+            return OpResult.of(fmt, raw, BigInteger.ONE);
         }
+        boolean resNeg = raw.compareTo(fmt.largestNeg) < 0;
         if (!autoRebase) {
             return OpResult.of(fmt, resNeg ? fmt.negInf : fmt.posInf, BigInteger.ONE);
         }
+        BigInteger dRes = resNeg ? mpNeg.subtract(raw) : raw.subtract(mpPos);
+        BigInteger maxD = fmt.largestPos.subtract(mpPos);
         BigInteger k = ceilDivBig(dRes, maxD);
         BigInteger dReb = roundHalfAway(dRes, k);
         Format outFmt = fmt.scaled(k);

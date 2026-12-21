@@ -406,8 +406,10 @@ pub fn unit_div_sat(fmt: &Format, a: u64, b: u64) -> u64  { unit_geo_core(fmt, a
 pub fn unit_recip(fmt: &Format, a: u64) -> OpResult       { unit_div(fmt, fmt.one, a) }
 pub fn unit_recip_sat(fmt: &Format, a: u64) -> u64        { unit_div_sat(fmt, fmt.one, a) }
 
+// Exact Coq P00F.vadd: vadd(A, B, cin) = A + B - msb + (same_sign ^ carry)
 fn log_offset_add_core(fmt: &Format, a: u64, b: u64, auto_rebase: bool) -> OpResult {
-    let (a, b) = (a & fmt.mask, b & fmt.mask);
+    let mask = fmt.mask;
+    let (a, b) = (a & mask, b & mask);
     if a == fmt.nan || b == fmt.nan { return OpResult::new(*fmt, fmt.nan, 1); }
     let a_inf = a == fmt.pos_inf || a == fmt.neg_inf;
     let b_inf = b == fmt.pos_inf || b == fmt.neg_inf;
@@ -416,31 +418,30 @@ fn log_offset_add_core(fmt: &Format, a: u64, b: u64, auto_rebase: bool) -> OpRes
     if b_inf { return OpResult::new(*fmt, b, 1); }
     if a == fmt.zero { return OpResult::new(*fmt, b, 1); }
     if b == fmt.zero { return OpResult::new(*fmt, a, 1); }
-    if b == fmt.sbp_neg(a) { return OpResult::new(*fmt, fmt.zero, 1); }
 
-    let mp_pos = fmt.msb;
-    let mp_neg = fmt.msb - 1;
-    let (neg_a, neg_b) = (a < mp_pos, b < mp_pos);
-    let da = if neg_a { (mp_neg - a) as u128 } else { (a - mp_pos) as u128 };
-    let db = if neg_b { (mp_neg - b) as u128 } else { (b - mp_pos) as u128 };
-
-    let (res_neg, d_res) = if neg_a == neg_b { (neg_a, da + db) }
-                           else if da > db { (neg_a, da - db) }
-                           else { (neg_b, db - da) };
-
-    let max_d = (fmt.largest_pos - mp_pos) as u128;
-    if d_res <= max_d {
-        let w = if res_neg { mp_neg - (d_res as u64) } else { mp_pos + (d_res as u64) };
-        return OpResult::new(*fmt, w, 1);
-    }
+    let msb = fmt.msb;
+    let (sum, wrapped) = a.overflowing_add(b);
+    let carry = wrapped || sum > mask;
+    if !carry && sum == mask { return OpResult::new(*fmt, fmt.zero, 1); }
+    let same_sign = ((a ^ b) & msb) == 0;
+    let w = sum.wrapping_sub(msb).wrapping_add(u64::from(same_sign ^ carry)) & mask;
+    if !same_sign { return OpResult::new(*fmt, w, 1); }
+    let res_neg = a < msb;
+    let in_range = if res_neg { w >= 2 && w < msb } else { w >= msb && w <= fmt.largest_pos };
+    if in_range { return OpResult::new(*fmt, w, 1); }
     if !auto_rebase {
         return OpResult::new(*fmt, if res_neg { fmt.neg_inf } else { fmt.pos_inf }, 1);
     }
-    let k = ceil_div_u128(d_res, max_d);
-    let d_reb = round_half_away(d_res as i128, k as i128) as u64;
+    let mp_neg = msb - 1;
+    let d_res = (if res_neg { mp_neg.wrapping_sub(w) } else { w.wrapping_sub(msb) }) & mask;
+    let max_d = fmt.largest_pos - msb;
+    let k = 1 + (d_res - 1) / max_d;
+    let mut q = d_res / k;
+    let r = d_res % k;
+    if r >= k - r { q += 1; }
     let out_fmt = fmt.scaled(k);
-    let w = if res_neg { mp_neg - d_reb } else { mp_pos + d_reb };
-    OpResult::new(out_fmt, w, k)
+    let w_reb = if res_neg { mp_neg - q } else { msb + q };
+    OpResult::new(out_fmt, w_reb, k)
 }
 
 pub fn log_offset_add(fmt: &Format, a: u64, b: u64) -> OpResult { log_offset_add_core(fmt, a, b, true) }

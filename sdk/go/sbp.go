@@ -661,8 +661,10 @@ func UnitRecipSat(f Format, a uint64) uint64  { return UnitDivSat(f, f.One, a) }
 
 // Virtual sign-mirror offset ops (P00F.vadd across mp_pos=MSB, mp_neg=MSB-1)
 
+// Exact Coq P00F.vadd: vadd(A, B, cin) = A + B - msb + (sameSign ^ carry)
 func logOffsetAddCore(f Format, a, b uint64, autoRebase bool) OpResult {
-	A, B := a&f.Mask, b&f.Mask
+	mask := f.Mask
+	A, B := a&mask, b&mask
 	if A == f.Nan || B == f.Nan {
 		return makeOpResult(f, f.Nan, 1)
 	}
@@ -686,46 +688,25 @@ func logOffsetAddCore(f Format, a, b uint64, autoRebase bool) OpResult {
 	if B == f.Zero {
 		return makeOpResult(f, A, 1)
 	}
-	if B == f.SbpNeg(A) {
+
+	msb := f.Msb
+	sum := A + B
+	carry := sum < A || sum > mask
+	if !carry && sum == mask {
 		return makeOpResult(f, f.Zero, 1)
 	}
-
-	mpPos := u64ToBig(f.Msb)
-	mpNeg := u64ToBig(f.Msb - 1)
-	negA, negB := A < f.Msb, B < f.Msb
-	var da, db *big.Int
-	if negA {
-		da = new(big.Int).Sub(mpNeg, u64ToBig(A))
-	} else {
-		da = new(big.Int).Sub(u64ToBig(A), mpPos)
+	sameSign := ((A ^ B) & msb) == 0
+	var cin uint64
+	if sameSign != carry {
+		cin = 1
 	}
-	if negB {
-		db = new(big.Int).Sub(mpNeg, u64ToBig(B))
-	} else {
-		db = new(big.Int).Sub(u64ToBig(B), mpPos)
+	w := (sum - msb + cin) & mask
+	if !sameSign {
+		return makeOpResult(f, w, 1)
 	}
-
-	var resNeg bool
-	var dRes *big.Int
-	if negA == negB {
-		resNeg = negA
-		dRes = new(big.Int).Add(da, db)
-	} else if da.Cmp(db) > 0 {
-		resNeg = negA
-		dRes = new(big.Int).Sub(da, db)
-	} else {
-		resNeg = negB
-		dRes = new(big.Int).Sub(db, da)
-	}
-
-	maxD := u64ToBig(f.LargestPos - f.Msb)
-	if dRes.Cmp(maxD) <= 0 {
-		var w uint64
-		if resNeg {
-			w = (f.Msb - 1) - dRes.Uint64()
-		} else {
-			w = f.Msb + dRes.Uint64()
-		}
+	resNeg := A < msb
+	inRange := (resNeg && w >= 2 && w < msb) || (!resNeg && w >= msb && w <= f.LargestPos)
+	if inRange {
 		return makeOpResult(f, w, 1)
 	}
 	if !autoRebase {
@@ -734,17 +715,28 @@ func logOffsetAddCore(f Format, a, b uint64, autoRebase bool) OpResult {
 		}
 		return makeOpResult(f, f.PosInf, 1)
 	}
-	kBig := ceilDivBig(dRes, maxD)
-	k := kBig.Uint64()
-	dReb := RoundHalfAway(dRes, kBig).Uint64()
-	outFmt := f.Scaled(k)
-	var w uint64
+	mpNeg := msb - 1
+	var dRes uint64
 	if resNeg {
-		w = (f.Msb - 1) - dReb
+		dRes = (mpNeg - w) & mask
 	} else {
-		w = f.Msb + dReb
+		dRes = (w - msb) & mask
 	}
-	return makeOpResult(outFmt, w, k)
+	maxD := f.LargestPos - msb
+	k := 1 + (dRes-1)/maxD
+	q := dRes / k
+	r := dRes % k
+	if r >= k-r {
+		q++
+	}
+	outFmt := f.Scaled(k)
+	var wReb uint64
+	if resNeg {
+		wReb = mpNeg - q
+	} else {
+		wReb = msb + q
+	}
+	return makeOpResult(outFmt, wReb, k)
 }
 
 func LogOffsetAdd(f Format, a, b uint64) OpResult    { return logOffsetAddCore(f, a, b, true) }

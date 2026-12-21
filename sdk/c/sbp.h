@@ -129,7 +129,10 @@ uint64_t     sbp_word_lin(const sbp_format_t *fmt, uint64_t w);
 sbp_class_t  sbp_classify(const sbp_format_t *fmt, uint64_t w);
 bool         sbp_is_sentinel(const sbp_format_t *fmt, uint64_t w);
 bool         sbp_sign_by_position(const sbp_format_t *fmt, uint64_t w);
-uint64_t     sbp_neg(const sbp_format_t *fmt, uint64_t w);
+static inline uint64_t sbp_neg(const sbp_format_t *fmt, uint64_t w) {
+    uint64_t c = w & fmt->mask;
+    return (c == fmt->zero || c == fmt->nan) ? c : (fmt->mask ^ c);
+}
 
 sbp_i128     sbp_floor_div(sbp_i128 num, sbp_i128 den);
 sbp_i128     sbp_round_half_away(sbp_i128 num, sbp_i128 den);
@@ -160,17 +163,17 @@ static inline uint64_t sbp64_line_reflect(uint64_t M, uint64_t mask, uint64_t p)
 static inline uint64_t sbp_wline_add(uint8_t bits, uint64_t M, uint64_t a, uint64_t b) {
     if (bits < 32) return sbp32_line_add((uint32_t)M, (uint32_t)((1u << bits) - 1u), (uint32_t)a, (uint32_t)b);
     if (bits < 64) return sbp64_line_add(M, (1ULL << bits) - 1ULL, a, b);
-    return sbp_line_add_mod((sbp_i128)M, ((sbp_u128)1) << 64, (sbp_i128)a, (sbp_i128)b);
+    return a + b - M;
 }
 static inline uint64_t sbp_wline_sub(uint8_t bits, uint64_t M, uint64_t a, uint64_t b) {
     if (bits < 32) return sbp32_line_sub((uint32_t)M, (uint32_t)((1u << bits) - 1u), (uint32_t)a, (uint32_t)b);
     if (bits < 64) return sbp64_line_sub(M, (1ULL << bits) - 1ULL, a, b);
-    return sbp_line_sub_mod((sbp_i128)M, ((sbp_u128)1) << 64, (sbp_i128)a, (sbp_i128)b);
+    return a - b + M;
 }
 static inline uint64_t sbp_wline_reflect(uint8_t bits, uint64_t M, uint64_t a) {
     if (bits < 32) return sbp32_line_reflect((uint32_t)M, (uint32_t)((1u << bits) - 1u), (uint32_t)a);
     if (bits < 64) return sbp64_line_reflect(M, (1ULL << bits) - 1ULL, a);
-    return sbp_line_reflect_mod((sbp_i128)M, ((sbp_u128)1) << 64, (sbp_i128)a);
+    return 2ULL * M - a;
 }
 static inline uint64_t sbp_mirror_add(const sbp_format_t *fmt, uint64_t M, uint64_t a, uint64_t b) { return sbp_wline_add(fmt->width, M, a, b); }
 static inline uint64_t sbp_mirror_sub(const sbp_format_t *fmt, uint64_t M, uint64_t a, uint64_t b) { return sbp_wline_sub(fmt->width, M, a, b); }
@@ -193,20 +196,124 @@ static inline void sbp64_line_sub_n(const sbp_format_t *fmt, uint64_t M, const u
     for (size_t i = 0; i < n; i++) out[i] = sbp64_line_sub(M, mask, a[i], b[i]);
 }
 
+/* Internal slow paths (sentinels & auto-rebase overflow) implemented in sbp.c */
+sbp_op_result_t sbp_unit_geo_slow_(const sbp_format_t *fmt, uint64_t a, uint64_t b, bool is_div);
+uint64_t        sbp_unit_geo_sat_slow_(const sbp_format_t *fmt, uint64_t a, uint64_t b, bool is_div);
+sbp_op_result_t sbp_log_offset_add_slow_(const sbp_format_t *fmt, uint64_t a, uint64_t b);
+uint64_t        sbp_log_offset_add_sat_slow_(const sbp_format_t *fmt, uint64_t a, uint64_t b);
+
+static inline sbp_op_result_t sbp_make_op_res_inline_(const sbp_format_t *fmt, uint64_t word, uint64_t sf) {
+    sbp_op_result_t r;
+    r.fmt          = *fmt;
+    r.base         = fmt->base;
+    r.word         = word & fmt->mask;
+    r.scale_factor = sf;
+    r.rebased      = sf > 1ULL;
+    return r;
+}
+
+static inline bool sbp_unit_geo_fast_(const sbp_format_t *fmt, uint64_t a, uint64_t b, bool is_div, uint64_t *out) {
+    const uint64_t mask = fmt->mask;
+    const uint64_t A = a & mask, B = b & mask;
+    if ((uint64_t)(A - 2ULL) <= (uint64_t)(mask - 4ULL) &&
+        (uint64_t)(B - 2ULL) <= (uint64_t)(mask - 4ULL)) {
+        const uint64_t msb = fmt->msb;
+        const uint64_t one = fmt->one;
+        const bool neg_a = A < msb, neg_b = B < msb;
+        const bool res_neg = neg_a != neg_b;
+        const uint64_t pos_a = neg_a ? (mask ^ A) : A;
+        const uint64_t pos_b = neg_b ? (mask ^ B) : B;
+        const int64_t da = (int64_t)(pos_a - one);
+        const int64_t db = (int64_t)(pos_b - one);
+        const int64_t disp = is_div ? (int64_t)((uint64_t)da - (uint64_t)db)
+                                    : (int64_t)((uint64_t)da + (uint64_t)db);
+        const int64_t min_d = -(int64_t)(one - msb);
+        const int64_t max_d =  (int64_t)(fmt->largest_pos - one);
+        if (disp >= min_d && disp <= max_d) {
+            const uint64_t pos_w = one + (uint64_t)disp;
+            *out = res_neg ? (mask ^ pos_w) : pos_w;
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Exact Coq P00F.vadd: vadd(A, B, cin) = A + B - msb + (same_sign ^ carry) */
+static inline bool sbp_vadd_fast_(const sbp_format_t *fmt, uint64_t a, uint64_t b, uint64_t *out) {
+    const uint64_t mask = fmt->mask;
+    const uint64_t A = a & mask, B = b & mask;
+    if ((uint64_t)(A - 2ULL) <= (uint64_t)(mask - 4ULL) &&
+        (uint64_t)(B - 2ULL) <= (uint64_t)(mask - 4ULL)) {
+        const uint64_t msb = fmt->msb;
+        const uint64_t sum = A + B;
+        const bool carry = (sum < A) || (sum > mask);
+        if (!carry && sum == mask) {
+            *out = fmt->zero;
+            return true;
+        }
+        const bool same_sign = ((A ^ B) & msb) == 0ULL;
+        const uint64_t w = (sum - msb + (uint64_t)(same_sign ^ carry)) & mask;
+        if (!same_sign) {
+            *out = w;
+            return true;
+        }
+        const bool res_neg = A < msb;
+        if (res_neg ? (w >= 2ULL && w < msb) : (w >= msb && w <= fmt->largest_pos)) {
+            *out = w;
+            return true;
+        }
+    }
+    return false;
+}
+
 /* Signed, sentinel-aware, auto-rebasing & saturating geometric ops (mirror = 1.0) */
-sbp_op_result_t sbp_unit_mul(const sbp_format_t *fmt, uint64_t a, uint64_t b);
-sbp_op_result_t sbp_unit_div(const sbp_format_t *fmt, uint64_t a, uint64_t b);
-sbp_op_result_t sbp_unit_recip(const sbp_format_t *fmt, uint64_t a);
-uint64_t        sbp_unit_mul_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b);
-uint64_t        sbp_unit_div_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b);
-uint64_t        sbp_unit_recip_sat(const sbp_format_t *fmt, uint64_t a);
+static inline sbp_op_result_t sbp_unit_mul(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
+    uint64_t w;
+    if (sbp_unit_geo_fast_(fmt, a, b, false, &w)) return sbp_make_op_res_inline_(fmt, w, 1ULL);
+    return sbp_unit_geo_slow_(fmt, a, b, false);
+}
+static inline sbp_op_result_t sbp_unit_div(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
+    uint64_t w;
+    if (sbp_unit_geo_fast_(fmt, a, b, true, &w)) return sbp_make_op_res_inline_(fmt, w, 1ULL);
+    return sbp_unit_geo_slow_(fmt, a, b, true);
+}
+static inline sbp_op_result_t sbp_unit_recip(const sbp_format_t *fmt, uint64_t a) {
+    return sbp_unit_div(fmt, fmt->one, a);
+}
+static inline uint64_t sbp_unit_mul_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
+    uint64_t w;
+    if (sbp_unit_geo_fast_(fmt, a, b, false, &w)) return w;
+    return sbp_unit_geo_sat_slow_(fmt, a, b, false);
+}
+static inline uint64_t sbp_unit_div_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
+    uint64_t w;
+    if (sbp_unit_geo_fast_(fmt, a, b, true, &w)) return w;
+    return sbp_unit_geo_sat_slow_(fmt, a, b, true);
+}
+static inline uint64_t sbp_unit_recip_sat(const sbp_format_t *fmt, uint64_t a) {
+    return sbp_unit_div_sat(fmt, fmt->one, a);
+}
 
 /* P00F Virtual sign-mirror offset sum/diff (vadd across mp_pos=MSB, mp_neg=MSB-1) */
-sbp_op_result_t sbp_log_offset_add(const sbp_format_t *fmt, uint64_t a, uint64_t b);
-sbp_op_result_t sbp_log_offset_sub(const sbp_format_t *fmt, uint64_t a, uint64_t b);
-uint64_t        sbp_log_offset_add_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b);
-uint64_t        sbp_log_offset_sub_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b);
-uint64_t        sbp_log_offset_neg(const sbp_format_t *fmt, uint64_t a);
+static inline sbp_op_result_t sbp_log_offset_add(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
+    uint64_t w;
+    if (sbp_vadd_fast_(fmt, a, b, &w)) return sbp_make_op_res_inline_(fmt, w, 1ULL);
+    return sbp_log_offset_add_slow_(fmt, a, b);
+}
+static inline sbp_op_result_t sbp_log_offset_sub(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
+    return sbp_log_offset_add(fmt, a, sbp_neg(fmt, b));
+}
+static inline uint64_t sbp_log_offset_add_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
+    uint64_t w;
+    if (sbp_vadd_fast_(fmt, a, b, &w)) return w;
+    return sbp_log_offset_add_sat_slow_(fmt, a, b);
+}
+static inline uint64_t sbp_log_offset_sub_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
+    return sbp_log_offset_add_sat(fmt, a, sbp_neg(fmt, b));
+}
+static inline uint64_t sbp_log_offset_neg(const sbp_format_t *fmt, uint64_t a) {
+    return sbp_neg(fmt, a);
+}
 
 /* Rebase & Overflow Recovery */
 sbp_i128        sbp_rebase_word(sbp_i128 M, sbp_i128 p, sbp_base_t from_base, sbp_base_t to_base);

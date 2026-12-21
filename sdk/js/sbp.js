@@ -389,6 +389,7 @@ export function unitDivSat(fmt, a, b) { return unitGeoCore(fmt, a, b, true, fals
 export function unitRecip(fmt, a)    { return unitDiv(fmt, fmt.one, a); }
 export function unitRecipSat(fmt, a) { return unitDivSat(fmt, fmt.one, a); }
 
+// Exact Coq P00F.vadd: vadd(A, B, cin) = A + B - msb + (sameSign ^ carry)
 function logOffsetAddCore(fmt, a, b, autoRebase) {
   const A = BigInt(a) & fmt.mask;
   const B = BigInt(b) & fmt.mask;
@@ -400,35 +401,24 @@ function logOffsetAddCore(fmt, a, b, autoRebase) {
   if (bInf) return makeOpResult(fmt, B, 1n);
   if (A === fmt.zero) return makeOpResult(fmt, B, 1n);
   if (B === fmt.zero) return makeOpResult(fmt, A, 1n);
-  if (B === sbpNeg(fmt, A)) return makeOpResult(fmt, fmt.zero, 1n);
 
+  const sum = A + B;
+  if (sum === fmt.mask) return makeOpResult(fmt, fmt.zero, 1n);
   const mpPos = fmt.msb;
   const mpNeg = fmt.msb - 1n;
-  const negA = A < mpPos;
-  const negB = B < mpPos;
-  const da = negA ? (mpNeg - A) : (A - mpPos);
-  const db = negB ? (mpNeg - B) : (B - mpPos);
+  const sameSign = ((A ^ B) & mpPos) === 0n;
+  const carry = sum > fmt.mask;
+  const raw = sum - mpPos + (sameSign !== carry ? 1n : 0n);
 
-  let resNeg, dRes;
-  if (negA === negB) {
-    resNeg = negA;
-    dRes = da + db;
-  } else if (da > db) {
-    resNeg = negA;
-    dRes = da - db;
-  } else {
-    resNeg = negB;
-    dRes = db - da;
+  if (raw >= fmt.largestNeg && raw <= fmt.largestPos) {
+    return makeOpResult(fmt, raw, 1n);
   }
-
-  const maxD = fmt.largestPos - mpPos;
-  if (dRes <= maxD) {
-    const w = resNeg ? (mpNeg - dRes) : (mpPos + dRes);
-    return makeOpResult(fmt, w, 1n);
-  }
+  const resNeg = raw < fmt.largestNeg;
   if (!autoRebase) {
     return makeOpResult(fmt, resNeg ? fmt.negInf : fmt.posInf, 1n);
   }
+  const dRes = resNeg ? (mpNeg - raw) : (raw - mpPos);
+  const maxD = fmt.largestPos - mpPos;
   const k = ceilDivBig(dRes, maxD);
   const dReb = roundHalfAway(dRes, k);
   const outFmt = scaleFormat(fmt, k);
