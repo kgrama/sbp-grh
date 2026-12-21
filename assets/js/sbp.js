@@ -12,7 +12,7 @@ function renderHome() {
   const stat = (n, l) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`;
   const entry = (href, t, d) => `<a class="entry" href="${href}"><h3>${t}</h3><p>${d}</p></a>`;
   $("#v-home").innerHTML = `<article class="doc">` +
-    `<h1>SBP Coq Engine</h1>` +
+    `<h1>SBP</h1>` +
     `<p class="lead placeholder">Placeholder: one or two sentences on what SBP is and what this site holds.</p>` +
     `<p class="placeholder">Placeholder: a short paragraph on how the Coq/Rocq 9.1.1 engine, the statement cards and the publications relate.</p>` +
     `<div class="stats">` +

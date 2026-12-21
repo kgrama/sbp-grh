@@ -1,7 +1,7 @@
 (* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
    Copyright (c) 2026 kgrama. No patent license is granted. *)
 (** * P108j_OpenAiAnalyticPort.v — Port of OpenAI Analytic Number Theory &
- *   ERH Finite-Comparison Primitives to SBP Coq
+ *   ERH Finite-Comparison Primitives to SBP
  *
  *  Ports purely analytic and finite-comparison modules from `/external/openai-math`:
  *    1. Periodic zero-mean character-sum bounds (`PrimeGaps/ZeroFreeBounds.lean`):

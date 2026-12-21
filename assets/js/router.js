@@ -77,7 +77,7 @@ function routeApply() {
     if (a.dataset.top === r.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   const nav = sideNav(r);
-  $("#shell").classList.toggle("no-side", !nav);
+  $("#shell").classList.toggle("empty-side", !nav);
   $("#side-nav").innerHTML = nav;
   const key = r.tab + "/" + r.view;
   document.querySelectorAll(".side-ctl").forEach((c) => (c.hidden = c.dataset.view !== key));
