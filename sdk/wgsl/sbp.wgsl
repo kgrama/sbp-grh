@@ -86,34 +86,8 @@ fn mul_u32_wide(a: u32, b: u32) -> vec2<u32> {
     return vec2<u32>(lo, hi);
 }
 
-// Carry-safe (hi:lo) ceil_div by den (den > 0). Handles 33-bit sums from SBP32.
-fn ceil_div_wide_u32(lo: u32, hi: u32, den: u32) -> u32 {
-    if (hi == 0u) { return ceil_div_u32(lo, den); }
-    var q: u32 = 0u;
-    var rem: u32 = hi;
-    var sub_lo = lo;
-    var sub_hi = hi;
-    if (sub_lo == 0u) {
-        sub_hi = sub_hi - 1u;
-        sub_lo = 0xFFFFFFFFu;
-    } else {
-        sub_lo = sub_lo - 1u;
-    }
-    rem = sub_hi;
-    for (var i: i32 = 31; i >= 0; i = i - 1) {
-        let top = (rem >> 31u) != 0u;
-        rem = (rem << 1u) | ((sub_lo >> u32(i)) & 1u);
-        if (top || rem >= den) {
-            rem = rem - den;
-            q = q | (1u << u32(i));
-        }
-    }
-    return q + 1u;
-}
-
-// Round-half-away division of (hi:lo) by den (hi < den -> quotient fits in u32).
-fn round_half_away_wide_u32(lo: u32, hi: u32, den: u32) -> u32 {
-    if (hi == 0u) { return round_half_away_u32(lo, den); }
+// Restoring division of (hi:lo) by den (hi < den -> quotient fits in u32). Returns vec2<u32>(q, rem).
+fn divmod_wide_u32(lo: u32, hi: u32, den: u32) -> vec2<u32> {
     var q: u32 = 0u;
     var rem: u32 = hi;
     for (var i: i32 = 31; i >= 0; i = i - 1) {
@@ -124,8 +98,29 @@ fn round_half_away_wide_u32(lo: u32, hi: u32, den: u32) -> u32 {
             q = q | (1u << u32(i));
         }
     }
-    if (rem >= den - rem) { return q + 1u; }
-    return q;
+    return vec2<u32>(q, rem);
+}
+
+// Carry-safe (hi:lo) ceil_div by den (den > 0). Handles 33-bit sums from SBP32.
+fn ceil_div_wide_u32(lo: u32, hi: u32, den: u32) -> u32 {
+    if (hi == 0u) { return ceil_div_u32(lo, den); }
+    var sub_lo = lo;
+    var sub_hi = hi;
+    if (sub_lo == 0u) {
+        sub_hi = sub_hi - 1u;
+        sub_lo = 0xFFFFFFFFu;
+    } else {
+        sub_lo = sub_lo - 1u;
+    }
+    return divmod_wide_u32(sub_lo, sub_hi, den).x + 1u;
+}
+
+// Round-half-away division of (hi:lo) by den (hi < den -> quotient fits in u32).
+fn round_half_away_wide_u32(lo: u32, hi: u32, den: u32) -> u32 {
+    if (hi == 0u) { return round_half_away_u32(lo, den); }
+    let qr = divmod_wide_u32(lo, hi, den);
+    if (qr.y >= den - qr.y) { return qr.x + 1u; }
+    return qr.x;
 }
 
 // Exact arithmetic floor shift matching Rocq Z.shiftr (toward -infinity).

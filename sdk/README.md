@@ -246,6 +246,9 @@ gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/test_sbp.c -o /tmp/test
 gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/test_berkeley.c -o /tmp/test_berkeley -lm && /tmp/test_berkeley
 gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/test_ieee_small.c -o /tmp/test_ieee_small -lm && /tmp/test_ieee_small
 
+# C++17 wrapper (sbp::Word, sbp::Polar, cross-format alignment, gray)
+gcc -std=c11 -O2 -c sdk/c/sbp.c -o /tmp/sbp.o && g++ -std=c++17 -O2 -Wall -Wextra -Werror -Isdk/c /tmp/sbp.o sdk/c/test_sbp.cpp -o /tmp/test_sbp_cpp -lm && /tmp/test_sbp_cpp
+
 # Rust (unit tests + Rocq vectors + Berkeley + small-float + width-tier equivalence)
 cargo test --manifest-path sdk/rust/Cargo.toml --target-dir /tmp/sbp_rust_target
 

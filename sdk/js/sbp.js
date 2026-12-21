@@ -315,8 +315,11 @@ export function hetSum(M, remap, a, b) {
   return lineAdd(M, a, lineRemap(M, remap, b));
 }
 
-function clampPosRail(fmt, target, resNeg) {
-  const invBase = fmt.base.scaleNum < 0n;
+function ceilDivBig(num, den) {
+  return num === 0n ? 0n : (num + den - 1n) / den;
+}
+
+function clampPosRail(fmt, target, resNeg, invBase = fmt.base.scaleNum < 0n) {
   let posOut;
   if (target < fmt.smallestPos) {
     posOut = invBase ? fmt.posInf : fmt.zero;
@@ -335,8 +338,7 @@ function recoverPosDisp(fmt, d, resNeg) {
     return makeOpResult(fmt, out, 1n);
   }
   const maxD = d > 0n ? (fmt.largestPos - fmt.one) : (fmt.one - fmt.smallestPos);
-  const ad = absBig(d);
-  const k = (ad + maxD - 1n) / maxD;
+  const k = ceilDivBig(absBig(d), maxD);
   const dReb = roundHalfAway(d, k);
   const outFmt = scaleFormat(fmt, k);
   const posWord = outFmt.one + dReb;
@@ -344,12 +346,7 @@ function recoverPosDisp(fmt, d, resNeg) {
   return makeOpResult(outFmt, outWord, k);
 }
 
-/**
- * Signed, sentinel-aware geometric unit-offset multiplication (mirror = fmt.one, P00 & P00F):
- * - unitMul(fmt, a, b): automatically triggers overflow-recovery rebase (B -> B^k) on out-of-range carries.
- * - unitMulSat(fmt, a, b): fixed-base saturating multiplication returning a bare BigInt word.
- */
-export function unitMul(fmt, a, b) {
+function unitGeoCore(fmt, a, b, isDiv, autoRebase) {
   const A = BigInt(a) & fmt.mask;
   const B = BigInt(b) & fmt.mask;
   if (A === fmt.nan || B === fmt.nan) return makeOpResult(fmt, fmt.nan, 1n);
@@ -357,105 +354,48 @@ export function unitMul(fmt, a, b) {
   const bInf = B === fmt.posInf || B === fmt.negInf;
   const aZero = A === fmt.zero;
   const bZero = B === fmt.zero;
-  if ((aZero && bInf) || (aInf && bZero)) return makeOpResult(fmt, fmt.nan, 1n);
-  if (aZero || bZero) return makeOpResult(fmt, fmt.zero, 1n);
+  if (isDiv) {
+    if ((aZero && bZero) || (aInf && bInf)) return makeOpResult(fmt, fmt.nan, 1n);
+    if (bZero) return makeOpResult(fmt, A < fmt.msb ? fmt.negInf : fmt.posInf, 1n);
+    if (aZero || bInf) return makeOpResult(fmt, fmt.zero, 1n);
+  } else {
+    if ((aZero && bInf) || (aInf && bZero)) return makeOpResult(fmt, fmt.nan, 1n);
+    if (aZero || bZero) return makeOpResult(fmt, fmt.zero, 1n);
+  }
   const negA = A < fmt.msb;
   const negB = B < fmt.msb;
   const resNeg = negA !== negB;
   if (aInf || bInf) return makeOpResult(fmt, resNeg ? fmt.negInf : fmt.posInf, 1n);
   const posA = negA ? sbpNeg(fmt, A) : A;
   const posB = negB ? sbpNeg(fmt, B) : B;
-  const dSum = (posA - fmt.one) + (posB - fmt.one);
-  return recoverPosDisp(fmt, dSum, resNeg);
-}
-
-export function unitMulSat(fmt, a, b) {
-  const A = BigInt(a) & fmt.mask;
-  const B = BigInt(b) & fmt.mask;
-  if (A === fmt.nan || B === fmt.nan) return fmt.nan;
-  const aInf = A === fmt.posInf || A === fmt.negInf;
-  const bInf = B === fmt.posInf || B === fmt.negInf;
-  const aZero = A === fmt.zero;
-  const bZero = B === fmt.zero;
-  if ((aZero && bInf) || (aInf && bZero)) return fmt.nan;
-  if (aZero || bZero) return fmt.zero;
-  const negA = A < fmt.msb;
-  const negB = B < fmt.msb;
-  const resNeg = negA !== negB;
-  if (aInf || bInf) return resNeg ? fmt.negInf : fmt.posInf;
-  const posA = negA ? sbpNeg(fmt, A) : A;
-  const posB = negB ? sbpNeg(fmt, B) : B;
-  const target = fmt.one + (posA - fmt.one) + (posB - fmt.one);
-  return clampPosRail(fmt, target, resNeg);
-}
-
-/** Signed, sentinel-aware geometric unit-offset division (mirror = fmt.one) with auto overflow-recovery rebase. */
-export function unitDiv(fmt, a, b) {
-  const A = BigInt(a) & fmt.mask;
-  const B = BigInt(b) & fmt.mask;
-  if (A === fmt.nan || B === fmt.nan) return makeOpResult(fmt, fmt.nan, 1n);
-  const aInf = A === fmt.posInf || A === fmt.negInf;
-  const bInf = B === fmt.posInf || B === fmt.negInf;
-  const aZero = A === fmt.zero;
-  const bZero = B === fmt.zero;
-  if ((aZero && bZero) || (aInf && bInf)) return makeOpResult(fmt, fmt.nan, 1n);
-  if (bZero) return makeOpResult(fmt, A < fmt.msb ? fmt.negInf : fmt.posInf, 1n);
-  if (aZero || bInf) return makeOpResult(fmt, fmt.zero, 1n);
-  const negA = A < fmt.msb;
-  const negB = B < fmt.msb;
-  const resNeg = negA !== negB;
-  if (aInf) return makeOpResult(fmt, resNeg ? fmt.negInf : fmt.posInf, 1n);
-  const posA = negA ? sbpNeg(fmt, A) : A;
-  const posB = negB ? sbpNeg(fmt, B) : B;
-  const dDiff = (posA - fmt.one) - (posB - fmt.one);
-  return recoverPosDisp(fmt, dDiff, resNeg);
-}
-
-export function unitDivSat(fmt, a, b) {
-  const A = BigInt(a) & fmt.mask;
-  const B = BigInt(b) & fmt.mask;
-  if (A === fmt.nan || B === fmt.nan) return fmt.nan;
-  const aInf = A === fmt.posInf || A === fmt.negInf;
-  const bInf = B === fmt.posInf || B === fmt.negInf;
-  const aZero = A === fmt.zero;
-  const bZero = B === fmt.zero;
-  if ((aZero && bZero) || (aInf && bInf)) return fmt.nan;
-  if (bZero) return A < fmt.msb ? fmt.negInf : fmt.posInf;
-  if (aZero || bInf) return fmt.zero;
-  const negA = A < fmt.msb;
-  const negB = B < fmt.msb;
-  const resNeg = negA !== negB;
-  if (aInf) return resNeg ? fmt.negInf : fmt.posInf;
-  const posA = negA ? sbpNeg(fmt, A) : A;
-  const posB = negB ? sbpNeg(fmt, B) : B;
-  const target = fmt.one + (posA - fmt.one) - (posB - fmt.one);
-  return clampPosRail(fmt, target, resNeg);
-}
-
-/** Signed, sentinel-aware geometric reciprocal 1/a (auto-rebases extreme sub-unit codes [MSB..MSB+2]). */
-export function unitRecip(fmt, a) {
-  return unitDiv(fmt, fmt.one, a);
-}
-
-export function unitRecipSat(fmt, a) {
-  return unitDivSat(fmt, fmt.one, a);
+  const da = posA - fmt.one;
+  const db = posB - fmt.one;
+  const disp = isDiv ? (da - db) : (da + db);
+  if (autoRebase) return recoverPosDisp(fmt, disp, resNeg);
+  return makeOpResult(fmt, clampPosRail(fmt, fmt.one + disp, resNeg), 1n);
 }
 
 /**
- * Virtual sign-mirror offset sum & difference (P00F.virtual_sign_mirror_four_cases, flanks mp_pos=MSB, mp_neg=MSB-1):
- * - Exact O(1) opposite-sign cancellation to 0 (A + sbpNeg(A) = 0, A - A = 0)
- * - Sentinel propagation
- * - Automatic overflow-recovery rebase (B -> B^k) when da + db exceeds largestPos - MSB
+ * Signed, sentinel-aware geometric unit-offset multiplication & division (mirror = fmt.one, P00 & P00F):
+ * - unitMul / unitDiv: auto-rebase (B -> B^k) on out-of-range carries.
+ * - unitMulSat / unitDivSat: fixed-base saturating variants returning a bare BigInt word.
  */
-export function logOffsetAdd(fmt, a, b) {
+export function unitMul(fmt, a, b)    { return unitGeoCore(fmt, a, b, false, true); }
+export function unitMulSat(fmt, a, b) { return unitGeoCore(fmt, a, b, false, false).word; }
+export function unitDiv(fmt, a, b)    { return unitGeoCore(fmt, a, b, true, true); }
+export function unitDivSat(fmt, a, b) { return unitGeoCore(fmt, a, b, true, false).word; }
+
+/** Signed, sentinel-aware geometric reciprocal 1/a (auto-rebases extreme sub-unit codes [MSB..MSB+2]). */
+export function unitRecip(fmt, a)    { return unitDiv(fmt, fmt.one, a); }
+export function unitRecipSat(fmt, a) { return unitDivSat(fmt, fmt.one, a); }
+
+function logOffsetAddCore(fmt, a, b, autoRebase) {
   const A = BigInt(a) & fmt.mask;
   const B = BigInt(b) & fmt.mask;
   if (A === fmt.nan || B === fmt.nan) return makeOpResult(fmt, fmt.nan, 1n);
   const aInf = A === fmt.posInf || A === fmt.negInf;
   const bInf = B === fmt.posInf || B === fmt.negInf;
-  if (aInf && bInf) {
-    return makeOpResult(fmt, A === B ? A : fmt.nan, 1n);
-  }
+  if (aInf && bInf) return makeOpResult(fmt, A === B ? A : fmt.nan, 1n);
   if (aInf) return makeOpResult(fmt, A, 1n);
   if (bInf) return makeOpResult(fmt, B, 1n);
   if (A === fmt.zero) return makeOpResult(fmt, B, 1n);
@@ -486,49 +426,23 @@ export function logOffsetAdd(fmt, a, b) {
     const w = resNeg ? (mpNeg - dRes) : (mpPos + dRes);
     return makeOpResult(fmt, w, 1n);
   }
-  const k = (dRes + maxD - 1n) / maxD;
+  if (!autoRebase) {
+    return makeOpResult(fmt, resNeg ? fmt.negInf : fmt.posInf, 1n);
+  }
+  const k = ceilDivBig(dRes, maxD);
   const dReb = roundHalfAway(dRes, k);
   const outFmt = scaleFormat(fmt, k);
   const w = resNeg ? (mpNeg - dReb) : (mpPos + dReb);
   return makeOpResult(outFmt, w, k);
 }
 
-export function logOffsetAddSat(fmt, a, b) {
-  const A = BigInt(a) & fmt.mask;
-  const B = BigInt(b) & fmt.mask;
-  if (A === fmt.nan || B === fmt.nan) return fmt.nan;
-  const aInf = A === fmt.posInf || A === fmt.negInf;
-  const bInf = B === fmt.posInf || B === fmt.negInf;
-  if (aInf && bInf) return A === B ? A : fmt.nan;
-  if (aInf) return A;
-  if (bInf) return B;
-  if (A === fmt.zero) return B;
-  if (B === fmt.zero) return A;
-  if (B === sbpNeg(fmt, A)) return fmt.zero;
-
-  const mpPos = fmt.msb;
-  const mpNeg = fmt.msb - 1n;
-  const negA = A < mpPos;
-  const negB = B < mpPos;
-  const da = negA ? (mpNeg - A) : (A - mpPos);
-  const db = negB ? (mpNeg - B) : (B - mpPos);
-
-  let resNeg, dRes;
-  if (negA === negB) {
-    resNeg = negA;
-    dRes = da + db;
-  } else if (da > db) {
-    resNeg = negA;
-    dRes = da - db;
-  } else {
-    resNeg = negB;
-    dRes = db - da;
-  }
-
-  const maxD = fmt.largestPos - mpPos;
-  if (dRes > maxD) return resNeg ? fmt.negInf : fmt.posInf;
-  return resNeg ? (mpNeg - dRes) : (mpPos + dRes);
-}
+/**
+ * Virtual sign-mirror offset sum & difference (P00F.virtual_sign_mirror_four_cases, flanks mp_pos=MSB, mp_neg=MSB-1):
+ * - Exact O(1) opposite-sign cancellation to 0 (A + sbpNeg(A) = 0, A - A = 0)
+ * - Sentinel propagation & automatic overflow-recovery rebase (B -> B^k) when da + db > largestPos - MSB
+ */
+export function logOffsetAdd(fmt, a, b)    { return logOffsetAddCore(fmt, a, b, true); }
+export function logOffsetAddSat(fmt, a, b) { return logOffsetAddCore(fmt, a, b, false).word; }
 
 export function logOffsetNeg(fmt, a) {
   return sbpNeg(fmt, a);
@@ -571,22 +485,16 @@ export class SbpWord {
     this.fmt = fmt;
     this.bits = BigInt(bits) & fmt.mask;
   }
-  static _alignGeo(lhs, rhs) {
+  static _alignWith(lhs, rhs, convert) {
     if (!(rhs instanceof SbpWord)) return [lhs.fmt, lhs.bits, BigInt(rhs) & lhs.fmt.mask];
     if (sameFormatScale(lhs.fmt, rhs.fmt)) return [lhs.fmt, lhs.bits, rhs.bits];
     const common = chooseWiderFormat(lhs.fmt, rhs.fmt);
-    const a = sameFormatScale(lhs.fmt, common) ? lhs.bits : convertFormat(lhs.fmt, common, lhs.bits);
-    const b = sameFormatScale(rhs.fmt, common) ? rhs.bits : convertFormat(rhs.fmt, common, rhs.bits);
+    const a = sameFormatScale(lhs.fmt, common) ? lhs.bits : convert(lhs.fmt, common, lhs.bits);
+    const b = sameFormatScale(rhs.fmt, common) ? rhs.bits : convert(rhs.fmt, common, rhs.bits);
     return [common, a, b];
   }
-  static _alignOff(lhs, rhs) {
-    if (!(rhs instanceof SbpWord)) return [lhs.fmt, lhs.bits, BigInt(rhs) & lhs.fmt.mask];
-    if (sameFormatScale(lhs.fmt, rhs.fmt)) return [lhs.fmt, lhs.bits, rhs.bits];
-    const common = chooseWiderFormat(lhs.fmt, rhs.fmt);
-    const a = sameFormatScale(lhs.fmt, common) ? lhs.bits : convertOffsetFormat(lhs.fmt, common, lhs.bits);
-    const b = sameFormatScale(rhs.fmt, common) ? rhs.bits : convertOffsetFormat(rhs.fmt, common, rhs.bits);
-    return [common, a, b];
-  }
+  static _alignGeo(lhs, rhs) { return SbpWord._alignWith(lhs, rhs, convertFormat); }
+  static _alignOff(lhs, rhs) { return SbpWord._alignWith(lhs, rhs, convertOffsetFormat); }
   add(rhs) {
     const [f, a, b] = SbpWord._alignOff(this, rhs);
     const r = logOffsetAdd(f, a, b);
@@ -828,15 +736,21 @@ export class SbpPolar {
   valueOf()  { return this.bits; }
 }
 
+function mapSentinel(cls, toFmt) {
+  if (cls === "zero") return toFmt.zero;
+  if (cls === "neg_inf") return toFmt.negInf;
+  if (cls === "pos_inf") return toFmt.posInf;
+  if (cls === "nan") return toFmt.nan;
+  return null;
+}
+
 /**
  * Mutual SBP-to-SBP geometric format conversion (around 1.0 mirror, symmetric roundHalfAway, handles lnBase < 0).
  */
 export function convertFormat(fromFmt, toFmt, w) {
   const cls = classify(fromFmt, w);
-  if (cls === "zero") return toFmt.zero;
-  if (cls === "neg_inf") return toFmt.negInf;
-  if (cls === "pos_inf") return toFmt.posInf;
-  if (cls === "nan") return toFmt.nan;
+  const sent = mapSentinel(cls, toFmt);
+  if (sent !== null) return sent;
   const neg = cls === "finite_neg";
   const posW = neg ? sbpNeg(fromFmt, w) : (BigInt(w) & fromFmt.mask);
   const d = posW - fromFmt.one;
@@ -852,10 +766,8 @@ export function convertFormat(fromFmt, toFmt, w) {
  */
 export function convertOffsetFormat(fromFmt, toFmt, w) {
   const cls = classify(fromFmt, w);
-  if (cls === "zero") return toFmt.zero;
-  if (cls === "neg_inf") return toFmt.negInf;
-  if (cls === "pos_inf") return toFmt.posInf;
-  if (cls === "nan") return toFmt.nan;
+  const sent = mapSentinel(cls, toFmt);
+  if (sent !== null) return sent;
   let neg = cls === "finite_neg";
   const c = BigInt(w) & fromFmt.mask;
   const d = neg ? ((fromFmt.msb - 1n) - c) : (c - fromFmt.msb);
@@ -910,6 +822,10 @@ const _f64View = new DataView(_f64Buf);
 const LN2_HI = 0.6931471803691238;
 const LN2_LO = 1.9082149292705877e-10;
 const DEKKER_SPLIT = 134217729.0; // 2^27 + 1
+const EXP_OVERFLOW_LIMIT = 710.0;
+const EXP_UNDERFLOW_LIMIT = -746.0;
+const SUBNORMAL_SCALE = 18014398509481984.0; // 2^54
+const DEKKER_SHIFT32 = 4294967296.0; // 2^32
 
 function dekkerTwoProd(a, b) {
   const p = a * b;
@@ -944,8 +860,8 @@ export function sbpToDouble(fmt, w, lnBase = fmt.base.lnBase) {
   const qD = Number(qIdx);
   const fracD = Number(rLin) / Number(fmt.rdx);
   const approx = lnBase * (qD + fracD);
-  if (approx > 710.0) return neg ? -Infinity : Infinity;
-  if (approx < -746.0) return 0.0;
+  if (approx > EXP_OVERFLOW_LIMIT) return neg ? -Infinity : Infinity;
+  if (approx < EXP_UNDERFLOW_LIMIT) return 0.0;
   let val;
   if (Math.abs(lnBase - Math.LN2) < 1e-16) {
     val = ldexpF64(Math.exp(fracD * Math.LN2), qD);
@@ -964,7 +880,7 @@ function frexpF64(absX) {
   let v = absX;
   let expAdj = 0;
   if (v < 2.2250738585072014e-308) {
-    v *= 18014398509481984.0; // 2^54
+    v *= SUBNORMAL_SCALE;
     expAdj = -54;
   }
   _f64View.setFloat64(0, v, false);
@@ -989,7 +905,7 @@ export function doubleToSbp(fmt, x, lnBase = fmt.base.lnBase) {
   let d;
   if (lnBase === 1.0 && fmt.linBits >= 32) {
     // 106-bit Dekker split: e * LN2_HI has <= 43 significant bits, so * 2^32 is an exact integer
-    const hiShift = BigInt(Math.round(e * LN2_HI * 4294967296.0)) << BigInt(fmt.linBits - 32);
+    const hiShift = BigInt(Math.round(e * LN2_HI * DEKKER_SHIFT32)) << BigInt(fmt.linBits - 32);
     const loPart = (e * LN2_LO + Math.log(m)) * rdxNum;
     d = hiShift + BigInt(Math.trunc(roundHalfAwayF64(loPart)));
   } else if (Math.abs(lnBase - Math.LN2) < 1e-16) {
@@ -1006,13 +922,7 @@ export function doubleToSbp(fmt, x, lnBase = fmt.base.lnBase) {
     if (!Number.isFinite(rawRem)) return neg ? fmt.negInf : fmt.posInf;
     d = BigInt(q) * fmt.rdx + BigInt(Math.trunc(roundHalfAwayF64(rawRem)));
   }
-  const target = fmt.one + d;
-  const invBase = lnBase < 0;
-  let out;
-  if (target < fmt.smallestPos) out = invBase ? fmt.posInf : fmt.zero;
-  else if (target > fmt.largestPos) out = invBase ? fmt.zero : fmt.posInf;
-  else out = target;
-  return neg ? sbpNeg(fmt, out) : out;
+  return clampPosRail(fmt, fmt.one + d, neg, lnBase < 0);
 }
 
 export function sbpToFloat(fmt, w, lnBase = fmt.base.lnBase) {

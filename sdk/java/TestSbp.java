@@ -269,8 +269,11 @@ public class TestSbp {
 
         // 3. Auto-rebasing Word & Polar checks + 49 mutual conversions
         Sbp.Format f8 = new Sbp.Format(Sbp.Preset.SBP8, Sbp.Base.E);
+        Sbp.Format f16 = new Sbp.Format(Sbp.Preset.SBP16, Sbp.Base.E);
         Sbp.Word s = f8.word(BigInteger.valueOf(0xC3)).add(f8.word(BigInteger.valueOf(0xC5))).add(f8.word(BigInteger.valueOf(0x8A)));
         check(s.bits().equals(BigInteger.valueOf(0xC9)) && s.fmt().base.scaleNum().equals(BigInteger.TWO), "Word chained rebase");
+        Sbp.Word wOne8 = f8.word(f8.one), wOne16 = f16.word(f16.one);
+        check(wOne8.equals(wOne16) && wOne8.hashCode() == wOne16.hashCode(), "Word cross-format equals/hashCode parity");
 
         Sbp.Polar z1 = Sbp.Polar.from(16, 16, BigInteger.valueOf(100), BigInteger.valueOf(500));
         Sbp.Polar z2 = Sbp.Polar.from(16, 16, BigInteger.valueOf(200), BigInteger.valueOf(300));

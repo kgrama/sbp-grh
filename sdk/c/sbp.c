@@ -264,8 +264,11 @@ uint64_t sbp_line_reflect_mod(sbp_i128 M, sbp_u128 N, sbp_i128 p) {
     return sbp_mod_euc(sbp_line_reflect(M, p), N);
 }
 
-static uint64_t clamp_pos_rail(const sbp_format_t *fmt, sbp_i128 target, bool res_neg) {
-    bool inv = fmt->base.scale_num < 0;
+static uint64_t ceil_div_u128(sbp_u128 num, sbp_u128 den) {
+    return num == 0U ? 0ULL : (uint64_t)((num + den - 1U) / den);
+}
+
+static uint64_t clamp_pos_rail_inv(const sbp_format_t *fmt, sbp_i128 target, bool res_neg, bool inv) {
     uint64_t pos_out;
     if (target < (sbp_i128)fmt->smallest_pos) {
         pos_out = inv ? fmt->pos_inf : fmt->zero;
@@ -277,6 +280,10 @@ static uint64_t clamp_pos_rail(const sbp_format_t *fmt, sbp_i128 target, bool re
     return res_neg ? sbp_neg(fmt, pos_out) : pos_out;
 }
 
+static uint64_t clamp_pos_rail(const sbp_format_t *fmt, sbp_i128 target, bool res_neg) {
+    return clamp_pos_rail_inv(fmt, target, res_neg, fmt->base.scale_num < 0);
+}
+
 static sbp_op_result_t recover_pos_disp(const sbp_format_t *fmt, sbp_i128 d, bool res_neg) {
     sbp_i128 raw_pos = (sbp_i128)fmt->one + d;
     if (raw_pos >= (sbp_i128)fmt->smallest_pos && raw_pos <= (sbp_i128)fmt->largest_pos) {
@@ -284,8 +291,7 @@ static sbp_op_result_t recover_pos_disp(const sbp_format_t *fmt, sbp_i128 d, boo
         return make_op_res(fmt, out, 1ULL);
     }
     sbp_u128 max_d = d > 0 ? (sbp_u128)(fmt->largest_pos - fmt->one) : (sbp_u128)(fmt->one - fmt->smallest_pos);
-    sbp_u128 ad    = abs_i128(d);
-    uint64_t k     = (uint64_t)((ad + max_d - 1U) / max_d);
+    uint64_t k     = ceil_div_u128(abs_i128(d), max_d);
     sbp_i128 d_reb = sbp_round_half_away(d, (sbp_i128)k);
     sbp_format_t out_fmt = sbp_scale_format(fmt, k);
     uint64_t pos_w = (uint64_t)((sbp_i128)out_fmt.one + d_reb);
@@ -293,74 +299,46 @@ static sbp_op_result_t recover_pos_disp(const sbp_format_t *fmt, sbp_i128 d, boo
     return make_op_res(&out_fmt, out_w, k);
 }
 
-sbp_op_result_t sbp_unit_mul(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
+static sbp_op_result_t unit_geo_core(const sbp_format_t *fmt, uint64_t a, uint64_t b, bool is_div, bool auto_rebase) {
     uint64_t A = a & fmt->mask, B = b & fmt->mask;
     if (A == fmt->nan || B == fmt->nan) return make_op_res(fmt, fmt->nan, 1ULL);
     bool a_inf = (A == fmt->pos_inf || A == fmt->neg_inf);
     bool b_inf = (B == fmt->pos_inf || B == fmt->neg_inf);
     bool a_z = (A == fmt->zero), b_z = (B == fmt->zero);
-    if ((a_z && b_inf) || (a_inf && b_z)) return make_op_res(fmt, fmt->nan, 1ULL);
-    if (a_z || b_z) return make_op_res(fmt, fmt->zero, 1ULL);
+    if (is_div) {
+        if ((a_z && b_z) || (a_inf && b_inf)) return make_op_res(fmt, fmt->nan, 1ULL);
+        if (b_z) return make_op_res(fmt, A < fmt->msb ? fmt->neg_inf : fmt->pos_inf, 1ULL);
+        if (a_z || b_inf) return make_op_res(fmt, fmt->zero, 1ULL);
+    } else {
+        if ((a_z && b_inf) || (a_inf && b_z)) return make_op_res(fmt, fmt->nan, 1ULL);
+        if (a_z || b_z) return make_op_res(fmt, fmt->zero, 1ULL);
+    }
     bool neg_a = A < fmt->msb, neg_b = B < fmt->msb;
     bool res_neg = neg_a != neg_b;
     if (a_inf || b_inf) return make_op_res(fmt, res_neg ? fmt->neg_inf : fmt->pos_inf, 1ULL);
     uint64_t pos_a = neg_a ? sbp_neg(fmt, A) : A;
     uint64_t pos_b = neg_b ? sbp_neg(fmt, B) : B;
-    sbp_i128 d_sum = ((sbp_i128)pos_a - (sbp_i128)fmt->one) + ((sbp_i128)pos_b - (sbp_i128)fmt->one);
-    return recover_pos_disp(fmt, d_sum, res_neg);
+    sbp_i128 da = (sbp_i128)pos_a - (sbp_i128)fmt->one;
+    sbp_i128 db = (sbp_i128)pos_b - (sbp_i128)fmt->one;
+    sbp_i128 disp = is_div ? (da - db) : (da + db);
+    if (auto_rebase) return recover_pos_disp(fmt, disp, res_neg);
+    return make_op_res(fmt, clamp_pos_rail(fmt, (sbp_i128)fmt->one + disp, res_neg), 1ULL);
+}
+
+sbp_op_result_t sbp_unit_mul(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
+    return unit_geo_core(fmt, a, b, false, true);
 }
 
 uint64_t sbp_unit_mul_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
-    uint64_t A = a & fmt->mask, B = b & fmt->mask;
-    if (A == fmt->nan || B == fmt->nan) return fmt->nan;
-    bool a_inf = (A == fmt->pos_inf || A == fmt->neg_inf);
-    bool b_inf = (B == fmt->pos_inf || B == fmt->neg_inf);
-    bool a_z = (A == fmt->zero), b_z = (B == fmt->zero);
-    if ((a_z && b_inf) || (a_inf && b_z)) return fmt->nan;
-    if (a_z || b_z) return fmt->zero;
-    bool neg_a = A < fmt->msb, neg_b = B < fmt->msb;
-    bool res_neg = neg_a != neg_b;
-    if (a_inf || b_inf) return res_neg ? fmt->neg_inf : fmt->pos_inf;
-    uint64_t pos_a = neg_a ? sbp_neg(fmt, A) : A;
-    uint64_t pos_b = neg_b ? sbp_neg(fmt, B) : B;
-    sbp_i128 target = (sbp_i128)fmt->one + ((sbp_i128)pos_a - (sbp_i128)fmt->one) + ((sbp_i128)pos_b - (sbp_i128)fmt->one);
-    return clamp_pos_rail(fmt, target, res_neg);
+    return unit_geo_core(fmt, a, b, false, false).word;
 }
 
 sbp_op_result_t sbp_unit_div(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
-    uint64_t A = a & fmt->mask, B = b & fmt->mask;
-    if (A == fmt->nan || B == fmt->nan) return make_op_res(fmt, fmt->nan, 1ULL);
-    bool a_inf = (A == fmt->pos_inf || A == fmt->neg_inf);
-    bool b_inf = (B == fmt->pos_inf || B == fmt->neg_inf);
-    bool a_z = (A == fmt->zero), b_z = (B == fmt->zero);
-    if ((a_z && b_z) || (a_inf && b_inf)) return make_op_res(fmt, fmt->nan, 1ULL);
-    if (b_z) return make_op_res(fmt, A < fmt->msb ? fmt->neg_inf : fmt->pos_inf, 1ULL);
-    if (a_z || b_inf) return make_op_res(fmt, fmt->zero, 1ULL);
-    bool neg_a = A < fmt->msb, neg_b = B < fmt->msb;
-    bool res_neg = neg_a != neg_b;
-    if (a_inf) return make_op_res(fmt, res_neg ? fmt->neg_inf : fmt->pos_inf, 1ULL);
-    uint64_t pos_a = neg_a ? sbp_neg(fmt, A) : A;
-    uint64_t pos_b = neg_b ? sbp_neg(fmt, B) : B;
-    sbp_i128 d_diff = ((sbp_i128)pos_a - (sbp_i128)fmt->one) - ((sbp_i128)pos_b - (sbp_i128)fmt->one);
-    return recover_pos_disp(fmt, d_diff, res_neg);
+    return unit_geo_core(fmt, a, b, true, true);
 }
 
 uint64_t sbp_unit_div_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
-    uint64_t A = a & fmt->mask, B = b & fmt->mask;
-    if (A == fmt->nan || B == fmt->nan) return fmt->nan;
-    bool a_inf = (A == fmt->pos_inf || A == fmt->neg_inf);
-    bool b_inf = (B == fmt->pos_inf || B == fmt->neg_inf);
-    bool a_z = (A == fmt->zero), b_z = (B == fmt->zero);
-    if ((a_z && b_z) || (a_inf && b_inf)) return fmt->nan;
-    if (b_z) return A < fmt->msb ? fmt->neg_inf : fmt->pos_inf;
-    if (a_z || b_inf) return fmt->zero;
-    bool neg_a = A < fmt->msb, neg_b = B < fmt->msb;
-    bool res_neg = neg_a != neg_b;
-    if (a_inf) return res_neg ? fmt->neg_inf : fmt->pos_inf;
-    uint64_t pos_a = neg_a ? sbp_neg(fmt, A) : A;
-    uint64_t pos_b = neg_b ? sbp_neg(fmt, B) : B;
-    sbp_i128 target = (sbp_i128)fmt->one + ((sbp_i128)pos_a - (sbp_i128)fmt->one) - ((sbp_i128)pos_b - (sbp_i128)fmt->one);
-    return clamp_pos_rail(fmt, target, res_neg);
+    return unit_geo_core(fmt, a, b, true, false).word;
 }
 
 sbp_op_result_t sbp_unit_recip(const sbp_format_t *fmt, uint64_t a) {
@@ -371,7 +349,7 @@ uint64_t sbp_unit_recip_sat(const sbp_format_t *fmt, uint64_t a) {
     return sbp_unit_div_sat(fmt, fmt->one, a);
 }
 
-sbp_op_result_t sbp_log_offset_add(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
+static sbp_op_result_t log_offset_add_core(const sbp_format_t *fmt, uint64_t a, uint64_t b, bool auto_rebase) {
     uint64_t A = a & fmt->mask, B = b & fmt->mask;
     if (A == fmt->nan || B == fmt->nan) return make_op_res(fmt, fmt->nan, 1ULL);
     bool a_inf = (A == fmt->pos_inf || A == fmt->neg_inf);
@@ -400,40 +378,22 @@ sbp_op_result_t sbp_log_offset_add(const sbp_format_t *fmt, uint64_t a, uint64_t
         uint64_t w = res_neg ? (mp_neg - (uint64_t)d_res) : (mp_pos + (uint64_t)d_res);
         return make_op_res(fmt, w, 1ULL);
     }
-    uint64_t k = (uint64_t)((d_res + max_d - 1U) / max_d);
+    if (!auto_rebase) {
+        return make_op_res(fmt, res_neg ? fmt->neg_inf : fmt->pos_inf, 1ULL);
+    }
+    uint64_t k = ceil_div_u128(d_res, max_d);
     uint64_t d_reb = (uint64_t)sbp_round_half_away((sbp_i128)d_res, (sbp_i128)k);
     sbp_format_t out_fmt = sbp_scale_format(fmt, k);
     uint64_t w = res_neg ? (mp_neg - d_reb) : (mp_pos + d_reb);
     return make_op_res(&out_fmt, w, k);
 }
 
+sbp_op_result_t sbp_log_offset_add(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
+    return log_offset_add_core(fmt, a, b, true);
+}
+
 uint64_t sbp_log_offset_add_sat(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
-    uint64_t A = a & fmt->mask, B = b & fmt->mask;
-    if (A == fmt->nan || B == fmt->nan) return fmt->nan;
-    bool a_inf = (A == fmt->pos_inf || A == fmt->neg_inf);
-    bool b_inf = (B == fmt->pos_inf || B == fmt->neg_inf);
-    if (a_inf && b_inf) return A == B ? A : fmt->nan;
-    if (a_inf) return A;
-    if (b_inf) return B;
-    if (A == fmt->zero) return B;
-    if (B == fmt->zero) return A;
-    if (B == sbp_neg(fmt, A)) return fmt->zero;
-
-    uint64_t mp_pos = fmt->msb;
-    uint64_t mp_neg = fmt->msb - 1ULL;
-    bool neg_a = A < mp_pos, neg_b = B < mp_pos;
-    sbp_u128 da = neg_a ? (sbp_u128)(mp_neg - A) : (sbp_u128)(A - mp_pos);
-    sbp_u128 db = neg_b ? (sbp_u128)(mp_neg - B) : (sbp_u128)(B - mp_pos);
-
-    bool res_neg;
-    sbp_u128 d_res;
-    if (neg_a == neg_b) { res_neg = neg_a; d_res = da + db; }
-    else if (da > db)   { res_neg = neg_a; d_res = da - db; }
-    else                { res_neg = neg_b; d_res = db - da; }
-
-    sbp_u128 max_d = (sbp_u128)(fmt->largest_pos - mp_pos);
-    if (d_res > max_d) return res_neg ? fmt->neg_inf : fmt->pos_inf;
-    return res_neg ? (mp_neg - (uint64_t)d_res) : (mp_pos + (uint64_t)d_res);
+    return log_offset_add_core(fmt, a, b, false).word;
 }
 
 uint64_t sbp_log_offset_neg(const sbp_format_t *fmt, uint64_t a) {
@@ -460,8 +420,7 @@ sbp_recover_t sbp_overflow_recover_op(const sbp_format_t *fmt, sbp_i128 M, sbp_i
     }
     sbp_i128 d = raw - M;
     sbp_u128 max_d = d > 0 ? (sbp_u128)(hi - M) : (sbp_u128)(M - lo);
-    sbp_u128 ad = abs_i128(d);
-    uint64_t k = (uint64_t)((ad + max_d - 1U) / max_d);
+    uint64_t k = ceil_div_u128(abs_i128(d), max_d);
     uint64_t w = (uint64_t)(M + sbp_round_half_away(d, (sbp_i128)k));
     sbp_format_t out_fmt = sbp_scale_format(fmt, k);
     return make_op_res(&out_fmt, w, k);
@@ -580,12 +539,18 @@ uint64_t sbp_cx_rot90(uint8_t wr, uint8_t wt, uint64_t w) {
     return sbp_polar_rot90(wr, wt, w);
 }
 
+static bool map_sentinel_word(sbp_class_t cls, const sbp_format_t *to_fmt, uint64_t *out) {
+    if (cls == SBP_CLS_ZERO)    { *out = to_fmt->zero; return true; }
+    if (cls == SBP_CLS_NEG_INF) { *out = to_fmt->neg_inf; return true; }
+    if (cls == SBP_CLS_POS_INF) { *out = to_fmt->pos_inf; return true; }
+    if (cls == SBP_CLS_NAN)     { *out = to_fmt->nan; return true; }
+    return false;
+}
+
 uint64_t sbp_convert_format(const sbp_format_t *from_fmt, const sbp_format_t *to_fmt, uint64_t w) {
     sbp_class_t cls = sbp_classify(from_fmt, w);
-    if (cls == SBP_CLS_ZERO) return to_fmt->zero;
-    if (cls == SBP_CLS_NEG_INF) return to_fmt->neg_inf;
-    if (cls == SBP_CLS_POS_INF) return to_fmt->pos_inf;
-    if (cls == SBP_CLS_NAN) return to_fmt->nan;
+    uint64_t sent = 0;
+    if (map_sentinel_word(cls, to_fmt, &sent)) return sent;
     bool neg = (cls == SBP_CLS_FINITE_NEG);
     uint64_t pos_w = neg ? sbp_neg(from_fmt, w) : (w & from_fmt->mask);
     sbp_i128 d = (sbp_i128)pos_w - (sbp_i128)from_fmt->one;
@@ -612,10 +577,8 @@ uint64_t sbp_convert_format(const sbp_format_t *from_fmt, const sbp_format_t *to
 
 uint64_t sbp_convert_offset_format(const sbp_format_t *from_fmt, const sbp_format_t *to_fmt, uint64_t w) {
     sbp_class_t cls = sbp_classify(from_fmt, w);
-    if (cls == SBP_CLS_ZERO) return to_fmt->zero;
-    if (cls == SBP_CLS_NEG_INF) return to_fmt->neg_inf;
-    if (cls == SBP_CLS_POS_INF) return to_fmt->pos_inf;
-    if (cls == SBP_CLS_NAN) return to_fmt->nan;
+    uint64_t sent = 0;
+    if (map_sentinel_word(cls, to_fmt, &sent)) return sent;
     bool neg = (cls == SBP_CLS_FINITE_NEG);
     uint64_t c = w & from_fmt->mask;
     uint64_t d = neg ? ((from_fmt->msb - 1ULL) - c) : (c - from_fmt->msb);
@@ -662,9 +625,12 @@ double sbp_linear_offset(const sbp_format_t *fmt, uint64_t w, double ln_base) {
     return neg ? -mag : mag;
 }
 
-static const double SBP_LN2_HI   = 0.6931471803691238;
-static const double SBP_LN2_LO   = 1.9082149292705877e-10;
-static const double SBP_LN2_FULL = 0.69314718055994530942;
+static const double SBP_LN2_HI        = 0.6931471803691238;
+static const double SBP_LN2_LO        = 1.9082149292705877e-10;
+static const double SBP_LN2_FULL      = 0.69314718055994530942;
+static const double SBP_EXP_OVERFLOW  = 710.0;
+static const double SBP_EXP_UNDERFLOW = -746.0;
+static const double SBP_DEKKER_SHIFT32 = 4294967296.0; /* 2^32 */
 
 /* Dekker exact product (Veltkamp split 2^27 + 1): a * b == p_hi + p_lo exactly. */
 static void dekker_two_prod(double a, double b, double *p_hi, double *p_lo) {
@@ -694,8 +660,8 @@ double sbp_to_double(const sbp_format_t *fmt, uint64_t w, double ln_base) {
     double q_d = (double)q_idx;
     double frac_d = (double)r_lin / (double)fmt->rdx;
     double approx = ln_base * (q_d + frac_d);
-    if (approx > 710.0) return neg ? -INFINITY : INFINITY;
-    if (approx < -746.0) return 0.0;
+    if (approx > SBP_EXP_OVERFLOW) return neg ? -INFINITY : INFINITY;
+    if (approx < SBP_EXP_UNDERFLOW) return 0.0;
     double val;
     if (fabs(ln_base - SBP_LN2_FULL) < 1e-16) {
         val = ldexp(exp(frac_d * SBP_LN2_FULL), (int)q_idx);
@@ -729,7 +695,7 @@ uint64_t sbp_from_double(const sbp_format_t *fmt, double x, double ln_base) {
 
     sbp_i128 d;
     if (ln_base == 1.0 && fmt->lin_bits >= 32) {
-        sbp_i128 hi_shift = (sbp_i128)llround((double)e * SBP_LN2_HI * 4294967296.0) << (fmt->lin_bits - 32);
+        sbp_i128 hi_shift = (sbp_i128)llround((double)e * SBP_LN2_HI * SBP_DEKKER_SHIFT32) << (fmt->lin_bits - 32);
         double lo_part = ((double)e * SBP_LN2_LO + log(m)) * rdx_d;
         d = hi_shift + (sbp_i128)round_half_away_f64(lo_part);
     } else if (fabs(ln_base - SBP_LN2_FULL) < 1e-16) {
@@ -752,13 +718,7 @@ uint64_t sbp_from_double(const sbp_format_t *fmt, double x, double ln_base) {
         d = (sbp_i128)q_f * (sbp_i128)fmt->rdx + (sbp_i128)round_half_away_f64(raw_r);
     }
 
-    sbp_i128 target = (sbp_i128)fmt->one + d;
-    bool inv = ln_base < 0.0;
-    uint64_t out;
-    if (target < (sbp_i128)fmt->smallest_pos) out = inv ? fmt->pos_inf : fmt->zero;
-    else if (target > (sbp_i128)fmt->largest_pos) out = inv ? fmt->zero : fmt->pos_inf;
-    else out = (uint64_t)target;
-    return neg ? sbp_neg(fmt, out) : out;
+    return clamp_pos_rail_inv(fmt, (sbp_i128)fmt->one + d, neg, ln_base < 0.0);
 }
 
 float sbp_to_float(const sbp_format_t *fmt, uint64_t w, double ln_base) {

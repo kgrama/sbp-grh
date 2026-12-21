@@ -402,8 +402,16 @@ func (f Format) Word(bits uint64) Word                { return Word{Fmt: f, Bits
 
 func u64ToBig(x uint64) *big.Int { return new(big.Int).SetUint64(x) }
 
-func clampPosRail(f Format, target *big.Int, resNeg bool) uint64 {
-	inv := f.Base.ScaleNum.Sign() < 0
+func ceilDivBig(num, den *big.Int) *big.Int {
+	if num.Sign() == 0 {
+		return big.NewInt(0)
+	}
+	r := new(big.Int).Add(num, den)
+	r.Sub(r, bigOne)
+	return r.Quo(r, den)
+}
+
+func clampPosRailInv(f Format, target *big.Int, resNeg, inv bool) uint64 {
 	var posOut uint64
 	if target.Cmp(u64ToBig(f.SmallestPos)) < 0 {
 		if inv {
@@ -426,6 +434,10 @@ func clampPosRail(f Format, target *big.Int, resNeg bool) uint64 {
 	return posOut
 }
 
+func clampPosRail(f Format, target *big.Int, resNeg bool) uint64 {
+	return clampPosRailInv(f, target, resNeg, f.Base.ScaleNum.Sign() < 0)
+}
+
 func recoverPosDisp(f Format, d *big.Int, resNeg bool) OpResult {
 	rawPos := new(big.Int).Add(u64ToBig(f.One), d)
 	if rawPos.Cmp(u64ToBig(f.SmallestPos)) >= 0 && rawPos.Cmp(u64ToBig(f.LargestPos)) <= 0 {
@@ -441,10 +453,7 @@ func recoverPosDisp(f Format, d *big.Int, resNeg bool) OpResult {
 	} else {
 		maxD = u64ToBig(f.One - f.SmallestPos)
 	}
-	ad := new(big.Int).Abs(d)
-	kBig := new(big.Int).Add(ad, maxD)
-	kBig.Sub(kBig, bigOne)
-	kBig.Quo(kBig, maxD)
+	kBig := ceilDivBig(new(big.Int).Abs(d), maxD)
 	k := kBig.Uint64()
 	dReb := RoundHalfAway(d, kBig)
 	outFmt := f.Scaled(k)
@@ -584,7 +593,7 @@ func LineSubU64N(m, mask uint64, a, b, out []uint64) {
 
 // Signed geometric unit-offset arithmetic (mirror = One)
 
-func UnitMul(f Format, a, b uint64) OpResult {
+func unitGeoCore(f Format, a, b uint64, isDiv, autoRebase bool) OpResult {
 	A, B := a&f.Mask, b&f.Mask
 	if A == f.Nan || B == f.Nan {
 		return makeOpResult(f, f.Nan, 1)
@@ -592,11 +601,26 @@ func UnitMul(f Format, a, b uint64) OpResult {
 	aInf := A == f.PosInf || A == f.NegInf
 	bInf := B == f.PosInf || B == f.NegInf
 	aZ, bZ := A == f.Zero, B == f.Zero
-	if (aZ && bInf) || (aInf && bZ) {
-		return makeOpResult(f, f.Nan, 1)
-	}
-	if aZ || bZ {
-		return makeOpResult(f, f.Zero, 1)
+	if isDiv {
+		if (aZ && bZ) || (aInf && bInf) {
+			return makeOpResult(f, f.Nan, 1)
+		}
+		if bZ {
+			if A < f.Msb {
+				return makeOpResult(f, f.NegInf, 1)
+			}
+			return makeOpResult(f, f.PosInf, 1)
+		}
+		if aZ || bInf {
+			return makeOpResult(f, f.Zero, 1)
+		}
+	} else {
+		if (aZ && bInf) || (aInf && bZ) {
+			return makeOpResult(f, f.Nan, 1)
+		}
+		if aZ || bZ {
+			return makeOpResult(f, f.Zero, 1)
+		}
 	}
 	negA, negB := A < f.Msb, B < f.Msb
 	resNeg := negA != negB
@@ -614,138 +638,30 @@ func UnitMul(f Format, a, b uint64) OpResult {
 		posB = f.SbpNeg(B)
 	}
 	one := u64ToBig(f.One)
-	dSum := new(big.Int).Add(
-		new(big.Int).Sub(u64ToBig(posA), one),
-		new(big.Int).Sub(u64ToBig(posB), one),
-	)
-	return recoverPosDisp(f, dSum, resNeg)
+	da := new(big.Int).Sub(u64ToBig(posA), one)
+	db := new(big.Int).Sub(u64ToBig(posB), one)
+	var disp *big.Int
+	if isDiv {
+		disp = new(big.Int).Sub(da, db)
+	} else {
+		disp = new(big.Int).Add(da, db)
+	}
+	if autoRebase {
+		return recoverPosDisp(f, disp, resNeg)
+	}
+	return makeOpResult(f, clampPosRail(f, new(big.Int).Add(one, disp), resNeg), 1)
 }
 
-func UnitMulSat(f Format, a, b uint64) uint64 {
-	A, B := a&f.Mask, b&f.Mask
-	if A == f.Nan || B == f.Nan {
-		return f.Nan
-	}
-	aInf := A == f.PosInf || A == f.NegInf
-	bInf := B == f.PosInf || B == f.NegInf
-	aZ, bZ := A == f.Zero, B == f.Zero
-	if (aZ && bInf) || (aInf && bZ) {
-		return f.Nan
-	}
-	if aZ || bZ {
-		return f.Zero
-	}
-	negA, negB := A < f.Msb, B < f.Msb
-	resNeg := negA != negB
-	if aInf || bInf {
-		if resNeg {
-			return f.NegInf
-		}
-		return f.PosInf
-	}
-	posA, posB := A, B
-	if negA {
-		posA = f.SbpNeg(A)
-	}
-	if negB {
-		posB = f.SbpNeg(B)
-	}
-	one := u64ToBig(f.One)
-	target := new(big.Int).Add(one, new(big.Int).Sub(u64ToBig(posA), one))
-	target.Add(target, new(big.Int).Sub(u64ToBig(posB), one))
-	return clampPosRail(f, target, resNeg)
-}
-
-func UnitDiv(f Format, a, b uint64) OpResult {
-	A, B := a&f.Mask, b&f.Mask
-	if A == f.Nan || B == f.Nan {
-		return makeOpResult(f, f.Nan, 1)
-	}
-	aInf := A == f.PosInf || A == f.NegInf
-	bInf := B == f.PosInf || B == f.NegInf
-	aZ, bZ := A == f.Zero, B == f.Zero
-	if (aZ && bZ) || (aInf && bInf) {
-		return makeOpResult(f, f.Nan, 1)
-	}
-	if bZ {
-		if A < f.Msb {
-			return makeOpResult(f, f.NegInf, 1)
-		}
-		return makeOpResult(f, f.PosInf, 1)
-	}
-	if aZ || bInf {
-		return makeOpResult(f, f.Zero, 1)
-	}
-	negA, negB := A < f.Msb, B < f.Msb
-	resNeg := negA != negB
-	if aInf {
-		if resNeg {
-			return makeOpResult(f, f.NegInf, 1)
-		}
-		return makeOpResult(f, f.PosInf, 1)
-	}
-	posA, posB := A, B
-	if negA {
-		posA = f.SbpNeg(A)
-	}
-	if negB {
-		posB = f.SbpNeg(B)
-	}
-	one := u64ToBig(f.One)
-	dDiff := new(big.Int).Sub(
-		new(big.Int).Sub(u64ToBig(posA), one),
-		new(big.Int).Sub(u64ToBig(posB), one),
-	)
-	return recoverPosDisp(f, dDiff, resNeg)
-}
-
-func UnitDivSat(f Format, a, b uint64) uint64 {
-	A, B := a&f.Mask, b&f.Mask
-	if A == f.Nan || B == f.Nan {
-		return f.Nan
-	}
-	aInf := A == f.PosInf || A == f.NegInf
-	bInf := B == f.PosInf || B == f.NegInf
-	aZ, bZ := A == f.Zero, B == f.Zero
-	if (aZ && bZ) || (aInf && bInf) {
-		return f.Nan
-	}
-	if bZ {
-		if A < f.Msb {
-			return f.NegInf
-		}
-		return f.PosInf
-	}
-	if aZ || bInf {
-		return f.Zero
-	}
-	negA, negB := A < f.Msb, B < f.Msb
-	resNeg := negA != negB
-	if aInf {
-		if resNeg {
-			return f.NegInf
-		}
-		return f.PosInf
-	}
-	posA, posB := A, B
-	if negA {
-		posA = f.SbpNeg(A)
-	}
-	if negB {
-		posB = f.SbpNeg(B)
-	}
-	one := u64ToBig(f.One)
-	target := new(big.Int).Add(one, new(big.Int).Sub(u64ToBig(posA), one))
-	target.Sub(target, new(big.Int).Sub(u64ToBig(posB), one))
-	return clampPosRail(f, target, resNeg)
-}
-
-func UnitRecip(f Format, a uint64) OpResult  { return UnitDiv(f, f.One, a) }
-func UnitRecipSat(f Format, a uint64) uint64 { return UnitDivSat(f, f.One, a) }
+func UnitMul(f Format, a, b uint64) OpResult  { return unitGeoCore(f, a, b, false, true) }
+func UnitMulSat(f Format, a, b uint64) uint64 { return unitGeoCore(f, a, b, false, false).Word }
+func UnitDiv(f Format, a, b uint64) OpResult  { return unitGeoCore(f, a, b, true, true) }
+func UnitDivSat(f Format, a, b uint64) uint64 { return unitGeoCore(f, a, b, true, false).Word }
+func UnitRecip(f Format, a uint64) OpResult   { return UnitDiv(f, f.One, a) }
+func UnitRecipSat(f Format, a uint64) uint64  { return UnitDivSat(f, f.One, a) }
 
 // Virtual sign-mirror offset ops (P00F.vadd across mp_pos=MSB, mp_neg=MSB-1)
 
-func LogOffsetAdd(f Format, a, b uint64) OpResult {
+func logOffsetAddCore(f Format, a, b uint64, autoRebase bool) OpResult {
 	A, B := a&f.Mask, b&f.Mask
 	if A == f.Nan || B == f.Nan {
 		return makeOpResult(f, f.Nan, 1)
@@ -812,9 +728,13 @@ func LogOffsetAdd(f Format, a, b uint64) OpResult {
 		}
 		return makeOpResult(f, w, 1)
 	}
-	kBig := new(big.Int).Add(dRes, maxD)
-	kBig.Sub(kBig, bigOne)
-	kBig.Quo(kBig, maxD)
+	if !autoRebase {
+		if resNeg {
+			return makeOpResult(f, f.NegInf, 1)
+		}
+		return makeOpResult(f, f.PosInf, 1)
+	}
+	kBig := ceilDivBig(dRes, maxD)
 	k := kBig.Uint64()
 	dReb := RoundHalfAway(dRes, kBig).Uint64()
 	outFmt := f.Scaled(k)
@@ -827,72 +747,8 @@ func LogOffsetAdd(f Format, a, b uint64) OpResult {
 	return makeOpResult(outFmt, w, k)
 }
 
-func LogOffsetAddSat(f Format, a, b uint64) uint64 {
-	A, B := a&f.Mask, b&f.Mask
-	if A == f.Nan || B == f.Nan {
-		return f.Nan
-	}
-	aInf := A == f.PosInf || A == f.NegInf
-	bInf := B == f.PosInf || B == f.NegInf
-	if aInf && bInf {
-		if A == B {
-			return A
-		}
-		return f.Nan
-	}
-	if aInf {
-		return A
-	}
-	if bInf {
-		return B
-	}
-	if A == f.Zero {
-		return B
-	}
-	if B == f.Zero {
-		return A
-	}
-	if B == f.SbpNeg(A) {
-		return f.Zero
-	}
-	mpPos := u64ToBig(f.Msb)
-	mpNeg := u64ToBig(f.Msb - 1)
-	negA, negB := A < f.Msb, B < f.Msb
-	var da, db *big.Int
-	if negA {
-		da = new(big.Int).Sub(mpNeg, u64ToBig(A))
-	} else {
-		da = new(big.Int).Sub(u64ToBig(A), mpPos)
-	}
-	if negB {
-		db = new(big.Int).Sub(mpNeg, u64ToBig(B))
-	} else {
-		db = new(big.Int).Sub(u64ToBig(B), mpPos)
-	}
-	var resNeg bool
-	var dRes *big.Int
-	if negA == negB {
-		resNeg = negA
-		dRes = new(big.Int).Add(da, db)
-	} else if da.Cmp(db) > 0 {
-		resNeg = negA
-		dRes = new(big.Int).Sub(da, db)
-	} else {
-		resNeg = negB
-		dRes = new(big.Int).Sub(db, da)
-	}
-	maxD := u64ToBig(f.LargestPos - f.Msb)
-	if dRes.Cmp(maxD) > 0 {
-		if resNeg {
-			return f.NegInf
-		}
-		return f.PosInf
-	}
-	if resNeg {
-		return (f.Msb - 1) - dRes.Uint64()
-	}
-	return f.Msb + dRes.Uint64()
-}
+func LogOffsetAdd(f Format, a, b uint64) OpResult    { return logOffsetAddCore(f, a, b, true) }
+func LogOffsetAddSat(f Format, a, b uint64) uint64   { return logOffsetAddCore(f, a, b, false).Word }
 
 func LogOffsetNeg(f Format, a uint64) uint64         { return f.SbpNeg(a) }
 func LogOffsetSub(f Format, a, b uint64) OpResult    { return LogOffsetAdd(f, a, f.SbpNeg(b)) }
@@ -918,10 +774,7 @@ func OverflowRecoverOp(f Format, m, raw, lo, hi *big.Int) RecoverResult {
 	} else {
 		maxD = new(big.Int).Sub(m, lo)
 	}
-	ad := new(big.Int).Abs(d)
-	kBig := new(big.Int).Add(ad, maxD)
-	kBig.Sub(kBig, bigOne)
-	kBig.Quo(kBig, maxD)
+	kBig := ceilDivBig(new(big.Int).Abs(d), maxD)
 	k := kBig.Uint64()
 	w := new(big.Int).Add(m, RoundHalfAway(d, kBig)).Uint64()
 	return makeOpResult(f.Scaled(k), w, k)
@@ -979,36 +832,25 @@ type Word struct {
 	Bits uint64
 }
 
-func alignGeo(lhs, rhs Word) (Format, uint64, uint64) {
+func alignWords(lhs, rhs Word, convert func(Format, Format, uint64) uint64) (Format, uint64, uint64) {
 	if sameFormatScale(lhs.Fmt, rhs.Fmt) {
 		return lhs.Fmt, lhs.Bits & lhs.Fmt.Mask, rhs.Bits & rhs.Fmt.Mask
 	}
 	cf := chooseWiderFormat(lhs.Fmt, rhs.Fmt)
 	a := lhs.Bits & lhs.Fmt.Mask
 	if !sameFormatScale(lhs.Fmt, cf) {
-		a = ConvertFormat(lhs.Fmt, cf, a)
+		a = convert(lhs.Fmt, cf, a)
 	}
 	b := rhs.Bits & rhs.Fmt.Mask
 	if !sameFormatScale(rhs.Fmt, cf) {
-		b = ConvertFormat(rhs.Fmt, cf, b)
+		b = convert(rhs.Fmt, cf, b)
 	}
 	return cf, a, b
 }
 
+func alignGeo(lhs, rhs Word) (Format, uint64, uint64) { return alignWords(lhs, rhs, ConvertFormat) }
 func alignOff(lhs, rhs Word) (Format, uint64, uint64) {
-	if sameFormatScale(lhs.Fmt, rhs.Fmt) {
-		return lhs.Fmt, lhs.Bits & lhs.Fmt.Mask, rhs.Bits & rhs.Fmt.Mask
-	}
-	cf := chooseWiderFormat(lhs.Fmt, rhs.Fmt)
-	a := lhs.Bits & lhs.Fmt.Mask
-	if !sameFormatScale(lhs.Fmt, cf) {
-		a = ConvertOffsetFormat(lhs.Fmt, cf, a)
-	}
-	b := rhs.Bits & rhs.Fmt.Mask
-	if !sameFormatScale(rhs.Fmt, cf) {
-		b = ConvertOffsetFormat(rhs.Fmt, cf, b)
-	}
-	return cf, a, b
+	return alignWords(lhs, rhs, ConvertOffsetFormat)
 }
 
 func (w Word) Add(rhs Word) Word {
@@ -1166,17 +1008,25 @@ func CxNeg(wr, wt uint8, w uint64) uint64   { return (w & u64Mask(wr+wt)) ^ (uin
 func CxImag(wr, wt uint8, w uint64) uint64  { return (w & u64Mask(wr+wt)) ^ u64Mask(wt-1) }
 func CxRot90(wr, wt uint8, w uint64) uint64 { return PolarRot90(wr, wt, w) }
 
-func ConvertFormat(from, to Format, w uint64) uint64 {
-	cls := from.Classify(w)
+func mapSentinel(cls WordClass, to Format) (uint64, bool) {
 	switch cls {
 	case ClassZero:
-		return to.Zero
+		return to.Zero, true
 	case ClassNegInf:
-		return to.NegInf
+		return to.NegInf, true
 	case ClassPosInf:
-		return to.PosInf
+		return to.PosInf, true
 	case ClassNaN:
-		return to.Nan
+		return to.Nan, true
+	default:
+		return 0, false
+	}
+}
+
+func ConvertFormat(from, to Format, w uint64) uint64 {
+	cls := from.Classify(w)
+	if sent, ok := mapSentinel(cls, to); ok {
+		return sent
 	}
 	neg := cls == ClassFiniteNeg
 	posW := w & from.Mask
@@ -1203,15 +1053,8 @@ func ConvertFormat(from, to Format, w uint64) uint64 {
 
 func ConvertOffsetFormat(from, to Format, w uint64) uint64 {
 	cls := from.Classify(w)
-	switch cls {
-	case ClassZero:
-		return to.Zero
-	case ClassNegInf:
-		return to.NegInf
-	case ClassPosInf:
-		return to.PosInf
-	case ClassNaN:
-		return to.Nan
+	if sent, ok := mapSentinel(cls, to); ok {
+		return sent
 	}
 	neg := cls == ClassFiniteNeg
 	c := w & from.Mask
@@ -1294,8 +1137,11 @@ func SbpLinearOffset(f Format, w uint64, lnBase float64) float64 {
 }
 
 const (
-	sbpLn2Hi = 0.6931471803691238
-	sbpLn2Lo = 1.9082149292705877e-10
+	sbpLn2Hi        = 0.6931471803691238
+	sbpLn2Lo        = 1.9082149292705877e-10
+	sbpExpOverflow  = 710.0
+	sbpExpUnderflow = -746.0
+	dekkerShift32   = 4294967296.0 // 2^32
 )
 
 // dekkerTwoProd computes exact product (pHi, pLo) with a*b == pHi + pLo (Veltkamp split 2^27 + 1).
@@ -1334,13 +1180,13 @@ func SbpToFloat64(f Format, w uint64, lnBase float64) float64 {
 	qD := float64(qIdx.Int64())
 	fracD := float64(rLin.Int64()) / float64(f.Rdx)
 	approx := lnBase * (qD + fracD)
-	if approx > 710.0 {
+	if approx > sbpExpOverflow {
 		if neg {
 			return math.Inf(-1)
 		}
 		return math.Inf(1)
 	}
-	if approx < -746.0 {
+	if approx < sbpExpUnderflow {
 		return 0.0
 	}
 	var val float64
@@ -1388,7 +1234,7 @@ func Float64ToSbp(f Format, x, lnBase float64) uint64 {
 
 	var d *big.Int
 	if lnBase == 1.0 && f.LinBits >= 32 {
-		hi := big.NewInt(int64(math.Round(float64(e) * sbpLn2Hi * 4294967296.0)))
+		hi := big.NewInt(int64(math.Round(float64(e) * sbpLn2Hi * dekkerShift32)))
 		hi.Lsh(hi, uint(f.LinBits-32))
 		loPart := (float64(e)*sbpLn2Lo + math.Log(m)) * rdxD
 		d = hi.Add(hi, big.NewInt(int64(roundHalfAwayF64(loPart))))
@@ -1419,28 +1265,7 @@ func Float64ToSbp(f Format, x, lnBase float64) uint64 {
 		d.Add(d, big.NewInt(int64(roundHalfAwayF64(rawR))))
 	}
 
-	target := new(big.Int).Add(u64ToBig(f.One), d)
-	inv := lnBase < 0.0
-	var out uint64
-	if target.Cmp(u64ToBig(f.SmallestPos)) < 0 {
-		if inv {
-			out = f.PosInf
-		} else {
-			out = f.Zero
-		}
-	} else if target.Cmp(u64ToBig(f.LargestPos)) > 0 {
-		if inv {
-			out = f.Zero
-		} else {
-			out = f.PosInf
-		}
-	} else {
-		out = target.Uint64()
-	}
-	if neg {
-		return f.SbpNeg(out)
-	}
-	return out
+	return clampPosRailInv(f, new(big.Int).Add(u64ToBig(f.One), d), neg, lnBase < 0.0)
 }
 
 func SbpToFloat32(f Format, w uint64, lnBase float64) float32 {

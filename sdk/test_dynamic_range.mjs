@@ -13,7 +13,6 @@ import assert from "node:assert/strict";
 import * as sbp from "./js/sbp.js";
 
 const absBig = (x) => (x < 0n ? -x : x);
-const floorDiv = (n, d) => sbp.floorDiv(n, d);
 const rha = (n, d) => sbp.roundHalfAway(n, d);
 const ceilDiv = (a, b) => (a + b - 1n) / b;
 
@@ -77,18 +76,11 @@ for (const f of allFmtsE) {
 
   // Chained SbpWord auto-rebase beyond 10^100,000 in SBP64 (pure BigInt tracking)
   let w = new sbp.SbpWord(f, f.largestPos);
-  let totalScale = 1n;
-  let totalExp = f.largestPos - f.one;
   for (let i = 0; i < 4; i++) {
-    const prevD = w.bits - w.fmt.one;
     w = w.mul(new sbp.SbpWord(f, f.largestPos));
-    totalScale = w.fmt.base.scaleNum;
-    const rawTotal = prevD * (totalScale / w.fmt.base.scaleNum) + (f.largestPos - f.one);
     ok(sbp.classify(w.fmt, w.bits) === "finite_pos", `${f.name} chained mul ${i} finite`);
     ok(w.fmt.base.scaleNum >= 2n, `${f.name} chained mul ${i} rebased`);
-    totalExp = rawTotal;
   }
-  void totalExp;
 
   // 3. Offset/linear domain BigInt verification across all 4 sign quadrants + cancellation + auto-rebase
   const mpPos = f.msb;
@@ -198,4 +190,3 @@ for (const r of rows) {
   );
 }
 console.log(`\nDynamic Range & BigInt SBP-Native Suite: ${checks} assertions PASSED (0 floats, all 7 presets, all 13 bases)`);
-void floorDiv;

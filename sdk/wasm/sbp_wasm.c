@@ -240,41 +240,38 @@ static inline uint64_t recover_pos_disp(sbp_fmt_t f, int64_t d, uint32_t res_neg
     return pack_res(k, res_neg ? neg_word(f, pos_w) : pos_w);
 }
 
-static inline uint64_t unit_mul_core(sbp_fmt_t f, uint32_t a, uint32_t b, uint32_t inv_base, uint32_t auto_reb) {
+static inline uint64_t unit_geo_core(sbp_fmt_t f, uint32_t a, uint32_t b, uint32_t is_div, uint32_t inv_base, uint32_t auto_reb) {
     uint32_t A = a & f.mask, B = b & f.mask;
     if (A == f.nan || B == f.nan) return pack_res(1u, f.nan);
     uint32_t a_inf = (A == f.pos_inf || A == 1u);
     uint32_t b_inf = (B == f.pos_inf || B == 1u);
     uint32_t a_z = (A == 0u), b_z = (B == 0u);
-    if ((a_z && b_inf) || (a_inf && b_z)) return pack_res(1u, f.nan);
-    if (a_z || b_z) return pack_res(1u, 0u);
+    if (is_div) {
+        if ((a_z && b_z) || (a_inf && b_inf)) return pack_res(1u, f.nan);
+        if (b_z) return pack_res(1u, A < f.msb ? 1u : f.pos_inf);
+        if (a_z || b_inf) return pack_res(1u, 0u);
+    } else {
+        if ((a_z && b_inf) || (a_inf && b_z)) return pack_res(1u, f.nan);
+        if (a_z || b_z) return pack_res(1u, 0u);
+    }
     uint32_t neg_a = A < f.msb, neg_b = B < f.msb;
     uint32_t res_neg = neg_a ^ neg_b;
     if (a_inf || b_inf) return pack_res(1u, res_neg ? 1u : f.pos_inf);
     uint32_t pos_a = neg_a ? neg_word(f, A) : A;
     uint32_t pos_b = neg_b ? neg_word(f, B) : B;
-    int64_t d_sum = ((int64_t)pos_a - (int64_t)f.one) + ((int64_t)pos_b - (int64_t)f.one);
-    if (auto_reb) return recover_pos_disp(f, d_sum, res_neg);
-    return pack_res(1u, clamp_pos_rail(f, (int64_t)f.one + d_sum, res_neg, inv_base));
+    int64_t da = (int64_t)pos_a - (int64_t)f.one;
+    int64_t db = (int64_t)pos_b - (int64_t)f.one;
+    int64_t disp = is_div ? (da - db) : (da + db);
+    if (auto_reb) return recover_pos_disp(f, disp, res_neg);
+    return pack_res(1u, clamp_pos_rail(f, (int64_t)f.one + disp, res_neg, inv_base));
+}
+
+static inline uint64_t unit_mul_core(sbp_fmt_t f, uint32_t a, uint32_t b, uint32_t inv_base, uint32_t auto_reb) {
+    return unit_geo_core(f, a, b, 0u, inv_base, auto_reb);
 }
 
 static inline uint64_t unit_div_core(sbp_fmt_t f, uint32_t a, uint32_t b, uint32_t inv_base, uint32_t auto_reb) {
-    uint32_t A = a & f.mask, B = b & f.mask;
-    if (A == f.nan || B == f.nan) return pack_res(1u, f.nan);
-    uint32_t a_inf = (A == f.pos_inf || A == 1u);
-    uint32_t b_inf = (B == f.pos_inf || B == 1u);
-    uint32_t a_z = (A == 0u), b_z = (B == 0u);
-    if ((a_z && b_z) || (a_inf && b_inf)) return pack_res(1u, f.nan);
-    if (b_z) return pack_res(1u, A < f.msb ? 1u : f.pos_inf);
-    if (a_z || b_inf) return pack_res(1u, 0u);
-    uint32_t neg_a = A < f.msb, neg_b = B < f.msb;
-    uint32_t res_neg = neg_a ^ neg_b;
-    if (a_inf) return pack_res(1u, res_neg ? 1u : f.pos_inf);
-    uint32_t pos_a = neg_a ? neg_word(f, A) : A;
-    uint32_t pos_b = neg_b ? neg_word(f, B) : B;
-    int64_t d_diff = ((int64_t)pos_a - (int64_t)f.one) - ((int64_t)pos_b - (int64_t)f.one);
-    if (auto_reb) return recover_pos_disp(f, d_diff, res_neg);
-    return pack_res(1u, clamp_pos_rail(f, (int64_t)f.one + d_diff, res_neg, inv_base));
+    return unit_geo_core(f, a, b, 1u, inv_base, auto_reb);
 }
 
 SBP_EXPORT("sbp_unit_mul")       uint64_t sbp_unit_mul(uint32_t preset, uint32_t a, uint32_t b)                      { return unit_mul_core(fmt_of(preset), a, b, 0u, 1u); }

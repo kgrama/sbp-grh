@@ -6,7 +6,7 @@ Formal technical review of the **SBP 4–64-bit Number System SDK** (`sdk/c`, `s
 
 ## 1. Executive Assessment
 
-The SDK is a remarkably clean, self-contained, zero-dependency implementation of SBP unit-offset arithmetic across five language ecosystems (six APIs including the C++17 wrapper). All **171/171 Rocq 9.1.1 ground-truth assertions** pass in every language, alongside Berkeley TestFloat-style boundary suites, exhaustive small-float suites (`binary16`, `minifloat8`, `minifloat6`, `minifloat4`), and dynamic-range verification.
+The SDK is a remarkably clean, self-contained, zero-dependency implementation of SBP unit-offset arithmetic across five language ecosystems (six APIs including the C++17 wrapper). All **379/379 Rocq 9.1.1 ground-truth assertions** pass in every language, alongside Berkeley TestFloat-style boundary suites, exhaustive small-float suites (`binary16`, `minifloat8`, `minifloat6`, `minifloat4`), and dynamic-range verification.
 
 ### Verified Strengths
 - **Bit-exact Rocq parity with zero major numerical divergences:** All 12 proof groups in `sdk/vectors.json` match identically across C11, Rust, Go, Java 21+, and JavaScript.
@@ -23,21 +23,17 @@ The SDK is a remarkably clean, self-contained, zero-dependency implementation of
 
 | # | Severity | Area | C11 / C++17 | Rust | Go 1.22+ | Java 21+ | JavaScript |
 |---|---|---|---|---|---|---|---|
-| 1 | **Medium** | `Word` equality semantics | Format-aligning (`operator==`) | Format-aligning (`PartialEq`) | Format-aligning (`Equals`) | **Structural** `(fmt, bits)` | Format-aligning (`.equals`) |
+| 1 | ~~Medium~~ **Resolved** | `Word` equality semantics | Format-aligning (`operator==`) | Format-aligning (`PartialEq`) | Format-aligning (`Equals`) | Format-aligning (`equals`/`hashCode`) | Format-aligning (`.equals`) |
 | 2 | **Medium** | Invalid `scale_den == 0` / `ln_base == 0` | Silent fallback to `Base::E` / IEEE guard | Silent fallback to `Base::E` / IEEE guard | Silent fallback to `BaseE` / IEEE guard | Silent fallback to `Base.E` / IEEE guard | Throws `RangeError` |
 | 3 | **Minor** | API surface & metadata asymmetries | See Section 2.3 | See Section 2.3 | See Section 2.3 | See Section 2.3 | See Section 2.3 |
-| 4 | **Minor** | Unchecked preconditions & test gap | No `sbp.hpp` test file | — | — | — | — |
+| 4 | ~~Minor~~ **Resolved** | Unchecked preconditions & test gap | `test_sbp.cpp` added | — | — | — | — |
 
 ---
 
-### 2.1 Medium — `Word` Equality Semantics Divergence
+### 2.1 ~~Medium~~ Resolved — `Word` Equality Semantics
 
-- **C++17** `sbp::Word::operator==` (`sdk/c/sbp.hpp:89-93`), **Rust** `SbpWord::eq` (`sdk/rust/src/lib.rs:718-723`), and **JS** `SbpWord.equals` (`sdk/js/sbp.js:790-796`) align both operands to the wider format via `convert_format` before comparing bits.
-- **Java** `public record Word(Format fmt, BigInteger bits)` (`sdk/java/sbp/Sbp.java:217`) uses the compiler-generated record `equals`, which performs **strict structural equality** on `fmt` (reference equality on `Format`, since `Format` does not override `equals`) and `bits`.
-
-**Impact:** In Java, two `Word` instances representing the exact same value in different `Format` objects (e.g., `SBP8` vs `SBP16`, or two separately constructed `Format` instances) compare unequal with `.equals()`.
-
-**Recommendation:** Override `equals` (and `hashCode` or document non-alignment) on `Sbp.Word`, or explicitly align formats via `Sbp.convertFormat` before comparing in Java.
+- **C++17** `sbp::Word::operator==` (`sdk/c/sbp.hpp`), **Rust** `SbpWord::eq` (`sdk/rust/src/lib.rs`), **Go** `Word.Equals` (`sdk/go/sbp.go`), and **JS** `SbpWord.equals` (`sdk/js/sbp.js`) align both operands to the wider format via `convert_format` before comparing bits.
+- **Java** `Sbp.Word` (`sdk/java/sbp/Sbp.java`) now overrides `equals(Object)` using format-aligning `convertFormat` comparison and canonical `SBP64`/`Base.E` `hashCode()`, matching the rest of the SDK (covered in `sdk/java/TestSbp.java`).
 
 ---
 
@@ -60,7 +56,7 @@ The SDK is a remarkably clean, self-contained, zero-dependency implementation of
 
 | Item | Observed Difference | Locations |
 |---|---|---|
-| `Word.gray()` | Present in Java and JS; absent in C++17 and Rust. | `Sbp.java:265`, `sbp.js:788` |
+| `Word.gray()` | **Resolved** — present across C++17 (`Word::gray()`), Rust (`SbpWord::gray()`), Go, Java, and JS. | `sbp.hpp`, `lib.rs`, `sbp.go`, `Sbp.java`, `sbp.js` |
 | `Word.toDouble()` | Present in JS only. | `sbp.js:789` |
 | `sbp_mirror_add`/`sub`/`reflect` | Inline convenience helpers present in C11 only. | `sbp.h:175-177` |
 | `scale_base` naming | JS and Java update `name` to `"<name>^<k>"`; C11 and Rust retain the original static `name` string (zero-allocation). | `sbp.c:53-62`, `lib.rs:124-133`, `sbp.js:75-85`, `Sbp.java:62-65` |
@@ -79,7 +75,7 @@ The SDK is a remarkably clean, self-contained, zero-dependency implementation of
 3. **`sign_by_position(nan) == true`:** Matches Coq `P00_NumberLine.sign_by_position`, which checks `c >= msb`. Always call `classify()` or `is_sentinel()` first.
 4. **Separate `ln_base` parameter on IEEE bridge functions:** `sbp_to_double` / `sbp_from_double` (and `f32`/`log10`/`linear_offset` variants) take `ln_base` explicitly rather than reading `fmt.base.ln_base` (JS defaults it). Passing a mismatched `ln_base` silently produces wrong values.
 5. **Compiler requirement for C11:** `sdk/c/sbp.h:28-29` uses GCC/Clang `__int128` and `unsigned __int128`; native MSVC requires Clang-CL or a portable 128-bit fallback.
-6. **C++17 test coverage gap:** `sdk/c/sbp.hpp` has no dedicated automated test file in `sdk/c/` (only `test_sbp.c`, `test_berkeley.c`, and `test_ieee_small.c` exist). Adding a `test_sbp.cpp` covering `sbp::Word`, `sbp::Polar`, and cross-format alignment is recommended.
+6. **~~C++17 test coverage gap~~ Resolved:** `sdk/c/test_sbp.cpp` now provides automated coverage for `sbp::Word` (`+`, `-`, `*`, `/`, `-a`, `~a`, `recip()`, `gray()`, cross-format alignment, chained auto-rebase) and `sbp::Polar`.
 7. **`sbp_floor_div` / `sbp_round_half_away` with `den == 0`:** Rust panics, Java throws `ArithmeticException`, JS throws `RangeError`, and C11 triggers division-by-zero UB.
 
 ---
@@ -113,5 +109,5 @@ The SDK is a remarkably clean, self-contained, zero-dependency implementation of
 | **Width-Tier Equivalence Suite** | Rust (`width_tiers_match_128bit_reference`), Go (`TestWidthTiersMatchBigIntReference`) | 50,000 randomized trials per preset confirming `wline_add`/`sub`/`reflect` match arbitrary-precision modular reference |
 | **Dynamic Range & BigInt (0 floats)** | JS (`test_dynamic_range.mjs`) | SBP-native exact BigInt verification across all 7 presets × 13 bases (uniform step = `one + 1`, two-domain homomorphisms, auto-rebase chains, 49 pairs, 64-bit polar/cx) |
 | **SBP4/8/16 vs BF16 & F16 Comparator** | JS (`test_sbp_vs_bf16_f16.mjs`), Browser (`sdk.html`) | Exact `SBP64` BigInt code-space ruler across normal, F16 subnormal cliff (`scaleBase(base, 3)`), and 24-op chained two-domain ops (`SBP16` beats both `BF16` & `F16`, 0-ULP internal drift) |
-| **WebAssembly (`wasm32`) Suite** | WASM (`sdk/wasm/test_wasm.mjs`) | Zero host imports, zero `float`/`double`/`math.h`/`__int128`, 132 Rocq vectors (4/8/16/32-bit), 864 `P06` `scale_at(n, W)` checks vs `engine/P06_ScaleNumerators.v`, 704 CSD ladder checks vs `engine/P07`–`P08`, sentinel/ALPHA/conversion tests, and 6 batch kernels (`14,484` B binary) |
+| **WebAssembly (`wasm32`) Suite** | WASM (`sdk/wasm/test_wasm.mjs`) | Zero host imports, zero `float`/`double`/`math.h`/`__int128`, 222 Rocq vectors (4/8/16/32-bit), 864 `P06` `scale_at(n, W)` checks vs `engine/P06_ScaleNumerators.v`, 704 CSD ladder checks vs `engine/P07`–`P08`, sentinel/ALPHA/conversion tests, and 6 batch kernels (`14,498` B binary) |
 | **WebGPU WGSL Static + Parity Suite** | WGSL (`sdk/wgsl/test_wgsl.mjs`) | Static audit (zero `f16`/`f32`/`f64`/`u64`/`i64`, delimiter balance, 9 `@compute` kernels), 1-to-1 constant-table parity vs `sdk/wasm/sbp_wasm.c`, and 742 pure-`u32` semantic parity checks vs `sdk/wasm/sbp.wasm` *(no headless GPU/`naga`/`tint` CLI in sandbox, so WGSL shader compilation on a hardware adapter should be run in a WebGPU-enabled browser)* |
