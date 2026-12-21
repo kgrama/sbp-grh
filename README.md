@@ -11,6 +11,26 @@ This repository is a static documentation site and statement-card index for the 
 - `sdk/` and `sdk.html` — Multi-language **SBP 4–64-bit Number System SDK** (zero-dependency C11, C++17, Rust, Go 1.22+, Java 21+, and JavaScript ES module, plus freestanding 4/8/16/32-bit pure-integer **WebAssembly (`wasm32`)** and **WebGPU (`WGSL`)** backends) with full documentation in [`sdk/README.md`](sdk/README.md) and [`sdk/docs/`](sdk/docs/), 171 Rocq 9.1.1 ground-truth vectors (`sdk/vectors.json`), and the interactive browser workbench (`sdk.html`).
 - `archive/` — Historical Lean 4 `grh-lean` skeleton map (`archive/index-lean-map.html`, plus legacy `build.py` / `template.html`; text from [grh-lean](https://github.com/lsernau/grh-lean) is Apache 2.0, Copyright 2026 Anthropic, PBC).
 
+## Screenshots
+
+Captured from the built `index.html` served locally (headless Firefox, 1600×1000).
+
+**Fractal View (default tab).** The core — P00 foundations (31 modules), N number lines (50), P01–P10 cylinders & polyhedra (20) — is drawn as a seed of three rings. Each module above the core is a copy of the seed with the core modules it reuses lit, orbited by copies of the modules it builds on. The right half shows the selected module's core reuse, cards and Coq source.
+
+![Fractal View at the engine level: the core seed and the 16 top modules](docs/screenshots/01-main-dashboard.png)
+
+![Fractal View opened on P108w_PrimeBlowupFilterErh, with its cards in the right half](docs/screenshots/02-fractal-view.png)
+
+**Statements.** Explainers and statement cards, filterable by Coq status, cluster and module.
+
+![Statements tab](docs/screenshots/03-statements.png)
+
+**Monographs & Papers.** Flagship and suite monographs, classical hand-solved papers, with PDF, workbook, flowchart and Coq links.
+
+![Monographs & Papers tab](docs/screenshots/04-monographs-papers.png)
+
+Deep link to any module in the Fractal View: `index.html#fractal/<Module>`.
+
 ## Hosting & Rebuilding
 
 To host on GitHub Pages, enable GitHub Pages from the repository root (`/`).
