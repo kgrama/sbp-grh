@@ -43,6 +43,7 @@ From SBP Require Import N01_SignMirrorLine N04_GrayLine N05_ContinuousLine N08_S
                         P108a_RiemannStripEta P108b_RiemannCylinderSpine
                         P108h_CfKuttakaSpectralOp P108n_HilbertPolyaCircleClosure
                         P108t1_CoprimeEulerSieveL
+                        P116j_UnforcedNsErhEmbodiment
                         P118b_ErhDiscretizationDependence
                         P120_UniversalSolverWitness
                         P121_TensorGeometryGrh
@@ -544,6 +545,50 @@ Proof.
       unfold c_is_zero in Hz0; rewrite Heq in Hz0.
       destruct Hnz as [Hr | Hi]; [apply Hr; rewrite Hz0; reflexivity | apply Hi; rewrite Hz0; reflexivity].
     + exact (qleg_L_nonzero_re_gt_1 p (sg, t) L0 Hp Hp2 ltac:(cbn [fst]; lra) HL0 Hz0).
+Qed.
+
+(** Two-sided compact-interval reciprocal enstrophy ray equivalence:
+    compactness forward <-> backward Gronwall in reverse. *)
+Theorem reciprocal_ns_no_blowup_iff_ray_bound :
+  forall (r r' : R -> R) (T : R),
+    0 <= T -> r T <> 0 ->
+    (forall u, 0 <= u <= T -> derivable_pt_lim r u (r' u)) ->
+    (forall u, 0 <= u <= T -> continuity_pt r u /\ continuity_pt r' u) ->
+    ((forall u, 0 <= u <= T -> r u <> 0) <->
+     (exists (Vr : R -> R) (M : R),
+        (forall u, 0 <= u <= T -> r' u = - (Vr u * r u)) /\
+        (forall u, 0 <= u <= T -> - M <= Vr u) /\
+        (forall u, 0 <= u <= T ->
+           / (r u * r u) <= / (r T * r T) * exp (2 * M * (T - u))))).
+Proof.
+  intros r r' T HT HrT Hder Hcont.
+  split.
+  - intro Hnz.
+    assert (Hc0 : forall u, continuity_pt (fun _ : R => 0) u)
+      by (intro u; apply continuity_pt_const; unfold constant; reflexivity).
+    assert (Hder2 : forall u, 0 <= u <= T ->
+      derivable_pt_lim r u (r' u) /\ derivable_pt_lim (fun _ => 0) u 0)
+      by (intros u Hu; split; [exact (Hder u Hu) | apply derivable_pt_lim_const]).
+    assert (Hcont2 : forall u, 0 <= u <= T ->
+      continuity_pt r u /\ continuity_pt (fun _ => 0) u /\
+      continuity_pt r' u /\ continuity_pt (fun _ => 0) u)
+      by (intros u Hu; destruct (Hcont u Hu); repeat split; assumption || apply Hc0).
+    destruct (proj1 (generic_ray_nonvanishing_iff_christoffel_bound
+                       r (fun _ => 0) r' (fun _ => 0) 0 0 T HT
+                       (ltac:(unfold ray_norm2; nra)) Hder2 Hcont2)
+                (fun u Hu => or_introl (Hnz u Hu)))
+      as [Vr [Vi [M [Hode Hgam]]]].
+    assert (Hode1 : forall u, 0 <= u <= T -> r' u = - (Vr u * r u))
+      by (intros u Hu; pose proof (proj1 (Hode u Hu)); lra).
+    assert (HV : forall u, 0 <= u <= T -> - M <= Vr u).
+    { intros u Hu.
+      pose proof (Hgam u Hu (fun _ _ => 0) (fun _ _ => 0) (fun _ _ => 0)) as Hgu.
+      rewrite l_metric_radial_christoffel in Hgu; lra. }
+    exists Vr, M; split; [exact Hode1 | split; [exact HV |]].
+    intros u Hu.
+    exact (proj2 (proj2 (proj2 (proj1 (n25_ray_ode_reciprocal_ns_no_blowup r r' Vr T M HT HrT Hder Hode1 HV) u Hu)))).
+  - intros [Vr [M [Hode1 [HV _]]]] u Hu.
+    exact (proj1 (proj2 (proj2 (proj1 (n25_ray_ode_reciprocal_ns_no_blowup r r' Vr T M HT HrT Hder Hode1 HV) u Hu)))).
 Qed.
 
 (** Bundle of exact machine-checked equivalents of RH (zero vacuities). *)
