@@ -36,7 +36,9 @@ for (const p of vecs.presets) {
   assert.equal(f.nan, Number(p.nan));
   vecChecks += 6;
 }
+const I64_MAX = (1n << 63n) - 1n;
 for (const v of vecs.line_ops) {
+  if (BigInt(v.M) > I64_MAX || BigInt(v.p) > I64_MAX || BigInt(v.q) > I64_MAX) continue;
   assert.equal(wasm.lineAddI64(v.M, v.p, v.q), BigInt(v.add));
   assert.equal(wasm.lineSubI64(v.M, v.p, v.q), BigInt(v.sub));
   assert.equal(wasm.lineReflectI64(v.M, v.p), BigInt(v.reflect));
@@ -44,48 +46,57 @@ for (const v of vecs.line_ops) {
   vecChecks += 4;
 }
 for (const v of vecs.klein) {
+  if (!(v.preset in pMap)) continue;
   const pid = pMap[v.preset];
   assert.equal(wasm.kleinMirror(pid, Number(v.w), true, false), Number(v.notSign));
   assert.equal(wasm.kleinMirror(pid, Number(v.w), false, true), Number(v.notMult));
   assert.equal(wasm.kleinMirror(pid, Number(v.w), true, true), Number(v.notMsb));
   vecChecks += 3;
 }
-for (const v of vecs.vadd_sbp8) {
-  const r = wasm.logOffsetAdd(PRESETS.SBP8, Number(v.a), Number(v.b));
+for (const v of vecs.vadd) {
+  if (!(v.preset in pMap)) continue;
+  const r = wasm.logOffsetAdd(pMap[v.preset], Number(v.a), Number(v.b));
   assert.equal(r.word, Number(v.word));
   assert.equal(r.scaleFactor, Number(v.scaleFactor));
   vecChecks += 2;
 }
-for (const v of vecs.unit_ops_sbp8) {
+for (const v of vecs.unit_ops) {
+  if (!(v.preset in pMap)) continue;
+  const pid = pMap[v.preset];
   const r = v.op === "mul"
-    ? wasm.unitMul(PRESETS.SBP8, Number(v.a), Number(v.b))
-    : wasm.unitRecip(PRESETS.SBP8, Number(v.a));
+    ? wasm.unitMul(pid, Number(v.a), Number(v.b))
+    : v.op === "div"
+      ? wasm.unitDiv(pid, Number(v.a), Number(v.b))
+      : wasm.unitRecip(pid, Number(v.a));
   assert.equal(r.word, Number(v.word));
   assert.equal(r.scaleFactor, Number(v.scaleFactor));
   vecChecks += 2;
 }
-for (const v of vecs.cx32) {
+for (const v of vecs.cx) {
+  if (v.wr + v.wt > 32) continue;
   const w = Number(v.w);
-  assert.equal(wasm.cxRecip(16, 16, w), Number(v.recip));
-  assert.equal(wasm.cxConj(16, 16, w), Number(v.conj));
-  assert.equal(wasm.cxRad(16, 16, w), Number(v.rad));
-  assert.equal(wasm.cxNeg(16, 16, w), Number(v.neg));
-  assert.equal(wasm.cxImag(16, 16, w), Number(v.imag));
-  assert.equal(wasm.cxRot90(16, 16, w), Number(v.rot90));
+  assert.equal(wasm.cxRecip(v.wr, v.wt, w), Number(v.recip));
+  assert.equal(wasm.cxConj(v.wr, v.wt, w), Number(v.conj));
+  assert.equal(wasm.cxRad(v.wr, v.wt, w), Number(v.rad));
+  assert.equal(wasm.cxNeg(v.wr, v.wt, w), Number(v.neg));
+  assert.equal(wasm.cxImag(v.wr, v.wt, w), Number(v.imag));
+  assert.equal(wasm.cxRot90(v.wr, v.wt, w), Number(v.rot90));
   vecChecks += 6;
 }
-for (const v of vecs.polar32) {
+for (const v of vecs.polar) {
+  if (v.wr + v.wt > 32) continue;
   const w1 = Number(v.w1), w2 = Number(v.w2);
-  assert.equal(wasm.polarMul(16, 16, w1, w2), Number(v.mul));
-  assert.equal(wasm.polarDiv(16, 16, w1, w2), Number(v.div));
-  assert.equal(wasm.polarAdd(16, 16, w1, w2), Number(v.add));
-  assert.equal(wasm.polarSub(16, 16, w1, w2), Number(v.sub));
-  assert.equal(wasm.polarConj(16, 16, w1), Number(v.conj1));
-  assert.equal(wasm.polarRecip(16, 16, w1), Number(v.recip1));
-  assert.equal(wasm.polarMul(16, 16, w1, wasm.polarRecip(16, 16, w1)), Number(v.identity));
+  assert.equal(wasm.polarMul(v.wr, v.wt, w1, w2), Number(v.mul));
+  assert.equal(wasm.polarDiv(v.wr, v.wt, w1, w2), Number(v.div));
+  assert.equal(wasm.polarAdd(v.wr, v.wt, w1, w2), Number(v.add));
+  assert.equal(wasm.polarSub(v.wr, v.wt, w1, w2), Number(v.sub));
+  assert.equal(wasm.polarConj(v.wr, v.wt, w1), Number(v.conj1));
+  assert.equal(wasm.polarRecip(v.wr, v.wt, w1), Number(v.recip1));
+  assert.equal(wasm.polarMul(v.wr, v.wt, w1, wasm.polarRecip(v.wr, v.wt, w1)), Number(v.identity));
   vecChecks += 7;
 }
 for (const v of vecs.gray) {
+  if (BigInt(v.x) > 0xFFFFFFFFn) continue;
   assert.equal(wasm.grayEncode(Number(v.x)), Number(v.g));
   assert.equal(wasm.grayDecode(Number(v.g)), Number(v.x));
   vecChecks += 2;

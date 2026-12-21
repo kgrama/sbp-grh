@@ -84,44 +84,51 @@ public class TestSbp {
             check(f.kleinMirror(w, true, true).equals(new BigInteger(jsonField(obj, "notMsb"))), "notMsb");
             checks += 3;
         }
-        Sbp.Format f8 = new Sbp.Format(Sbp.Preset.SBP8, Sbp.Base.E);
-        for (String obj : jsonObjects(doc, "vadd_sbp8")) {
+        for (String obj : jsonObjects(doc, "vadd")) {
+            Sbp.Format f = new Sbp.Format(Sbp.Preset.valueOf(jsonField(obj, "preset")), Sbp.Base.E);
             BigInteger a = new BigInteger(jsonField(obj, "a"));
             BigInteger b = new BigInteger(jsonField(obj, "b"));
-            Sbp.OpResult r = f8.logOffsetAdd(a, b);
+            Sbp.OpResult r = f.logOffsetAdd(a, b);
             check(r.word().equals(new BigInteger(jsonField(obj, "word"))), "vadd word");
             check(r.scaleFactor().equals(new BigInteger(jsonField(obj, "scaleFactor"))), "vadd sf");
             checks += 2;
         }
-        for (String obj : jsonObjects(doc, "unit_ops_sbp8")) {
+        for (String obj : jsonObjects(doc, "unit_ops")) {
+            Sbp.Format f = new Sbp.Format(Sbp.Preset.valueOf(jsonField(obj, "preset")), Sbp.Base.E);
             String op = jsonField(obj, "op");
             BigInteger a = new BigInteger(jsonField(obj, "a"));
             BigInteger b = new BigInteger(jsonField(obj, "b"));
-            Sbp.OpResult r = op.equals("mul") ? f8.unitMul(a, b) : f8.unitRecip(a);
+            Sbp.OpResult r = op.equals("mul") ? f.unitMul(a, b)
+                           : op.equals("div") ? f.unitDiv(a, b)
+                           : f.unitRecip(a);
             check(r.word().equals(new BigInteger(jsonField(obj, "word"))), "unit_ops word");
             check(r.scaleFactor().equals(new BigInteger(jsonField(obj, "scaleFactor"))), "unit_ops sf");
             checks += 2;
         }
-        for (String obj : jsonObjects(doc, "cx32")) {
+        for (String obj : jsonObjects(doc, "cx")) {
+            int wr = Integer.parseInt(jsonField(obj, "wr"));
+            int wt = Integer.parseInt(jsonField(obj, "wt"));
             BigInteger w = new BigInteger(jsonField(obj, "w"));
-            check(Sbp.cxRecip(16, 16, w).equals(new BigInteger(jsonField(obj, "recip"))), "cxRecip");
-            check(Sbp.cxConj(16, 16, w).equals(new BigInteger(jsonField(obj, "conj"))), "cxConj");
-            check(Sbp.cxRad(16, 16, w).equals(new BigInteger(jsonField(obj, "rad"))), "cxRad");
-            check(Sbp.cxNeg(16, 16, w).equals(new BigInteger(jsonField(obj, "neg"))), "cxNeg");
-            check(Sbp.cxImag(16, 16, w).equals(new BigInteger(jsonField(obj, "imag"))), "cxImag");
-            check(Sbp.cxRot90(16, 16, w).equals(new BigInteger(jsonField(obj, "rot90"))), "cxRot90");
+            check(Sbp.cxRecip(wr, wt, w).equals(new BigInteger(jsonField(obj, "recip"))), "cxRecip");
+            check(Sbp.cxConj(wr, wt, w).equals(new BigInteger(jsonField(obj, "conj"))), "cxConj");
+            check(Sbp.cxRad(wr, wt, w).equals(new BigInteger(jsonField(obj, "rad"))), "cxRad");
+            check(Sbp.cxNeg(wr, wt, w).equals(new BigInteger(jsonField(obj, "neg"))), "cxNeg");
+            check(Sbp.cxImag(wr, wt, w).equals(new BigInteger(jsonField(obj, "imag"))), "cxImag");
+            check(Sbp.cxRot90(wr, wt, w).equals(new BigInteger(jsonField(obj, "rot90"))), "cxRot90");
             checks += 6;
         }
-        for (String obj : jsonObjects(doc, "polar32")) {
+        for (String obj : jsonObjects(doc, "polar")) {
+            int wr = Integer.parseInt(jsonField(obj, "wr"));
+            int wt = Integer.parseInt(jsonField(obj, "wt"));
             BigInteger w1 = new BigInteger(jsonField(obj, "w1"));
             BigInteger w2 = new BigInteger(jsonField(obj, "w2"));
-            check(Sbp.polarMul(16, 16, w1, w2).equals(new BigInteger(jsonField(obj, "mul"))), "polarMul");
-            check(Sbp.polarDiv(16, 16, w1, w2).equals(new BigInteger(jsonField(obj, "div"))), "polarDiv");
-            check(Sbp.polarAdd(16, 16, w1, w2).equals(new BigInteger(jsonField(obj, "add"))), "polarAdd");
-            check(Sbp.polarSub(16, 16, w1, w2).equals(new BigInteger(jsonField(obj, "sub"))), "polarSub");
-            check(Sbp.polarConj(16, 16, w1).equals(new BigInteger(jsonField(obj, "conj1"))), "polarConj");
-            check(Sbp.polarRecip(16, 16, w1).equals(new BigInteger(jsonField(obj, "recip1"))), "polarRecip");
-            check(Sbp.polarMul(16, 16, w1, Sbp.polarRecip(16, 16, w1)).equals(new BigInteger(jsonField(obj, "identity"))), "polar identity");
+            check(Sbp.polarMul(wr, wt, w1, w2).equals(new BigInteger(jsonField(obj, "mul"))), "polarMul");
+            check(Sbp.polarDiv(wr, wt, w1, w2).equals(new BigInteger(jsonField(obj, "div"))), "polarDiv");
+            check(Sbp.polarAdd(wr, wt, w1, w2).equals(new BigInteger(jsonField(obj, "add"))), "polarAdd");
+            check(Sbp.polarSub(wr, wt, w1, w2).equals(new BigInteger(jsonField(obj, "sub"))), "polarSub");
+            check(Sbp.polarConj(wr, wt, w1).equals(new BigInteger(jsonField(obj, "conj1"))), "polarConj");
+            check(Sbp.polarRecip(wr, wt, w1).equals(new BigInteger(jsonField(obj, "recip1"))), "polarRecip");
+            check(Sbp.polarMul(wr, wt, w1, Sbp.polarRecip(wr, wt, w1)).equals(new BigInteger(jsonField(obj, "identity"))), "polar identity");
             checks += 7;
         }
         for (String obj : jsonObjects(doc, "gray")) {
@@ -171,9 +178,11 @@ public class TestSbp {
             Double.MAX_VALUE, -Double.MAX_VALUE
         };
         int berkeleyChecks = 0;
+        final double F64_EPS = 2.220446049250313e-16;
         for (Sbp.Base base : Sbp.Base.ALL) {
             for (Sbp.Preset pr : presets) {
                 Sbp.Format f = new Sbp.Format(pr, base);
+                double halfStep = Math.expm1(0.5 * Math.abs(f.base.lnBase()) / f.rdx.doubleValue());
                 for (double x : ieeeCases) {
                     BigInteger w = Sbp.doubleToSbp(f, x, f.base.lnBase());
                     double y = Sbp.sbpToDouble(f, w, f.base.lnBase());
@@ -181,14 +190,77 @@ public class TestSbp {
                     else if (x == 0.0) check(w.equals(f.zero) && y == 0.0, "zero");
                     else if (x == Double.POSITIVE_INFINITY) check(w.equals(f.posInf) && y == Double.POSITIVE_INFINITY, "+Inf");
                     else if (x == Double.NEGATIVE_INFINITY) check(w.equals(f.negInf) && y == Double.NEGATIVE_INFINITY, "-Inf");
-                    else if (!w.equals(f.zero)) check((x > 0.0) == (y > 0.0), "sign");
+                    else if (!w.equals(f.zero) && !f.isSentinel(w)) {
+                        check((x > 0.0) == (w.compareTo(f.msb) >= 0), "sign");
+                        if (Double.isFinite(y) && y != 0.0) {
+                            if (Math.abs(x) >= Double.MIN_NORMAL) {
+                                check(Math.abs(y / x - 1.0) <= halfStep * (1.0 + 1e-12) + 2.0 * F64_EPS,
+                                      f.preset.name() + "/" + base.name() + " half-ULP x=" + x + " y=" + y);
+                            } else {
+                                check(Math.abs(y - x) <= Math.abs(x) * halfStep * (1.0 + 1e-12) + 2.0 * Double.MIN_VALUE,
+                                      f.preset.name() + "/" + base.name() + " subnormal x=" + x + " y=" + y);
+                            }
+                        } else if (Double.isInfinite(y)) {
+                            BigInteger wp = x > 0.0 ? w : f.sbpNeg(w);
+                            BigInteger win = wp.compareTo(f.one) > 0 ? wp.subtract(BigInteger.ONE) : wp.add(BigInteger.ONE);
+                            double yin = Math.abs(Sbp.sbpToDouble(f, win, f.base.lnBase()));
+                            check(Double.isFinite(yin) && Math.abs(yin / Math.abs(x) - 1.0) <= 2.0 * halfStep * (1.0 + 1e-12) + 4.0 * F64_EPS,
+                                  f.preset.name() + "/" + base.name() + " DBL_MAX step-in");
+                        }
+                    }
                     berkeleyChecks++;
                 }
             }
         }
 
-        // 2. SBP64 62-bit 1-LSB roundtrip at idx = 100
+        // Dense 32-to-64-bit half-ULP sweep (SBP64 BigInteger code-space + IEEE boundary + 0-ULP two-domain)
+        Sbp.Format f32 = new Sbp.Format(Sbp.Preset.SBP32, Sbp.Base.E);
+        Sbp.Format f48 = new Sbp.Format(Sbp.Preset.SBP48, Sbp.Base.E);
         Sbp.Format f64 = new Sbp.Format(Sbp.Preset.SBP64, Sbp.Base.E);
+        double[] mants = { 1.0, 1.0000001192092896, 1.23456789012345, Math.sqrt(2.0), 1.718281828459045, 1.999999999999999 };
+        double hs64 = Math.expm1(0.5 / f64.rdx.doubleValue());
+        double hs48 = Math.expm1(0.5 / f48.rdx.doubleValue());
+        double hs32 = Math.expm1(0.5 / f32.rdx.doubleValue());
+        for (int e = -300; e <= 300; e += 12) {
+            double sc = Math.pow(10.0, e);
+            for (double m : mants) {
+                double x = m * sc;
+                BigInteger w64 = Sbp.doubleToSbp(f64, x, 1.0);
+                check(f64.classify(w64) == Sbp.WordClass.FINITE_POS &&
+                      Math.abs(Sbp.sbpToDouble(f64, w64, 1.0) / x - 1.0) <= hs64 * (1.0 + 1e-12) + 2.0 * F64_EPS,
+                      "SBP64 sweep");
+                BigInteger w48 = Sbp.convertFormat(f64, f48, w64);
+                BigInteger back48 = Sbp.convertFormat(f48, f64, w48);
+                check(back48.subtract(w64).abs().shiftLeft(1).compareTo(BigInteger.ONE.shiftLeft(48 - f48.linBits)) <= 0 &&
+                      Math.abs(Sbp.sbpToDouble(f48, w48, 1.0) / x - 1.0) <= hs48 * (1.0 + 1e-12) + 2.0 * F64_EPS,
+                      "SBP48 sweep");
+                berkeleyChecks += 2;
+                if (e >= -42 && e <= 36) {
+                    BigInteger w32 = Sbp.convertFormat(f64, f32, w64);
+                    BigInteger back32 = Sbp.convertFormat(f32, f64, w32);
+                    check(back32.subtract(w64).abs().shiftLeft(1).compareTo(BigInteger.ONE.shiftLeft(48 - f32.linBits)) <= 0 &&
+                          Math.abs(Sbp.sbpToDouble(f32, w32, 1.0) / x - 1.0) <= hs32 * (1.0 + 1e-12) + 2.0 * F64_EPS,
+                          "SBP32 sweep");
+                    berkeleyChecks++;
+                }
+            }
+        }
+        for (Sbp.Format f : new Sbp.Format[] { f32, f48, f64 }) {
+            check(f.unitDiv(f.smallestPos.add(BigInteger.ONE), f.smallestPos).word().equals(f.one.add(BigInteger.ONE)), "uniform step min");
+            check(f.unitDiv(f.one.add(BigInteger.ONE), f.one).word().equals(f.one.add(BigInteger.ONE)), "uniform step one");
+            check(f.unitDiv(f.largestPos, f.largestPos.subtract(BigInteger.ONE)).word().equals(f.one.add(BigInteger.ONE)), "uniform step max");
+            BigInteger a = f.one.add(BigInteger.valueOf(1234567));
+            BigInteger b = f.one.subtract(BigInteger.valueOf(765432));
+            Sbp.OpResult mul = f.unitMul(a, b);
+            BigInteger oa = f.msb.add(BigInteger.valueOf(1234567));
+            BigInteger ob = f.msb.add(BigInteger.valueOf(765432));
+            Sbp.OpResult sum = f.logOffsetAdd(oa, ob);
+            check(!mul.rebased() && f.unitDiv(mul.word(), b).word().equals(a), "mul/div 0-ULP");
+            check(!sum.rebased() && f.logOffsetSub(sum.word(), ob).word().equals(oa), "add/sub 0-ULP");
+            berkeleyChecks += 5;
+        }
+
+        // 2. SBP64 62-bit 1-LSB roundtrip at idx = 100
         BigInteger wBase = f64.one.add(BigInteger.valueOf(100).shiftLeft(48));
         double v0 = Sbp.sbpToDouble(f64, wBase, 1.0);
         double v1 = Sbp.sbpToDouble(f64, wBase.add(BigInteger.ONE), 1.0);
@@ -197,8 +269,11 @@ public class TestSbp {
 
         // 3. Auto-rebasing Word & Polar checks + 49 mutual conversions
         Sbp.Format f8 = new Sbp.Format(Sbp.Preset.SBP8, Sbp.Base.E);
+        Sbp.Format f16 = new Sbp.Format(Sbp.Preset.SBP16, Sbp.Base.E);
         Sbp.Word s = f8.word(BigInteger.valueOf(0xC3)).add(f8.word(BigInteger.valueOf(0xC5))).add(f8.word(BigInteger.valueOf(0x8A)));
         check(s.bits().equals(BigInteger.valueOf(0xC9)) && s.fmt().base.scaleNum().equals(BigInteger.TWO), "Word chained rebase");
+        Sbp.Word wOne8 = f8.word(f8.one), wOne16 = f16.word(f16.one);
+        check(wOne8.equals(wOne16) && wOne8.hashCode() == wOne16.hashCode(), "Word cross-format equals/hashCode parity");
 
         Sbp.Polar z1 = Sbp.Polar.from(16, 16, BigInteger.valueOf(100), BigInteger.valueOf(500));
         Sbp.Polar z2 = Sbp.Polar.from(16, 16, BigInteger.valueOf(200), BigInteger.valueOf(300));

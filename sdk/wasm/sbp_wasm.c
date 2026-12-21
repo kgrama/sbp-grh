@@ -240,41 +240,38 @@ static inline uint64_t recover_pos_disp(sbp_fmt_t f, int64_t d, uint32_t res_neg
     return pack_res(k, res_neg ? neg_word(f, pos_w) : pos_w);
 }
 
-static inline uint64_t unit_mul_core(sbp_fmt_t f, uint32_t a, uint32_t b, uint32_t inv_base, uint32_t auto_reb) {
+static inline uint64_t unit_geo_core(sbp_fmt_t f, uint32_t a, uint32_t b, uint32_t is_div, uint32_t inv_base, uint32_t auto_reb) {
     uint32_t A = a & f.mask, B = b & f.mask;
     if (A == f.nan || B == f.nan) return pack_res(1u, f.nan);
     uint32_t a_inf = (A == f.pos_inf || A == 1u);
     uint32_t b_inf = (B == f.pos_inf || B == 1u);
     uint32_t a_z = (A == 0u), b_z = (B == 0u);
-    if ((a_z && b_inf) || (a_inf && b_z)) return pack_res(1u, f.nan);
-    if (a_z || b_z) return pack_res(1u, 0u);
+    if (is_div) {
+        if ((a_z && b_z) || (a_inf && b_inf)) return pack_res(1u, f.nan);
+        if (b_z) return pack_res(1u, A < f.msb ? 1u : f.pos_inf);
+        if (a_z || b_inf) return pack_res(1u, 0u);
+    } else {
+        if ((a_z && b_inf) || (a_inf && b_z)) return pack_res(1u, f.nan);
+        if (a_z || b_z) return pack_res(1u, 0u);
+    }
     uint32_t neg_a = A < f.msb, neg_b = B < f.msb;
     uint32_t res_neg = neg_a ^ neg_b;
     if (a_inf || b_inf) return pack_res(1u, res_neg ? 1u : f.pos_inf);
     uint32_t pos_a = neg_a ? neg_word(f, A) : A;
     uint32_t pos_b = neg_b ? neg_word(f, B) : B;
-    int64_t d_sum = ((int64_t)pos_a - (int64_t)f.one) + ((int64_t)pos_b - (int64_t)f.one);
-    if (auto_reb) return recover_pos_disp(f, d_sum, res_neg);
-    return pack_res(1u, clamp_pos_rail(f, (int64_t)f.one + d_sum, res_neg, inv_base));
+    int64_t da = (int64_t)pos_a - (int64_t)f.one;
+    int64_t db = (int64_t)pos_b - (int64_t)f.one;
+    int64_t disp = is_div ? (da - db) : (da + db);
+    if (auto_reb) return recover_pos_disp(f, disp, res_neg);
+    return pack_res(1u, clamp_pos_rail(f, (int64_t)f.one + disp, res_neg, inv_base));
+}
+
+static inline uint64_t unit_mul_core(sbp_fmt_t f, uint32_t a, uint32_t b, uint32_t inv_base, uint32_t auto_reb) {
+    return unit_geo_core(f, a, b, 0u, inv_base, auto_reb);
 }
 
 static inline uint64_t unit_div_core(sbp_fmt_t f, uint32_t a, uint32_t b, uint32_t inv_base, uint32_t auto_reb) {
-    uint32_t A = a & f.mask, B = b & f.mask;
-    if (A == f.nan || B == f.nan) return pack_res(1u, f.nan);
-    uint32_t a_inf = (A == f.pos_inf || A == 1u);
-    uint32_t b_inf = (B == f.pos_inf || B == 1u);
-    uint32_t a_z = (A == 0u), b_z = (B == 0u);
-    if ((a_z && b_z) || (a_inf && b_inf)) return pack_res(1u, f.nan);
-    if (b_z) return pack_res(1u, A < f.msb ? 1u : f.pos_inf);
-    if (a_z || b_inf) return pack_res(1u, 0u);
-    uint32_t neg_a = A < f.msb, neg_b = B < f.msb;
-    uint32_t res_neg = neg_a ^ neg_b;
-    if (a_inf) return pack_res(1u, res_neg ? 1u : f.pos_inf);
-    uint32_t pos_a = neg_a ? neg_word(f, A) : A;
-    uint32_t pos_b = neg_b ? neg_word(f, B) : B;
-    int64_t d_diff = ((int64_t)pos_a - (int64_t)f.one) - ((int64_t)pos_b - (int64_t)f.one);
-    if (auto_reb) return recover_pos_disp(f, d_diff, res_neg);
-    return pack_res(1u, clamp_pos_rail(f, (int64_t)f.one + d_diff, res_neg, inv_base));
+    return unit_geo_core(f, a, b, 1u, inv_base, auto_reb);
 }
 
 SBP_EXPORT("sbp_unit_mul")       uint64_t sbp_unit_mul(uint32_t preset, uint32_t a, uint32_t b)                      { return unit_mul_core(fmt_of(preset), a, b, 0u, 1u); }
@@ -284,8 +281,10 @@ SBP_EXPORT("sbp_unit_mul_sat")   uint32_t sbp_unit_mul_sat(uint32_t preset, uint
 SBP_EXPORT("sbp_unit_div_sat")   uint32_t sbp_unit_div_sat(uint32_t preset, uint32_t a, uint32_t b, uint32_t inv)  { return (uint32_t)unit_div_core(fmt_of(preset), a, b, inv, 0u); }
 SBP_EXPORT("sbp_unit_recip_sat") uint32_t sbp_unit_recip_sat(uint32_t preset, uint32_t a, uint32_t inv)              { sbp_fmt_t f = fmt_of(preset); return (uint32_t)unit_div_core(f, f.one, a, inv, 0u); }
 
+/* Exact Coq P00F.vadd: vadd(A, B, cin) = A + B - msb + (same_sign ^ carry) */
 static inline uint64_t log_offset_add_core(sbp_fmt_t f, uint32_t a, uint32_t b, uint32_t auto_reb) {
-    uint32_t A = a & f.mask, B = b & f.mask;
+    uint32_t mask = f.mask;
+    uint32_t A = a & mask, B = b & mask;
     if (A == f.nan || B == f.nan) return pack_res(1u, f.nan);
     uint32_t a_inf = (A == f.pos_inf || A == 1u);
     uint32_t b_inf = (B == f.pos_inf || B == 1u);
@@ -294,43 +293,30 @@ static inline uint64_t log_offset_add_core(sbp_fmt_t f, uint32_t a, uint32_t b, 
     if (b_inf) return pack_res(1u, B);
     if (A == 0u) return pack_res(1u, B);
     if (B == 0u) return pack_res(1u, A);
-    if (B == neg_word(f, A)) return pack_res(1u, 0u);
 
-    uint32_t mp_pos = f.msb;
-    uint32_t mp_neg = f.msb - 1u;
-    uint32_t neg_a = A < mp_pos, neg_b = B < mp_pos;
-    uint32_t da = neg_a ? (mp_neg - A) : (A - mp_pos);
-    uint32_t db = neg_b ? (mp_neg - B) : (B - mp_pos);
-
-    uint32_t res_neg, d_res, carry = 0u;
-    if (neg_a == neg_b) {
-        res_neg = neg_a;
-        d_res = da + db;
-        carry = d_res < da ? 1u : 0u;
-    } else if (da > db) {
-        res_neg = neg_a;
-        d_res = da - db;
-    } else {
-        res_neg = neg_b;
-        d_res = db - da;
-    }
-
-    uint32_t max_d = f.largest_pos - mp_pos;
-    if (!carry && d_res <= max_d) {
-        uint32_t w = res_neg ? (mp_neg - d_res) : (mp_pos + d_res);
+    uint32_t msb = f.msb;
+    uint32_t sum = A + B;
+    uint32_t carry = (sum < A || sum > mask) ? 1u : 0u;
+    if (!carry && sum == mask) return pack_res(1u, 0u);
+    uint32_t same_sign = ((A ^ B) & msb) == 0u ? 1u : 0u;
+    uint32_t w = (sum - msb + (same_sign ^ carry)) & mask;
+    if (!same_sign) return pack_res(1u, w);
+    uint32_t res_neg = A < msb;
+    if (res_neg ? (w >= 2u && w < msb) : (w >= msb && w <= f.largest_pos)) {
         return pack_res(1u, w);
     }
     if (!auto_reb) {
         return pack_res(1u, res_neg ? 1u : f.pos_inf);
     }
-    uint64_t d_wide = ((uint64_t)carry << 32) | (uint64_t)d_res;
-    uint64_t k = 1u + (d_wide - 1u) / (uint64_t)max_d;
-    uint64_t q = d_wide / k;
-    uint64_t r = d_wide % k;
+    uint32_t mp_neg = msb - 1u;
+    uint32_t d_res = (res_neg ? (mp_neg - w) : (w - msb)) & mask;
+    uint32_t max_d = f.largest_pos - msb;
+    uint32_t k = 1u + (d_res - 1u) / max_d;
+    uint32_t q = d_res / k;
+    uint32_t r = d_res % k;
     if (r >= k - r) q += 1u;
-    uint32_t d_reb = (uint32_t)q;
-    uint32_t w = res_neg ? (mp_neg - d_reb) : (mp_pos + d_reb);
-    return pack_res((uint32_t)k, w);
+    uint32_t w_reb = res_neg ? (mp_neg - q) : (msb + q);
+    return pack_res(k, w_reb);
 }
 
 SBP_EXPORT("sbp_log_offset_add")     uint64_t sbp_log_offset_add(uint32_t preset, uint32_t a, uint32_t b)     { return log_offset_add_core(fmt_of(preset), a, b, 1u); }

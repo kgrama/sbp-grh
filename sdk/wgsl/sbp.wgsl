@@ -86,34 +86,8 @@ fn mul_u32_wide(a: u32, b: u32) -> vec2<u32> {
     return vec2<u32>(lo, hi);
 }
 
-// Carry-safe (hi:lo) ceil_div by den (den > 0). Handles 33-bit sums from SBP32.
-fn ceil_div_wide_u32(lo: u32, hi: u32, den: u32) -> u32 {
-    if (hi == 0u) { return ceil_div_u32(lo, den); }
-    var q: u32 = 0u;
-    var rem: u32 = hi;
-    var sub_lo = lo;
-    var sub_hi = hi;
-    if (sub_lo == 0u) {
-        sub_hi = sub_hi - 1u;
-        sub_lo = 0xFFFFFFFFu;
-    } else {
-        sub_lo = sub_lo - 1u;
-    }
-    rem = sub_hi;
-    for (var i: i32 = 31; i >= 0; i = i - 1) {
-        let top = (rem >> 31u) != 0u;
-        rem = (rem << 1u) | ((sub_lo >> u32(i)) & 1u);
-        if (top || rem >= den) {
-            rem = rem - den;
-            q = q | (1u << u32(i));
-        }
-    }
-    return q + 1u;
-}
-
-// Round-half-away division of (hi:lo) by den (hi < den -> quotient fits in u32).
-fn round_half_away_wide_u32(lo: u32, hi: u32, den: u32) -> u32 {
-    if (hi == 0u) { return round_half_away_u32(lo, den); }
+// Restoring division of (hi:lo) by den (hi < den -> quotient fits in u32). Returns vec2<u32>(q, rem).
+fn divmod_wide_u32(lo: u32, hi: u32, den: u32) -> vec2<u32> {
     var q: u32 = 0u;
     var rem: u32 = hi;
     for (var i: i32 = 31; i >= 0; i = i - 1) {
@@ -124,8 +98,29 @@ fn round_half_away_wide_u32(lo: u32, hi: u32, den: u32) -> u32 {
             q = q | (1u << u32(i));
         }
     }
-    if (rem >= den - rem) { return q + 1u; }
-    return q;
+    return vec2<u32>(q, rem);
+}
+
+// Carry-safe (hi:lo) ceil_div by den (den > 0). Handles 33-bit sums from SBP32.
+fn ceil_div_wide_u32(lo: u32, hi: u32, den: u32) -> u32 {
+    if (hi == 0u) { return ceil_div_u32(lo, den); }
+    var sub_lo = lo;
+    var sub_hi = hi;
+    if (sub_lo == 0u) {
+        sub_hi = sub_hi - 1u;
+        sub_lo = 0xFFFFFFFFu;
+    } else {
+        sub_lo = sub_lo - 1u;
+    }
+    return divmod_wide_u32(sub_lo, sub_hi, den).x + 1u;
+}
+
+// Round-half-away division of (hi:lo) by den (hi < den -> quotient fits in u32).
+fn round_half_away_wide_u32(lo: u32, hi: u32, den: u32) -> u32 {
+    if (hi == 0u) { return round_half_away_u32(lo, den); }
+    let qr = divmod_wide_u32(lo, hi, den);
+    if (qr.y >= den - qr.y) { return qr.x + 1u; }
+    return qr.x;
 }
 
 // Exact arithmetic floor shift matching Rocq Z.shiftr (toward -infinity).
@@ -284,9 +279,11 @@ fn sbp_unit_mul_sat(f: SbpFormat, a: u32, b: u32, inv_base: bool) -> u32 { retur
 fn sbp_unit_div_sat(f: SbpFormat, a: u32, b: u32, inv_base: bool) -> u32 { return unit_disp_op(f, a, b, true,  inv_base, false).word; }
 fn sbp_unit_recip_sat(f: SbpFormat, a: u32, inv_base: bool) -> u32       { return unit_disp_op(f, f.one, a, true, inv_base, false).word; }
 
+// Exact Coq P00F.vadd: vadd(A, B, cin) = A + B - msb + (same_sign ^ carry)
 fn log_offset_add_core(f: SbpFormat, a: u32, b: u32, auto_reb: bool) -> SbpOpResult {
-    let A = a & f.mask;
-    let B = b & f.mask;
+    let mask = f.mask;
+    let A = a & mask;
+    let B = b & mask;
     if (A == f.nan || B == f.nan) { return SbpOpResult(f.nan, 1u); }
     let a_inf = A == f.pos_inf || A == 1u;
     let b_inf = B == f.pos_inf || B == 1u;
@@ -298,42 +295,28 @@ fn log_offset_add_core(f: SbpFormat, a: u32, b: u32, auto_reb: bool) -> SbpOpRes
     if (b_inf) { return SbpOpResult(B, 1u); }
     if (A == 0u) { return SbpOpResult(B, 1u); }
     if (B == 0u) { return SbpOpResult(A, 1u); }
-    if (B == sbp_neg(f, A)) { return SbpOpResult(0u, 1u); }
 
-    let mp_pos = f.msb;
-    let mp_neg = f.msb - 1u;
-    let neg_a = A < mp_pos;
-    let neg_b = B < mp_pos;
-    let da = select(A - mp_pos, mp_neg - A, neg_a);
-    let db = select(B - mp_pos, mp_neg - B, neg_b);
-
-    var res_neg = false;
-    var d_lo: u32 = 0u;
-    var d_hi: u32 = 0u;
-    if (neg_a == neg_b) {
-        res_neg = neg_a;
-        d_lo = da + db;
-        if (d_lo < da) { d_hi = 1u; }
-    } else if (da > db) {
-        res_neg = neg_a;
-        d_lo = da - db;
-    } else {
-        res_neg = neg_b;
-        d_lo = db - da;
-    }
-
-    let max_d = f.largest_pos - mp_pos;
-    if (d_hi == 0u && d_lo <= max_d) {
-        let w = select(mp_pos + d_lo, mp_neg - d_lo, res_neg);
-        return SbpOpResult(w, 1u);
-    }
-    if (!auto_reb) {
-        return SbpOpResult(select(f.pos_inf, 1u, res_neg), 1u);
-    }
-    let k = ceil_div_wide_u32(d_lo, d_hi, max_d);
-    let d_reb = round_half_away_wide_u32(d_lo, d_hi, k);
-    let w = select(mp_pos + d_reb, mp_neg - d_reb, res_neg);
-    return SbpOpResult(w, k);
+    let msb = f.msb;
+    let sum = A + B;
+    let carry = (sum < A) || (sum > mask);
+    if (!carry && sum == mask) { return SbpOpResult(0u, 1u); }
+    let same_sign = ((A ^ B) & msb) == 0u;
+    let cin = select(0u, 1u, same_sign != carry);
+    let w = (sum - msb + cin) & mask;
+    if (!same_sign) { return SbpOpResult(w, 1u); }
+    let res_neg = A < msb;
+    let in_range = select(w >= msb && w <= f.largest_pos, w >= 2u && w < msb, res_neg);
+    if (in_range) { return SbpOpResult(w, 1u); }
+    if (!auto_reb) { return SbpOpResult(select(f.pos_inf, 1u, res_neg), 1u); }
+    let mp_neg = msb - 1u;
+    let d_res = select(w - msb, mp_neg - w, res_neg) & mask;
+    let max_d = f.largest_pos - msb;
+    let k = 1u + (d_res - 1u) / max_d;
+    let q = d_res / k;
+    let r = d_res - q * k;
+    let d_reb = q + select(0u, 1u, r >= k - r);
+    let w_reb = select(msb + d_reb, mp_neg - d_reb, res_neg);
+    return SbpOpResult(w_reb, k);
 }
 
 fn sbp_log_offset_add(f: SbpFormat, a: u32, b: u32) -> SbpOpResult { return log_offset_add_core(f, a, b, true); }

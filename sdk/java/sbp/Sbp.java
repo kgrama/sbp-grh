@@ -212,40 +212,44 @@ public final class Sbp {
 
     /** Fluent SBP Word value type carrying its active (fmt, bits) across auto-rebases. */
     public record Word(Format fmt, BigInteger bits) {
+        private static final Format CANONICAL_HASH_FMT = new Format(Preset.SBP64, Base.E);
+
         public Word {
             bits = bits.and(fmt.mask);
         }
-        public Word add(Word rhs) {
+        private Word applyAligned(Word rhs, boolean isOff,
+                                  java.util.function.BiFunction<Format, BigInteger[], OpResult> op) {
             Format cf = sameFormatScale(fmt, rhs.fmt) ? fmt : chooseWiderFormat(fmt, rhs.fmt);
-            BigInteger a = sameFormatScale(fmt, cf) ? bits : convertOffsetFormat(fmt, cf, bits);
-            BigInteger b = sameFormatScale(rhs.fmt, cf) ? rhs.bits : convertOffsetFormat(rhs.fmt, cf, rhs.bits);
-            OpResult r = Sbp.logOffsetAdd(cf, a, b);
+            BigInteger a = sameFormatScale(fmt, cf) ? bits
+                : (isOff ? convertOffsetFormat(fmt, cf, bits) : convertFormat(fmt, cf, bits));
+            BigInteger b = sameFormatScale(rhs.fmt, cf) ? rhs.bits
+                : (isOff ? convertOffsetFormat(rhs.fmt, cf, rhs.bits) : convertFormat(rhs.fmt, cf, rhs.bits));
+            OpResult r = op.apply(cf, new BigInteger[] { a, b });
             return new Word(r.fmt(), r.word());
         }
-        public Word sub(Word rhs) {
-            Format cf = sameFormatScale(fmt, rhs.fmt) ? fmt : chooseWiderFormat(fmt, rhs.fmt);
-            BigInteger a = sameFormatScale(fmt, cf) ? bits : convertOffsetFormat(fmt, cf, bits);
-            BigInteger b = sameFormatScale(rhs.fmt, cf) ? rhs.bits : convertOffsetFormat(rhs.fmt, cf, rhs.bits);
-            OpResult r = Sbp.logOffsetSub(cf, a, b);
-            return new Word(r.fmt(), r.word());
-        }
-        public Word mul(Word rhs) {
-            Format cf = sameFormatScale(fmt, rhs.fmt) ? fmt : chooseWiderFormat(fmt, rhs.fmt);
+        public Word add(Word rhs)   { return applyAligned(rhs, true,  (cf, ab) -> Sbp.logOffsetAdd(cf, ab[0], ab[1])); }
+        public Word sub(Word rhs)   { return applyAligned(rhs, true,  (cf, ab) -> Sbp.logOffsetSub(cf, ab[0], ab[1])); }
+        public Word mul(Word rhs)   { return applyAligned(rhs, false, (cf, ab) -> Sbp.unitMul(cf, ab[0], ab[1])); }
+        public Word div(Word rhs)   { return applyAligned(rhs, false, (cf, ab) -> Sbp.unitDiv(cf, ab[0], ab[1])); }
+        public Word neg()           { return new Word(fmt, fmt.sbpNeg(bits)); }
+        public Word recip()         { OpResult r = Sbp.unitRecip(fmt, bits); return new Word(r.fmt(), r.word()); }
+        public Word gray()          { return new Word(fmt, grayEncode(bits)); }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof Word other)) return false;
+            if (sameFormatScale(fmt, other.fmt)) return bits.equals(other.bits);
+            Format cf = chooseWiderFormat(fmt, other.fmt);
             BigInteger a = sameFormatScale(fmt, cf) ? bits : convertFormat(fmt, cf, bits);
-            BigInteger b = sameFormatScale(rhs.fmt, cf) ? rhs.bits : convertFormat(rhs.fmt, cf, rhs.bits);
-            OpResult r = Sbp.unitMul(cf, a, b);
-            return new Word(r.fmt(), r.word());
+            BigInteger b = sameFormatScale(other.fmt, cf) ? other.bits : convertFormat(other.fmt, cf, other.bits);
+            return a.equals(b);
         }
-        public Word div(Word rhs) {
-            Format cf = sameFormatScale(fmt, rhs.fmt) ? fmt : chooseWiderFormat(fmt, rhs.fmt);
-            BigInteger a = sameFormatScale(fmt, cf) ? bits : convertFormat(fmt, cf, bits);
-            BigInteger b = sameFormatScale(rhs.fmt, cf) ? rhs.bits : convertFormat(rhs.fmt, cf, rhs.bits);
-            OpResult r = Sbp.unitDiv(cf, a, b);
-            return new Word(r.fmt(), r.word());
+
+        @Override
+        public int hashCode() {
+            return convertFormat(fmt, CANONICAL_HASH_FMT, bits).hashCode();
         }
-        public Word neg()   { return new Word(fmt, fmt.sbpNeg(bits)); }
-        public Word recip() { OpResult r = Sbp.unitRecip(fmt, bits); return new Word(r.fmt(), r.word()); }
-        public Word gray()  { return new Word(fmt, grayEncode(bits)); }
     }
 
     // =========================================================================
@@ -307,13 +311,20 @@ public final class Sbp {
     public static void lineAddLongN(long M, long mask, long[] a, long[] b, long[] out) { for (int i = 0; i < out.length; i++) out[i] = (a[i] + b[i] - M) & mask; }
     public static void lineSubLongN(long M, long mask, long[] a, long[] b, long[] out) { for (int i = 0; i < out.length; i++) out[i] = (a[i] - b[i] + M) & mask; }
 
-    private static BigInteger clampPosRail(Format fmt, BigInteger target, boolean resNeg) {
-        boolean inv = fmt.base.scaleNum().signum() < 0;
+    private static BigInteger ceilDivBig(BigInteger num, BigInteger den) {
+        return num.signum() == 0 ? BigInteger.ZERO : num.add(den).subtract(BigInteger.ONE).divide(den);
+    }
+
+    private static BigInteger clampPosRail(Format fmt, BigInteger target, boolean resNeg, boolean inv) {
         BigInteger posOut;
         if (target.compareTo(fmt.smallestPos) < 0) posOut = inv ? fmt.posInf : fmt.zero;
         else if (target.compareTo(fmt.largestPos) > 0) posOut = inv ? fmt.zero : fmt.posInf;
         else posOut = target;
         return resNeg ? fmt.sbpNeg(posOut) : posOut;
+    }
+
+    private static BigInteger clampPosRail(Format fmt, BigInteger target, boolean resNeg) {
+        return clampPosRail(fmt, target, resNeg, fmt.base.scaleNum().signum() < 0);
     }
 
     private static OpResult recoverPosDisp(Format fmt, BigInteger d, boolean resNeg) {
@@ -322,84 +333,47 @@ public final class Sbp {
             return OpResult.of(fmt, resNeg ? fmt.sbpNeg(rawPos) : rawPos, BigInteger.ONE);
         }
         BigInteger maxD = d.signum() > 0 ? fmt.largestPos.subtract(fmt.one) : fmt.one.subtract(fmt.smallestPos);
-        BigInteger ad = d.abs();
-        BigInteger k = ad.add(maxD).subtract(BigInteger.ONE).divide(maxD);
+        BigInteger k = ceilDivBig(d.abs(), maxD);
         BigInteger dReb = roundHalfAway(d, k);
         Format outFmt = fmt.scaled(k);
         BigInteger posW = outFmt.one.add(dReb);
         return OpResult.of(outFmt, resNeg ? outFmt.sbpNeg(posW) : posW, k);
     }
 
-    public static OpResult unitMul(Format fmt, BigInteger a, BigInteger b) {
+    private static OpResult unitGeoCore(Format fmt, BigInteger a, BigInteger b, boolean isDiv, boolean autoRebase) {
         BigInteger A = a.and(fmt.mask), B = b.and(fmt.mask);
         if (A.equals(fmt.nan) || B.equals(fmt.nan)) return OpResult.of(fmt, fmt.nan, BigInteger.ONE);
         boolean aInf = A.equals(fmt.posInf) || A.equals(fmt.negInf);
         boolean bInf = B.equals(fmt.posInf) || B.equals(fmt.negInf);
         boolean aZ = A.equals(fmt.zero), bZ = B.equals(fmt.zero);
-        if ((aZ && bInf) || (aInf && bZ)) return OpResult.of(fmt, fmt.nan, BigInteger.ONE);
-        if (aZ || bZ) return OpResult.of(fmt, fmt.zero, BigInteger.ONE);
+        if (isDiv) {
+            if ((aZ && bZ) || (aInf && bInf)) return OpResult.of(fmt, fmt.nan, BigInteger.ONE);
+            if (bZ) return OpResult.of(fmt, A.compareTo(fmt.msb) < 0 ? fmt.negInf : fmt.posInf, BigInteger.ONE);
+            if (aZ || bInf) return OpResult.of(fmt, fmt.zero, BigInteger.ONE);
+        } else {
+            if ((aZ && bInf) || (aInf && bZ)) return OpResult.of(fmt, fmt.nan, BigInteger.ONE);
+            if (aZ || bZ) return OpResult.of(fmt, fmt.zero, BigInteger.ONE);
+        }
         boolean negA = A.compareTo(fmt.msb) < 0, negB = B.compareTo(fmt.msb) < 0;
         boolean resNeg = negA != negB;
         if (aInf || bInf) return OpResult.of(fmt, resNeg ? fmt.negInf : fmt.posInf, BigInteger.ONE);
         BigInteger posA = negA ? fmt.sbpNeg(A) : A;
         BigInteger posB = negB ? fmt.sbpNeg(B) : B;
-        return recoverPosDisp(fmt, posA.subtract(fmt.one).add(posB.subtract(fmt.one)), resNeg);
+        BigInteger da = posA.subtract(fmt.one), db = posB.subtract(fmt.one);
+        BigInteger disp = isDiv ? da.subtract(db) : da.add(db);
+        if (autoRebase) return recoverPosDisp(fmt, disp, resNeg);
+        return OpResult.of(fmt, clampPosRail(fmt, fmt.one.add(disp), resNeg), BigInteger.ONE);
     }
 
-    public static BigInteger unitMulSat(Format fmt, BigInteger a, BigInteger b) {
-        BigInteger A = a.and(fmt.mask), B = b.and(fmt.mask);
-        if (A.equals(fmt.nan) || B.equals(fmt.nan)) return fmt.nan;
-        boolean aInf = A.equals(fmt.posInf) || A.equals(fmt.negInf);
-        boolean bInf = B.equals(fmt.posInf) || B.equals(fmt.negInf);
-        boolean aZ = A.equals(fmt.zero), bZ = B.equals(fmt.zero);
-        if ((aZ && bInf) || (aInf && bZ)) return fmt.nan;
-        if (aZ || bZ) return fmt.zero;
-        boolean negA = A.compareTo(fmt.msb) < 0, negB = B.compareTo(fmt.msb) < 0;
-        boolean resNeg = negA != negB;
-        if (aInf || bInf) return resNeg ? fmt.negInf : fmt.posInf;
-        BigInteger posA = negA ? fmt.sbpNeg(A) : A;
-        BigInteger posB = negB ? fmt.sbpNeg(B) : B;
-        return clampPosRail(fmt, fmt.one.add(posA.subtract(fmt.one)).add(posB.subtract(fmt.one)), resNeg);
-    }
+    public static OpResult unitMul(Format fmt, BigInteger a, BigInteger b)   { return unitGeoCore(fmt, a, b, false, true); }
+    public static BigInteger unitMulSat(Format fmt, BigInteger a, BigInteger b) { return unitGeoCore(fmt, a, b, false, false).word(); }
+    public static OpResult unitDiv(Format fmt, BigInteger a, BigInteger b)   { return unitGeoCore(fmt, a, b, true, true); }
+    public static BigInteger unitDivSat(Format fmt, BigInteger a, BigInteger b) { return unitGeoCore(fmt, a, b, true, false).word(); }
+    public static OpResult unitRecip(Format fmt, BigInteger a)               { return unitDiv(fmt, fmt.one, a); }
+    public static BigInteger unitRecipSat(Format fmt, BigInteger a)          { return unitDivSat(fmt, fmt.one, a); }
 
-    public static OpResult unitDiv(Format fmt, BigInteger a, BigInteger b) {
-        BigInteger A = a.and(fmt.mask), B = b.and(fmt.mask);
-        if (A.equals(fmt.nan) || B.equals(fmt.nan)) return OpResult.of(fmt, fmt.nan, BigInteger.ONE);
-        boolean aInf = A.equals(fmt.posInf) || A.equals(fmt.negInf);
-        boolean bInf = B.equals(fmt.posInf) || B.equals(fmt.negInf);
-        boolean aZ = A.equals(fmt.zero), bZ = B.equals(fmt.zero);
-        if ((aZ && bZ) || (aInf && bInf)) return OpResult.of(fmt, fmt.nan, BigInteger.ONE);
-        if (bZ) return OpResult.of(fmt, A.compareTo(fmt.msb) < 0 ? fmt.negInf : fmt.posInf, BigInteger.ONE);
-        if (aZ || bInf) return OpResult.of(fmt, fmt.zero, BigInteger.ONE);
-        boolean negA = A.compareTo(fmt.msb) < 0, negB = B.compareTo(fmt.msb) < 0;
-        boolean resNeg = negA != negB;
-        if (aInf) return OpResult.of(fmt, resNeg ? fmt.negInf : fmt.posInf, BigInteger.ONE);
-        BigInteger posA = negA ? fmt.sbpNeg(A) : A;
-        BigInteger posB = negB ? fmt.sbpNeg(B) : B;
-        return recoverPosDisp(fmt, posA.subtract(fmt.one).subtract(posB.subtract(fmt.one)), resNeg);
-    }
-
-    public static BigInteger unitDivSat(Format fmt, BigInteger a, BigInteger b) {
-        BigInteger A = a.and(fmt.mask), B = b.and(fmt.mask);
-        if (A.equals(fmt.nan) || B.equals(fmt.nan)) return fmt.nan;
-        boolean aInf = A.equals(fmt.posInf) || A.equals(fmt.negInf);
-        boolean bInf = B.equals(fmt.posInf) || B.equals(fmt.negInf);
-        boolean aZ = A.equals(fmt.zero), bZ = B.equals(fmt.zero);
-        if ((aZ && bZ) || (aInf && bInf)) return fmt.nan;
-        if (bZ) return A.compareTo(fmt.msb) < 0 ? fmt.negInf : fmt.posInf;
-        if (aZ || bInf) return fmt.zero;
-        boolean negA = A.compareTo(fmt.msb) < 0, negB = B.compareTo(fmt.msb) < 0;
-        boolean resNeg = negA != negB;
-        if (aInf) return resNeg ? fmt.negInf : fmt.posInf;
-        BigInteger posA = negA ? fmt.sbpNeg(A) : A;
-        BigInteger posB = negB ? fmt.sbpNeg(B) : B;
-        return clampPosRail(fmt, fmt.one.add(posA.subtract(fmt.one)).subtract(posB.subtract(fmt.one)), resNeg);
-    }
-
-    public static OpResult unitRecip(Format fmt, BigInteger a)      { return unitDiv(fmt, fmt.one, a); }
-    public static BigInteger unitRecipSat(Format fmt, BigInteger a) { return unitDivSat(fmt, fmt.one, a); }
-
-    public static OpResult logOffsetAdd(Format fmt, BigInteger a, BigInteger b) {
+    // Exact Coq P00F.vadd: vadd(A, B, cin) = A + B - msb + (sameSign ^ carry)
+    private static OpResult logOffsetAddCore(Format fmt, BigInteger a, BigInteger b, boolean autoRebase) {
         BigInteger A = a.and(fmt.mask), B = b.and(fmt.mask);
         if (A.equals(fmt.nan) || B.equals(fmt.nan)) return OpResult.of(fmt, fmt.nan, BigInteger.ONE);
         boolean aInf = A.equals(fmt.posInf) || A.equals(fmt.negInf);
@@ -409,54 +383,31 @@ public final class Sbp {
         if (bInf) return OpResult.of(fmt, B, BigInteger.ONE);
         if (A.equals(fmt.zero)) return OpResult.of(fmt, B, BigInteger.ONE);
         if (B.equals(fmt.zero)) return OpResult.of(fmt, A, BigInteger.ONE);
-        if (B.equals(fmt.sbpNeg(A))) return OpResult.of(fmt, fmt.zero, BigInteger.ONE);
 
+        BigInteger sum = A.add(B);
+        if (sum.equals(fmt.mask)) return OpResult.of(fmt, fmt.zero, BigInteger.ONE);
         BigInteger mpPos = fmt.msb, mpNeg = fmt.msb.subtract(BigInteger.ONE);
-        boolean negA = A.compareTo(mpPos) < 0, negB = B.compareTo(mpPos) < 0;
-        BigInteger da = negA ? mpNeg.subtract(A) : A.subtract(mpPos);
-        BigInteger db = negB ? mpNeg.subtract(B) : B.subtract(mpPos);
+        boolean sameSign = A.xor(B).and(mpPos).signum() == 0;
+        boolean carry = sum.compareTo(fmt.mask) > 0;
+        BigInteger raw = sum.subtract(mpPos).add((sameSign ^ carry) ? BigInteger.ONE : BigInteger.ZERO);
 
-        boolean resNeg;
-        BigInteger dRes;
-        if (negA == negB) { resNeg = negA; dRes = da.add(db); }
-        else if (da.compareTo(db) > 0) { resNeg = negA; dRes = da.subtract(db); }
-        else { resNeg = negB; dRes = db.subtract(da); }
-
-        BigInteger maxD = fmt.largestPos.subtract(mpPos);
-        if (dRes.compareTo(maxD) <= 0) {
-            return OpResult.of(fmt, resNeg ? mpNeg.subtract(dRes) : mpPos.add(dRes), BigInteger.ONE);
+        if (raw.compareTo(fmt.largestNeg) >= 0 && raw.compareTo(fmt.largestPos) <= 0) {
+            return OpResult.of(fmt, raw, BigInteger.ONE);
         }
-        BigInteger k = dRes.add(maxD).subtract(BigInteger.ONE).divide(maxD);
+        boolean resNeg = raw.compareTo(fmt.largestNeg) < 0;
+        if (!autoRebase) {
+            return OpResult.of(fmt, resNeg ? fmt.negInf : fmt.posInf, BigInteger.ONE);
+        }
+        BigInteger dRes = resNeg ? mpNeg.subtract(raw) : raw.subtract(mpPos);
+        BigInteger maxD = fmt.largestPos.subtract(mpPos);
+        BigInteger k = ceilDivBig(dRes, maxD);
         BigInteger dReb = roundHalfAway(dRes, k);
         Format outFmt = fmt.scaled(k);
         return OpResult.of(outFmt, resNeg ? mpNeg.subtract(dReb) : mpPos.add(dReb), k);
     }
 
-    public static BigInteger logOffsetAddSat(Format fmt, BigInteger a, BigInteger b) {
-        BigInteger A = a.and(fmt.mask), B = b.and(fmt.mask);
-        if (A.equals(fmt.nan) || B.equals(fmt.nan)) return fmt.nan;
-        boolean aInf = A.equals(fmt.posInf) || A.equals(fmt.negInf);
-        boolean bInf = B.equals(fmt.posInf) || B.equals(fmt.negInf);
-        if (aInf && bInf) return A.equals(B) ? A : fmt.nan;
-        if (aInf) return A;
-        if (bInf) return B;
-        if (A.equals(fmt.zero)) return B;
-        if (B.equals(fmt.zero)) return A;
-        if (B.equals(fmt.sbpNeg(A))) return fmt.zero;
-
-        BigInteger mpPos = fmt.msb, mpNeg = fmt.msb.subtract(BigInteger.ONE);
-        boolean negA = A.compareTo(mpPos) < 0, negB = B.compareTo(mpPos) < 0;
-        BigInteger da = negA ? mpNeg.subtract(A) : A.subtract(mpPos);
-        BigInteger db = negB ? mpNeg.subtract(B) : B.subtract(mpPos);
-        boolean resNeg;
-        BigInteger dRes;
-        if (negA == negB) { resNeg = negA; dRes = da.add(db); }
-        else if (da.compareTo(db) > 0) { resNeg = negA; dRes = da.subtract(db); }
-        else { resNeg = negB; dRes = db.subtract(da); }
-        BigInteger maxD = fmt.largestPos.subtract(mpPos);
-        if (dRes.compareTo(maxD) > 0) return resNeg ? fmt.negInf : fmt.posInf;
-        return resNeg ? mpNeg.subtract(dRes) : mpPos.add(dRes);
-    }
+    public static OpResult logOffsetAdd(Format fmt, BigInteger a, BigInteger b)   { return logOffsetAddCore(fmt, a, b, true); }
+    public static BigInteger logOffsetAddSat(Format fmt, BigInteger a, BigInteger b) { return logOffsetAddCore(fmt, a, b, false).word(); }
 
     public static BigInteger logOffsetNeg(Format fmt, BigInteger a)               { return fmt.sbpNeg(a); }
     public static OpResult logOffsetSub(Format fmt, BigInteger a, BigInteger b)   { return logOffsetAdd(fmt, a, fmt.sbpNeg(b)); }
@@ -474,8 +425,7 @@ public final class Sbp {
         }
         BigInteger d = raw.subtract(M);
         BigInteger maxD = d.signum() > 0 ? hi.subtract(M) : M.subtract(lo);
-        BigInteger ad = d.abs();
-        BigInteger k = ad.add(maxD).subtract(BigInteger.ONE).divide(maxD);
+        BigInteger k = ceilDivBig(d.abs(), maxD);
         BigInteger w = M.add(roundHalfAway(d, k));
         return OpResult.of(fmt.scaled(k), w, k);
     }
@@ -583,12 +533,20 @@ public final class Sbp {
         public Polar recip()         { return new Polar(wr, wt, polarRecip(wr, wt, bits)); }
     }
 
+    private static BigInteger mapSentinel(WordClass cls, Format to) {
+        return switch (cls) {
+            case ZERO -> to.zero;
+            case NEG_INF -> to.negInf;
+            case POS_INF -> to.posInf;
+            case NAN -> to.nan;
+            default -> null;
+        };
+    }
+
     public static BigInteger convertFormat(Format from, Format to, BigInteger w) {
         WordClass cls = from.classify(w);
-        if (cls == WordClass.ZERO) return to.zero;
-        if (cls == WordClass.NEG_INF) return to.negInf;
-        if (cls == WordClass.POS_INF) return to.posInf;
-        if (cls == WordClass.NAN) return to.nan;
+        BigInteger sent = mapSentinel(cls, to);
+        if (sent != null) return sent;
         boolean neg = (cls == WordClass.FINITE_NEG);
         BigInteger posW = neg ? from.sbpNeg(w) : w.and(from.mask);
         BigInteger d = posW.subtract(from.one);
@@ -600,10 +558,8 @@ public final class Sbp {
 
     public static BigInteger convertOffsetFormat(Format from, Format to, BigInteger w) {
         WordClass cls = from.classify(w);
-        if (cls == WordClass.ZERO) return to.zero;
-        if (cls == WordClass.NEG_INF) return to.negInf;
-        if (cls == WordClass.POS_INF) return to.posInf;
-        if (cls == WordClass.NAN) return to.nan;
+        BigInteger sent = mapSentinel(cls, to);
+        if (sent != null) return sent;
         boolean neg = (cls == WordClass.FINITE_NEG);
         BigInteger c = w.and(from.mask);
         BigInteger d = neg ? from.msb.subtract(BigInteger.ONE).subtract(c) : c.subtract(from.msb);
@@ -643,6 +599,25 @@ public final class Sbp {
         return neg ? -mag : mag;
     }
 
+    private static final double SBP_LN2_HI = 0.6931471803691238;
+    private static final double SBP_LN2_LO = 1.9082149292705877e-10;
+    private static final double SBP_LN2_FULL = Math.log(2.0);
+    private static final double DEKKER_SPLIT = 134217729.0; // 2^27 + 1
+    private static final double SBP_EXP_OVERFLOW = 710.0;
+    private static final double SBP_EXP_UNDERFLOW = -746.0;
+    private static final double SUBNORMAL_SCALE = 18014398509481984.0; // 2^54
+    private static final double DEKKER_SHIFT32 = 4294967296.0; // 2^32
+
+    private static double twoProdLo(double a, double b, double p) {
+        double ca = DEKKER_SPLIT * a;
+        double ah = ca - (ca - a);
+        double al = a - ah;
+        double cb = DEKKER_SPLIT * b;
+        double bh = cb - (cb - b);
+        double bl = b - bh;
+        return ((ah * bh - p) + ah * bl + al * bh) + al * bl;
+    }
+
     public static double sbpToDouble(Format fmt, BigInteger w, double lnBase) {
         WordClass cls = fmt.classify(w);
         if (cls == WordClass.ZERO) return 0.0;
@@ -653,10 +628,23 @@ public final class Sbp {
         BigInteger posW = neg ? fmt.sbpNeg(w) : w.and(fmt.mask);
         BigInteger d = posW.subtract(fmt.one);
         BigInteger[] qr = d.divideAndRemainder(fmt.rdx);
-        double halfA = 0.5 * lnBase * qr[0].doubleValue();
-        double b = lnBase * (qr[1].doubleValue() / fmt.rdx.doubleValue());
-        double eh = Math.exp(halfA);
-        double val = (eh * Math.exp(b)) * eh;
+        double qD = qr[0].doubleValue();
+        double fracD = qr[1].doubleValue() / fmt.rdx.doubleValue();
+        double approx = lnBase * (qD + fracD);
+        if (approx > SBP_EXP_OVERFLOW) return neg ? Double.NEGATIVE_INFINITY : Double.POSITIVE_INFINITY;
+        if (approx < SBP_EXP_UNDERFLOW) return 0.0;
+        double val;
+        if (Math.abs(lnBase - SBP_LN2_FULL) < 1e-16) {
+            val = Math.scalb(Math.exp(fracD * SBP_LN2_FULL), qr[0].intValueExact());
+        } else {
+            double pHi = qD * lnBase;
+            double pLo = twoProdLo(qD, lnBase, pHi);
+            double b = lnBase * fracD;
+            double total = pHi + (pLo + b);
+            double kF = Math.floor(total / SBP_LN2_FULL + 0.5);
+            double rem = ((pHi - kF * SBP_LN2_HI) + (pLo - kF * SBP_LN2_LO)) + b;
+            val = Math.scalb(Math.exp(rem), (int) kF);
+        }
         return neg ? -val : val;
     }
 
@@ -669,14 +657,11 @@ public final class Sbp {
         if (x == 0.0) return fmt.zero;
         if (Double.isInfinite(x)) return x < 0.0 ? fmt.negInf : fmt.posInf;
         boolean neg = x < 0.0;
-        final double LN2_HI = 0.6931471803691238;
-        final double LN2_LO = 1.9082149292705877e-10;
-        final double LN2_FULL = Math.log(2.0);
 
         double v = Math.abs(x);
         int expAdj = 0;
         if (v < Double.MIN_NORMAL) {
-            v *= 18014398509481984.0; // 2^54
+            v *= SUBNORMAL_SCALE;
             expAdj = -54;
         }
         long bits = Double.doubleToRawLongBits(v);
@@ -686,32 +671,31 @@ public final class Sbp {
 
         BigInteger d;
         if (lnBase == 1.0 && fmt.linBits >= 32) {
-            BigInteger hiShift = BigInteger.valueOf(Math.round((double) e * LN2_HI * 4294967296.0)).shiftLeft(fmt.linBits - 32);
-            double loPart = ((double) e * LN2_LO + Math.log(m)) * rdxD;
+            BigInteger hiShift = BigInteger.valueOf(Math.round((double) e * SBP_LN2_HI * DEKKER_SHIFT32)).shiftLeft(fmt.linBits - 32);
+            double loPart = ((double) e * SBP_LN2_LO + Math.log(m)) * rdxD;
             d = hiShift.add(BigInteger.valueOf((long) roundHalfAwayF64(loPart)));
-        } else if (Math.abs(lnBase - LN2_FULL) < 1e-16) {
-            double loPart = (Math.log(m) / LN2_FULL) * rdxD;
+        } else if (Math.abs(lnBase - SBP_LN2_FULL) < 1e-16) {
+            double loPart = (Math.log(m) / SBP_LN2_FULL) * rdxD;
             d = BigInteger.valueOf(e).multiply(fmt.rdx).add(BigInteger.valueOf((long) roundHalfAwayF64(loPart)));
         } else {
-            double lnHi = (double) e * LN2_HI;
-            double lnLo = (double) e * LN2_LO + Math.log(m);
+            double lnHi = (double) e * SBP_LN2_HI;
+            double lnLo = (double) e * SBP_LN2_LO + Math.log(m);
             double qRaw = (lnHi + lnLo) / lnBase;
             double qF = qRaw < 0.0 ? Math.ceil(qRaw) : Math.floor(qRaw);
-            double rem = (lnHi - qF * lnBase) + lnLo;
+            if (!Double.isFinite(qF) || Math.abs(qF) > 1e18) {
+                return neg ? fmt.negInf : fmt.posInf;
+            }
+            double pHi = qF * lnBase;
+            double pLo = twoProdLo(qF, lnBase, pHi);
+            double rem = ((lnHi - pHi) + lnLo) - pLo;
             double rawR = (rem / lnBase) * rdxD;
-            if (!Double.isFinite(rawR) || !Double.isFinite(qF) || Math.abs(qF) > 1e18) {
+            if (!Double.isFinite(rawR)) {
                 return neg ? fmt.negInf : fmt.posInf;
             }
             d = BigInteger.valueOf((long) qF).multiply(fmt.rdx).add(BigInteger.valueOf((long) roundHalfAwayF64(rawR)));
         }
 
-        BigInteger target = fmt.one.add(d);
-        boolean inv = lnBase < 0.0;
-        BigInteger out;
-        if (target.compareTo(fmt.smallestPos) < 0) out = inv ? fmt.posInf : fmt.zero;
-        else if (target.compareTo(fmt.largestPos) > 0) out = inv ? fmt.zero : fmt.posInf;
-        else out = target;
-        return neg ? fmt.sbpNeg(out) : out;
+        return clampPosRail(fmt, fmt.one.add(d), neg, lnBase < 0.0);
     }
 
     public static float sbpToFloat(Format fmt, BigInteger w, double lnBase) {

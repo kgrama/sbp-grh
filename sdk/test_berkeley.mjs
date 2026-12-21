@@ -73,6 +73,7 @@ for (const baseKey of Object.keys(sbp.BASES)) {
   const baseObj = sbp.BASES[baseKey];
   for (const presetName of Object.keys(sbp.PRESETS)) {
     const fmt = sbp.makeFormat(presetName, baseObj);
+    const halfStep = Math.expm1(0.5 * Math.abs(baseObj.lnBase) / Number(fmt.rdx));
     for (const x of IEEE_CASES) {
       const w = sbp.doubleToSbp(fmt, x, baseObj.lnBase);
       const y = sbp.sbpToDouble(fmt, w, baseObj.lnBase);
@@ -84,14 +85,30 @@ for (const baseKey of Object.keys(sbp.BASES)) {
         ok(w === fmt.posInf && y === Infinity, `${fmt.name}/${baseKey} +Inf`);
       } else if (x === -Infinity) {
         ok(w === fmt.negInf && y === -Infinity, `${fmt.name}/${baseKey} -Inf`);
-      } else if (w !== fmt.zero) {
-        ok((x > 0) === (y > 0), `${fmt.name}/${baseKey} sign preserved for ${x} (got w=${w}, y=${y})`);
+      } else if (w !== fmt.zero && !sbp.isSentinel(fmt, w)) {
+        ok((x > 0) === (w >= fmt.msb), `${fmt.name}/${baseKey} sign preserved for ${x} (got w=${w}, y=${y})`);
+        if (Number.isFinite(y) && y !== 0) {
+          if (Math.abs(x) >= F64_NORMAL_MIN) {
+            ok(Math.abs(y / x - 1.0) <= halfStep * (1.0 + 1e-12) + 2.0 * Number.EPSILON,
+               `${fmt.name}/${baseKey} half-ULP for ${x}: y=${y}, rel=${Math.abs(y / x - 1.0)}, halfStep=${halfStep}`);
+          } else {
+            ok(Math.abs(y - x) <= Math.abs(x) * halfStep * (1.0 + 1e-12) + 2.0 * F64_SUBNORMAL_MIN,
+               `${fmt.name}/${baseKey} subnormal half-ULP for ${x}: y=${y}`);
+          }
+        } else if (!Number.isFinite(y)) {
+          const wp = x > 0 ? w : sbp.sbpNeg(fmt, w);
+          const win = wp > fmt.one ? wp - 1n : wp + 1n;
+          const yin = Math.abs(sbp.sbpToDouble(fmt, win, baseObj.lnBase));
+          ok(Number.isFinite(yin) && Math.abs(yin / Math.abs(x) - 1.0) <= 2.0 * halfStep * (1.0 + 1e-12) + 4.0 * Number.EPSILON,
+             `${fmt.name}/${baseKey} DBL_MAX step-in for ${x}: yin=${yin}`);
+        }
       }
     }
   }
 }
 
 const f32Fmt = sbp.makeFormat("SBP32", sbp.BASES.E);
+const f48Fmt = sbp.makeFormat("SBP48", sbp.BASES.E);
 const f64Fmt = sbp.makeFormat("SBP64", sbp.BASES.E);
 for (const x of [F32_SUBNORMAL_MIN, F32_NORMAL_MIN, 1.0, F32_MAX]) {
   const w = sbp.doubleToSbp(f32Fmt, x, 1.0);
@@ -100,6 +117,44 @@ for (const x of [F32_SUBNORMAL_MIN, F32_NORMAL_MIN, 1.0, F32_MAX]) {
 for (const x of [F64_SUBNORMAL_MIN, F64_NORMAL_MIN, 1.0, F64_MAX]) {
   const w = sbp.doubleToSbp(f64Fmt, x, 1.0);
   ok(sbp.classify(f64Fmt, w) === "finite_pos", `SBP64 reaches f64 boundary ${x}`);
+}
+// Dense 32-to-64-bit half-ULP sweep (SBP64 BigInt code-space + IEEE boundary + pure-integer two-domain 0-ULP)
+const MANTS = [1.0, 1.0000001192092896, 1.23456789012345, Math.SQRT2, 1.718281828459045, 1.999999999999999];
+const hs32 = Math.expm1(0.5 / Number(f32Fmt.rdx));
+const hs48 = Math.expm1(0.5 / Number(f48Fmt.rdx));
+const hs64 = Math.expm1(0.5 / Number(f64Fmt.rdx));
+const absBig = (v) => (v < 0n ? -v : v);
+for (let e = -300; e <= 300; e += 12) {
+  const sc = Math.pow(10, e);
+  for (const m of MANTS) {
+    const x = m * sc;
+    const w64 = sbp.doubleToSbp(f64Fmt, x, 1.0);
+    ok(sbp.classify(f64Fmt, w64) === "finite_pos", `SBP64 finite ${x}`);
+    ok(Math.abs(sbp.sbpToDouble(f64Fmt, w64, 1.0) / x - 1.0) <= hs64 * (1.0 + 1e-12) + 2.0 * Number.EPSILON, `SBP64 half-ULP ${x}`);
+
+    const w48 = sbp.convertFormat(f64Fmt, f48Fmt, w64);
+    const back48 = sbp.convertFormat(f48Fmt, f64Fmt, w48);
+    ok(2n * absBig(back48 - w64) <= (1n << BigInt(48 - f48Fmt.linBits)), `SBP48 code-space half-ULP ${x}`);
+    ok(Math.abs(sbp.sbpToDouble(f48Fmt, w48, 1.0) / x - 1.0) <= hs48 * (1.0 + 1e-12) + 2.0 * Number.EPSILON, `SBP48 half-ULP ${x}`);
+
+    if (e >= -42 && e <= 36) {
+      const w32 = sbp.convertFormat(f64Fmt, f32Fmt, w64);
+      const back32 = sbp.convertFormat(f32Fmt, f64Fmt, w32);
+      ok(2n * absBig(back32 - w64) <= (1n << BigInt(48 - f32Fmt.linBits)), `SBP32 code-space half-ULP ${x}`);
+      ok(Math.abs(sbp.sbpToDouble(f32Fmt, w32, 1.0) / x - 1.0) <= hs32 * (1.0 + 1e-12) + 2.0 * Number.EPSILON, `SBP32 half-ULP ${x}`);
+    }
+  }
+}
+for (const f of [f32Fmt, f48Fmt, f64Fmt]) {
+  ok(sbp.unitDiv(f, f.smallestPos + 1n, f.smallestPos).word === f.one + 1n, `${f.name} uniform step min`);
+  ok(sbp.unitDiv(f, f.one + 1n, f.one).word === f.one + 1n, `${f.name} uniform step one`);
+  ok(sbp.unitDiv(f, f.largestPos, f.largestPos - 1n).word === f.one + 1n, `${f.name} uniform step max`);
+  const a = f.one + 1234567n, b = f.one - 765432n;
+  const mul = sbp.unitMul(f, a, b);
+  const oa = f.msb + 1234567n, ob = f.msb + 765432n;
+  const sum = sbp.logOffsetAdd(f, oa, ob);
+  ok(!mul.rebased && sbp.unitDiv(f, mul.word, b).word === a, `${f.name} mul/div 0-ULP`);
+  ok(!sum.rebased && sbp.logOffsetSub(f, sum.word, ob).word === oa, `${f.name} add/sub 0-ULP`);
 }
 
 // ============================================================================

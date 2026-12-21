@@ -336,8 +336,11 @@ impl Format {
     }
 }
 
-fn clamp_pos_rail(fmt: &Format, target: i128, res_neg: bool) -> u64 {
-    let inv = fmt.base.scale_num < 0;
+fn ceil_div_u128(num: u128, den: u128) -> u64 {
+    if num == 0 { 0 } else { ((num + den - 1) / den) as u64 }
+}
+
+fn clamp_pos_rail_inv(fmt: &Format, target: i128, res_neg: bool, inv: bool) -> u64 {
     let pos_out = if target < fmt.smallest_pos as i128 {
         if inv { fmt.pos_inf } else { fmt.zero }
     } else if target > fmt.largest_pos as i128 {
@@ -348,6 +351,10 @@ fn clamp_pos_rail(fmt: &Format, target: i128, res_neg: bool) -> u64 {
     if res_neg { fmt.sbp_neg(pos_out) } else { pos_out }
 }
 
+fn clamp_pos_rail(fmt: &Format, target: i128, res_neg: bool) -> u64 {
+    clamp_pos_rail_inv(fmt, target, res_neg, fmt.base.scale_num < 0)
+}
+
 fn recover_pos_disp(fmt: &Format, d: i128, res_neg: bool) -> OpResult {
     let raw_pos = (fmt.one as i128) + d;
     if raw_pos >= fmt.smallest_pos as i128 && raw_pos <= fmt.largest_pos as i128 {
@@ -355,8 +362,7 @@ fn recover_pos_disp(fmt: &Format, d: i128, res_neg: bool) -> OpResult {
         return OpResult::new(*fmt, out, 1);
     }
     let max_d = if d > 0 { (fmt.largest_pos - fmt.one) as u128 } else { (fmt.one - fmt.smallest_pos) as u128 };
-    let ad = abs_u128(d);
-    let k = ((ad + max_d - 1) / max_d) as u64;
+    let k = ceil_div_u128(abs_u128(d), max_d);
     let d_reb = round_half_away(d, k as i128);
     let out_fmt = fmt.scaled(k);
     let pos_w = ((out_fmt.one as i128) + d_reb) as u64;
@@ -364,81 +370,46 @@ fn recover_pos_disp(fmt: &Format, d: i128, res_neg: bool) -> OpResult {
     OpResult::new(out_fmt, out_w, k)
 }
 
-pub fn unit_mul(fmt: &Format, a: u64, b: u64) -> OpResult {
+fn unit_geo_core(fmt: &Format, a: u64, b: u64, is_div: bool, auto_rebase: bool) -> OpResult {
     let (a, b) = (a & fmt.mask, b & fmt.mask);
     if a == fmt.nan || b == fmt.nan { return OpResult::new(*fmt, fmt.nan, 1); }
     let a_inf = a == fmt.pos_inf || a == fmt.neg_inf;
     let b_inf = b == fmt.pos_inf || b == fmt.neg_inf;
     let (a_z, b_z) = (a == fmt.zero, b == fmt.zero);
-    if (a_z && b_inf) || (a_inf && b_z) { return OpResult::new(*fmt, fmt.nan, 1); }
-    if a_z || b_z { return OpResult::new(*fmt, fmt.zero, 1); }
+    if is_div {
+        if (a_z && b_z) || (a_inf && b_inf) { return OpResult::new(*fmt, fmt.nan, 1); }
+        if b_z { return OpResult::new(*fmt, if a < fmt.msb { fmt.neg_inf } else { fmt.pos_inf }, 1); }
+        if a_z || b_inf { return OpResult::new(*fmt, fmt.zero, 1); }
+    } else {
+        if (a_z && b_inf) || (a_inf && b_z) { return OpResult::new(*fmt, fmt.nan, 1); }
+        if a_z || b_z { return OpResult::new(*fmt, fmt.zero, 1); }
+    }
     let (neg_a, neg_b) = (a < fmt.msb, b < fmt.msb);
     let res_neg = neg_a != neg_b;
     if a_inf || b_inf { return OpResult::new(*fmt, if res_neg { fmt.neg_inf } else { fmt.pos_inf }, 1); }
     let pos_a = if neg_a { fmt.sbp_neg(a) } else { a };
     let pos_b = if neg_b { fmt.sbp_neg(b) } else { b };
-    let d_sum = (pos_a as i128 - fmt.one as i128) + (pos_b as i128 - fmt.one as i128);
-    recover_pos_disp(fmt, d_sum, res_neg)
+    let da = pos_a as i128 - fmt.one as i128;
+    let db = pos_b as i128 - fmt.one as i128;
+    let disp = if is_div { da - db } else { da + db };
+    if auto_rebase {
+        recover_pos_disp(fmt, disp, res_neg)
+    } else {
+        OpResult::new(*fmt, clamp_pos_rail(fmt, fmt.one as i128 + disp, res_neg), 1)
+    }
 }
 
-pub fn unit_mul_sat(fmt: &Format, a: u64, b: u64) -> u64 {
-    let (a, b) = (a & fmt.mask, b & fmt.mask);
-    if a == fmt.nan || b == fmt.nan { return fmt.nan; }
-    let a_inf = a == fmt.pos_inf || a == fmt.neg_inf;
-    let b_inf = b == fmt.pos_inf || b == fmt.neg_inf;
-    let (a_z, b_z) = (a == fmt.zero, b == fmt.zero);
-    if (a_z && b_inf) || (a_inf && b_z) { return fmt.nan; }
-    if a_z || b_z { return fmt.zero; }
-    let (neg_a, neg_b) = (a < fmt.msb, b < fmt.msb);
-    let res_neg = neg_a != neg_b;
-    if a_inf || b_inf { return if res_neg { fmt.neg_inf } else { fmt.pos_inf }; }
-    let pos_a = if neg_a { fmt.sbp_neg(a) } else { a };
-    let pos_b = if neg_b { fmt.sbp_neg(b) } else { b };
-    let target = (fmt.one as i128) + (pos_a as i128 - fmt.one as i128) + (pos_b as i128 - fmt.one as i128);
-    clamp_pos_rail(fmt, target, res_neg)
-}
+pub fn unit_mul(fmt: &Format, a: u64, b: u64) -> OpResult { unit_geo_core(fmt, a, b, false, true) }
+pub fn unit_mul_sat(fmt: &Format, a: u64, b: u64) -> u64  { unit_geo_core(fmt, a, b, false, false).word }
+pub fn unit_div(fmt: &Format, a: u64, b: u64) -> OpResult { unit_geo_core(fmt, a, b, true, true) }
+pub fn unit_div_sat(fmt: &Format, a: u64, b: u64) -> u64  { unit_geo_core(fmt, a, b, true, false).word }
+pub fn unit_recip(fmt: &Format, a: u64) -> OpResult       { unit_div(fmt, fmt.one, a) }
+pub fn unit_recip_sat(fmt: &Format, a: u64) -> u64        { unit_div_sat(fmt, fmt.one, a) }
 
-pub fn unit_div(fmt: &Format, a: u64, b: u64) -> OpResult {
-    let (a, b) = (a & fmt.mask, b & fmt.mask);
-    if a == fmt.nan || b == fmt.nan { return OpResult::new(*fmt, fmt.nan, 1); }
-    let a_inf = a == fmt.pos_inf || a == fmt.neg_inf;
-    let b_inf = b == fmt.pos_inf || b == fmt.neg_inf;
-    let (a_z, b_z) = (a == fmt.zero, b == fmt.zero);
-    if (a_z && b_z) || (a_inf && b_inf) { return OpResult::new(*fmt, fmt.nan, 1); }
-    if b_z { return OpResult::new(*fmt, if a < fmt.msb { fmt.neg_inf } else { fmt.pos_inf }, 1); }
-    if a_z || b_inf { return OpResult::new(*fmt, fmt.zero, 1); }
-    let (neg_a, neg_b) = (a < fmt.msb, b < fmt.msb);
-    let res_neg = neg_a != neg_b;
-    if a_inf { return OpResult::new(*fmt, if res_neg { fmt.neg_inf } else { fmt.pos_inf }, 1); }
-    let pos_a = if neg_a { fmt.sbp_neg(a) } else { a };
-    let pos_b = if neg_b { fmt.sbp_neg(b) } else { b };
-    let d_diff = (pos_a as i128 - fmt.one as i128) - (pos_b as i128 - fmt.one as i128);
-    recover_pos_disp(fmt, d_diff, res_neg)
-}
-
-pub fn unit_div_sat(fmt: &Format, a: u64, b: u64) -> u64 {
-    let (a, b) = (a & fmt.mask, b & fmt.mask);
-    if a == fmt.nan || b == fmt.nan { return fmt.nan; }
-    let a_inf = a == fmt.pos_inf || a == fmt.neg_inf;
-    let b_inf = b == fmt.pos_inf || b == fmt.neg_inf;
-    let (a_z, b_z) = (a == fmt.zero, b == fmt.zero);
-    if (a_z && b_z) || (a_inf && b_inf) { return fmt.nan; }
-    if b_z { return if a < fmt.msb { fmt.neg_inf } else { fmt.pos_inf }; }
-    if a_z || b_inf { return fmt.zero; }
-    let (neg_a, neg_b) = (a < fmt.msb, b < fmt.msb);
-    let res_neg = neg_a != neg_b;
-    if a_inf { return if res_neg { fmt.neg_inf } else { fmt.pos_inf }; }
-    let pos_a = if neg_a { fmt.sbp_neg(a) } else { a };
-    let pos_b = if neg_b { fmt.sbp_neg(b) } else { b };
-    let target = (fmt.one as i128) + (pos_a as i128 - fmt.one as i128) - (pos_b as i128 - fmt.one as i128);
-    clamp_pos_rail(fmt, target, res_neg)
-}
-
-pub fn unit_recip(fmt: &Format, a: u64) -> OpResult { unit_div(fmt, fmt.one, a) }
-pub fn unit_recip_sat(fmt: &Format, a: u64) -> u64  { unit_div_sat(fmt, fmt.one, a) }
-
-pub fn log_offset_add(fmt: &Format, a: u64, b: u64) -> OpResult {
-    let (a, b) = (a & fmt.mask, b & fmt.mask);
+// Exact Coq P00F.vadd: vadd(A, B, cin) = A + B - msb + (same_sign ^ carry)
+fn log_offset_add_core(fmt: &Format, a: u64, b: u64, auto_rebase: bool) -> OpResult {
+    let mask = fmt.mask;
+    let (a, b) = (a & mask, b & mask);
     if a == fmt.nan || b == fmt.nan { return OpResult::new(*fmt, fmt.nan, 1); }
     let a_inf = a == fmt.pos_inf || a == fmt.neg_inf;
     let b_inf = b == fmt.pos_inf || b == fmt.neg_inf;
@@ -447,54 +418,34 @@ pub fn log_offset_add(fmt: &Format, a: u64, b: u64) -> OpResult {
     if b_inf { return OpResult::new(*fmt, b, 1); }
     if a == fmt.zero { return OpResult::new(*fmt, b, 1); }
     if b == fmt.zero { return OpResult::new(*fmt, a, 1); }
-    if b == fmt.sbp_neg(a) { return OpResult::new(*fmt, fmt.zero, 1); }
 
-    let mp_pos = fmt.msb;
-    let mp_neg = fmt.msb - 1;
-    let (neg_a, neg_b) = (a < mp_pos, b < mp_pos);
-    let da = if neg_a { (mp_neg - a) as u128 } else { (a - mp_pos) as u128 };
-    let db = if neg_b { (mp_neg - b) as u128 } else { (b - mp_pos) as u128 };
-
-    let (res_neg, d_res) = if neg_a == neg_b { (neg_a, da + db) }
-                           else if da > db { (neg_a, da - db) }
-                           else { (neg_b, db - da) };
-
-    let max_d = (fmt.largest_pos - mp_pos) as u128;
-    if d_res <= max_d {
-        let w = if res_neg { mp_neg - (d_res as u64) } else { mp_pos + (d_res as u64) };
-        return OpResult::new(*fmt, w, 1);
+    let msb = fmt.msb;
+    let (sum, wrapped) = a.overflowing_add(b);
+    let carry = wrapped || sum > mask;
+    if !carry && sum == mask { return OpResult::new(*fmt, fmt.zero, 1); }
+    let same_sign = ((a ^ b) & msb) == 0;
+    let w = sum.wrapping_sub(msb).wrapping_add(u64::from(same_sign ^ carry)) & mask;
+    if !same_sign { return OpResult::new(*fmt, w, 1); }
+    let res_neg = a < msb;
+    let in_range = if res_neg { w >= 2 && w < msb } else { w >= msb && w <= fmt.largest_pos };
+    if in_range { return OpResult::new(*fmt, w, 1); }
+    if !auto_rebase {
+        return OpResult::new(*fmt, if res_neg { fmt.neg_inf } else { fmt.pos_inf }, 1);
     }
-    let k = ((d_res + max_d - 1) / max_d) as u64;
-    let d_reb = round_half_away(d_res as i128, k as i128) as u64;
+    let mp_neg = msb - 1;
+    let d_res = (if res_neg { mp_neg.wrapping_sub(w) } else { w.wrapping_sub(msb) }) & mask;
+    let max_d = fmt.largest_pos - msb;
+    let k = 1 + (d_res - 1) / max_d;
+    let mut q = d_res / k;
+    let r = d_res % k;
+    if r >= k - r { q += 1; }
     let out_fmt = fmt.scaled(k);
-    let w = if res_neg { mp_neg - d_reb } else { mp_pos + d_reb };
-    OpResult::new(out_fmt, w, k)
+    let w_reb = if res_neg { mp_neg - q } else { msb + q };
+    OpResult::new(out_fmt, w_reb, k)
 }
 
-pub fn log_offset_add_sat(fmt: &Format, a: u64, b: u64) -> u64 {
-    let (a, b) = (a & fmt.mask, b & fmt.mask);
-    if a == fmt.nan || b == fmt.nan { return fmt.nan; }
-    let a_inf = a == fmt.pos_inf || a == fmt.neg_inf;
-    let b_inf = b == fmt.pos_inf || b == fmt.neg_inf;
-    if a_inf && b_inf { return if a == b { a } else { fmt.nan }; }
-    if a_inf { return a; }
-    if b_inf { return b; }
-    if a == fmt.zero { return b; }
-    if b == fmt.zero { return a; }
-    if b == fmt.sbp_neg(a) { return fmt.zero; }
-
-    let mp_pos = fmt.msb;
-    let mp_neg = fmt.msb - 1;
-    let (neg_a, neg_b) = (a < mp_pos, b < mp_pos);
-    let da = if neg_a { (mp_neg - a) as u128 } else { (a - mp_pos) as u128 };
-    let db = if neg_b { (mp_neg - b) as u128 } else { (b - mp_pos) as u128 };
-    let (res_neg, d_res) = if neg_a == neg_b { (neg_a, da + db) }
-                           else if da > db { (neg_a, da - db) }
-                           else { (neg_b, db - da) };
-    let max_d = (fmt.largest_pos - mp_pos) as u128;
-    if d_res > max_d { return if res_neg { fmt.neg_inf } else { fmt.pos_inf }; }
-    if res_neg { mp_neg - (d_res as u64) } else { mp_pos + (d_res as u64) }
-}
+pub fn log_offset_add(fmt: &Format, a: u64, b: u64) -> OpResult { log_offset_add_core(fmt, a, b, true) }
+pub fn log_offset_add_sat(fmt: &Format, a: u64, b: u64) -> u64  { log_offset_add_core(fmt, a, b, false).word }
 
 pub fn log_offset_neg(fmt: &Format, a: u64) -> u64 { fmt.sbp_neg(a) }
 pub fn log_offset_sub(fmt: &Format, a: u64, b: u64) -> OpResult { log_offset_add(fmt, a, fmt.sbp_neg(b)) }
@@ -525,21 +476,17 @@ pub struct SbpWord {
 }
 
 impl SbpWord {
-    fn align_geo(self, rhs: Self) -> (Format, u64, u64) {
+    fn align_with(self, rhs: Self, convert: fn(&Format, &Format, u64) -> u64) -> (Format, u64, u64) {
         if same_format_scale(&self.fmt, &rhs.fmt) { return (self.fmt, self.bits, rhs.bits); }
         let cf = choose_wider_format(&self.fmt, &rhs.fmt);
-        let a = if same_format_scale(&self.fmt, &cf) { self.bits } else { convert_format(&self.fmt, &cf, self.bits) };
-        let b = if same_format_scale(&rhs.fmt, &cf)  { rhs.bits }  else { convert_format(&rhs.fmt, &cf, rhs.bits) };
+        let a = if same_format_scale(&self.fmt, &cf) { self.bits } else { convert(&self.fmt, &cf, self.bits) };
+        let b = if same_format_scale(&rhs.fmt, &cf)  { rhs.bits }  else { convert(&rhs.fmt, &cf, rhs.bits) };
         (cf, a, b)
     }
-    fn align_off(self, rhs: Self) -> (Format, u64, u64) {
-        if same_format_scale(&self.fmt, &rhs.fmt) { return (self.fmt, self.bits, rhs.bits); }
-        let cf = choose_wider_format(&self.fmt, &rhs.fmt);
-        let a = if same_format_scale(&self.fmt, &cf) { self.bits } else { convert_offset_format(&self.fmt, &cf, self.bits) };
-        let b = if same_format_scale(&rhs.fmt, &cf)  { rhs.bits }  else { convert_offset_format(&rhs.fmt, &cf, rhs.bits) };
-        (cf, a, b)
-    }
+    fn align_geo(self, rhs: Self) -> (Format, u64, u64) { self.align_with(rhs, convert_format) }
+    fn align_off(self, rhs: Self) -> (Format, u64, u64) { self.align_with(rhs, convert_offset_format) }
     pub fn recip(self) -> Self { !self }
+    pub fn gray(self) -> Self { Self { fmt: self.fmt, bits: gray_encode(self.bits) } }
 }
 
 impl PartialEq for SbpWord {
@@ -639,8 +586,7 @@ pub fn overflow_recover_op(fmt: &Format, m: i128, raw: i128, lo: i128, hi: i128)
     }
     let d = raw - m;
     let max_d = if d > 0 { (hi - m) as u128 } else { (m - lo) as u128 };
-    let ad = abs_u128(d);
-    let k = ((ad + max_d - 1) / max_d) as u64;
+    let k = ceil_div_u128(abs_u128(d), max_d);
     let w = (m + round_half_away(d, k as i128)) as u64;
     let out_fmt = fmt.scaled(k);
     OpResult::new(out_fmt, w, k)
@@ -824,59 +770,57 @@ impl core::ops::Not for SbpPolar {
     fn not(self) -> Self { Self { wr: self.wr, wt: self.wt, bits: polar_conj(self.wr, self.wt, self.bits) } }
 }
 
-pub fn convert_format(from: &Format, to: &Format, w: u64) -> u64 {
-    match from.classify(w) {
-        WordClass::Zero => to.zero,
-        WordClass::NegInf => to.neg_inf,
-        WordClass::PosInf => to.pos_inf,
-        WordClass::NaN => to.nan,
-        cls => {
-            let neg = cls == WordClass::FiniteNeg;
-            let pos_w = if neg { from.sbp_neg(w) } else { w & from.mask };
-            let d = (pos_w as i128) - (from.one as i128);
-            let mn = from.lin_bits.min(to.lin_bits);
-            let r_to = 1u128 << (to.lin_bits - mn);
-            let r_from = 1u128 << (from.lin_bits - mn);
-            let s_num = abs_u128(from.base.scale_num) * abs_u128(to.base.scale_den);
-            let s_den = abs_u128(from.base.scale_den) * abs_u128(to.base.scale_num);
-            let flip_d = (from.base.scale_num < 0) != (to.base.scale_num < 0);
-            let d_neg = (d < 0) != flip_d;
-            let target = match u256_mul_div_round(abs_u128(d) * r_to, s_num, r_from * s_den) {
-                Some(mag) if mag <= (1u128 << 120) => {
-                    let d_to = if d == 0 { 0 } else if d_neg { -(mag as i128) } else { mag as i128 };
-                    (to.one as i128) + d_to
-                }
-                _ => if d_neg { -(1i128 << 120) } else { 1i128 << 120 },
-            };
-            clamp_pos_rail(to, target, neg)
-        }
+fn map_sentinel(cls: WordClass, to: &Format) -> Option<u64> {
+    match cls {
+        WordClass::Zero => Some(to.zero),
+        WordClass::NegInf => Some(to.neg_inf),
+        WordClass::PosInf => Some(to.pos_inf),
+        WordClass::NaN => Some(to.nan),
+        _ => None,
     }
 }
 
-pub fn convert_offset_format(from: &Format, to: &Format, w: u64) -> u64 {
-    match from.classify(w) {
-        WordClass::Zero => to.zero,
-        WordClass::NegInf => to.neg_inf,
-        WordClass::PosInf => to.pos_inf,
-        WordClass::NaN => to.nan,
-        cls => {
-            let mut neg = cls == WordClass::FiniteNeg;
-            let c = w & from.mask;
-            let d = if neg { (from.msb - 1) - c } else { c - from.msb };
-            if (from.base.scale_num < 0) != (to.base.scale_num < 0) { neg = !neg; }
-            let mn = from.lin_bits.min(to.lin_bits);
-            let r_to = 1u128 << (to.lin_bits - mn);
-            let r_from = 1u128 << (from.lin_bits - mn);
-            let s_num = abs_u128(from.base.scale_num) * abs_u128(to.base.scale_den);
-            let s_den = abs_u128(from.base.scale_den) * abs_u128(to.base.scale_num);
-            let max_d = (to.largest_pos - to.msb) as u128;
-            match u256_mul_div_round((d as u128) * r_to, s_num, r_from * s_den) {
-                Some(d_to) if d_to <= max_d => {
-                    if neg { (to.msb - 1) - (d_to as u64) } else { to.msb + (d_to as u64) }
-                }
-                _ => if neg { to.neg_inf } else { to.pos_inf },
-            }
+pub fn convert_format(from: &Format, to: &Format, w: u64) -> u64 {
+    let cls = from.classify(w);
+    if let Some(sent) = map_sentinel(cls, to) { return sent; }
+    let neg = cls == WordClass::FiniteNeg;
+    let pos_w = if neg { from.sbp_neg(w) } else { w & from.mask };
+    let d = (pos_w as i128) - (from.one as i128);
+    let mn = from.lin_bits.min(to.lin_bits);
+    let r_to = 1u128 << (to.lin_bits - mn);
+    let r_from = 1u128 << (from.lin_bits - mn);
+    let s_num = abs_u128(from.base.scale_num) * abs_u128(to.base.scale_den);
+    let s_den = abs_u128(from.base.scale_den) * abs_u128(to.base.scale_num);
+    let flip_d = (from.base.scale_num < 0) != (to.base.scale_num < 0);
+    let d_neg = (d < 0) != flip_d;
+    let target = match u256_mul_div_round(abs_u128(d) * r_to, s_num, r_from * s_den) {
+        Some(mag) if mag <= (1u128 << 120) => {
+            let d_to = if d == 0 { 0 } else if d_neg { -(mag as i128) } else { mag as i128 };
+            (to.one as i128) + d_to
         }
+        _ => if d_neg { -(1i128 << 120) } else { 1i128 << 120 },
+    };
+    clamp_pos_rail(to, target, neg)
+}
+
+pub fn convert_offset_format(from: &Format, to: &Format, w: u64) -> u64 {
+    let cls = from.classify(w);
+    if let Some(sent) = map_sentinel(cls, to) { return sent; }
+    let mut neg = cls == WordClass::FiniteNeg;
+    let c = w & from.mask;
+    let d = if neg { (from.msb - 1) - c } else { c - from.msb };
+    if (from.base.scale_num < 0) != (to.base.scale_num < 0) { neg = !neg; }
+    let mn = from.lin_bits.min(to.lin_bits);
+    let r_to = 1u128 << (to.lin_bits - mn);
+    let r_from = 1u128 << (from.lin_bits - mn);
+    let s_num = abs_u128(from.base.scale_num) * abs_u128(to.base.scale_den);
+    let s_den = abs_u128(from.base.scale_den) * abs_u128(to.base.scale_num);
+    let max_d = (to.largest_pos - to.msb) as u128;
+    match u256_mul_div_round((d as u128) * r_to, s_num, r_from * s_den) {
+        Some(d_to) if d_to <= max_d => {
+            if neg { (to.msb - 1) - (d_to as u64) } else { to.msb + (d_to as u64) }
+        }
+        _ => if neg { to.neg_inf } else { to.pos_inf },
     }
 }
 
@@ -916,6 +860,36 @@ pub fn sbp_linear_offset(fmt: &Format, w: u64, ln_base: f64) -> f64 {
     }
 }
 
+const SBP_LN2_HI: f64 = 0.6931471803691238;
+const SBP_LN2_LO: f64 = 1.9082149292705877e-10;
+const SBP_EXP_OVERFLOW: f64 = 710.0;
+const SBP_EXP_UNDERFLOW: f64 = -746.0;
+const SUBNORMAL_SCALE: f64 = 18_014_398_509_481_984.0; // 2^54
+const DEKKER_SHIFT32: f64 = 4_294_967_296.0; // 2^32
+
+/// Dekker exact product (Veltkamp split 2^27 + 1): a * b == p_hi + p_lo exactly.
+#[inline]
+fn dekker_two_prod(a: f64, b: f64) -> (f64, f64) {
+    const SPLIT: f64 = 134_217_729.0;
+    let p = a * b;
+    let ca = SPLIT * a;
+    let ah = ca - (ca - a);
+    let al = a - ah;
+    let cb = SPLIT * b;
+    let bh = cb - (cb - b);
+    let bl = b - bh;
+    (p, ((ah * bh - p) + ah * bl + al * bh) + al * bl)
+}
+
+#[inline]
+fn ldexp_f64(m: f64, k: i32) -> f64 {
+    if k > 1024 { return f64::INFINITY; }
+    if k < -1075 { return 0.0; }
+    if k > 1023 { (m * 2f64.powi(1023)) * 2f64.powi(k - 1023) }
+    else if k < -1022 { (m * 2f64.powi(-512)) * 2f64.powi(k + 512) }
+    else { m * 2f64.powi(k) }
+}
+
 pub fn sbp_to_f64(fmt: &Format, w: u64, ln_base: f64) -> f64 {
     match fmt.classify(w) {
         WordClass::Zero => 0.0,
@@ -929,10 +903,21 @@ pub fn sbp_to_f64(fmt: &Format, w: u64, ln_base: f64) -> f64 {
             let rdx = fmt.rdx as i128;
             let q_idx = d / rdx;
             let r_lin = d - q_idx * rdx;
-            let half_a = 0.5 * ln_base * (q_idx as f64);
-            let b = ln_base * ((r_lin as f64) / (fmt.rdx as f64));
-            let eh = half_a.exp();
-            let val = (eh * b.exp()) * eh;
+            let q_d = q_idx as f64;
+            let frac_d = (r_lin as f64) / (fmt.rdx as f64);
+            let approx = ln_base * (q_d + frac_d);
+            if approx > SBP_EXP_OVERFLOW { return if neg { f64::NEG_INFINITY } else { f64::INFINITY }; }
+            if approx < SBP_EXP_UNDERFLOW { return 0.0; }
+            let val = if (ln_base - core::f64::consts::LN_2).abs() < 1e-16 {
+                ldexp_f64((frac_d * core::f64::consts::LN_2).exp(), q_idx as i32)
+            } else {
+                let (p_hi, p_lo) = dekker_two_prod(q_d, ln_base);
+                let b = ln_base * frac_d;
+                let total = p_hi + (p_lo + b);
+                let k_f = (total / core::f64::consts::LN_2 + 0.5).floor();
+                let rem = ((p_hi - k_f * SBP_LN2_HI) + (p_lo - k_f * SBP_LN2_LO)) + b;
+                ldexp_f64(rem.exp(), k_f as i32)
+            };
             if neg { -val } else { val }
         }
     }
@@ -947,7 +932,7 @@ fn frexp_f64(abs_x: f64) -> (f64, i32) {
     let mut v = abs_x;
     let mut exp_adj = 0i32;
     if v < f64::MIN_POSITIVE {
-        v *= 18014398509481984.0; // 2^54
+        v *= SUBNORMAL_SCALE;
         exp_adj = -54;
     }
     let bits = v.to_bits();
@@ -962,40 +947,33 @@ pub fn f64_to_sbp(fmt: &Format, x: f64, ln_base: f64) -> u64 {
     if x == 0.0 { return fmt.zero; }
     if x.is_infinite() { return if x.is_sign_negative() { fmt.neg_inf } else { fmt.pos_inf }; }
     let neg = x < 0.0;
-    const LN2_HI: f64 = 0.6931471803691238;
-    const LN2_LO: f64 = 1.9082149292705877e-10;
     let (m, e) = frexp_f64(x.abs());
     let rdx_d = fmt.rdx as f64;
 
     let d: i128 = if ln_base == 1.0 && fmt.lin_bits >= 32 {
-        let hi_shift = (((e as f64) * LN2_HI * 4294967296.0).round() as i128) << (fmt.lin_bits - 32);
-        let lo_part = ((e as f64) * LN2_LO + m.ln()) * rdx_d;
+        let hi_shift = (((e as f64) * SBP_LN2_HI * DEKKER_SHIFT32).round() as i128) << (fmt.lin_bits - 32);
+        let lo_part = ((e as f64) * SBP_LN2_LO + m.ln()) * rdx_d;
         hi_shift + (round_half_away_f64(lo_part) as i128)
     } else if (ln_base - core::f64::consts::LN_2).abs() < 1e-16 {
         let lo_part = (m.ln() / core::f64::consts::LN_2) * rdx_d;
         (e as i128) * (fmt.rdx as i128) + (round_half_away_f64(lo_part) as i128)
     } else {
-        let ln_hi = (e as f64) * LN2_HI;
-        let ln_lo = (e as f64) * LN2_LO + m.ln();
+        let ln_hi = (e as f64) * SBP_LN2_HI;
+        let ln_lo = (e as f64) * SBP_LN2_LO + m.ln();
         let q_f = ((ln_hi + ln_lo) / ln_base).trunc();
-        let rem = (ln_hi - q_f * ln_base) + ln_lo;
+        if !q_f.is_finite() || q_f.abs() > 1e18 {
+            return if neg { fmt.neg_inf } else { fmt.pos_inf };
+        }
+        let (p_hi, p_lo) = dekker_two_prod(q_f, ln_base);
+        let rem = ((ln_hi - p_hi) + ln_lo) - p_lo;
         let raw_r = (rem / ln_base) * rdx_d;
-        if !raw_r.is_finite() || !q_f.is_finite() || q_f.abs() > 1e18 {
+        if !raw_r.is_finite() {
             return if neg { fmt.neg_inf } else { fmt.pos_inf };
         }
         (q_f as i128) * (fmt.rdx as i128) + (round_half_away_f64(raw_r) as i128)
     };
 
-    let target = (fmt.one as i128) + d;
-    let inv = ln_base < 0.0;
-    let out = if target < (fmt.smallest_pos as i128) {
-        if inv { fmt.pos_inf } else { fmt.zero }
-    } else if target > (fmt.largest_pos as i128) {
-        if inv { fmt.zero } else { fmt.pos_inf }
-    } else {
-        target as u64
-    };
-    if neg { fmt.sbp_neg(out) } else { out }
+    clamp_pos_rail_inv(fmt, (fmt.one as i128) + d, neg, ln_base < 0.0)
 }
 
 pub fn sbp_to_f32(fmt: &Format, w: u64, ln_base: f64) -> f32 {
@@ -1261,44 +1239,53 @@ mod tests {
             assert_eq!(f.klein_mirror(w, true, true), json_field(obj, "notMsb").parse().unwrap());
             checks += 3;
         }
-        let f8 = Format::new(Preset::Sbp8, Base::E);
-        for obj in json_objects(doc, "vadd_sbp8") {
+        for obj in json_objects(doc, "vadd") {
+            let f = Format::new(Preset::from_name(json_field(obj, "preset")).unwrap(), Base::E);
             let a: u64 = json_field(obj, "a").parse().unwrap();
             let b: u64 = json_field(obj, "b").parse().unwrap();
-            let r = f8.log_offset_add(a, b);
+            let r = f.log_offset_add(a, b);
             assert_eq!(r.word, json_field(obj, "word").parse().unwrap());
             assert_eq!(r.scale_factor, json_field(obj, "scaleFactor").parse().unwrap());
             checks += 2;
         }
-        for obj in json_objects(doc, "unit_ops_sbp8") {
+        for obj in json_objects(doc, "unit_ops") {
+            let f = Format::new(Preset::from_name(json_field(obj, "preset")).unwrap(), Base::E);
             let op = json_field(obj, "op");
             let a: u64 = json_field(obj, "a").parse().unwrap();
             let b: u64 = json_field(obj, "b").parse().unwrap();
-            let r = if op == "mul" { f8.unit_mul(a, b) } else { f8.unit_recip(a) };
+            let r = match op {
+                "mul" => f.unit_mul(a, b),
+                "div" => f.unit_div(a, b),
+                _ => f.unit_recip(a),
+            };
             assert_eq!(r.word, json_field(obj, "word").parse().unwrap());
             assert_eq!(r.scale_factor, json_field(obj, "scaleFactor").parse().unwrap());
             checks += 2;
         }
-        for obj in json_objects(doc, "cx32") {
+        for obj in json_objects(doc, "cx") {
+            let wr: u8 = json_field(obj, "wr").parse().unwrap();
+            let wt: u8 = json_field(obj, "wt").parse().unwrap();
             let w: u64 = json_field(obj, "w").parse().unwrap();
-            assert_eq!(cx_recip(16, 16, w), json_field(obj, "recip").parse().unwrap());
-            assert_eq!(cx_conj(16, 16, w), json_field(obj, "conj").parse().unwrap());
-            assert_eq!(cx_rad(16, 16, w), json_field(obj, "rad").parse().unwrap());
-            assert_eq!(cx_neg(16, 16, w), json_field(obj, "neg").parse().unwrap());
-            assert_eq!(cx_imag(16, 16, w), json_field(obj, "imag").parse().unwrap());
-            assert_eq!(cx_rot90(16, 16, w), json_field(obj, "rot90").parse().unwrap());
+            assert_eq!(cx_recip(wr, wt, w), json_field(obj, "recip").parse().unwrap());
+            assert_eq!(cx_conj(wr, wt, w), json_field(obj, "conj").parse().unwrap());
+            assert_eq!(cx_rad(wr, wt, w), json_field(obj, "rad").parse().unwrap());
+            assert_eq!(cx_neg(wr, wt, w), json_field(obj, "neg").parse().unwrap());
+            assert_eq!(cx_imag(wr, wt, w), json_field(obj, "imag").parse().unwrap());
+            assert_eq!(cx_rot90(wr, wt, w), json_field(obj, "rot90").parse().unwrap());
             checks += 6;
         }
-        for obj in json_objects(doc, "polar32") {
+        for obj in json_objects(doc, "polar") {
+            let wr: u8 = json_field(obj, "wr").parse().unwrap();
+            let wt: u8 = json_field(obj, "wt").parse().unwrap();
             let w1: u64 = json_field(obj, "w1").parse().unwrap();
             let w2: u64 = json_field(obj, "w2").parse().unwrap();
-            assert_eq!(polar_mul(16, 16, w1, w2), json_field(obj, "mul").parse().unwrap());
-            assert_eq!(polar_div(16, 16, w1, w2), json_field(obj, "div").parse().unwrap());
-            assert_eq!(polar_add(16, 16, w1, w2), json_field(obj, "add").parse().unwrap());
-            assert_eq!(polar_sub(16, 16, w1, w2), json_field(obj, "sub").parse().unwrap());
-            assert_eq!(polar_conj(16, 16, w1), json_field(obj, "conj1").parse().unwrap());
-            assert_eq!(polar_recip(16, 16, w1), json_field(obj, "recip1").parse().unwrap());
-            assert_eq!(polar_mul(16, 16, w1, polar_recip(16, 16, w1)), json_field(obj, "identity").parse().unwrap());
+            assert_eq!(polar_mul(wr, wt, w1, w2), json_field(obj, "mul").parse().unwrap());
+            assert_eq!(polar_div(wr, wt, w1, w2), json_field(obj, "div").parse().unwrap());
+            assert_eq!(polar_add(wr, wt, w1, w2), json_field(obj, "add").parse().unwrap());
+            assert_eq!(polar_sub(wr, wt, w1, w2), json_field(obj, "sub").parse().unwrap());
+            assert_eq!(polar_conj(wr, wt, w1), json_field(obj, "conj1").parse().unwrap());
+            assert_eq!(polar_recip(wr, wt, w1), json_field(obj, "recip1").parse().unwrap());
+            assert_eq!(polar_mul(wr, wt, w1, polar_recip(wr, wt, w1)), json_field(obj, "identity").parse().unwrap());
             checks += 7;
         }
         for obj in json_objects(doc, "gray") {
@@ -1331,7 +1318,7 @@ mod tests {
             assert_eq!(eisenstein_norm(a, b), json_field(obj, "val").parse().unwrap());
             checks += 1;
         }
-        assert_eq!(checks, 171);
+        assert_eq!(checks, 379);
     }
 
     #[test]
@@ -1359,8 +1346,11 @@ mod tests {
             }
         }
 
-        // SBP64 62-bit 1-LSB roundtrip at idx = 100
+        // SBP64 uniform step (0-ULP exact, pure integer) + 1-LSB IEEE roundtrip at idx = 100
         let f64_fmt = Format::new(Preset::Sbp64, Base::E);
+        assert_eq!(f64_fmt.unit_div(f64_fmt.smallest_pos + 1, f64_fmt.smallest_pos).word, f64_fmt.one + 1);
+        assert_eq!(f64_fmt.unit_div(f64_fmt.one + 1, f64_fmt.one).word, f64_fmt.one + 1);
+        assert_eq!(f64_fmt.unit_div(f64_fmt.largest_pos, f64_fmt.largest_pos - 1).word, f64_fmt.one + 1);
         let w_base = f64_fmt.one + (100u64 << 48);
         let v0 = sbp_to_f64(&f64_fmt, w_base, 1.0);
         let v1 = sbp_to_f64(&f64_fmt, w_base + 1, 1.0);
