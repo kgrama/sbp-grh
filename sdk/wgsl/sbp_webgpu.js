@@ -53,7 +53,9 @@ export async function createSbpGpu(wgslSourceOrUrl = new URL("./sbp.wgsl", impor
     const aBuf = device.createBuffer({ size: byteLen, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
     const bBuf = device.createBuffer({ size: byteLen, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
     const outWBuf = device.createBuffer({ size: byteLen, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-    const outSfBuf = device.createBuffer({ size: byteLen, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const outSfBuf = withScaleFactors
+      ? device.createBuffer({ size: byteLen, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC })
+      : null;
     const readWBuf = device.createBuffer({ size: byteLen, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
     const readSfBuf = withScaleFactors
       ? device.createBuffer({ size: byteLen, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST })
@@ -65,15 +67,16 @@ export async function createSbpGpu(wgslSourceOrUrl = new URL("./sbp.wgsl", impor
       device.queue.writeBuffer(bBuf, 0, b ?? new Uint32Array(count));
 
       const pipeline = getPipeline(entryPoint);
+      const entries = [
+        { binding: 0, resource: { buffer: paramBuf } },
+        { binding: 1, resource: { buffer: aBuf } },
+        { binding: 2, resource: { buffer: bBuf } },
+        { binding: 3, resource: { buffer: outWBuf } },
+      ];
+      if (outSfBuf) entries.push({ binding: 4, resource: { buffer: outSfBuf } });
       const bindGroup = device.createBindGroup({
         layout: pipeline.getBindGroupLayout(0),
-        entries: [
-          { binding: 0, resource: { buffer: paramBuf } },
-          { binding: 1, resource: { buffer: aBuf } },
-          { binding: 2, resource: { buffer: bBuf } },
-          { binding: 3, resource: { buffer: outWBuf } },
-          { binding: 4, resource: { buffer: outSfBuf } },
-        ],
+        entries,
       });
 
       const encoder = device.createCommandEncoder();
