@@ -97,9 +97,9 @@ N5 & \cn{P00J_PolarMirrorCylinder.pack_polar_not_is_recip} & \cn{engine/P00J_Pol
 \addlinespace[2pt]
 N6 & \cn{P00J_PolarMirrorCylinder.cyl_not_boolean_group8} & \cn{engine/P00J_PolarMirrorCylinder.v}:151 & no axioms \\
 \addlinespace[2pt]
-N7 & \cn{N07_ComplexLine.cx_recip_exact} & \cn{engine/N07_ComplexLine.v}:512 & stdlib axioms only \\
+N7 & \cn{N07_ComplexLine.cx_recip_exact} & \cn{engine/N07_ComplexLine.v}:87 & stdlib axioms only \\
 \addlinespace[2pt]
-N8 & \cn{N07_ComplexLine.cx_gray_1bit_spiral_step} & \cn{engine/N07_ComplexLine.v}:636 & no axioms \\
+N8 & \cn{N07_ComplexLine.cx_gray_1bit_spiral_step} & \cn{engine/N07_ComplexLine.v}:79 & no axioms \\
 \addlinespace[2pt]
 N9 & \cn{N18_LiouvilleLine.effective_liouville_quadratic} & \cn{engine/N18_LiouvilleLine.v}:66 & stdlib axioms only \\
 \addlinespace[2pt]
@@ -202,30 +202,31 @@ Theorem cyl_not_boolean_group8 : forall Wr Wt p,
 
 \subsection{1D Complex Number Line \& Gray Spiral (N07)}
 
-\noindent\textbf{N7. Complex line 0-ULP z -\textgreater{} 1/z} (\cn{N07_ComplexLine.cx_recip_exact}, \cn{engine/N07_ComplexLine.v}:512).\\
+\noindent\textbf{N7. Complex line 0-ULP z -\textgreater{} 1/z} (\cn{N07_ComplexLine.cx_recip_exact}, \cn{engine/N07_ComplexLine.v}:87).\\
 {\small\emph{Prerequisites:} N5, N6 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves full-word bitwise NOT on the 1D complex number line $L_{\mathbb{C}}$ computes exact $(\operatorname{Re}(1/z), \operatorname{Im}(1/z))$ with zero rounding error.
 
 \begin{lstlisting}
-  Theorem cx_recip_exact : forall w,
-    is_cx_code Wr Wt w ->
-    let m2 := cx_mag w * cx_mag w in
-    cx_re (cx_recip Wr Wt w) = cx_re w / m2 /\
-    cx_im (cx_recip Wr Wt w) = - cx_im w / m2.
+Theorem cx_recip_exact : forall Q lnB, 0 < Q ->
+  forall Wr Wt, (3 <= Wr)%Z -> (2 <= Wt)%Z ->
+  forall w, is_cx_code Wr Wt w ->
+  let m2 := cx_mag Q lnB Wr Wt w * cx_mag Q lnB Wr Wt w in
+  cx_re Q lnB Wr Wt (cx_recip Wr Wt w) = cx_re Q lnB Wr Wt w / m2 /\
+  cx_im Q lnB Wr Wt (cx_recip Wr Wt w) = - cx_im Q lnB Wr Wt w / m2.
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N8. Complex line 1-bit Gray spiral} (\cn{N07_ComplexLine.cx_gray_1bit_spiral_step}, \cn{engine/N07_ComplexLine.v}:636).\\
+\noindent\textbf{N8. Complex line 1-bit Gray spiral} (\cn{N07_ComplexLine.cx_gray_1bit_spiral_step}, \cn{engine/N07_ComplexLine.v}:79).\\
 {\small\emph{Prerequisites:} N7 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Proves every \texttt{+1} step along the Gray-encoded 1D complex number line flips exactly one bit, including across $|z| = 1$.
 
 \begin{lstlisting}
-  Theorem cx_gray_1bit_spiral_step : forall w,
-    0 <= w ->
-    let d := Z.lxor (gray_encode w) (gray_encode (w + 1)) in
-    d <> 0 /\ Z.land d (d - 1) = 0.
+Theorem cx_gray_1bit_spiral_step : forall w,
+  0 <= w ->
+  let d := Z.lxor (gray_encode w) (gray_encode (w + 1)) in
+  d <> 0 /\ Z.land d (d - 1) = 0.
 \end{lstlisting}
 \medskip
 

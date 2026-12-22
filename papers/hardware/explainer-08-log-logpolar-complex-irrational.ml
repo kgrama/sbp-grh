@@ -985,8 +985,8 @@ let exp = Stdlib.exp
 let pI = Float.pi
 
 (** val geo :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
+    -> RbaseSymbolsImpl.coq_R **)
 
 let geo q0 lnB d =
   exp (rdiv (RbaseSymbolsImpl.coq_Rmult lnB d) q0)

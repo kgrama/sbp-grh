@@ -69,7 +69,7 @@ Building directly on these 1D complex charts, \texttt{N26\_\allowbreak{}ComplexP
 
 \section{Formal Verification Scope and Axiom Audit}
 
-The deciding formal declaration for this dossier is \cn{N07_ComplexLine.ccx_mul_div_recip_continuous} (\cn{engine/N07_ComplexLine.v}, line~705; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 7 machine-checked declaration(s) across \cn{N05a_ContinuousCore.v}, \cn{N05b_ContinuousCircle.v}, \cn{N07_ComplexLine.v}, \cn{N26_ComplexPrimitiveLine.v}, \cn{N28_HyperbolicLine.v}.
+The deciding formal declaration for this dossier is \cn{N07_ComplexLine.ccx_mul_div_recip_continuous} (\cn{engine/N07_ComplexLine.v}, line~101; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 7 machine-checked declaration(s) across \cn{N05a_ContinuousCore.v}, \cn{N05b_ContinuousCircle.v}, \cn{N07_ComplexLine.v}, \cn{N26_ComplexPrimitiveLine.v}, \cn{N28_HyperbolicLine.v}.
 
 \begin{remark}[Scope and Bridge to Open Problems]
 Explainer overview card: bridges the discrete \texttt{L\_\allowbreak{}C} line (\texttt{E02}) to analytic Euler/Dirichlet lines and multi-dimensional cylinders (\texttt{E04}--\texttt{E06}).
@@ -89,7 +89,7 @@ N2 & \cn{N05b_ContinuousCircle.u_to_R_R_to_u} & \cn{engine/N05b_ContinuousCircle
 \addlinespace[2pt]
 N3 & \cn{N05b_ContinuousCircle.crebase_comp} & \cn{engine/N05b_ContinuousCircle.v}:336 & stdlib axioms only \\
 \addlinespace[2pt]
-N4 & \cn{N07_ComplexLine.ccx_mul_div_recip_continuous} & \cn{engine/N07_ComplexLine.v}:705 & stdlib axioms only \\
+N4 & \cn{N07_ComplexLine.ccx_mul_div_recip_continuous} & \cn{engine/N07_ComplexLine.v}:101 & stdlib axioms only \\
 \addlinespace[2pt]
 N5 & \cn{N26_ComplexPrimitiveLine.nonprincipal_phase_period_sum_zero} & \cn{engine/N26_ComplexPrimitiveLine.v}:384 & stdlib axioms only \\
 \addlinespace[2pt]
@@ -140,22 +140,25 @@ Theorem crebase_comp : forall M lnB1 lnB2 lnB3 x,
 
 \subsection{Continuous Complex \& Hyperbolic Charts}
 
-\noindent\textbf{N4. Continuous complex mul/div/recip} (\cn{N07_ComplexLine.ccx_mul_div_recip_continuous}, \cn{engine/N07_ComplexLine.v}:705).\\
+\noindent\textbf{N4. Continuous complex mul/div/recip} (\cn{N07_ComplexLine.ccx_mul_div_recip_continuous}, \cn{engine/N07_ComplexLine.v}:101).\\
 {\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves continuous \texttt{ccx\_\allowbreak{}re} / \texttt{ccx\_\allowbreak{}im} satisfy exact complex multiplication, division, and reciprocal identities on $(\rho, \theta)$.
 
 \begin{lstlisting}
-  Theorem ccx_mul_div_recip_continuous : forall r1 t1 r2 t2,
-    ccx_re (cline_add Mr r1 r2) (t1 + t2) =
-      ccx_re r1 t1 * ccx_re r2 t2 - ccx_im r1 t1 * ccx_im r2 t2 /\
-    ccx_im (cline_add Mr r1 r2) (t1 + t2) =
-      ccx_re r1 t1 * ccx_im r2 t2 + ccx_im r1 t1 * ccx_re r2 t2 /\
-    ccx_re (cline_reflect Mr r1) (- t1) =
-      ccx_re r1 t1 / (cval_exp Mr scale r1 * cval_exp Mr scale r1) /\
-    ccx_im (cline_reflect Mr r1) (- t1) =
-      - ccx_im r1 t1 / (cval_exp Mr scale r1 * cval_exp Mr scale r1) /\
-    continuity_pt (fun r => ccx_re r t1) r1.
+Theorem ccx_mul_div_recip_continuous : forall Mr scale, 0 < scale ->
+  forall r1 t1 r2 t2,
+  ccx_re Mr scale (cline_add Mr r1 r2) (t1 + t2) =
+    ccx_re Mr scale r1 t1 * ccx_re Mr scale r2 t2 -
+    ccx_im Mr scale r1 t1 * ccx_im Mr scale r2 t2 /\
+  ccx_im Mr scale (cline_add Mr r1 r2) (t1 + t2) =
+    ccx_re Mr scale r1 t1 * ccx_im Mr scale r2 t2 +
+    ccx_im Mr scale r1 t1 * ccx_re Mr scale r2 t2 /\
+  ccx_re Mr scale (cline_reflect Mr r1) (- t1) =
+    ccx_re Mr scale r1 t1 / (cval_exp Mr scale r1 * cval_exp Mr scale r1) /\
+  ccx_im Mr scale (cline_reflect Mr r1) (- t1) =
+    - ccx_im Mr scale r1 t1 / (cval_exp Mr scale r1 * cval_exp Mr scale r1) /\
+  continuity_pt (fun r => ccx_re Mr scale r t1) r1.
 \end{lstlisting}
 \medskip
 
