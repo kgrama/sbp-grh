@@ -99,11 +99,11 @@ N6 & \cn{P111_MordellShafarevich.abc_implies_szpiro_disc_height} & \cn{engine/P1
 \addlinespace[2pt]
 N7 & \cn{P111_MordellShafarevich.abc_implies_shafarevich_g1_bounded} & \cn{engine/P111_MordellShafarevich.v}:158 & stdlib axioms only \\
 \addlinespace[2pt]
-N8 & \cn{P115_ConjecturePinpoints.abc_polyhedron_pinpoint} & \cn{engine/P115_ConjecturePinpoints.v}:283 & stdlib axioms only \\
+N8 & \cn{P115_ConjecturePinpoints.abc_polyhedron_pinpoint} & \cn{engine/P115_ConjecturePinpoints.v}:39 & stdlib axioms only \\
 \addlinespace[2pt]
-N9 & \cn{P115_ConjecturePinpoints.abc_pinpoint_iff_abc_conjecture} & \cn{engine/P115_ConjecturePinpoints.v}:290 & stdlib axioms only \\
+N9 & \cn{P115_ConjecturePinpoints.abc_pinpoint_iff_abc_conjecture} & \cn{engine/P115_ConjecturePinpoints.v}:43 & stdlib axioms only \\
 \addlinespace[2pt]
-N10 & \cn{P115_ConjecturePinpoints.abc_pinpoint_discharges_diophantine_stack} & \cn{engine/P115_ConjecturePinpoints.v}:385 & stdlib axioms only \\
+N10 & \cn{P115_ConjecturePinpoints.abc_pinpoint_discharges_diophantine_stack} & \cn{engine/P115_ConjecturePinpoints.v}:49 & stdlib axioms only \\
 \addlinespace[2pt]
 N11 & \cn{P109_ABC.abc_triple_sym} & \cn{engine/P109_ABC.v}:67 & no axioms \\
 \addlinespace[2pt]
@@ -282,22 +282,17 @@ Definition weierstrass_good_outside (S : list nat) (d code : nat) : Prop :=
 
 \subsection{Main results}
 
-\noindent\textbf{N8. ABC polyhedron pinpoint} (\cn{P115_ConjecturePinpoints.abc_polyhedron_pinpoint}, \cn{engine/P115_ConjecturePinpoints.v}:283).\\
+\noindent\textbf{N8. ABC polyhedron pinpoint} (\cn{P115_ConjecturePinpoints.abc_polyhedron_pinpoint}, \cn{engine/P115_ConjecturePinpoints.v}:39).\\
 {\small\emph{Prerequisites:} N3, N12 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 For every $\varepsilon>0$ there is $K>0$ such that every ABC triple has a feasible point in the polyhedron \texttt{abc\_\allowbreak{}polyhedron\_\allowbreak{}3} for $K$ and $\varepsilon$.
 
 \begin{lstlisting}
-Definition abc_polyhedron_pinpoint : Prop :=
-  forall eps : R, 0 < eps ->
-    exists K : R, 0 < K /\
-      forall a b c : nat,
-        abc_triple a b c ->
-        exists u_a u_b, in_polyhedron (abc_polyhedron_3 K eps a b c) [u_a; u_b].
+Open Scope R_scope.
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N9. ABC pinpoint equivalent to ABC} (\cn{P115_ConjecturePinpoints.abc_pinpoint_iff_abc_conjecture}, \cn{engine/P115_ConjecturePinpoints.v}:290).\\
+\noindent\textbf{N9. ABC pinpoint equivalent to ABC} (\cn{P115_ConjecturePinpoints.abc_pinpoint_iff_abc_conjecture}, \cn{engine/P115_ConjecturePinpoints.v}:43).\\
 {\small\emph{Prerequisites:} N4, N8, N13 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The ABC polyhedron pinpoint holds if and only if \texttt{abc\_\allowbreak{}conjecture} holds.
@@ -308,7 +303,7 @@ Theorem abc_pinpoint_iff_abc_conjecture :
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N10. Discharge of the genus-1 bound} (\cn{P115_ConjecturePinpoints.abc_pinpoint_discharges_diophantine_stack}, \cn{engine/P115_ConjecturePinpoints.v}:385).\\
+\noindent\textbf{N10. Discharge of the genus-1 bound} (\cn{P115_ConjecturePinpoints.abc_pinpoint_discharges_diophantine_stack}, \cn{engine/P115_ConjecturePinpoints.v}:49).\\
 {\small\emph{Prerequisites:} N2, N7, N8, N9 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 The ABC polyhedron pinpoint implies three things: for $m,n \ge 2$, \texttt{roth\_\allowbreak{}polyhedron\_\allowbreak{}pinpoint} for $m^{1/n}$ whenever $m^{1/n}$ is not rational; the genus-1 bound of N7 for every $R_0 \ge 1$; and for some $K>0$ and $N_0$, no Fermat solution \texttt{fermat\_\allowbreak{}solution} with $n \ge N_0$ is feasible for \texttt{fermat\_\allowbreak{}abc\_\allowbreak{}polyhedron} $K$ $z$ $n$.
@@ -316,12 +311,10 @@ The ABC polyhedron pinpoint implies three things: for $m,n \ge 2$, \texttt{roth\
 \begin{lstlisting}
 Theorem abc_pinpoint_discharges_diophantine_stack :
   abc_polyhedron_pinpoint ->
-  (* (a) Roth for every irrational n-th root *)
   (forall m n : nat, (2 <= m)%nat -> (2 <= n)%nat ->
      let alpha := Rpower (INR m) (/ INR n) in
      (forall (p : Z) (q : nat), (1 <= q)%nat -> alpha <> IZR p / INR q) ->
      roth_polyhedron_pinpoint alpha) /\
-  (* (b) Effective Shafarevich (genus 1) *)
   (forall R0 : nat, (1 <= R0)%nat ->
      exists M : R, 0 < M /\
        forall A B : nat,
@@ -329,7 +322,6 @@ Theorem abc_pinpoint_discharges_diophantine_stack :
          Nat.gcd (4 * A ^ 3) (27 * B ^ 2) = 1%nat ->
          (rad A * rad B * rad (weierstrass_disc_core A B) <= R0)%nat ->
          INR A <= M /\ INR B <= M) /\
-  (* (c) Asymptotic FLT & Fermat P03e polyhedron infeasibility *)
   (exists K N0, 0 < K /\
      forall x y z n : nat,
        (N0 <= n)%nat -> fermat_solution x y z n ->
