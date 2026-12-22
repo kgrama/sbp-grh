@@ -83,7 +83,7 @@ Explainer overview card: shows how the Master Cylinder (\texttt{P02}) and Prime-
 \toprule
 Node & Coq Declaration & Source Location & Axiom Footprint \\
 \midrule
-N1 & \cn{P00Q_DecayOscillationCylinder.dcyl_point_conj_mirror} & \cn{engine/P00Q_DecayOscillationCylinder.v}:120 & stdlib axioms only \\
+N1 & \cn{P00Q_DecayOscillationCylinder.dcyl_point_conj_mirror} & \cn{engine/P00Q_DecayOscillationCylinder.v}:24 & stdlib axioms only \\
 \addlinespace[2pt]
 N2 & \cn{P02_MasterCylinder.master_cylinder_coherence} & \cn{engine/P02_MasterCylinder.v}:179 & stdlib axioms only \\
 \addlinespace[2pt]
@@ -105,15 +105,17 @@ N7 & \cn{P02b_PrimePositionCylinder.pp_to_S2_unit_sphere} & \cn{engine/P02b_Prim
 
 \subsection{Decay-Oscillation \& Unified Master Cylinder}
 
-\noindent\textbf{N1. Decay-oscillation mirror intercept} (\cn{P00Q_DecayOscillationCylinder.dcyl_point_conj_mirror}, \cn{engine/P00Q_DecayOscillationCylinder.v}:120).\\
+\noindent\textbf{N1. Decay-oscillation mirror intercept} (\cn{P00Q_DecayOscillationCylinder.dcyl_point_conj_mirror}, \cn{engine/P00Q_DecayOscillationCylinder.v}:24).\\
 {\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Intersects radial decay (\texttt{N09}) and phase oscillation (\texttt{N10}) to prove complex conjugation flips $t \mapsto -t$ on $n^{-(\sigma+it)}$.
 
 \begin{lstlisting}
-  Theorem dcyl_point_conj_mirror : forall sg t k,
-    fst (dcyl_point sg (- t) k) = fst (dcyl_point sg t k) /\
-    snd (dcyl_point sg (- t) k) = - snd (dcyl_point sg t k).
+Theorem dcyl_point_conj_mirror : forall lnB,
+  lnB <> 0 ->
+  forall sg t k,
+    fst (dcyl_point lnB sg (- t) k) = fst (dcyl_point lnB sg t k) /\
+    snd (dcyl_point lnB sg (- t) k) = - snd (dcyl_point lnB sg t k).
 \end{lstlisting}
 \medskip
 
