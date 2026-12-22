@@ -32,11 +32,10 @@
  *  Zero [Admitted], zero custom [Axiom], zero [Parameter], zero [vm_compute].
  *  Verified with Coq / Rocq Prover 9.1.1. *)
 
-From Stdlib Require Import Arith PeanoNat ZArith Znumtheory List Lia Reals Ranalysis1 Rtopology Rtrigo1 Lra.
-From SBP Require Import N01_SignMirrorLine N04_GrayLine N05_ContinuousLine N08_SentinelLine
-                        N09a_PrimeSieveLine N12_QuadraticLine
+From Stdlib Require Import ZArith Znumtheory List Lia Reals Lra.
+From SBP Require Import N01_SignMirrorLine N05_ContinuousLine N09a_PrimeSieveLine N12_QuadraticLine
                         N25_LogDerivRayLine N33_TensorGeometryLine
-                        P00R_CylinderEquivalence P85f_ComplexDirichlet P85f1_ComplexSeriesCore
+                        P00R_CylinderEquivalence P85f1_ComplexSeriesCore
                         P87c_PsiEtaModular P87d_EtaZeroMirror P87e_CylinderEta P87am2_DirichletEuler341
                         P87ad1_GraySpectralPinpoint
                         P87k_DirichletCylinderL P87o_QuadraticDirichletCylinder
@@ -44,7 +43,6 @@ From SBP Require Import N01_SignMirrorLine N04_GrayLine N05_ContinuousLine N08_S
                         P108h_CfKuttakaSpectralOp P108n_HilbertPolyaCircleClosure
                         P108t1_CoprimeEulerSieveL
                         P118b_ErhDiscretizationDependence
-                        P120_UniversalSolverWitness
                         P121_TensorGeometryGrh
                         P122_SelbergClassCounterexamples
                         P125_DiscretizationStabilityClosures.
@@ -62,11 +60,6 @@ Fixpoint real_dirichlet_poly (a : nat -> R) (N : nat) (sg : R) : R :=
   | S k => real_dirichlet_poly a k sg + a (S k) * exp (- sg * ln (INR (S k)))
   end.
 
-Lemma continuity_pt_id_local : forall x : R, continuity_pt (fun u : R => u) x.
-Proof.
-  intros x eps Heps; exists eps; split; [exact Heps |]; intros y [_ Hy]; exact Hy.
-Qed.
-
 Lemma real_dirichlet_poly_continuous : forall a N,
   continuity (real_dirichlet_poly a N).
 Proof.
@@ -76,7 +69,7 @@ Proof.
     apply continuity_pt_mult; [apply continuity_pt_const; unfold constant; reflexivity |].
     apply (continuity_pt_comp (fun y => - y * ln (INR (S k))) exp).
     + apply continuity_pt_mult;
-        [apply continuity_pt_opp, continuity_pt_id_local
+        [apply continuity_pt_opp, derivable_continuous_pt, derivable_pt_id
         | apply continuity_pt_const; unfold constant; reflexivity].
     + apply derivable_continuous_pt, derivable_pt_exp.
 Qed.
@@ -179,18 +172,18 @@ Theorem appendix_chi5_chi19_chi29_instances :
     dirichlet_L_partial (qleg_cyl p) (sg_star, 0) 3%nat = (0, 0) /\
     ~ c_is_zero (euler_sieve_denom [3%nat; 2%nat] (qleg_cyl p) (sg_star, 0)).
 Proof.
-  intros p [-> | [-> | ->]].
-  - destruct (qleg_cyl_offline_zero_of_123 5%Z Zprime_5 ltac:(lia) eq_refl eq_refl eq_refl)
-      as [sg [H12 [_ [Hz Hnz]]]].
-    exists sg; exact (conj H12 (conj Hz (Hnz [3%nat; 2%nat] primes_3_2_PrimeDescList))).
-  - assert (Hp19 : Z.prime 19%Z) by exact (proj1 (is_prime_natb_iff_Zprime 19%nat) eq_refl).
-    destruct (qleg_cyl_offline_zero_of_123 19%Z Hp19 ltac:(lia) eq_refl eq_refl eq_refl)
-      as [sg [H12 [_ [Hz Hnz]]]].
-    exists sg; exact (conj H12 (conj Hz (Hnz [3%nat; 2%nat] primes_3_2_PrimeDescList))).
-  - assert (Hp29 : Z.prime 29%Z) by exact (proj1 (is_prime_natb_iff_Zprime 29%nat) eq_refl).
-    destruct (qleg_cyl_offline_zero_of_123 29%Z Hp29 ltac:(lia) eq_refl eq_refl eq_refl)
-      as [sg [H12 [_ [Hz Hnz]]]].
-    exists sg; exact (conj H12 (conj Hz (Hnz [3%nat; 2%nat] primes_3_2_PrimeDescList))).
+  intros p Hp.
+  assert (Hp' : Z.prime p).
+  { destruct Hp as [-> | [-> | ->]];
+      [exact Zprime_5
+      | exact (proj1 (is_prime_natb_iff_Zprime 19%nat) eq_refl)
+      | exact (proj1 (is_prime_natb_iff_Zprime 29%nat) eq_refl)]. }
+  assert (Hspec : (2 < p)%Z /\ qleg p 1%Z = 1%Z /\ qleg p 2%Z = (-1)%Z /\ qleg p 3%Z = (-1)%Z)
+    by (destruct Hp as [-> | [-> | ->]]; repeat split; try lia; reflexivity).
+  destruct Hspec as [Hp2 [H1 [H2 H3]]].
+  destruct (qleg_cyl_offline_zero_of_123 p Hp' Hp2 H1 H2 H3)
+    as [sg [H12 [_ [Hz Hnz]]]].
+  exists sg; exact (conj H12 (conj Hz (Hnz [3%nat; 2%nat] primes_3_2_PrimeDescList))).
 Qed.
 
 (** ========================================================================= *)
@@ -333,14 +326,6 @@ Proof.
   rewrite exp_Ropp, exp_ln by lra; field.
 Qed.
 
-Lemma continuity_pt_ray_norm2 : forall Lr Li u,
-  continuity_pt Lr u -> continuity_pt Li u ->
-  continuity_pt (ray_norm2 Lr Li) u.
-Proof.
-  intros Lr Li u Hcr Hci; unfold ray_norm2.
-  apply continuity_pt_plus; apply continuity_pt_mult; assumption.
-Qed.
-
 (** Generic two-sided compact-ray equivalence: for any C^1 complex function
     L = (Lr, Li) on [a, b] with L(b) <> 0, non-vanishing on [a, b] holds iff
     there exists a logarithmic-derivative field V = (Vr, Vi) with L' = -V L
@@ -364,48 +349,37 @@ Theorem generic_ray_nonvanishing_iff_christoffel_bound :
                u t i0 i0 i0 <= M))).
 Proof.
   intros Lr Li Lr' Li' t a b Hab Hb Hder Hcont.
+  destruct (compact_ray_nonvanishing_iff_bounded_ratio Lr Li Lr' Li' a b Hab Hb Hder Hcont)
+    as [Hfwd Hbwd].
   split.
   - intro Hnz.
-    assert (Hcn : forall u, a <= u <= b -> continuity_pt (ray_norm2 Lr Li) u).
-    { intros u Hu; destruct (Hcont u Hu) as [H1 [H2 _]]; exact (continuity_pt_ray_norm2 Lr Li u H1 H2). }
-    destruct (continuity_ab_min (ray_norm2 Lr Li) a b Hab Hcn) as [umin [Hmin Humin]].
-    set (m := ray_norm2 Lr Li umin).
-    assert (Hm_pos : 0 < m).
-    { unfold m, ray_norm2.
-      destruct (Hnz umin Humin) as [Hr | Hi]; nra. }
-    set (num := fun u => Lr u * Lr' u + Li u * Li' u).
-    assert (Hcnum : forall u, a <= u <= b -> continuity_pt (fun x => Rabs (num x)) u).
-    { intros u Hu; destruct (Hcont u Hu) as [H1 [H2 [H3 H4]]].
-      apply continuity_pt_comp with (f1 := num) (f2 := Rabs);
-        [unfold num; apply continuity_pt_plus; apply continuity_pt_mult; assumption
-        | intros eps Heps; exists eps; split; [exact Heps |];
-          intros y [_ Hy]; unfold R_dist in *;
-          eapply Rle_lt_trans; [apply Rabs_triang_inv2 | exact Hy]]. }
-    destruct (continuity_ab_maj (fun x => Rabs (num x)) a b Hab Hcnum) as [umax [Hmax Humax]].
-    set (C := Rabs (num umax)).
-    set (Vr := fun u => - num u / ray_norm2 Lr Li u).
-    set (Vi := fun u => - (Lr u * Li' u - Li u * Lr' u) / ray_norm2 Lr Li u).
-    exists Vr, Vi, (C / m); split.
-    + intros u Hu.
-      assert (Hnu_pos : 0 < ray_norm2 Lr Li u) by (pose proof (Hmin u Hu); unfold m in Hm_pos; lra).
-      unfold Vr, Vi, num, ray_norm2 in *.
-      split; field; lra.
-    + intros u Hu phi Vr_s Vi_s.
-      rewrite l_metric_radial_christoffel.
-      assert (Hnu_pos : 0 < ray_norm2 Lr Li u) by (pose proof (Hmin u Hu); unfold m in Hm_pos; lra).
-      assert (Hm_le : m <= ray_norm2 Lr Li u) by exact (Hmin u Hu).
-      assert (Hnum_le : num u <= C).
-      { eapply Rle_trans; [apply Rle_abs | exact (Hmax u Hu)]. }
-      assert (HC_nn : 0 <= C) by (unfold C; apply Rabs_pos).
-      unfold Vr; replace (- (- num u / ray_norm2 Lr Li u)) with (num u / ray_norm2 Lr Li u) by (field; lra).
-      apply Rle_trans with (C / ray_norm2 Lr Li u).
-      * unfold Rdiv; apply Rmult_le_compat_r; [left; apply Rinv_0_lt_compat; exact Hnu_pos | exact Hnum_le].
-      * unfold Rdiv; apply Rmult_le_compat_l; [exact HC_nn | apply Rinv_le_contravar; [exact Hm_pos | exact Hm_le]].
+    destruct (Hfwd Hnz) as [Vr [Vi [M [Hode HV]]]].
+    exists Vr, Vi, M; split; [exact Hode |].
+    intros u Hu phi Vr_s Vi_s.
+    rewrite l_metric_radial_christoffel.
+    pose proof (HV u Hu); lra.
   - intros [Vr [Vi [M [Hode Hgam]]]] u Hu.
-    apply (proj2 (l_metric_nondegenerate_on_ray Lr Li Lr' Li'
-                    (fun _ _ => 0) (fun w _ => Vr w) (fun w _ => Vi w)
-                    (fun _ _ => 0) (fun _ _ => 0) t a b M Hab Hb Hder Hode
-                    (fun w Hw => Hgam w Hw (fun _ _ => 0) (fun _ _ => 0) (fun _ _ => 0)) u Hu)).
+    apply (fun H => Hbwd H u Hu); exists Vr, Vi, M; split; [exact Hode |].
+    intros w Hw.
+    pose proof (Hgam w Hw (fun _ _ => 0) (fun _ _ => 0) (fun _ _ => 0)) as Hwgam.
+    rewrite l_metric_radial_christoffel in Hwgam; lra.
+Qed.
+
+Lemma c_nonzero_iff_components : forall z : C,
+  z <> c_zero <-> (fst z <> 0 \/ snd z <> 0).
+Proof.
+  intro z; split.
+  - intro Hnz; destruct (Req_dec (fst z) 0) as [Hr | Hr]; [right | left; exact Hr].
+    intro Hi; apply Hnz; apply injective_projections; assumption.
+  - intros [Hr | Hi] Hz; [apply Hr | apply Hi]; rewrite Hz; reflexivity.
+Qed.
+
+Lemma c_nonzero_ray_norm2_pos : forall (F : R -> R -> C) (u t : R),
+  F u t <> c_zero ->
+  0 < ray_norm2 (fun x => fst (F x t)) (fun x => snd (F x t)) u.
+Proof.
+  intros F u t Hnz; unfold ray_norm2.
+  destruct (proj1 (c_nonzero_iff_components (F u t)) Hnz); nra.
 Qed.
 
 (** Non-vacuous conformal zeta-metric ray equivalence for RH: restricts to
@@ -438,32 +412,23 @@ Theorem zeta_ray_christoffel_iff_rh :
                  u t i0 i0 i0 <= M))).
 Proof.
   intros Z Z' Hreg Hlim Hbd12.
-  assert (Hnz_to_norm : forall u t, Z u t <> c_zero -> 0 < ray_norm2 (fun x => fst (Z x t)) (fun x => snd (Z x t)) u).
-  { intros u t Hnz; unfold ray_norm2.
-    destruct (Req_dec (fst (Z u t)) 0) as [Hr | Hr].
-    - destruct (Req_dec (snd (Z u t)) 0) as [Hi | Hi];
-        [exfalso; apply Hnz; apply injective_projections; assumption | nra].
-    - nra. }
   split.
   - intros Hrh t a Ht Ha.
     destruct (Hreg t a Ht Ha) as [Hder Hcont].
     apply (proj1 (generic_ray_nonvanishing_iff_christoffel_bound
                     (fun x => fst (Z x t)) (fun x => snd (Z x t))
                     (fun x => fst (Z' x t)) (fun x => snd (Z' x t))
-                    t a 2 ltac:(lra) (Hnz_to_norm 2 t (Hbd12 2 t ltac:(lra) Ht)) Hder Hcont)).
-    intros u Hu.
-    assert (Hunz : Z u t <> c_zero).
-    { destruct (Rlt_le_dec u 1) as [Hlt1 | Hge1].
-      - intro Hz.
-        assert (Heta_z : eta_zero (u, t)).
-        { exists (c_mul (eta_factor (u, t)) (Z u t)); split.
-          - exact (Hlim u t ltac:(lra) Ht).
-          - unfold c_is_zero; rewrite Hz. unfold c_mul, c_zero; apply injective_projections; cbn [fst snd]; ring. }
-        pose proof (Hrh (u, t) ltac:(unfold in_critical_strip, in_unit_open; cbn [fst]; lra) Heta_z) as Heq.
-        unfold u_sign_mirror in Heq; cbn [fst] in Heq; lra.
-      - exact (Hbd12 u t (conj Hge1 (proj2 Hu)) Ht). }
-    destruct (Req_dec (fst (Z u t)) 0) as [Hr | Hr]; [right | left; exact Hr].
-    intro Hi; apply Hunz; apply injective_projections; assumption.
+                    t a 2 ltac:(lra) (c_nonzero_ray_norm2_pos Z 2 t (Hbd12 2 t ltac:(lra) Ht)) Hder Hcont)).
+    intros u Hu; apply c_nonzero_iff_components.
+    destruct (Rlt_le_dec u 1) as [Hlt1 | Hge1].
+    + intro Hz.
+      assert (Heta_z : eta_zero (u, t)).
+      { exists (c_mul (eta_factor (u, t)) (Z u t)); split.
+        - exact (Hlim u t ltac:(lra) Ht).
+        - unfold c_is_zero; rewrite Hz. unfold c_mul, c_zero; apply injective_projections; cbn [fst snd]; ring. }
+      pose proof (Hrh (u, t) ltac:(unfold in_critical_strip, in_unit_open; cbn [fst]; lra) Heta_z) as Heq.
+      unfold u_sign_mirror in Heq; cbn [fst] in Heq; lra.
+    + exact (Hbd12 u t (conj Hge1 (proj2 Hu)) Ht).
   - intros Hray.
     apply riemann_of_right_half_strip_zero_free.
     intros sg t Hsg [E [HE Hz]].
@@ -476,13 +441,13 @@ Proof.
       pose proof (proj2 (generic_ray_nonvanishing_iff_christoffel_bound
                            (fun x => fst (Z x t)) (fun x => snd (Z x t))
                            (fun x => fst (Z' x t)) (fun x => snd (Z' x t))
-                           t sg 2 Hsg_le2 (Hnz_to_norm 2 t (Hbd12 2 t H2_in Ht)) Hder Hcont)
+                           t sg 2 Hsg_le2 (c_nonzero_ray_norm2_pos Z 2 t (Hbd12 2 t H2_in Ht)) Hder Hcont)
                     (Hray t sg Ht Hsg) sg (conj (Rle_refl sg) Hsg_le2)) as Hnz.
       pose proof (c_lim_unique _ _ _ HE (Hlim sg t Hsg Ht)) as HEeq.
       unfold c_is_zero in Hz; rewrite HEeq in Hz.
       destruct (proj1 (c_mul_zero_iff (eta_factor (sg, t)) (Z sg t)) Hz) as [Hfz | Hzz].
       * exact (eta_factor_nonzero_strip (sg, t) ltac:(cbn [fst]; lra) Hfz).
-      * destruct Hnz as [Hr | Hi]; [apply Hr; rewrite Hzz; reflexivity | apply Hi; rewrite Hzz; reflexivity].
+      * exact (proj2 (c_nonzero_iff_components (Z sg t)) Hnz Hzz).
 Qed.
 
 (** Clean non-vacuous right-half zero-free equivalence for every odd-prime
@@ -516,11 +481,8 @@ Proof.
   intros p L L' Hp Hp2 HL Hreg.
   assert (Hnz2 : forall t, 0 < ray_norm2 (fun x => fst (L x t)) (fun x => snd (L x t)) 2).
   { intro t.
-    pose proof (qleg_L_nonzero_re_gt_1 p (2, t) (L 2 t) Hp Hp2 ltac:(cbn [fst]; lra) (HL 2 t ltac:(lra))) as Hnz.
-    unfold ray_norm2.
-    destruct (Req_dec (fst (L 2 t)) 0) as [Hr | Hr];
-      [destruct (Req_dec (snd (L 2 t)) 0) as [Hi | Hi];
-         [exfalso; apply Hnz; apply injective_projections; assumption | nra] | nra]. }
+    exact (c_nonzero_ray_norm2_pos L 2 t
+             (qleg_L_nonzero_re_gt_1 p (2, t) (L 2 t) Hp Hp2 ltac:(cbn [fst]; lra) (HL 2 t ltac:(lra)))). }
   split.
   - intros Hzf t a Ha.
     destruct (Hreg t a Ha) as [Hder Hcont].
@@ -528,10 +490,8 @@ Proof.
                     (fun x => fst (L x t)) (fun x => snd (L x t))
                     (fun x => fst (L' x t)) (fun x => snd (L' x t))
                     t a 2 (proj2 Ha) (Hnz2 t) Hder Hcont)).
-    intros u Hu.
-    pose proof (Hzf (u, t) (L u t) ltac:(cbn [fst]; lra) (HL u t ltac:(lra))) as Hnz.
-    destruct (Req_dec (fst (L u t)) 0) as [Hr | Hr]; [right | left; exact Hr].
-    intro Hi; apply Hnz; apply injective_projections; assumption.
+    intros u Hu; apply c_nonzero_iff_components.
+    exact (Hzf (u, t) (L u t) ltac:(cbn [fst]; lra) (HL u t ltac:(lra))).
   - intros Hray [sg t] L0 Hsg HL0 Hz0. cbn [fst] in Hsg.
     destruct (Rle_lt_dec sg 2) as [Hle2 | Hgt2].
     + destruct (Hreg t sg (conj Hsg Hle2)) as [Hder Hcont].
@@ -542,7 +502,7 @@ Proof.
                     (Hray t sg (conj Hsg Hle2)) sg (conj (Rle_refl sg) Hle2)) as Hnz.
       pose proof (c_lim_unique _ _ _ HL0 (HL sg t ltac:(lra))) as Heq.
       unfold c_is_zero in Hz0; rewrite Heq in Hz0.
-      destruct Hnz as [Hr | Hi]; [apply Hr; rewrite Hz0; reflexivity | apply Hi; rewrite Hz0; reflexivity].
+      exact (proj2 (c_nonzero_iff_components (L sg t)) Hnz Hz0).
     + exact (qleg_L_nonzero_re_gt_1 p (sg, t) L0 Hp Hp2 ltac:(cbn [fst]; lra) HL0 Hz0).
 Qed.
 

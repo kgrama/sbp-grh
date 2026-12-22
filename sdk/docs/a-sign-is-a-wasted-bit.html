@@ -124,7 +124,7 @@ Based on the sources in <code>sdk/</code>, 22 December 2026. Checked at commit <
 <tr><td>full − 1</td><td>NaN</td></tr>
 </tbody></table></div>
 <h3>Value</h3>
-<p>A positive word is read by its displacement from 1.0, in base B:</p>
+<p>The word has two readings. Chapter 5 gives the offset reading, which is linear. In the geometric reading a positive word is read by its displacement from 1.0, in base B:</p>
 <p class="eq">v(w) = B<sup>(w − one) / 2<sup>L</sup></sup> for w ≥ msb, and v(w) = −v(full − 1 − w) for w &lt; msb</p>
 <p>Consecutive positive codes have the constant ratio B<sup>1/2<sup>L</sup></sup>. There is no subnormal range in which the relative step grows. The engine states this as <code>relative_step_uniform</code> for base e and <code>relative_step_uniform_B</code> for a general base, in <code>P00B_NoSubnormals.v</code>.</p>
 <h3>The mirror is empty</h3>
@@ -170,7 +170,7 @@ Based on the sources in <code>sdk/</code>, 22 December 2026. Checked at commit <
 <pre>line_add(M, p, q)  = p + q − M
 line_sub(M, p, q)  = p − q + M
 line_reflect(M, p) = 2M − p</pre>
-<p>Set M to the code of 1.0. Values are exponentials of displacement, so adding displacements multiplies values:</p>
+<p>Set M to the code of 1.0. In the geometric reading, values are exponentials of displacement, so adding displacements multiplies values:</p>
 <p class="eq">v(a + b − one) = v(a) · v(b)</p>
 <p>In SBP8, 0xC3 is +3 from the unit and 0xC5 is +5. Their product is 0xC8, at +8. No rounding occurs: the sum of two integers is an integer. The engine theorem is <code>val_mul</code> in <code>P00A_WordStructure.v</code>, stated for base e. Reciprocal is reflection about the same mirror.</p>
 <p>The sign is present here. <code>unit_mul</code> folds both operands to the positive half, adds displacements, and unfolds if the signs differed:</p>
@@ -196,11 +196,15 @@ result  = res_neg ? ~word : word</pre>
 </div>
 <p>The formula contains no magnitude comparison and negates no operand. In the opposite-sign cases the carry is set exactly when a &gt; b. Subtraction is the same operation with B replaced by its complement. The code still compares the signs, and it checks the range of a same-sign result.</p>
 <p>The finite SBP8 pairs were checked against integer addition of displacements. Of 63,504 pairs, 47,502 matched directly, 252 cancelled to zero, 15,750 rebased, and none disagreed. All 252 cancellations were complement pairs.</p>
-<h3>What this addition is not</h3>
-<p><code>log_offset_add</code> adds displacements. It does not add the values of the geometric reading. In that reading 0xC3 is B<sup>3/32</sup> and 0xC5 is B<sup>5/32</sup>, and the offset sum of the two is not the code of B<sup>3/32</sup> + B<sup>5/32</sup>. A logarithmic number system computes that second sum with the function log(1 + B<sup>x</sup>), and the public C header declares no such operation. The engine's phrase is two readings of one displacement: <code>one_op_two_readings</code> says that a single integer addition is a product in one reading and a sum in the other.</p>
+<h3>The two readings</h3>
+<p>SBP is a number line with more than one reading; the logarithmic one is not the definition of the word. The engine calls them readings of one displacement d (<code>P00F_TwoReadings.v</code>, <code>P00G_ReadingDomains.v</code>):</p>
+<pre>geo d = exp(ln B · d / 2^L)    about the 1.0 word:      add is ×, reflection is 1/x
+off d = ln B · d / 2^L         about the sign mirror:   add is +, reflection is −x</pre>
+<p>The offset reading is linear. In it <code>log_offset_add</code> is ordinary addition of values, and no exponential or logarithm is evaluated. <code>one_op_two_readings</code> proves both statements for one integer addition: a product in the geometric reading and a sum in the offset reading. The two adds differ only in the mirror subtracted, by the constant one − msb (<code>the_two_adds_differ_by_the_mirror_gap</code>).</p>
+<p>A sum of two values held in the geometric reading is a separate subject. The engine treats it in <code>P85_LogNoExpAddSub.v</code> and <code>P85s_HeterodyneSum.v</code>, with the two operands in different bases. It is not covered here.</p>
 <figure>
 <img src="plots/closure_maps_8bit.png" alt="Eight closure maps for 8-bit multiplication and addition in SBP8, posit, lns and FP8, coloured by whether each result is exact, rounded, rebased or overflowed.">
-<figcaption>Figure 3. The repository's closure maps over all 65,536 pairs of 8-bit codes. The lower-left panel is <code>sbp_log_offset_add</code>. The other three lower panels are addition of real values (<code>bench/export_universal_plots.cpp</code>), a different operation. In the SBP panels "exact" means a finite result with no rebase; the rounding inside a rebase is not measured.</figcaption>
+<figcaption>Figure 3. The repository's closure maps over all 65,536 pairs of 8-bit codes. The lower-left panel is <code>sbp_log_offset_add</code>. The other three lower panels are each format's own addition (<code>bench/export_universal_plots.cpp</code>). The SBP8 panel adds in the offset reading, where values are linear in the code. In the SBP panels "exact" means a finite result with no rebase; the rounding inside a rebase is not measured.</figcaption>
 </figure>
 
 <h2 id="c6"><span>6</span>Overflow moves the base</h2>
@@ -227,7 +231,7 @@ polar_rot90(z) = θ + 2^(Wt−2) mod 2^Wt  twice this is negation</pre>
 <tr><td><code>cxRecip</code></td><td>bitwise NOT of the word</td><td><code>0x7F</code>, one code below the unit, 256 of 256</td></tr>
 </tbody></table></div>
 <p>The bitwise NOT reflects ρ and θ each about a point between two codes. It is an involution on all 256 codes, and that round trip is what the comparator suites count as exact for <code>cxRecip</code> (<code>test_helpers.mjs</code>). Under <code>polarMul</code>, its product with z is the constant 0x7F instead of 0x80.</p>
-<p><code>polarAdd</code> adds the components ρ and θ separately. It is not complex addition, for the reason given in Chapter 5.</p>
+<p><code>polarAdd</code> adds the components ρ and θ separately. It is one integer addition per component, each about mirror 0.</p>
 
 <h2 id="c8"><span>8</span>Where the sign survives</h2>
 <p>The sign is still tested or computed in these places.</p>
