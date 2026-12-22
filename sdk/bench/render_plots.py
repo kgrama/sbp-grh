@@ -102,6 +102,7 @@ def render_profile(
     x_ticks: list,
     y_ticks: list,
     annotate_note: str,
+    callouts: list | None = None,
 ) -> None:
     sec = data[section_key]
     xs = sec["x"]
@@ -164,6 +165,16 @@ def render_profile(
                 f'stroke-linejoin="round" stroke-linecap="round"{da} points="{" ".join(seg)}"/>'
             )
     parts.append("</g>")
+
+    if callouts:
+        for cx, cy, label, color_key, anchor in callouts:
+            color = theme[color_key]
+            parts.append(
+                f'<text x="{sx(cx):.1f}" y="{sy(cy):.1f}" fill="{color}" '
+                f'font-family="{FONT_FAMILY}" font-size="11" font-weight="700" '
+                f'text-anchor="{anchor}" stroke="{panel}" stroke-width="3.5" '
+                f'paint-order="stroke">{html.escape(label)}</text>'
+            )
 
     lx, ly = pl + pw + 24, pt + 20
     parts.append(f'<rect x="{lx-10}" y="{ly-18}" width="234" height="{len(series_styles)*32 + 40}" rx="8" fill="{panel}" stroke="{grid}" stroke-width="1.2"/>')
@@ -352,42 +363,63 @@ def main() -> None:
         render_profile(
             data, theme, args.out,
             "profile16",
-            "16-bit Effective Precision Profile (Stillwater-Style)",
-            "Worst-case quantization precision -log2(max rel err) across |x| ∈ [10⁻¹⁰, 10¹⁰] · 64 sub-samples per bin",
+            "16-bit Precision & Rebase Dynamic Range Profile",
+            "Worst-case precision −log₂(max rel err) across |x| ∈ [10⁻¹⁶, 10¹⁶] (32 decades) · 128 samples/bin · SBP auto-rebase B → Bᵏ",
             "precision_profile_16bit",
             [
-                ("SBP16 (base 2)", "sbp_primary", 3.0, ""),
-                ("SBP16 (base e)", "sbp_secondary", 2.4, "7,3"),
-                ("SBP16 (base 2^3)", "sbp_tertiary", 2.6, "2,3"),
-                ("posit<16,2>", "posit", 2.4, ""),
-                ("lns<16,8>", "lns", 2.2, ""),
-                ("takum_log<16,3>", "takum", 2.2, ""),
-                ("half (FP16)", "fp", 2.2, "6,3"),
-                ("bfloat16", "ieee", 1.9, "4,4"),
+                ("SBP16 (base 2, rebase)", "sbp_primary", 3.0, ""),
+                ("SBP16 (base e, rebase)", "sbp_tertiary", 2.6, ""),
+                ("SBP16 (base 2, k=1)", "sbp_secondary", 1.8, "5,4"),
+                ("posit<16,2>", "posit", 2.2, ""),
+                ("lns<16,8>", "lns", 2.0, ""),
+                ("takum_log<16,3>", "takum", 2.0, ""),
+                ("half (FP16)", "fp", 2.0, "6,3"),
+                ("bfloat16", "ieee", 1.8, "4,4"),
             ],
             y_min=0, y_max=15,
-            x_ticks=[-10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10],
+            x_ticks=[-16, -12, -8, -4, 0, 4, 8, 12, 16],
             y_ticks=[0, 2, 4, 6, 8, 10, 12, 14],
-            annotate_note="SBP16 maintains a completely flat precision plateau (zero subnormal cliff) and base scaling (2³) shifts it directly over the FP16 subnormal zone [10⁻⁶, 10⁻⁴].",
+            annotate_note="With auto-rebase (B → Bᵏ), SBP16 extends past 10±16 above 9.7 bits (beating FP16, posit<16,2>, bfloat16, takum_log<16,3>, and lns<16,8>) with zero subnormal cliff.",
+            callouts=[
+                (-15.6, 13.9, "← B→Bᵏ unbounded", "sbp_primary", "start"),
+                (15.6, 13.9, "B→Bᵏ unbounded →", "sbp_primary", "end"),
+                (0.0, 13.5, "k=1 (12.5b)", "sbp_primary", "middle"),
+                (3.6, 12.15, "k=2", "sbp_primary", "middle"),
+                (6.0, 11.55, "k=3", "sbp_primary", "middle"),
+                (8.4, 11.15, "k=4", "sbp_primary", "middle"),
+                (10.8, 10.82, "k=5", "sbp_primary", "middle"),
+                (13.2, 10.55, "k=6", "sbp_primary", "middle"),
+                (15.1, 10.32, "k=7", "sbp_primary", "middle"),
+            ],
         )
         render_profile(
             data, theme, args.out,
             "profile32",
-            "32-bit Effective Precision Profile (Stillwater-Style)",
-            "Worst-case quantization precision -log2(max rel err) across |x| ∈ [10⁻⁶⁰, 10⁶⁰] · 64 sub-samples per bin",
+            "32-bit Precision & Rebase Dynamic Range Profile",
+            "Worst-case precision −log₂(max rel err) across |x| ∈ [10⁻¹²⁰, 10¹²⁰] (240 decades) · 128 samples/bin · SBP auto-rebase B → Bᵏ",
             "precision_profile_32bit",
             [
-                ("SBP32 (base 2)", "sbp_primary", 3.2, ""),
-                ("SBP32 (base e)", "sbp_tertiary", 2.6, ""),
-                ("posit<32,2>", "posit", 2.4, ""),
+                ("SBP32 (base 2, rebase)", "sbp_primary", 3.0, ""),
+                ("SBP32 (base e, rebase)", "sbp_tertiary", 2.6, ""),
+                ("SBP32 (base e, k=1)", "sbp_secondary", 1.8, "5,4"),
+                ("posit<32,2>", "posit", 2.2, ""),
                 ("lns<32,23>", "lns", 2.0, "6,4"),
-                ("takum_log<32,3>", "takum", 2.2, ""),
+                ("takum_log<32,3>", "takum", 2.0, ""),
                 ("IEEE float", "ieee", 2.0, "4,3"),
             ],
             y_min=0, y_max=30,
-            x_ticks=[-60, -48, -36, -24, -12, 0, 12, 24, 36, 48, 60],
+            x_ticks=[-120, -96, -72, -48, -24, 0, 24, 48, 72, 96, 120],
             y_ticks=[0, 5, 10, 15, 20, 25, 30],
-            annotate_note="SBP32 (base 2) matches lns<32,23> flat across 77 decades (24.53 bits); SBP32 (base e) spans 111.18 decades flat at 24.00 bits — vs posit<32,2> tapering down to 12 bits.",
+            annotate_note="With auto-rebase (B → Bᵏ), SBP32 loses only log₂(k) bits per frame: >22.4 bits past 10±120 (and >21.4 bits past IEEE double's 10±308 at k=6), where every fixed-frame 32-bit format overflows or underflows.",
+            callouts=[
+                (-117.0, 27.6, "← B→Bᵏ unbounded", "sbp_primary", "start"),
+                (117.0, 27.6, "B→Bᵏ unbounded →", "sbp_primary", "end"),
+                (-30.0, 25.55, "k=1 (24.0b)", "sbp_tertiary", "middle"),
+                (83.0, 24.45, "k=2 (23.0b)", "sbp_tertiary", "middle"),
+                (-83.0, 24.45, "k=2 (23.0b)", "sbp_tertiary", "middle"),
+                (114.5, 21.15, "k=3", "sbp_tertiary", "middle"),
+                (-114.5, 21.15, "k=3", "sbp_tertiary", "middle"),
+            ],
         )
         render_closure_maps(data, theme, args.out)
         render_throughput_32bit(theme, args.out)

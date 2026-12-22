@@ -48,7 +48,7 @@ static void emit_num_array(const std::string& key, const std::vector<double>& va
 
 // Compute effective precision in bits = -log2(max_rel_err) over dense sub-samples around 10^c.
 template <typename Scalar>
-static std::vector<double> profile_univ(double lo_dec, double hi_dec, size_t n_bins, size_t sub = 64) {
+static std::vector<double> profile_univ(double lo_dec, double hi_dec, size_t n_bins, size_t sub = 128) {
     std::vector<double> out(n_bins, std::numeric_limits<double>::quiet_NaN());
     double step = (hi_dec - lo_dec) / double(n_bins - 1);
     for (size_t i = 0; i < n_bins; ++i) {
@@ -56,7 +56,7 @@ static std::vector<double> profile_univ(double lo_dec, double hi_dec, size_t n_b
         double max_rel = 0.0;
         size_t ok = 0;
         for (size_t s = 0; s < sub; ++s) {
-            double frac = (double(s) + 0.3718281828) / double(sub) - 0.5;
+            double frac = std::fmod(double(i) * 0.38196601125 + double(s) * 0.61803398875, 1.0) - 0.5;
             double x = std::pow(10.0, c + frac * step * 0.85);
             Scalar v = Scalar(x);
             double back = double(v);
@@ -74,7 +74,7 @@ static std::vector<double> profile_univ(double lo_dec, double hi_dec, size_t n_b
 }
 
 static std::vector<double> profile_sbp(sbp_preset_t preset, sbp_base_t base,
-                                       double lo_dec, double hi_dec, size_t n_bins, size_t sub = 64) {
+                                       double lo_dec, double hi_dec, size_t n_bins, size_t sub = 128) {
     sbp_format_t f = sbp_make_format(preset, base);
     std::vector<double> out(n_bins, std::numeric_limits<double>::quiet_NaN());
     double step = (hi_dec - lo_dec) / double(n_bins - 1);
@@ -83,11 +83,46 @@ static std::vector<double> profile_sbp(sbp_preset_t preset, sbp_base_t base,
         double max_rel = 0.0;
         size_t ok = 0;
         for (size_t s = 0; s < sub; ++s) {
-            double frac = (double(s) + 0.3718281828) / double(sub) - 0.5;
+            double frac = std::fmod(double(i) * 0.38196601125 + double(s) * 0.61803398875, 1.0) - 0.5;
             double x = std::pow(10.0, c + frac * step * 0.85);
             uint64_t w = sbp_from_double(&f, x, f.base.ln_base);
             if (sbp_classify(&f, w) != SBP_CLS_FINITE_POS) continue;
             double back = sbp_to_double(&f, w, f.base.ln_base);
+            if (!std::isfinite(back) || back <= 0.0) continue;
+            double rel = std::abs(back - x) / x;
+            if (rel > max_rel) max_rel = rel;
+            ++ok;
+        }
+        if (ok >= sub / 2) {
+            if (max_rel <= 1e-16) max_rel = 1e-16;
+            out[i] = -std::log2(max_rel);
+        }
+    }
+    return out;
+}
+
+static std::vector<double> profile_sbp_rebase(sbp_preset_t preset, sbp_base_t base,
+                                              double lo_dec, double hi_dec, size_t n_bins, size_t sub = 128) {
+    sbp_format_t f = sbp_make_format(preset, base);
+    double max_pos = double(f.largest_pos - f.one);
+    double max_neg = double(f.one - f.smallest_pos);
+    double rdx = double(f.rdx);
+    std::vector<double> out(n_bins, std::numeric_limits<double>::quiet_NaN());
+    double step = (hi_dec - lo_dec) / double(n_bins - 1);
+    for (size_t i = 0; i < n_bins; ++i) {
+        double c = lo_dec + double(i) * step;
+        double max_rel = 0.0;
+        size_t ok = 0;
+        for (size_t s = 0; s < sub; ++s) {
+            double frac = std::fmod(double(i) * 0.38196601125 + double(s) * 0.61803398875, 1.0) - 0.5;
+            double x = std::pow(10.0, c + frac * step * 0.85);
+            double d_exact = (std::log(x) / f.base.ln_base) * rdx;
+            double lim = (d_exact >= 0.0) ? max_pos : max_neg;
+            uint64_t k = (std::abs(d_exact) <= lim) ? 1ULL : (uint64_t)std::ceil(std::abs(d_exact) / lim);
+            sbp_format_t fk = sbp_make_format(preset, sbp_scale_base(base, k));
+            uint64_t w = sbp_from_double(&fk, x, fk.base.ln_base);
+            if (sbp_classify(&fk, w) != SBP_CLS_FINITE_POS) continue;
+            double back = sbp_to_double(&fk, w, fk.base.ln_base);
             if (!std::isfinite(back) || back <= 0.0) continue;
             double rel = std::abs(back - x) / x;
             if (rel > max_rel) max_rel = rel;
@@ -236,37 +271,40 @@ int main() {
     using TakumLog16 = takum_log<16, 3, uint16_t>;
     using TakumLog32 = takum_log<32, 3, uint32_t>;
 
-    const size_t N16 = 401;
-    const double LO16 = -10.0, HI16 = 10.0;
+    const size_t N16 = 481;
+    const double LO16 = -16.0, HI16 = 16.0;
     std::vector<double> x16(N16);
     for (size_t i = 0; i < N16; ++i) x16[i] = LO16 + (HI16 - LO16) * double(i) / double(N16 - 1);
 
     const size_t N32 = 481;
-    const double LO32 = -60.0, HI32 = 60.0;
+    const double LO32 = -120.0, HI32 = 120.0;
     std::vector<double> x32(N32);
     for (size_t i = 0; i < N32; ++i) x32[i] = LO32 + (HI32 - LO32) * double(i) / double(N32 - 1);
 
     std::cout << "{\n";
     std::cout << "  \"profile16\": {\n";
     emit_num_array("x", x16, true);
-    emit_num_array("SBP16 (base e)",   profile_sbp(SBP_16, SBP_BASE_E, LO16, HI16, N16), true);
-    emit_num_array("SBP16 (base 2)",   profile_sbp(SBP_16, SBP_BASE_2, LO16, HI16, N16), true);
-    emit_num_array("SBP16 (base 2^3)", profile_sbp(SBP_16, sbp_scale_base(SBP_BASE_2, 3), LO16, HI16, N16), true);
-    emit_num_array("posit<16,2>",      profile_univ<Posit16_2>(LO16, HI16, N16), true);
-    emit_num_array("lns<16,8>",        profile_univ<Lns16_8>(LO16, HI16, N16), true);
-    emit_num_array("takum_log<16,3>",  profile_univ<TakumLog16>(LO16, HI16, N16), true);
-    emit_num_array("half (FP16)",      profile_univ<half>(LO16, HI16, N16), true);
-    emit_num_array("bfloat16",         profile_univ<bfloat16>(LO16, HI16, N16), false);
+    emit_num_array("SBP16 (base 2, rebase)", profile_sbp_rebase(SBP_16, SBP_BASE_2, LO16, HI16, N16), true);
+    emit_num_array("SBP16 (base e, rebase)", profile_sbp_rebase(SBP_16, SBP_BASE_E, LO16, HI16, N16), true);
+    emit_num_array("SBP16 (base 2, k=1)",    profile_sbp(SBP_16, SBP_BASE_2, LO16, HI16, N16), true);
+    emit_num_array("SBP16 (base e, k=1)",    profile_sbp(SBP_16, SBP_BASE_E, LO16, HI16, N16), true);
+    emit_num_array("posit<16,2>",            profile_univ<Posit16_2>(LO16, HI16, N16), true);
+    emit_num_array("lns<16,8>",              profile_univ<Lns16_8>(LO16, HI16, N16), true);
+    emit_num_array("takum_log<16,3>",        profile_univ<TakumLog16>(LO16, HI16, N16), true);
+    emit_num_array("half (FP16)",            profile_univ<half>(LO16, HI16, N16), true);
+    emit_num_array("bfloat16",               profile_univ<bfloat16>(LO16, HI16, N16), false);
     std::cout << "  },\n";
 
     std::cout << "  \"profile32\": {\n";
     emit_num_array("x", x32, true);
-    emit_num_array("SBP32 (base e)",  profile_sbp(SBP_32, SBP_BASE_E, LO32, HI32, N32), true);
-    emit_num_array("SBP32 (base 2)",  profile_sbp(SBP_32, SBP_BASE_2, LO32, HI32, N32), true);
-    emit_num_array("posit<32,2>",     profile_univ<Posit32_2>(LO32, HI32, N32), true);
-    emit_num_array("lns<32,23>",      profile_univ<Lns32_23>(LO32, HI32, N32), true);
-    emit_num_array("takum_log<32,3>", profile_univ<TakumLog32>(LO32, HI32, N32), true);
-    emit_num_array("IEEE float",      profile_univ<float>(LO32, HI32, N32), false);
+    emit_num_array("SBP32 (base 2, rebase)", profile_sbp_rebase(SBP_32, SBP_BASE_2, LO32, HI32, N32), true);
+    emit_num_array("SBP32 (base e, rebase)", profile_sbp_rebase(SBP_32, SBP_BASE_E, LO32, HI32, N32), true);
+    emit_num_array("SBP32 (base 2, k=1)",    profile_sbp(SBP_32, SBP_BASE_2, LO32, HI32, N32), true);
+    emit_num_array("SBP32 (base e, k=1)",    profile_sbp(SBP_32, SBP_BASE_E, LO32, HI32, N32), true);
+    emit_num_array("posit<32,2>",            profile_univ<Posit32_2>(LO32, HI32, N32), true);
+    emit_num_array("lns<32,23>",             profile_univ<Lns32_23>(LO32, HI32, N32), true);
+    emit_num_array("takum_log<32,3>",        profile_univ<TakumLog32>(LO32, HI32, N32), true);
+    emit_num_array("IEEE float",             profile_univ<float>(LO32, HI32, N32), false);
     std::cout << "  },\n";
 
     std::cout << "  \"closure8\": {\n";
