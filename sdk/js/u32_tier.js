@@ -31,10 +31,16 @@ function gcdU53(a, b) {
   return x === 0 ? 1 : x;
 }
 
+// Canonical zero/null-denominator fallback matches normalizeBase -> Base E (with JS number fields).
 function normalizeBaseU32(base = BASES.E) {
+  if (!base || base.scaleDen === null) {
+    return Object.freeze({ name: "e", scaleNum: 1, scaleDen: 1, lnBase: 1.0 });
+  }
   let num = Number(base.scaleNum ?? 1);
   let den = Number(base.scaleDen ?? 1);
-  if (den === 0) throw new RangeError("SBP base scaleDen cannot be zero");
+  if (den === 0 || !Number.isFinite(den)) {
+    return Object.freeze({ name: "e", scaleNum: 1, scaleDen: 1, lnBase: 1.0 });
+  }
   if (den < 0) { num = -num; den = -den; }
   const g = gcdU53(num, den);
   num /= g;
@@ -530,13 +536,17 @@ export class SbpWordU32 {
   recip()    { const r = unitRecipU32(this.fmt, this.bits); return new SbpWordU32(r.fmt, r.word); }
   gray()     { return new SbpWordU32(this.fmt, grayEncodeU32(this.bits)); }
   toDouble() { return sbpToDoubleU32(this.fmt, this.bits); }
-  equals(o) {
-    if (o instanceof SbpWordU32) {
-      const [, a, b] = SbpWordU32._align(this, o, convertFormatU32);
-      return a === b;
-    }
-    return this.bits === o;
+  _equalsWith(o, conv) {
+    if (!(o instanceof SbpWordU32)) return this.bits === o;
+    const [, a, b] = SbpWordU32._align(this, o, conv);
+    return a === b;
   }
+  /** Geometric-domain equality (aligns via convertFormatU32 around 1.0). */
+  equalsGeo(o)    { return this._equalsWith(o, convertFormatU32); }
+  /** Virtual sign-mirror offset equality (aligns via convertOffsetFormatU32 around MSB). */
+  equalsOffset(o) { return this._equalsWith(o, convertOffsetFormatU32); }
+  /** Alias for equalsGeo(o) (geometric-domain equality). */
+  equals(o)       { return this.equalsGeo(o); }
   valueOf() { return this.bits; }
 }
 

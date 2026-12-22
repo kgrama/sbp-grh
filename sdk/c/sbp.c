@@ -6,7 +6,56 @@
  * SBP C11 SDK — Core Format, Unit-Offset Primitives, Slow Paths & Layer 1 Pure-Integer Ops
  */
 #include "sbp_internal.h"
+#include <inttypes.h>
+#include <stdio.h>
 #include <string.h>
+#if !defined(__STDC_NO_ATOMICS__)
+#include <stdatomic.h>
+#endif
+
+#define SBP_SCALE_NAME_SLOTS 256
+#define SBP_SCALE_NAME_LEN   96
+#define SBP_SCALE_RING_SLOTS 64
+
+static char sbp_scale_names_[SBP_SCALE_NAME_SLOTS][SBP_SCALE_NAME_LEN];
+static size_t sbp_scale_names_count_ = 0;
+static char sbp_scale_ring_[SBP_SCALE_RING_SLOTS][SBP_SCALE_NAME_LEN];
+static size_t sbp_scale_ring_idx_ = 0;
+#if !defined(__STDC_NO_ATOMICS__)
+static atomic_flag sbp_scale_lock_ = ATOMIC_FLAG_INIT;
+static inline void sbp_scale_lock(void) {
+    while (atomic_flag_test_and_set_explicit(&sbp_scale_lock_, memory_order_acquire)) {}
+}
+static inline void sbp_scale_unlock(void) {
+    atomic_flag_clear_explicit(&sbp_scale_lock_, memory_order_release);
+}
+#else
+static inline void sbp_scale_lock(void) {}
+static inline void sbp_scale_unlock(void) {}
+#endif
+
+static const char *intern_scaled_name(const char *base_name, uint64_t k) {
+    char buf[SBP_SCALE_NAME_LEN];
+    snprintf(buf, sizeof(buf), "%s^%" PRIu64, base_name ? base_name : "generic", k);
+    sbp_scale_lock();
+    for (size_t i = 0; i < sbp_scale_names_count_; i++) {
+        if (strcmp(sbp_scale_names_[i], buf) == 0) {
+            sbp_scale_unlock();
+            return sbp_scale_names_[i];
+        }
+    }
+    const char *out;
+    if (sbp_scale_names_count_ < SBP_SCALE_NAME_SLOTS) {
+        memcpy(sbp_scale_names_[sbp_scale_names_count_], buf, sizeof(buf));
+        out = sbp_scale_names_[sbp_scale_names_count_++];
+    } else {
+        size_t slot = sbp_scale_ring_idx_++ % SBP_SCALE_RING_SLOTS;
+        memcpy(sbp_scale_ring_[slot], buf, sizeof(buf));
+        out = sbp_scale_ring_[slot];
+    }
+    sbp_scale_unlock();
+    return out;
+}
 
 static sbp_u128 abs_i128(sbp_i128 x) {
     return x < 0 ? (sbp_u128)(-(x + 1)) + 1U : (sbp_u128)x;
@@ -23,11 +72,7 @@ static sbp_u128 gcd_u128(sbp_u128 a, sbp_u128 b) {
 
 sbp_base_t sbp_normalize_base(sbp_base_t base) {
     if (base.scale_den == 0) {
-        base.scale_num = 1;
-        base.scale_den = 1;
-        if (base.ln_base == 0.0) base.ln_base = 1.0;
-        if (!base.name) base.name = "e";
-        return base;
+        return SBP_BASE_E;
     }
     if (base.scale_den < 0) {
         base.scale_num = -base.scale_num;
@@ -56,6 +101,7 @@ sbp_base_t sbp_scale_base(sbp_base_t base, uint64_t k) {
     b.scale_den = (sbp_i128)(abs_i128(b.scale_den) / g);
     b.scale_num = b.scale_num * (sbp_i128)km;
     b.ln_base  *= (double)k;
+    b.name      = intern_scaled_name(b.name, k);
     return sbp_normalize_base(b);
 }
 

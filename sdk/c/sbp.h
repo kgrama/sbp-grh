@@ -119,7 +119,9 @@ typedef struct { sbp_i128 pos; sbp_i128 mirror; sbp_i128 sum; } sbp_hyp_pair_t;
 typedef struct { sbp_i128 trace; sbp_i128 det; sbp_i128 trace_free_diag_diff; sbp_i128 off_diag; } sbp_tensor2_t;
 
 /* 1. Format & Word Structure (P74, P00, P00A, P06) */
+/* On scale_den == 0, sbp_normalize_base canonically falls back to SBP_BASE_E ("e", 1/1, ln_base=1.0). */
 sbp_base_t   sbp_normalize_base(sbp_base_t base);
+/* Scales base to B^k for k > 1 and emits "<name>^<k>" (no-op for k <= 1). */
 sbp_base_t   sbp_scale_base(sbp_base_t base, uint64_t k);
 sbp_format_t sbp_make_format(sbp_preset_t preset, sbp_base_t base);
 sbp_format_t sbp_scale_format(const sbp_format_t *fmt, uint64_t k);

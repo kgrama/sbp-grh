@@ -34,13 +34,17 @@ public final class Sbp {
 
     public enum WordClass { ZERO, NEG_INF, FINITE_NEG, FINITE_POS, POS_INF, NAN }
 
+    /**
+     * Logarithmic base specification with reduced rational scale {@code scaleNum/scaleDen}.
+     * On {@code scaleDen == null} or {@code 0}, canonically falls back to {@link #E} ({@code "e"}, 1/1, {@code lnBase = 1.0}).
+     */
     public record Base(String name, BigInteger scaleNum, BigInteger scaleDen, double lnBase) {
         public Base {
             if (scaleDen == null || scaleDen.signum() == 0) {
                 scaleNum = BigInteger.ONE;
                 scaleDen = BigInteger.ONE;
                 lnBase = 1.0;
-                name = (name == null) ? "e" : name;
+                name = "e";
             } else {
                 if (scaleDen.signum() < 0) {
                     scaleNum = scaleNum.negate();
@@ -221,15 +225,31 @@ public final class Sbp {
         public Word recip()       { OpResult r = Sbp.unitRecip(fmt, bits); return new Word(r.fmt(), r.word()); }
         public Word gray()        { return new Word(fmt, grayEncode(bits)); }
 
+        private boolean equalsWith(Word other, FormatConverter conv) {
+            if (other == null) return false;
+            if (SbpCore.sameFormatScale(fmt, other.fmt)) return bits.equals(other.bits);
+            Format cf = SbpCore.chooseWiderFormat(fmt, other.fmt);
+            BigInteger a = SbpCore.sameFormatScale(fmt, cf) ? bits : conv.convert(fmt, cf, bits);
+            BigInteger b = SbpCore.sameFormatScale(other.fmt, cf) ? other.bits : conv.convert(other.fmt, cf, other.bits);
+            return a.equals(b);
+        }
+
+        /** Geometric-domain equality (aligns via {@link Sbp#convertFormat} around 1.0). */
+        public boolean equalsGeo(Word other) {
+            return equalsWith(other, Sbp::convertFormat);
+        }
+
+        /** Virtual sign-mirror offset equality (aligns via {@link Sbp#convertOffsetFormat} around MSB). */
+        public boolean equalsOffset(Word other) {
+            return equalsWith(other, Sbp::convertOffsetFormat);
+        }
+
+        /** Geometric-domain equality (alias for {@link #equalsGeo(Word)}). */
         @Override
         public boolean equals(Object o) {
             if (this == o) return true;
             if (!(o instanceof Word other)) return false;
-            if (SbpCore.sameFormatScale(fmt, other.fmt)) return bits.equals(other.bits);
-            Format cf = SbpCore.chooseWiderFormat(fmt, other.fmt);
-            BigInteger a = SbpCore.sameFormatScale(fmt, cf) ? bits : convertFormat(fmt, cf, bits);
-            BigInteger b = SbpCore.sameFormatScale(other.fmt, cf) ? other.bits : convertFormat(other.fmt, cf, other.bits);
-            return a.equals(b);
+            return equalsGeo(other);
         }
 
         @Override

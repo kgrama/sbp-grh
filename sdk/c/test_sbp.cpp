@@ -5,6 +5,7 @@
 #include "sbp.hpp"
 #include <cassert>
 #include <cstdio>
+#include <cstring>
 
 int main() {
     const sbp_format_t f8 = sbp_make_format(SBP_8, SBP_BASE_E);
@@ -27,7 +28,16 @@ int main() {
     // Cross-format alignment equality & arithmetic (SBP8 vs SBP16)
     const sbp::Word one8(f8, f8.one), one16(f16, f16.one);
     assert(one8 == one16);
+    assert(one8.equals_geo(one16));
+    assert(!one8.equals_offset(one16));
     assert(!(one8 != one16));
+    const sbp::Word msb8(f8, f8.msb), msb16(f16, f16.msb);
+    assert(msb8.equals_offset(msb16));
+    assert(!msb8.equals_geo(msb16));
+    const sbp_format_t f8_e2 = sbp_scale_format(&f8, 2);
+    assert(std::strcmp(f8_e2.base.name, "e^2") == 0);
+    assert(sbp::Word(f8_e2, 0x90).equals_offset(sbp::Word(f8, 0xA0)));
+    assert(!sbp::Word(f8_e2, 0x90).equals_geo(sbp::Word(f8, 0xA0)));
     const sbp::Word mixed_prod = one8 * sbp::Word(f16, f16.one + 7);
     assert(mixed_prod.fmt.width == 16 && mixed_prod.bits == f16.one + 7);
     const sbp::Word mixed_sum = sbp::Word(f8, f8.msb) + sbp::Word(f16, f16.msb + 5);

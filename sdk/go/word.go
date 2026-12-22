@@ -96,7 +96,19 @@ func (w Word) Gray() Word { return Word{Fmt: w.Fmt, Bits: GrayEncode(w.Bits & w.
 
 func (w Word) ToFloat64() float64 { return SbpToFloat64(w.Fmt, w.Bits, w.Fmt.Base.LnBase) }
 
-func (w Word) Equals(other Word) bool {
+// EqualsGeo compares two Words in the geometric domain (aligns via ConvertFormat around 1.0).
+func (w Word) EqualsGeo(other Word) bool {
 	_, a, b := alignGeo(w, other)
 	return a == b
+}
+
+// EqualsOffset compares two Words in the virtual sign-mirror offset domain (aligns via ConvertOffsetFormat around MSB).
+func (w Word) EqualsOffset(other Word) bool {
+	_, a, b := alignOff(w, other)
+	return a == b
+}
+
+// Equals compares two Words in the geometric domain (alias for EqualsGeo).
+func (w Word) Equals(other Word) bool {
+	return w.EqualsGeo(other)
 }

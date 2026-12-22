@@ -385,14 +385,45 @@ export function runU32ParitySuite() {
   t.eq(rebU.bits, Number(rebB.bits));
   t.eq(rebU.fmt.scaleK, 2);
   t.eq(rebU.equals(new sbp.SbpWordU32(f8eU, 0xC8)), true);
+  t.eq(rebU.equalsGeo(new sbp.SbpWordU32(f8eU, 0xC8)), true);
   t.eq(rebU.equals(new sbp.SbpWordU32(f8eU, 0xC6)), false);
   t.eq(rebB.equals(new sbp.SbpWord(f8eB, 0xC8n)), true);
+  t.eq(rebB.equalsGeo(new sbp.SbpWord(f8eB, 0xC8n)), true);
   t.eq(rebB.equals(new sbp.SbpWord(f8eB, 0xC6n)), false);
   t.eq(new sbp.SbpWordU32(f4eU, f4eU.one).equals(new sbp.SbpWordU32(f16aU, f16aU.one)), true);
   t.eq(rebU.equals(0xC4), true);
   t.eq(rebU.equals(-1), false);
   t.eq(rebU.equals(f8eU.full), false);
   t.eq(rebU == 0xC4, true);
+
+  // Domain-explicit equality (equalsGeo vs equalsOffset) & zero-denominator normalizeBase parity
+  const f8e2B = sbp.makeFormat("SBP8", sbp.scaleBase(sbp.BASES.E, 2));
+  const f8e2U = sbp.scaleFormatU32(f8eU, 2);
+  t.eq(f8e2B.base.name, "e^2");
+  t.eq(sbp.scaleBase(sbp.BASES.TWO, 8).name, "2^8");
+  t.eq(sbp.scaleBase(sbp.BASES.E, 1).name, "e");
+  const badBaseB = sbp.normalizeBase({ name: "bad", scaleNum: 5n, scaleDen: 0n, lnBase: 9.0 });
+  t.eq(badBaseB.name, "e");
+  t.eq(badBaseB.scaleNum, 1n);
+  t.eq(badBaseB.scaleDen, 1n);
+  t.eq(badBaseB.lnBase, 1.0);
+  t.eq(sbp.normalizeBase({ name: "bad", scaleNum: 5n, scaleDen: null, lnBase: 9.0 }).name, "e");
+  const badFmtU = sbp.makeFormatU32("SBP8", { name: "bad", scaleNum: 5, scaleDen: 0, lnBase: 9.0 });
+  t.eq(badFmtU.base.name, "e");
+  t.eq(badFmtU.base.scaleNum, 1);
+  t.eq(badFmtU.base.scaleDen, 1);
+  t.eq(badFmtU.base.lnBase, 1.0);
+
+  const wMsb8B = new sbp.SbpWord(f8eB, f8eB.msb), wMsb16B = new sbp.SbpWord(sbp.makeFormat("SBP16", sbp.BASES.E), 0x8000n);
+  const wMsb8U = new sbp.SbpWordU32(f8eU, f8eU.msb), wMsb16U = new sbp.SbpWordU32(sbp.makeFormatU32("SBP16", sbp.BASES.E), 0x8000);
+  t.eq(wMsb8B.equalsOffset(wMsb16B), true);
+  t.eq(wMsb8B.equalsGeo(wMsb16B), false);
+  t.eq(wMsb8U.equalsOffset(wMsb16U), true);
+  t.eq(wMsb8U.equalsGeo(wMsb16U), false);
+  t.eq(new sbp.SbpWord(f8e2B, 0x90n).equalsOffset(new sbp.SbpWord(f8eB, 0xA0n)), true);
+  t.eq(new sbp.SbpWord(f8e2B, 0x90n).equalsGeo(new sbp.SbpWord(f8eB, 0xA0n)), false);
+  t.eq(new sbp.SbpWordU32(f8e2U, 0x90).equalsOffset(new sbp.SbpWordU32(f8eU, 0xA0)), true);
+  t.eq(new sbp.SbpWordU32(f8e2U, 0x90).equalsGeo(new sbp.SbpWordU32(f8eU, 0xA0)), false);
 
   return t.count();
 }

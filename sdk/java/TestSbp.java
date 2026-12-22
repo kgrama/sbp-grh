@@ -472,7 +472,17 @@ public class TestSbp {
         Sbp.Word s = f8.word(BigInteger.valueOf(0xC3)).add(f8.word(BigInteger.valueOf(0xC5))).add(f8.word(BigInteger.valueOf(0x8A)));
         check(s.bits().equals(BigInteger.valueOf(0xC9)) && s.fmt().base.scaleNum().equals(BigInteger.TWO), "Word chained rebase");
         Sbp.Word wOne8 = f8.word(f8.one), wOne16 = f16.word(f16.one);
-        check(wOne8.equals(wOne16) && wOne8.hashCode() == wOne16.hashCode(), "Word cross-format equals/hashCode parity");
+        check(wOne8.equals(wOne16) && wOne8.equalsGeo(wOne16) && !wOne8.equalsOffset(wOne16) &&
+              wOne8.hashCode() == wOne16.hashCode(), "Word cross-format equals/hashCode parity");
+        Sbp.Word wMsb8 = f8.word(f8.msb), wMsb16 = f16.word(f16.msb);
+        check(wMsb8.equalsOffset(wMsb16) && !wMsb8.equalsGeo(wMsb16), "Word cross-format equalsOffset MSB parity");
+        Sbp.Format f8e2 = f8.scaled(BigInteger.TWO);
+        check(f8e2.base.name().equals("e^2") && Sbp.Base.TWO.scaled(BigInteger.valueOf(8)).name().equals("2^8"), "Base.scaled naming");
+        check(f8e2.word(BigInteger.valueOf(0x90)).equalsOffset(f8.word(BigInteger.valueOf(0xA0))) &&
+              !f8e2.word(BigInteger.valueOf(0x90)).equalsGeo(f8.word(BigInteger.valueOf(0xA0))), "Word cross-base equalsOffset parity");
+        Sbp.Base badZeroDen = new Sbp.Base("bad", 5L, 0L, 9.0);
+        Sbp.Base badNullDen = new Sbp.Base("bad", BigInteger.TEN, null, 9.0);
+        check(badZeroDen.equals(Sbp.Base.E) && badNullDen.equals(Sbp.Base.E), "Base zero/null denominator falls back to Base.E");
         check(wOne8.mul(wOne16).equals(wOne16) && wOne8.div(wOne16).equals(wOne16), "Word mul/div alignment");
         check(f8.unitMulSat(f8.largestPos, f8.largestPos).equals(f8.posInf), "unitMulSat overflow");
         check(f8.unitDivSat(f8.smallestPos, f8.largestPos).equals(f8.zero), "unitDivSat underflow");

@@ -433,9 +433,31 @@ fn test_berkeley_boundaries_and_operators() {
 
     // SbpWord & SbpPolar operator tests
     let f8 = Format::new(Preset::Sbp8, Base::E);
+    let f16 = Format::new(Preset::Sbp16, Base::E);
     let s = (f8.word(0xC3) + f8.word(0xC5)) + f8.word(0x8A);
     assert_eq!(s.bits, 0xC9);
     assert_eq!(s.fmt.base.scale_num, 2);
+    assert_eq!(s.fmt.base.name, "e^2");
+    assert_eq!(scale_base(Base::TWO, 8).name, "2^8");
+    assert_eq!(scale_base(s.fmt.base, 3).name, "e^2^3");
+    assert_eq!(scale_base(Base::E, 1).name, "e");
+    assert_eq!(
+        normalize_base(Base {
+            name: "bad",
+            scale_num: 5,
+            scale_den: 0,
+            ln_base: 9.0
+        }),
+        Base::E
+    );
+    assert_eq!(f8.word(f8.one), f16.word(f16.one));
+    assert!(f8.word(f8.one).equals_geo(f16.word(f16.one)));
+    assert!(!f8.word(f8.one).equals_offset(f16.word(f16.one)));
+    assert!(f8.word(f8.msb).equals_offset(f16.word(f16.msb)));
+    assert!(!f8.word(f8.msb).equals_geo(f16.word(f16.msb)));
+    let f8_e2 = f8.scaled(2);
+    assert!(f8_e2.word(0x90).equals_offset(f8.word(0xA0)));
+    assert!(!f8_e2.word(0x90).equals_geo(f8.word(0xA0)));
 
     let z1 = SbpPolar::from(16, 16, 100, 500);
     let z2 = SbpPolar::from(16, 16, 200, 300);

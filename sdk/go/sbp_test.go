@@ -72,8 +72,25 @@ func TestCoreUnitsAndLayers(t *testing.T) {
 	if sum.Bits != 0xC9 || sum.Fmt.Base.ScaleNum.Int64() != 2 {
 		t.Fatalf("chained Word auto-rebase failed: bits=0x%X scale=%s", sum.Bits, sum.Fmt.Base.ScaleNum)
 	}
-	if !f8.Word(f8.One).Equals(f16.Word(f16.One)) {
-		t.Fatalf("Word.Equals cross-format alignment failed")
+	if !f8.Word(f8.One).Equals(f16.Word(f16.One)) || !f8.Word(f8.One).EqualsGeo(f16.Word(f16.One)) ||
+		f8.Word(f8.One).EqualsOffset(f16.Word(f16.One)) {
+		t.Fatalf("Word.Equals/EqualsGeo/EqualsOffset cross-format alignment failed")
+	}
+	if !f8.Word(f8.Msb).EqualsOffset(f16.Word(f16.Msb)) || f8.Word(f8.Msb).EqualsGeo(f16.Word(f16.Msb)) {
+		t.Fatalf("Word.EqualsOffset MSB alignment failed")
+	}
+	f8e2 := f8.Scaled(2)
+	if f8e2.Base.Name != "e^2" || ScaleBase(Base2, 8).Name != "2^8" {
+		t.Fatalf("ScaleBase naming failed: %q / %q", f8e2.Base.Name, ScaleBase(Base2, 8).Name)
+	}
+	if !f8e2.Word(0x90).EqualsOffset(f8.Word(0xA0)) || f8e2.Word(0x90).EqualsGeo(f8.Word(0xA0)) {
+		t.Fatalf("Word.EqualsOffset cross-base alignment failed")
+	}
+	badZeroDen := NormalizeBase(Base{Name: "bad", ScaleNum: big.NewInt(5), ScaleDen: big.NewInt(0), LnBase: 9.0})
+	badNilDen := NormalizeBase(Base{Name: "bad", ScaleNum: big.NewInt(5), ScaleDen: nil, LnBase: 9.0})
+	if badZeroDen.Name != "e" || badZeroDen.ScaleNum.Int64() != 1 || badZeroDen.ScaleDen.Int64() != 1 || badZeroDen.LnBase != 1.0 ||
+		badNilDen.Name != "e" || badNilDen.ScaleNum.Int64() != 1 || badNilDen.ScaleDen.Int64() != 1 || badNilDen.LnBase != 1.0 {
+		t.Fatalf("NormalizeBase zero/nil denominator fallback failed: %+v / %+v", badZeroDen, badNilDen)
 	}
 	if m := f8.UnitMul(0xFA, 0xFA); !m.Rebased || m.ScaleFactor != 2 {
 		t.Fatalf("SBP8 0xFA*0xFA auto-rebase failed: %+v", m)

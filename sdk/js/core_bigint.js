@@ -66,10 +66,15 @@ function gcdBig(a, b) {
   return x === 0n ? 1n : x;
 }
 
+/**
+ * Normalize a base descriptor to reduced rational form with positive denominator.
+ * On zero or null scaleDen, canonically falls back to BASES.E ("e", 1/1, lnBase=1.0).
+ */
 export function normalizeBase(base = BASES.E) {
+  if (!base || base.scaleDen === null) return BASES.E;
   let num = BigInt(base.scaleNum ?? 1n);
   let den = BigInt(base.scaleDen ?? 1n);
-  if (den === 0n) throw new RangeError("SBP base scaleDen cannot be zero");
+  if (den === 0n) return BASES.E;
   if (den < 0n) { num = -num; den = -den; }
   const g = gcdBig(num, den);
   num /= g;
@@ -600,13 +605,17 @@ export class SbpWord {
   recip()    { const r = unitRecip(this.fmt, this.bits); return new SbpWord(r.fmt, r.word); }
   gray()     { return new SbpWord(this.fmt, grayEncode(this.bits)); }
   toDouble() { return sbpToDouble(this.fmt, this.bits, this.fmt.base.lnBase); }
-  equals(o) {
-    if (o instanceof SbpWord) {
-      const [, a, b] = SbpWord._alignGeo(this, o);
-      return a === b;
-    }
-    return this.bits === BigInt(o);
+  _equalsWith(o, align) {
+    if (!(o instanceof SbpWord)) return this.bits === BigInt(o);
+    const [, a, b] = align(this, o);
+    return a === b;
   }
+  /** Geometric-domain equality (aligns via convertFormat around 1.0). */
+  equalsGeo(o)    { return this._equalsWith(o, SbpWord._alignGeo); }
+  /** Virtual sign-mirror offset equality (aligns via convertOffsetFormat around MSB). */
+  equalsOffset(o) { return this._equalsWith(o, SbpWord._alignOff); }
+  /** Alias for equalsGeo(o) (geometric-domain equality). */
+  equals(o)       { return this.equalsGeo(o); }
   valueOf() { return this.bits; }
 }
 

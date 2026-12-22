@@ -161,7 +161,23 @@ pub(crate) fn ceil_div_u128(num: u128, den: u128) -> u64 {
     }
 }
 
+fn intern_scaled_name(base_name: &str, k: u64) -> &'static str {
+    use std::collections::HashSet;
+    use std::sync::{Mutex, OnceLock};
+    static INTERNED: OnceLock<Mutex<HashSet<&'static str>>> = OnceLock::new();
+    let candidate = format!("{base_name}^{k}");
+    let cache = INTERNED.get_or_init(|| Mutex::new(HashSet::new()));
+    let mut guard = cache.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(&existing) = guard.get(candidate.as_str()) {
+        return existing;
+    }
+    let leaked: &'static str = Box::leak(candidate.into_boxed_str());
+    guard.insert(leaked);
+    leaked
+}
+
 /// Normalize a `Base` by reducing its rational scale fraction and ensuring positive denominator.
+/// On `scale_den == 0`, canonically falls back to `Base::E` (`"e"`, `1/1`, `ln_base = 1.0`).
 pub fn normalize_base(mut b: Base) -> Base {
     if b.scale_den == 0 {
         return Base::E;
@@ -184,7 +200,8 @@ pub fn normalize_base(mut b: Base) -> Base {
     b
 }
 
-/// Scale a `Base` by an integer factor `k` (equivalent to raising the base to power `k`).
+/// Scale a `Base` by an integer factor `k` (equivalent to raising the base to power `k`)
+/// and emit `<name>^<k>` when `k > 1`.
 pub fn scale_base(base: Base, k: u64) -> Base {
     let mut b = normalize_base(base);
     if k <= 1 {
@@ -195,6 +212,7 @@ pub fn scale_base(base: Base, k: u64) -> Base {
     b.scale_den = (abs_u128(b.scale_den) / g) as i128;
     b.scale_num = b.scale_num.saturating_mul(km as i128);
     b.ln_base *= k as f64;
+    b.name = intern_scaled_name(b.name, k);
     normalize_base(b)
 }
 

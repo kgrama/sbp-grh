@@ -426,6 +426,16 @@ int main(void) {
         assert(sbp_log_offset_neg(&f, sbp_log_offset_neg(&f, b)) == b);
     }
 
+    /* Base normalization (zero-den -> SBP_BASE_E) & scale_base naming (<name>^<k>) */
+    sbp_base_t bad_b = sbp_normalize_base(SBP_MAKE_BASE("bad", 5LL, 0LL, 9.0));
+    assert(strcmp(bad_b.name, "e") == 0 && bad_b.scale_num == 1 && bad_b.scale_den == 1 && bad_b.ln_base == 1.0);
+    sbp_base_t e2 = sbp_scale_base(SBP_BASE_E, 2ULL);
+    sbp_base_t two8 = sbp_scale_base(SBP_BASE_2, 8ULL);
+    sbp_base_t e23 = sbp_scale_base(e2, 3ULL);
+    assert(strcmp(e2.name, "e^2") == 0 && strcmp(two8.name, "2^8") == 0 && strcmp(e23.name, "e^2^3") == 0);
+    assert(strcmp(sbp_scale_base(SBP_BASE_E, 1ULL).name, "e") == 0);
+    assert(sbp_scale_base(SBP_BASE_E, 2ULL).name == e2.name);
+
     /* Base ALPHA (< 1, ln_base < 0) sentinel regression check */
     sbp_format_t f_alpha = sbp_make_format(SBP_8, SBP_BASE_ALPHA);
     assert(sbp_from_double(&f_alpha, 1e300, f_alpha.base.ln_base) == f_alpha.pos_inf);

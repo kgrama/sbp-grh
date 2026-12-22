@@ -141,14 +141,10 @@ func ceilDivBig(num, den *big.Int) *big.Int {
 }
 
 // NormalizeBase reduces scale_num/scale_den to lowest terms with scale_den > 0.
-// On ScaleDen == nil or 0, returns a fresh copy of BaseE (matching C11, Rust, Java).
+// On ScaleDen == nil or 0, canonically falls back to a fresh copy of BaseE ("e", 1/1, LnBase=1.0).
 func NormalizeBase(base Base) Base {
 	if base.ScaleDen == nil || base.ScaleDen.Sign() == 0 {
-		out := bigEBase()
-		if base.Name != "" {
-			out.Name = base.Name
-		}
-		return out
+		return bigEBase()
 	}
 	num := cloneBig(base.ScaleNum)
 	den := cloneBig(base.ScaleDen)

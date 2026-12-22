@@ -71,12 +71,24 @@ impl SbpWord {
             bits: gray_encode(self.bits),
         }
     }
+
+    /// Geometric-domain equality (aligns via `convert_format` around `1.0`).
+    pub fn equals_geo(self, other: Self) -> bool {
+        let (_, a, b) = self.align_geo(other);
+        a == b
+    }
+
+    /// Virtual sign-mirror offset equality (aligns via `convert_offset_format` around `MSB`).
+    pub fn equals_offset(self, other: Self) -> bool {
+        let (_, a, b) = self.align_off(other);
+        a == b
+    }
 }
 
+/// Geometric-domain equality (delegates to `SbpWord::equals_geo`; use `equals_offset` for offset domain).
 impl PartialEq for SbpWord {
     fn eq(&self, other: &Self) -> bool {
-        let (_, a, b) = (*self).align_geo(*other);
-        a == b
+        self.equals_geo(*other)
     }
 }
 
