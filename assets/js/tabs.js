@@ -1,6 +1,13 @@
 // License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
 // Copyright (c) 2026 kgrama. No patent license is granted.
 // Release views, run-on-hardware modal and global click handling.
+import {
+  $, ALL_CARDS, CARDS, DATA, HW, STATUS,
+  brk, esc, math, modLink, page, prose, setStFilter
+} from "./core.js";
+import { statementCard } from "./views.js";
+import { renderEngineCards } from "./engine.js";
+
 const RELEASES = DATA.releases || {};
 
 function parseCardRange(val) {
@@ -8,7 +15,7 @@ function parseCardRange(val) {
   return m ? [+m[1], +m[2]] : null;
 }
 
-function renderReleases() {
+export function renderReleases() {
   const cardBy = new Map(CARDS.map((c) => [c.index, c]));
   const cardLink = (c) => `<a href="${page(c, "-workbook.html")}">#${String(c.index).padStart(2, "0")} ${esc(c.title)}</a>`;
   for (const key of Object.keys(RELEASES)) {
@@ -113,19 +120,22 @@ async function runOnHardware(slug, forceLive) {
   renderHwModal(slug, card, cached, "PRE-EXTRACTED HARDWARE RUN (static hosting)", false);
 }
 
-const hwModalEl = $("#hw-modal");
-if (hwModalEl) hwModalEl.addEventListener("click", (e) => { if (e.target === hwModalEl) hwModalEl.close(); });
+/** Bind hardware modal backdrop dismissal and delegated click handlers. */
+export function initTabs() {
+  const hwModalEl = $("#hw-modal");
+  if (hwModalEl) hwModalEl.addEventListener("click", (e) => { if (e.target === hwModalEl) hwModalEl.close(); });
 
-document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-mod],[data-st],[data-hw],[data-hw-close],[data-hw-rerun]");
-  if (!t) return;
-  if (t.dataset.hwClose) { $("#hw-modal").close(); }
-  else if (t.dataset.hwRerun) { runOnHardware(t.dataset.hwRerun, true); }
-  else if (t.dataset.hw) { runOnHardware(t.dataset.hw, false); }
-  else if (t.dataset.mod) { e.preventDefault(); location.hash = "#engine/modules/" + t.dataset.mod; }
-  else if (t.dataset.st) {
-    stFilter = t.dataset.st;
-    document.querySelectorAll("[data-st]").forEach((b) => b.classList.toggle("active", b === t));
-    renderEngineCards();
-  }
-});
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-mod],[data-st],[data-hw],[data-hw-close],[data-hw-rerun]");
+    if (!t) return;
+    if (t.dataset.hwClose) { $("#hw-modal").close(); }
+    else if (t.dataset.hwRerun) { runOnHardware(t.dataset.hwRerun, true); }
+    else if (t.dataset.hw) { runOnHardware(t.dataset.hw, false); }
+    else if (t.dataset.mod) { e.preventDefault(); location.hash = "#engine/modules/" + t.dataset.mod; }
+    else if (t.dataset.st) {
+      setStFilter(t.dataset.st);
+      document.querySelectorAll("[data-st]").forEach((b) => b.classList.toggle("active", b === t));
+      renderEngineCards();
+    }
+  });
+}

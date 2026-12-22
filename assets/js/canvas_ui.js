@@ -3,7 +3,7 @@
 // Shared canvas helpers: DPR-aware sizing, hover tooltip positioning and label collision avoidance.
 
 /** Resize a canvas to its CSS box (capped at 2x DPR) and reset its 2D transform. */
-function canvasResize(canvas) {
+export function canvasResize(canvas) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const rect = canvas.getBoundingClientRect();
   if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
@@ -16,7 +16,7 @@ function canvasResize(canvas) {
 }
 
 /** Position and show a hover tooltip inside a canvas stage, or hide it when html is empty. */
-function canvasTip(tip, canvas, x, y, html, padRight = 280) {
+export function canvasTip(tip, canvas, x, y, html, padRight = 280) {
   if (!tip) return;
   if (!html) { tip.hidden = true; return; }
   tip.hidden = false;
@@ -26,12 +26,12 @@ function canvasTip(tip, canvas, x, y, html, padRight = 280) {
 }
 
 /** Return true when two axis-aligned label bounding boxes overlap. */
-function canvasBoxesOverlap(a, b) {
+export function canvasBoxesOverlap(a, b) {
   return a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
 }
 
 /** Draw haloed text labels, skipping lower-priority labels that collide with placed boxes. */
-function canvasDrawLabels(ctx, items, haloColor, textColor, defaultHaloWidth = 3) {
+export function canvasDrawLabels(ctx, items, haloColor, textColor, defaultHaloWidth = 3) {
   const placed = [];
   ctx.lineJoin = "round";
   for (const item of items) {

@@ -54,7 +54,7 @@ Based on the sources in <code>sdk/</code>, 22 December 2026. Base commit <code>2
 
 <h3>Abstract</h3>
 <p>IEEE 754 gives the sign its own field. On zero and on every NaN that field distinguishes nothing, so a format with E exponent bits spends a fraction 2<sup>−(E+1)</sup> of its codes on it: 1,024 of the 65,536 codes in binary16. The SBP word has no sign field. A word is one unsigned integer, and its sign is the side of a mirror on which it falls. The mirror lies between two codes, so nothing sits on it.</p>
-<p>This monograph follows that choice through the SDK: the word, negation, multiplication, offset addition, overflow, the polar cylinder and the eight language targets. It also fixes the limits of the title. Position still costs one binary distinction per signed value. What goes away is the field, its dead codes and the case analysis in the adder. Chapter 8 lists where a sign survives, including two flank codes that read as +0 and −0 in the offset reading.</p>
+<p>This monograph follows that choice through the SDK: the word, negation, multiplication, offset addition, overflow, the polar cylinder and the eight language targets. It also fixes the limits of the title. Position still costs one binary distinction per signed value. What goes away is the field, its dead codes and the case analysis in the adder. Chapter 8 lists where a sign test survives. Zero is a sentinel with one code, and there is no negative zero.</p>
 
 <h3>Contents</h3>
 <ol class="toc">
@@ -115,7 +115,7 @@ Based on the sources in <code>sdk/</code>, 22 December 2026. Base commit <code>2
 <caption>Table 2. Landmarks at any width (<code>makeFormat</code>, <code>js/core_bigint.js</code>).</caption>
 <thead><tr><th>Code</th><th>Meaning</th></tr></thead>
 <tbody>
-<tr><td>0</td><td>zero</td></tr>
+<tr><td>0</td><td>zero, a sentinel</td></tr>
 <tr><td>1</td><td>−∞</td></tr>
 <tr><td>2 to msb − 1</td><td>finite negative, largest magnitude first</td></tr>
 <tr><td>msb to full − 3</td><td>finite positive, smallest first</td></tr>
@@ -234,12 +234,13 @@ polar_rot90(z) = θ + 2^(Wt−2) mod 2^Wt  twice this is negation</pre>
 <p>For finite words, <code>sign_by_position</code> is a comparison with msb, which is a test of the top bit. The AVX2 kernels use it that way. The difference from a sign field is that the bit also carries weight 2<sup>W−1</sup> in the adder. It is a digit first.</p>
 <h3>Products</h3>
 <p><code>unit_mul</code> and <code>unit_div</code> compute the exclusive-or of two signs, as shown in Chapter 4.</p>
-<h3>Two flanks at zero</h3>
-<p>In the geometric reading there is one zero and no negative zero. In the offset reading there are three codes with displacement 0: the zero code, msb and msb − 1. The function <code>sbpLinearOffset</code> returns 0, 0 and −0 for them. The signed zero has moved from the encoding of values to the flanks of the mirror.</p>
-<p>This has an observable effect. Adding msb or msb − 1 to any other finite word leaves that word unchanged, and adding the two flanks to each other gives the zero code. When a chain passes through exact cancellation, the grouping decides which of the three codes appears:</p>
+<h3>Zero is a sentinel</h3>
+<p>Zero is code 0. It is not a point on the finite line, and it has no signed twin. The flanks msb and msb − 1 are finite words: in the geometric reading they are the smallest positive value and its negative.</p>
+<p>The offset reading counts displacement from the nearer flank, so each flank has displacement 0 on its own side. That is a count of steps, not a zero value. Complement pairs, the two flanks included, sum to the zero sentinel. The sentinel is then the identity: 0 + B returns B.</p>
+<p>Because cancellation leaves the finite line, grouping can change the resulting code:</p>
 <pre>(0x02 + 0xFD) + 0x7F = 0x00 + 0x7F = 0x7F
 0x02 + (0xFD + 0x7F) = 0x02 + 0xFD = 0x00</pre>
-<p>Of the 8,049,258 finite SBP8 triples in which no step rebases, 1,004 give different words under the two groupings. In all 1,004 the two results have equal displacement, and one operand is a flank code. Offset addition is associative on displacements there, but not on codes.</p>
+<p>Of the 8,049,258 finite SBP8 triples in which no step rebases, 1,004 give different words under the two groupings. Each of the 1,004 has a flank code among its operands.</p>
 <h3>Conversion from IEEE</h3>
 <p>−0.0 converts to the zero code, and its sign is lost. A program that relies on the sign of zero cannot recover it from an SBP word.</p>
 
@@ -313,7 +314,7 @@ polar_rot90(z) = θ + 2^(Wt−2) mod 2^Wt  twice this is negation</pre>
 <h2 id="c11"><span>11</span>Conclusion</h2>
 <p>Read as a statement about information, the title is false by nearly a whole bit. A signed value needs its sign, and the SBP word pays for it with half its codes, as IEEE formats do. The exact waste of the IEEE field is 2<sup>−(E+1)</sup> of the code space.</p>
 <p>Read as a statement about fields, the title holds, and the SDK shows what follows from it. When the sign is a position, negation is a complement, order is integer order, and addition covers four sign cases with one carry correction. When the number is complex, the sign is half a turn and the rule of signs is modular addition.</p>
-<p>What remains is specific: an exclusive-or in the product, a zero code outside the order, and two flank codes that still differ by the sign of nothing.</p>
+<p>What remains is specific: an exclusive-or in the product, a test of the top bit, and a zero sentinel that sits outside the order of the finite words.</p>
 
 <h2 id="ca">Appendix: reproduction</h2>
 <h3>Sources</h3>

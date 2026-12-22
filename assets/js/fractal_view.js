@@ -2,8 +2,9 @@
 // Copyright (c) 2026 kgrama. No patent license is granted.
 // Fractal view: the core (P00, N lines, P01-P10) is a seed pattern; every higher module is drawn as a
 // scaled copy of that seed with the core modules it reuses lit, orbited by copies of the modules it builds on.
-// Uses globals from index.html: DATA, MODS, $, esc, D3_LAYERS, d3LayerOf, ALL_CARDS, SPECIAL, EXPLAINERS, CARDS.
-// After every change of focus it calls engineSync() (assets/js/engine.js) to update the 3D view and card pane.
+import { $, ALL_CARDS, CARDS, DATA, EXPLAINERS, MODS, SPECIAL, esc } from "./core.js";
+import { canvasDrawLabels, canvasResize, canvasTip } from "./canvas_ui.js";
+import { D3_LAYERS, d3LayerOf } from "./engine3d.js";
 
 const FR_CORE = [
   { key: "P00", name: "P00 foundations", ring: 0.24, test: (n) => n.startsWith("P00") },
@@ -11,10 +12,10 @@ const FR_CORE = [
   { key: "P01-P10", name: "P01–P10 cylinders & polyhedra", ring: 0.84,
     test: (n) => { const m = /^P(\d+)/.exec(n); return !!m && +m[1] >= 1 && +m[1] <= 10; } }
 ];
-const FR_ROOT = "__ENGINE__";
+export const FR_ROOT = "__ENGINE__";
 
-const FR = {
-  ready: false, path: [], items: [], hover: null, selCore: null,
+export const FR = {
+  ready: false, path: [], items: [], hover: null, selCore: null, onSync: null,
   core: new Map(), seed: [], closure: new Map(), kids: new Map(), users: new Map(), sinks: []
 };
 
@@ -71,7 +72,7 @@ function frReuse(n) {
   });
 }
 
-function frFocus() { return FR.path[FR.path.length - 1]; }
+export function frFocus() { return FR.path[FR.path.length - 1]; }
 
 function frColors() {
   const cs = getComputedStyle($("#fr-stage"));
@@ -80,7 +81,68 @@ function frColors() {
     accent: cs.getPropertyValue("--accent").trim() || "#0f766e" };
 }
 
-function frDraw() {
+// One copy of the seed at (x, y, r) for module n: lit = reused directly, half = indirectly, faint = unused.
+function frGlyph(ctx, n, x, y, r, col, hot) {
+  const isRoot = n === FR_ROOT;
+  const direct = isRoot ? null : new Set(MODS.get(n).imports), all = isRoot ? null : frClosure(n);
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI);
+  ctx.fillStyle = col.page; ctx.fill();
+  ctx.lineWidth = hot ? 2.5 : 1.2;
+  ctx.strokeStyle = hot ? col.accent : (isRoot ? col.ink2 : D3_LAYERS[d3LayerOf(n)].color);
+  ctx.stroke();
+  if (r >= 14) {
+    ctx.lineWidth = 0.6; ctx.strokeStyle = col.line;
+    for (const g of FR_CORE) { ctx.beginPath(); ctx.arc(x, y, g.ring * r * 0.9, 0, 2 * Math.PI); ctx.stroke(); }
+  }
+  const dr = Math.max(0.7, r * 0.032);
+  for (const s of FR.seed) {
+    const lit = isRoot || direct.has(s.name), half = !lit && all.has(s.name);
+    const sel = FR.selCore === s.name;
+    ctx.beginPath();
+    ctx.arc(x + s.x * r * 0.9, y + s.y * r * 0.9, (lit ? dr * 1.35 : dr) * (sel ? 2.2 : 1), 0, 2 * Math.PI);
+    ctx.globalAlpha = lit ? 1 : (half ? 0.45 : 0.18);
+    ctx.fillStyle = lit || half ? D3_LAYERS[d3LayerOf(s.name)].color : col.ink2;
+    ctx.fill();
+    if (sel) { ctx.globalAlpha = 1; ctx.lineWidth = 1.5; ctx.strokeStyle = col.ink; ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Orbit layout: centre glyph, its kids on a ring, and each kid's kids on a smaller ring (same rule, scaled).
+// A single kid continues the chain outward at 0.72 scale without using up a nesting level (max 10 steps).
+export function frOrbit(n, x, y, r, depth, out, parent, steps = 0) {
+  out.push({ id: n, x, y, r, depth, parent, center: !parent });
+  const kids = FR.kids.get(n) || [];
+  if (!kids.length || depth >= 2 || r < 10) return;
+  if (kids.length === 1 && depth === 0 && n !== FR_ROOT && steps < 10) {
+    const t = parent ? Math.atan2(y - parent.y, x - parent.x) : -Math.PI / 2;
+    const d = r * 1.95;
+    frOrbit(kids[0], x + d * Math.cos(t), y + d * Math.sin(t), r * 0.72, depth, out, { x, y }, steps + 1);
+    return;
+  }
+  const ringR = depth === 0 ? r * 2.25 : r * 1.9;
+  const kr = Math.min(r * (depth === 0 ? 0.52 : 0.42), (Math.PI * ringR / kids.length) * 0.8);
+  const t0 = parent ? Math.atan2(y - parent.y, x - parent.x) - Math.PI / 2 : -Math.PI / 2;
+  const full = !parent;
+  kids.forEach((k, i) => {
+    const t = full ? t0 + (2 * Math.PI * i) / kids.length : t0 + Math.PI * (i + 0.5) / kids.length;
+    frOrbit(k, x + ringR * Math.cos(t), y + ringR * Math.sin(t), kr, depth + 1, out, { x, y }, steps);
+  });
+}
+
+// Lay the orbit out in unit space, then scale and centre its bounding box (plus label room) on the canvas.
+function frFit(w, h) {
+  const raw = [];
+  frOrbit(frFocus(), 0, 0, 100, 0, raw, null);
+  const x0 = Math.min(...raw.map((i) => i.x - i.r)), x1 = Math.max(...raw.map((i) => i.x + i.r));
+  const y0 = Math.min(...raw.map((i) => i.y - i.r)), y1 = Math.max(...raw.map((i) => i.y + i.r + 14));
+  const s = Math.min((w - 40) / (x1 - x0), (h - 40) / (y1 - y0), (Math.min(w, h) * 0.3) / 100);
+  const ox = w / 2 - ((x0 + x1) / 2) * s, oy = h / 2 - ((y0 + y1) / 2) * s;
+  const map = (p) => p && { x: ox + p.x * s, y: oy + p.y * s };
+  return raw.map((i) => ({ ...i, x: ox + i.x * s, y: oy + i.y * s, r: i.r * s, parent: map(i.parent) }));
+}
+
+export function frDraw() {
   const canvas = $("#fr-canvas");
   if (!canvas || !FR.ready) return;
   const { ctx, w, h } = canvasResize(canvas);
@@ -123,7 +185,7 @@ function frCrumbs() {
     b.addEventListener("click", () => frGo(FR.path.slice(0, +b.dataset.frlvl + 1))));
 }
 
-function frGo(path) {
+export function frGo(path) {
   FR.path = path;
   FR.hover = null;
   frCrumbs();
@@ -141,7 +203,7 @@ function frModBtns(list) {
   return list.map((d) => `<button class="d3-chip-btn" data-frgo="${esc(d)}">${esc(d)}</button>`).join("") || `<span class="legend">None</span>`;
 }
 
-function frPanel() {
+export function frPanel() {
   const n = frFocus();
   let h;
   if (n === FR_ROOT) {
@@ -169,11 +231,11 @@ function frPanel() {
   panel.querySelectorAll("[data-frgo]").forEach((b) => b.addEventListener("click", () => frOpen(b.dataset.frgo)));
   panel.querySelectorAll("[data-frclear]").forEach((b) => b.addEventListener("click", () => { FR.selCore = null; frPanel(); frDraw(); }));
   frLoadCode(ent);
-  if (typeof engineSync === "function") engineSync();
+  if (FR.onSync) FR.onSync();
 }
 
 // Selected entity: the clicked core module if any, else the centre module (null at the engine root).
-function frEntity() {
+export function frEntity() {
   if (FR.selCore) return FR.selCore;
   const n = frFocus();
   return n === FR_ROOT ? null : n;
@@ -198,7 +260,7 @@ function frLoadCode(n) {
 }
 
 // Open a module: core modules are highlighted in every copy, others become the centre.
-function frOpen(n) {
+export function frOpen(n) {
   if (!MODS.has(n)) return;
   if (FR.core.has(n)) { FR.selCore = n; frPanel(); frDraw(); return; }
   const at = FR.path.indexOf(n);
@@ -278,7 +340,7 @@ function frBindCanvas() {
 }
 
 // Entry point, called when the Analytic Engine view is shown.
-function fractalShow() {
+export function fractalShow() {
   if (!FR.ready) {
     frBuildSeed();
     frBuildKids();

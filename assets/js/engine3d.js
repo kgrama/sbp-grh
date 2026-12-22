@@ -1,7 +1,10 @@
 // License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
 // Copyright (c) 2026 kgrama. No patent license is granted.
 // 3D view: every Coq module on layered rings; a lit set (from the fractal) is highlighted.
-const D3_LAYERS = [
+import { $, DATA, MODS, esc } from "./core.js";
+import { canvasDrawLabels, canvasResize, canvasTip } from "./canvas_ui.js";
+
+export const D3_LAYERS = [
   { id: 0, name: "P00 Word & Foundations", color: "#0284c7" },
   { id: 1, name: "N* 1D Number Lines", color: "#4f46e5" },
   { id: 2, name: "P00H–P00Z Core Cylinders", color: "#0d9488" },
@@ -12,7 +15,7 @@ const D3_LAYERS = [
   { id: 7, name: "P120–P204 Universal & Closures", color: "#6366f1" }
 ];
 
-function d3LayerOf(name) {
+export function d3LayerOf(name) {
   if (name === "P00_NumberLine" || /^P00[A-G]/.test(name)) return 0;
   if (/^N\d/.test(name)) return 1;
   if (/^P00[H-Z]/.test(name)) return 2;
@@ -23,7 +26,7 @@ function d3LayerOf(name) {
   return 7;
 }
 
-const d3State = {
+export const d3State = {
   ready: false, active: false, raf: 0,
   yaw: 0.55, pitch: 0.24, zoom: 1.0,
   autoRot: false, labelMode: "key", edgeMode: "reduced",
@@ -80,7 +83,7 @@ function d3Reduce(edges, rev) {
 }
 
 /** Set the lit module set (null = all) and the focused module, then redraw. */
-function d3SetLit(lit, focus) {
+export function d3SetLit(lit, focus) {
   d3State.lit = lit && lit.size ? lit : null;
   d3State.focus = focus || null;
   const st = $("#d3-stats");
@@ -273,7 +276,7 @@ function d3BindCanvas() {
 }
 
 /** Build once, start the animation loop, redraw. */
-function d3Init() {
+export function d3Init() {
   if (!d3State.ready) {
     d3State.ready = true;
     d3BuildAll();

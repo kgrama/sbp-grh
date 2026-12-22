@@ -1,8 +1,15 @@
 // License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
 // Copyright (c) 2026 kgrama. No patent license is granted.
 // Home (landing) view and the SBP tab: P00 core foundations and the explainer cards.
+import {
+  $, ALL_CARDS, CARDS, DATA, EXPLAINERS, STATUS,
+  esc, math, modLink, noteBlock, page, prose
+} from "./core.js";
+import { coqDeclBlock, svgMarkerDefs } from "./components.js";
+import { d3LayerOf } from "./engine3d.js";
+import { PAPER_CATALOG } from "./pubs.js";
 
-const P00_ID = "p00";
+export const P00_ID = "p00";
 const P00_MODS = () => DATA.modules.filter((m) => d3LayerOf(m.name) === 0);
 const ePad = (c) => "E" + String(c.index).padStart(2, "0");
 
@@ -207,7 +214,7 @@ const NL_FAMILIES = [
 ];
 
 /** Landing page: SBP = Sign By Position, illustrations, number-line table, counts and tab entries. */
-function renderHome() {
+export function renderHome() {
   const nDecls = new Set(ALL_CARDS.flatMap((c) => c.decls.map((d) => d.coq))).size;
   const stat = (n, l) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`;
   const entry = (href, t, d) => `<a class="entry" href="${href}"><h3>${t}</h3><p>${d}</p></a>`;
@@ -249,7 +256,7 @@ function renderHome() {
 }
 
 /** SBP sidebar entries: P00 first, then E01–E08. */
-function sbpEntries() {
+export function sbpEntries() {
   return [{ id: P00_ID, num: "P00", label: "Core foundations" },
     ...EXPLAINERS.map((c) => ({ id: c.slug, num: ePad(c), label: c.title.split(":")[0] }))];
 }
@@ -291,7 +298,7 @@ function renderExplainer(c) {
 }
 
 /** Render one SBP entry into #v-sbp; returns false when the id is unknown. */
-function renderSbp(id) {
+export function renderSbp(id) {
   const host = $("#v-sbp");
   if (id === P00_ID) { host.innerHTML = renderP00(); return true; }
   const c = EXPLAINERS.find((x) => x.slug === id);

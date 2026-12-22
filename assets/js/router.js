@@ -1,6 +1,12 @@
 // License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
 // Copyright (c) 2026 kgrama. No patent license is granted.
 // Hash routes (#tab/view/arg), top bar state and the left sidebar.
+import { $, esc } from "./core.js";
+import { P00_ID, renderSbp, sbpEntries } from "./sbp.js";
+import { PAPER_CATALOG, PAPER_GROUPS, pubId, pubShort, renderPub } from "./pubs.js";
+import { showMod } from "./views.js";
+import { d3State } from "./engine3d.js";
+import { ENG, engineShow } from "./engine.js";
 
 // Old single-page tab hashes mapped to the new routes.
 const LEGACY = { fractal: "engine/fractal", statements: "engine/fractal", "3dview": "engine/fractal",
@@ -9,7 +15,7 @@ const LEGACY = { fractal: "engine/fractal", statements: "engine/fractal", "3dvie
 const ROUTE = { tab: "home", view: "", arg: "" };
 
 /** Parse a hash into { tab, view, arg }, applying legacy names and tab defaults. */
-function routeParse(hash) {
+export function routeParse(hash) {
   let h = decodeURIComponent((hash || "").replace(/^#/, ""));
   const [head, ...tail] = h.split("/");
   if (LEGACY[head]) h = [LEGACY[head], ...tail].join("/");
@@ -23,7 +29,7 @@ function routeParse(hash) {
 }
 
 /** Record the current engine sub-route in the URL without adding history. */
-function routeNote(path) {
+export function routeNote(path) {
   if (ROUTE.tab !== "engine" || ROUTE.view !== "fractal") return;
   const h = "#engine/" + path.replace(/^engine\//, "");
   if (location.hash === h) return;
@@ -67,7 +73,8 @@ function routeSection(r) {
 }
 
 /** Show the route in the location hash. */
-function routeApply() {
+export function routeApply() {
+  ENG.onRouteNote = routeNote;
   let r = routeParse(location.hash);
   let sec = routeSection(r);
   if (!sec) { r = routeParse("#" + r.tab); sec = routeSection(r); }

@@ -1,14 +1,16 @@
 // License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
 // Copyright (c) 2026 kgrama. No patent license is granted.
 // Publications: paper catalog and the one-paper view (summary, PDF and LaTeX source).
+import { $, DATA, SPECIAL, STATUS, esc, math, modLink, prose } from "./core.js";
+
 const PAPER_SIZES = DATA.paper_sizes || {};
-const PAPER_GROUPS = [
+export const PAPER_GROUPS = [
   { id: "flagship", label: "Flagship Monographs" },
   { id: "suite", label: "SBP Suite Monographs" },
   { id: "classical", label: "Classical Hand-Solved Papers" },
   { id: "reference", label: "Specification & Audit" }
 ];
-const PAPER_CATALOG = [
+export const PAPER_CATALOG = [
   {
     group: "flagship",
     specialSlug: "rh-discretization",
@@ -176,11 +178,11 @@ const PUB_SHORT = {
 };
 
 /** Route id of a paper: its PDF file name without extension. */
-const pubId = (p) => p.pdf.split("/").pop().replace(/\.pdf$/, "");
-const pubShort = (p) => PUB_SHORT[p.pdf] || pubId(p);
+export const pubId = (p) => p.pdf.split("/").pop().replace(/\.pdf$/, "");
+export const pubShort = (p) => PUB_SHORT[p.pdf] || pubId(p);
 
 /** Render one paper into #v-pub; returns false when the id is unknown. */
-function renderPub(id) {
+export function renderPub(id) {
   const p = PAPER_CATALOG.find((x) => pubId(x) === id);
   const host = $("#v-pub");
   if (!p) return false;
