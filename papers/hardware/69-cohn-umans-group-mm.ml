@@ -792,6 +792,18 @@ let s3_group =
     (Obj.magic s3_inv); g_one = (Obj.magic S3_e); g_elems =
     (Obj.magic s3_elems) }
 
+(** val s3_group0 : finGroup **)
+
+let s3_group0 =
+  s3_group
+
+(** val group_alg_mul0 :
+    finGroup -> (g_car -> RbaseSymbolsImpl.coq_R) -> (g_car ->
+    RbaseSymbolsImpl.coq_R) -> g_car -> RbaseSymbolsImpl.coq_R **)
+
+let group_alg_mul0 =
+  group_alg_mul
+
 (* === HARDWARE TEST HARNESS === *)
 
 let _assert msg cond =

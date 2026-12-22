@@ -14,13 +14,13 @@
  *     bridge, and [ray_mirror_forces_critical_line] + [von_mangoldt_abel_ray_unconditional].
  *  Zero Admitted, zero custom Axiom, zero Parameter, zero vm_compute, zero Classical. (Rocq 9.1.1) *)
 
-From Stdlib Require Import Arith PeanoNat ZArith Znumtheory List Lia Reals Rseries Ranalysis1 Rtopology Lra.
+From Stdlib Require Import PeanoNat ZArith Znumtheory List Lia Reals Lra.
 From SBP Require Import N05_ContinuousLine N09_RadialDecayLine N15_VonMangoldtLine
                         N25_LogDerivRayLine N26_ComplexPrimitiveLine P00R_CylinderEquivalence
                         P85f_ComplexDirichlet P87k_DirichletCylinderL
-                        P87ad1_GraySpectralPinpoint P87ah2_LargeData3DLerayContraction P87o_QuadraticDirichletCylinder
+                        P87ad1_GraySpectralPinpoint P87o_QuadraticDirichletCylinder
                         P108a_RiemannStripEta P108e2_GrhLayerClosures P108g_ErhComparisonBridge
-                        P108h_CfKuttakaSpectralOp P108j_OpenAiAnalyticPort
+                        P108h_CfKuttakaSpectralOp
                         P108n_HilbertPolyaCircleClosure P108s_FiniteConductorIdealChar
                         P108u_EisensteinDedekindZetaErh P108v_QuadraticAbelianErh
                         P108w_PrimeBlowupFilterErh
@@ -419,41 +419,32 @@ Theorem reciprocal_ns_no_blowup_iff_ray_bound :
         (forall u, 0 <= u <= T ->
            / (r u * r u) <= / (r T * r T) * exp (2 * M * (T - u))))).
 Proof.
-  intros r r' T HT HrT Hder Hcont; split.
+  intros r r' T HT HrT Hder Hcont.
+  assert (Hb : 0 < ray_norm2 r (fun _ => 0) T) by (unfold ray_norm2; nra).
+  assert (Hder2 : forall u, 0 <= u <= T ->
+    derivable_pt_lim r u (r' u) /\ derivable_pt_lim (fun _ => 0) u 0)
+    by (intros u Hu; split; [exact (Hder u Hu) | apply derivable_pt_lim_const]).
+  assert (Hcont2 : forall u, 0 <= u <= T ->
+    continuity_pt r u /\ continuity_pt (fun _ => 0) u /\
+    continuity_pt r' u /\ continuity_pt (fun _ => 0) u).
+  { intros u Hu; destruct (Hcont u Hu) as [Hr Hr'];
+    repeat split; try assumption; apply continuity_pt_const; unfold constant; reflexivity. }
+  destruct (compact_ray_nonvanishing_iff_bounded_ratio
+              r (fun _ => 0) r' (fun _ => 0) 0 T HT Hb Hder2 Hcont2) as [Hfwd Hbwd].
+  split.
   - intro Hnz.
-    assert (Hcr2 : forall x, 0 <= x <= T -> continuity_pt (fun u => r u * r u) x)
-      by (intros x Hx; destruct (Hcont x Hx) as [Hr _]; apply continuity_pt_mult; exact Hr).
-    destruct (continuity_ab_min (fun u => r u * r u) 0 T HT Hcr2) as [umin [Hmin Humin]].
-    set (m := r umin * r umin).
-    assert (Hm_pos : 0 < m) by (unfold m; pose proof (Hnz umin Humin); nra).
-    set (num := fun u => r u * r' u).
-    assert (Hcnum : forall x, 0 <= x <= T -> continuity_pt (fun u => Rabs (num u)) x).
-    { intros x Hx; destruct (Hcont x Hx) as [Hr Hr'].
-      apply continuity_pt_comp with (f1 := num) (f2 := Rabs);
-        [unfold num; apply continuity_pt_mult; assumption
-        | intros eps Heps; exists eps; split; [exact Heps |];
-          intros y [_ Hy]; unfold R_dist in *;
-          eapply Rle_lt_trans; [apply Rabs_triang_inv2 | exact Hy]]. }
-    destruct (continuity_ab_maj (fun u => Rabs (num u)) 0 T HT Hcnum) as [umax [Hmax Humax]].
-    set (C := Rabs (num umax)).
-    set (Vr := fun u => - num u / (r u * r u)).
-    assert (Hode : forall u, 0 <= u <= T -> r' u = - (Vr u * r u)).
-    { intros u Hu; unfold Vr, num; pose proof (Hnz u Hu); field; assumption. }
-    assert (HV : forall u, 0 <= u <= T -> - (C / m) <= Vr u).
-    { intros u Hu.
-      assert (Hru2_pos : 0 < r u * r u) by (pose proof (Hnz u Hu); nra).
-      assert (Hm_le : m <= r u * r u) by exact (Hmin u Hu).
-      assert (Hnum_le : num u <= C) by (eapply Rle_trans; [apply Rle_abs | exact (Hmax u Hu)]).
-      assert (HC_nn : 0 <= C) by (unfold C; apply Rabs_pos).
-      assert (Hbound : num u / (r u * r u) <= C / m).
-      { apply Rle_trans with (C / (r u * r u)).
-        - unfold Rdiv; apply Rmult_le_compat_r; [left; apply Rinv_0_lt_compat; exact Hru2_pos | exact Hnum_le].
-        - unfold Rdiv; apply Rmult_le_compat_l; [exact HC_nn | apply Rinv_le_contravar; [exact Hm_pos | exact Hm_le]]. }
-      unfold Vr; replace (- num u / (r u * r u)) with (- (num u / (r u * r u))) by (unfold Rdiv; ring); lra. }
-    exists Vr, (C / m); split; [exact Hode | split; [exact HV |]].
-    intros u Hu; exact (proj2 (proj2 (proj2 (proj1 (n25_ray_ode_reciprocal_ns_no_blowup r r' Vr T (C / m) HT HrT Hder Hode HV) u Hu)))).
+    destruct (Hfwd (fun u Hu => or_introl (Hnz u Hu))) as [Vr [Vi [M [Hode HV]]]].
+    assert (Hode1 : forall u, 0 <= u <= T -> r' u = - (Vr u * r u)).
+    { intros u Hu; destruct (Hode u Hu) as [Hr _]; rewrite Hr; ring. }
+    exists Vr, M; split; [exact Hode1 | split; [exact HV |]].
+    intros u Hu.
+    exact (proj2 (proj2 (proj2 (proj1 (n25_ray_ode_reciprocal_ns_no_blowup r r' Vr T M HT HrT Hder Hode1 HV) u Hu)))).
   - intros [Vr [M [Hode [HV _]]]] u Hu.
-    exact (proj1 (proj2 (proj2 (proj1 (n25_ray_ode_reciprocal_ns_no_blowup r r' Vr T M HT HrT Hder Hode HV) u Hu)))).
+    assert (Hode2 : forall w, 0 <= w <= T ->
+      r' w = - (Vr w * r w - 0 * 0) /\ 0 = - (Vr w * 0 + 0 * r w))
+      by (intros w Hw; split; [rewrite (Hode w Hw); ring | ring]).
+    destruct (Hbwd (ex_intro _ Vr (ex_intro _ (fun _ => 0) (ex_intro _ M (conj Hode2 HV)))) u Hu)
+      as [Hr | H0]; [exact Hr | exfalso; exact (H0 eq_refl)].
 Qed.
 
 Theorem n25_ray_mirror_and_eta_ode_embodiment :

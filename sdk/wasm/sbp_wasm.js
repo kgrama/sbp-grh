@@ -6,6 +6,8 @@
  * Strictly 4, 8, 16, and 32-bit presets only. Zero IEEE floats. Zero host imports. Zero 128-bit math.
  */
 
+import { P06_SCALES, CSD_LADDERS } from "../p06_csd_tables.js";
+
 export const PRESETS = Object.freeze({
   SBP4:  0,
   SBP8:  1,
@@ -13,57 +15,7 @@ export const PRESETS = Object.freeze({
   SBP32: 3,
 });
 
-export const P06_SCALES = Object.freeze({
-  E2PHI:              0,
-  PHI2E:              1,
-  E_TO_BASE2:         2,
-  BASE2_TO_E:         3,
-  SILVER_TO_BASE2:    4,
-  BASE2_TO_SILVER:    5,
-  BASE10_TO_BASE2:    6,
-  BASE2_TO_BASE10:    7,
-  E2TRIB:             8,
-  TRIB2E:             9,
-  PI:                 10,
-  PLASTIC_TO_SILVER:  11,
-  SILVER_TO_PLASTIC:  12,
-  PHI2SILVER:         13,
-  SILVER2PHI:         14,
-  SILVER_TO_BASE10:   15,
-  BASE10_TO_SILVER:   16,
-  SILVER_TO_LIGHTMS:  17,
-  LIGHTMS_TO_SILVER:  18,
-  SILVER_TO_AVOGADRO: 19,
-  AVOGADRO_TO_SILVER: 20,
-  AVOGADRO:           21,
-  S2I:                22,
-  I2S:                23,
-});
-
-export const CSD_LADDERS = Object.freeze({
-  E2PHI:              0,
-  PHI2E:              1,
-  SILVER_TO_BASE2:    2,
-  BASE2_TO_SILVER:    3,
-  BASE10_TO_BASE2:    4,
-  BASE2_TO_BASE10:    5,
-  E2TRIB:             6,
-  TRIB2E:             7,
-  PI:                 8,
-  PLASTIC_TO_SILVER:  9,
-  SILVER_TO_PLASTIC:  10,
-  PHI2SILVER:         11,
-  SILVER2PHI:         12,
-  SILVER_TO_BASE10:   13,
-  BASE10_TO_SILVER:   14,
-  SILVER_TO_LIGHTMS:  15,
-  LIGHTMS_TO_SILVER:  16,
-  SILVER_TO_AVOGADRO: 17,
-  AVOGADRO_TO_SILVER: 18,
-  AVOGADRO:           19,
-  S2I:                20,
-  I2S:                21,
-});
+export { P06_SCALES, CSD_LADDERS };
 
 export const CLASS_NAMES = Object.freeze([
   "zero", "neg_inf", "finite_neg", "finite_pos", "pos_inf", "nan",

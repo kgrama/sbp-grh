@@ -82,6 +82,19 @@ SBP_DEFINE_SCALAR_OPS_(16, uint16_t, SBP_16)
 SBP_DEFINE_SCALAR_OPS_(32, uint32_t, SBP_32)
 SBP_DEFINE_SCALAR_OPS_(64, uint64_t, SBP_64)
 
+#define SBP_DEFINE_SCALAR_API_(W, T, PRESET) \
+static inline void sbp##W##_neg_n(const T *a, T *out, size_t n) { sbp##W##_neg_scalar_(a, out, n); } \
+static inline void sbp##W##_vadd_sat_n(const T *a, const T *b, T *out, size_t n) { sbp_format_t f = sbp_simd_fmt_(PRESET, false); sbp##W##_vadd_sat_scalar_(&f, a, b, out, n); } \
+static inline void sbp##W##_vsub_sat_n(const T *a, const T *b, T *out, size_t n) { sbp_format_t f = sbp_simd_fmt_(PRESET, false); sbp##W##_vsub_sat_scalar_(&f, a, b, out, n); } \
+static inline void sbp##W##_unit_mul_sat_n(const T *a, const T *b, T *out, size_t n, bool inv) { sbp_format_t f = sbp_simd_fmt_(PRESET, inv); sbp##W##_unit_mul_sat_scalar_(&f, a, b, out, n); } \
+static inline void sbp##W##_unit_div_sat_n(const T *a, const T *b, T *out, size_t n, bool inv) { sbp_format_t f = sbp_simd_fmt_(PRESET, inv); sbp##W##_unit_div_sat_scalar_(&f, a, b, out, n); }
+
+#define SBP_DEFINE_SCALAR_AUTO_API_(W, T, PRESET) \
+static inline void sbp##W##_vadd_n(const T *a, const T *b, T *out, T *sf, size_t n) { sbp_format_t f = sbp_simd_fmt_(PRESET, false); sbp##W##_vadd_scalar_(&f, a, b, out, sf, n); } \
+static inline void sbp##W##_vsub_n(const T *a, const T *b, T *out, T *sf, size_t n) { sbp_format_t f = sbp_simd_fmt_(PRESET, false); sbp##W##_vsub_scalar_(&f, a, b, out, sf, n); } \
+static inline void sbp##W##_unit_mul_n(const T *a, const T *b, T *out, T *sf, size_t n) { sbp_format_t f = sbp_simd_fmt_(PRESET, false); sbp##W##_unit_mul_scalar_(&f, a, b, out, sf, n); } \
+static inline void sbp##W##_unit_div_n(const T *a, const T *b, T *out, T *sf, size_t n) { sbp_format_t f = sbp_simd_fmt_(PRESET, false); sbp##W##_unit_div_scalar_(&f, a, b, out, sf, n); }
+
 /* ========================================================================= */
 /* ISA Vector Primitives & Macro Kernel Generators                           */
 /* ========================================================================= */
@@ -335,19 +348,8 @@ SBP_DEFINE_SIMD_WIDTH_(64, uint64_t, SBP_64,
     0x8000000000000000ULL, 0xC000000000000000ULL, 0x4000000000000000ULL, 0xFFFFFFFFFFFFFFFFULL)
 #else
 /* SSE2 lacks _mm_cmpgt_epi64; keep SBP64 portable on pure SSE2. */
-static inline void sbp64_neg_n(const uint64_t *a, uint64_t *out, size_t n) { sbp64_neg_scalar_(a, out, n); }
-static inline void sbp64_vadd_sat_n(const uint64_t *a, const uint64_t *b, uint64_t *out, size_t n) {
-    sbp_format_t f = sbp_simd_fmt_(SBP_64, false); sbp64_vadd_sat_scalar_(&f, a, b, out, n);
-}
-static inline void sbp64_vsub_sat_n(const uint64_t *a, const uint64_t *b, uint64_t *out, size_t n) {
-    sbp_format_t f = sbp_simd_fmt_(SBP_64, false); sbp64_vsub_sat_scalar_(&f, a, b, out, n);
-}
-static inline void sbp64_unit_mul_sat_n(const uint64_t *a, const uint64_t *b, uint64_t *out, size_t n, bool inv_base) {
-    sbp_format_t f = sbp_simd_fmt_(SBP_64, inv_base); sbp64_unit_mul_sat_scalar_(&f, a, b, out, n);
-}
-static inline void sbp64_unit_div_sat_n(const uint64_t *a, const uint64_t *b, uint64_t *out, size_t n, bool inv_base) {
-    sbp_format_t f = sbp_simd_fmt_(SBP_64, inv_base); sbp64_unit_div_sat_scalar_(&f, a, b, out, n);
-}
+SBP_DEFINE_SCALAR_API_(64, uint64_t, SBP_64)
+SBP_DEFINE_SCALAR_AUTO_API_(64, uint64_t, SBP_64)
 #endif
 
 static inline void sbp32_unit_recip_sat_n(const uint32_t *SBP_RESTRICT a, uint32_t *SBP_RESTRICT out, size_t n, bool inv_base) {
@@ -431,19 +433,6 @@ static inline void sbp32_gray_decode_n(const uint32_t *SBP_RESTRICT g, uint32_t 
 
 #else /* SBP_SIMD_SCALAR fallback */
 
-#define SBP_DEFINE_SCALAR_API_(W, T, PRESET) \
-static inline void sbp##W##_neg_n(const T *a, T *out, size_t n) { sbp##W##_neg_scalar_(a, out, n); } \
-static inline void sbp##W##_vadd_sat_n(const T *a, const T *b, T *out, size_t n) { sbp_format_t f = sbp_simd_fmt_(PRESET, false); sbp##W##_vadd_sat_scalar_(&f, a, b, out, n); } \
-static inline void sbp##W##_vsub_sat_n(const T *a, const T *b, T *out, size_t n) { sbp_format_t f = sbp_simd_fmt_(PRESET, false); sbp##W##_vsub_sat_scalar_(&f, a, b, out, n); } \
-static inline void sbp##W##_unit_mul_sat_n(const T *a, const T *b, T *out, size_t n, bool inv) { sbp_format_t f = sbp_simd_fmt_(PRESET, inv); sbp##W##_unit_mul_sat_scalar_(&f, a, b, out, n); } \
-static inline void sbp##W##_unit_div_sat_n(const T *a, const T *b, T *out, size_t n, bool inv) { sbp_format_t f = sbp_simd_fmt_(PRESET, inv); sbp##W##_unit_div_sat_scalar_(&f, a, b, out, n); }
-
-#define SBP_DEFINE_SCALAR_AUTO_API_(W, T, PRESET) \
-static inline void sbp##W##_vadd_n(const T *a, const T *b, T *out, T *sf, size_t n) { sbp_format_t f = sbp_simd_fmt_(PRESET, false); sbp##W##_vadd_scalar_(&f, a, b, out, sf, n); } \
-static inline void sbp##W##_vsub_n(const T *a, const T *b, T *out, T *sf, size_t n) { sbp_format_t f = sbp_simd_fmt_(PRESET, false); sbp##W##_vsub_scalar_(&f, a, b, out, sf, n); } \
-static inline void sbp##W##_unit_mul_n(const T *a, const T *b, T *out, T *sf, size_t n) { sbp_format_t f = sbp_simd_fmt_(PRESET, false); sbp##W##_unit_mul_scalar_(&f, a, b, out, sf, n); } \
-static inline void sbp##W##_unit_div_n(const T *a, const T *b, T *out, T *sf, size_t n) { sbp_format_t f = sbp_simd_fmt_(PRESET, false); sbp##W##_unit_div_scalar_(&f, a, b, out, sf, n); }
-
 SBP_DEFINE_SCALAR_API_(8,  uint8_t,  SBP_8)
 SBP_DEFINE_SCALAR_API_(16, uint16_t, SBP_16)
 SBP_DEFINE_SCALAR_API_(32, uint32_t, SBP_32)
@@ -451,6 +440,7 @@ SBP_DEFINE_SCALAR_API_(64, uint64_t, SBP_64)
 SBP_DEFINE_SCALAR_AUTO_API_(8,  uint8_t,  SBP_8)
 SBP_DEFINE_SCALAR_AUTO_API_(16, uint16_t, SBP_16)
 SBP_DEFINE_SCALAR_AUTO_API_(32, uint32_t, SBP_32)
+SBP_DEFINE_SCALAR_AUTO_API_(64, uint64_t, SBP_64)
 
 static inline void sbp32_unit_recip_sat_n(const uint32_t *a, uint32_t *out, size_t n, bool inv) {
     sbp_format_t f = sbp_simd_fmt_(SBP_32, inv);

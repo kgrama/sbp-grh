@@ -706,8 +706,8 @@ let hs_defect hs pt =
   rmax (iZR 0) (rminus (rdot hs.hs_normal pt) hs.hs_rhs)
 
 (** val sphere_packing_polyhedron :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
-    RbaseSymbolsImpl.coq_R -> halfSpace list **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
+    -> halfSpace list **)
 
 let sphere_packing_polyhedron delta lo hi =
   { hs_normal = ((iZR ((~-) 1)) :: []); hs_rhs =
@@ -715,6 +715,13 @@ let sphere_packing_polyhedron delta lo hi =
     hs_rhs = delta } :: ({ hs_normal = ((iZR ((~-) 1)) :: []); hs_rhs =
     (RbaseSymbolsImpl.coq_Ropp lo) } :: ({ hs_normal = ((iZR 1) :: []);
     hs_rhs = hi } :: [])))
+
+(** val sphere_packing_polyhedron0 :
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
+    -> halfSpace list **)
+
+let sphere_packing_polyhedron0 =
+  sphere_packing_polyhedron
 
 (* === HARDWARE TEST HARNESS === *)
 

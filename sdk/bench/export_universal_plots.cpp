@@ -7,8 +7,10 @@
 //
 // Compile inside stillwater/universal:latest:
 //   gcc -std=c11 -O3 -c /work/sdk/c/sbp.c -o /tmp/sbp.o
+//   gcc -std=c11 -O3 -c /work/sdk/c/sbp_ieee.c -o /tmp/sbp_ieee.o
+//   gcc -std=c11 -O3 -c /work/sdk/c/sbp_layers23.c -o /tmp/sbp_layers23.o
 //   g++ -std=c++20 -O3 -I/work/sdk/c -I/bench/universal_math/include/sw \
-//       /tmp/sbp.o /bench/export_universal_plots.cpp -o /tmp/export_universal_plots -lm
+//       /tmp/sbp.o /tmp/sbp_ieee.o /tmp/sbp_layers23.o /bench/export_universal_plots.cpp -o /tmp/export_universal_plots -lm
 
 #include <algorithm>
 #include <array>

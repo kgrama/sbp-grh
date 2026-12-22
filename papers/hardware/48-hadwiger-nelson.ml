@@ -853,6 +853,32 @@ let hadwiger_nelson_polyhedron chi =
     ((iZR 1) :: []); hs_rhs =
     (iZR ((fun p->1+2*p) ((fun p->1+2*p) 1))) } :: [])))
 
+(** val ms_O0 : RbaseSymbolsImpl.coq_R * RbaseSymbolsImpl.coq_R **)
+
+let ms_O0 =
+  ms_O
+
+(** val ms_A0 : RbaseSymbolsImpl.coq_R * RbaseSymbolsImpl.coq_R **)
+
+let ms_A0 =
+  ms_A
+
+(** val ms_B0 : RbaseSymbolsImpl.coq_R * RbaseSymbolsImpl.coq_R **)
+
+let ms_B0 =
+  ms_B
+
+(** val ms_C0 : RbaseSymbolsImpl.coq_R * RbaseSymbolsImpl.coq_R **)
+
+let ms_C0 =
+  ms_C
+
+(** val hadwiger_nelson_polyhedron0 :
+    RbaseSymbolsImpl.coq_R -> halfSpace list **)
+
+let hadwiger_nelson_polyhedron0 =
+  hadwiger_nelson_polyhedron
+
 (* === HARDWARE TEST HARNESS === *)
 
 let _assert msg cond =

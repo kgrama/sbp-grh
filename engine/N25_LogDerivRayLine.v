@@ -310,6 +310,72 @@ Proof.
   exfalso. unfold ray_norm2 in Hpos, Hlb. rewrite Hzr, Hzi in Hlb. lra.
 Qed.
 
+Lemma continuity_pt_ray_norm2 : forall Lr Li u,
+  continuity_pt Lr u -> continuity_pt Li u ->
+  continuity_pt (ray_norm2 Lr Li) u.
+Proof.
+  intros Lr Li u Hcr Hci; unfold ray_norm2.
+  apply continuity_pt_plus; apply continuity_pt_mult; assumption.
+Qed.
+
+(** Compact-interval equivalence: non-vanishing of [L = (Lr, Li)] on [[a, b]]
+    (with [0 < ray_norm2 Lr Li b]) holds iff there exists a logarithmic-derivative
+    field [(Vr, Vi)] with [L' = -(Vr + i Vi) L] and a one-sided ratio lower
+    bound [-M <= Vr] (equivalently [Lr Lr' + Li Li' <= M * |L|^2]). *)
+Theorem compact_ray_nonvanishing_iff_bounded_ratio :
+  forall (Lr Li Lr' Li' : R -> R) (a b : R),
+    a <= b ->
+    0 < ray_norm2 Lr Li b ->
+    (forall u, a <= u <= b -> derivable_pt_lim Lr u (Lr' u) /\ derivable_pt_lim Li u (Li' u)) ->
+    (forall u, a <= u <= b ->
+       continuity_pt Lr u /\ continuity_pt Li u /\ continuity_pt Lr' u /\ continuity_pt Li' u) ->
+    ((forall u, a <= u <= b -> Lr u <> 0 \/ Li u <> 0) <->
+     (exists (Vr Vi : R -> R) (M : R),
+        (forall u, a <= u <= b ->
+           Lr' u = - (Vr u * Lr u - Vi u * Li u) /\
+           Li' u = - (Vr u * Li u + Vi u * Lr u)) /\
+        (forall u, a <= u <= b -> - M <= Vr u))).
+Proof.
+  intros Lr Li Lr' Li' a b Hab Hb Hder Hcont.
+  split.
+  - intro Hnz.
+    assert (Hcn : forall u, a <= u <= b -> continuity_pt (ray_norm2 Lr Li) u).
+    { intros u Hu; destruct (Hcont u Hu) as [H1 [H2 _]]; exact (continuity_pt_ray_norm2 Lr Li u H1 H2). }
+    destruct (continuity_ab_min (ray_norm2 Lr Li) a b Hab Hcn) as [umin [Hmin Humin]].
+    set (m := ray_norm2 Lr Li umin).
+    assert (Hm_pos : 0 < m).
+    { unfold m, ray_norm2; destruct (Hnz umin Humin) as [Hr | Hi]; nra. }
+    set (num := fun u => Lr u * Lr' u + Li u * Li' u).
+    assert (Hcnum : forall u, a <= u <= b -> continuity_pt (fun x => Rabs (num x)) u).
+    { intros u Hu; destruct (Hcont u Hu) as [H1 [H2 [H3 H4]]].
+      apply continuity_pt_comp with (f1 := num) (f2 := Rabs);
+        [unfold num; apply continuity_pt_plus; apply continuity_pt_mult; assumption
+        | intros eps Heps; exists eps; split; [exact Heps |];
+          intros y [_ Hy]; unfold R_dist in *;
+          eapply Rle_lt_trans; [apply Rabs_triang_inv2 | exact Hy]]. }
+    destruct (continuity_ab_maj (fun x => Rabs (num x)) a b Hab Hcnum) as [umax [Hmax Humax]].
+    set (C := Rabs (num umax)).
+    set (Vr := fun u => - num u / ray_norm2 Lr Li u).
+    set (Vi := fun u => - (Lr u * Li' u - Li u * Lr' u) / ray_norm2 Lr Li u).
+    exists Vr, Vi, (C / m); split.
+    + intros u Hu.
+      assert (Hnu_pos : 0 < ray_norm2 Lr Li u) by (pose proof (Hmin u Hu); unfold m in Hm_pos; lra).
+      unfold Vr, Vi, num, ray_norm2 in *.
+      split; field; lra.
+    + intros u Hu.
+      assert (Hnu_pos : 0 < ray_norm2 Lr Li u) by (pose proof (Hmin u Hu); unfold m in Hm_pos; lra).
+      assert (Hm_le : m <= ray_norm2 Lr Li u) by exact (Hmin u Hu).
+      assert (Hnum_le : num u <= C) by (eapply Rle_trans; [apply Rle_abs | exact (Hmax u Hu)]).
+      assert (HC_nn : 0 <= C) by (unfold C; apply Rabs_pos).
+      assert (Hbound : num u / ray_norm2 Lr Li u <= C / m).
+      { apply Rle_trans with (C / ray_norm2 Lr Li u).
+        - unfold Rdiv; apply Rmult_le_compat_r; [left; apply Rinv_0_lt_compat; exact Hnu_pos | exact Hnum_le].
+        - unfold Rdiv; apply Rmult_le_compat_l; [exact HC_nn | apply Rinv_le_contravar; [exact Hm_pos | exact Hm_le]]. }
+      unfold Vr; replace (- num u / ray_norm2 Lr Li u) with (- (num u / ray_norm2 Lr Li u)) by (unfold Rdiv; ring); lra.
+  - intros [Vr [Vi [M [Hode HV]]]] u Hu.
+    exact (proj2 (proj2 (ray_linear_ode_no_zero_from_endpoint Lr Li Lr' Li' Vr Vi a b M Hab Hb Hder Hode HV u Hu))).
+Qed.
+
 (** ========================================================================= *)
 (** 3. UNCONDITIONAL 1D MIRROR COLLAPSE ACROSS `u_sign_mirror = 1/2`          *)
 (** ========================================================================= *)

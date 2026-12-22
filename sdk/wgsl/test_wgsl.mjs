@@ -11,12 +11,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadSbpWasm } from "../wasm/sbp_wasm.js";
+import { loadSbpWasm, P06_SCALES as WASM_P06_SCALES, CSD_LADDERS as WASM_CSD_LADDERS } from "../wasm/sbp_wasm.js";
+import { P06_SCALES as GPU_P06_SCALES, CSD_LADDERS as GPU_CSD_LADDERS } from "./sbp_webgpu.js";
+import { loadCanonicalTables, renderCHeader, renderWgslBlock, renderJsTables } from "../gen_tables.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..", "..");
 const wgsl = fs.readFileSync(path.join(__dirname, "sbp.wgsl"), "utf8");
-const cSrc = fs.readFileSync(path.join(root, "sdk/wasm/sbp_wasm.c"), "utf8");
+const cSrc = fs.readFileSync(path.join(root, "sdk/wasm/sbp_wasm_tables.h"), "utf8");
 
 // 1. Strip comments and verify ZERO floating-point & ZERO 64-bit types/tokens
 const code = wgsl.replace(/\/\/.*$/gm, "");
@@ -77,6 +79,14 @@ const wgslLen = parseArr(wgsl, /const CSD_LEN = array<u32, 22>\(([\s\S]*?)\);/);
 const cMeta = [...cSrc.match(/CSD_META\[SBP_CSD_LADDER_COUNT\] = \{([\s\S]*?)\};/)[1].matchAll(/\{\s*(\d+)\s*,\s*(\d+)\s*\}/g)];
 assert.deepEqual(wgslOff, cMeta.map((t) => BigInt(t[1])), "CSD_OFF mismatch");
 assert.deepEqual(wgslLen, cMeta.map((t) => BigInt(t[2])), "CSD_LEN mismatch");
+
+// 4b. Verify P06_SCALES / CSD_LADDERS parity & canonical Rocq codegen sync
+assert.deepEqual(GPU_P06_SCALES, WASM_P06_SCALES, "P06_SCALES mismatch between sbp_webgpu.js and sbp_wasm.js");
+assert.deepEqual(GPU_CSD_LADDERS, WASM_CSD_LADDERS, "CSD_LADDERS mismatch between sbp_webgpu.js and sbp_wasm.js");
+const canon = loadCanonicalTables();
+assert.equal(cSrc, renderCHeader(canon), "sdk/wasm/sbp_wasm_tables.h out of sync with sdk/gen_tables.mjs");
+assert.ok(wgsl.includes(renderWgslBlock(canon)), "sdk/wgsl/sbp.wgsl P06/CSD tables out of sync with sdk/gen_tables.mjs");
+assert.equal(fs.readFileSync(path.join(root, "sdk/p06_csd_tables.js"), "utf8"), renderJsTables(), "sdk/p06_csd_tables.js out of sync with sdk/gen_tables.mjs");
 
 // 5. Semantic check of WGSL pure-u32 helper algorithms (mul_u32_wide, ceil_div_wide_u32, round_half_away_wide_u32, floor_shr_i32)
 const u32 = (x) => x >>> 0;

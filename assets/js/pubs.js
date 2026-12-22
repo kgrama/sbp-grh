@@ -1,14 +1,16 @@
 // License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
 // Copyright (c) 2026 kgrama. No patent license is granted.
 // Publications: paper catalog and the one-paper view (summary, PDF and LaTeX source).
+import { $, DATA, SPECIAL, STATUS, esc, math, modLink, prose } from "./core.js";
+
 const PAPER_SIZES = DATA.paper_sizes || {};
-const PAPER_GROUPS = [
+export const PAPER_GROUPS = [
   { id: "flagship", label: "Flagship Monographs" },
   { id: "suite", label: "SBP Suite Monographs" },
   { id: "classical", label: "Classical Hand-Solved Papers" },
   { id: "reference", label: "Specification & Audit" }
 ];
-const PAPER_CATALOG = [
+export const PAPER_CATALOG = [
   {
     group: "flagship",
     specialSlug: "rh-discretization",
@@ -31,6 +33,15 @@ const PAPER_CATALOG = [
     title: "Parabolic Criticality, Nonlinear Enstrophy Phase Transitions, and the Unforced Navier–Stokes Embodiment of the Extended Riemann Hypothesis",
     summary: "Continued-fraction Worpitzky criticality at $\\rho = 1/4$, unforced enstrophy fold $\\Omega_{\\mathrm{fold}} = \\frac{4}{9}\\Omega_*$ and forced saddle-node threshold $F_{\\mathrm{crit}}$, reciprocal-ray Gronwall barriers, and the four-way equivalence between prime confinement and ERH.",
     modules: ["P116f_NDNavierStokesKuttakaCF", "P116i_NsPhaseTransitionCriticality", "P116j_UnforcedNsErhEmbodiment", "P108w_PrimeBlowupFilterErh", "P120b_UniversalWitness_OpenAiAnalyticErhNs", "P204_ClassicalHandSolved"]
+  },
+  {
+    group: "suite",
+    pdf: "papers/a-sign-is-a-wasted-bit.pdf",
+    tex: "papers/a-sign-is-a-wasted-bit.tex",
+    badge: "SBP Suite Monograph",
+    title: "A Sign Is a Wasted Bit: Position, Mirrors, and Displacement in the SBP Number System",
+    summary: "Traces the sign-by-position word through mirror negation, uniform relative step (`P00B`), the unified virtual sign-mirror adder (`P00F.vadd`), rebase overflow, the log-polar cylinder, and an empirical evaluation across eight SDK language targets (C11, C++17, Rust, Go, Java, JavaScript, WebAssembly, and WGSL).",
+    modules: ["P00_NumberLine", "P00A_WordStructure", "P00B_NoSubnormals", "P00E_NumberLineOps", "P00F_TwoReadings", "P00G_ReadingDomains"]
   },
   {
     group: "suite",
@@ -162,6 +173,7 @@ function pdfSizeLabel(pdfPath) {
 const PUB_SHORT = {
   "papers/rh-discretization-monograph.pdf": "RH discretization",
   "papers/ns-erh.pdf": "NS–ERH",
+  "papers/a-sign-is-a-wasted-bit.pdf": "A sign is a wasted bit",
   "papers/sbp-universal-solver.pdf": "Four-piece universal solver",
   "papers/sbp-vojta-abc-szpiro.pdf": "Vojta, ABC and Szpiro",
   "papers/sbp-ag-shtuka-diophantine.pdf": "Shtukas and Diophantine geometry",
@@ -176,11 +188,11 @@ const PUB_SHORT = {
 };
 
 /** Route id of a paper: its PDF file name without extension. */
-const pubId = (p) => p.pdf.split("/").pop().replace(/\.pdf$/, "");
-const pubShort = (p) => PUB_SHORT[p.pdf] || pubId(p);
+export const pubId = (p) => p.pdf.split("/").pop().replace(/\.pdf$/, "");
+export const pubShort = (p) => PUB_SHORT[p.pdf] || pubId(p);
 
 /** Render one paper into #v-pub; returns false when the id is unknown. */
-function renderPub(id) {
+export function renderPub(id) {
   const p = PAPER_CATALOG.find((x) => pubId(x) === id);
   const host = $("#v-pub");
   if (!p) return false;

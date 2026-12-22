@@ -7,7 +7,10 @@
  * via WebGPU (`navigator.gpu`) and dispatches batched SBP compute kernels.
  */
 
+import { P06_SCALES, CSD_LADDERS } from "../p06_csd_tables.js";
+
 export const PRESETS = Object.freeze({ SBP4: 0, SBP8: 1, SBP16: 2, SBP32: 3 });
+export { P06_SCALES, CSD_LADDERS };
 
 export async function createSbpGpu(wgslSourceOrUrl = new URL("./sbp.wgsl", import.meta.url)) {
   if (typeof navigator === "undefined" || !navigator.gpu) {
@@ -53,7 +56,9 @@ export async function createSbpGpu(wgslSourceOrUrl = new URL("./sbp.wgsl", impor
     const aBuf = device.createBuffer({ size: byteLen, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
     const bBuf = device.createBuffer({ size: byteLen, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
     const outWBuf = device.createBuffer({ size: byteLen, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-    const outSfBuf = device.createBuffer({ size: byteLen, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const outSfBuf = withScaleFactors
+      ? device.createBuffer({ size: byteLen, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC })
+      : null;
     const readWBuf = device.createBuffer({ size: byteLen, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
     const readSfBuf = withScaleFactors
       ? device.createBuffer({ size: byteLen, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST })
@@ -65,15 +70,16 @@ export async function createSbpGpu(wgslSourceOrUrl = new URL("./sbp.wgsl", impor
       device.queue.writeBuffer(bBuf, 0, b ?? new Uint32Array(count));
 
       const pipeline = getPipeline(entryPoint);
+      const entries = [
+        { binding: 0, resource: { buffer: paramBuf } },
+        { binding: 1, resource: { buffer: aBuf } },
+        { binding: 2, resource: { buffer: bBuf } },
+        { binding: 3, resource: { buffer: outWBuf } },
+      ];
+      if (outSfBuf) entries.push({ binding: 4, resource: { buffer: outSfBuf } });
       const bindGroup = device.createBindGroup({
         layout: pipeline.getBindGroupLayout(0),
-        entries: [
-          { binding: 0, resource: { buffer: paramBuf } },
-          { binding: 1, resource: { buffer: aBuf } },
-          { binding: 2, resource: { buffer: bBuf } },
-          { binding: 3, resource: { buffer: outWBuf } },
-          { binding: 4, resource: { buffer: outSfBuf } },
-        ],
+        entries,
       });
 
       const encoder = device.createCommandEncoder();
@@ -100,6 +106,8 @@ export async function createSbpGpu(wgslSourceOrUrl = new URL("./sbp.wgsl", impor
     device,
     module,
     PRESETS,
+    P06_SCALES,
+    CSD_LADDERS,
     lineAddMod: (m, mask, a, b) => dispatch("k_line_add_mod", 0, a, b, m, mask),
     lineSubMod: (m, mask, a, b) => dispatch("k_line_sub_mod", 0, a, b, m, mask),
     unitMulSat: (preset, a, b, inv = 0) => dispatch("k_unit_mul_sat", preset, a, b, inv ? 1 : 0),

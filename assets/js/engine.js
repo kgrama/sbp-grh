@@ -1,8 +1,12 @@
 // License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
 // Copyright (c) 2026 kgrama. No patent license is granted.
 // Analytic Engine: keeps the 3D view and the card pane in step with the fractal navigator.
+import { $, CARDS, MODS, esc, getStFilter, math } from "./core.js";
+import { statementCard } from "./views.js";
+import { d3Init, d3SetLit, d3State } from "./engine3d.js";
+import { FR, FR_ROOT, frDraw, frEntity, frFocus, frGo, frOpen, frOrbit, frPanel, fractalShow } from "./fractal_view.js";
 
-const ENG = { mods: null, focus: null };
+export const ENG = { mods: null, focus: null, onRouteNote: null };
 
 /** Modules the fractal currently draws around its focus (the focus, its kids and their kids). */
 function engSubtree() {
@@ -30,9 +34,10 @@ function engHead(focus, mods) {
 }
 
 /** Render the card pane for the current fractal focus and status filter. */
-function renderEngineCards() {
+export function renderEngineCards() {
   const host = $("#eng-cards");
   if (!host) return;
+  const stFilter = getStFilter();
   const all = engCardsFor(ENG.mods);
   const items = all.filter((c) => stFilter === "all" || c.status === stFilter);
   const direct = ENG.focus ? items.filter((c) => c.modules.includes(ENG.focus) || engMainMod(c) === ENG.focus) : [];
@@ -45,7 +50,7 @@ function renderEngineCards() {
 }
 
 /** Called by the fractal after every focus change. */
-function engineSync() {
+export function engineSync() {
   const focus = frEntity();
   const sub = frFocus() === FR_ROOT ? null : engSubtree();
   ENG.focus = focus;
@@ -53,12 +58,13 @@ function engineSync() {
   if (d3State.ready) d3SetLit(sub && FR.selCore ? new Set([...sub, FR.selCore]) : sub, focus);
   $("#eng-head").innerHTML = engHead(focus, ENG.mods || new Set());
   renderEngineCards();
-  if (typeof routeNote === "function") routeNote("engine/fractal" + (focus ? "/" + focus : ""));
+  if (ENG.onRouteNote) ENG.onRouteNote("engine/fractal" + (focus ? "/" + focus : ""));
 }
 
 /** Show the Analytic Engine; optionally open a module in the fractal. */
-function engineShow(mod) {
+export function engineShow(mod) {
   d3State.onPick = (id) => frOpen(id);
+  FR.onSync = engineSync;
   d3Init();
   fractalShow();
   if (mod && MODS.has(mod) && frEntity() !== mod) {

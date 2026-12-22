@@ -7,7 +7,9 @@
 //
 // Compile inside container:
 //   gcc -std=c11 -O3 -march=native -c /work/sdk/c/sbp.c -o /bench/sbp.o
-//   g++ -std=c++20 -O3 -march=native -I/work/sdk/c /bench/sbp.o /bench/bench_sbp_universal.cpp -o /bench/bench_sbp_universal -lm
+//   gcc -std=c11 -O3 -march=native -c /work/sdk/c/sbp_ieee.c -o /bench/sbp_ieee.o
+//   gcc -std=c11 -O3 -march=native -c /work/sdk/c/sbp_layers23.c -o /bench/sbp_layers23.o
+//   g++ -std=c++20 -O3 -march=native -I/work/sdk/c /bench/sbp.o /bench/sbp_ieee.o /bench/sbp_layers23.o /bench/bench_sbp_universal.cpp -o /bench/bench_sbp_universal -lm
 
 #include <algorithm>
 #include <chrono>

@@ -872,6 +872,26 @@ let borsuk_open_polyhedron d =
     (iZR ((fun p->1+2*p) ((fun p->1+2*p) ((fun p->1+2*p) ((fun p->1+2*p)
       ((fun p->1+2*p) 1)))))) } :: [])))
 
+(** val dist2_R0 :
+    (RbaseSymbolsImpl.coq_R * RbaseSymbolsImpl.coq_R) ->
+    (RbaseSymbolsImpl.coq_R * RbaseSymbolsImpl.coq_R) ->
+    RbaseSymbolsImpl.coq_R **)
+
+let dist2_R0 =
+  dist2_R2
+
+(** val rot0 :
+    (RbaseSymbolsImpl.coq_R * RbaseSymbolsImpl.coq_R) ->
+    RbaseSymbolsImpl.coq_R * RbaseSymbolsImpl.coq_R **)
+
+let rot0 =
+  rot120
+
+(** val borsuk_open_polyhedron0 : RbaseSymbolsImpl.coq_R -> halfSpace list **)
+
+let borsuk_open_polyhedron0 =
+  borsuk_open_polyhedron
+
 (* === HARDWARE TEST HARNESS === *)
 
 let _assert msg cond =

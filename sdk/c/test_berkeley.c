@@ -4,7 +4,7 @@
  */
 /*
  * Berkeley TestFloat-style Integer, IEEE 754 Float/Double, and SBP Boundary Suite (C11)
- * Verifies sdk/c/sbp.c across all 7 SBP presets (SBP4..SBP64), all 13 canonical bases, and all 49 mutual format pairs.
+ * Verifies the C11 SDK (sdk/c/sbp.c + sdk/c/sbp_ieee.c) across all 7 SBP presets (SBP4..SBP64), all 13 canonical bases, and all 49 mutual format pairs.
  */
 #include "sbp.h"
 #include <assert.h>

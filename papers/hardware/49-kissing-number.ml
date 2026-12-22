@@ -758,6 +758,16 @@ let kissing_5d_polyhedron tau5 =
     (iZR ((fun p->2*p) ((fun p->2*p) ((fun p->1+2*p) ((fun p->1+2*p)
       ((fun p->2*p) 1)))))) } :: [])))
 
+(** val dn_specs0 : int -> (((int * int) * bool) * bool) list **)
+
+let dn_specs0 =
+  dn_specs
+
+(** val kissing_5d_polyhedron0 : RbaseSymbolsImpl.coq_R -> halfSpace list **)
+
+let kissing_5d_polyhedron0 =
+  kissing_5d_polyhedron
+
 (* === HARDWARE TEST HARNESS === *)
 
 let _assert msg cond =

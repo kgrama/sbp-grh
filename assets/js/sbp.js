@@ -1,18 +1,25 @@
 // License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
 // Copyright (c) 2026 kgrama. No patent license is granted.
 // Home (landing) view and the SBP tab: P00 core foundations and the explainer cards.
+import {
+  $, ALL_CARDS, CARDS, DATA, EXPLAINERS, STATUS,
+  esc, math, modLink, noteBlock, page, prose
+} from "./core.js";
+import { coqDeclBlock, svgMarkerDefs } from "./components.js";
+import { d3LayerOf } from "./engine3d.js";
+import { PAPER_CATALOG } from "./pubs.js";
 
-const P00_ID = "p00";
+export const P00_ID = "p00";
 const P00_MODS = () => DATA.modules.filter((m) => d3LayerOf(m.name) === 0);
 const ePad = (c) => "E" + String(c.index).padStart(2, "0");
 
 /** Hero SVG: full-width W-bit SBP number line, virtual mirror, ~x reflection, and two readings. */
 function svgSbpLine() {
   return `<svg viewBox="0 0 820 248" role="img" aria-label="SBP W-bit Sign By Position number line with virtual mirror at H minus one half and two readings">` +
-    `<defs>` +
-    `<marker id="sbp-arr-teal" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 z" fill="var(--accent)"/></marker>` +
-    `<marker id="sbp-arr-cond" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 z" fill="var(--cond-ink)"/></marker>` +
-    `</defs>` +
+    svgMarkerDefs([
+      { id: "sbp-arr-teal", fill: "var(--accent)", size: 5.5, orient: "auto-start-reverse" },
+      { id: "sbp-arr-cond", fill: "var(--cond-ink)", size: 5.5, orient: "auto-start-reverse" }
+    ]) +
     // Outer reflection arc (-inf <-> +inf)
     `<path d="M 102 98 Q 410 -10 718 98" fill="none" stroke="var(--cond-ink)" stroke-width="1.5" stroke-dasharray="5 4" marker-start="url(#sbp-arr-cond)" marker-end="url(#sbp-arr-cond)"/>` +
     `<rect x="308" y="16" width="204" height="20" rx="4" fill="var(--page)"/>` +
@@ -70,7 +77,7 @@ function svgLogRebase() {
   const ticks = [34, 58, 82, 106, 154, 178, 202, 226];
   const labels = ["⅛", "¼", "½", "e⁻ˢ", "eˢ", "2", "4", "8"];
   return `<svg viewBox="0 0 260 156" role="img" aria-label="Log magnitude line and rebase line around virtual unit mirror">` +
-    `<defs><marker id="lg-arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 z" fill="var(--accent)"/></marker></defs>` +
+    svgMarkerDefs([{ id: "lg-arr", fill: "var(--accent)", size: 5, orient: "auto-start-reverse" }]) +
     `<text x="130" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">Log line (N02): |z| = 1 mirror</text>` +
     // Reciprocal arc
     `<path d="M 58 51 Q 130 16 202 51" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3" marker-start="url(#lg-arr)" marker-end="url(#lg-arr)"/>` +
@@ -105,7 +112,7 @@ function svgComplexSpiral() {
     pts.push(`${(130 + r * Math.cos(ang)).toFixed(1)},${(82 + r * Math.sin(ang)).toFixed(1)}`);
   }
   return `<svg viewBox="0 0 260 156" role="img" aria-label="Log-polar unit circle and 1D complex spiral with exact NOT reciprocal">` +
-    `<defs><marker id="sp-arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1,1 L9,5 L1,9 z" fill="var(--accent)"/></marker></defs>` +
+    svgMarkerDefs([{ id: "sp-arr", fill: "var(--accent)", size: 5, orient: "auto" }]) +
     `<text x="130" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">Complex spiral (N07) &amp; Gray (N04)</text>` +
     // Axes
     `<line x1="48" y1="82" x2="212" y2="82" stroke="var(--line)" stroke-width="1"/>` +
@@ -139,7 +146,7 @@ function svgCylinderStack() {
     { y: 120, label: "Prime", fill: "var(--dim-bg)", bd: "var(--dim-bd)", ink: "var(--dim-ink)" }
   ];
   return `<svg viewBox="0 0 260 156" role="img" aria-label="1D number lines compose into cylinders and half-space polyhedra">` +
-    `<defs><marker id="st-arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1,1 L9,5 L1,9 z" fill="var(--ink2)"/></marker></defs>` +
+    svgMarkerDefs([{ id: "st-arr", fill: "var(--ink2)", size: 5, orient: "auto" }]) +
     `<text x="130" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">1D lines → Cylinders → Polyhedra</text>` +
     // Left: stacked 1D number lines
     axes.map((a) =>
@@ -206,8 +213,41 @@ const NL_FAMILIES = [
   }
 ];
 
-/** Landing page: SBP = Sign By Position, illustrations, number-line table, counts and tab entries. */
-function renderHome() {
+function benchPicture(baseName, alt) {
+  return `<picture>` +
+    `<source srcset="sdk/docs/plots/${baseName}_dark.png" media="(prefers-color-scheme: dark)">` +
+    `<img src="sdk/docs/plots/${baseName}.png" alt="${alt}" loading="lazy">` +
+    `</picture>`;
+}
+
+function renderHomeBenchmarks() {
+  const kpi = (v, l, sub) => `<div class="stat"><b>${v}</b><span>${l}</span><small>${sub}</small></div>`;
+  return `<h2>Benchmark Results — SBP vs IEEE 754, Posit, LNS &amp; Takum</h2>` +
+    `<p>Measured inside <code>stillwater/universal:latest</code> (GCC 13.3.0, C++20, <code>-O3 -march=native</code>) using the exact Coq <code>P00F.vadd</code> mirror-offset adder, inline C11 fast paths, and pure-integer AVX2 kernels in <code>sdk/c/sbp_simd.h</code> (zero floating-point instructions inside SBP).</p>` +
+    `<div class="stats bench-kpis">` +
+    kpi("0.0%", "SBP8 rounding &amp; underflow", "65,536 pairs · unit_mul &amp; P00F.vadd") +
+    kpi("111.2 dec", "SBP32 flat 24-bit plateau", "base e · zero subnormal cliff") +
+    kpi("12.39 Gops/s", "SBP8 AVX2 vadd_sat_n", "1.06× HW AVX2 float[] add") +
+    kpi("91.7×", "SBP32 Polar AVX2 div", "11.52 Gops/s vs std::complex&lt;float&gt;[]") +
+    `</div>` +
+    `<div class="bench-table-wrap"><table class="sbp-bench-table">` +
+    `<thead><tr><th>Benchmark</th><th>SBP</th><th>Baselines</th><th>Key Result</th></tr></thead>` +
+    `<tbody>` +
+    `<tr><td><strong>Wide <code>[10⁻²⁰, 10²⁰]</code> max rel err</strong></td><td><code>4.131e-08</code> (base 2)<br><code>5.957e-08</code> (base e)</td><td><code>float</code> <code>5.748e-08</code> · <code>lns</code> <code>4.131e-08</code><br><code>takum</code> <code>1.192e-07</code> · <code>posit</code> <code>2.154e-04</code></td><td>Flat 24-bit plateau; no taper or subnormal cliff</td></tr>` +
+    `<tr><td><strong>8-bit exhaustive closure</strong> (<code>65,536</code> pairs)</td><td><code>73.4–73.6%</code> exact · <code>24.0–24.2%</code> rebased</td><td><code>posit</code> 71.5–86.7% rounded<br><code>lns</code> 24.6% ovf/udf (mul) · 91.6% rnd (add)</td><td><strong>0.0% rounding error</strong> &amp; <strong>0.0% underflow</strong></td></tr>` +
+    `<tr><td><strong>32-bit AVX2 SIMD</strong> (<code>N = 4096</code>)</td><td><code>polar_div</code> <strong>11.52</strong> · <code>polar_mul</code> <strong>11.83</strong><br><code>vadd_n</code> <strong>3.56</strong> · <code>unit_mul_n</code> <strong>3.05</strong> Gops/s</td><td><code>std::complex</code> div 0.13 / mul 1.34<br><code>lns</code> add 0.01 · <code>posit</code> mul 0.03 Gops/s</td><td><strong>91.7×</strong> polar div · <strong>356×</strong> vs <code>lns</code> add</td></tr>` +
+    `<tr><td><strong>Repeated squaring <code>4¹²⁸ = 10⁷⁷·⁰⁶</code></strong></td><td>Exact (<code>sf=2</code>, 1 rebase)</td><td><code>float</code> INF/NaN · <code>posit</code> sat <code>10³⁶·¹²</code><br><code>lns</code> sat <code>10³⁸·⁵³</code> · <code>takum</code> sat <code>10⁵⁵·³⁷</code></td><td>Stays finite &amp; exact across overflow</td></tr>` +
+    `<tr><td><strong>Fractal MC walks</strong> (JS U32, 0 BigInt)</td><td><code>1000/1000</code> finite (1D 128-step &amp; 2D 96-step)</td><td>FP16: <code>459/1000</code> (1D), <code>64/1000</code> (2D)<br>BF16: <code>471/1000</code> (2D deep <code>step=2¹⁴</code>)</td><td>0 NaNs · <code>0.00°</code> phase error on 8-bit polar</td></tr>` +
+    `</tbody></table></div>` +
+    `<figure class="sbp-bench-fig">${benchPicture("precision_profile_16bit", "16-bit effective precision profile matching site theme")}<figcaption><strong>16-bit Effective Precision Profile.</strong> Worst-case <code>−log₂(max rel err)</code> across <code>[10⁻¹⁰, 10¹⁰]</code>. SBP16 stays flat with zero subnormal cliff; scaling the base to <code>2³</code> centers precision directly over the FP16 subnormal drop-off.</figcaption></figure>` +
+    `<figure class="sbp-bench-fig">${benchPicture("precision_profile_32bit", "32-bit effective precision profile matching site theme")}<figcaption><strong>32-bit Effective Precision Profile.</strong> SBP32 (base 2) matches <code>lns&lt;32,23&gt;</code> flat at 24.53 bits across 77 decades; SBP32 (base e) spans 111.18 decades flat at 24.00 bits while <code>posit&lt;32,2&gt;</code> tapers toward the edges.</figcaption></figure>` +
+    `<figure class="sbp-bench-fig">${benchPicture("closure_maps_8bit", "8-bit exhaustive arithmetic closure maps matching site theme")}<figcaption><strong>8-bit Arithmetic Closure Maps (256 × 256 pairs).</strong> Both <code>unit_mul</code> and <code>P00F.vadd</code> keep 0.0% rounding error and 0.0% underflow; out-of-range finite carries auto-rebase (cyan/teal) instead of saturating.</figcaption></figure>` +
+    `<figure class="sbp-bench-fig">${benchPicture("throughput_32bit", "32-bit scalar and polar throughput comparison matching site theme")}<figcaption><strong>32-bit Scalar &amp; Polar Throughput (log scale, Mops/s).</strong> Inline C11 fast paths and <code>P00F.vadd</code> outperform <code>posit&lt;32,2&gt;</code>, <code>cfloat&lt;32,8&gt;</code>, <code>takum_log&lt;32,3&gt;</code>, and <code>std::complex&lt;float&gt;</code> divide.</figcaption></figure>` +
+    `<p class="bench-links"><a class="paper-pill" href="sdk.html#universal-report">Full SDK benchmark tables &amp; live browser suites →</a> <a class="paper-pill" href="#pubs/a-sign-is-a-wasted-bit">Monograph: A Sign Is a Wasted Bit →</a></p>`;
+}
+
+/** Landing page: SBP = Sign By Position, illustrations, number-line table, benchmarks, counts and tab entries. */
+export function renderHome() {
   const nDecls = new Set(ALL_CARDS.flatMap((c) => c.decls.map((d) => d.coq))).size;
   const stat = (n, l) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`;
   const entry = (href, t, d) => `<a class="entry" href="${href}"><h3>${t}</h3><p>${d}</p></a>`;
@@ -231,6 +271,7 @@ function renderHome() {
     `<figure class="sbp-mini-fig">${svgCylinderStack()}<figcaption><strong>Composition.</strong> Mirrored 1D lines stack into cylinders and half-space polyhedra with shared symmetries.</figcaption></figure>` +
     `</div>` +
     `<div class="nl-list">${nlRows}</div>` +
+    renderHomeBenchmarks() +
     `<p>Everything on this site grows out of that integer feature: the multi-language 4–64-bit <strong>SDK</strong> executes SBP natively with zero floats inside the boundary, the <strong>Analytic Engine</strong> stacks the lines into cylinders and polyhedra and mechanically audits every theorem in Rocq/Coq&nbsp;9.1.1 (<code>Print Assumptions</code>), and <strong>Publications</strong> collects the monographs, statement cards, and interactive workbooks.</p>` +
     `<div class="stats">` +
     stat(DATA.modules.length, "Coq modules") + stat(nDecls, "declarations cited") +
@@ -249,7 +290,7 @@ function renderHome() {
 }
 
 /** SBP sidebar entries: P00 first, then E01–E08. */
-function sbpEntries() {
+export function sbpEntries() {
   return [{ id: P00_ID, num: "P00", label: "Core foundations" },
     ...EXPLAINERS.map((c) => ({ id: c.slug, num: ePad(c), label: c.title.split(":")[0] }))];
 }
@@ -271,7 +312,6 @@ function renderP00() {
 }
 
 function renderExplainer(c) {
-  const md = c.main_decl;
   const paras = (c.detailed_overview || []).map((t) => `<p>${prose(t)}</p>`).join("");
   return `<article class="doc">` +
     `<div class="kicker">SBP Explainer ${ePad(c)} · ${esc(c.cluster)}</div>` +
@@ -286,15 +326,13 @@ function renderExplainer(c) {
     `</div>` +
     paras +
     noteBlock(c.status_note) +
-    (md ? `<div class="coq-decl-bar"><a href="${page(c, "-flowchart.html")}#${esc(md.id)}"><code>${brk(md.coq)}</code></a>` +
-      ` <a href="${esc(md.file)}"><code>${brk(md.file)}:${md.line}</code></a> <span class="chip ax-${md.ax}">${AX[md.ax]}</span></div>` +
-      `<details class="coq-peek"><summary>Explicit Coq statement</summary><pre>${esc(md.src)}</pre></details>` : "") +
+    coqDeclBlock(c) +
     `<h2>Coq modules</h2><p>${c.modules.map(modLink).join(" ")}</p>` +
     `</article>`;
 }
 
 /** Render one SBP entry into #v-sbp; returns false when the id is unknown. */
-function renderSbp(id) {
+export function renderSbp(id) {
   const host = $("#v-sbp");
   if (id === P00_ID) { host.innerHTML = renderP00(); return true; }
   const c = EXPLAINERS.find((x) => x.slug === id);
