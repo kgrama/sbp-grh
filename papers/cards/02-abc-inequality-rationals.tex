@@ -117,7 +117,7 @@ N15 & \cn{P109a_EffectiveABCCutoff.abc_eta_bounds} & \cn{engine/P109a_EffectiveA
 \addlinespace[2pt]
 N16 & \cn{N16_RadicalLine.rad_ge_2} & \cn{engine/N16_RadicalLine.v}:260 & no axioms \\
 \addlinespace[2pt]
-N17 & \cn{P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich} & \cn{engine/P125_DiscretizationStabilityClosures.v}:832 & stdlib axioms only \\
+N17 & \cn{P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich} & \cn{engine/P125_DiscretizationStabilityClosures.v}:170 & stdlib axioms only \\
 \addlinespace[2pt]
 \bottomrule
 \end{tabular}
@@ -338,29 +338,25 @@ Theorem abc_hit_1_8_9_quality_gt_1 : forall lnB,
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N17. Stable-valuation ABC triples yield K=1 affine witness} (\cn{P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich}, \cn{engine/P125_DiscretizationStabilityClosures.v}:832).\\
+\noindent\textbf{N17. Stable-valuation ABC triples yield K=1 affine witness} (\cn{P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich}, \cn{engine/P125_DiscretizationStabilityClosures.v}:170).\\
 {\small\emph{Prerequisites:} N9 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Clause (a) proves \texttt{DomainAffineWitness (abc\_\allowbreak{}rationals\_\allowbreak{}usb 1 eps)} for all triples with $c \le \mathrm{rad}(abc)$; clauses (b)-(d) cover non-cubic Beal, Fermat $n \ge 4$, and bounded-valuation Weierstrass ceilings.
 
 \begin{lstlisting}
 Theorem stable_valuation_abc_beal_fermat_shafarevich :
-  (* (a) Card #02: Stable-regime triples (c <= rad(abc)) satisfy abc_rationals_usb with K = 1 *)
   (forall eps : R, 0 < eps ->
      DomainAffineWitness (abc_rationals_usb 1 eps)
        (fun '(a, b, c) => abc_triple a b c /\ (c <= rad (a * b * c)%nat)%nat)) /\
-  (* (b) Card #43: Zero non-cubic coprime Beal solutions exist in the strictly stable regime q < 12/11 *)
   (forall (lnB : R) (A B C x y z : nat),
      0 < lnB ->
      beal_coprime_solution A B C x y z ->
      ((4 <= x)%nat \/ (4 <= y)%nat \/ (4 <= z)%nat) ->
      ~ (abc_quality lnB (A ^ x)%nat (B ^ y)%nat (C ^ z)%nat < 12 / 11)) /\
-  (* (c) Card #13: Zero coprime Fermat solutions (n >= 4) satisfy the stable radical bound c <= rad(abc) *)
   (forall (x y z n : nat),
      (4 <= n)%nat ->
      fermat_solution x y z n ->
      ~ ((z ^ n <= rad (x ^ n * y ^ n * z ^ n))%nat)) /\
-  (* (d) Card #17: Bounded-valuation genus-1 Weierstrass pairs satisfy explicit ceiling R0^e_max *)
   (forall (R0 e_max A B : nat),
      (1 <= A)%nat -> (1 <= B)%nat ->
      (rad A * rad B * rad (weierstrass_disc_core A B) <= R0)%nat ->

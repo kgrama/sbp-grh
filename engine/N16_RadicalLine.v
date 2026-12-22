@@ -326,6 +326,17 @@ Proof.
   unfold rad. rewrite (nat_prod_perm _ _ Hperm). cbn [nat_prod fold_right]. lia.
 Qed.
 
+Lemma k_divides_fact : forall k n : nat,
+  1 <= k <= n -> Nat.divide k (fact n).
+Proof.
+  intros k n Hkn.
+  induction n as [| n IH]; [lia |].
+  cbn [fact].
+  destruct (Nat.eq_dec k (S n)) as [-> | Hne].
+  - exists (fact n); ring.
+  - apply Nat.divide_mul_r, IH; lia.
+Qed.
+
 (** ========================================================================= *)
 (** 3. 1D LOG-LINE IDENTITIES & BOUNDS                                        *)
 (** ========================================================================= *)
