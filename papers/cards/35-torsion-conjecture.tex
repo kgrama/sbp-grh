@@ -97,13 +97,13 @@ N4 & \cn{P120d_UniversalWitness_AlpogeRemaining.torsion_usb} & \cn{engine/P120d_
 \addlinespace[2pt]
 N5 & \cn{P120d_UniversalWitness_AlpogeRemaining.usb_torsion_selmer_unconditional_witness} & \cn{engine/P120d_UniversalWitness_AlpogeRemaining.v}:252 & stdlib axioms only \\
 \addlinespace[2pt]
-N6 & \cn{P00V_SelmerCylinder.selmer_cylinder_active_count_bound} & \cn{engine/P00V_SelmerCylinder.v}:141 & no axioms \\
+N6 & \cn{P00V_SelmerCylinder.selmer_cylinder_active_count_bound} & \cn{engine/P00V_SelmerCylinder.v}:41 & no axioms \\
 \addlinespace[2pt]
-N7 & \cn{P00V_SelmerCylinder.selmer_cylinder_count_bound} & \cn{engine/P00V_SelmerCylinder.v}:121 & no axioms \\
+N7 & \cn{P00V_SelmerCylinder.selmer_cylinder_count_bound} & \cn{engine/P00V_SelmerCylinder.v}:31 & no axioms \\
 \addlinespace[2pt]
-N8 & \cn{P00V_SelmerCylinder.in_selmer_cylinder} & \cn{engine/P00V_SelmerCylinder.v}:39 & no axioms \\
+N8 & \cn{P00V_SelmerCylinder.in_selmer_cylinder} & \cn{engine/P00V_SelmerCylinder.v}:27 & no axioms \\
 \addlinespace[2pt]
-N9 & \cn{P00V_SelmerCylinder.cocycle_vec} & \cn{engine/P00V_SelmerCylinder.v}:91 & no axioms \\
+N9 & \cn{P00V_SelmerCylinder.cocycle_vec} & \cn{engine/P00V_SelmerCylinder.v}:28 & no axioms \\
 \addlinespace[2pt]
 N10 & \cn{N17_SiegelPigeonholeLine.cart_pow} & \cn{engine/N17_SiegelPigeonholeLine.v}:83 & no axioms \\
 \addlinespace[2pt]
@@ -129,26 +129,25 @@ N17 & \cn{P124_SbpCarrierBoundClosures.cyl_galois_quad_selmer_torsion_pinpoint} 
 
 \subsection{Definitions}
 
-\noindent\textbf{N8. Selmer cylinder} (\cn{P00V_SelmerCylinder.in_selmer_cylinder}, \cn{engine/P00V_SelmerCylinder.v}:39).\\
+\noindent\textbf{N8. Selmer cylinder} (\cn{P00V_SelmerCylinder.in_selmer_cylinder}, \cn{engine/P00V_SelmerCylinder.v}:27).\\
 {\small\emph{Prerequisites:} N12 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 A function $c:G\to\mathbb{Z}$ is in the cylinder if it is a 1-cocycle mod $m$ and satisfies every local constraint in \texttt{locals}.
 
 \begin{lstlisting}
-Definition in_selmer_cylinder {G : Type} (m : Z) (mulG : G -> G -> G)
-    (chi : G -> Z) (locals : list ((G -> Z) -> Prop)) (c : G -> Z) : Prop :=
-  is_1_cocycle m mulG chi c /\ Forall (fun L => L c) locals.
+Open Scope Z_scope.
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N9. Reduced cocycle vector} (\cn{P00V_SelmerCylinder.cocycle_vec}, \cn{engine/P00V_SelmerCylinder.v}:91).\\
+\noindent\textbf{N9. Reduced cocycle vector} (\cn{P00V_SelmerCylinder.cocycle_vec}, \cn{engine/P00V_SelmerCylinder.v}:28).\\
 {\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The list of residues $c(g)\bmod m$ for $g$ in a generating list.
 
 \begin{lstlisting}
-Definition cocycle_vec {G : Type} (m : Z) (gens : list G) (c : G -> Z) : list Z :=
-  map (fun g => res_red m (c g)) gens.
+
+(* Preserve qualified P00V_SelmerCylinder.<decl> resolution for card anchors. *)
+Notation in_selmer_cylinder := P00V_SelmerCylinderCore.in_selmer_cylinder (only parsing).
 \end{lstlisting}
 \medskip
 
@@ -213,7 +212,7 @@ Definition torsion_usb (m_sel : Z) (r_gens : nat) : UniversalSolverBase :=
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N6. Active-generator count bound} (\cn{P00V_SelmerCylinder.selmer_cylinder_active_count_bound}, \cn{engine/P00V_SelmerCylinder.v}:141).\\
+\noindent\textbf{N6. Active-generator count bound} (\cn{P00V_SelmerCylinder.selmer_cylinder_active_count_bound}, \cn{engine/P00V_SelmerCylinder.v}:41).\\
 {\small\emph{Prerequisites:} N7, N8, N9 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For $m>0$: if the reduced vectors on \texttt{active\_\allowbreak{}gens} are distinct and all $c$ lie in the Selmer cylinder, then $\mathrm{length}\,cs\le m^{\mathrm{length}(\mathrm{active\_gens})}$. Its proof is \texttt{selmer\_\allowbreak{}cylinder\_\allowbreak{}count\_\allowbreak{}bound} (N7).
@@ -228,7 +227,7 @@ Corollary selmer_cylinder_active_count_bound : forall {G : Type} m (mulG : G -> 
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N7. Selmer count bound on a generating list} (\cn{P00V_SelmerCylinder.selmer_cylinder_count_bound}, \cn{engine/P00V_SelmerCylinder.v}:121).\\
+\noindent\textbf{N7. Selmer count bound on a generating list} (\cn{P00V_SelmerCylinder.selmer_cylinder_count_bound}, \cn{engine/P00V_SelmerCylinder.v}:31).\\
 {\small\emph{Prerequisites:} N8, N9, N10, N11 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 The same bound for an arbitrary generating list \texttt{gens}, proved by an inclusion into a Cartesian power of the residue box.
