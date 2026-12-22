@@ -65,7 +65,7 @@ Cohn and Umans, FOCS (2003), 438-449; Cohn, Kleinberg, Szegedy, and Umans, FOCS 
 
 \section{Formal Verification Scope and Axiom Audit}
 
-The deciding formal declaration for this dossier is \cn{P116q_MatrixMultOpenProblems.cohn_umans_tpp_embeds_mm} (\cn{engine/P116q_MatrixMultOpenProblems.v}, line~842; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 4 machine-checked declaration(s) across \cn{P116q_MatrixMultOpenProblems.v}, \cn{P03e_HalfSpacePolyhedron.v}.
+The deciding formal declaration for this dossier is \cn{P116q_MatrixMultOpenProblems.cohn_umans_tpp_embeds_mm} (\cn{engine/P116q_MatrixMultOpenProblems.v}, line~121; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 4 machine-checked declaration(s) across \cn{P116q_MatrixMultOpenProblems.v}, \cn{P03e_HalfSpacePolyhedron.v}.
 
 \begin{remark}[Scope Boundary Relative to the Classical Statement]
 Representation-theoretic character-degree decomposition of $\mathbb{C}[G] \cong \bigoplus_i M_{d_i}(\mathbb{C})$ (turning $|G|$ into Schonhage-style sum bounds $\sum d_i^\omega \ge \dots$) and Cohn-Umans-Kleinberg-Szegedy wreath-product Simultaneous TPP constructions giving $\omega \le 2.41$ are not formalized, and \texttt{cohn\_\allowbreak{}umans\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} is open.
@@ -86,13 +86,13 @@ Target specialist domains: \emph{group algebras, representation theory, algebrai
 \toprule
 Node & Coq Declaration & Source Location & Axiom Footprint \\
 \midrule
-N1 & \cn{P116q_MatrixMultOpenProblems.satisfies_TPP} & \cn{engine/P116q_MatrixMultOpenProblems.v}:728 & no axioms \\
+N1 & \cn{P116q_MatrixMultOpenProblems.satisfies_TPP} & \cn{engine/P116q_MatrixMultOpenProblems.v}:69 & no axioms \\
 \addlinespace[2pt]
-N2 & \cn{P116q_MatrixMultOpenProblems.cohn_umans_tpp_embeds_mm} & \cn{engine/P116q_MatrixMultOpenProblems.v}:842 & stdlib axioms only \\
+N2 & \cn{P116q_MatrixMultOpenProblems.cohn_umans_tpp_embeds_mm} & \cn{engine/P116q_MatrixMultOpenProblems.v}:121 & stdlib axioms only \\
 \addlinespace[2pt]
-N3 & \cn{P116q_MatrixMultOpenProblems.s3_tpp_2x2x2} & \cn{engine/P116q_MatrixMultOpenProblems.v}:966 & no axioms \\
+N3 & \cn{P116q_MatrixMultOpenProblems.s3_tpp_2x2x2} & \cn{engine/P116q_MatrixMultOpenProblems.v}:136 & no axioms \\
 \addlinespace[2pt]
-N4 & \cn{P116q_MatrixMultOpenProblems.tpp_capacity_polyhedron_feasible_iff} & \cn{engine/P116q_MatrixMultOpenProblems.v}:998 & stdlib axioms only \\
+N4 & \cn{P116q_MatrixMultOpenProblems.tpp_capacity_polyhedron_feasible_iff} & \cn{engine/P116q_MatrixMultOpenProblems.v}:140 & stdlib axioms only \\
 \addlinespace[2pt]
 \bottomrule
 \end{tabular}
@@ -102,25 +102,18 @@ N4 & \cn{P116q_MatrixMultOpenProblems.tpp_capacity_polyhedron_feasible_iff} & \c
 
 \subsection{Finite Group Algebra \& TPP Embedding}
 
-\noindent\textbf{N1. Triple Product Property} (\cn{P116q_MatrixMultOpenProblems.satisfies_TPP}, \cn{engine/P116q_MatrixMultOpenProblems.v}:728).\\
+\noindent\textbf{N1. Triple Product Property} (\cn{P116q_MatrixMultOpenProblems.satisfies_TPP}, \cn{engine/P116q_MatrixMultOpenProblems.v}:69).\\
 {\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Formalizes \texttt{FinGroup} and \texttt{satisfies\_\allowbreak{}TPP Gr S T U}: no-duplicate subsets where $s_1^{-1} s_2 t_1^{-1} t_2 u_1^{-1} u_2 = 1$ forces equality of all three pairs.
 
 \begin{lstlisting}
 Definition satisfies_TPP (Gr : FinGroup) (S T U : list (g_car Gr)) : Prop :=
-  NoDup S /\ NoDup T /\ NoDup U /\
-  forall s1 s2 t1 t2 u1 u2,
-    In s1 S -> In s2 S ->
-    In t1 T -> In t2 T ->
-    In u1 U -> In u2 U ->
-    g_mul Gr (g_mul Gr (g_mul Gr (g_inv Gr s1) s2) (g_mul Gr (g_inv Gr t1) t2))
-             (g_mul Gr (g_inv Gr u1) u2) = g_one Gr ->
-    s1 = s2 /\ t1 = t2 /\ u1 = u2.
+  P116q_MatrixMultOpenProblemsCohnUmans.satisfies_TPP Gr S T U.
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N2. TPP embeds MM in group algebra} (\cn{P116q_MatrixMultOpenProblems.cohn_umans_tpp_embeds_mm}, \cn{engine/P116q_MatrixMultOpenProblems.v}:842).\\
+\noindent\textbf{N2. TPP embeds MM in group algebra} (\cn{P116q_MatrixMultOpenProblems.cohn_umans_tpp_embeds_mm}, \cn{engine/P116q_MatrixMultOpenProblems.v}:121).\\
 {\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Proves via \texttt{tpp\_\allowbreak{}pair\_\allowbreak{}unique} and \texttt{group\_\allowbreak{}sum\_\allowbreak{}pull\_\allowbreak{}pairs} that the coefficient of $s u^{-1}$ in \texttt{group\_\allowbreak{}alg\_\allowbreak{}mul Gr a\_\allowbreak{}G b\_\allowbreak{}G} equals $\sum_{t\in T} A_{s,t} B_{t,u}$.
@@ -144,7 +137,7 @@ Theorem cohn_umans_tpp_embeds_mm :
 
 \subsection{Explicit S\_\allowbreak{}3 Witness for \textless{}2,2,2\textgreater{}}
 
-\noindent\textbf{N3. S\_\allowbreak{}3 group \& \textless{}2,2,2\textgreater{} TPP witness} (\cn{P116q_MatrixMultOpenProblems.s3_tpp_2x2x2}, \cn{engine/P116q_MatrixMultOpenProblems.v}:966).\\
+\noindent\textbf{N3. S\_\allowbreak{}3 group \& \textless{}2,2,2\textgreater{} TPP witness} (\cn{P116q_MatrixMultOpenProblems.s3_tpp_2x2x2}, \cn{engine/P116q_MatrixMultOpenProblems.v}:136).\\
 {\small\emph{Prerequisites:} N1, N2 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Builds \texttt{S3\_\allowbreak{}group} (order 6) and certifies \texttt{satisfies\_\allowbreak{}TPP S3\_\allowbreak{}group [e; (12)] [e; (13)] [e; (23)]}, embedding $2\times 2$ MM into $\mathbb{R}[S_3]$.
@@ -157,7 +150,7 @@ Theorem s3_tpp_2x2x2 :
 
 \subsection{Capacity Window \& Open Conjecture}
 
-\noindent\textbf{N4. Cohn-Umans conjecture \& capacity} (\cn{P116q_MatrixMultOpenProblems.tpp_capacity_polyhedron_feasible_iff}, \cn{engine/P116q_MatrixMultOpenProblems.v}:998).\\
+\noindent\textbf{N4. Cohn-Umans conjecture \& capacity} (\cn{P116q_MatrixMultOpenProblems.tpp_capacity_polyhedron_feasible_iff}, \cn{engine/P116q_MatrixMultOpenProblems.v}:140).\\
 {\small\emph{Prerequisites:} N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 States \texttt{cohn\_\allowbreak{}umans\_\allowbreak{}conjecture\_\allowbreak{}pinpoint} and bounds the group-algebra capacity window \texttt{n\textasciicircum{}2 \textless{}= |G| \textless{}= n\textasciicircum{}3} (\texttt{4 \textless{}= 6 \textless{}= 8} for $S_3$) in \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron}.

@@ -673,8 +673,8 @@ module RbaseSymbolsImpl =
 let iZR = Float.of_int
 
 (** val toeplitz2_eval :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
+    -> RbaseSymbolsImpl.coq_R ->
     RbaseSymbolsImpl.coq_R * RbaseSymbolsImpl.coq_R **)
 
 let toeplitz2_eval a0 a1 b0 b1 =
@@ -708,6 +708,22 @@ let rec sum_t2_terms ts a0 a1 b0 b1 =
     let (r0, r1) = sum_t2_terms rest a0 a1 b0 b1 in
     ((RbaseSymbolsImpl.coq_Rplus (RbaseSymbolsImpl.coq_Rmult t.t2_w0 p) r0),
     (RbaseSymbolsImpl.coq_Rplus (RbaseSymbolsImpl.coq_Rmult t.t2_w1 p) r1))
+
+(** val toeplitz2_eval0 :
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
+    -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R * RbaseSymbolsImpl.coq_R **)
+
+let toeplitz2_eval0 =
+  toeplitz2_eval
+
+(** val sum_t2_terms0 :
+    toeplitz2Term list -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
+    RbaseSymbolsImpl.coq_R * RbaseSymbolsImpl.coq_R **)
+
+let sum_t2_terms0 =
+  sum_t2_terms
 
 (* === HARDWARE TEST HARNESS === *)
 

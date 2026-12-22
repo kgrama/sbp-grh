@@ -2646,6 +2646,11 @@ let laderman_W t i j =
 let laderman_alg =
   { bm_U = laderman_U; bm_V = laderman_V; bm_W = laderman_W }
 
+(** val laderman_alg0 : bilinearMM **)
+
+let laderman_alg0 =
+  laderman_alg
+
 (* === HARDWARE TEST HARNESS === *)
 
 let _assert msg cond =
