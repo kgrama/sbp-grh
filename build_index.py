@@ -2,6 +2,7 @@
 # License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
 # Copyright (c) 2026 kgrama. No patent license is granted.
 """Build index.html (Coq-only map) from cards/index.json and engine/*.v."""
+import hashlib
 import json
 import re
 import subprocess
@@ -50,6 +51,27 @@ def git_commit():
         return ""
 
 
+def asset_version():
+    """Short SHA-256 digest of assets/js/*.js and assets/*.css for cache busting."""
+    h = hashlib.sha256()
+    files = sorted((ROOT / "assets" / "js").glob("*.js")) + sorted((ROOT / "assets").glob("*.css"))
+    for p in files:
+        h.update(p.relative_to(ROOT).as_posix().encode("utf-8"))
+        h.update(b"\0")
+        h.update(p.read_bytes())
+        h.update(b"\0")
+    return h.hexdigest()[:10]
+
+
+def js_import_map(ver):
+    """Build an ES module import map appending ?v=<ver> to every assets/js/*.js file."""
+    imports = {
+        f"./assets/js/{p.name}": f"./assets/js/{p.name}?v={ver}"
+        for p in sorted((ROOT / "assets" / "js").glob("*.js"))
+    }
+    return json.dumps({"imports": imports}, separators=(",", ":"))
+
+
 def main():
     """Write index.html."""
     cards = json.loads((ROOT / "cards" / "index.json").read_text(encoding="utf-8"))
@@ -67,10 +89,14 @@ def main():
             "hardware": hw, "releases": releases, "commit": git_commit(),
             "solver_pdf": (ROOT / "papers" / "universal-solver.pdf").exists(),
             "paper_sizes": paper_sizes}
+    ver = asset_version()
     tpl = (ROOT / "map_template.html").read_text(encoding="utf-8")
     js = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
-    (ROOT / "index.html").write_text(tpl.replace("__DATA__", js), encoding="utf-8")
-    print(f"index.html: {len(explainers)} explainers, {len(cards)} cards, {len(data['modules'])} modules")
+    html = (tpl.replace("__DATA__", js)
+               .replace("__ASSET_V__", ver)
+               .replace("__IMPORTMAP__", js_import_map(ver)))
+    (ROOT / "index.html").write_text(html, encoding="utf-8")
+    print(f"index.html: {len(explainers)} explainers, {len(cards)} cards, {len(data['modules'])} modules (assets v={ver})")
 
 
 if __name__ == "__main__":
