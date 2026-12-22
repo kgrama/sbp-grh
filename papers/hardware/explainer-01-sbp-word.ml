@@ -873,15 +873,15 @@ module W =
  end
 
 (** val geo :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
+    -> RbaseSymbolsImpl.coq_R **)
 
 let geo q0 lnB d =
   exp (rdiv (RbaseSymbolsImpl.coq_Rmult lnB d) q0)
 
 (** val off :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
+    -> RbaseSymbolsImpl.coq_R **)
 
 let off q0 lnB d =
   rdiv (RbaseSymbolsImpl.coq_Rmult lnB d) q0

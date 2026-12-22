@@ -10,6 +10,7 @@ from pathlib import Path
 
 from cardlib import coq, render_html, render_tex
 from cardlib.text import lint
+from site_cards import load_card_dir
 
 ROOT = Path(__file__).resolve().parent
 CARDS = ROOT / "cards"
@@ -20,35 +21,17 @@ PROSE = ("classical_statement", "coq_summary", "status_note", "gap")
 
 def load_cards():
     """Load all card JSON files, sorted by index."""
-    cards = []
-    for p in sorted(CARDS.glob("[0-9][0-9]-*.json")):
-        try:
-            cards.append(json.loads(p.read_text(encoding="utf-8")))
-        except json.JSONDecodeError as e:
-            print(f"ERROR {p.name}: invalid JSON: {e}")
-    return sorted(cards, key=lambda c: c.get("index", 0))
+    return load_card_dir(CARDS, "[0-9][0-9]-*.json", lambda c: c.get("index", 0))
 
 
 def load_special_cards():
     """Load all special standalone monograph card JSON files."""
-    cards = []
-    for p in sorted(CARDS.glob("special-*.json")):
-        try:
-            cards.append(json.loads(p.read_text(encoding="utf-8")))
-        except json.JSONDecodeError as e:
-            print(f"ERROR {p.name}: invalid JSON: {e}")
-    return sorted(cards, key=lambda c: (c.get("index", 0), c.get("slug", "")))
+    return load_card_dir(CARDS, "special-*.json", lambda c: (c.get("index", 0), c.get("slug", "")))
 
 
 def load_explainer_cards():
     """Load all top-level SBP explainer card JSON files."""
-    cards = []
-    for p in sorted(CARDS.glob("explainer-*.json")):
-        try:
-            cards.append(json.loads(p.read_text(encoding="utf-8")))
-        except json.JSONDecodeError as e:
-            print(f"ERROR {p.name}: invalid JSON: {e}")
-    return sorted(cards, key=lambda c: (c.get("index", 0), c.get("slug", "")))
+    return load_card_dir(CARDS, "explainer-*.json", lambda c: (c.get("index", 0), c.get("slug", "")))
 
 
 def check_card(c, facts):
