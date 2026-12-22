@@ -537,7 +537,7 @@ Qed.
 
 (** Generic 4-part master synthesis (without claiming an unproved global
     necessity theorem). *)
-Theorem generic_discretization_synthesis :
+Definition generic_discretization_synthesis_prop : Prop :=
   (* (1) Generic 3-term character vs. arbitrary finite multiplicative Euler sieve *)
   (forall (f : nat) (phi : nat -> cyl_val),
      (1 <= f)%nat -> is_dirichlet_cyl f phi ->
@@ -574,7 +574,10 @@ Theorem generic_discretization_synthesis :
   (forall (ps : list nat) (alpha : nat -> R) (a : R) (phi Vi Vr_s Vi_s : R -> R -> R),
      Forall (fun p => (2 <= p)%nat) ps -> 0 < a ->
      eta_connection_bounded_on_rays phi (fun u t => (euler_prod_Vr ps alpha u t, Vi u t)) Vr_s Vi_s).
+
+Theorem generic_discretization_synthesis : generic_discretization_synthesis_prop.
 Proof.
+  unfold generic_discretization_synthesis_prop.
   split; [| split; [| split]].
   - intros f phi Hf Hdir H1 H2 H3.
     destruct (generic_3term_char_offline_zero_vs_euler_sieve f phi Hf Hdir H1 H2 H3)

@@ -21,18 +21,12 @@
  *  Verified with Coq / Rocq Prover 9.1.1. *)
 
 From Stdlib Require Import Arith PeanoNat ZArith Znumtheory List Lia Reals Ranalysis1 Rpower Lra.
-From SBP Require Import N09a_PrimeSieveLine N12_QuadraticLine N13_SignedCFLine
+From SBP Require Import N12_QuadraticLine N13_SignedCFLine
                         N14_DivisorConvLine N16_RadicalLine N17_SiegelPigeonholeLine
                         N19_ResidueModLine N20_AffineCocycleLine N21_EisensteinLine
-                        N25_LogDerivRayLine N29_CurveLine N30_EllipticLine
-                        N33_TensorGeometryLine
-                        P00P_SbpLogHeights P00R_CylinderEquivalence
-                        P00S_ProjCylinder P00V_SelmerCylinder
-                        P85f_ComplexDirichlet P87k_DirichletCylinderL
-                        P108t1_CoprimeEulerSieveL P111_MordellShafarevich
-                        P112_ShimuraModularity P121_TensorGeometryGrh
-                        P122_SelbergClassCounterexamples
-                        P125_DiscretizationStabilityClosures
+                        N29_CurveLine N30_EllipticLine
+                        P00P_SbpLogHeights P00S_ProjCylinder P00V_SelmerCylinder
+                        P111_MordellShafarevich P112_ShimuraModularity
                         P123c_GenericDiscretizationSynthesis.
 Import ListNotations.
 
@@ -201,45 +195,7 @@ Proof.
 Qed.
 
 Theorem discretization_five_case_synthesis :
-  (* (1) Generic 3-term character vs. arbitrary finite multiplicative Euler sieve *)
-  (forall (f : nat) (phi : nat -> cyl_val),
-     (1 <= f)%nat -> is_dirichlet_cyl f phi ->
-     cyl_decode (phi 1%nat) = (1, 0) ->
-     cyl_decode (phi 2%nat) = (-1, 0) ->
-     cyl_decode (phi 3%nat) = (-1, 0) ->
-     exists sg_star : R, 1 / 2 < sg_star < 1 /\
-       dirichlet_L_partial phi (sg_star, 0) 3%nat = (0, 0) /\
-       (forall ps : list nat, PrimeDescList ps ->
-          ~ c_is_zero (euler_sieve_denom ps phi (sg_star, 0)))) /\
-  (* (2) Generic Selberg local non-vanishing, nonempty prime-sum failure, half-integer family *)
-  ((forall d j p s, (2 <= p)%nat -> 0 < fst s -> ~ c_is_zero (selberg_local_factor d j p s)) /\
-   (forall d ps, (5 <= d)%nat -> ps <> [] -> Forall (fun p => (2 <= p)%nat) ps ->
-      0 < prime_sum_inner (selberg_coeff_a d) (selberg_coeff_b d) ps) /\
-   (forall m, (3 <= m)%nat -> let d := INR m + 1 / 2 in
-      3 < d /\ (forall n : nat, INR n <> d) /\ selberg_zero_density_exp d (1 - 1 / d) = 1)) /\
-  (* (3) Generic two-sided compact-ray conformal L-metric equivalence *)
-  (forall (Lr Li Lr' Li' : R -> R) (t a b : R),
-     a <= b -> 0 < ray_norm2 Lr Li b ->
-     (forall u, a <= u <= b -> derivable_pt_lim Lr u (Lr' u) /\ derivable_pt_lim Li u (Li' u)) ->
-     (forall u, a <= u <= b ->
-        continuity_pt Lr u /\ continuity_pt Li u /\ continuity_pt Lr' u /\ continuity_pt Li' u) ->
-     ((forall u, a <= u <= b -> Lr u <> 0 \/ Li u <> 0) <->
-      (exists (Vr Vi : R -> R) (M : R),
-         (forall u, a <= u <= b ->
-            Lr' u = - (Vr u * Lr u - Vi u * Li u) /\
-            Li' u = - (Vr u * Li u + Vi u * Lr u)) /\
-         (forall u, a <= u <= b ->
-            forall phi Vr_s Vi_s,
-              christoffel2
-                (cf_metric_field (l_conf_field phi (fun w _ => Vr w) (fun w _ => Vi w) Vr_s Vi_s))
-                u t i0 i0 i0 <= M)))) /\
-  (* (4) Generic finite Euler-product ray ceiling (P125) *)
-  (forall (ps : list nat) (alpha : nat -> R) (a : R) (phi Vi Vr_s Vi_s : R -> R -> R),
-     Forall (fun p => (2 <= p)%nat) ps -> 0 < a ->
-     eta_connection_bounded_on_rays phi (fun u t => (euler_prod_Vr ps alpha u t, Vi u t)) Vr_s Vi_s) /\
-  (* (5) Discrete spectral obstruction (Fermat/Frey/Selmer/level-2 emptiness) *)
-  discrete_spectral_obstruction_prop.
+  generic_discretization_synthesis_prop /\ discrete_spectral_obstruction_prop.
 Proof.
-  destruct generic_discretization_synthesis as [H1 [H2 [H3 H4]]].
-  exact (conj H1 (conj H2 (conj H3 (conj H4 discrete_spectral_obstruction_case)))).
+  exact (conj generic_discretization_synthesis discrete_spectral_obstruction_case).
 Qed.
