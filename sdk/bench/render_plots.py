@@ -19,7 +19,12 @@ DEFAULT_DATA = Path(
 )
 DEFAULT_OUT = REPO_ROOT / "sdk" / "docs" / "plots"
 SVG_TMP = Path("/tmp/sbp_plot_svgs")
-MONOGRAPH_LIGHT_PDFS = ("precision_profile_16bit", "closure_maps_8bit")
+MONOGRAPH_LIGHT_PDFS = (
+    "precision_profile_16bit",
+    "precision_profile_32bit",
+    "closure_maps_8bit",
+    "throughput_32bit",
+)
 FONT_FAMILY = "system-ui, -apple-system, 'Segoe UI', 'DejaVu Sans', sans-serif"
 
 # Exact CSS design tokens matching papers/cards/assets/card.css.

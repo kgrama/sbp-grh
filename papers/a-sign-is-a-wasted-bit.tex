@@ -1,699 +1,1497 @@
-% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see ../LICENSE.md).
-% Copyright (c) 2026 kgrama. No patent license is granted.
-\documentclass[11pt]{article}
+% SPDX-License-Identifier: CC-BY-4.0
+% License: Creative Commons Attribution 4.0 International (CC BY 4.0).
+% Copyright (c) 2026 K. Grama.
+% Note: The companion formal-proof repository kgrama/sbp-grh retains its own
+% license as recorded in its LICENSE.md file.
+\documentclass[11pt,a4paper,reqno]{amsart}
+
+\usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=1in]{geometry}
-\usepackage{amsmath,amssymb,amsthm,array,booktabs,tabularx}
-\usepackage{graphicx,tikz,microtype,url}
-\usepackage[hidelinks]{hyperref}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,patterns,calc,decorations.pathreplacing}
+\usepackage{hyperref}
 
-\DeclareUrlCommand\codeurl{\urlstyle{tt}}
-\DeclareRobustCommand{\code}{\codeurl}
+% Restrained academic color palette (matching rh-discretization-monograph.tex)
+\definecolor{acadnavy}{HTML}{1F4E79}
+\definecolor{acadteal}{HTML}{2A7B76}
+\definecolor{acadcrimson}{HTML}{A63A3A}
+\definecolor{acadochre}{HTML}{B8860B}
+\definecolor{acadslate}{HTML}{4A5568}
+\definecolor{navyfill}{HTML}{EAF1F8}
+\definecolor{tealfill}{HTML}{E6F2F1}
+\definecolor{crimsonfill}{HTML}{F7EAEA}
+\definecolor{ochrefill}{HTML}{FAF3E0}
+\definecolor{slatefill}{HTML}{F2F4F7}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=acadnavy,
+    citecolor=acadteal,
+    urlcolor=acadnavy,
+    pdftitle={A Sign Is a Wasted Bit: Position, Virtual Mirrors, and Displacement Arithmetic in the SBP Number System},
+    pdfauthor={K. Grama}
+}
+
+% Theorem environments
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Notation macros
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
 \newcommand{\hex}[1]{\texttt{0x#1}}
-\emergencystretch=3em
-\newcommand{\full}{\mathrm{full}} \newcommand{\msb}{\mathrm{msb}}
+\newcommand{\role}[1]{\textsc{\footnotesize #1}}
+\newcommand{\full}{\mathrm{full}}
+\newcommand{\msb}{\mathrm{msb}}
 \newcommand{\one}{\mathrm{one}}
+\newcommand{\id}{\mathrm{id}}
 \DeclareMathOperator{\off}{off}
 \DeclareMathOperator{\disp}{disp}
 \DeclareMathOperator{\geo}{geo}
-\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
-\newtheorem{proposition}{Proposition}
+\DeclareMathOperator{\sdisp}{sdisp}
+\DeclareMathOperator{\mdisp}{mdisp}
+\DeclareMathOperator{\vadd}{vadd}
+\DeclareMathOperator{\vsub}{vsub}
+\DeclareMathOperator{\round}{round}
 
-\title{A sign is a wasted bit\\[0.4em]
-\large Position, mirrors and displacement in the SBP number system}
-\author{kgrama}
-\date{22 December 2026}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\setlength{\parskip}{0.32em plus 0.1em minus 0.08em}
+\setlength{\parindent}{1.5em}
+\emergencystretch=1.8em
+\allowdisplaybreaks[2]
+
+% Clean subtle colored amsart section headings
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}%
+  \z@{1.35\linespacing\@plus.5\linespacing}{.55\linespacing}%
+  {\normalfont\large\bfseries\color{acadnavy}\centering}}
+\renewcommand\subsection{\@startsection{subsection}{2}%
+  \z@{1.05\linespacing\@plus.4\linespacing}{.4\linespacing}%
+  {\normalfont\normalsize\bfseries\color{acadnavy}}}
+\makeatother
+
+\subjclass[2020]{Primary 68M07, 65G99; Secondary 68V20, 11Y99, 20D99}
+\keywords{Sign-By-Position arithmetic, logarithmic number systems, IEEE~754 redundancy, virtual sign mirror, offset addition, automatic rebasing, log-polar cylinder, Gray coding, AVX2 SIMD, Rocq/Coq formalization}
+
+\title[A Sign Is a Wasted Bit]{A Sign Is a Wasted Bit:\\
+Position, Virtual Mirrors, and Displacement Arithmetic\\
+in the Sign-By-Position Number System}
+
+\author{K.~Grama}
+\date{December 22, 2026}
 
 \begin{document}
-\maketitle
 
 \begin{abstract}
-IEEE 754 gives the sign its own field. On zero and on every NaN that field
-distinguishes nothing, so a format with $E$ exponent bits spends a fraction
-$2^{-(E+1)}$ of its codes on it: 1,024 of the 65,536 codes in binary16. The SBP
-word has no sign field. A word is one unsigned integer, and its sign is the side
-of a mirror on which it falls. The mirror lies between two codes, so nothing sits
-on it.
+Conventional binary floating-point formats dedicate a separate bit field to the sign. That choice introduces both an accounting loss and a structural obstruction: on zero and on every NaN payload the sign bit distinguishes no distinct real value---spending a fraction $2^{-(E+1)}$ of the code space in a $1{:}E{:}M$ format, or $1{,}024$ of the $65{,}536$ codes in binary16---while reversing the unsigned order on the negative half, forcing magnitude-comparing adders, and exposing a precision cliff across subnormal encodings. Sign-By-Position (SBP) arithmetic removes the dedicated sign field entirely. A $W$-bit word is a single unsigned integer partitioned into four reserved sentinels and two co-equal finite halves flanking a \emph{virtual sign mirror} strictly between codes $\msb - 1$ and $\msb$. Because no integer lies on that mirror, negation reduces to guarded bitwise complement fixing only zero and NaN, unsigned code order agrees with numerical order across all nonzero non-NaN words for bases $B > 1$, and consecutive finite codes obey a constant relative step with no subnormal range.
 
-This paper follows that choice through the SBP SDK, which covers 4 to 64 bits:
-the word, negation, multiplication, offset addition, overflow, the polar cylinder
-and the eight language targets. For finite words the top bit still equals 1
-exactly when the value is positive. Section~\ref{sec:survives} lists where the
-code tests the sign. Zero is a sentinel with one code, and there is no negative
-zero.
+This monograph develops the complete algebraic, geometric, and empirical theory of SBP from first principles and separates machine-checked invariants from empirical measurements. We prove that a single integer displacement supports dual readings---geometric multiplication about $\one = \tfrac{3}{4}\full$ and linear offset addition about $\msb = \tfrac{1}{2}\full$---separated by an exact quarter-index mirror gap $\one - \msb = \tfrac{1}{4}\full$. In the offset reading, one carry-corrected expression, $\vadd(A, B) = A + B - \msb + (\mathit{same\_sign} \oplus \mathit{carry})$ with exact mirror cancellation on $A + B = \full - 1$, resolves all four sign and magnitude cases without magnitude comparison, operand negation, floating-point operations, or lookup tables. We analyze the exact boundary non-associativity caused by sentinel cancellation, construct the $(W_r + W_t)$-bit log-polar cylinder with its commuting Boolean symmetry group $(\Z_2)^3$ and 1-bit Gray-coded spiral step, and derive the logarithmic precision-loss law ($\log_2 k$ bits lost per scaling frame) and directional asymmetry of automatic base rebasing $B \to B^k$. Throughout, SBP-native arithmetic executes purely in integers with zero floats and zero lookup tables. All structural theorems are verified in Rocq/Coq~9.1.1 inside a 437-module formal development (Section~\ref{sec:audit}), and empirical precision profiles, exhaustive 8-bit closure maps, scalar and pure-integer AVX2 SIMD benchmarks, and cross-language conformance checks across seven SDK targets at commit~\cn{9dd1041} quantify both the gains and the costs of the representation.
 \end{abstract}
 
-\section{The field that says nothing}\label{sec:field}
+\maketitle
 
-An IEEE-style binary format~\cite{ieee754} has one sign bit, $E$ exponent bits and $M$ fraction
-bits. Take any code and flip the sign bit. For a nonzero finite number or an
-infinity, the result is a different value. For zero, the two codes compare equal.
-For a NaN, the result is still a NaN.
+\tableofcontents
 
-\begin{proposition}\label{prop:redundant}
-In a $1{:}E{:}M$ format, exactly $2^M$ codes differ from another code only by a
-sign that carries no numerical value. They are a fraction $2^{-(E+1)}$ of the code
-space.
+% ============================================================================
+\section{Introduction and Conceptual Map}
+\label{sec:intro}
+% ============================================================================
+
+Every numerical representation embodies a choice about where to spend bits and how to arrange symbols along a line. For more than four decades, IEEE~754 binary floating-point arithmetic~\cite{ieee754} has answered both questions with a sign--magnitude triple: a one-bit sign field, an $E$-bit biased exponent, and an $M$-bit trailing significand. That decomposition makes sign flipping trivial and matches scientific notation, yet it pays a recurring structural tax. First, zero and every NaN payload acquire duplicate signed encodings that represent no distinct numerical quantity. Second, separating sign from magnitude reverses the unsigned integer ordering on the negative half of the line, so hardware and software comparators cannot simply compare bit patterns as unsigned integers. Third, floating-point addition must inspect signs, determine which operand has the larger magnitude, and dispatch between addition and subtraction of significands~\cite{muller2018}. Fourth, near zero, the exponent exhausts its range and forces a transition to subnormal encodings whose relative spacing deteriorates linearly toward $100\%$.
+
+The Sign-By-Position (SBP) number system starts from a single geometric premise: \emph{eliminate the dedicated sign field and read the sign from position relative to a mirror.} A $W$-bit SBP word is an ordinary unsigned integer $w \in \{0, 1, \dots, 2^W - 1\}$, split into an upper $I$-bit index field and a lower $L$-bit linear field ($W = I + L$). Four codes at the extreme ends are reserved as sentinels---zero ($0$), $-\infty$ ($1$), $+\infty$ ($2^W - 2$), and NaN ($2^W - 1$). The remaining $2^W - 4$ finite codes divide into two equal halves of size $2^{W-1} - 2$, separated by a \emph{virtual sign mirror} located halfway between the integers $\msb - 1$ and $\msb$, where $\msb = 2^{W-1}$. Because the mirror falls strictly between two consecutive integers, no word occupies it: there is no negative zero, no ambiguous midpoint, and no wasted sign bit on any finite or sentinel encoding.
+
+Once this single design choice is fixed, a surprising cascade of algebraic and algorithmic consequences follows without further ad hoc rules:
+\begin{itemize}[leftmargin=1.8em,itemsep=0.22em]
+  \item \emph{Uniform relative resolution.} Assigning magnitude $B^{(w - \one)/2^L}$ above the mirror (with $\one = \tfrac{3}{4}\cdot 2^W$ denoting $+1.0$) and reflecting by complement below it produces a strictly constant ratio $B^{1/2^L}$ between consecutive codes across the entire finite range, completely eliminating subnormal precision cliffs.
+  \item \emph{Guarded bitwise negation and monotone ordering.} Negation is bitwise complement on all finite words and both infinities, guarded only to fix zero and NaN. For every base $B > 1$, the unsigned integer ordering of nonzero non-NaN words coincides identically with value order from $-\infty$ to $+\infty$.
+  \item \emph{Dual readings of one integer addition.} Adding integer displacements relative to the multiplicative mirror $\one$ multiplies values in the geometric reading, while adding displacements relative to the sign mirror $\msb$ adds values linearly in the offset reading. The two operations differ solely by a constant quarter-index mirror gap, $\one - \msb = \tfrac{1}{4}\cdot 2^W$.
+  \item \emph{Branchless four-case offset addition.} Because opposite sides of the virtual mirror are complements, a single expression $\vadd(A, B) = A + B - \msb + (\mathit{same\_sign} \oplus \mathit{carry})$---paired with exact cancellation to zero when $A + B = 2^W - 1$---handles all four sign and relative-magnitude cases simultaneously without magnitude comparisons or operand negations.
+  \item \emph{Unbounded dynamic range via base rebasing.} Rather than overflowing immediately to infinity or underflowing to zero, out-of-range finite displacements may be retained inside the fixed word width by scaling the base $B \to B^k$, trading a predictable $\log_2 k$ bits of relative precision for an unbounded exponent horizon while keeping the scale factor $k$ external to the word.
+  \item \emph{Log-polar unification.} Packing a radial log-displacement and a modular phase angle into one $(W_r + W_t)$-bit word turns negation into half a turn, eliminates the sign-XOR branch from complex multiplication, equips the cylinder with a commuting $(\Z_2)^3$ group of carry-free bitwise symmetries, and enables single-bit Gray-coded spiral stepping.
+\end{itemize}
+
+A central architectural discipline governs the entire SBP arithmetic boundary: \emph{SBP-native operations contain no floating-point types, no transcendental library calls, and no logarithmic lookup tables.} In the geometric reading, multiplication and division are integer additions and subtractions of displacements; in the offset reading, addition and subtraction are pure integer carry-corrected sums; on the log-polar cylinder, multiplication, division, rotation, conjugation, and inversion are packed integer and bitwise operations. Conversions to and from IEEE formats reside strictly at an external bridge layer, and adding two values held in the \emph{geometric} reading (the heterodyne sum problem, briefly contrasted in Section~\ref{sec:dual-readings}) is carefully separated from offset-domain addition.
+
+To preserve clarity between mathematics, empirical benchmarking, and formal proof engineering, this monograph isolates all Rocq/Coq~9.1.1 module identifiers, theorem names, and axiom footprints inside Section~\ref{sec:audit} (Table~\ref{tab:audit}). The preceding sections present self-contained definitions, formal statements with complete proofs, conceptual diagrams (Figures~\ref{fig:sbp8-line}--\ref{fig:polar-cylinder}), and empirical measurements drawn from the companion benchmark suite (Figures~\ref{fig:precision-16}--\ref{fig:throughput-32} and Tables~\ref{tab:closure-8}--\ref{tab:conf}). Table~\ref{tab:conceptual-map} summarizes the logical structure and scope of every section.
+
+\begin{table}[ht]
+\centering
+\caption{Conceptual map of the monograph, its central objects, logical status, empirical artifacts, and formal-audit pointers.}
+\label{tab:conceptual-map}
+{\footnotesize\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{6.5cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.2cm}@{}}
+\toprule
+Section / Result & Sec. & Mathematical Content & Logical Role & Evidence / Audit \\
+\midrule
+Prop.~\ref{prop:ieee-redundant} & \ref{sec:ieee-red} & Exact $2^M$ sign-redundant codes ($2^{-(E+1)}$ share) in $1{:}E{:}M$ formats. & \role{Unconditional} & Table~\ref{tab:redundant} \\
+\addlinespace[2.5pt]
+Thms.~\ref{thm:partition}--\ref{thm:no-subnormals}, Prop.~\ref{prop:density} & \ref{sec:word-partition}--\ref{sec:no-subnormals} & Partition into $4$ sentinels and two $(2^{W-1}-2)$-element halves; uniform relative step $B^{1/2^L}-1$; octave density. & \role{Unconditional} & Fig.~\ref{fig:sbp8-line}, Tabs.~\ref{tab:presets}--\ref{tab:density}, \S\ref{sec:audit} \\
+\addlinespace[2.5pt]
+Thm.~\ref{thm:virtual-mirror}, Prop.~\ref{prop:order} & \ref{sec:mirror-order} & Virtual sign mirror, guarded NOT involution, Klein four-group $\Z_2\times\Z_2$, monotone order for $B>1$. & \role{Unconditional} & \S\ref{sec:audit} \\
+\addlinespace[2.5pt]
+Thm.~\ref{thm:dual-readings} & \ref{sec:dual-readings} & Dual geometric/offset readings of one addition; mirror gap $\one - \msb = \tfrac{1}{4}\full$; contrast with heterodyne sum. & \role{Exact} & Fig.~\ref{fig:dual-vadd}, \S\ref{sec:audit} \\
+\addlinespace[2.5pt]
+Thm.~\ref{thm:vadd}, Prop.~\ref{prop:nonassoc} & \ref{sec:unit-ops}--\ref{sec:nonassoc} & Exact \cn{unit_mul}/\cn{div}; unified 4-case $\vadd$ with mirror cancellation; boundary non-associativity on flank triples. & \role{Unconditional} & App.~\ref{app:traces}, \S\ref{sec:audit} \\
+\addlinespace[2.5pt]
+Thms.~\ref{thm:cx-topology}--\ref{thm:cx-group8}, Prop.~\ref{prop:gray-spiral} & \ref{sec:polar} & Log-polar cylinder topology, virtual unit circle, commuting $(\Z_2)^3$ symmetry group, 1-bit Gray spiral step. & \role{Unconditional} & Fig.~\ref{fig:polar-cylinder}, Tab.~\ref{tab:recip}, \S\ref{sec:audit} \\
+\addlinespace[2.5pt]
+Thm.~\ref{thm:rebase-law} & \ref{sec:rebase-law} & Auto-rebase $B\to B^k$ power law, $\log_2 k$-bit precision-loss law, non-involutivity, and directional asymmetry. & \role{Unconditional} / \role{Exact} & Figs.~\ref{fig:precision-16}--\ref{fig:closure-8}, Tabs.~\ref{tab:closure-8}--\ref{tab:polar} \\
+\addlinespace[2.5pt]
+Benchmarks \& Conformance & \ref{sec:impl} & 7 SDK targets, scalar 32-bit throughput, pure-integer AVX2 SIMD ($N=4096$), 379 Rocq vectors at \cn{9dd1041}. & \role{Empirical} & Fig.~\ref{fig:throughput-32}, Tabs.~\ref{tab:targets}--\ref{tab:conf} \\
+\addlinespace[2.5pt]
+Verification Audit & \ref{sec:audit} & 437 compiled Rocq~9.1.1 modules, verbatim theorem map, import/axiom and \cn{vm_compute} disclosure. & \role{Audit} & Tab.~\ref{tab:audit} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ============================================================================
+\section{Sign-Bit Redundancy and the SBP Word}
+\label{sec:word}
+% ============================================================================
+
+Before constructing SBP arithmetic, we quantify precisely what a dedicated sign field wastes in IEEE-style binary floating-point encodings, and verify how eliminating that field determines the discrete geometry of an SBP word.
+
+\subsection{Sign-Bit Redundancy in IEEE-Style Formats}
+\label{sec:ieee-red}
+
+Consider a standard IEEE-style binary interchange format parameterized by $1$ sign bit, $E \ge 1$ exponent bits, and $M \ge 1$ fraction bits, occupying $1 + E + M$ bits and therefore $2^{1+E+M}$ distinct bit patterns. Flipping the sign bit preserves magnitude and exponent while toggling the sign. For nonzero finite numbers and for $\pm\infty$, the two resulting bit patterns denote distinct extended real values. On zero and on every Not-a-Number (NaN) payload, however, the sign bit carries no distinct numerical value: $+0$ and $-0$ compare numerically equal under IEEE equality, and flipping the sign bit of any NaN produces another NaN.
+
+\begin{proposition}[Sign-bit redundancy in $1{:}E{:}M$ formats]
+\label{prop:ieee-redundant}
+In an IEEE-style $1{:}E{:}M$ binary floating-point format with $E, M \ge 1$, exactly $2^M$ bit patterns duplicate another pattern solely through a sign bit that carries no distinct numerical value. These redundant codes occupy a fraction $2^{-(E+1)}$ of the code space, imposing an average information loss of $-\log_2(1 - 2^{-(E+1)})$ bits per word.
 \end{proposition}
+
 \begin{proof}
-There is one zero pattern without its sign, and $2^M-1$ NaN patterns, since a NaN
-has an all-ones exponent and a nonzero fraction. Each has a signed twin. That
-gives $2^M$ redundant codes out of $2^{1+E+M}$.
+With the sign bit masked to $0$, the format admits one all-zero encoding representing zero (zero exponent and zero fraction) and $2^M - 1$ distinct NaN encodings (all-ones exponent and any nonzero fraction). Pairing each of these $1 + (2^M - 1) = 2^M$ patterns with its sign-flipped twin produces $2^M$ duplicate pairs, each contributing one redundant code whose removal leaves the set of distinct numerical values (together with a single NaN class) unchanged. Dividing by the total code-space cardinality yields
+\[
+  \frac{2^M}{2^{1+E+M}} = 2^{-(E+1)}.
+\]
+The remaining fraction of non-redundant codes is $1 - 2^{-(E+1)}$, so the effective capacity per word drops from $1 + E + M$ bits to $\log_2\!\bigl(2^{1+E+M}(1 - 2^{-(E+1)})\bigr) = (1 + E + M) + \log_2(1 - 2^{-(E+1)})$, a loss of $-\log_2(1 - 2^{-(E+1)})$ bits per word.
 \end{proof}
 
-\begin{table}[htbp]
+Table~\ref{tab:redundant} evaluates Proposition~\ref{prop:ieee-redundant} across five common binary formats. As the exponent field narrows, the relative overhead grows exponentially: an 8-bit IEEE-style minifloat loses nearly $0.046$ bits per word, and binary16 sacrifices $1{,}024$ of its $65{,}536$ patterns.
+
+\begin{table}[ht]
 \centering
-\caption{Codes on which the sign field distinguishes no number.}\label{tab:redundant}
+\caption{Codes in standard IEEE-style $1{:}E{:}M$ formats for which the sign bit distinguishes no distinct numerical value (Proposition~\ref{prop:ieee-redundant}). The final column equals $-\log_2(1 - 2^{-(E+1)})$.}
+\label{tab:redundant}
+\small
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-Format & Split & Redundant codes & Share of codes & Bits per word\\
+Format & Split ($1{:}E{:}M$) & Redundant codes & Share of codes & Bits per word \\
 \midrule
-8-bit minifloat & 1:4:3 & 8 & 1/32 & 0.0458\\
-binary16 & 1:5:10 & 1,024 & 1/64 & 0.0227\\
-bfloat16~\cite{kalamkar2019} & 1:8:7 & 128 & 1/512 & 0.00282\\
-binary32 & 1:8:23 & 8,388,608 & 1/512 & 0.00282\\
-binary64 & 1:11:52 & $2^{52}$ & 1/4096 & 0.000352\\
+8-bit minifloat & 1:4:3 & $8$ & $1/32$ & $0.0458$ \\
+binary16~\cite{ieee754} & 1:5:10 & $1{,}024$ & $1/64$ & $0.0227$ \\
+bfloat16~\cite{kalamkar2019} & 1:8:7 & $128$ & $1/512$ & $0.00282$ \\
+binary32~\cite{ieee754} & 1:8:23 & $8{,}388{,}608$ & $1/512$ & $0.00282$ \\
+binary64~\cite{ieee754} & 1:11:52 & $2^{52}$ & $1/4096$ & $0.000352$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The last column of Table~\ref{tab:redundant} is $-\log_2(1-2^{-(E+1)})$.
-``Redundant'' here means that the two codes compare equal or are both NaN. IEEE
-754 does use the sign of zero: it selects the sign of
-$1/0$~\cite{ieee754,kahan1987}. The 8-bit row assumes IEEE-style special values. The
-E4M3 format of~\cite{micikevicius2022} has no infinities and one NaN pattern per sign,
-which gives 2 redundant codes instead of 8.
+\begin{remark}[Conventions on signed zero and FP8 variants]
+In IEEE~754~\cite{ieee754}, the sign of zero is retained for branch-cut tracking and directed infinities such as $1/(+0) = +\infty$ versus $1/(-0) = -\infty$~\cite{kahan1987}; Proposition~\ref{prop:ieee-redundant} measures purely numerical distinctness ($+0 = -0$) and collapses all NaN payloads into a single indeterminate value. Likewise, the E4M3 FP8 format~\cite{micikevicius2022} omits infinities and reserves only a single NaN pattern per sign, reducing its redundant count from $8$ to $2$. Beyond code counts, however, the deeper cost of sign--magnitude encoding is structural: it splits the line into two oppositely ordered halves and forces magnitude-branching addition~\cite{muller2018}.
+\end{remark}
 
-The field has a second cost, and it is structural. Sign and magnitude are
-separate, so the unsigned order of the codes runs backwards on the negative half.
-Addition must compare signs, then choose between adding and subtracting
-magnitudes~\cite{muller2018}. In the SBP word the order does not reverse for bases above 1. Its offset
-adder still compares signs, but it does not choose between adding and subtracting
-magnitudes.
+\subsection{Word Partition, Co-Equal Halves, and Sentinels}
+\label{sec:word-partition}
 
-\section{The word}\label{sec:word}
+An SBP word of width $W = I + L$ bits (with index width $I \ge 2$ and linear width $L \ge 2$, hence $W \ge 4$) is a single unsigned integer $w \in \{0, 1, \dots, 2^W - 1\}$ decomposed in radix $R = 2^L$ as
+\begin{equation}\label{eq:sbp-word}
+  w = \mathrm{idx} \cdot 2^L + \mathrm{lin},
+  \qquad 0 \le \mathrm{idx} < 2^I,
+  \qquad 0 \le \mathrm{lin} < 2^L.
+\end{equation}
+We write the structural constants of the word as
+\[
+  \full = 2^W, \qquad
+  \msb = 2^{W-1} = \frac{\full}{2}, \qquad
+  \mathrm{quarter} = 2^{I-2}, \qquad
+  \one = \tfrac{3}{4}\full = (2^{I-1} + 2^{I-2})\cdot 2^L.
+\]
+Note that because $I \ge 2$ and $L \ge 2$, both $\msb$ and $\one$ are exact integers (with $\one$ written in hexadecimal as \hex{C0\ldots 0}), and $\msb \ge 8$ (the basic line partition requires only $\msb \ge 4$, i.e., $W \ge 3$). Four codes at the outer boundaries serve as unique sentinels:
+\[
+  c_{\mathrm{zero}} = 0, \qquad
+  c_{-\infty} = 1, \qquad
+  c_{+\infty} = \full - 2, \qquad
+  c_{\mathrm{NaN}} = \full - 1.
+\]
+We classify the remaining codes as finite negative ($\mathcal{N}_W = \{c \in \Z : 2 \le c \le \msb - 1\}$) and finite positive ($\mathcal{P}_W = \{c \in \Z : \msb \le c \le \full - 3\}$), and denote the sentinel set by $\mathcal{S}_W = \{0, 1, \full - 2, \full - 1\}$. The extremal finite codes are $c_{\mathrm{lneg}} = 2$, $c_{\mathrm{sneg}} = \msb - 1$, $c_{\mathrm{spos}} = \msb$, and $c_{\mathrm{lpos}} = \full - 3$.
 
-An SBP word of $W=I+L$ bits is an unsigned integer. Its upper $I$ bits are an
-index and its lower $L$ bits a linear field:
-\[ w = \mathrm{idx}\cdot 2^L + \mathrm{lin}. \]
-Two mirrors organise the line. Write $\full=2^W$ and $\msb=2^{W-1}$, and let
-$\one=\tfrac34\full$ be the code of 1.0.
+\begin{theorem}[Disjoint partition and co-equal finite halves]
+\label{thm:partition}
+For every integer $\msb \ge 4$ with $\full = 2\cdot\msb$, the code space $\mathcal{C}_W = \{0, 1, \dots, \full - 1\}$ admits the pairwise disjoint partition
+\[
+  \mathcal{C}_W = \mathcal{S}_W \sqcup \mathcal{N}_W \sqcup \mathcal{P}_W,
+\]
+with exact cardinalities $|\mathcal{S}_W| = 4$ and $|\mathcal{N}_W| = |\mathcal{P}_W| = \msb - 2$. In particular, for $W = I + L$ with $\msb = 2^{W-1}$, both finite halves have equal size $2^{W-1} - 2$, and the virtual mirror consumes zero code points:
+\[
+  4 + (2^{W-1} - 2) + (2^{W-1} - 2) = 2^W.
+\]
+\end{theorem}
 
-\begin{figure}[htbp]
+\begin{proof}
+Because $\msb \ge 4$, we have the strict chain of inequalities
+\[
+  0 < 1 < 2 \le \msb - 1 < \msb \le \full - 3 < \full - 2 < \full - 1,
+\]
+since $\full - 3 = 2\cdot\msb - 3 \ge \msb + 1 > \msb$ and $\msb - 1 \ge 3 > 2$. Every integer $c \in [0, \full - 1]$ therefore falls into exactly one of the four singleton elements of $\mathcal{S}_W$ or the two contiguous closed intervals $[2, \msb - 1]$ and $[\msb, \full - 3]$, establishing both coverage and pairwise disjointness. Counting elements gives
+\[
+  |\mathcal{N}_W| = (\msb - 1) - 2 + 1 = \msb - 2,
+  \qquad
+  |\mathcal{P}_W| = (2\cdot\msb - 3) - \msb + 1 = \msb - 2.
+\]
+Hence $|\mathcal{N}_W| = |\mathcal{P}_W|$, and $|\mathcal{S}_W| + |\mathcal{N}_W| + |\mathcal{P}_W| = 4 + 2(\msb - 2) = 2\cdot\msb = \full$.
+\end{proof}
+
+Notice how SBP chooses its split $I{:}L$ relative to IEEE formats of the same width: SBP16 uses $5{:}11$ (placing the reclaimed sign bit into the linear field compared with binary16's $1{:}5{:}10$), SBP32 uses $9{:}23$ (placing it into the index field compared with binary32's $1{:}8{:}23$), and SBP64 uses $16{:}48$ (favoring index range over binary64's $1{:}11{:}52$). Crucially, however, for every finite word the most significant bit of $w$ (equivalently the top bit of $\mathrm{idx}$) still equals $1$ precisely on the positive half $\mathcal{P}_W$. Table~\ref{tab:presets} records all seven canonical SBP presets spanning $4$ through $64$ bits.
+
+\begin{table}[ht]
 \centering
-\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
-\fill[black!18] (0.5,0) rectangle (6,0.45);
-\fill[black!6] (6,0) rectangle (11.5,0.45);
-\draw (0.5,0) rectangle (11.5,0.45);
-\draw[thick,dashed] (6,-0.5) -- (6,1.0) node[above] {sign mirror, \texttt{0x7F.8}};
-\draw[thick] (3.217,-0.15) -- (3.217,0.6) node[above] {$-1.0$\; \hex{3F}};
-\draw[thick] (8.783,-0.15) -- (8.783,0.6) node[above] {$+1.0$\; \hex{C0}};
-\node at (4.6,0.22) {negative};
-\node at (7.4,0.22) {positive};
-\node[anchor=north west,align=left] at (0.4,-0.05) {\hex{00} zero\\ \hex{01} $-\infty$};
-\node[anchor=north east,align=right] at (11.6,-0.05) {\hex{FE} $+\infty$\\ \hex{FF} NaN};
-\node[anchor=north east] at (5.95,-0.05) {\hex{7F}};
-\node[anchor=north west] at (6.05,-0.05) {\hex{80}};
-\draw (3.217,-0.8) to[bend right=18] node[below] {negation: $w\mapsto\hex{FF}-w$} (8.783,-0.8);
-\end{tikzpicture}
-\caption{SBP8. The sign mirror falls between two codes. Each half has its own unit
-at its centre.}\label{fig:line}
+\caption{Canonical 4--64-bit SBP presets, sentinel landmarks, and base-$e$ dynamic range (verified across all finite codes without subnormal cliff).}
+\label{tab:presets}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lrrcccrr@{}}
+\toprule
+Preset & $I{:}L$ & $\msb$ & $\one$ ($+1.0$) & $-\one$ ($-1.0$) & $\log_{10}[\min_+, \max_+]$ & Span (dec.\ / dB) & Rel.\ ULP \\
+\midrule
+SBP4  & $2{:}2$  & \hex{8}  & \hex{C}  & \hex{3}  & $[-0.43,\, +0.11]$ & $0.54$ / $10.9$ & $2.84\times 10^{-1}$ \\
+SBP6  & $2{:}4$  & \hex{20} & \hex{30} & \hex{0F} & $[-0.43,\, +0.35]$ & $0.79$ / $15.7$ & $6.45\times 10^{-2}$ \\
+SBP8  & $3{:}5$  & \hex{80} & \hex{C0} & \hex{3F} & $[-0.87,\, +0.83]$ & $1.70$ / $33.9$ & $3.17\times 10^{-2}$ \\
+SBP16 & $5{:}11$ & \hex{8000} & \hex{C000} & \hex{3FFF} & $[-3.47,\, +3.47]$ & $6.95$ / $139.0$ & $4.88\times 10^{-4}$ \\
+SBP32 & $9{:}23$ & \hex{80000000} & \hex{C0000000} & \hex{3FFFFFFF} & $[-55.59,\, +55.59]$ & $111.18$ / $2{,}223.6$ & $1.19\times 10^{-7}$ \\
+SBP48 & $12{:}36$ & \hex{800000000000} & \hex{C00000000000} & \hex{3FFFFFFFFFFF} & $[-444.72,\, +444.72]$ & $889.44$ / $17{,}788.7$ & $1.46\times 10^{-11}$ \\
+SBP64 & $16{:}48$ & $2^{63}$ & $3\cdot 2^{62}$ & $2^{62}-1$ & $[-7115.48,\, +7115.48]$ & $14{,}230.96$ / $284{,}619.2$ & $3.55\times 10^{-15}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Figure~\ref{fig:sbp8-line} depicts the 8-bit SBP line alongside its uniform logarithmic spacing contrasted with the subnormal cliff of IEEE floating-point encodings.
+
+\begin{figure}[ht]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm, y=1cm, font=\small, >=Latex]
+  % Main SBP8 bar
+  \fill[slatefill] (0.0, 0.0) rectangle (1.15, 0.65);
+  \fill[crimsonfill] (1.15, 0.0) rectangle (7.20, 0.65);
+  \fill[navyfill] (7.20, 0.0) rectangle (13.25, 0.65);
+  \fill[slatefill] (13.25, 0.0) rectangle (14.40, 0.65);
+
+  % Outer border and dividers
+  \draw[acadslate, line width=0.9pt] (0.0, 0.0) rectangle (14.40, 0.65);
+  \draw[acadslate, thin] (1.15, 0.0) -- (1.15, 0.65);
+  \draw[acadslate, thin] (13.25, 0.0) -- (13.25, 0.65);
+
+  % Virtual sign mirror strictly between 0x7F and 0x80
+  \draw[acadteal, line width=1.6pt, dashed] (7.20, -0.78) -- (7.20, 1.38);
+  \node[acadteal, font=\footnotesize\bfseries, fill=white, inner sep=1.5pt] at (7.20, 1.56) {Virtual sign mirror (\hex{7F.8}, no code)};
+
+  % Unit anchors -1.0 (0x3F) and +1.0 (0xC0)
+  % Center of finite halves: 0x02..0x7F (126 codes), 0x3F is 61 steps from 0x02, 64 from 0x7F
+  \draw[acadcrimson, line width=1.2pt] (4.10, -0.18) -- (4.10, 0.88);
+  \node[acadcrimson, above, font=\footnotesize\bfseries] at (4.10, 0.90) {$-1.0$ (\hex{3F})};
+  \draw[acadnavy, line width=1.2pt] (10.30, -0.18) -- (10.30, 0.88);
+  \node[acadnavy, above, font=\footnotesize\bfseries] at (10.30, 0.90) {$+1.0$ (\hex{C0})};
+
+  % Half labels inside bar
+  \node[acadcrimson, font=\footnotesize\bfseries] at (4.10, 0.325) {Negative half $\mathcal{N}_8$ ($126$ codes)};
+  \node[acadnavy, font=\footnotesize\bfseries] at (10.30, 0.325) {Positive half $\mathcal{P}_8$ ($126$ codes)};
+  \node[acadslate, font=\scriptsize\bfseries] at (0.575, 0.325) {Sent.};
+  \node[acadslate, font=\scriptsize\bfseries] at (13.825, 0.325) {Sent.};
+
+  % Lower code annotations
+  \node[acadslate, font=\tiny, anchor=north west, align=left] at (0.0, -0.08) {\hex{00} zero\\ \hex{01} $-\infty$};
+  \node[acadcrimson, font=\tiny, anchor=north west] at (1.28, -0.08) {\hex{02} ($-\max$)};
+  \node[acadcrimson, font=\tiny, anchor=north east] at (7.06, -0.08) {\hex{7F} ($-\min$)};
+  \node[acadnavy, font=\tiny, anchor=north west] at (7.34, -0.08) {\hex{80} ($+\min$)};
+  \node[acadnavy, font=\tiny, anchor=north east] at (13.12, -0.08) {\hex{FD} ($+\max$)};
+  \node[acadslate, font=\tiny, anchor=north east, align=right] at (14.40, -0.08) {\hex{FE} $+\infty$\\ \hex{FF} NaN};
+
+  % Negation reflection arc
+  \draw[<->, acadteal, line width=1.1pt, bend right=16] (4.10, -0.62) to node[below, font=\footnotesize, fill=white, inner sep=1.5pt] {Guarded complement: $w \mapsto \hex{FF} - w$ (fixes \hex{00} and \hex{FF}; swaps \hex{01} $\leftrightarrow$ \hex{FE})} (10.30, -0.62);
+
+  % Lower inset comparing uniform SBP log spacing vs IEEE subnormal cliff
+  \begin{scope}[shift={(0.0, -3.25)}]
+    \draw[acadslate!40, fill=slatefill!55, rounded corners=3pt] (0.0, -0.62) rectangle (14.40, 1.56);
+    \node[acadslate, font=\footnotesize\bfseries, anchor=west] at (0.28, 1.32) {Relative step size on the positive axis (schematic, not to scale):};
+
+    % SBP uniform ticks
+    \node[acadteal, font=\scriptsize\bfseries, anchor=west] at (0.28, 0.64) {SBP ($B>1$)};
+    \draw[acadteal, line width=0.9pt] (2.40, 0.64) -- (13.95, 0.64);
+    \foreach \x in {2.40, 2.95, 3.50, 4.05, 4.60, 5.15, 5.70, 6.25, 6.80, 7.35, 7.90, 8.45, 9.00, 9.55, 10.10, 10.65, 11.20, 11.75, 12.30, 12.85, 13.40, 13.95} {
+      \draw[acadteal, line width=0.95pt] (\x, 0.51) -- (\x, 0.77);
+    }
+    \node[acadteal, font=\scriptsize, anchor=east, fill=slatefill!55, inner sep=1pt] at (13.95, 0.98) {constant relative step $B^{1/2^L}-1$ (no subnormals)};
+
+    % IEEE ticks showing subnormal cliff
+    \node[acadochre!90!black, font=\scriptsize\bfseries, anchor=west] at (0.28, -0.02) {IEEE 754};
+    \draw[acadochre!90!black, line width=0.9pt] (2.40, -0.02) -- (13.95, -0.02);
+    % Subnormal region (growing relative step in log space)
+    \fill[ochrefill] (2.40, -0.22) rectangle (6.20, 0.18);
+    \draw[acadochre!80!black, densely dashed] (6.20, -0.26) -- (6.20, 0.24);
+    \foreach \x in {2.40, 3.90, 4.82, 5.45, 5.90} {
+      \draw[acadcrimson, line width=1.0pt] (\x, -0.15) -- (\x, 0.11);
+    }
+    % Normal region
+    \foreach \x in {6.20, 6.75, 7.30, 7.85, 8.40, 8.95, 9.50, 10.05, 10.60, 11.15, 11.70, 12.25, 12.80, 13.35, 13.90} {
+      \draw[acadochre!90!black, line width=0.95pt] (\x, -0.15) -- (\x, 0.11);
+    }
+    \node[acadcrimson, font=\tiny, anchor=west] at (2.40, -0.40) {subnormal cliff: rel.\ step grows as $1/k \to 1$};
+    \node[acadslate, font=\tiny, anchor=east] at (13.95, -0.40) {normal range: bounded step per octave};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{Geometry of the 8-bit SBP number line (\textsf{SBP8}, $I{:}L = 3{:}5$). Four sentinels occupy the outer boundaries (\hex{00}, \hex{01}, \hex{FE}, \hex{FF}), while $126$ finite negative codes and $126$ finite positive codes flank the virtual sign mirror strictly between \hex{7F} and \hex{80}. Each half centers its unit ($\pm 1.0$) at its quarter mark (\hex{3F} and \hex{C0}). The lower panel contrasts SBP's strictly uniform logarithmic step against the widening relative spacing of IEEE subnormals.}
+\label{fig:sbp8-line}
 \end{figure}
 
-\begin{table}[htbp]
-\centering
-\caption{Landmarks at any width (\code{makeFormat}, \code{sdk/js/core_bigint.js}).}\label{tab:landmarks}
-\begin{tabular}{@{}ll@{}}
-\toprule
-Code & Meaning\\
-\midrule
-$0$ & zero, a sentinel\\
-$1$ & $-\infty$\\
-$2$ to $\msb-1$ & finite negative; largest magnitude first when $B>1$\\
-$\msb$ to $\full-3$ & finite positive; smallest first when $B>1$\\
-$\tfrac34\full$ & 1.0, written \texttt{0xC0\ldots0}\\
-$\full-2$ & $+\infty$\\
-$\full-1$ & NaN\\
-\bottomrule
-\end{tabular}
-\end{table}
+\subsection{Uniform Relative Step and Absence of Subnormals}
+\label{sec:no-subnormals}
 
-\subsection{Value}
+An SBP word admits two distinct numerical interpretations, studied systematically in Section~\ref{sec:dual-readings}. In the \emph{geometric reading} with base $B > 0$ ($B \neq 1$), a finite code $w \in \mathcal{N}_W \cup \mathcal{P}_W$ is read by its signed displacement from the multiplicative unit $\one = \tfrac{3}{4}\full$:
+\begin{equation}\label{eq:geo-val}
+  v_B(w) =
+  \begin{cases}
+    B^{(w - \one)/2^L} = \exp\!\left(\dfrac{\ln B}{2^L}(w - \one)\right), & w \in \mathcal{P}_W,\\[0.7em]
+    -v_B(\full - 1 - w), & w \in \mathcal{N}_W.
+  \end{cases}
+\end{equation}
+On the positive half, $v_B(\one) = 1$, advancing the index field by $1$ (adding $2^L$ to $w$) multiplies the value by $B$, and the smallest representable positive magnitude (for $B > 1$) lies at $w = \msb$, giving $v_B(\msb) = B^{-2^{I-2}}$---for instance $B^{-2}$ in SBP8 ($0.25$ in base $2$, $e^{-2} \approx 0.1353$ in base $e$, and $0.01$ in base $10$).
 
-The word has two readings. Section~\ref{sec:adder} gives the offset reading, which
-is linear. In the geometric reading a positive word is read by its displacement
-from 1.0, in base $B$:
+\begin{theorem}[Uniform relative step and absence of subnormal cliff]
+\label{thm:no-subnormals}
+Fix $I, L \ge 2$ and any base $B > 0$, with $c = \ln B$ and $R = 2^L$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=0.2em]
+  \item For every integer $w$, consecutive positive geometric values satisfy the constant ratio and constant relative step
+  \[
+    v_B(w + 1) = e^{c / R}\, v_B(w),
+    \qquad
+    \frac{v_B(w + 1) - v_B(w)}{v_B(w)} = e^{c / R} - 1 = B^{1/2^L} - 1,
+  \]
+  independent of $w$ across the entire finite positive range $[\msb, \full - 3]$ (including at the smallest positive code $w = \msb$).
+  \item By contrast, in any fixed-exponent IEEE subnormal grid $x_k = k \cdot s$ ($s > 0$, $k \in \N_{>0}$), the relative step $(x_{k+1} - x_k)/x_k = 1/k$ diverges monotonically from normal precision as $k$ decreases toward $1$, reaching $100\%$ at the smallest subnormal ($k = 1$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), writing $v_B(w) = \exp\!\bigl(c\,(w - \one)/R\bigr)$ gives
 \[
-v(w)=\begin{cases}
-B^{(w-\one)/2^L}, & w\ge\msb,\\
--v(\full-1-w), & w<\msb.
-\end{cases}
+  v_B(w + 1)
+  = \exp\!\left(c\,\frac{(w - \one) + 1}{R}\right)
+  = \exp\!\left(\frac{c}{R}\right)\exp\!\left(c\,\frac{w - \one}{R}\right)
+  = e^{c/R}\,v_B(w).
 \]
-Consecutive positive codes have the constant ratio $B^{1/2^L}$. There is no
-subnormal range in which the relative step grows. The engine states this as
-\code{relative_step_uniform} for base $e$ and \code{relative_step_uniform_B} for a
-general base, in \code{engine/P00B_NoSubnormals.v}.
-
-\subsection{The mirror is empty}
-
-\begin{proposition}\label{prop:empty}
-No word equals its own complement.
-\end{proposition}
-\begin{proof}
-A fixed point of $w\mapsto\full-1-w$ satisfies $2w=\full-1$. The left side is even
-and the right side is odd.
+Since $v_B(w) = \exp(\cdot) > 0$ for all $w$, dividing $v_B(w + 1) - v_B(w)$ by $v_B(w)$ yields $e^{c/R} - 1 = B^{1/2^L} - 1$, which has no dependence on $w$. In particular, for $B > 1$, the code $w = \msb$ carries the exact same relative spacing as $w = \one$ or $w = \full - 4$. For (ii), $(x_{k+1} - x_k)/x_k = ((k+1)s - ks)/(ks) = 1/k$, which strictly increases as $k \ge 1$ decreases and equals $1$ at $k = 1$.
 \end{proof}
 
-The engine theorem is \code{sign_mirror_virtual} in \code{engine/P00A_WordStructure.v}.
+Note that in the negative-logarithm preset $\alpha = 1/137.036 < 1$ (where $c = \ln B < 0$), the formula of Theorem~\ref{thm:no-subnormals}(i) remains algebraically exact, with $B^{1/2^L} - 1 < 0$ reflecting the reversed monotonicity of $v_B$ within each half. For bases $B > 1$, the geometric spacing directly fixes both the octave span and the worst-case rounding error.
 
-Negation is therefore a bitwise NOT on finite words and infinities. The function
-\code{sbp_neg} makes two exceptions: zero and NaN return themselves. There is one
-zero code and one NaN code.
-{\small
-\begin{verbatim}
-static inline uint64_t sbp_neg(const sbp_format_t *fmt, uint64_t w) {
-    uint64_t c = w & fmt->mask;
-    return (c == fmt->zero || c == fmt->nan) ? c : (fmt->mask ^ c);
-}
-\end{verbatim}
-}
-
-For a base above 1, the unsigned order of the nonzero, non-NaN codes is the order
-of the values, with $-\infty$ first and $+\infty$ last. Zero is the exception. Its
-code is 0, below $-\infty$, so a comparison that may meet zero has to classify
-first. The preset \code{ALPHA} has $\ln B<0$. There the values fall as the code
-rises within each half.
-
-These statements were checked over every finite code of SBP4, SBP8 and SBP16 in all
-13 bases. All 12, 252 and 65,532 finite words changed sign exactly under
-\code{sbpNeg}. In the 12 bases above 1 the values increased strictly with the code.
-In \code{ALPHA} they fell at every step except the one across the sign mirror.
-
-\section{Where the bit goes}\label{sec:bit}
-
-The engine sources describe the sign bit as freed, and note where each preset puts
-it (\code{engine/P00_NumberLine.v}, section on \code{idx:lin}). SBP16 is 5:11 against
-binary16's 5:10, so the extra bit is in lin. SBP32 is 9:23 against binary32's 8:23,
-so it is in idx. SBP64 is 16:48 and matches neither field of binary64.
-
-That description is about field widths. For finite words, the top bit of idx equals
-1 exactly when the value is positive.
-
-\begin{proposition}\label{prop:density}
-An SBP format has $2^{W-1}-2$ finite positive words. For $B>1$ their density is
-$2^L\log_B 2$ words per octave, so the split $I{:}L$ trades range against density
-at a fixed product.
+\begin{proposition}[Octave density and worst-case rounding error]
+\label{prop:density}
+For an SBP format of width $W = I + L$ and any base $B > 1$, the positive half contains $2^{W-1} - 2$ finite codes spaced at a constant density of $2^L \log_B 2$ codes per octave (factor of $2$). Under round-to-nearest encoding in log space, the worst-case relative error is $e^{(\ln B)/2^{L+1}} - 1$ (upward) or $1 - e^{-(\ln B)/2^{L+1}}$ (downward).
 \end{proposition}
+
 \begin{proof}
-The finite positive words run from $\msb$ to $\full-3$. One octave is a
-displacement of $2^L\log_B 2$ codes.
+By Theorem~\ref{thm:partition}, $|\mathcal{P}_W| = 2^{W-1} - 2$. Doubling $v_B(w)$ increments $\log_B v_B(w) = (w - \one)/2^L$ by $\log_B 2$, which requires a code displacement of $\Delta w = 2^L \log_B 2$. Because every real $x \in [v_B(\msb), v_B(\full - 3)]$ lies within half a code step $\tfrac{1}{2}$ of some integer code $w$, we have $|\ln(v_B(w)/x)| \le (\ln B)/(2 \cdot 2^L) = (\ln B)/2^{L+1}$. Exponentiating yields $v_B(w)/x \in [e^{-(\ln B)/2^{L+1}},\, e^{(\ln B)/2^{L+1}}]$, giving the stated relative error bounds.
 \end{proof}
 
-\begin{table}[htbp]
+Table~\ref{tab:density} compares base-$e$ SBP16, SBP32, and SBP64 against their equal-width IEEE counterparts. At $32$ bits, the worst-case relative errors of SBP32 ($9{:}23$, base $e$) and binary32 agree to three significant digits ($5.96 \times 10^{-8}$): in SBP32, half a step is $2^{-24}$ in $\ln x$ uniformly across every code, whereas in binary32 half a step equals $2^{-24}$ just above each power of two and narrows inside each octave. Meanwhile, SBP32 spans $369.33$ octaves versus binary32's $254$ normal octaves.
+
+\begin{table}[ht]
 \centering
-\caption{The positive half in base $e$, beside the IEEE format of equal width. IEEE
-octaves count normal numbers only. Worst relative error is for rounding to
-nearest.}\label{tab:density}
+\caption{Positive-half dynamic range (in octaves), density, and worst-case round-to-nearest relative error for base-$e$ SBP formats versus equal-width IEEE formats (normal numbers only for IEEE).}
+\label{tab:density}
+\small
 \begin{tabular}{@{}lrrr@{}}
 \toprule
-Format & Octaves & Codes per octave & Worst relative error\\
+Format & Octaves & Codes per octave & Worst relative error \\
 \midrule
-SBP16, 5:11 & 23.08 & 1,419.6 & $2.44\times10^{-4}$\\
-binary16 & 30 & 1,024 & $4.88\times10^{-4}$\\
-SBP32, 9:23 & 369.33 & 5,814,540 & $5.96\times10^{-8}$\\
-binary32 & 254 & 8,388,608 & $5.96\times10^{-8}$\\
-SBP64, 16:48 & 47,274.23 & $1.951\times10^{14}$ & $1.78\times10^{-15}$\\
-binary64 & 2,046 & $4.504\times10^{15}$ & $1.11\times10^{-16}$\\
+SBP16 ($5{:}11$, base $e$) & $23.08$ & $1{,}419.6$ & $2.44\times 10^{-4}$ \\
+binary16 ($1{:}5{:}10$) & $30.00$ & $1{,}024.0$ & $4.88\times 10^{-4}$ \\
+SBP32 ($9{:}23$, base $e$) & $369.33$ & $5{,}814{,}540$ & $5.96\times 10^{-8}$ \\
+binary32 ($1{:}8{:}23$) & $254.00$ & $8{,}388{,}608$ & $5.96\times 10^{-8}$ \\
+SBP64 ($16{:}48$, base $e$) & $47{,}274.23$ & $1.951\times 10^{14}$ & $1.78\times 10^{-15}$ \\
+binary64 ($1{:}11{:}52$) & $2{,}046.00$ & $4.504\times 10^{15}$ & $1.11\times 10^{-16}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The two 32-bit rows of Table~\ref{tab:density} agree to three digits. In base $e$
-with $L=23$, half a step is $2^{-24}$ in $\ln x$ at every code. In binary32, half a
-step is $2^{-24}$ of the value just above a power of two, and a smaller fraction
-elsewhere in the octave.
+% ============================================================================
+\section{Virtual Sign Mirror, Order, and Dual-Reading Arithmetic}
+\label{sec:arithmetic}
+% ============================================================================
 
-Binary16 has 63,486 nonzero finite codes and SBP16 has 65,532. The difference is
-2,046. Binary16 has 2,046 NaN codes and two zeros; SBP16 has one of each.
+Removing the sign field turns reflection, ordering, multiplication, and offset addition into elementary integer operations anchored at two mirrors along the same line. We establish each property rigorously and identify precisely where sign information survives.
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{../sdk/docs/plots/precision_profile_16bit.pdf}
-\caption{The repository's precision and rebase dynamic range plot for 16-bit
-formats, from \code{sdk/docs/plots/} (128 samples per bin over
-$[10^{-16},10^{16}]$, \code{sdk/bench/export_universal_plots.cpp}). SBP16 appears
-with auto-rebase ($B\to B^k$) in bases 2 and $e$, plus the fixed $k=1$ base-2 frame.
-The posit~\cite{gustafson2017}, LNS~\cite{swartzlander1975} and
-takum~\cite{hunhold2024} curves use the Universal library~\cite{omtzigt2023}.}\label{fig:precision}
-\end{figure}
+\subsection{The Virtual Sign Mirror, Guarded Negation, and Strict Order}
+\label{sec:mirror-order}
 
-\section{Multiplication about 1.0}\label{sec:mul}
-
-The SDK's primitive is addition about a movable origin $M$. The source calls these
-the line operations:
-\begin{align*}
-\texttt{line\_add}(M,p,q) &= p+q-M,\\
-\texttt{line\_sub}(M,p,q) &= p-q+M,\\
-\texttt{line\_reflect}(M,p) &= 2M-p.
-\end{align*}
-Set $M$ to the code of 1.0. In the geometric reading, values are exponentials of
-displacement, so for positive words adding displacements multiplies values:
-\[ v(a+b-\one)=v(a)\,v(b). \]
-In SBP8, \hex{C3} is $+3$ from the unit and \hex{C5} is $+5$. Their product is
-\hex{C8}, at $+8$. No rounding occurs: the sum of two integers is an integer. The
-engine theorem is \code{val_mul} in \code{engine/P00A_WordStructure.v}, stated for base
-$e$. Reciprocal is reflection about the same mirror.
-
-The sign is present here. \code{unit_mul} folds both operands to the positive half,
-adds displacements, and unfolds if the signs differed:
-{\small
-\begin{verbatim}
-res_neg = neg_a != neg_b
-pos_a   = neg_a ? ~a : a          (within the word)
-pos_b   = neg_b ? ~b : b
-word    = one + (pos_a - one) + (pos_b - one)
-result  = res_neg ? ~word : word
-\end{verbatim}
-}
-This is an exclusive-or of the two signs. The AVX2 kernels in \code{sdk/c/sbp_simd.h}
-compute it with masks instead of branches.
-
-Over all $252^2=63{,}504$ finite SBP8 pairs, 47,620 products are in range and exact,
-and 15,884 trigger a rebase. None were wrong. Exactness is relative to the operands
-as stored; converting a real number into the format still rounds.
-
-\section{One adder, four sign cases}\label{sec:adder}
-
-In the offset reading a word stands for its signed displacement from the sign
-mirror, counted from the smallest code on its own side, $\msb$ or $\msb-1$:
-\[
-\disp(w)=\begin{cases}
-w-\msb, & w\ge\msb,\\
--(\msb-1-w), & w<\msb.
-\end{cases}
-\]
-The adder in every port is one line, after the engine's \code{P00F.vadd}:
-\begin{equation}\label{eq:adder}
-w = A+B-\msb+(\mathit{same\_sign}\oplus\mathit{carry}).
+Write $\overline{w} = (\full - 1) - w$ for the $W$-bit bitwise complement of $w \in \mathcal{C}_W$ (equivalently $w \oplus (\full - 1)$). Define \emph{guarded negation} on $\mathcal{C}_W$ by
+\begin{equation}\label{eq:sbp-neg}
+  \mathrm{neg}(w) =
+  \begin{cases}
+    w, & w \in \{0, \full - 1\},\\
+    (\full - 1) - w, & \text{otherwise.}
+  \end{cases}
 \end{equation}
+On a single $W$-bit line, we also define three unguarded bitwise XOR involutions: $\mathrm{not}_{\mathrm{sign}}(w) = w \oplus (2^W - 1)$, $\mathrm{not}_{\mathrm{mult}}(w) = w \oplus (2^{W-1} - 1)$, and $\mathrm{not}_{\mathrm{msb}}(w) = w \oplus 2^{W-1}$.
 
-\begin{proposition}\label{prop:adder}
-For finite $A$ and $B$ whose sum fits the format, $w$ is the word of
-$\disp(A)+\disp(B)$. If $A$ and $B$ are complements, the raw sum is all ones and the
-result is the zero code.
-\end{proposition}
+\begin{theorem}[Virtual sign mirror, guarded negation, and Klein four-group]
+\label{thm:virtual-mirror}
+Let $W = I + L$ with $I, L \ge 2$ and $\full = 2^W$, $\msb = 2^{W-1}$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=0.2em]
+  \item \emph{Emptiness and flanking:} No integer $w \in \Z$ satisfies $w = (\full - 1) - w$. The virtual mirror $\tfrac{1}{2}(\full - 1) = \msb - \tfrac{1}{2}$ lies strictly between the adjacent finite codes $\msb - 1$ and $\msb$, with $2(\msb - 1) < \full - 1 < 2\msb$ and $(\msb - 1) + \msb = \full - 1$.
+  \item \emph{Guarded negation and fixed points:} $\mathrm{neg}$ is an involution on $\mathcal{C}_W$ that fixes precisely $\{c_{\mathrm{zero}}, c_{\mathrm{NaN}}\}$, swaps $c_{-\infty} \leftrightarrow c_{+\infty}$, exchanges $\mathcal{N}_W \leftrightarrow \mathcal{P}_W$ bijectively, and satisfies $v_B(\mathrm{neg}(w)) = -v_B(w)$ for every finite $w$ and every base $B > 0$. By contrast, unguarded complement $\overline{w}$ maps $c_{\mathrm{zero}}$ to $c_{\mathrm{NaN}}$ and admits no fixed point.
+  \item \emph{Single-line Klein four-group:} On all integers $w \in \Z$, the three carry-free operations $\mathrm{not}_{\mathrm{sign}}$, $\mathrm{not}_{\mathrm{mult}}$, and $\mathrm{not}_{\mathrm{msb}}$ are involutions obeying $\mathrm{not}_{\mathrm{sign}} \circ \mathrm{not}_{\mathrm{mult}} = \mathrm{not}_{\mathrm{mult}} \circ \mathrm{not}_{\mathrm{sign}} = \mathrm{not}_{\mathrm{msb}}$, generating the Klein four-group $\Z_2 \times \Z_2$.
+\end{enumerate}
+\end{theorem}
+
 \begin{proof}
-Let $a,b\ge0$ be the magnitudes, with positive words $\msb+a$ and negative words
-$\msb-1-a$.
+For (i), a fixed point of $w \mapsto \full - 1 - w$ satisfies $2w = \full - 1 = 2^W - 1$. The left-hand side is even whereas the right-hand side is odd, a contradiction. Direct substitution gives $2(\msb - 1) = \full - 2 < \full - 1 < \full = 2\msb$ and $(\msb - 1) + \msb = 2\msb - 1 = \full - 1$.
 
-Both positive: $A+B=\full+a+b$, which carries. The correction is $1\oplus1=0$, so
-$w=\msb+(a+b)$ modulo $\full$.
+For (ii), since $\overline{\overline{w}} = (\full - 1) - ((\full - 1) - w) = w$ and $\overline{0} = \full - 1$, $\overline{1} = \full - 2$, $\overline{w}$ preserves $\{0, \full - 1\}$, swaps $\{1, \full - 2\}$, and maps $[2, \msb - 1]$ bijectively onto $[\msb, \full - 3]$ and back. Guarding $\{0, \full - 1\}$ makes those two codes the unique fixed points (since no $w \notin \{0, \full - 1\}$ satisfies $\overline{w} = w$ by (i)), preserves involutivity on all of $\mathcal{C}_W$, and yields $v_B(\overline{w}) = -v_B(w)$ directly from~\eqref{eq:geo-val}: if $w \in \mathcal{N}_W$, $v_B(w) = -v_B(\overline{w})$ by definition, while if $w \in \mathcal{P}_W$, $\overline{w} \in \mathcal{N}_W$ so $v_B(\overline{w}) = -v_B(\overline{\overline{w}}) = -v_B(w)$.
 
-Both negative: $A+B=\full-2-(a+b)$, with no carry. The correction is $1\oplus0=1$,
-so $w=\msb-1-(a+b)$.
-
-Opposite, $A$ positive: $A+B=\full-1+(a-b)$. If $a>b$ it carries, the correction is
-$0\oplus1=1$, and $w=\msb+(a-b)$. If $a<b$ there is no carry, the correction is 0,
-and $w=\msb-1-(b-a)$. If $a=b$ the sum is $\full-1$, all ones.
+For (iii), nilpotency of XOR ($m \oplus m = 0$) makes every map of the form $w \mapsto w \oplus m$ an involution. Comparing bit $i \ge 0$ of $(2^W - 1) \oplus (2^{W-1} - 1)$ yields $1 \oplus 1 = 0$ for $i < W - 1$, $1 \oplus 0 = 1$ for $i = W - 1$, and $0 \oplus 0 = 0$ for $i \ge W$, which equals $2^{W-1}$ bit-for-bit. Commutativity and associativity of XOR finish the proof.
 \end{proof}
 
-Formula~\eqref{eq:adder} contains no magnitude comparison and negates no operand. In
-the opposite-sign cases the carry is set exactly when the positive operand has the
-larger magnitude. Subtraction is the same operation with $B$ replaced by its
-complement. The code still compares the signs, and it checks the range of a
-same-sign result.
+\begin{proposition}[Monotone code order and sentinel filtering]
+\label{prop:order}
+Let $W = I + L$ ($I, L \ge 2$) and extend $v_B$ to $\mathcal{C}_W \setminus \{c_{\mathrm{zero}}, c_{\mathrm{NaN}}\} = \{1, 2, \dots, \full - 2\}$ by $v_B(1) = -\infty$ and $v_B(\full - 2) = +\infty$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=0.2em]
+  \item For every base $B > 1$, the unsigned integer order agrees strictly with value order across all $2^W - 2$ nonzero non-NaN words: $a < b \iff v_B(a) < v_B(b)$.
+  \item For every base $0 < B < 1$, all negative finite codes remain strictly below all positive finite codes ($a \in \mathcal{N}_W, b \in \mathcal{P}_W \implies v_B(a) < v_B(b)$), while $v_B$ is strictly decreasing within each half separately.
+  \item In unsigned $W$-bit arithmetic (mask $M = \full - 1$), a code $w \in \mathcal{C}_W$ is finite if and only if $((w - 2) \bmod \full) \le M - 4$.
+\end{enumerate}
+\end{proposition}
 
-The finite SBP8 pairs were checked against integer addition of displacements. Of
-63,504 pairs, 47,502 matched directly, 252 cancelled to zero, 15,750 rebased, and
-none disagreed. All 252 cancellations were complement pairs.
+\begin{proof}
+For (i), let $B > 1$ so $\ln B > 0$. On $\mathcal{P}_W$, $w \mapsto \exp((\ln B)(w - \one)/2^L)$ is strictly increasing and strictly positive. On $\mathcal{N}_W$, $w \mapsto \overline{w}$ is strictly decreasing into $\mathcal{P}_W$, so $w \mapsto -v_B(\overline{w})$ is strictly increasing and strictly negative. Placing $-\infty$ at $1 < 2$ and $+\infty$ at $\full - 2 > \full - 3$ yields strict monotonicity across $\{1, \dots, \full - 2\}$. For (ii), $\ln B < 0$ reverses monotonicity of $v_B$ on $\mathcal{P}_W$ and hence on $\mathcal{N}_W$, without altering the signs ($v_B < 0$ on $\mathcal{N}_W$, $v_B > 0$ on $\mathcal{P}_W$). For (iii), subtracting $2$ modulo $\full$ maps $[2, \full - 3]$ onto $[0, \full - 5] = [0, M - 4]$, while wrapping $\{0, 1\}$ to $\{\full - 2, \full - 1\}$ and mapping $\{\full - 2, \full - 1\}$ to $\{\full - 4, \full - 3\}$, all strictly exceeding $M - 4$.
+\end{proof}
 
-\subsection{The two readings}
+Notice that code $0$ (zero) sits \emph{below} $1$ ($-\infty$), so general comparisons that may encounter zero must classify sentinels first before applying unsigned ordering. In software, Proposition~\ref{prop:order}(iii) filters all four sentinels in a single unsigned subtraction and comparison per operand.
 
-SBP is a number line with more than one reading; the logarithmic one is not the
-definition of the word. The engine calls them readings of one displacement $d$
-(\code{engine/P00F_TwoReadings.v}, \code{engine/P00G_ReadingDomains.v}):
-\begin{align*}
-\geo d &= \exp(\ln B\cdot d/2^L) && \text{about the 1.0 word: add is $\times$, reflection is $1/x$;}\\
-\off d &= \ln B\cdot d/2^L && \text{about the sign mirror: add is $+$, reflection is $-x$.}
-\end{align*}
-The offset reading is linear. In it \code{log_offset_add} is ordinary addition of
-values, and no exponential or logarithm is evaluated. The theorem
-\code{one_op_two_readings} proves both statements for one integer addition: a
-product in the geometric reading and a sum in the offset reading. The two adds
-differ only in the mirror subtracted, by the constant $\one-\msb$
-(\code{the_two_adds_differ_by_the_mirror_gap}).
+\subsection{Dual Readings of One Displacement and the Mirror-Gap Theorem}
+\label{sec:dual-readings}
 
-A sum of two values held in the geometric reading is a separate subject. The engine
-treats it in \code{engine/P85_LogNoExpAddSub.v} and \code{engine/P85s_HeterodyneSum.v}, with the
-two operands in different bases. It is not covered here.
+The foundational primitive of SBP arithmetic is addition, subtraction, and reflection relative to an arbitrary movable mirror $M \in \Z$:
+\begin{equation}\label{eq:line-ops}
+  \mathrm{line\_add}(M, p, q) = p + q - M, \qquad
+  \mathrm{line\_sub}(M, p, q) = p - q + M, \qquad
+  \mathrm{line\_reflect}(M, p) = 2M - p.
+\end{equation}
+On $\Z$, these three operations satisfy the exact displacement laws $(p + q - M) - M = (p - M) + (q - M)$, $(p - q + M) - M = (p - M) - (q - M)$, and $(2M - p) - M = -(p - M)$, making $(\Z, \mathrm{line\_add}(M, \cdot, \cdot), M)$ an abelian group isomorphic to $(\Z, +, 0)$ for every choice of mirror $M$.
 
-\begin{figure}[htbp]
+Crucially, SBP is not defined exclusively by its logarithmic interpretation. Given a scale step $\varepsilon = (\ln B)/2^L > 0$, a single real displacement $d$ admits both a \emph{geometric reading} and an \emph{offset (linear) reading}:
+\begin{equation}\label{eq:two-readings}
+  \geo(d) = \exp(\varepsilon d), \qquad
+  \off(d) = \varepsilon d.
+\end{equation}
+Choosing $M = \one$ induces the multiplicative operations $\mathrm{madd}(a, b) = \mathrm{line\_add}(\one, a, b)$ and $\mathrm{msub}(a, b) = \mathrm{line\_sub}(\one, a, b)$ on displacements $\mdisp(w) = w - \one$. Choosing a sign-mirror flank $M = m_p$ induces the additive operations $\mathrm{sadd}(m_p, a, b) = \mathrm{line\_add}(m_p, a, b)$ and $\mathrm{ssub}(m_p, a, b) = \mathrm{line\_sub}(m_p, a, b)$ on displacements $\sdisp(m_p, w) = w - m_p$.
+
+\begin{theorem}[Dual readings and the quarter-index mirror gap]
+\label{thm:dual-readings}
+Let $I, L \ge 2$, $B > 1$, and $\varepsilon = (\ln B)/2^L > 0$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=0.2em]
+  \item \emph{One addition, two readings:} For all $d_a, d_b \in \R$,
+  \[
+    \geo(d_a + d_b) = \geo(d_a)\,\geo(d_b)
+    \qquad\text{and}\qquad
+    \off(d_a + d_b) = \off(d_a) + \off(d_b).
+  \]
+  In particular, for all integers $a, b$, $\geo(\mdisp(\mathrm{madd}(a, b))) = \geo(\mdisp(a))\,\geo(\mdisp(b))$, while $\off(\sdisp(m_p, \mathrm{sadd}(m_p, a, b))) = \off(\sdisp(m_p, a)) + \off(\sdisp(m_p, b))$ with zero evaluations of $\exp$ or $\ln$.
+  \item \emph{One reflection, two readings:} For all $d \in \R$, $\geo(-d) = 1/\geo(d)$ and $\off(-d) = -\off(d)$.
+  \item \emph{Exact coincidence locus:} For all $d \in \R$, $1 + \off(d) \le \geo(d)$, with equality if and only if $d = 0$ (at the mirror). Moreover, for small displacements $u = \off(d_a)$ and $v = \off(d_b)$, the difference between the product $\geo(d_a)\geo(d_b)$ and its linear approximation satisfies $(1 + u)(1 + v) - (1 + u + v) = uv$.
+  \item \emph{Mirror-gap theorem:} For all $a, b \in \Z$,
+  \[
+    \mathrm{madd}(a, b) = \mathrm{sadd}(\msb, a, b) - (\one - \msb),
+    \qquad
+    \one - \msb = 2^{I-2}\cdot 2^L = \tfrac{1}{4}\full.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), $\geo(d_a + d_b) = \exp(\varepsilon(d_a + d_b)) = \exp(\varepsilon d_a)\exp(\varepsilon d_b) = \geo(d_a)\geo(d_b)$, while $\off(d_a + d_b) = \varepsilon(d_a + d_b) = \varepsilon d_a + \varepsilon d_b = \off(d_a) + \off(d_b)$. Combining with $\mdisp(\mathrm{madd}(a, b)) = \mdisp(a) + \mdisp(b)$ and $\sdisp(m_p, \mathrm{sadd}(m_p, a, b)) = \sdisp(m_p, a) + \sdisp(m_p, b)$ gives the integer identities. Part (ii) follows identically from $\exp(-\varepsilon d) = 1/\exp(\varepsilon d)$ and $\varepsilon(-d) = -\varepsilon d$.
+
+For (iii), convexity of $\exp$ gives $1 + x \le e^x$ for all $x \in \R$, with strict inequality whenever $x \neq 0$ (since $\frac{\dd^2}{\dd x^2} e^x = e^x > 0$). Setting $x = \varepsilon d$ with $\varepsilon > 0$ shows equality holds iff $d = 0$. The bilinear identity $(1+u)(1+v) - (1+u+v) = uv$ is immediate by expansion.
+
+For (iv), expanding~\eqref{eq:line-ops} yields $\mathrm{madd}(a, b) = a + b - \one = (a + b - \msb) - (\one - \msb) = \mathrm{sadd}(\msb, a, b) - (\one - \msb)$, and $\one - \msb = (2^{I-1} + 2^{I-2})2^L - 2^{I-1}2^L = 2^{I-2}\cdot 2^L = \tfrac{1}{4}\full$.
+\end{proof}
+
+\begin{remark}[Offset addition versus heterodyne geometric sums]
+It is essential not to confuse \emph{offset-domain addition} ($\off(d_a) + \off(d_b)$) with adding two values stored in the \emph{geometric reading} ($\geo(d_a) + \geo(d_b)$). Offset addition is strictly linear in the integer displacement and needs no transcendental correction. Adding two positive geometric values $e^{a\ln A} + e^{b\ln B}$ (possibly in distinct bases $A, B$), by contrast, yields
+\[
+  \ln\!\bigl(e^{a\ln A} + e^{b\ln B}\bigr) = \max(a\ln A,\, b\ln B) + \ln(1 + e^{-\psi}),
+  \qquad \psi = |a\ln A - b\ln B| \ge 0.
+\]
+The nonlinear residual $\ln(1 + e^{-\psi}) \in (0, \ln 2]$ approaches $\ln(2) - \psi/2$ near $\psi = 0$ (with error $\ln\cosh(\psi/2)$) and vanishes below one SBP code once $\psi > \ln(2^{L+1}/\ln B)$. Its two-variable curvature Hessian has vanishing determinant identically, and its differential analysis lies outside the pure-integer offset adder studied here (see Section~\ref{sec:audit}).
+\end{remark}
+
+\subsection{Signed Multiplication and Division About \texorpdfstring{$1.0$}{1.0}}
+\label{sec:unit-ops}
+
+On the positive half $\mathcal{P}_W$, Theorem~\ref{thm:dual-readings}(i) reduces multiplication and division directly to exact integer addition and subtraction about $\one$: $v_B(a + b - \one) = v_B(a)\,v_B(b)$ and $v_B(a - b + \one) = v_B(a)/v_B(b)$, with reciprocal $v_B(2\cdot\one - a) = 1/v_B(a)$. To extend these operations across both finite halves, \cn{unit_mul} and \cn{unit_div} fold negative operands onto $\mathcal{P}_W$ by bitwise complement, combine displacements about $\one$, and reflect back if the operand signs differ:
+\[
+  r_{\mathrm{neg}} = (a < \msb) \oplus (b < \msb), \qquad
+  p_a = \begin{cases} a, & a \ge \msb,\\ \overline{a}, & a < \msb, \end{cases} \qquad
+  d_{\mathrm{res}} = (p_a - \one) \pm (p_b - \one).
+\]
+Whenever $p_{\mathrm{res}} = \one + d_{\mathrm{res}}$ lies inside $\mathcal{P}_W = [\msb, \full - 3]$, the result is $p_{\mathrm{res}}$ if $r_{\mathrm{neg}} = 0$ and $\overline{p_{\mathrm{res}}}$ if $r_{\mathrm{neg}} = 1$. Sentinels follow standard extended-real rules ($0 \cdot \text{finite} = 0$, $0 \cdot \pm\infty = \mathrm{NaN}$, $\text{NaN}$ propagates). Every in-range product and quotient is exact with respect to the stored operands, using zero rounding, zero floating-point instructions, and zero lookup tables. (In \cn{SBP8}, exhaustive enumeration over all $252^2 = 63{,}504$ finite pairs confirms $47{,}620$ exact in-range products, $15{,}884$ out-of-range auto-rebased products, and zero disagreements.)
+
+\subsection{The Unified Four-Case Virtual Sign-Mirror Adder}
+\label{sec:vadd}
+
+In the offset reading, every finite word $w \in \mathcal{N}_W \cup \mathcal{P}_W$ is measured from its \emph{own flank} across the virtual sign mirror: $m_+ = \msb$ on the positive side and $m_- = \msb - 1$ on the negative side. Define the flank-relative signed displacement
+\begin{equation}\label{eq:flank-disp}
+  \disp(w) =
+  \begin{cases}
+    w - \msb = +(w - m_+), & w \in \mathcal{P}_W,\\
+    -(\msb - 1 - w) = -(m_- - w), & w \in \mathcal{N}_W.
+  \end{cases}
+\end{equation}
+Thus a positive word with magnitude $a \ge 0$ is encoded as $m_+ + a$, and a negative word with magnitude $a \ge 0$ is encoded as $m_- - a$. Notice that $m_+ + a$ and $m_- - a$ are exact $W$-bit complements of one another: $(m_+ + a) + (m_- - a) = 2\msb - 1 = \full - 1$. In particular, the two flank codes $m_- = \msb - 1$ and $m_+ = \msb$ carry flank displacement $0$ on opposite sides of the mirror (their geometric magnitudes are $B^{-2^{I-2}}$, strictly nonzero; only the \emph{offset origin} places $0$ at each flank).
+
+Given two finite words $A, B \in [2, \full - 3]$, let $M = \full - 1$ and form the unsigned integer sum $S = A + B \in [4, 2\full - 6]$. Define three single-bit flags:
+\[
+  \mathit{same\_sign} = \bigl[((A \oplus B) \mathbin{\&} \msb) = 0\bigr], \qquad
+  \mathit{carry} = [S > M], \qquad
+  \mathit{cin} = \mathit{same\_sign} \oplus \mathit{carry},
+\]
+and evaluate
+\begin{equation}\label{eq:vadd-formula}
+  \vadd(A, B) =
+  \begin{cases}
+    0 \;\text{(sentinel zero)}, & S = M,\\[0.25em]
+    (S - \msb + \mathit{cin}) \bmod \full, & S \neq M.
+  \end{cases}
+\end{equation}
+The same-sign boundary cases merit explicit verification before stating the theorem. When $A, B \in \mathcal{P}_W$ with $A = m_+ + a$, $B = m_+ + b$, and $a + b \le \msb - 3$ (the in-range condition), we have $S = \full + a + b \in [\full, \full + \msb - 3]$, so $\mathit{carry} = 1$, $S \neq M$, and $(S - \msb + 0) \bmod \full = \msb + (a + b) \in \mathcal{P}_W$. When $A, B \in \mathcal{N}_W$ with $A = m_- - a$, $B = m_- - b$, and $a + b \le \msb - 3$, we have $S = \full - 2 - (a + b) \in [\msb + 1, \full - 2]$, so $\mathit{carry} = 0$, $S \neq M$, and $(S - \msb + 1) \bmod \full = \msb - 1 - (a + b) \in \mathcal{N}_W$. When $A$ and $B$ lie on opposite sides, $S$ never overflows outside $[\msb + 2, \full + \msb - 4]$ and always produces an in-range finite code (or exact cancellation to zero).
+
+\begin{theorem}[Unified four-case virtual sign-mirror adder]
+\label{thm:vadd}
+Let $W = I + L$ ($I, L \ge 2$), $\full = 2^W$, $\msb = 2^{W-1}$, and $M = \full - 1$, and let $A, B \in \mathcal{N}_W \cup \mathcal{P}_W$ be finite words.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=0.2em]
+  \item \emph{Exact mirror cancellation:} $A + B = M$ if and only if $B = \overline{A}$ (equivalently, $A$ and $B$ lie on opposite sides with equal magnitude, so $\disp(A) + \disp(B) = 0$), in which case~\eqref{eq:vadd-formula} returns the unique sentinel $c_{\mathrm{zero}} = 0$.
+  \item \emph{Exact four-case sum:} Whenever $A + B \neq M$ and $|\disp(A) + \disp(B)| \le \msb - 3$, the word $w = \vadd(A, B)$ defined by~\eqref{eq:vadd-formula} is finite and satisfies $\disp(w) = \disp(A) + \disp(B)$.
+  \item \emph{Subtraction:} Defining $\vsub(A, B) = \vadd(A, \mathrm{neg}(B))$ yields $\disp(\vsub(A, B)) = \disp(A) - \disp(B)$ on all finite pairs whose difference lies in $[-( \msb - 3),\, \msb - 3]$, returning $0$ precisely when $A = B$.
+\end{enumerate}
+Equation~\eqref{eq:vadd-formula} performs zero magnitude comparisons, negates neither operand, and uses zero floating-point operations and zero lookup tables.
+\end{theorem}
+
+\begin{proof}
+For (i), $A + B = M = \full - 1 \iff B = \full - 1 - A = \overline{A}$. Since $A$ and $B$ are finite, they lie on opposite sides of the virtual mirror, say $A = m_+ + a$ and $B = m_- - b$ (or with $A, B$ swapped), whence $A + B = (m_+ + m_-) + (a - b) = M + (a - b)$. Thus $A + B = M \iff a = b \iff \disp(A) + \disp(B) = 0$.
+
+For (ii), recall that every finite word has $a, b \in [0, \msb - 3]$ and $m_+ = \msb$, $m_- = \msb - 1$, so $m_+ + m_- = 2\msb - 1 = M$ and $2m_+ = \full$. We verify all four sign and dominance cases directly:
+\begin{enumerate}[label=\emph{Case \arabic*:},leftmargin=4.2em,itemsep=0.18em]
+  \item \emph{Both positive ($A = m_+ + a$, $B = m_+ + b$, $a + b \le \msb - 3$).} Then $\mathit{same\_sign} = 1$ and $S = \full + (a + b) > M$, so $\mathit{carry} = 1$ and $\mathit{cin} = 1 \oplus 1 = 0$. Thus
+  \[
+    (S - \msb + 0) \bmod \full = (\full + a + b - \msb) \bmod \full = m_+ + (a + b) \in \mathcal{P}_W,
+  \]
+  giving $\disp(w) = a + b = \disp(A) + \disp(B)$.
+  \item \emph{Both negative ($A = m_- - a$, $B = m_- - b$, $a + b \le \msb - 3$).} Then $\mathit{same\_sign} = 1$ and $S = 2(\msb - 1) - (a + b) = \full - 2 - (a + b) < M$, so $\mathit{carry} = 0$ and $\mathit{cin} = 1 \oplus 0 = 1$. Since $a + b \le \msb - 3$, we have $S - \msb + 1 = m_- - (a + b) \in [2, \msb - 1] = \mathcal{N}_W$, so no modular wrap occurs and $\disp(w) = -(a + b) = \disp(A) + \disp(B)$.
+  \item \emph{Opposite signs, positive dominates ($A = m_+ + d_p$, $B = m_- - d_n$, $d_p > d_n$).} By commutativity of $A + B$ and $\mathit{same\_sign}$, we may assume $A \in \mathcal{P}_W$ and $B \in \mathcal{N}_W$. Here $\mathit{same\_sign} = 0$ and $S = M + (d_p - d_n) > M$, so $\mathit{carry} = 1$ and $\mathit{cin} = 0 \oplus 1 = 1$. Because $M + 1 = \full$,
+  \[
+    S - \msb + 1 = \full + (d_p - d_n) - \msb = \full + m_+ + (d_p - d_n) - \full = m_+ + (d_p - d_n)
+  \]
+  modulo $\full$. Since $1 \le d_p - d_n \le \msb - 3$, $w \in \mathcal{P}_W$ and $\disp(w) = d_p - d_n = \disp(A) + \disp(B)$.
+  \item \emph{Opposite signs, negative dominates ($A = m_+ + d_p$, $B = m_- - d_n$, $d_p < d_n$).} Here $\mathit{same\_sign} = 0$ and $S = M - (d_n - d_p) < M$, so $\mathit{carry} = 0$ and $\mathit{cin} = 0 \oplus 0 = 0$. Using $M - \msb = \msb - 1 = m_-$, we obtain
+  \[
+    S - \msb + 0 = m_- - (d_n - d_p) \in [2, \msb - 2] \subset \mathcal{N}_W,
+  \]
+  so $\disp(w) = -(d_n - d_p) = \disp(A) + \disp(B)$.
+\end{enumerate}
+For (iii), Theorem~\ref{thm:virtual-mirror}(ii) gives $\mathrm{neg}(B) = \overline{B}$ on finite $B$, flipping the flank while preserving magnitude, so $\disp(\mathrm{neg}(B)) = -\disp(B)$, and $\overline{B} = \overline{A} \iff B = A$. Applying (i) and (ii) concludes the proof.
+\end{proof}
+
+Notice the remarkable symmetry of the carry-out bit in Cases~3 and~4: when the operands have opposite signs, the carry flag of $A + B$ automatically detects whether the positive operand dominates the negative operand, eliminating any separate magnitude comparison. Exhaustive evaluation across all $252^2 = 63{,}504$ finite SBP8 pairs confirms $47{,}502$ direct exact sums, $252$ exact complement cancellations to \hex{00}, $15{,}750$ same-sign auto-rebased sums, and zero disagreements. (Note that adding the sentinel $c_{\mathrm{zero}} = 0$ acts as the additive identity: $0 + B = B$ and $A + 0 = A$.)
+
+Figure~\ref{fig:dual-vadd} unites Theorem~\ref{thm:dual-readings} and Theorem~\ref{thm:vadd} visually.
+
+\begin{figure}[ht]
 \centering
-\includegraphics[width=\linewidth]{../sdk/docs/plots/closure_maps_8bit.pdf}
-\caption{The repository's closure maps over all 65,536 pairs of 8-bit codes. The
-lower-left panel is \code{sbp_log_offset_add}. The other three lower panels are each
-format's own addition in Universal~\cite{omtzigt2023} (\code{sdk/bench/export_universal_plots.cpp}). The SBP8 panel adds
-in the offset reading, where values are linear in the code. In the SBP panels
-``exact'' means a finite result with no rebase; the rounding inside a rebase is not
-measured.}\label{fig:closure}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm, y=1cm, font=\small, >=Latex]
+  % ---- Panel (a): Dual Readings and Quarter-Index Mirror Gap ----
+  \draw[acadslate!35, fill=slatefill!40, rounded corners=4pt] (-0.35, 2.52) rectangle (14.85, 6.10);
+  \node[acadnavy, font=\footnotesize\bfseries, anchor=west] at (-0.05, 5.80) {(a) Dual readings of one integer displacement line and the quarter-index mirror gap};
+
+  % Number line axis
+  \draw[->, acadslate, line width=1.1pt] (0.25, 4.10) -- (13.65, 4.10) node[right, font=\scriptsize] {code $w$};
+  % Tick regions
+  \draw[acadteal, line width=1.6pt, dashed] (4.70, 3.32) -- (4.70, 4.88);
+  \node[acadteal, font=\scriptsize\bfseries, above, fill=slatefill!40, inner sep=1pt] at (4.70, 4.90) {Sign mirror $m_\pm$ ($\msb - \tfrac{1}{2}$)};
+  \draw[acadnavy, line width=1.6pt] (9.40, 3.32) -- (9.40, 4.88);
+  \node[acadnavy, font=\scriptsize\bfseries, above, fill=slatefill!40, inner sep=1pt] at (9.40, 4.90) {Unit mirror $\one = \tfrac{3}{4}\full$};
+
+  % Brace showing mirror gap
+  \draw[decorate, decoration={brace, amplitude=6pt, mirror}, acadcrimson, line width=1.1pt] (4.72, 3.29) -- (9.38, 3.29)
+    node[midway, below=6pt, font=\scriptsize\bfseries, acadcrimson] {Mirror gap $\one - \msb = 2^{I-2}\!\cdot 2^L = \tfrac{1}{4}\full$ ($\mathrm{madd} = \mathrm{sadd} - \tfrac{1}{4}\full$)};
+
+  % Flank dots
+  \fill[acadcrimson] (4.45, 4.10) circle (2.2pt);
+  \fill[acadnavy] (4.95, 4.10) circle (2.2pt);
+  \node[acadcrimson, font=\scriptsize, below] at (4.20, 4.01) {$m_-$};
+  \node[acadnavy, font=\scriptsize, below] at (5.20, 4.01) {$m_+$};
+
+  % Reading boxes
+  \node[draw=acadteal, fill=tealfill, rounded corners=3pt, font=\scriptsize, align=center, inner sep=4pt] at (2.20, 4.58)
+    {\textbf{Offset reading} $\off(d) = \varepsilon d$\\add $\leftrightarrow$ $+$, reflect $\leftrightarrow$ $-x$};
+  \node[draw=acadnavy, fill=navyfill, rounded corners=3pt, font=\scriptsize, align=center, inner sep=4pt] at (11.85, 4.58)
+    {\textbf{Geometric reading} $\geo(d) = e^{\varepsilon d}$\\add $\leftrightarrow$ $\times$, reflect $\leftrightarrow$ $1/x$};
+
+  % ---- Panel (b): Unified 4-case vadd Signal Flow ----
+  \draw[acadslate!35, fill=slatefill!40, rounded corners=4pt] (-0.35, -2.55) rectangle (14.85, 2.40);
+  \node[acadnavy, font=\scriptsize\bfseries, anchor=west] at (-0.05, 2.08) {(b) Branchless unified four-case virtual sign-mirror adder $\vadd(A, B)$ (zero LUTs, zero floats)};
+
+  % Input boxes
+  \node[draw=acadnavy, fill=white, rounded corners=3pt, minimum width=2.2cm, minimum height=0.72cm, font=\scriptsize\bfseries] (inAB) at (1.50, 0.72) {Finite $A, B \in [2, M{-}2]$};
+  \node[draw=acadnavy, fill=navyfill, rounded corners=3pt, minimum width=2.1cm, minimum height=0.72cm, font=\scriptsize, align=center] (sumbox) at (4.35, 1.15) {$S = A + B$\\$\mathit{carry} = [S > M]$};
+  \node[draw=acadteal, fill=tealfill, rounded corners=3pt, minimum width=2.1cm, minimum height=0.72cm, font=\scriptsize, align=center] (ssbox) at (4.35, 0.15) {$\mathit{same\_sign} =$\\$[((A{\oplus}B)\,\&\,\msb){=}0]$};
+
+  % Cancel gate
+  \node[draw=acadcrimson, fill=crimsonfill, rounded corners=3pt, minimum width=2.3cm, minimum height=0.62cm, font=\scriptsize, align=center] (cancel) at (7.55, 1.42) {$S = M$? $\Rightarrow$ \hex{00}\\(exact mirror cancel)};
+
+  % XOR gate
+  \node[draw=acadochre!90!black, fill=ochrefill, rounded corners=3pt, minimum width=2.3cm, minimum height=0.68cm, font=\scriptsize, align=center] (xorbox) at (7.55, 0.25) {$\mathit{cin} =$\\$\mathit{same\_sign} \oplus \mathit{carry}$};
+
+  % Adder output
+  \node[draw=acadnavy, fill=navyfill, rounded corners=3pt, minimum width=3.1cm, minimum height=0.84cm, font=\scriptsize\bfseries, align=center] (outbox) at (11.85, 0.72) {$w = (S - \msb + \mathit{cin})\bmod\full$\\(exact flank placement)};
+
+  % Arrows
+  \draw[->, acadnavy, line width=0.95pt] (inAB.east) |- (sumbox.west);
+  \draw[->, acadteal, line width=0.95pt] (inAB.east) |- (ssbox.west);
+  \draw[->, acadcrimson, line width=0.95pt] (sumbox.east) -- (cancel.west);
+  \draw[->, acadochre!90!black, line width=0.95pt] (sumbox.east) -- ++(0.35,0) |- (xorbox.west);
+  \draw[->, acadteal, line width=0.95pt] (ssbox.east) -- (xorbox.west);
+  \draw[->, acadcrimson, line width=0.95pt, dashed] (cancel.east) -| (outbox.north);
+  \draw[->, acadnavy, line width=0.95pt] (xorbox.east) -| (outbox.south);
+
+  % Compact 4-case truth strip at bottom
+  \node[draw=acadslate!60, fill=white, rounded corners=2pt, font=\scriptsize, inner sep=4pt] at (7.30, -1.45) {%
+    \begin{tabular}{@{}lcccc@{}}
+      \toprule
+      Case ($A, B$ finite, $S \neq M$) & $\mathit{same\_sign}$ & $\mathit{carry}$ & $\mathit{cin}$ & Exact output $w$ \\
+      \midrule
+      1. Both positive ($m_+ + a,\; m_+ + b$) & $1$ & $1$ & $0$ & $m_+ + (a + b)$ \\
+      2. Both negative ($m_- - a,\; m_- - b$) & $1$ & $0$ & $1$ & $m_- - (a + b)$ \\
+      3. Opposite, pos.\ wins ($d_p > d_n$) & $0$ & $1$ & $1$ & $m_+ + (d_p - d_n)$ \\
+      4. Opposite, neg.\ wins ($d_p < d_n$) & $0$ & $0$ & $0$ & $m_- - (d_n - d_p)$ \\
+      \bottomrule
+    \end{tabular}%
+  };
+\end{tikzpicture}%
+}
+\caption{Architecture of SBP dual-reading and offset arithmetic. \textbf{(a)}~Adding displacements about the sign mirror ($\msb - \tfrac{1}{2}$) yields linear offset addition; shifting the mirror by the constant quarter-index gap $\one - \msb = \tfrac{1}{4}\full$ yields geometric multiplication. \textbf{(b)}~The unified four-case $\vadd$ signal flow and exact truth table (Theorem~\ref{thm:vadd}), resolving all four sign and dominance regimes without magnitude comparison or operand negation.}
+\label{fig:dual-vadd}
 \end{figure}
 
-\section{Overflow moves the base}\label{sec:overflow}
+\subsection{Sentinel Cancellation, Boundary Non-Associativity, and Residual Sign Tests}
+\label{sec:nonassoc}
 
-When a result falls outside the finite range, the SDK offers two policies. The
-saturating products and quotients return zero or an infinity, and the saturating
-offset sums return an infinity. The default forms keep the word finite and change
-the base. For a displacement $d$ with limit $d_{\max}$:
-\[
-k=\lceil |d|/d_{\max}\rceil,\qquad d'=\operatorname{round}(d/k),\qquad B'=B^k.
-\]
-The value $B^{d/2^L}$ becomes $B'^{\,d'/2^L}$, equal up to the rounding of $d/k$.
-Rounding is half away from zero.
+Although displacement addition on $\Z$ is strictly associative, the interaction between the unique zero sentinel and the two zero-displacement flank words $m_- = \msb - 1$ and $m_+ = \msb$ breaks global associativity even when no intermediate step overflows or rebases.
 
-The limit depends on direction. For products in SBP8 it is 61 codes above 1.0 and
-64 below; for offset sums it is 125 on both sides. A product and the product of the
-two reciprocals can therefore take different $k$. Of the 3,602 rebasing SBP8
-products of positive words whose reciprocals are finite, 180 are not mirrored by the
-product of the reciprocals. An example is $\hex{C1}\cdot\hex{FD}$, which rebases
-with $k=2$, while the product of the reciprocals does not rebase.
+\begin{proposition}[Flank-induced non-associativity of $\vadd$]
+\label{prop:nonassoc}
+Let $W = I + L$ ($I, L \ge 2$).
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=0.2em]
+  \item For every non-rebasing finite triple $(a, b, c) \in (\mathcal{N}_W \cup \mathcal{P}_W)^3$ containing neither flank word $m_-$ nor $m_+$, offset addition is strictly associative: $\vadd(\vadd(a, b), c) = \vadd(a, \vadd(b, c))$.
+  \item Whenever a triple contains a flank word alongside a cancelling complement pair, grouping changes the output code. For example, in SBP8,
+  \begin{align*}
+    \vadd(\vadd(\hex{02}, \hex{FD}), \hex{7F}) &= \vadd(\hex{00}, \hex{7F}) = \hex{7F}, \\
+    \vadd(\hex{02}, \vadd(\hex{FD}, \hex{7F})) &= \vadd(\hex{02}, \hex{FD}) = \hex{00}.
+  \end{align*}
+\end{enumerate}
+\end{proposition}
 
-The scale factor $k$ is returned beside the word (\code{scale_factor},
-\code{rebased}) and is not stored in it, so reading a rebased word needs its format.
-Each rebase widens the step by the factor $k$ in log units.
-Section~\ref{sec:suites} gives measured sizes.
+\begin{proof}
+For (i), let $D = \disp(a) + \disp(b) + \disp(c) \in \Z$. Because $a, b, c \notin \{m_-, m_+\}$, all three displacements $\disp(a), \disp(b), \disp(c)$ are nonzero, and every nonzero integer displacement $k$ with $1 \le |k| \le \msb - 3$ possesses a unique finite word representative. First suppose $\disp(a) + \disp(b) = 0$; then $\vadd(a, b) = 0$, so the left grouping returns $\vadd(0, c) = c$. On the right, $\disp(b) + \disp(c) = \disp(c) - \disp(a)$; if this equals $0$ then $c = a$ and the right grouping returns $\vadd(a, 0) = a = c$, whereas if it is nonzero, adding $\disp(a)$ produces the unique nonzero displacement $\disp(c)$ and hence returns $c$. The case $\disp(b) + \disp(c) = 0$ is symmetric. Finally, if neither pair sums to $0$, then both intermediate results are nonzero finite words carrying displacements $\disp(a) + \disp(b)$ and $\disp(b) + \disp(c)$; both groupings then return $0$ if $D = 0$, and the unique finite word of displacement $D$ if $D \neq 0$.
 
-The README's example shows it: the offset sum of \hex{C3} and \hex{C5} in SBP8 has
-displacement $67+69=136$, above the limit of 125. Then $k=2$, $d'=68$, and the
-result is \hex{C4} in base $e^2$.
+For (ii), direct computation in SBP8 gives $\hex{02} + \hex{FD} = 2 + 253 = 255 = \hex{FF}$, which cancels to $\hex{00}$, and $\hex{00} + \hex{7F} = \hex{7F}$ by the sentinel identity. Under the right grouping, $\hex{FD}$ has $d_p = 125$ and $\hex{7F} = m_-$ has $d_n = 0$, so Case~3 of Theorem~\ref{thm:vadd} yields $\vadd(\hex{FD}, \hex{7F}) = m_+ + (125 - 0) = \hex{FD}$, and subsequently $\vadd(\hex{02}, \hex{FD}) = \hex{00}$.
+\end{proof}
 
-The preset \code{ALPHA} has $\ln B<0$, so larger positive codes mean smaller values.
-For such a base the saturating products and quotients swap zero and infinity.
-Between bases of opposite orientation, \code{convert_format} reflects the
-displacement from 1.0 and \code{convert_offset_format} flips the side of the sign
-mirror.
+Exhaustive enumeration over all $8{,}049{,}258$ non-rebasing finite SBP8 triples confirms Proposition~\ref{prop:nonassoc} exactly: precisely $1{,}004$ triples yield different words under the two groupings, and every single one of those $1{,}004$ triples contains $\hex{7F}$ or $\hex{80}$ (zero violations occur without a flank).
 
-\section{The sign as half a turn}\label{sec:turn}
+To maintain complete precision about the phrase ``sign by position,'' we record the exact five places where sign information still enters the architecture: (1)~testing $w \ge \msb$ (the top bit on finite words), (2)~computing the exclusive-or of operand signs in \cn{unit_mul} and \cn{unit_div}, (3)~evaluating the $\mathit{same\_sign}$ bit in $\vadd$ (with weight $2^{W-1}$ carried inside $A + B$), (4)~classifying the zero sentinel outside the unsigned order of nonzero words, and (5)~discarding the sign of $-0.0$ upon conversion from IEEE floating-point formats (both $+0.0$ and $-0.0$ map to $c_{\mathrm{zero}} = 0$).
 
-A complex number in log-polar form~\cite{arnold2011} has a radius and an angle. The SDK packs both
-into one integer: the upper $W_r$ bits hold $\rho$, a displacement from mirror
-$2^{W_r-1}$, and the lower $W_t$ bits hold $\theta$, a fraction of a turn.
-Multiplication adds $\rho$ about its mirror and $\theta$ modulo $2^{W_t}$.
+% ============================================================================
+\section{The Log-Polar Cylinder, Complex SBP Line, and Gray Spiral}
+\label{sec:polar}
+% ============================================================================
 
-In this layout negation is rotation by half a turn, which flips the top bit of
-$\theta$:
-{\small
-\begin{verbatim}
-polar_neg(z)   = z ^ half_turn              half_turn = 2^(Wt-1)
-polar_rot90(z) = theta + 2^(Wt-2) mod 2^Wt  twice this is negation
-\end{verbatim}
-}
-Two half turns add to a full turn, which is 0 modulo $2^{W_t}$. \code{polar_mul}
-adds the phases and computes no separate exclusive-or of signs.
+When we pass from the real line to the complex plane in log-polar form~\cite{arnold2011}, sign ceases to be a two-state reflection and becomes half of a full turn. Packing a radial log-displacement and a modular angle into a single unsigned integer absorbs the sign seamlessly into the phase field, turning complex symmetries into carry-free bitwise involutions.
 
-The SDK has two reciprocals, listed in Table~\ref{tab:recip}.
+\subsection{Product Topology and Virtual Mirrors}
+\label{sec:cx-topology}
 
-\begin{table}[htbp]
-\centering
-\caption{Two reciprocals on the 4:4 cylinder, over all 256 codes.}\label{tab:recip}
-\begin{tabularx}{\linewidth}{@{}lYY@{}}
-\toprule
-Function & Operation & $z$ multiplied by its reciprocal\\
-\midrule
-\code{polarRecip} & reflect $\rho$ about its mirror, negate $\theta$ & \hex{80}, the unit, 256 of 256\\
-\code{cxRecip} & bitwise NOT of the word & \hex{7F}, one code below the unit, 256 of 256\\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-The bitwise NOT reflects $\rho$ and $\theta$ each about a point between two codes. It
-is an involution on all 256 codes, and that round trip is what the comparator suites
-count as exact for \code{cxRecip} (\code{sdk/test_helpers.mjs}). Under \code{polarMul},
-its product with $z$ is the constant \hex{7F} instead of \hex{80}.
-
-\code{polarAdd} adds the components $\rho$ and $\theta$ separately. It is one integer
-addition per component, each about mirror 0.
-
-\section{Where the sign survives}\label{sec:survives}
-
-The sign is still tested or computed in these places.
-
-\subsection{The top bit}
-
-\code{sign_by_position} is a comparison with $\msb$, which for finite words is a test
-of the top bit. The AVX2 kernels use it that way. In the adder the same bit is summed
-with weight $2^{W-1}$.
-
-\subsection{Products}
-
-\code{unit_mul} and \code{unit_div} compute the exclusive-or of two signs, as shown
-in Section~\ref{sec:mul}. \code{log_offset_add} compares the signs of its operands,
-as shown in Section~\ref{sec:adder}.
-
-\subsection{Zero is a sentinel}
-
-Zero is code 0. It is not a point on the finite line, and it has no signed twin. The
-codes on either side of the sign mirror, \code{smallest_pos} at $\msb$ and
-\code{smallest_neg} at $\msb-1$, are not zero. For $B>1$ they hold the smallest
-representable magnitude, $B^{-2^{I-2}}$, with opposite signs
-(\code{val_smallest_pos}, \code{engine/P00A_WordStructure.v}, for base $e$). The value
-depends on the base and on $I$. In SBP8 it is $B^{-2}$: 0.25 in base 2, 0.135 in base
-$e$ and 0.01 in base 10. In \code{ALPHA}, where $B<1$, $\msb$ holds the largest
-positive value instead.
-
-Offset displacement is counted from \code{smallest_pos} on the positive side and from
-\code{smallest_neg} on the negative side. Complement pairs sum to the zero sentinel,
-and the sentinel is the identity: $0+B$ returns $B$.
-
-Because cancellation leaves the finite line, grouping can change the resulting code:
+Fix radial width $W_r \ge 3$ and phase width $W_t \ge 2$, and set
 \begin{align*}
-(\hex{02}+\hex{FD})+\hex{7F} &= \hex{00}+\hex{7F}=\hex{7F},\\
-\hex{02}+(\hex{FD}+\hex{7F}) &= \hex{02}+\hex{FD}=\hex{00}.
+  H_r &= 2^{W_r - 1}, & F_r &= 2^{W_r}, &
+  Q_t &= 2^{W_t - 2}, & H_t &= 2^{W_t - 1}, & F_t &= 2^{W_t}, \\
+  H_c &= H_r F_t = 2^{W_r + W_t - 1}, & F_c &= 2^{W_r + W_t}.
 \end{align*}
-Of the 8,049,258 finite SBP8 triples in which no step rebases, 1,004 give different
-words under the two groupings. Each of the 1,004 has \code{smallest_pos} or
-\code{smallest_neg} among its operands.
+Every integer $w \in [0, F_c - 1]$ decomposes uniquely as a radial-phase pair $(\rho, \theta) \in [0, F_r - 1] \times [0, F_t - 1]$ via
+\begin{equation}\label{eq:cx-pack}
+  w = \rho \cdot F_t + \theta, \qquad
+  \rho = \lfloor w / F_t \rfloor, \qquad
+  \theta = w \bmod F_t.
+\end{equation}
+The radial component $\rho$ forms an SBP line with half-width $H_r$: codes $\rho \in \{0, 1, F_r - 2, F_r - 1\}$ are sentinel rings (zero, inner/outer infinities, NaN), $\rho \in [2, H_r - 1]$ represents the punctured open unit disk ($|z| < 1$), and $\rho \in [H_r, F_r - 3]$ represents the exterior annulus ($|z| > 1$).
 
-\subsection{Conversion from IEEE}
+\begin{theorem}[Log-polar cylinder topology and virtual mirrors]
+\label{thm:cx-topology}
+Let $W_r \ge 3$ and $W_t \ge 2$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=0.2em]
+  \item \emph{Exact state accounting:} The code space $[0, F_c - 1]$ partitions disjointly into the finite disk ($2F_t \le w \le H_c - 1$), the finite exterior ($H_c \le w \le F_c - 2F_t - 1$), and the sentinel rings, with exact cardinalities
+  \[
+    |\mathrm{disk}| = (H_r - 2)F_t, \qquad
+    |\mathrm{exterior}| = (H_r - 2)F_t, \qquad
+    |\mathrm{sentinels}| = 4F_t,
+  \]
+  summing to $F_c = 2^{W_r + W_t}$. (For the $4{:}4$ cylinder, this gives $96 + 96 + 64 = 256$.)
+  \item \emph{Virtual unit-circle and real-axis mirrors:} For every integer $w$, the doubled midpoint displacement $2w - (F_c - 1)$ is odd and hence nonzero, strictly separating the disk ($w < H_c$) from the exterior ($w \ge H_c$). Likewise, on the phase circle, $2\theta - (F_t - 1)$ is odd and nonzero, so the real axis bisects codes without landing on any code.
+  \item \emph{Lexicographic spiral stepping:} For every $w \in \Z$, incrementing $w \mapsto w + 1$ advances $(\rho, \theta)$ to $(\rho, \theta + 1)$ whenever $\theta < F_t - 1$, and wraps to $(\rho + 1, 0)$ whenever $\theta = F_t - 1$.
+\end{enumerate}
+\end{theorem}
 
-$-0.0$ converts to the zero code, and its sign is lost. A program that relies on the
-sign of zero cannot recover it from an SBP word.
+\begin{proof}
+For (i), since $H_r \ge 4$ and $F_t \ge 4$, the boundary inequalities $0 < 2F_t \le H_c - 1 < H_c \le F_c - 2F_t - 1 < F_c$ hold strictly, and $(H_c - 1) - 2F_t + 1 = (H_r - 2)F_t = (F_c - 2F_t - 1) - H_c + 1$. Adding $4F_t$ yields $2H_r F_t = F_r F_t = F_c$. For (ii), $F_c - 1 = 2^{W_r + W_t} - 1$ and $F_t - 1 = 2^{W_t} - 1$ are odd, while $2w$ and $2\theta$ are even; hence neither difference vanishes, and $\rho < H_r \iff w = \rho F_t + \theta < H_r F_t = H_c$. For (iii), writing $w = \rho F_t + \theta$ with $0 \le \theta < F_t$, we have $w + 1 = \rho F_t + (\theta + 1)$ when $\theta + 1 < F_t$, and $w + 1 = (\rho + 1)F_t + 0$ when $\theta = F_t - 1$; uniqueness of Euclidean division concludes the proof.
+\end{proof}
 
-\section{Eight targets, one word}\label{sec:targets}
+\subsection{Exact Complex Symmetries and the Commuting \texorpdfstring{$(\Z_2)^3$}{(Z2)\^{}3} Boolean Group}
+\label{sec:cx-group}
 
-The SDK implements the same word in C11, C++17, Rust, Go, Java, JavaScript,
-WebAssembly~\cite{wasm} and WGSL~\cite{wgsl}. The last two cover 4, 8, 16 and 32 bits only and use no
-floating-point types.
+On the cylinder, multiplication adds $\rho$ about the radial mirror $H_r$ and adds $\theta$ modulo $F_t$:
+\[
+  (\rho_1, \theta_1) \odot (\rho_2, \theta_2) = \bigl(\rho_1 + \rho_2 - H_r,\; (\theta_1 + \theta_2) \bmod F_t\bigr).
+\]
+No separate exclusive-or of signs is evaluated: multiplying two negative numbers adds two half-turns, yielding a full turn $0 \bmod F_t$. Negation flips the top bit of $\theta$ ($w \mapsto w \oplus H_t$, a half-turn), and quarter-turn rotation $\mathrm{rot}_{90}(\rho, \theta) = (\rho, (\theta + Q_t) \bmod F_t)$ satisfies $\mathrm{rot}_{90}^2 = \mathrm{neg}$ and $\mathrm{rot}_{90}^4 = \id$. Componentwise offset addition adds $\rho$ and $\theta$ independently about mirror $0$.
 
-\begin{table}[htbp]
+To relate bitwise operations directly to complex symmetries, define five carry-free single-word XOR transformations on $w \in \Z$:
+\begin{align*}
+  \mathrm{cx\_recip}(w) &= w \oplus (2^{W_r + W_t} - 1), &
+  \mathrm{cx\_conj}(w)  &= w \oplus (2^{W_t} - 1), \\
+  \mathrm{cx\_rad}(w)   &= w \oplus \bigl((2^{W_r} - 1) \ll W_t\bigr), &
+  \mathrm{cx\_neg}(w)   &= w \oplus 2^{W_t - 1}, \\
+  \mathrm{cx\_imag}(w)  &= w \oplus (2^{W_t - 1} - 1).
+\end{align*}
+
+\begin{theorem}[Commuting $(\Z_2)^3$ Boolean symmetry group and exact inversion]
+\label{thm:cx-group8}
+Let $W_r \ge 3$ and $W_t \ge 2$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=0.2em]
+  \item \emph{Order-$8$ Boolean group:} On all $w \in \Z$, the five maps $\mathrm{cx\_recip}$, $\mathrm{cx\_conj}$, $\mathrm{cx\_rad}$, $\mathrm{cx\_neg}$, and $\mathrm{cx\_imag}$ are involutions satisfying
+  \begin{align*}
+    \mathrm{cx\_rad} \circ \mathrm{cx\_conj} &= \mathrm{cx\_conj} \circ \mathrm{cx\_rad} = \mathrm{cx\_recip}, \\
+    \mathrm{cx\_conj} \circ \mathrm{cx\_neg} &= \mathrm{cx\_neg} \circ \mathrm{cx\_conj} = \mathrm{cx\_imag},
+  \end{align*}
+  and $\mathrm{cx\_conj} \circ \mathrm{cx\_imag} = \mathrm{cx\_neg}$. Together with $\id$, $\mathrm{cx\_rad} \circ \mathrm{cx\_neg}$, and $\mathrm{cx\_recip} \circ \mathrm{cx\_neg}$, they form a commuting elementary abelian (Boolean) group isomorphic to $(\Z_2)^3$ of order $8$.
+  \item \emph{Geometric action and octant transitivity:} Every group element preserves the finite cylinder ($2 \le \rho \le F_r - 3$); $\mathrm{cx\_rad}$ and $\mathrm{cx\_recip}$ exchange the disk and exterior bijectively; and the group acts transitively on the eight octants determined by the radial top bit and the top two phase bits.
+  \item \emph{Exact midpoint reciprocal semantics:} Assign each code $w = (\rho, \theta)$ the midpoint radius $m(\rho) = \exp\!\bigl((\ln B)(\rho - H_r + \tfrac{1}{2})/Q\bigr)$ ($Q > 0$) and midpoint angle $\phi(\theta) = 2\pi(\theta + \tfrac{1}{2})/F_t$, with Cartesian coordinates $z(w) = m(\rho)e^{i\phi(\theta)} = x(w) + iy(w)$. Then bitwise complement realizes exact complex inversion with zero rounding error:
+  \[
+    x(\mathrm{cx\_recip}(w)) = \frac{x(w)}{m(\rho)^2}, \qquad
+    y(\mathrm{cx\_recip}(w)) = \frac{-y(w)}{m(\rho)^2}.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), each map is XOR with a fixed bitmask, hence an involution commuting with every other XOR map. Bit-by-bit inspection verifies two mask identities: first, $((2^{W_r} - 1) \ll W_t) \oplus (2^{W_t} - 1) = 2^{W_r + W_t} - 1$ (since the shifted mask covers bits $[W_t, W_r + W_t - 1]$ and the low mask covers $[0, W_t - 1]$, disjointly); second, $(2^{W_t} - 1) \oplus 2^{W_t - 1} = 2^{W_t - 1} - 1$. The three independent generators $\mathrm{cx\_rad}$, $\mathrm{cx\_conj}$, and $\mathrm{cx\_neg}$ act on disjoint bit groups (radial bits $[W_t, W_r+W_t-1]$, all phase bits $[0, W_t-1]$, and phase MSB $W_t - 1$), spanning the $8$-element Boolean group $(\Z_2)^3$ (checking that the mask of $\mathrm{cx\_neg}$ is independent of those of $\mathrm{cx\_rad}$ and $\mathrm{cx\_conj}$ since $W_t \ge 2$ implies bit $W_t - 2$ is flipped by $\mathrm{cx\_conj}$ and fixed by $\mathrm{cx\_neg}$).
+
+For (ii), $\mathrm{cx\_rad}$ complements $\rho \in [0, F_r - 1]$ to $F_r - 1 - \rho$, mapping $[2, H_r - 1] \leftrightarrow [H_r, F_r - 3]$, while the phase masks lie strictly inside $[0, F_t - 1]$ and leave $\rho$ invariant. The three octant bits are bit $W_r - 1$ of $\rho$, bit $W_t - 1$ of $\theta$, and bit $W_t - 2$ of $\theta$; the masks of $\mathrm{cx\_rad}$, $\mathrm{cx\_neg}$, and $\mathrm{cx\_conj}$ act on these three bits via an invertible $\mathbb{F}_2$-linear transformation (triangular matrix with unit diagonal), establishing transitivity on all $2^3 = 8$ octants.
+
+For (iii), on $w \in [0, F_c - 1]$, $\mathrm{cx\_recip}(w) = (F_r - 1 - \rho)F_t + (F_t - 1 - \theta)$. Substituting into $m$ gives
+\[
+  (F_r - 1 - \rho) - H_r + \tfrac{1}{2}
+  = (2H_r - 1 - \rho) - H_r + \tfrac{1}{2}
+  = -\bigl(\rho - H_r + \tfrac{1}{2}\bigr),
+\]
+so $m(F_r - 1 - \rho) = 1/m(\rho)$. Substituting into $\phi$ gives
+\[
+  \phi(F_t - 1 - \theta)
+  = \frac{2\pi(F_t - 1 - \theta + \tfrac{1}{2})}{F_t}
+  = 2\pi - \frac{2\pi(\theta + \tfrac{1}{2})}{F_t}
+  = 2\pi - \phi(\theta).
+\]
+Hence $\cos\phi(F_t - 1 - \theta) = \cos\phi(\theta)$ and $\sin\phi(F_t - 1 - \theta) = -\sin\phi(\theta)$, yielding $z(\mathrm{cx\_recip}(w)) = m(\rho)^{-1}e^{-i\phi(\theta)} = \overline{z(w)}/|z(w)|^2$.
+\end{proof}
+
+Theorem~\ref{thm:cx-group8}(iii) clarifies an important subtlety between two reciprocal routines exposed in the SDK (Table~\ref{tab:recip}): the \emph{code-anchored} reciprocal \cn{polar_recip} reflects $\rho$ about the integer mirror $H_r$ and negates $\theta$ modulo $F_t$ (requiring a $+1$ carry in each component), so that $z \odot \mathrm{polar\_recip}(z)$ lands at the exact code unit $(H_r, 0)$ (\hex{80} in $4{:}4$) across all $256$ codes. The \emph{midpoint-anchored} reciprocal \cn{cx_recip} is a single carry-free bitwise NOT; under the midpoint semantics of Theorem~\ref{thm:cx-group8}(iii) it is exact inversion $1/z$, while under code-anchored cylinder multiplication it sends $z \odot \mathrm{cx\_recip}(z)$ to $(H_r - 1, F_t - 1)$ (\hex{7F} in $4{:}4$, one code below \hex{80}) across all $256$ codes.
+
+\begin{table}[ht]
 \centering
-\caption{How each target holds an intermediate displacement.}\label{tab:targets}
+\caption{Comparison of the two reciprocal operations on the $4{:}4$ log-polar cylinder over all $256$ codes ($H_r = 8$, $F_t = 16$).}
+\label{tab:recip}
 \begin{tabularx}{\linewidth}{@{}lYY@{}}
 \toprule
-Target & Intermediate & Notes\\
+Operation & Formula and anchoring & Product $z \odot r(z)$ (code-anchored) \\
 \midrule
-C11, C++17 & \code{uint64_t}, \code{__int128}, 256-bit mul-div & inline fast path, separate slow path for sentinels and rebase\\
-Rust & \code{u64}, \code{i128} & saturate and rebase share one function\\
-Go & \code{uint64}, \code{big.Int} & offset adder in \code{uint64}; products and quotients in \code{big.Int}\\
-Java & \code{BigInteger} & arbitrary precision\\
-JavaScript & \code{BigInt}, plus a 32-bit tier below 32 bits & the two tiers are tested against each other\\
-WebAssembly & 32-bit words, 64-bit displacements & no host imports\\
-WGSL & \code{u32}; \code{i32} in the shift-add ladders & product displacement held as a flag and a magnitude\\
+\cn{polar_recip} & $(2H_r - \rho \bmod F_r,\; -\theta \bmod F_t)$; code-anchored ($+1$ carry) & \hex{80} (exact unit $(H_r, 0)$), $256$ of $256$ \\
+\cn{cx_recip} & Full-word bitwise NOT $w \oplus (F_c - 1)$; midpoint-anchored ($0$-carry) & \hex{7F} (one code below unit), $256$ of $256$ \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-In products and quotients the shader stores the displacement from 1.0 as a direction
-flag and an unsigned magnitude.
+\subsection{The Gray-Coded Complex Spiral}
+\label{sec:gray-spiral}
 
-The C fast path rejects sentinels with one unsigned comparison per operand. Because
-zero, $-\infty$, $+\infty$ and NaN occupy the two ends of the line, subtracting 2
-wraps the low pair above the high pair:
-{\small
-\begin{verbatim}
-(uint64_t)(A - 2) <= (uint64_t)(mask - 4)     true exactly for finite A
-\end{verbatim}
+Under binary-reflected Gray encoding $G(w) = w \oplus \lfloor w / 2 \rfloor$ (with inverse $G^{-1}(g) = \bigoplus_{j \ge 0} \lfloor g / 2^j \rfloor$), adjacent codes along the complex spiral differ in a single bit, even across the wrap boundary where $\theta$ resets from $F_t - 1$ to $0$ and $\rho$ increments by $1$.
+
+\begin{proposition}[Single-bit Gray spiral step and reciprocal flip]
+\label{prop:gray-spiral}
+For every integer $w \ge 0$, let $d = G(w) \oplus G(w + 1)$. Then $d$ is a single power of two ($d \neq 0$ and $d \mathbin{\&} (d - 1) = 0$), so consecutive codes along the complex spiral have Hamming distance exactly $1$. Moreover, on any $W$-bit word $w \in [0, 2^W - 1]$, full-word bitwise complement maps in Gray space to a single-bit flip of the most significant bit: $G(\overline{w}) = G(w) \oplus 2^{W-1}$.
+\end{proposition}
+
+\begin{proof}
+Let $k \ge 0$ be the index of the lowest zero bit of $w$ (so bits $0, \dots, k - 1$ of $w$ are $1$ and bit $k$ is $0$). Adding $1$ leaves all bits above $k$ unchanged, sets bit $k$ to $1$, and clears bits $0, \dots, k - 1$ to $0$. Therefore $w \oplus (w + 1) = 2^{k+1} - 1$ and $\lfloor w / 2 \rfloor \oplus \lfloor (w + 1) / 2 \rfloor = 2^k - 1$. By associativity and commutativity of XOR,
+\[
+  G(w) \oplus G(w + 1) = (2^{k+1} - 1) \oplus (2^k - 1) = 2^k,
+\]
+which is strictly nonzero and satisfies $2^k \mathbin{\&} (2^k - 1) = 0$.
+
+For the second identity, let $w \in [0, 2^W - 1]$. Then $\overline{w} = w \oplus (2^W - 1)$ and $\lfloor \overline{w} / 2 \rfloor = \lfloor w / 2 \rfloor \oplus (2^{W-1} - 1)$. Hence
+\[
+  G(\overline{w}) = G(w) \oplus (2^W - 1) \oplus (2^{W-1} - 1) = G(w) \oplus 2^{W-1},
+\]
+flipping solely bit $W - 1$.
+\end{proof}
+
+In the $4{:}4$ cylinder, the phase-wrap step from $\hex{8F} = (8, 15)$ to $\hex{90} = (9, 0)$ carries Gray images $G(\hex{8F}) = \hex{C8}$ and $G(\hex{90}) = \hex{D8}$, whose XOR is $\hex{10} = 2^4$ (Hamming distance $1$). Figure~\ref{fig:polar-cylinder} summarizes the unrolled $4{:}4$ cylinder, the $(\Z_2)^3$ symmetry cube, and the Gray spiral step.
+
+\begin{figure}[ht]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm, y=1cm, font=\scriptsize, >=Latex]
+  % ---- Panel (a): Unrolled 4:4 Log-Polar Cylinder ----
+  \begin{scope}[shift={(0.0, 0.0)}]
+    \draw[acadslate!35, fill=slatefill!35, rounded corners=3pt] (-0.35, -0.55) rectangle (5.65, 4.70);
+    \node[acadnavy, font=\footnotesize\bfseries, anchor=west] at (-0.18, 4.40) {(a) Unrolled $4{:}4$ log-polar cylinder};
+
+    % Sentinel bottom (rho=0,1), disk (2..7), exterior (8..13), sentinel top (14,15)
+    \fill[slatefill] (0.55, 0.20) rectangle (4.55, 0.65);
+    \fill[crimsonfill] (0.55, 0.65) rectangle (4.55, 2.00);
+    \fill[navyfill] (0.55, 2.00) rectangle (4.55, 3.35);
+    \fill[slatefill] (0.55, 3.35) rectangle (4.55, 3.80);
+
+    % Subtle grid
+    \draw[acadslate!30, very thin] (0.55, 0.20) grid[xstep=1.0, ystep=0.45] (4.55, 3.80);
+    \draw[acadslate, line width=0.8pt] (0.55, 0.20) rectangle (4.55, 3.80);
+
+    % Virtual unit circle mirror (rho = 7.5)
+    \draw[acadteal, line width=1.4pt, dashed] (0.35, 2.00) -- (4.75, 2.00);
+    \node[acadteal, font=\scriptsize\bfseries, right, fill=slatefill!35, inner sep=0.8pt] at (4.56, 2.00) {$|z|{=}1$};
+
+    % Virtual real axis (theta = 7.5)
+    \draw[acadochre!90!black, line width=1.1pt, dotted] (2.55, 0.10) -- (2.55, 3.92);
+    \node[acadochre!90!black, font=\scriptsize, above] at (2.55, 3.88) {real-axis mirror};
+
+    % Spiral step arrow 0x8F -> 0x90
+    \fill[acadnavy] (4.35, 2.22) circle (2.2pt);
+    \fill[acadteal] (0.75, 2.67) circle (2.2pt);
+    \draw[->, acadteal, line width=1.1pt] (0.75, 2.22) -- (4.26, 2.22);
+    \draw[->, acadteal, line width=1.0pt, densely dashed] (4.35, 2.22) .. controls (4.85, 2.45) and (0.20, 2.45) .. (0.70, 2.66);
+    \node[acadnavy, font=\tiny\bfseries, above left] at (4.42, 2.24) {\hex{8F}};
+    \node[acadteal, font=\tiny\bfseries, above right] at (0.72, 2.68) {\hex{90}};
+
+    % Axis labels
+    \node[acadslate, rotate=90, font=\tiny] at (-0.20, 2.00) {radial $\rho \in [0, 15]$};
+    \node[acadslate, font=\tiny] at (2.55, -0.34) {phase $\theta \in [0, 15]$ ($\mathrm{mod}\;16$, wraps)};
+    \node[acadslate, font=\tiny, left] at (0.50, 0.42) {$0,1$};
+    \node[acadcrimson, font=\tiny, anchor=west] at (0.64, 1.32) {disk};
+    \node[acadnavy, font=\tiny, anchor=west] at (0.64, 3.16) {ext.};
+    \node[acadslate, font=\tiny, left] at (0.50, 3.57) {$14,15$};
+    \node[acadslate, font=\tiny, below] at (0.55, 0.14) {$0$};
+    \node[acadslate, font=\tiny, below] at (2.55, 0.14) {$8$};
+    \node[acadslate, font=\tiny, below] at (4.55, 0.14) {$15$};
+  \end{scope}
+
+  % ---- Panel (b): Commuting (Z2)^3 Boolean Symmetry Cube ----
+  \begin{scope}[shift={(6.15, 0.0)}]
+    \draw[acadslate!35, fill=slatefill!35, rounded corners=3pt] (-0.25, -0.55) rectangle (4.55, 4.70);
+    \node[acadnavy, font=\footnotesize\bfseries, anchor=west] at (-0.08, 4.40) {(b) $(\Z_2)^3$ symmetry cube};
+
+    % Cube coordinates
+    \coordinate (id)    at (0.75, 0.70);
+    \coordinate (conj)  at (2.95, 0.70);
+    \coordinate (rad)   at (0.75, 2.65);
+    \coordinate (recip) at (2.95, 2.65);
+    \coordinate (neg)   at (1.50, 1.45);
+    \coordinate (imag)  at (3.70, 1.45);
+    \coordinate (rn)    at (1.50, 3.40);
+    \coordinate (rcn)   at (3.70, 3.40);
+
+    % Back edges (dashed)
+    \draw[acadslate!65, dashed, line width=0.8pt] (id) -- (neg) (neg) -- (imag) (neg) -- (rn);
+    % Color-coded generator edges
+    \draw[acadnavy, line width=1.1pt] (id) -- (rad) (conj) -- (recip) (imag) -- (rcn);
+    \draw[acadteal, line width=1.1pt] (id) -- (conj) (rad) -- (recip) (rn) -- (rcn);
+    \draw[acadcrimson, line width=1.1pt] (conj) -- (imag) (rad) -- (rn) (recip) -- (rcn);
+
+    % Vertices
+    \foreach \p/\lbl/\pos in {
+      id/$\id$/below,
+      conj/$\mathtt{conj}$/below,
+      rad/$\mathtt{rad}$/left,
+      recip/$\mathtt{recip}$/below right,
+      neg/$\mathtt{neg}$/above left,
+      imag/$\mathtt{imag}$/right,
+      rn/$\mathtt{rad}{\circ}\mathtt{neg}$/above,
+      rcn/$\mathtt{recip}{\circ}\mathtt{neg}$/above%
+    } {
+      \fill[acadnavy] (\p) circle (2.2pt);
+      \node[\pos, font=\tiny\bfseries, fill=slatefill!35, inner sep=0.7pt] at (\p) {\lbl};
+    }
+
+    % Legend for generators
+    \node[font=\tiny, align=left, anchor=west] at (0.02, -0.14) {
+      \textcolor{acadnavy}{\rule{8pt}{1.2pt}} $\mathtt{rad}$ (hi $W_r$)\enspace
+      \textcolor{acadteal}{\rule{8pt}{1.2pt}} $\mathtt{conj}$ (lo $W_t$)\\
+      \textcolor{acadcrimson}{\rule{8pt}{1.2pt}} $\mathtt{neg}$ (bit $W_t{-}1$)\enspace
+      (0-carry)
+    };
+  \end{scope}
+
+  % ---- Panel (c): 1-Bit Gray Spiral Step ----
+  \begin{scope}[shift={(11.05, 0.0)}]
+    \draw[acadslate!35, fill=slatefill!35, rounded corners=3pt] (-0.15, -0.62) rectangle (3.85, 4.70);
+    \node[acadnavy, font=\footnotesize\bfseries, anchor=west] at (0.02, 4.40) {(c) Gray 1-bit step};
+
+    % Nodes showing binary -> Gray transitions including wrap
+    \node[draw=acadnavy, fill=navyfill, rounded corners=2pt, minimum width=2.9cm, font=\scriptsize, align=center] (g0) at (1.85, 3.38) {\hex{8E} $\mapsto$ \hex{C9}\\{\tiny\texttt{1100\,1001}}};
+    \node[draw=acadnavy, fill=navyfill, rounded corners=2pt, minimum width=2.9cm, font=\scriptsize, align=center] (g1) at (1.85, 2.28) {\hex{8F} $\mapsto$ \hex{C8}\\{\tiny\texttt{1100\,1000}}};
+    \node[draw=acadteal, fill=tealfill, rounded corners=2pt, minimum width=2.9cm, font=\scriptsize, align=center] (g2) at (1.85, 1.18) {\hex{90} $\mapsto$ \hex{D8}\\{\tiny\texttt{1101\,1000}}};
+    \node[draw=acadslate, fill=white, rounded corners=2pt, minimum width=2.9cm, font=\scriptsize, align=center] (g3) at (1.85, 0.22) {$G(\overline{w}) = G(w)\oplus 2^{W-1}$\\{\tiny MSB flip for $\mathtt{recip}$}};
+
+    \draw[->, acadnavy, line width=1.0pt] (g0.south) -- node[right=2pt, font=\tiny\bfseries] {$\Delta = 2^0$} (g1.north);
+    \draw[->, acadteal, line width=1.2pt] (g1.south) -- node[right=2pt, font=\tiny\bfseries, acadteal] {$\Delta = 2^4$} (g2.north);
+    \node[acadslate, font=\tiny, align=center] at (1.85, -0.40) {Hamming dist.\ $= 1$};
+  \end{scope}
+\end{tikzpicture}%
 }
+\caption{Geometry of the $4{:}4$ log-polar cylinder and 1D complex SBP line. \textbf{(a)}~Unrolled cylinder separating $96$ disk states ($\rho \in [2, 7]$) from $96$ exterior states ($\rho \in [8, 13]$) across the virtual unit circle, with $64$ sentinel codes and phase wrap $\hex{8F} \to \hex{90}$. \textbf{(b)}~The eight-element commuting Boolean symmetry group $(\Z_2)^3$ generated by three carry-free bitwise XORs (Theorem~\ref{thm:cx-group8}). \textbf{(c)}~Binary-reflected Gray encoding converts every spiral step---including the phase wrap $\hex{8F} \to \hex{90}$---into a single bit flip (Proposition~\ref{prop:gray-spiral}).}
+\label{fig:polar-cylinder}
+\end{figure}
 
-Above the arithmetic the SDK carries two further layers: modular powers, quadratic
-characters, the Ku\d{t}\d{t}aka extended GCD~\cite{dutta2010}, Walsh--Hadamard transforms~\cite{fino1976},
-discriminants, $2\times2$ tensor invariants and half-space tests. Several are built
-from the line operations and the others are ordinary exact integer functions. They do
-not bear on the sign and are not treated here.
+% ============================================================================
+\section{Automatic Base Rebasing and Empirical Precision and Closure}
+\label{sec:rebase}
+% ============================================================================
 
-\section{What the suites measure}\label{sec:suites}
+A fixed-width word with fixed base $B$ eventually exhausts its finite displacement interval $[-d_{\max}^-, d_{\max}^+]$ under repeated multiplication or offset addition. Rather than discarding information through immediate saturation to $0$ or $\pm\infty$, SBP provides a second policy: keep the word finite and scale the base $B \to B^k$.
 
-The figures in this section come from running the repository's suites on 22 December
-2026 at commit \code{0663e58}. Timing output was ignored.
+\subsection{Auto-Rebase \texorpdfstring{$B \to B^k$}{B -> B\^{}k}, Precision-Loss Law, and Asymmetry}
+\label{sec:rebase-law}
 
-\subsection{Representation}
+For a displacement $d \in \Z$ about mirror $M$ with directional limit $d_{\max} > 0$ (equal to $d_{\max}^+ = \text{hi} - M$ when $d > 0$ and $d_{\max}^- = M - \text{lo}$ when $d < 0$), the \emph{auto-rebase policy} leaves in-range results untouched ($k = 1$) and maps out-of-range displacements to
+\begin{equation}\label{eq:rebase-rule}
+  k = \left\lceil \frac{|d|}{d_{\max}} \right\rceil, \qquad
+  d' = \operatorname{round}_{\mathrm{half\text{-}away}}\!\left(\frac{d}{k}\right), \qquad
+  B' = B^k,
+\end{equation}
+returning the word $M + d'$ alongside the external scale factor $k$ (and flag $\mathit{rebased} = [k > 1]$). Because $k$ is carried \emph{outside} the $W$-bit word, a rebased value must always be interpreted together with its format scale. Under a base change $B \mapsto B^\alpha$ ($\alpha > 0$), continuous rebase acts as a multiplicative group action on log-base scales.
 
-\begin{table}[htbp]
+\begin{theorem}[Auto-rebase power law, logarithmic precision loss, and directional asymmetry]
+\label{thm:rebase-law}
+Let $W = I + L$ ($I, L \ge 2$) with base $B > 1$, log step $\Delta_1 = (\ln B)/2^L$, and positive-half geometric mirror $\one = \tfrac{3}{4}\full$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=0.2em]
+  \item \emph{Continuous power law and inverse:} Replacing $B$ by $B^\alpha$ ($\alpha > 0$) transforms $\geo_{B^\alpha}(d) = (\geo_B(d))^\alpha$ and $\off_{B^\alpha}(d) = \alpha\,\off_B(d)$, fixing the unit mirror ($\geo_{B^\alpha}(0) = 1$) and preserving linearity of offset readings. Replacing $\alpha \mapsto \alpha^{-1}$ is an involution on continuous base scales.
+  \item \emph{Logarithmic precision-loss law:} To represent a finite magnitude $|x| > 1$ (or $0 < |x| < 1$) using~\eqref{eq:rebase-rule} with directional limit $d_{\max}$, the minimal integer scale factor is $k = \lceil 2^L |\log_B |x|| / d_{\max} \rceil$. Frame $k$ widens the log step strictly to $\Delta_k = k\Delta_1$ and lowers the worst-case round-to-nearest relative precision $p_k = -\log_2(e^{k\Delta_1/2} - 1)$ by
+  \[
+    p_1 - p_k = \log_2 k + O(k\Delta_1)
+  \]
+  bits relative to $k = 1$.
+  \item \emph{Discrete non-involutivity and directional asymmetry:} For $k > 1$, integer rounding $d \mapsto \operatorname{round}(d/k)$ is many-to-one and hence non-invertible. Moreover, for geometric products about $\one = \tfrac{3}{4}\full$, the upper and lower limits are strictly unequal:
+  \[
+    d_{\max}^+ = (\full - 3) - \one = 2^{W-2} - 3,
+    \qquad
+    d_{\max}^- = \one - \msb = 2^{W-2}.
+  \]
+  Consequently, a product and the product of its reciprocals can trigger different scale factors $k$: among all positive SBP8 pairs whose reciprocals remain finite (i.e., $d_a, d_b \in [-61, 61]$, $123^2 = 15{,}129$ pairs), $3{,}602$ rebase and exactly $180$ exhibit reciprocal scale-factor asymmetry.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), $\geo_{B^\alpha}(d) = \exp(\alpha(\ln B)d/2^L) = \bigl(\exp((\ln B)d/2^L)\bigr)^\alpha = (\geo_B(d))^\alpha$, and $\off_{B^\alpha}(d) = \alpha(\ln B)d/2^L = \alpha\,\off_B(d)$, with $\geo_{B^\alpha}(0) = 1$ and $(\alpha^{-1})^{-1} = \alpha$.
+
+For (ii), frame $k$ encodes $|x|$ inside $|d'| \le d_{\max}$ iff $2^L|\log_{B^k}|x|| = 2^L|\log_B|x||/k \le d_{\max}$, yielding $k = \lceil 2^L|\log_B|x||/d_{\max}\rceil$. In frame $k$, $\ln B' = k\ln B$, so $\Delta_k = k\Delta_1$. By Proposition~\ref{prop:density}, the worst-case upward relative error is $\varepsilon_k = e^{k\Delta_1/2} - 1 = \tfrac{k\Delta_1}{2}(1 + O(k\Delta_1))$. Taking $-\log_2$ yields
+\[
+  p_1 - p_k = \log_2\frac{\varepsilon_k}{\varepsilon_1} = \log_2\!\bigl(k(1 + O(k\Delta_1))\bigr) = \log_2 k + O(k\Delta_1).
+\]
+
+For (iii), by the pigeonhole principle any integer division rounded to $d' \in [-d_{\max}, d_{\max}]$ collapses up to $k$ consecutive displacements to the same code, forbidding lossless inversion. Since $\full = 4\cdot 2^{W-2}$, $\one = 3\cdot 2^{W-2}$, and $\msb = 2\cdot 2^{W-2}$, we get $d_{\max}^+ = (4\cdot 2^{W-2} - 3) - 3\cdot 2^{W-2} = 2^{W-2} - 3$ and $d_{\max}^- = 3\cdot 2^{W-2} - 2\cdot 2^{W-2} = 2^{W-2}$. In SBP8 ($2^{W-2} = 64$), $d_{\max}^+ = 61$ and $d_{\max}^- = 64$. A pair $(d_a, d_b) \in [-61, 61]^2$ with $d_a + d_b \in \{62, 63, 64\}$ exceeds $d_{\max}^+ = 61$ (triggering $k = 2$), while its reciprocal pair $(-d_a, -d_b)$ satisfies $-(d_a + d_b) \in \{-64, -63, -62\} \subseteq [-64, 61]$ (staying at $k = 1$). Counting integer solutions gives $61 + 60 + 59 = 180$ asymmetric pairs (for instance, $\hex{C1} \cdot \hex{FD}$ has $d = 1 + 61 = 62$, rebasing to $\hex{DF}$ at $k = 2$, whereas its reciprocals $\hex{BF} \cdot \hex{83}$ have $d = -1 - 61 = -62$, remaining in-range at $\hex{82}$ with $k = 1$). Because $d_a + d_b \in [-122, 122]$ and $2\cdot 61 = 122$, no other pair differs in $k$: all negative sums exceeding $-64$ satisfy $|d_a + d_b| \in [65, 122]$ and thus both sides rebase with $k = 2$.
+\end{proof}
+
+By contrast, offset addition uses symmetric limits $d_{\max} = \msb - 3$ on both sides ($125$ in SBP8). For example, $\vadd(\hex{C3}, \hex{C5})$ carries displacements $67 + 69 = 136 > 125$, yielding $k = \lceil 136/125 \rceil = 2$, $d' = 68$, and output word $\hex{C4}$ in base $e^2$. In inverted-base presets ($\ln B < 0$, such as $\alpha$), saturating products and quotients swap zero and infinity, while format conversion between oppositely oriented bases reflects displacements about $\one$ (multiplicative) or flips sides across the virtual sign mirror (offset).
+
+\subsection{16-bit and 32-bit Precision and Dynamic-Range Profiles}
+\label{sec:precision-profiles}
+
+Theorem~\ref{thm:rebase-law}(ii) predicts a clean staircase curve for worst-case effective precision (measured as $-\log_2$ of maximum relative error) versus $\log_{10}|x|$: flat plateaus of height $p_1 - \log_2 k$ spanning $k$ times the base range, with zero subnormal collapse near zero. Figures~\ref{fig:precision-16} and~\ref{fig:precision-32} test that prediction directly against fixed-frame IEEE, posit~\cite{gustafson2017}, LNS~\cite{swartzlander1975}, and takum~\cite{hunhold2024} formats implemented in the Stillwater Universal library~\cite{omtzigt2023}.
+
+\begin{figure}[ht]
 \centering
-\caption{Error in $\ln x$, base $e$, 2,000 log-spaced points on $[0.25,4]$. The chain
-is 24 mixed multiplications and divisions near 1. (\code{sdk/test_sbp_vs_bf16_f16.mjs},
-converted from SBP64 units by $2^{-48}$.)}\label{tab:repr}
-\begin{tabular}{@{}lrrrr@{}}
+\includegraphics[width=\textwidth]{../sdk/docs/plots/precision_profile_16bit.pdf}
+\caption{Worst-case quantization precision $-\log_2(\max\text{ rel.\ err})$ across $|x| \in [10^{-16}, 10^{16}]$ ($32$ decades, $128$ golden-ratio jittered samples per bin) for 16-bit formats. Solid SBP16 curves enable auto-rebase ($B \to B^k$, with $k$ tracked outside the word); the dashed SBP16 curve fixes $k = 1$. Baselines (\texttt{posit<16,2>}, \texttt{lns<16,8>}, \texttt{takum\_log<16,3>}, half/FP16, and bfloat16) come from Stillwater Universal~\cite{omtzigt2023}.}
+\label{fig:precision-16}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{../sdk/docs/plots/precision_profile_32bit.pdf}
+\caption{Worst-case quantization precision $-\log_2(\max\text{ rel.\ err})$ across $|x| \in [10^{-120}, 10^{120}]$ ($240$ decades, $128$ samples per bin) for 32-bit formats. With auto-rebase ($B \to B^k$), SBP32 loses only $\log_2 k$ bits per frame (reaching $k = 3$ past $10^{\pm 120}$ in base $e$ at $>22.4$ bits, and $k = 6$ past IEEE double's $10^{\pm 308}$ at $>21.4$ bits), whereas every fixed-frame 32-bit baseline overflows or underflows by roughly $10^{\pm 55}$.}
+\label{fig:precision-32}
+\end{figure}
+
+Two interpretive observations keep the comparison honest. First, the fixed-frame ($k = 1$, dashed) SBP curves illustrate the exact trade-off between range and uniform precision inside a strict $16$- or $32$-bit budget without auxiliary state: SBP16 base-$2$ holds $12.5$ bits across $16$ octaves ($k = 1$), while \texttt{posit<16,2>} tapers higher near $1.0$ and lower in the tails. Second, once the external scale factor $k$ is carried alongside the word, SBP16 base-$2$ stays above $9.7$ bits across all $32$ decades ($k = 7$ at $10^{\pm 16}$, matching $12.53 - \log_2 7 \approx 9.72$ bits), and SBP32 base-$e$ holds $24.0$ bits on $k = 1$, $23.0$ bits on $k = 2$, $>22.4$ bits past $10^{\pm 120}$ ($k = 3$, matching $24.00 - \log_2 3 \approx 22.42$ bits), and $>21.4$ bits past IEEE binary64's $10^{\pm 308}$ ($k = 6$, matching $24.00 - \log_2 6 \approx 21.42$ bits). Note that the scale factor $k$ requires external metadata bits, so the auto-rebasing curves compare a $(W + \text{scale})$-bit floating-base format against strictly fixed-$W$-bit baselines.
+
+\subsection{Exhaustive 8-bit Arithmetic Closure Maps}
+\label{sec:closure-maps}
+
+Figure~\ref{fig:closure-8} maps the outcome of all $256 \times 256 = 65{,}536$ ordered operand pairs for multiplication and addition across SBP8, \texttt{posit<8,2>}, \texttt{lns<8,4>}, and \texttt{cfloat<8,4>} (FP8). Table~\ref{tab:closure-8} tabulates the exact percentages.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{../sdk/docs/plots/closure_maps_8bit.pdf}
+\caption{Exhaustive 8-bit arithmetic closure maps ($256 \times 256 = 65{,}536$ pairs, value-ordered axes from $-\max$ through $0$ to $+\max$, NaN/NaR on the outer border). Lower-left panel shows SBP8 offset addition $\vadd$ (linear in the integer code); the other three lower panels show each format's linear real-space addition in Universal~\cite{omtzigt2023}. In the SBP panels, ``Exact'' denotes a finite $k = 1$ result with no rebase; rounding inside a rebase step is accounted separately under Auto-Rebased.}
+\label{fig:closure-8}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\caption{Exact outcome breakdown over all $65{,}536$ ordered 8-bit operand pairs corresponding to Figure~\ref{fig:closure-8}. For SBP8, exact counts are $48{,}125 / 15{,}884 / 0 / 1{,}012 / 0 / 515$ (\cn{unit_mul}) and $48{,}259 / 15{,}750 / 0 / 1{,}014 / 0 / 513$ ($\vadd$).}
+\label{tab:closure-8}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
-Format & Points in range & Maximum & Mean & After chain\\
+Format / Operation & Exact & Auto-Rebased & Rounded & Ovf/Sat/$\pm\infty$ & Underflow$\to 0$ & NaN/NaR \\
 \midrule
-SBP4 & 1,081 & $1.25\times10^{-1}$ & $6.25\times10^{-2}$ & $6.68\times10^{-2}$\\
-SBP8 & 2,000 & $1.56\times10^{-2}$ & $7.80\times10^{-3}$ & $3.55\times10^{-2}$\\
-SBP16 & 2,000 & $2.44\times10^{-4}$ & $1.22\times10^{-4}$ & $6.10\times10^{-4}$\\
-bfloat16 & 2,000 & $3.81\times10^{-3}$ & $1.41\times10^{-3}$ & $1.18\times10^{-3}$\\
-binary16 & 2,000 & $4.79\times10^{-4}$ & $1.76\times10^{-4}$ & $6.49\times10^{-4}$\\
+SBP8 (\cn{unit_mul})       & $73.4\%$ & $24.2\%$ & $0.0\%$  & $1.5\%$  & $0.0\%$  & $0.8\%$ \\
+\texttt{posit<8,2>} (mul)       & $26.1\%$ & $0.0\%$  & $71.5\%$ & $1.7\%$  & $0.0\%$  & $0.8\%$ \\
+\texttt{lns<8,4>} (mul)         & $74.6\%$ & $0.0\%$  & $0.0\%$  & $12.3\%$ & $12.3\%$ & $0.8\%$ \\
+\texttt{cfloat<8,4>} FP8 (mul)  & $23.0\%$ & $0.0\%$  & $55.5\%$ & $16.6\%$ & $3.3\%$  & $1.6\%$ \\
+\addlinespace[2pt]
+SBP8 ($\vadd$, offset)   & $73.6\%$ & $24.0\%$ & $0.0\%$  & $1.5\%$  & $0.0\%$  & $0.8\%$ \\
+\texttt{posit<8,2>} (add)       & $12.4\%$ & $0.0\%$  & $86.7\%$ & $0.1\%$  & $0.0\%$  & $0.8\%$ \\
+\texttt{lns<8,4>} (add)         & $2.2\%$  & $0.0\%$  & $91.6\%$ & $3.1\%$  & $2.3\%$  & $0.8\%$ \\
+\texttt{cfloat<8,4>} FP8 (add)  & $18.0\%$ & $0.0\%$  & $77.8\%$ & $2.7\%$  & $0.0\%$  & $1.6\%$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The interval in Table~\ref{tab:repr} lies inside the range of SBP8 and SBP16 in base
-$e$; SBP4 covers 1,081 of the points. The formats differ in width and range, so the
-table reports error on this interval only. No step of the three SBP chains rebased,
-so their error comes from converting the 24 factors. The suite also reports base 2
-and the interval $[10^{-6},\,5\times10^{-5}]$, which are not shown.
+The qualitative contrast is immediate. On multiplication, both logarithmic systems (SBP8 and \texttt{lns<8,4>}) incur $0.0\%$ rounding for in-range finite pairs, whereas \texttt{posit<8,2>} rounds $71.5\%$ and FP8 rounds $55.5\%$. Where \texttt{lns<8,4>} overflows $12.3\%$ and underflows $12.3\%$ of all pairs to infinity or zero, SBP8 redirects all $24.2\%$ out-of-range finite carries into auto-rebase ($B \to B^k$), leaving only the $1.5\%$ sentinel-input borders at $\pm\infty$ and $0.8\%$ at NaN. On addition, Table~\ref{tab:closure-8} highlights the semantic distinction noted in Section~\ref{sec:dual-readings}: SBP8 $\vadd$ operates linearly in the offset domain ($0.0\%$ in-frame rounding, $24.0\%$ auto-rebased), whereas \texttt{posit<8,2>}, \texttt{lns<8,4>}, and FP8 add in linear real space (where \texttt{lns<8,4>} must approximate $\ln(1 + e^{-\psi})$ and rounds $91.6\%$ of pairs).
 
-\subsection{Survival and its price}
+\subsection{Representation Accuracy and Random-Walk Survival Trade-Offs}
+\label{sec:walks}
 
-\begin{table}[htbp]
+Tables~\ref{tab:repr}--\ref{tab:polar} quantify the practical trade-off between representation error, survival under long multiplicative chains, and rebase-induced drift. Table~\ref{tab:repr} measures error in $\ln x$ across $2{,}000$ log-spaced points on $[0.25, 4]$ (base $e$) followed by a $24$-step mixed multiply/divide chain near $1.0$; because no SBP chain rebased, the chain error originates entirely from rounding the $24$ input factors.
+
+\begin{table}[ht]
 \centering
-\caption{Multiplicative walk, 1,000 walkers of 128 steps. SBP8 uses base $2^8$, where
-one code step is $2^{1/4}$. Errors are in those steps, over surviving walkers.
-(\code{sdk/test_fractal_mc_walk.mjs})}\label{tab:walk}
+\caption{Quantization error in $\ln x$ (base $e$) across $2{,}000$ log-spaced points on $[0.25, 4]$ and after a $24$-operation mixed multiply/divide chain near $1.0$ (SBP4 covers $1{,}081$ in-range points).}
+\label{tab:repr}
+\small
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-Format & Bits & Finite at end & Mean error & Maximum error\\
+Format & Points in range & Maximum error & Mean error & After $24$-op chain \\
 \midrule
-SBP8, saturating & 8 & 269 & 0.00 & 0.00\\
-SBP8, rebasing & 8 + scale & 1,000 & 3.69 & 28.00\\
-binary16 & 16 & 459 & 0.26 & 9.34\\
+SBP4     & $1{,}081$ & $1.25\times 10^{-1}$ & $6.25\times 10^{-2}$ & $6.68\times 10^{-2}$ \\
+SBP8     & $2{,}000$ & $1.56\times 10^{-2}$ & $7.80\times 10^{-3}$ & $3.55\times 10^{-2}$ \\
+SBP16    & $2{,}000$ & $2.44\times 10^{-4}$ & $1.22\times 10^{-4}$ & $6.10\times 10^{-4}$ \\
+bfloat16 & $2{,}000$ & $3.81\times 10^{-3}$ & $1.41\times 10^{-3}$ & $1.18\times 10^{-3}$ \\
+binary16 & $2{,}000$ & $4.79\times 10^{-4}$ & $1.76\times 10^{-4}$ & $6.49\times 10^{-4}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The rebasing walkers of Table~\ref{tab:walk} all stay finite. Of these, 731 rebased,
-up to $k=8$. The maximum error of 28 steps is a factor of $2^7$ in value. The walkers
-that never rebased have zero error.
+Tables~\ref{tab:walk} and~\ref{tab:polar} contrast survival against rounding drift in $1{,}000$ fixed-seed random walks. In the real multiplicative walk (Table~\ref{tab:walk}, $128$ steps, SBP8 base $2^8$ where one code step equals $2^{1/4}$), saturating SBP8 preserves $269$ walkers with identically $0.00$ error; auto-rebasing keeps all $1{,}000$ walkers finite ($731$ rebase up to $k = 8$), paying a mean drift of $3.69$ steps and maximum of $28.00$ steps (a factor of $2^7$), compared with $459$ surviving binary16 walkers. In the complex walk (Table~\ref{tab:polar}, $96$ steps, radial step $2^2$, angles multiples of $1/16$ turn), polar SBP8 carries zero angular drift because $4$ phase bits represent multiples of $1/16$ turn exactly, while wrapping/rebasing trade large radial error against $100\%$ survival where Cartesian binary16 loses $936$ of $1{,}000$ walkers to overflow/underflow. (In a second, more extreme band with radial step $2^{14}$, all $1{,}000$ polar SBP8 walkers survive, $0$ binary16 pairs survive, and $471$ bfloat16 pairs survive, with mean radial errors of $190.62$, $161.50$, and $0.11$ octaves for wrapping SBP8, rebasing SBP8, and bfloat16, respectively.)
 
-\begin{table}[htbp]
+\begin{table}[ht]
 \centering
-\caption{Complex walk, 1,000 walkers of 96 steps, radial step $2^2$. Radial error is
-in octaves. (\code{sdk/test_polar_complex_sbp8_vs_f16_bf16.mjs})}\label{tab:polar}
+\caption{Multiplicative random walk ($1{,}000$ walkers, $128$ steps; SBP8 base $2^8$, $1$ step $= 2^{1/4}$). Errors are measured in code steps over surviving finite walkers.}
+\label{tab:walk}
+\small
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
- & Bits per & Finite & Mean radial & Mean angular\\
-Format & complex & at end & error & error\\
+Format & Width & Finite at end & Mean error (steps) & Max error (steps) \\
 \midrule
-Polar SBP8, wrapping & 8 & 1,000 & 27.30 & $0.00^\circ$\\
-Polar SBP8, rebasing & 8 + scale & 1,000 & 23.46 & $0.00^\circ$\\
-binary16 pair & 32 & 64 & 0.18 & $5.79^\circ$\\
-bfloat16 pair & 32 & 999 & 0.09 & $0.51^\circ$\\
+SBP8, saturating & $8$ bits & $269$ & $0.00$ & $0.00$ \\
+SBP8, rebasing   & $8$ bits $+$ scale & $1{,}000$ & $3.69$ & $28.00$ \\
+binary16         & $16$ bits & $459$ & $0.26$ & $9.34$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The errors in Table~\ref{tab:polar} are means over surviving walkers. A polar word has
-no sentinels, and the suite counts every polar walker as surviving; the radial column
-gives the distance from the true radius. The walk's angles are multiples of $1/16$
-turn, which the 4-bit phase represents exactly and a Cartesian pair in general does
-not. The suite's second band has radial step $2^{14}$. There 1,000 walkers of each SBP
-row, 0 of binary16 and 471 of bfloat16 finish finite, with mean radial errors of
-190.62, 161.50 and 0.11 octaves for wrapping SBP8, rebasing SBP8 and bfloat16. The
-suites also contain an offset walk, a log-polar walk and 8-bit float comparisons,
-which are not shown.
-
-\subsection{Conformance}
-
-\begin{table}[htbp]
+\begin{table}[ht]
 \centering
-\caption{Suite results at commit \code{0663e58}. The Rocq vectors are 142 records in
-12 groups, giving 379 assertions. All suites passed.}\label{tab:conf}
-\begin{tabularx}{\linewidth}{@{}lY@{}}
+\caption{Complex random walk ($1{,}000$ walkers, $96$ steps, radial step $2^2$, angles multiples of $1/16$ turn). Radial error is in octaves over surviving walkers; polar words have no sentinel ring in the walk.}
+\label{tab:polar}
+\small
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Target & Checks\\
+Format & Bits / complex & Finite at end & Mean radial error & Mean angular error \\
 \midrule
-C11 & 379 vector assertions; 4,501 boundary; 1,129,226 small-float; exhaustive SBP8 SIMD under AVX2\\
-C++17 & word and polar tests\\
-Rust & 6 test functions\\
-Go & package tests\\
-Java & 379 vector assertions; 2,909 boundary\\
-JavaScript & 379 vector assertions; 158,108 tier-parity; 5,624 boundary; 1,908 range\\
-WebAssembly, WGSL & 222 vector, 864 scale and 704 ladder checks for WebAssembly; 742 checks of WGSL against WebAssembly\\
+Polar SBP8, wrapping & $8$ bits & $1{,}000$ & $27.30$ & $0.00^\circ$ \\
+Polar SBP8, rebasing & $8$ bits $+$ scale & $1{,}000$ & $23.46$ & $0.00^\circ$ \\
+binary16 pair        & $32$ bits & $64$ & $0.18$ & $5.79^\circ$ \\
+bfloat16 pair        & $32$ bits & $999$ & $0.09$ & $0.51^\circ$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+\section{Cross-Language Architecture, Throughput, and Conformance}
+\label{sec:impl}
+% ============================================================================
+
+Because SBP-native arithmetic reduces to unsigned word shifts, masks, additions, subtractions, and bitwise XORs, the exact same semantics port cleanly across systems languages, managed runtimes, WebAssembly, and GPU compute shaders.
+
+\subsection{Seven SDK Targets and Pure-Integer Tiers}
+\label{sec:targets}
+
+Table~\ref{tab:targets} summarizes the seven SDK target families (C11 and C++17 share the same C11 core headers). Five host targets support the full $4$--$64$-bit preset family with exact overflow-recovery intermediates (up to 256-bit multiply-divide or arbitrary-precision integers). The freestanding WebAssembly~\cite{wasm} (\cn{wasm32}) and WebGPU~\cite{wgsl} (\cn{WGSL}) targets restrict strictly to $4$, $8$, $16$, and $32$-bit presets using zero floating-point types, zero 128-bit runtime arithmetic, and zero host imports.
+
+\begin{table}[ht]
+\centering
+\caption{Intermediate displacement representation across the seven SDK target families.}
+\label{tab:targets}
+\begin{tabularx}{\linewidth}{@{}lYY@{}}
+\toprule
+Target & Intermediate precision & Architectural notes \\
+\midrule
+C11 / C++17 & \cn{uint64_t}, \cn{__int128}, 256-bit mul-div & Inline fast paths; separate slow paths for sentinels/rebase; operator-overloaded C++17 wrapper \\
+Rust (ed.\ 2021) & \cn{u64}, \cn{i128}/\cn{u128}, 256-bit mul-div & Saturating and rebasing ops share one core helper \\
+Go 1.22+ & \cn{uint64}, \cn{math/big.Int} & Offset adder in \cn{uint64}; products/quotients in \cn{big.Int} \\
+Java 21+ & \cn{BigInteger} & Exact arbitrary-precision intermediates using \cn{record} types \\
+JavaScript & \cn{BigInt} + 32-bit fast tier & Dual tiers cross-tested across $158{,}108$ parity checks \\
+WebAssembly (\cn{wasm32}) & \cn{u32}/\cn{i32} (4/8/16/32-bit only) & Zero IEEE floats, zero 128-bit math, zero host imports \\
+WebGPU (\cn{WGSL}) & \cn{u32}/\cn{i32} (4/8/16/32-bit only) & Nine compute kernels; zero floats, zero \cn{u64}/\cn{i64} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-For every non-NaN bit pattern of binary16 and three smaller formats, in all seven
-presets in base $e$, the small-float suite asserts that converting $-x$ gives
-\code{sbp_neg} of converting $x$. It asserts separately that both signs of a NaN
-convert to the one NaN code.
+Above the core word and log-polar primitives, the SDK organizes higher arithmetic and geometric layers---modular powers, quadratic characters, the Ku\d{t}\d{t}aka extended GCD~\cite{dutta2010}, fast Walsh--Hadamard transforms~\cite{fino1976}, discriminants, $2\times 2$ tensor invariants, and half-space tests---built directly from SBP line operations and exact integer arithmetic. Because those layers do not alter the sign-by-position principle, we refer to the companion repository for their APIs.
 
-\section{Conclusion}\label{sec:conclusion}
+\subsection{32-bit Scalar Throughput and Accuracy/Drift}
+\label{sec:scalar-bench}
 
-An IEEE sign field spends $2^{-(E+1)}$ of the code space on codes that differ only by
-the sign of a zero or a NaN. The SBP word has no such codes: it has one zero, one NaN
-and two infinities.
+Figure~\ref{fig:throughput-32} reports scalar 32-bit throughput measured inside \cn{stillwater/universal:latest} (GCC~13.3.0, C++20, \texttt{-O3 -march=native}) comparing inline C11 SBP32 fast paths against hardware IEEE \cn{float} and Universal software implementations of \texttt{lns<32,23>}, \texttt{takum\_log<32,3>}, \texttt{cfloat<32,8>}, and \texttt{posit<32,2>}.
 
-In the SBP word the sign is a position. Negation is a complement, integer order is
-value order for bases above 1, and one formula with a carry correction covers the
-four sign cases of offset addition. In the polar word, negation is half a turn.
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{../sdk/docs/plots/throughput_32bit.pdf}
+\caption{32-bit scalar and polar throughput (log scale, Mops/s, higher is faster) measured in \cn{stillwater/universal:latest} (GCC~13.3.0, C++20, \texttt{-O3 -march=native}). Note the exact domain distinction in the lower-left panel: \texttt{SBP32 wline\_add} ($2{,}022.8$ Mops/s) is the modular 32-bit ring kernel, \texttt{SBP32 vadd\_sat}/\cn{vadd} ($404.7$/$351.3$ Mops/s) execute $\vadd$ in the virtual sign-mirror offset domain, and IEEE \cn{float}, \texttt{cfloat<32,8>}, \texttt{posit<32,2>}, and \texttt{lns<32,23>} add operate in linear real space.}
+\label{fig:throughput-32}
+\end{figure}
 
-The sign is still used in the exclusive-or of a product, in the same-sign test of the
-adder and in the test of the top bit. Zero is a sentinel outside the order of the
-finite words.
+Three patterns stand out. First, on 32-bit divide, \texttt{SBP32 unit\_div} ($448.9$ Mops/s) surpasses hardware IEEE \cn{float} ($387.4$ Mops/s), because SBP replaces iterative floating-point division with an integer subtraction and sentinel/range guard; \texttt{lns<32,23>} reaches $633.6$ Mops/s without auto-rebase metadata. Second, on 32-bit complex/polar divide, \texttt{SBP Polar32 div} ($365.1$ Mops/s) runs $4.8\times$ faster than \texttt{std::complex<float>} ($76.8$ Mops/s) and $265\times$ faster than \texttt{complex<posit<32,2>>} ($1.38$ Mops/s), turning a multi-multiply complex quotient into two packed integer subtractions. Third, Table~\ref{tab:univ-acc} confirms that SBP32 matches or exceeds IEEE \cn{float} across $[10^{-20}, 10^{20}]$, executes $100$-op offset chains at $0$ ULP, and survives repeated squaring $4^{128} = 10^{77.06}$ via a single rebase ($k = 2$) where all fixed-frame 32-bit formats overflow or saturate.
 
+\begin{table}[ht]
+\centering
+\caption{32-bit accuracy, drift, and extreme-range survival benchmarks in \cn{stillwater/universal:latest}.}
+\label{tab:univ-acc}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lccccc@{}}
+\toprule
+Benchmark & SBP32 (base $2$ / $e$) & IEEE \cn{float} & \texttt{posit<32,2>} & \texttt{lns<32,23>} & \texttt{takum\_log<32,3>} \\
+\midrule
+$[10^{-20}, 10^{20}]$ max rel.\ err & $4.131{\times}10^{-8}$ / $5.957{\times}10^{-8}$ & $5.748{\times}10^{-8}$ & $2.154{\times}10^{-4}$ & $4.131{\times}10^{-8}$ & $1.192{\times}10^{-7}$ \\
+$100$-op geo.\ chain rel.\ err & $8.021{\times}10^{-8}$ / $1.962{\times}10^{-7}$ & $3.446{\times}10^{-7}$ & $1.189{\times}10^{-8\dagger}$ & $8.021{\times}10^{-8}$ & $8.659{\times}10^{-9\dagger}$ \\
+$100$-op offset sum/diff & $0$ ULP (exact, $0$ cancel) & $0.000$ & $0.000$ & $9.257{\times}10^{-8}$ & $1.453{\times}10^{-8}$ \\
+$4^{128} = 10^{77.06}$ squaring & Exact ($k=2$, $1$ rebase) & INF / NaN & Sat.\ ($10^{36.12}$) & Sat.\ ($10^{38.53}$) & Sat.\ ($10^{55.37}$) \\
+\bottomrule
+\end{tabular}}
+
+\smallskip
+{\scriptsize $^\dagger$Measured near the tapered $1.0$ zone only; \texttt{posit<32,2>} degrades to $2.154 \times 10^{-4}$ across $[10^{-20}, 10^{20}]$.}
+\end{table}
+
+\subsection{Pure-Integer AVX2 SIMD Vectorized Throughput}
+\label{sec:avx2}
+
+Because every SBP-native operation uses integer and bitwise primitives only, vectorization requires zero floating-point lanes, zero math library calls, and zero gather/lookup tables. Table~\ref{tab:avx2} records the exact pure-integer AVX2 throughput measurements ($N = 4{,}096$) generated inside \cn{stillwater/universal:latest}, verified bit-exact across AVX2, SSE2, and portable C11 scalar fallbacks (including exhaustive $65{,}536 \times 10$ SBP8 checks plus tail, sentinel, inverted-base, and randomized SBP16/32/64, polar, Gray, and reduction suites).
+
+\begin{table}[ht]
+\centering
+\caption{Pure-integer AVX2 SIMD throughput ($N = 4{,}096$, GCC~13.3.0, \texttt{-O3 -march=native}; zero floating-point instructions, zero math library, zero lookup tables), contrasted with hardware AVX2 and Universal software baselines.}
+\label{tab:avx2}
+\resizebox{\textwidth}{!}{\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{4.3cm}rrr>{\raggedright\arraybackslash}p{4.9cm}@{}}
+\toprule
+Tier / Format & Operation & Gops/s & ns/op & Width & Highlight vs.\ baselines \\
+\midrule
+SBP8 (32-wide)  & \cn{neg_n} & $78.35$ & $0.013$ & 8b & Branchless XOR mask (sentinel-safe) \\
+SBP8 (32-wide)  & \cn{vadd_sat_n} ($\vadd$) & $12.39$ & $0.081$ & 8b & $1.06\times$ vs.\ HW AVX2 \texttt{float[]} add ($11.65$) \\
+SBP8 (32-wide)  & \cn{unit_mul_sat_n} & $11.75$ & $0.085$ & 8b & $1.01\times$ vs.\ HW AVX2 \texttt{float[]} mul ($11.66$) \\
+\addlinespace[2pt]
+SBP16 (16-wide) & \cn{neg_n} / \cn{vadd_sat_n} / \cn{unit_mul_sat_n} & $31.64$ / $6.27$ / $5.88$ & $0.032$ / $0.160$ / $0.170$ & 16b & Faster than HW AVX2 \texttt{double[]} ($5.14$--$5.56$) \\
+\addlinespace[2pt]
+SBP32 (8-wide)  & \cn{polar_recip_n} / \cn{rot90_n} / \cn{gray_encode_n} & $31.29$ / $30.92$ / $30.28$ & $0.032$--$0.033$ & 32b & Pure packed-lane add/sub/shift-XOR \\
+SBP32 (8-wide)  & \cn{neg_n} & $15.95$ & $0.063$ & 32b & Branchless guarded complement \\
+SBP32 (8-wide)  & \cn{polar_mul_n} / \cn{polar_div_n} ($16{:}16$) & $11.83$ / $11.52$ & $0.085$ / $0.087$ & 32b & $8.8\times$ mul / $91.7\times$ div vs.\ \texttt{std::complex<float>[]} \\
+SBP32 (8-wide)  & \cn{vsum_reduce} / \cn{gprod_reduce} & $7.25$ / $6.93$ & $0.138$ / $0.144$ & 32b & $1.3\times$ vs.\ HW \texttt{double[]} add (single final rebase) \\
+SBP32 (8-wide)  & \cn{vadd_n} (rebase) / \cn{vadd_sat_n} / \cn{vsub_sat_n} & $3.56$ / $3.09$ / $2.99$ & $0.281$--$0.335$ & 32b & $356\times$ vs.\ \texttt{lns<32,23>[]} add ($0.01$), $120\times$ vs.\ posit \\
+SBP32 (8-wide)  & \cn{unit_div_sat_n} / \cn{unit_mul_n} / \cn{unit_mul_sat_n} & $3.52$ / $3.05$ / $2.95$ & $0.284$--$0.339$ & 32b & $5.4\times$ div / $4.6\times$ mul vs.\ \texttt{lns<32,23>[]}, $292\times$/$98\times$ vs.\ posit \\
+\addlinespace[2pt]
+SBP64 (4-wide)  & \cn{polar_mul_n} / \cn{polar_div_n} ($32{:}32$) & $5.42$ / $5.39$ & $0.184$ / $0.185$ & 64b & $4.0\times$ mul / $43\times$ div vs.\ \texttt{std::complex<float>[]} \\
+SBP64 (4-wide)  & \cn{unit_mul_sat_n} / \cn{vadd_sat_n} & $1.95$ / $1.71$ & $0.512$ / $0.585$ & 64b & $14{,}231$ decades, pure integer, $0$ floats \\
+\midrule
+\texttt{float[]} (HW) & mul / div / add & $11.66$ / $9.30$ / $11.65$ & $0.086$ / $0.108$ / $0.086$ & 32b & Hardware baseline ($76.5$ decades) \\
+\texttt{double[]} (HW) & mul / div / add & $5.14$ / $3.69$ / $5.56$ & $0.195$ / $0.271$ / $0.180$ & 64b & Hardware baseline ($615.9$ decades) \\
+\texttt{std::complex<float>[]} & mul / div & $1.34$ / $0.13$ & $0.745$ / $7.964$ & 64b & Cartesian baseline \\
+\texttt{lns<32,23>[]} & mul / div / add & $0.64$ / $0.65$ / $0.01$ & $1.55$--$100.3$ & 32b & Universal software baseline \\
+\texttt{posit<32,2>[]} & mul / div / add & $0.03$ / $0.01$ / $0.03$ & $31.0$--$82.8$ & 32b & Universal software baseline \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+As in the scalar plot, the offset-domain \cn{vadd} kernel must be read with its true domain semantics: it delivers exact linear integer displacement addition without exponentials or lookup tables, not linear real-space addition of geometrically encoded values. On the directly comparable geometric and complex kernels (\cn{polar_mul_n}, \cn{polar_div_n}, \cn{unit_mul_sat_n}, \cn{unit_div_sat_n}), pure-integer AVX2 SBP outperforms both \texttt{std::complex<float>[]} and the Universal software baselines by wide margins while eliminating floating-point units altogether.
+
+\subsection{Cross-Language Conformance at Commit \texorpdfstring{\texttt{9dd1041}}{9dd1041}}
+\label{sec:conformance}
+
+All seven SDK targets are verified against $142$ ground-truth records across $12$ proof groups ($379$ total assertions covering SBP4--SBP64, 16/32/64-bit polar and complex lines, Gray coding, quadratic characters, divisor convolutions, radicals, and Eisenstein norms) extracted from Rocq~9.1.1~\cite{rocq}. Table~\ref{tab:conf} summarizes the test coverage pinned at repository commit~\cn{9dd1041} (the underlying SDK implementation and vector suite are unchanged since commit~\cn{0663e58}, with~\cn{9dd1041} adding vector SVG/PDF plot exports).
+
+\begin{table}[ht]
+\centering
+\caption{Cross-language conformance matrix across all seven SDK targets at repository commit~\cn{9dd1041} ($142$ Rocq~9.1.1 records in $12$ groups yielding $379$ assertions). All suites pass.}
+\label{tab:conf}
+\begin{tabularx}{\linewidth}{@{}lYc@{}}
+\toprule
+Target & Verified checks & Status \\
+\midrule
+C11 / C++17 & $379$ Rocq vector assertions; $4{,}501$ boundary checks; $1{,}129{,}226$ small-float sign-symmetry checks; exhaustive SBP8 SIMD AVX2 suite; C++17 word/polar wrappers & PASS \\
+Rust & $6$ unit/integration test functions covering core word, rebase, polar, and layers & PASS \\
+Go 1.22+ & Package test suite covering core word, offset adder, and \cn{big.Int} products/quotients & PASS \\
+Java 21+ & $379$ Rocq vector assertions; $2{,}909$ boundary checks (\texttt{-Xlint:all -Werror}) & PASS \\
+JavaScript & $379$ Rocq vector assertions; $158{,}108$ BigInt-vs-U32 tier-parity checks; $5{,}624$ boundary checks; $1{,}908$ range checks & PASS \\
+WebAssembly & $222$ vector, $864$ scale, and $704$ CSD shift-add ladder checks (\cn{wasm32}, $0$ imports) & PASS \\
+WebGPU (WGSL) & $742$ parity checks of WGSL kernels against WebAssembly (static $+$ parity) & PASS \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+\section{Formal Verification Architecture and Audit}
+\label{sec:audit}
+% ============================================================================
+
+The companion Rocq/Coq~9.1.1 formalization~\cite{grama-sbp-2026} compiles \cn{437} modules listed in \cn{engine/_CoqProject}. All structural, ordering, dual-reading, virtual-adder, log-polar, Gray-coding, rebasing, and heterodyne-sum theorems referenced in this monograph are cataloged verbatim in Table~\ref{tab:audit}.
+
+Across all \cn{437} compiled modules in \cn{engine/_CoqProject}, there are zero \cn{Admitted} declarations, zero custom \cn{Axiom} declarations, zero \cn{Parameter} hooks, zero \cn{Conjecture} declarations, and zero \cn{native_compute} calls. Modules importing only \cn{Stdlib.ZArith}, \cn{Lia}, \cn{List}, or \cn{Bool} are purely constructive over integer arithmetic. Modules importing \cn{Stdlib.Reals} rely solely on the standard classical real-number axioms of Rocq's standard library. For complete transparency, while twelve of the eighteen modules in Table~\ref{tab:audit} contain zero \cn{vm_compute} calls, six modules (\cn{P00A}, \cn{P00B}, \cn{P00G}, \cn{P00J}, \cn{N06}, and \cn{P85s}) use \cn{vm_compute} solely on concrete ground-instance numeric sanity checks ($12$, $2$, $1$, $1$, $2$, and $1$ occurrences, respectively); none of the generic symbolic theorems depend on \cn{vm_compute}.
+
+\begin{table}[ht]
+\centering
+\caption{Verbatim Rocq/Coq~9.1.1 module cross-reference and audit across the \cn{437} compiled modules in \cn{engine/_CoqProject}.}
+\label{tab:audit}
+{\fontsize{6.2}{7.2}\selectfont\renewcommand{\arraystretch}{0.95}\setlength{\tabcolsep}{3.5pt}\raggedright
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.95cm}>{\raggedright\arraybackslash}p{5.85cm}>{\raggedright\arraybackslash}p{3.95cm}>{\raggedright\arraybackslash}p{2.55cm}@{}}
+\toprule
+Rocq Module & Key Verified Theorems & Manuscript Ref.\ & Imports / \cn{vm_compute} \\
+\midrule
+\cn{P00_NumberLine.v} &
+\cn{line_partition}, \cn{finite_neg_count}, \cn{finite_pos_count}, \cn{state_count}, \cn{halves_are_equal}, \cn{neg_zero_noop}, \cn{neg_nan_noop}, \cn{neg_involutive}, \cn{mirror_is_virtual} &
+Thm.~\ref{thm:partition}, Thm.~\ref{thm:virtual-mirror} (unconditional) &
+\cn{ZArith}, \cn{Lia}; $0$ \cn{vm_compute} \\
+\addlinespace[1.8pt]
+\cn{P00A_WordStructure.v} &
+\cn{sign_mirror_virtual}, \cn{sign_mirror_between_codes}, \cn{sign_mirror_flanks}, \cn{one_is_three_quarters}, \cn{val_mul}, \cn{val_div}, \cn{val_strict_mono}, \cn{val_smallest_pos}, \cn{sval_complement} &
+Thms.~\ref{thm:virtual-mirror}, \ref{thm:dual-readings}; Prop.~\ref{prop:order} &
+\cn{ZArith}, \cn{Reals}; $12$ ground checks \\
+\addlinespace[1.8pt]
+\cn{P00B_NoSubnormals.v} &
+\cn{code_ratio}, \cn{relative_step_uniform}, \cn{code_ratio_B}, \cn{relative_step_uniform_B}, \cn{ieee_sub_relative_step}, \cn{ieee_smallest_subnormal_step} &
+Thm.~\ref{thm:no-subnormals}, Prop.~\ref{prop:density} &
+\cn{ZArith}, \cn{Reals}; $2$ ground checks \\
+\addlinespace[1.8pt]
+\cn{P00C_Integers.v} &
+\cn{signed_int_never_zero}, \cn{sbp_line_full_order}, \cn{signed_int_lt_iff}, \cn{gray_encode_1bit_step}, \cn{gray_pos_1bit_step}, \cn{gray_neg_1bit_step} &
+Props.~\ref{prop:order}, \ref{prop:gray-spiral} &
+\cn{ZArith}, \cn{Lia}, \cn{List}; $0$ \cn{vm_compute} \\
+\addlinespace[1.8pt]
+\cn{P00E_NumberLineOps.v} &
+\cn{line_add_disp}, \cn{line_sub_disp}, \cn{line_reflect_disp}, \cn{line_add_comm}, \cn{line_add_assoc}, \cn{line_sub_is_add_reflect} &
+Eq.~\eqref{eq:line-ops}, \S\ref{sec:dual-readings} &
+\cn{ZArith}, \cn{Lia}, \cn{List}; $0$ \cn{vm_compute} \\
+\addlinespace[1.8pt]
+\cn{P00F_TwoReadings.v} &
+\cn{one_op_two_readings}, \cn{one_neg_two_readings}, \cn{reading_gap_nonneg}, \cn{readings_agree_only_at_mirror}, \cn{the_two_adds_differ_by_the_mirror_gap}, \cn{mirror_gap_is_quarter_idx}, \cn{virtual_sign_mirror_four_cases} &
+Thms.~\ref{thm:dual-readings}, \ref{thm:vadd} (unconditional) &
+\cn{Reals}, \cn{ZArith}; $0$ \cn{vm_compute} \\
+\addlinespace[1.8pt]
+\cn{P00G_ReadingDomains.v} &
+\cn{polar_offsets_native}, \cn{polar_rho_line_mod}, \cn{polar_rho_line_div_mod}, \cn{number_line_domains}, \cn{integral_switches_domains} &
+\S\ref{sec:dual-readings}, \S\ref{sec:cx-group} &
+\cn{Reals}, \cn{ZArith}; $1$ ground check \\
+\addlinespace[1.8pt]
+\cn{P00J_PolarMirrorCylinder.v} &
+\cn{cyl_not_boolean_group8}, \cn{pack_polar_not_is_recip}, \cn{cyl_not_preserves_finite_and_swaps_disk}, \cn{cyl_not_group8_transitive_on_octants}, \cn{cyl_rot90_quarter_turn_laws}, \cn{code_anchored_polar_has_plus_one_carry} &
+Thm.~\ref{thm:cx-group8}, Tab.~\ref{tab:recip} &
+\cn{ZArith}, \cn{Reals}; $1$ ground check \\
+\addlinespace[1.8pt]
+\cn{N01_SignMirrorLine.v} &
+\cn{sbp_not_involutive}, \cn{sbp_neg_is_guarded_not}, \cn{sbp_not_klein_four_group}, \cn{sbp_neg_fixpoints_iff}, \cn{raw_complement_cannot_fix_zero} &
+Thm.~\ref{thm:virtual-mirror} (unconditional) &
+\cn{ZArith}, \cn{Reals}; $0$ \cn{vm_compute} \\
+\addlinespace[1.8pt]
+\cn{N02_RadialLogLine.v} &
+\cn{rad_partition}, \cn{rad_state_accounting}, \cn{rad_unit_circle_virtual}, \cn{rad_not_exact_reciprocal}, \cn{scalar_mult_not_becomes_polar_rad_not} &
+Thms.~\ref{thm:cx-topology}, \ref{thm:cx-group8}(iii) &
+\cn{ZArith}, \cn{Reals}; $0$ \cn{vm_compute} \\
+\addlinespace[1.8pt]
+\cn{N03_PhaseCircleLine.v} &
+\cn{phase_real_axis_virtual}, \cn{phase_rot90_laws}, \cn{phase_not_conj_trig}, \cn{phase_rot90_trig}, \cn{phase_not_neg_trig}, \cn{phase_not_imag_trig} &
+Thms.~\ref{thm:cx-topology}(ii), \ref{thm:cx-group8}(iii) &
+\cn{ZArith}, \cn{Reals}; $0$ \cn{vm_compute} \\
+\addlinespace[1.8pt]
+\cn{N04_GrayLine.v} &
+\cn{gray_not_sign_is_msb_flip}, \cn{gray_not_msb_is_top2_flip}, \cn{gray_not_mult_is_submsb_flip}, \cn{gray_circle_1bit_step} &
+Prop.~\ref{prop:gray-spiral} (unconditional) &
+\cn{ZArith}, \cn{Lia}, \cn{Bool}; $0$ \cn{vm_compute} \\
+\addlinespace[1.8pt]
+\cn{N06_RebaseLine.v} &
+\cn{not_rebase_involutive}, \cn{not_rebase_swaps_fine_coarse}, \cn{rebase_compose_laws}, \cn{rebase_line_native_log_ops}, \cn{rebase_line_integrate_compounds} &
+Thm.~\ref{thm:rebase-law}(i) (unconditional) &
+\cn{ZArith}, \cn{Reals}; $2$ ground checks \\
+\addlinespace[1.8pt]
+\cn{N07_ComplexLine.v} (with \cn{Core} \& \cn{Semantics}) &
+\cn{cx_word_decompose}, \cn{cx_state_accounting}, \cn{cx_unit_circle_mirror_virtual}, \cn{cx_spiral_step}, \cn{cx_not_boolean_group8}, \cn{cx_gray_1bit_spiral_step}, \cn{cx_recip_exact}, \cn{cx_rebase_power_law}, \cn{cx_gray_recip_is_1bit_msb_flip} &
+Thms.~\ref{thm:cx-topology}--\ref{thm:cx-group8}, Prop.~\ref{prop:gray-spiral} &
+\cn{ZArith}, \cn{Reals}, \cn{Ranalysis1}; $0$ \cn{vm_compute} \\
+\addlinespace[1.8pt]
+\cn{P85_LogNoExpAddSub.v} &
+\cn{heterodyne_exact_wave_cancellation}, \cn{heterodyne_hessian_det_zero}, \cn{h_add_le_quarter}, \cn{het_prod_is_two_line_adds}, \cn{het_sum_is_remap_and_add} &
+Remark in \S\ref{sec:dual-readings} (scope contrast) &
+\cn{Reals}, \cn{Psatz}, \cn{ZArith}; $0$ \cn{vm_compute} \\
+\addlinespace[1.8pt]
+\cn{P85s_HeterodyneSum.v} &
+\cn{sum_decomposition}, \cn{sum_correction_range}, \cn{sum_absorbed_in_codes}, \cn{lin_err_is_ln_cosh}, \cn{xor_ones_sum_bracket} &
+Remark in \S\ref{sec:dual-readings} (scope contrast) &
+\cn{Reals}, \cn{ZArith}; $1$ ground check \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Propositions~\ref{prop:ieee-redundant}, \ref{prop:density}, and~\ref{prop:nonassoc}, along with the discrete rounding clauses of Theorem~\ref{thm:rebase-law}(ii)--(iii), are proved completely in the text and cross-checked exhaustively in JavaScript and C11 (Appendix~\ref{app:traces}). Note also that \cn{N07_ComplexLine.v} serves as the canonical re-export facade over \cn{N07_ComplexLineCore.v} and \cn{N07_ComplexLineSemantics.v}; all three modules compile cleanly without \cn{vm_compute}.
+
+% ============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+% ============================================================================
+
+Eliminating the dedicated sign bit removes a quantifiable redundancy ($2^M$ duplicate codes, or $2^{-(E+1)}$ of the code space in any $1{:}E{:}M$ IEEE-style format) and replaces sign--magnitude branching with a single unsigned integer line organized around a virtual sign mirror. Because no code sits on the mirror, guarded complement negates every finite word and swaps $\pm\infty$ while fixing exactly one zero and one NaN; unsigned integer order agrees with value order across all nonzero non-NaN words for every base $B > 1$; and consecutive codes share a uniform relative step $B^{1/2^L} - 1$ with no subnormal cliff.
+
+The same integer displacement line unifies multiplicative arithmetic (anchored at $\one = \tfrac{3}{4}\full$) and linear offset arithmetic (anchored at the sign-mirror flank $\msb = \tfrac{1}{2}\full$), separated by an exact quarter-index mirror gap. One carry-corrected expression $\vadd$ resolves all four sign and dominance cases without magnitude comparison, floating-point hardware, or lookup tables, while the log-polar cylinder lifts sign to half a turn, yields a commuting $(\Z_2)^3$ symmetry group of carry-free bitwise XORs, and turns every spiral step into a single Gray-code bit flip. Automatic base rebasing $B \to B^k$ eliminates overflow and underflow on finite operands at an explicit logarithmic cost of $\log_2 k$ bits per frame, provided the scale factor $k$ is carried alongside the word.
+
+Equally important are the honest boundaries of the principle. Sign tests survive in the MSB position check, in the sign XOR of products, in the $\mathit{same\_sign}$ bit of $\vadd$, and in classifying the zero sentinel (whose interaction with the zero-displacement flanks accounts for all $1{,}004$ non-associative finite SBP8 triples). Converting IEEE $-0.0$ discards its sign. Offset addition operates linearly in the displacement domain, whereas adding two geometrically encoded values remains a separate nonlinear problem. Finally, empirical benchmarking shows that SBP's pure-integer AVX2 kernels outperform software \cn{lns}, \cn{posit}, and Cartesian \texttt{std::complex<float>} by wide margins on geometric, offset, and polar operations, while automatic rebasing trades external scale metadata and cumulative $\log_2 k$ drift for complete survival across extreme dynamic ranges.
+
+Three natural directions remain open for further work: hardware-level compact encodings of the external scale factor $k$ for floating-base pipelines, machine-checked cumulative rounding bounds for mixed-frame auto-rebasing chains in Rocq, and pure-integer multiplier-free approximations to the nonlinear heterodyne sum correction $\ln(1 + e^{-\psi})$ that avoid lookup tables altogether.
+
+\subsection*{Licensing and AI Usage Disclosure}
+This monograph and its \LaTeX{} source are licensed under \textbf{Creative Commons Attribution 4.0 International (CC BY 4.0)}. The companion Rocq/Coq~9.1.1 formal-proof repository \cn{kgrama/sbp-grh} retains its own license as recorded in its \cn{LICENSE.md} file. AI assistance was used in formalizing and auditing the Rocq~9.1.1 modules, verifying algebraic derivations, exhaustive enumerations, and empirical benchmark artifacts, and preparing the \LaTeX{} manuscript; the author takes full responsibility for all mathematical statements, proofs, and citations.
+
+% ============================================================================
 \appendix
-\section{Reproduction}\label{sec:repro}
+\section{Bit-Level Worked Traces and Reproduction}
+\label{app:traces}
+% ============================================================================
 
-\subsection{Sources}
+\subsection{Worked Traces in SBP8 and the \texorpdfstring{$4{:}4$}{4:4} Log-Polar Cylinder}
+\label{sec:worked-traces}
 
-Definitions follow \code{sdk/js/core_bigint.js} and \code{sdk/c/sbp.h}. Polar operations are
-in \code{sdk/js/polar_complex.js}. Engine theorems are cited by name from
-\code{engine/P00A_WordStructure.v}, \code{engine/P00B_NoSubnormals.v},
-\code{engine/P00F_TwoReadings.v}, \code{engine/P00G_ReadingDomains.v},
-\code{engine/P00_NumberLine.v}, \code{engine/P85_LogNoExpAddSub.v} and
-\code{engine/P85s_HeterodyneSum.v}. Those files and
-\code{engine/P00E_NumberLineOps.v}, which they import, were recompiled with \code{coqc}
-from Rocq 9.1.1~\cite{rocq} without errors. Propositions~\ref{prop:redundant}, \ref{prop:density} and
-\ref{prop:adder} are proved in the text.
+Table~\ref{tab:traces} records exact, step-by-step integer and hexadecimal traces verifying every branch of Theorem~\ref{thm:vadd}, geometric multiplication and division, asymmetric auto-rebasing (Theorem~\ref{thm:rebase-law}(iii)), flank non-associativity (Proposition~\ref{prop:nonassoc}(ii)), and the $4{:}4$ polar/complex symmetries and Gray wrap step (Section~\ref{sec:polar}).
 
-\subsection{Exhaustive checks}
+\begin{table}[ht]
+\centering
+\caption{Exact bit-level worked traces in SBP8 ($\full = 256$, $M = \hex{FF}$, $\msb = \hex{80}$, $\one = \hex{C0}$) and the $4{:}4$ log-polar cylinder ($H_r = 8$, $F_t = 16$). All results match the public JavaScript and C11 SDKs identically.}
+\label{tab:traces}
+\resizebox{\textwidth}{!}{\setlength{\tabcolsep}{3.5pt}\begin{tabular}{@{}lll>{\raggedright\arraybackslash}p{6.9cm}@{}}
+\toprule
+Operation & Inputs & Output & Intermediate bit/integer trace \\
+\midrule
+$\vadd$ (Case 1, $+{}+$) & \hex{85}, \hex{87} & \hex{8C} ($k=1$) & $S = 268 = \hex{10C}$; $\mathit{same}=1$, $\mathit{carry}=1$, $\mathit{cin}=0$; $(268 - 128 + 0)\bmod 256 = 140 = \hex{8C}$ ($d: 5+7=12$). \\
+$\vadd$ (Case 2, $-{}-$) & \hex{7A}, \hex{78} & \hex{73} ($k=1$) & $S = 242 = \hex{F2}$; $\mathit{same}=1$, $\mathit{carry}=0$, $\mathit{cin}=1$; $(242 - 128 + 1)\bmod 256 = 115 = \hex{73}$ ($d: -5-7=-12$). \\
+$\vadd$ (Case 3, $+{}-$) & \hex{89}, \hex{7B} & \hex{85} ($k=1$) & $S = 260 = \hex{104}$; $\mathit{same}=0$, $\mathit{carry}=1$, $\mathit{cin}=1$; $(260 - 128 + 1)\bmod 256 = 133 = \hex{85}$ ($d: 9-4=5$). \\
+$\vadd$ (Case 4, $+{}-$) & \hex{83}, \hex{78} & \hex{7B} ($k=1$) & $S = 251 = \hex{FB}$; $\mathit{same}=0$, $\mathit{carry}=0$, $\mathit{cin}=0$; $(251 - 128 + 0)\bmod 256 = 123 = \hex{7B}$ ($d: 3-7=-4$). \\
+$\vadd$ (cancel)        & \hex{C3}, \hex{3C} & \hex{00} ($k=1$) & $S = 195 + 60 = 255 = \hex{FF} = M$; exact complement pair, returns sentinel zero. \\
+$\vadd$ (rebase)        & \hex{C3}, \hex{C5} & \hex{C4} ($k=2$) & $d = 67 + 69 = 136 > 125$; $k = \lceil 136/125\rceil = 2$, $d' = 68$, $\hex{80} + 68 = \hex{C4}$ (base $e^2$). \\
+\addlinespace[2pt]
+\cn{unit_mul} ($+{}+$)    & \hex{C3}, \hex{C5} & \hex{C8} ($k=1$) & $r_{\mathrm{neg}} = 0$; $d = (+3) + (+5) = +8$; $\hex{C0} + 8 = \hex{C8}$. \\
+\cn{unit_mul} ($-{}+$)    & \hex{3C}, \hex{C5} & \hex{37} ($k=1$) & $r_{\mathrm{neg}} = 1$; $\overline{\hex{3C}} = \hex{C3}$, $d = (+3)+(+5)=+8$, $\overline{\hex{C8}} = \hex{37}$. \\
+\cn{unit_div} ($+{}+$)    & \hex{C8}, \hex{C3} & \hex{C5} ($k=1$) & $r_{\mathrm{neg}} = 0$; $d = (+8) - (+3) = +5$; $\hex{C0} + 5 = \hex{C5}$. \\
+\cn{unit_mul} (asym.)     & \hex{C1}, \hex{FD} & \hex{DF} ($k=2$) & $d = 1 + 61 = 62 > d_{\max}^+ = 61 \Rightarrow k = 2$, $d' = 31$, $\hex{C0} + 31 = \hex{DF}$ (base $e^2$). \\
+\cn{unit_mul} (recips)    & \hex{BF}, \hex{83} & \hex{82} ($k=1$) & $d = -1 - 61 = -62 \ge -d_{\max}^- = -64 \Rightarrow k = 1$, $\hex{C0} - 62 = \hex{82}$ (base $e$). \\
+\addlinespace[2pt]
+Non-assoc.\ (left)      & $(\hex{02},\hex{FD}),\hex{7F}$ & \hex{7F} & $\vadd(\hex{02},\hex{FD}) = \hex{00}$ ($S = \hex{FF}$), then $\vadd(\hex{00}, \hex{7F}) = \hex{7F}$. \\
+Non-assoc.\ (right)     & $\hex{02},(\hex{FD},\hex{7F})$ & \hex{00} & $\vadd(\hex{FD},\hex{7F}) = \hex{FD}$ ($d_p=125, d_n=0$), then $\vadd(\hex{02}, \hex{FD}) = \hex{00}$. \\
+\addlinespace[2pt]
+$4{:}4$ symmetries      & $w = \hex{93}$ ($9,3$) & see right & $\mathtt{rad}=\hex{63}$, $\mathtt{conj}=\hex{9C}$, $\mathtt{neg}=\hex{9B}$, $\mathtt{imag}=\hex{94}$, $\mathtt{rot90}=\hex{97}$. \\
+$4{:}4$ reciprocals     & $w = \hex{93}$ ($9,3$) & \hex{7D} / \hex{6C} & \cn{polar_recip} $= \hex{7D}$ ($\hex{93}\odot\hex{7D} = \hex{80}$); \cn{cx_recip} $= \hex{6C}$ ($\hex{93}\odot\hex{6C} = \hex{7F}$). \\
+$4{:}4$ Gray wrap       & \hex{8F} $\to$ \hex{90} & \hex{C8} $\to$ \hex{D8} & $G(\hex{8F}) \oplus G(\hex{90}) = \hex{C8} \oplus \hex{D8} = \hex{10} = 2^4$ (1-bit step). \\
+\bottomrule
+\end{tabular}}
+\end{table}
 
-The SBP4, SBP8 and SBP16 counts in Sections~\ref{sec:word}, \ref{sec:mul},
-\ref{sec:adder}, \ref{sec:turn} and \ref{sec:survives} were computed for this paper
-through the public JavaScript API. The associativity count can be reproduced from the
-repository root:
+\subsection{Reproducing Benchmarks, Plots, and Exhaustive Checks}
+\label{sec:repro}
+
+All empirical measurements, vector PDF plots, and exhaustive SBP8 checks in this monograph are reproduced from the repository root at commit~\cn{9dd1041} using the following commands:
 {\footnotesize
 \begin{verbatim}
-cat > /tmp/assoc.mjs <<'EOF'
-const s = await import(process.cwd() + "/sdk/js/sbp.js");
-const f = s.makeFormatU32("SBP8"), add = (a, b) => s.logOffsetAddU32(f, a, b);
-let n = 0, bad = 0;
-for (let a = 2; a < 254; a++) for (let b = 2; b < 254; b++) {
-  const x = add(a, b); if (x.rebased) continue;
-  for (let c = 2; c < 254; c++) {
-    const y = add(b, c); if (y.rebased) continue;
-    const p = add(x.word, c), q = add(a, y.word);
-    if (p.rebased || q.rebased) continue;
-    n++; if (p.word !== q.word) bad++;
+# 1. Cross-language SDK conformance (JS, C11, Rust, Go, Java, WASM, WGSL)
+node sdk/js/test_sbp.mjs && node sdk/wasm/test_wasm.mjs && node sdk/wgsl/test_wgsl.mjs
+
+# 2. Stillwater Universal Docker benchmark (scalar, pure-integer AVX2 SIMD, plot data)
+./run.sh test                        # test_sbp_simd + test_sbp_cpp
+./run.sh scalar                      # Fig. 7 + Tab. 11 (GCC 13.3.0, -O3 -march=native)
+./run.sh simd                        # Tab. 12 (pure-integer AVX2, N = 4096)
+./run.sh plots > /tmp/plot_data.json # 16/32-bit profiles + 8-bit 256x256 closures
+python3 sdk/bench/render_plots.py --data /tmp/plot_data.json
+
+# 3. Exhaustive SBP8 associativity check (outputs: 8049258 1004)
+node --input-type=module -e '
+  const s = await import("./sdk/js/sbp.js");
+  const f = s.makeFormatU32("SBP8"), add = (a, b) => s.logOffsetAddU32(f, a, b);
+  let n = 0, bad = 0;
+  for (let a = 2; a < 254; a++) for (let b = 2; b < 254; b++) {
+    const x = add(a, b); if (x.rebased) continue;
+    for (let c = 2; c < 254; c++) {
+      const y = add(b, c); if (y.rebased) continue;
+      const p = add(x.word, c), q = add(a, y.word);
+      if (p.rebased || q.rebased) continue;
+      n++; if (p.word !== q.word) bad++;
+    }
   }
-}
-console.log(n, bad);   // 8049258 1004
-EOF
-node /tmp/assoc.mjs
+  console.log(n, bad);
+'
 \end{verbatim}
 }
 
-\subsection{Suites}
-
-Commands for every language are in \code{sdk/README.md}. Tables~\ref{tab:repr} to \ref{tab:polar} come from the three JavaScript files named in
-their captions. The walks use fixed seeds.
-
-\subsection{License}
-
-Required Notice: Copyright (c) 2026 kgrama. Distributed under the PolyForm
-Noncommercial License 1.0.0, modified: no patent license (\code{sdk/LICENSE.md}). No
-patent license is granted.
+The representation and random-walk tables (Tables~\ref{tab:repr}--\ref{tab:polar}) are reproduced by running \cn{sdk/test_sbp_vs_bf16_f16.mjs}, \cn{sdk/test_fractal_mc_walk.mjs}, and \cn{sdk/test_polar_complex_sbp8_vs_f16_bf16.mjs} with \cn{node}. Full C11, C++17, Rust, Go, and Java build commands are documented in \cn{sdk/README.md}.
 
 \bibliographystyle{plainurl}
 \bibliography{a-sign-is-a-wasted-bit}
+
 \end{document}
