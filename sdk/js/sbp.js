@@ -1158,6 +1158,172 @@ export function polyhedronOk(halfSpaces, x) {
 //     Zero BigInt, zero IEEE floats inside SBP arithmetic (exact Coq P00F).
 // ============================================================================
 
+const U24_BASE = 16777216; // 2^24 exact integer limb base (all limb products < 2^48 < 2^53)
+
+function gcdU53(a, b) {
+  let x = a < 0 ? -a : a;
+  let y = b < 0 ? -b : b;
+  while (y !== 0) {
+    const t = x % y;
+    x = y;
+    y = t;
+  }
+  return x === 0 ? 1 : x;
+}
+
+function normalizeBaseU32(base = BASES.E) {
+  let num = Number(base.scaleNum ?? 1);
+  let den = Number(base.scaleDen ?? 1);
+  if (den === 0) throw new RangeError("SBP base scaleDen cannot be zero");
+  if (den < 0) { num = -num; den = -den; }
+  const g = gcdU53(num, den);
+  num /= g;
+  den /= g;
+  const lnBase = typeof base.lnBase === "number" ? base.lnBase : num / den;
+  return Object.freeze({
+    name: base.name ?? "generic",
+    scaleNum: num,
+    scaleDen: den,
+    lnBase,
+  });
+}
+
+function u24Trim(a) {
+  let len = a.length;
+  while (len > 1 && a[len - 1] === 0) len--;
+  a.length = len;
+  return a;
+}
+
+function u24FromInt(n) {
+  let x = n < 0 ? -n : n;
+  if (x === 0) return [0];
+  const out = [];
+  while (x > 0) {
+    const q = Math.floor(x / U24_BASE);
+    out.push(x - q * U24_BASE);
+    x = q;
+  }
+  return out;
+}
+
+function u24Mul(a, b) {
+  if ((a.length === 1 && a[0] === 0) || (b.length === 1 && b[0] === 0)) return [0];
+  const out = new Array(a.length + b.length).fill(0);
+  for (let i = 0; i < a.length; i++) {
+    const ai = a[i];
+    if (ai === 0) continue;
+    let carry = 0;
+    for (let j = 0; j < b.length; j++) {
+      const sum = out[i + j] + ai * b[j] + carry;
+      const hi = Math.floor(sum / U24_BASE);
+      out[i + j] = sum - hi * U24_BASE;
+      carry = hi;
+    }
+    let k = i + b.length;
+    while (carry > 0) {
+      const sum = out[k] + carry;
+      const hi = Math.floor(sum / U24_BASE);
+      out[k] = sum - hi * U24_BASE;
+      carry = hi;
+      k++;
+    }
+  }
+  return u24Trim(out);
+}
+
+function u24Cmp(a, b) {
+  if (a.length !== b.length) return a.length < b.length ? -1 : 1;
+  for (let i = a.length - 1; i >= 0; i--) {
+    if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
+  }
+  return 0;
+}
+
+function u24Sub(a, b) {
+  const out = a.slice();
+  let borrow = 0;
+  for (let i = 0; i < out.length; i++) {
+    const bi = i < b.length ? b[i] : 0;
+    let diff = out[i] - bi - borrow;
+    if (diff < 0) {
+      diff += U24_BASE;
+      borrow = 1;
+    } else {
+      borrow = 0;
+    }
+    out[i] = diff;
+  }
+  return u24Trim(out);
+}
+
+function u24Shl(a, s) {
+  if (a.length === 1 && a[0] === 0) return [0];
+  const limbShift = Math.floor(s / 24);
+  const bitShift = s - limbShift * 24;
+  const out = new Array(limbShift).fill(0);
+  if (bitShift === 0) {
+    for (let i = 0; i < a.length; i++) out.push(a[i]);
+    return out;
+  }
+  let carry = 0;
+  const mask = U24_BASE - 1;
+  for (let i = 0; i < a.length; i++) {
+    const v = a[i];
+    out.push(((v << bitShift) | carry) & mask);
+    carry = v >>> (24 - bitShift);
+  }
+  if (carry > 0) out.push(carry);
+  return out;
+}
+
+function mulU24Factors(factors) {
+  let acc = [1];
+  for (let i = 0; i < factors.length; i++) {
+    const f = factors[i];
+    if (f === 0) return [0];
+    if (f !== 1) acc = u24Mul(acc, u24FromInt(f));
+  }
+  return acc;
+}
+
+function roundHalfAwayU24Cap(num, den, maxQ) {
+  if (den.length === 1 && den[0] === 0) throw new RangeError("division by zero");
+  if (num.length === 1 && num[0] === 0) return 0;
+  if (u24Cmp(u24Shl(num, 1), u24Mul(u24FromInt(2 * maxQ + 1), den)) >= 0) {
+    return maxQ + 1;
+  }
+  if (u24Cmp(den, num) > 0) {
+    return u24Cmp(u24Shl(num, 1), den) >= 0 ? 1 : 0;
+  }
+  let b = 0;
+  while (u24Cmp(u24Shl(den, b + 1), num) <= 0) b++;
+  let rem = num;
+  let q = 0;
+  for (let bit = b; bit >= 0; bit--) {
+    const shifted = u24Shl(den, bit);
+    if (u24Cmp(rem, shifted) >= 0) {
+      rem = u24Sub(rem, shifted);
+      q += (1 << bit);
+    }
+  }
+  if (u24Cmp(u24Shl(rem, 1), den) >= 0) q += 1;
+  return q;
+}
+
+function makeOpResultU32(fmt, word, scaleFactor = 1) {
+  const w = (word & fmt.mask) >>> 0;
+  const sf = scaleFactor | 0;
+  return Object.freeze({
+    fmt,
+    base: fmt.base,
+    word: w,
+    scaleFactor: sf,
+    rebased: sf > 1,
+    valueOf() { return w; },
+  });
+}
+
 function ceilDivU32(num, den) {
   return num === 0 ? 0 : Math.trunc((num + den - 1) / den);
 }
@@ -1183,11 +1349,12 @@ export function makeFormatU32(presetName, base = BASES.E) {
   const rdx = 1 << L;
   const half = 1 << (I - 1);
   const quarter = 1 << (I - 2);
-  const full = 1 << W;
+  const full = (1 << W) >>> 0;
   const mask = full - 1;
-  const msb = 1 << (W - 1);
+  const msb = (1 << (W - 1)) >>> 0;
   const one = msb + quarter * rdx;
-  const lnBase = typeof base.lnBase === "number" ? base.lnBase : Number(base.scaleNum) / Number(base.scaleDen);
+  const normBase = normalizeBaseU32(base);
+  const invBase = normBase.lnBase < 0 || normBase.scaleNum < 0;
   return Object.freeze({
     name: p.name ?? `SBP${W}`,
     width: W,
@@ -1200,17 +1367,20 @@ export function makeFormatU32(presetName, base = BASES.E) {
     mask,
     msb,
     one,
+    negOne: mask - one,
     zero: 0,
     negInf: 1,
     largestNeg: 2,
+    smallestNeg: msb - 1,
     smallestPos: msb,
     largestPos: mask - 2,
     posInf: mask - 1,
     nan: mask,
     scaleK: 1,
-    invBase: lnBase < 0,
-    lnBase,
-    baseName: base.name ?? "generic",
+    invBase,
+    lnBase: normBase.lnBase,
+    baseName: normBase.name,
+    base: normBase,
   });
 }
 
@@ -1251,7 +1421,7 @@ function clampPosRailU32(fmt, target, resNeg) {
 function recoverPosDispU32(fmt, d, resNeg) {
   const rawPos = fmt.one + d;
   if (rawPos >= fmt.smallestPos && rawPos <= fmt.largestPos) {
-    return { fmt, word: resNeg ? sbpNegU32(fmt, rawPos) : rawPos, scaleK: 1 };
+    return makeOpResultU32(fmt, resNeg ? sbpNegU32(fmt, rawPos) : rawPos, 1);
   }
   const absD = d < 0 ? -d : d;
   const maxD = d > 0 ? (fmt.largestPos - fmt.one) : (fmt.one - fmt.smallestPos);
@@ -1259,34 +1429,34 @@ function recoverPosDispU32(fmt, d, resNeg) {
   const dReb = roundHalfAwayU32(d, k);
   const outFmt = scaleFormatU32(fmt, k);
   const posWord = outFmt.one + dReb;
-  return { fmt: outFmt, word: resNeg ? sbpNegU32(outFmt, posWord) : posWord, scaleK: k };
+  return makeOpResultU32(outFmt, resNeg ? sbpNegU32(outFmt, posWord) : posWord, k);
 }
 
 function unitGeoCoreU32(fmt, a, b, isDiv, autoRebase) {
   const A = a & fmt.mask;
   const B = b & fmt.mask;
-  if (A === fmt.nan || B === fmt.nan) return { fmt, word: fmt.nan, scaleK: 1 };
+  if (A === fmt.nan || B === fmt.nan) return makeOpResultU32(fmt, fmt.nan, 1);
   const aInf = A === fmt.posInf || A === fmt.negInf;
   const bInf = B === fmt.posInf || B === fmt.negInf;
   const aZero = A === fmt.zero;
   const bZero = B === fmt.zero;
   if (isDiv) {
-    if ((aZero && bZero) || (aInf && bInf)) return { fmt, word: fmt.nan, scaleK: 1 };
-    if (bZero) return { fmt, word: A < fmt.msb ? fmt.negInf : fmt.posInf, scaleK: 1 };
-    if (aZero || bInf) return { fmt, word: fmt.zero, scaleK: 1 };
+    if ((aZero && bZero) || (aInf && bInf)) return makeOpResultU32(fmt, fmt.nan, 1);
+    if (bZero) return makeOpResultU32(fmt, A < fmt.msb ? fmt.negInf : fmt.posInf, 1);
+    if (aZero || bInf) return makeOpResultU32(fmt, fmt.zero, 1);
   } else {
-    if ((aZero && bInf) || (aInf && bZero)) return { fmt, word: fmt.nan, scaleK: 1 };
-    if (aZero || bZero) return { fmt, word: fmt.zero, scaleK: 1 };
+    if ((aZero && bInf) || (aInf && bZero)) return makeOpResultU32(fmt, fmt.nan, 1);
+    if (aZero || bZero) return makeOpResultU32(fmt, fmt.zero, 1);
   }
   const negA = A < fmt.msb;
   const negB = B < fmt.msb;
   const resNeg = negA !== negB;
-  if (aInf || bInf) return { fmt, word: resNeg ? fmt.negInf : fmt.posInf, scaleK: 1 };
+  if (aInf || bInf) return makeOpResultU32(fmt, resNeg ? fmt.negInf : fmt.posInf, 1);
   const posA = negA ? sbpNegU32(fmt, A) : A;
   const posB = negB ? sbpNegU32(fmt, B) : B;
   const disp = isDiv ? ((posA - fmt.one) - (posB - fmt.one)) : ((posA - fmt.one) + (posB - fmt.one));
   if (autoRebase) return recoverPosDispU32(fmt, disp, resNeg);
-  return { fmt, word: clampPosRailU32(fmt, fmt.one + disp, resNeg), scaleK: 1 };
+  return makeOpResultU32(fmt, clampPosRailU32(fmt, fmt.one + disp, resNeg), 1);
 }
 
 export function unitMulSatU32(fmt, a, b) { return unitGeoCoreU32(fmt, a, b, false, false).word; }
@@ -1301,17 +1471,17 @@ export function unitRecipU32(fmt, a)     { return unitDivU32(fmt, fmt.one, a); }
 function logOffsetAddCoreU32(fmt, a, b, autoRebase) {
   const A = a & fmt.mask;
   const B = b & fmt.mask;
-  if (A === fmt.nan || B === fmt.nan) return { fmt, word: fmt.nan, scaleK: 1 };
+  if (A === fmt.nan || B === fmt.nan) return makeOpResultU32(fmt, fmt.nan, 1);
   const aInf = A === fmt.posInf || A === fmt.negInf;
   const bInf = B === fmt.posInf || B === fmt.negInf;
-  if (aInf && bInf) return { fmt, word: A === B ? A : fmt.nan, scaleK: 1 };
-  if (aInf) return { fmt, word: A, scaleK: 1 };
-  if (bInf) return { fmt, word: B, scaleK: 1 };
-  if (A === fmt.zero) return { fmt, word: B, scaleK: 1 };
-  if (B === fmt.zero) return { fmt, word: A, scaleK: 1 };
+  if (aInf && bInf) return makeOpResultU32(fmt, A === B ? A : fmt.nan, 1);
+  if (aInf) return makeOpResultU32(fmt, A, 1);
+  if (bInf) return makeOpResultU32(fmt, B, 1);
+  if (A === fmt.zero) return makeOpResultU32(fmt, B, 1);
+  if (B === fmt.zero) return makeOpResultU32(fmt, A, 1);
 
   const sum = A + B;
-  if (sum === fmt.mask) return { fmt, word: fmt.zero, scaleK: 1 };
+  if (sum === fmt.mask) return makeOpResultU32(fmt, fmt.zero, 1);
   const mpPos = fmt.msb;
   const mpNeg = fmt.msb - 1;
   const sameSign = ((A ^ B) & mpPos) === 0 ? 1 : 0;
@@ -1319,18 +1489,18 @@ function logOffsetAddCoreU32(fmt, a, b, autoRebase) {
   const raw = sum - mpPos + (sameSign ^ carry);
 
   if (raw >= fmt.largestNeg && raw <= fmt.largestPos) {
-    return { fmt, word: raw, scaleK: 1 };
+    return makeOpResultU32(fmt, raw, 1);
   }
   const resNeg = raw < fmt.largestNeg;
   if (!autoRebase) {
-    return { fmt, word: resNeg ? fmt.negInf : fmt.posInf, scaleK: 1 };
+    return makeOpResultU32(fmt, resNeg ? fmt.negInf : fmt.posInf, 1);
   }
   const dRes = resNeg ? (mpNeg - raw) : (raw - mpPos);
   const maxD = fmt.largestPos - mpPos;
   const k = ceilDivU32(dRes, maxD);
   const dReb = roundHalfAwayU32(dRes, k);
   const outFmt = scaleFormatU32(fmt, k);
-  return { fmt: outFmt, word: resNeg ? (mpNeg - dReb) : (mpPos + dReb), scaleK: k };
+  return makeOpResultU32(outFmt, resNeg ? (mpNeg - dReb) : (mpPos + dReb), k);
 }
 
 export function logOffsetAddSatU32(fmt, a, b) { return logOffsetAddCoreU32(fmt, a, b, false).word; }
@@ -1338,38 +1508,65 @@ export function logOffsetSubSatU32(fmt, a, b) { return logOffsetAddSatU32(fmt, a
 export function logOffsetAddU32(fmt, a, b)    { return logOffsetAddCoreU32(fmt, a, b, true); }
 export function logOffsetSubU32(fmt, a, b)    { return logOffsetAddU32(fmt, a, sbpNegU32(fmt, b)); }
 
-export function convertFormatU32(fromFmt, toFmt, w) {
-  const c = w & fromFmt.mask;
-  const cls = classifyU32(fromFmt, c);
+function formatScalePartsU32(fmt) {
+  const b = fmt.base ?? { scaleNum: 1, scaleDen: 1 };
+  const sNum = b.scaleNum < 0 ? -b.scaleNum : b.scaleNum;
+  const inv = b.scaleNum < 0 || !!fmt.invBase;
+  return { sNum, sDen: b.scaleDen, k: fmt.scaleK ?? 1, inv };
+}
+
+function mapSentinelU32(cls, toFmt) {
   if (cls === "zero") return toFmt.zero;
   if (cls === "neg_inf") return toFmt.negInf;
   if (cls === "pos_inf") return toFmt.posInf;
   if (cls === "nan") return toFmt.nan;
+  return null;
+}
+
+function scaleRatioRoundU32(absD, fromFmt, toFmt, p1, p2, maxQ) {
+  if (absD === 0) return 0;
+  if (p1.sNum === p2.sNum && p1.sDen === p2.sDen &&
+      fromFmt.width <= 16 && toFmt.width <= 16 && p1.k < 65536 && p2.k < 65536) {
+    return roundHalfAwayU32(absD * toFmt.rdx * p1.k, fromFmt.rdx * p2.k);
+  }
+  const num = mulU24Factors([absD, toFmt.rdx, p1.sNum, p1.k, p2.sDen]);
+  const den = mulU24Factors([fromFmt.rdx, p1.sDen, p2.sNum, p2.k]);
+  return roundHalfAwayU24Cap(num, den, maxQ);
+}
+
+export function convertFormatU32(fromFmt, toFmt, w) {
+  const c = w & fromFmt.mask;
+  const cls = classifyU32(fromFmt, c);
+  const sent = mapSentinelU32(cls, toFmt);
+  if (sent !== null) return sent;
   const isNeg = cls === "finite_neg";
   const posW = isNeg ? sbpNegU32(fromFmt, c) : c;
   const dFrom = posW - fromFmt.one;
-  const num = dFrom * fromFmt.scaleK * toFmt.rdx;
-  const den = toFmt.scaleK * fromFmt.rdx;
-  const dTo = roundHalfAwayU32(num, den);
-  return clampPosRailU32(toFmt, toFmt.one + dTo, isNeg);
+  if (dFrom === 0) return clampPosRailU32(toFmt, toFmt.one, isNeg);
+  const p1 = formatScalePartsU32(fromFmt);
+  const p2 = formatScalePartsU32(toFmt);
+  const dNeg = (dFrom < 0) !== (p1.inv !== p2.inv);
+  const absD = dFrom < 0 ? -dFrom : dFrom;
+  const maxQ = dNeg ? (toFmt.one - toFmt.smallestPos) : (toFmt.largestPos - toFmt.one);
+  const mag = scaleRatioRoundU32(absD, fromFmt, toFmt, p1, p2, maxQ);
+  const target = dNeg ? (toFmt.one - mag) : (toFmt.one + mag);
+  return clampPosRailU32(toFmt, target, isNeg);
 }
 
 export function convertOffsetFormatU32(fromFmt, toFmt, w) {
   const c = w & fromFmt.mask;
   const cls = classifyU32(fromFmt, c);
-  if (cls === "zero") return toFmt.zero;
-  if (cls === "neg_inf") return toFmt.negInf;
-  if (cls === "pos_inf") return toFmt.posInf;
-  if (cls === "nan") return toFmt.nan;
-  const isNeg = cls === "finite_neg";
-  const dFrom = isNeg ? ((fromFmt.msb - 1) - c) : (c - fromFmt.msb);
-  const dTo = roundHalfAwayU32(dFrom * fromFmt.scaleK, toFmt.scaleK);
-  if (isNeg) {
-    const raw = (toFmt.msb - 1) - dTo;
-    return raw < toFmt.largestNeg ? toFmt.negInf : (raw >= toFmt.msb ? toFmt.zero : raw);
-  }
-  const raw = toFmt.msb + dTo;
-  return raw > toFmt.largestPos ? toFmt.posInf : (raw < toFmt.msb ? toFmt.zero : raw);
+  const sent = mapSentinelU32(cls, toFmt);
+  if (sent !== null) return sent;
+  let neg = cls === "finite_neg";
+  const dFrom = neg ? ((fromFmt.msb - 1) - c) : (c - fromFmt.msb);
+  const p1 = formatScalePartsU32(fromFmt);
+  const p2 = formatScalePartsU32(toFmt);
+  if (p1.inv !== p2.inv) neg = !neg;
+  const maxD = toFmt.largestPos - toFmt.msb;
+  const dTo = scaleRatioRoundU32(dFrom, fromFmt, toFmt, p1, p2, maxD);
+  if (dTo > maxD) return neg ? toFmt.negInf : toFmt.posInf;
+  return neg ? ((toFmt.msb - 1) - dTo) : (toFmt.msb + dTo);
 }
 
 /** Reporting-boundary helper only (maps <32-bit SBP word to JS Number). */
@@ -1385,25 +1582,40 @@ export function sbpToDoubleU32(fmt, w) {
   return isNeg ? -v : v;
 }
 
+function sameFormatScaleU32(f1, f2) {
+  if (f1 === f2) return true;
+  if (f1.width !== f2.width || f1.idxBits !== f2.idxBits) return false;
+  const p1 = formatScalePartsU32(f1);
+  const p2 = formatScalePartsU32(f2);
+  if (p1.inv !== p2.inv) return false;
+  if (p1.sNum === p2.sNum && p1.sDen === p2.sDen) return p1.k === p2.k;
+  return u24Cmp(mulU24Factors([p1.sNum, p1.k, p2.sDen]), mulU24Factors([p2.sNum, p2.k, p1.sDen])) === 0;
+}
+
 function chooseWiderU32(f1, f2) {
   if (f1.width !== f2.width) return f1.width > f2.width ? f1 : f2;
-  return f1.scaleK >= f2.scaleK ? f1 : f2;
+  const p1 = formatScalePartsU32(f1);
+  const p2 = formatScalePartsU32(f2);
+  if (p1.sNum === p2.sNum && p1.sDen === p2.sDen && p1.k < 65536 && p2.k < 65536) {
+    return p1.k * f1.quarter >= p2.k * f2.quarter ? f1 : f2;
+  }
+  const span1 = mulU24Factors([p1.sNum, p1.k, p2.sDen, f1.quarter]);
+  const span2 = mulU24Factors([p2.sNum, p2.k, p1.sDen, f2.quarter]);
+  return u24Cmp(span1, span2) >= 0 ? f1 : f2;
 }
 
 /** Fluent pure-integer SBP value for widths < 32 (zero BigInt, zero floats). */
 export class SbpWordU32 {
   constructor(fmt, bits) {
     this.fmt = fmt;
-    this.bits = bits & fmt.mask;
+    this.bits = (bits & fmt.mask) >>> 0;
   }
   static _align(lhs, rhs, conv) {
-    if (!(rhs instanceof SbpWordU32)) return [lhs.fmt, lhs.bits, rhs & lhs.fmt.mask];
-    if (lhs.fmt.width === rhs.fmt.width && lhs.fmt.scaleK === rhs.fmt.scaleK && lhs.fmt.idxBits === rhs.fmt.idxBits) {
-      return [lhs.fmt, lhs.bits, rhs.bits];
-    }
+    if (!(rhs instanceof SbpWordU32)) return [lhs.fmt, lhs.bits, (rhs & lhs.fmt.mask) >>> 0];
+    if (sameFormatScaleU32(lhs.fmt, rhs.fmt)) return [lhs.fmt, lhs.bits, rhs.bits];
     const common = chooseWiderU32(lhs.fmt, rhs.fmt);
-    const a = lhs.fmt === common ? lhs.bits : conv(lhs.fmt, common, lhs.bits);
-    const b = rhs.fmt === common ? rhs.bits : conv(rhs.fmt, common, rhs.bits);
+    const a = sameFormatScaleU32(lhs.fmt, common) ? lhs.bits : conv(lhs.fmt, common, lhs.bits);
+    const b = sameFormatScaleU32(rhs.fmt, common) ? rhs.bits : conv(rhs.fmt, common, rhs.bits);
     return [common, a, b];
   }
   add(rhs) {
@@ -1430,6 +1642,14 @@ export class SbpWordU32 {
   recip()    { const r = unitRecipU32(this.fmt, this.bits); return new SbpWordU32(r.fmt, r.word); }
   gray()     { return new SbpWordU32(this.fmt, grayEncodeU32(this.bits)); }
   toDouble() { return sbpToDoubleU32(this.fmt, this.bits); }
+  equals(o) {
+    if (o instanceof SbpWordU32) {
+      const [, a, b] = SbpWordU32._align(this, o, convertFormatU32);
+      return a === b;
+    }
+    return this.bits === o;
+  }
+  valueOf() { return this.bits; }
 }
 
 // Pure 32-bit integer Polar / Complex Cylinder (Wr + Wt < 32, zero BigInt, zero floats)

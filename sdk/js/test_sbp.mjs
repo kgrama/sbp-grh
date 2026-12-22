@@ -286,4 +286,193 @@ for (const v of vecs.eisenstein) {
   vecCount++;
 }
 
-console.log(`JS SDK: all unit tests + ${vecCount} Rocq 9.1.1 ground-truth assertions PASSED`);
+// 6. Differential BigInt-vs-U32 Parity across <32-bit presets, bases (incl. ALPHA), and SbpWordU32
+{
+  const u32Presets = ["SBP4", "SBP6", "SBP8", "SBP16"];
+  const u32Bases = [
+    sbp.BASES.E,
+    sbp.BASES.TWO,
+    sbp.BASES.TEN,
+    sbp.BASES.PHI,
+    sbp.BASES.AVOGADRO,
+    sbp.BASES.INV_ALPHA,
+    sbp.BASES.ALPHA,
+    sbp.scaleBase(sbp.BASES.TWO, 8),
+  ];
+
+  const sampleWords = (f) => {
+    if (f.width <= 6) {
+      return Array.from({ length: f.full }, (_, i) => i);
+    }
+    if (f.width === 8) {
+      return Array.from({ length: 256 }, (_, i) => i);
+    }
+    const pts = [
+      f.zero, f.negInf, f.largestNeg, f.largestNeg + 1,
+      f.negOne - 5, f.negOne - 1, f.negOne, f.negOne + 1, f.negOne + 5,
+      f.smallestNeg - 2, f.smallestNeg - 1, f.smallestNeg,
+      f.smallestPos, f.smallestPos + 1, f.smallestPos + 2,
+      f.one - 5, f.one - 1, f.one, f.one + 1, f.one + 5,
+      f.largestPos - 1, f.largestPos, f.posInf, f.nan,
+    ];
+    for (let i = 1; i < 64; i++) pts.push((i * 1021) & f.mask);
+    return [...new Set(pts)];
+  };
+
+  let u32ParityCount = 0;
+
+  // 6a. Format descriptors, unary ops, op result shape, and Sat/Rebase ops across presets & bases
+  for (const pname of u32Presets) {
+    for (const base of u32Bases) {
+      const fB = sbp.makeFormat(pname, base);
+      const fU = sbp.makeFormatU32(pname, base);
+      assert.equal(fU.width, fB.width);
+      assert.equal(fU.rdx, Number(fB.rdx));
+      assert.equal(fU.msb, Number(fB.msb));
+      assert.equal(fU.one, Number(fB.one));
+      assert.equal(fU.negOne, Number(fB.negOne));
+      assert.equal(fU.largestPos, Number(fB.largestPos));
+      assert.equal(fU.posInf, Number(fB.posInf));
+      assert.equal(fU.nan, Number(fB.nan));
+      assert.equal(fU.base.scaleNum, Number(fB.base.scaleNum));
+      assert.equal(fU.base.scaleDen, Number(fB.base.scaleDen));
+      u32ParityCount += 10;
+
+      const words = sampleWords(fU);
+      for (const a of words) {
+        const aB = BigInt(a);
+        assert.equal(sbp.classifyU32(fU, a), sbp.classify(fB, aB));
+        assert.equal(sbp.sbpNegU32(fU, a), Number(sbp.sbpNeg(fB, aB)));
+        assert.equal(sbp.grayEncodeU32(a), Number(sbp.grayEncode(aB) & fB.mask));
+        const recB = sbp.unitRecip(fB, aB);
+        const recU = sbp.unitRecipU32(fU, a);
+        assert.equal(recU.word, Number(recB.word));
+        assert.equal(recU.scaleFactor, Number(recB.scaleFactor));
+        assert.equal(recU.rebased, recB.rebased);
+        assert.equal(recU.base, recU.fmt.base);
+        assert.equal(recU.valueOf(), recU.word);
+        assert.equal(Number(recU), recU.word);
+        assert.equal(sbp.unitRecipSatU32(fU, a), Number(sbp.unitRecipSat(fB, aB)));
+        u32ParityCount += 10;
+      }
+    }
+  }
+
+  // 6b. Binary arithmetic parity (unitMul/Div/Sat + logOffsetAdd/Sub/Sat) on SBP4 exhaustive + SBP6/8/16 sampled, incl. ALPHA
+  for (const pname of u32Presets) {
+    for (const base of [sbp.BASES.E, sbp.BASES.TWO, sbp.BASES.ALPHA]) {
+      const fB = sbp.makeFormat(pname, base);
+      const fU = sbp.makeFormatU32(pname, base);
+      const pts = pname === "SBP4"
+        ? Array.from({ length: 16 }, (_, i) => i)
+        : [fU.zero, fU.negInf, fU.largestNeg, fU.smallestNeg, fU.smallestPos, fU.one - 2, fU.one, fU.one + 2, fU.largestPos, fU.posInf, fU.nan];
+      for (const a of pts) {
+        for (const b of pts) {
+          const aB = BigInt(a), bB = BigInt(b);
+          for (const [fnU, fnB] of [
+            [sbp.unitMulU32, sbp.unitMul],
+            [sbp.unitDivU32, sbp.unitDiv],
+            [sbp.logOffsetAddU32, sbp.logOffsetAdd],
+            [sbp.logOffsetSubU32, sbp.logOffsetSub],
+          ]) {
+            const rU = fnU(fU, a, b);
+            const rB = fnB(fB, aB, bB);
+            assert.equal(rU.word, Number(rB.word), `${pname}/${base.name} ${fnU.name}(${a},${b}) word`);
+            assert.equal(rU.scaleFactor, Number(rB.scaleFactor), `${pname}/${base.name} ${fnU.name}(${a},${b}) sf`);
+            assert.equal(rU.rebased, rB.rebased, `${pname}/${base.name} ${fnU.name}(${a},${b}) rebased`);
+            assert.equal(rU.base, rU.fmt.base);
+            assert.equal(rU.valueOf(), rU.word);
+            u32ParityCount += 5;
+          }
+          assert.equal(sbp.unitMulSatU32(fU, a, b), Number(sbp.unitMulSat(fB, aB, bB)));
+          assert.equal(sbp.unitDivSatU32(fU, a, b), Number(sbp.unitDivSat(fB, aB, bB)));
+          assert.equal(sbp.logOffsetAddSatU32(fU, a, b), Number(sbp.logOffsetAddSat(fB, aB, bB)));
+          assert.equal(sbp.logOffsetSubSatU32(fU, a, b), Number(sbp.logOffsetSubSat(fB, aB, bB)));
+          u32ParityCount += 4;
+        }
+      }
+    }
+  }
+
+  // 6c. Mutual convertFormatU32 & convertOffsetFormatU32 parity across all <32-bit presets, bases (incl. ALPHA), and rebased formats
+  const convBases = [sbp.BASES.E, sbp.BASES.TWO, sbp.BASES.TEN, sbp.BASES.ALPHA];
+  const convFormats = [];
+  for (const pname of u32Presets) {
+    for (const base of convBases) {
+      convFormats.push({ fB: sbp.makeFormat(pname, base), fU: sbp.makeFormatU32(pname, base), tag: `${pname}/${base.name}` });
+    }
+  }
+  convFormats.push({
+    fB: sbp.scaleFormat(sbp.makeFormat("SBP8", sbp.BASES.E), 3),
+    fU: sbp.scaleFormatU32(sbp.makeFormatU32("SBP8", sbp.BASES.E), 3),
+    tag: "SBP8/e^3",
+  });
+  convFormats.push({
+    fB: sbp.scaleFormat(sbp.makeFormat("SBP8", sbp.BASES.ALPHA), 2),
+    fU: sbp.scaleFormatU32(sbp.makeFormatU32("SBP8", sbp.BASES.ALPHA), 2),
+    tag: "SBP8/alpha^2",
+  });
+
+  for (const src of convFormats) {
+    const words = src.fU.width <= 8 ? Array.from({ length: src.fU.full }, (_, i) => i) : sampleWords(src.fU);
+    for (const dst of convFormats) {
+      for (const w of words) {
+        const wB = BigInt(w);
+        assert.equal(
+          sbp.convertFormatU32(src.fU, dst.fU, w),
+          Number(sbp.convertFormat(src.fB, dst.fB, wB)),
+          `convertFormatU32 ${src.tag} -> ${dst.tag} (${w})`
+        );
+        assert.equal(
+          sbp.convertOffsetFormatU32(src.fU, dst.fU, w),
+          Number(sbp.convertOffsetFormat(src.fB, dst.fB, wB)),
+          `convertOffsetFormatU32 ${src.tag} -> ${dst.tag} (${w})`
+        );
+        u32ParityCount += 2;
+      }
+    }
+  }
+
+  // 6d. SbpWordU32 vs SbpWord parity (chained ops, cross-width/cross-base alignment, equals, valueOf)
+  {
+    const f4eU = sbp.makeFormatU32("SBP4", sbp.BASES.E);
+    const f4eB = sbp.makeFormat("SBP4", sbp.BASES.E);
+    const f8twoU = sbp.makeFormatU32("SBP8", sbp.BASES.TWO);
+    const f8twoB = sbp.makeFormat("SBP8", sbp.BASES.TWO);
+    const f16aU = sbp.makeFormatU32("SBP16", sbp.BASES.ALPHA);
+    const f16aB = sbp.makeFormat("SBP16", sbp.BASES.ALPHA);
+    const f8eU = sbp.makeFormatU32("SBP8", sbp.BASES.E);
+    const f8eB = sbp.makeFormat("SBP8", sbp.BASES.E);
+
+    const w1U = new sbp.SbpWordU32(f4eU, f4eU.one + 1);
+    const w1B = new sbp.SbpWord(f4eB, f4eB.one + 1n);
+    const w2U = new sbp.SbpWordU32(f8twoU, f8twoU.one + 7);
+    const w2B = new sbp.SbpWord(f8twoB, f8twoB.one + 7n);
+    const w3U = new sbp.SbpWordU32(f16aU, f16aU.msb + 42);
+    const w3B = new sbp.SbpWord(f16aB, f16aB.msb + 42n);
+
+    const chainU = w1U.mul(w2U).add(w3U).sub(w2U.neg()).div(w1U.recip()).gray();
+    const chainB = w1B.mul(w2B).add(w3B).sub(w2B.neg()).div(w1B.recip()).gray();
+    assert.equal(chainU.valueOf(), Number(chainB.valueOf()));
+    assert.equal(Number(chainU), Number(chainB));
+    assert.equal(chainU.fmt.width, chainB.fmt.width);
+
+    // Rebased SbpWordU32 alignment & equals() / valueOf()
+    const rebU = new sbp.SbpWordU32(f8eU, 0xC3).add(new sbp.SbpWordU32(f8eU, 0xC5));
+    const rebB = new sbp.SbpWord(f8eB, 0xC3n).add(new sbp.SbpWord(f8eB, 0xC5n));
+    assert.equal(rebU.bits, Number(rebB.bits));
+    assert.equal(rebU.fmt.scaleK, 2);
+    assert.equal(rebU.equals(new sbp.SbpWordU32(f8eU, 0xC8)), true);
+    assert.equal(rebU.equals(new sbp.SbpWordU32(f8eU, 0xC6)), false);
+    assert.equal(rebB.equals(new sbp.SbpWord(f8eB, 0xC8n)), true);
+    assert.equal(rebB.equals(new sbp.SbpWord(f8eB, 0xC6n)), false);
+    assert.equal(new sbp.SbpWordU32(f4eU, f4eU.one).equals(new sbp.SbpWordU32(f16aU, f16aU.one)), true);
+    assert.equal(rebU.equals(0xC4), true);
+    assert.equal(rebU.equals(-1), false);
+    assert.equal(rebU.equals(f8eU.full), false);
+    assert.equal(rebU == 0xC4, true);
+    u32ParityCount += 12;
+  }
+
+  console.log(`JS SDK: all unit tests + ${vecCount} Rocq 9.1.1 ground-truth + ${u32ParityCount} BigInt-vs-U32 parity assertions PASSED`);
+}
