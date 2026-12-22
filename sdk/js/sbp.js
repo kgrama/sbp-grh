@@ -1152,3 +1152,366 @@ export function halfSpaceDefect(coeffs, x, rhs) {
 export function polyhedronOk(halfSpaces, x) {
   return halfSpaces.every(({ coeffs, rhs }) => halfSpaceDefect(coeffs, x, rhs) === 0n);
 }
+
+// ============================================================================
+// 11. PURE 32-BIT INTEGER API FOR WIDTHS < 32 (SBP4, SBP6, SBP8, SBP16)
+//     Zero BigInt, zero IEEE floats inside SBP arithmetic (exact Coq P00F).
+// ============================================================================
+
+function ceilDivU32(num, den) {
+  return num === 0 ? 0 : Math.trunc((num + den - 1) / den);
+}
+
+function roundHalfAwayU32(num, den) {
+  if (num === 0) return 0;
+  const a = num < 0 ? -num : num;
+  const q = Math.trunc((2 * a + den) / (2 * den));
+  return num < 0 ? -q : q;
+}
+
+export function grayEncodeU32(x) {
+  return (x ^ (x >>> 1)) >>> 0;
+}
+
+export function makeFormatU32(presetName, base = BASES.E) {
+  const p = typeof presetName === "string" ? PRESETS[presetName] : presetName;
+  if (!p || typeof p.width !== "number") throw new Error(`Unknown SBP preset: ${presetName}`);
+  if (p.width >= 32) throw new RangeError(`makeFormatU32 supports width < 32 only (got ${p.width})`);
+  const W = p.width | 0;
+  const I = p.idxBits | 0;
+  const L = p.linBits | 0;
+  const rdx = 1 << L;
+  const half = 1 << (I - 1);
+  const quarter = 1 << (I - 2);
+  const full = 1 << W;
+  const mask = full - 1;
+  const msb = 1 << (W - 1);
+  const one = msb + quarter * rdx;
+  const lnBase = typeof base.lnBase === "number" ? base.lnBase : Number(base.scaleNum) / Number(base.scaleDen);
+  return Object.freeze({
+    name: p.name ?? `SBP${W}`,
+    width: W,
+    idxBits: I,
+    linBits: L,
+    rdx,
+    half,
+    quarter,
+    full,
+    mask,
+    msb,
+    one,
+    zero: 0,
+    negInf: 1,
+    largestNeg: 2,
+    smallestPos: msb,
+    largestPos: mask - 2,
+    posInf: mask - 1,
+    nan: mask,
+    scaleK: 1,
+    invBase: lnBase < 0,
+    lnBase,
+    baseName: base.name ?? "generic",
+  });
+}
+
+export function scaleFormatU32(fmt, k) {
+  const K = k | 0;
+  if (K <= 1) return fmt;
+  const newK = fmt.scaleK * K;
+  return Object.freeze({
+    ...fmt,
+    scaleK: newK,
+    lnBase: fmt.lnBase * K,
+    baseName: `${fmt.baseName}^${K}`,
+  });
+}
+
+export function classifyU32(fmt, w) {
+  const c = w & fmt.mask;
+  if (c === fmt.zero) return "zero";
+  if (c === fmt.negInf) return "neg_inf";
+  if (c === fmt.posInf) return "pos_inf";
+  if (c === fmt.nan) return "nan";
+  return c >= fmt.msb ? "finite_pos" : "finite_neg";
+}
+
+export function sbpNegU32(fmt, w) {
+  const c = w & fmt.mask;
+  return (c === fmt.zero || c === fmt.nan) ? c : ((~c) & fmt.mask);
+}
+
+function clampPosRailU32(fmt, target, resNeg) {
+  let posOut;
+  if (target < fmt.smallestPos) posOut = fmt.invBase ? fmt.posInf : fmt.zero;
+  else if (target > fmt.largestPos) posOut = fmt.invBase ? fmt.zero : fmt.posInf;
+  else posOut = target;
+  return resNeg ? sbpNegU32(fmt, posOut) : posOut;
+}
+
+function recoverPosDispU32(fmt, d, resNeg) {
+  const rawPos = fmt.one + d;
+  if (rawPos >= fmt.smallestPos && rawPos <= fmt.largestPos) {
+    return { fmt, word: resNeg ? sbpNegU32(fmt, rawPos) : rawPos, scaleK: 1 };
+  }
+  const absD = d < 0 ? -d : d;
+  const maxD = d > 0 ? (fmt.largestPos - fmt.one) : (fmt.one - fmt.smallestPos);
+  const k = ceilDivU32(absD, maxD);
+  const dReb = roundHalfAwayU32(d, k);
+  const outFmt = scaleFormatU32(fmt, k);
+  const posWord = outFmt.one + dReb;
+  return { fmt: outFmt, word: resNeg ? sbpNegU32(outFmt, posWord) : posWord, scaleK: k };
+}
+
+function unitGeoCoreU32(fmt, a, b, isDiv, autoRebase) {
+  const A = a & fmt.mask;
+  const B = b & fmt.mask;
+  if (A === fmt.nan || B === fmt.nan) return { fmt, word: fmt.nan, scaleK: 1 };
+  const aInf = A === fmt.posInf || A === fmt.negInf;
+  const bInf = B === fmt.posInf || B === fmt.negInf;
+  const aZero = A === fmt.zero;
+  const bZero = B === fmt.zero;
+  if (isDiv) {
+    if ((aZero && bZero) || (aInf && bInf)) return { fmt, word: fmt.nan, scaleK: 1 };
+    if (bZero) return { fmt, word: A < fmt.msb ? fmt.negInf : fmt.posInf, scaleK: 1 };
+    if (aZero || bInf) return { fmt, word: fmt.zero, scaleK: 1 };
+  } else {
+    if ((aZero && bInf) || (aInf && bZero)) return { fmt, word: fmt.nan, scaleK: 1 };
+    if (aZero || bZero) return { fmt, word: fmt.zero, scaleK: 1 };
+  }
+  const negA = A < fmt.msb;
+  const negB = B < fmt.msb;
+  const resNeg = negA !== negB;
+  if (aInf || bInf) return { fmt, word: resNeg ? fmt.negInf : fmt.posInf, scaleK: 1 };
+  const posA = negA ? sbpNegU32(fmt, A) : A;
+  const posB = negB ? sbpNegU32(fmt, B) : B;
+  const disp = isDiv ? ((posA - fmt.one) - (posB - fmt.one)) : ((posA - fmt.one) + (posB - fmt.one));
+  if (autoRebase) return recoverPosDispU32(fmt, disp, resNeg);
+  return { fmt, word: clampPosRailU32(fmt, fmt.one + disp, resNeg), scaleK: 1 };
+}
+
+export function unitMulSatU32(fmt, a, b) { return unitGeoCoreU32(fmt, a, b, false, false).word; }
+export function unitDivSatU32(fmt, a, b) { return unitGeoCoreU32(fmt, a, b, true, false).word; }
+export function unitRecipSatU32(fmt, a)  { return unitDivSatU32(fmt, fmt.one, a); }
+export function unitMulU32(fmt, a, b)    { return unitGeoCoreU32(fmt, a, b, false, true); }
+export function unitDivU32(fmt, a, b)    { return unitGeoCoreU32(fmt, a, b, true, true); }
+export function unitRecipU32(fmt, a)     { return unitDivU32(fmt, fmt.one, a); }
+
+// Exact Coq P00F.vadd on plain JS integers (no BigInt, no floats):
+//   raw = sum - msb + (sameSign ^ carry)
+function logOffsetAddCoreU32(fmt, a, b, autoRebase) {
+  const A = a & fmt.mask;
+  const B = b & fmt.mask;
+  if (A === fmt.nan || B === fmt.nan) return { fmt, word: fmt.nan, scaleK: 1 };
+  const aInf = A === fmt.posInf || A === fmt.negInf;
+  const bInf = B === fmt.posInf || B === fmt.negInf;
+  if (aInf && bInf) return { fmt, word: A === B ? A : fmt.nan, scaleK: 1 };
+  if (aInf) return { fmt, word: A, scaleK: 1 };
+  if (bInf) return { fmt, word: B, scaleK: 1 };
+  if (A === fmt.zero) return { fmt, word: B, scaleK: 1 };
+  if (B === fmt.zero) return { fmt, word: A, scaleK: 1 };
+
+  const sum = A + B;
+  if (sum === fmt.mask) return { fmt, word: fmt.zero, scaleK: 1 };
+  const mpPos = fmt.msb;
+  const mpNeg = fmt.msb - 1;
+  const sameSign = ((A ^ B) & mpPos) === 0 ? 1 : 0;
+  const carry = sum > fmt.mask ? 1 : 0;
+  const raw = sum - mpPos + (sameSign ^ carry);
+
+  if (raw >= fmt.largestNeg && raw <= fmt.largestPos) {
+    return { fmt, word: raw, scaleK: 1 };
+  }
+  const resNeg = raw < fmt.largestNeg;
+  if (!autoRebase) {
+    return { fmt, word: resNeg ? fmt.negInf : fmt.posInf, scaleK: 1 };
+  }
+  const dRes = resNeg ? (mpNeg - raw) : (raw - mpPos);
+  const maxD = fmt.largestPos - mpPos;
+  const k = ceilDivU32(dRes, maxD);
+  const dReb = roundHalfAwayU32(dRes, k);
+  const outFmt = scaleFormatU32(fmt, k);
+  return { fmt: outFmt, word: resNeg ? (mpNeg - dReb) : (mpPos + dReb), scaleK: k };
+}
+
+export function logOffsetAddSatU32(fmt, a, b) { return logOffsetAddCoreU32(fmt, a, b, false).word; }
+export function logOffsetSubSatU32(fmt, a, b) { return logOffsetAddSatU32(fmt, a, sbpNegU32(fmt, b)); }
+export function logOffsetAddU32(fmt, a, b)    { return logOffsetAddCoreU32(fmt, a, b, true); }
+export function logOffsetSubU32(fmt, a, b)    { return logOffsetAddU32(fmt, a, sbpNegU32(fmt, b)); }
+
+export function convertFormatU32(fromFmt, toFmt, w) {
+  const c = w & fromFmt.mask;
+  const cls = classifyU32(fromFmt, c);
+  if (cls === "zero") return toFmt.zero;
+  if (cls === "neg_inf") return toFmt.negInf;
+  if (cls === "pos_inf") return toFmt.posInf;
+  if (cls === "nan") return toFmt.nan;
+  const isNeg = cls === "finite_neg";
+  const posW = isNeg ? sbpNegU32(fromFmt, c) : c;
+  const dFrom = posW - fromFmt.one;
+  const num = dFrom * fromFmt.scaleK * toFmt.rdx;
+  const den = toFmt.scaleK * fromFmt.rdx;
+  const dTo = roundHalfAwayU32(num, den);
+  return clampPosRailU32(toFmt, toFmt.one + dTo, isNeg);
+}
+
+export function convertOffsetFormatU32(fromFmt, toFmt, w) {
+  const c = w & fromFmt.mask;
+  const cls = classifyU32(fromFmt, c);
+  if (cls === "zero") return toFmt.zero;
+  if (cls === "neg_inf") return toFmt.negInf;
+  if (cls === "pos_inf") return toFmt.posInf;
+  if (cls === "nan") return toFmt.nan;
+  const isNeg = cls === "finite_neg";
+  const dFrom = isNeg ? ((fromFmt.msb - 1) - c) : (c - fromFmt.msb);
+  const dTo = roundHalfAwayU32(dFrom * fromFmt.scaleK, toFmt.scaleK);
+  if (isNeg) {
+    const raw = (toFmt.msb - 1) - dTo;
+    return raw < toFmt.largestNeg ? toFmt.negInf : (raw >= toFmt.msb ? toFmt.zero : raw);
+  }
+  const raw = toFmt.msb + dTo;
+  return raw > toFmt.largestPos ? toFmt.posInf : (raw < toFmt.msb ? toFmt.zero : raw);
+}
+
+/** Reporting-boundary helper only (maps <32-bit SBP word to JS Number). */
+export function sbpToDoubleU32(fmt, w) {
+  const cls = classifyU32(fmt, w);
+  if (cls === "zero") return 0.0;
+  if (cls === "neg_inf") return -Infinity;
+  if (cls === "pos_inf") return Infinity;
+  if (cls === "nan") return NaN;
+  const isNeg = cls === "finite_neg";
+  const posW = isNeg ? sbpNegU32(fmt, w) : (w & fmt.mask);
+  const v = Math.exp(((posW - fmt.one) / fmt.rdx) * fmt.lnBase);
+  return isNeg ? -v : v;
+}
+
+function chooseWiderU32(f1, f2) {
+  if (f1.width !== f2.width) return f1.width > f2.width ? f1 : f2;
+  return f1.scaleK >= f2.scaleK ? f1 : f2;
+}
+
+/** Fluent pure-integer SBP value for widths < 32 (zero BigInt, zero floats). */
+export class SbpWordU32 {
+  constructor(fmt, bits) {
+    this.fmt = fmt;
+    this.bits = bits & fmt.mask;
+  }
+  static _align(lhs, rhs, conv) {
+    if (!(rhs instanceof SbpWordU32)) return [lhs.fmt, lhs.bits, rhs & lhs.fmt.mask];
+    if (lhs.fmt.width === rhs.fmt.width && lhs.fmt.scaleK === rhs.fmt.scaleK && lhs.fmt.idxBits === rhs.fmt.idxBits) {
+      return [lhs.fmt, lhs.bits, rhs.bits];
+    }
+    const common = chooseWiderU32(lhs.fmt, rhs.fmt);
+    const a = lhs.fmt === common ? lhs.bits : conv(lhs.fmt, common, lhs.bits);
+    const b = rhs.fmt === common ? rhs.bits : conv(rhs.fmt, common, rhs.bits);
+    return [common, a, b];
+  }
+  add(rhs) {
+    const [f, a, b] = SbpWordU32._align(this, rhs, convertOffsetFormatU32);
+    const r = logOffsetAddU32(f, a, b);
+    return new SbpWordU32(r.fmt, r.word);
+  }
+  sub(rhs) {
+    const [f, a, b] = SbpWordU32._align(this, rhs, convertOffsetFormatU32);
+    const r = logOffsetSubU32(f, a, b);
+    return new SbpWordU32(r.fmt, r.word);
+  }
+  mul(rhs) {
+    const [f, a, b] = SbpWordU32._align(this, rhs, convertFormatU32);
+    const r = unitMulU32(f, a, b);
+    return new SbpWordU32(r.fmt, r.word);
+  }
+  div(rhs) {
+    const [f, a, b] = SbpWordU32._align(this, rhs, convertFormatU32);
+    const r = unitDivU32(f, a, b);
+    return new SbpWordU32(r.fmt, r.word);
+  }
+  neg()      { return new SbpWordU32(this.fmt, sbpNegU32(this.fmt, this.bits)); }
+  recip()    { const r = unitRecipU32(this.fmt, this.bits); return new SbpWordU32(r.fmt, r.word); }
+  gray()     { return new SbpWordU32(this.fmt, grayEncodeU32(this.bits)); }
+  toDouble() { return sbpToDoubleU32(this.fmt, this.bits); }
+}
+
+// Pure 32-bit integer Polar / Complex Cylinder (Wr + Wt < 32, zero BigInt, zero floats)
+export function polarPackU32(Wr, Wt, rho, theta) {
+  const maskR = (1 << Wr) - 1;
+  const maskT = (1 << Wt) - 1;
+  return (((rho & maskR) << Wt) | (theta & maskT)) >>> 0;
+}
+
+export function polarUnpackU32(Wr, Wt, w) {
+  const maskR = (1 << Wr) - 1;
+  const maskT = (1 << Wt) - 1;
+  return { rho: (w >>> Wt) & maskR, theta: w & maskT };
+}
+
+export function polarMulU32(Wr, Wt, w1, w2) {
+  const mr = 1 << (Wr - 1);
+  const maskR = (1 << Wr) - 1;
+  const maskT = (1 << Wt) - 1;
+  const r1 = (w1 >>> Wt) & maskR, t1 = w1 & maskT;
+  const r2 = (w2 >>> Wt) & maskR, t2 = w2 & maskT;
+  return polarPackU32(Wr, Wt, lineAddU32(mr, maskR, r1, r2), lineAddU32(0, maskT, t1, t2));
+}
+
+export function polarDivU32(Wr, Wt, w1, w2) {
+  const mr = 1 << (Wr - 1);
+  const maskR = (1 << Wr) - 1;
+  const maskT = (1 << Wt) - 1;
+  const r1 = (w1 >>> Wt) & maskR, t1 = w1 & maskT;
+  const r2 = (w2 >>> Wt) & maskR, t2 = w2 & maskT;
+  return polarPackU32(Wr, Wt, lineSubU32(mr, maskR, r1, r2), lineSubU32(0, maskT, t1, t2));
+}
+
+export function polarConjU32(Wr, Wt, w) {
+  const maskR = (1 << Wr) - 1;
+  const maskT = (1 << Wt) - 1;
+  return polarPackU32(Wr, Wt, (w >>> Wt) & maskR, lineReflectU32(0, maskT, w & maskT));
+}
+
+export function polarRecipU32(Wr, Wt, w) {
+  const mr = 1 << (Wr - 1);
+  const maskR = (1 << Wr) - 1;
+  const maskT = (1 << Wt) - 1;
+  return polarPackU32(Wr, Wt, lineReflectU32(mr, maskR, (w >>> Wt) & maskR), lineReflectU32(0, maskT, w & maskT));
+}
+
+export function polarNegU32(Wr, Wt, w) {
+  const maskW = (1 << (Wr + Wt)) - 1;
+  return ((w & maskW) ^ (1 << (Wt - 1))) >>> 0;
+}
+
+export function polarRot90U32(Wr, Wt, w) {
+  const maskR = (1 << Wr) - 1;
+  const maskT = (1 << Wt) - 1;
+  const qTurn = 1 << (Wt - 2);
+  return polarPackU32(Wr, Wt, (w >>> Wt) & maskR, lineAddU32(0, maskT, w & maskT, qTurn));
+}
+
+/** Auto-rebasing pure-u32 polar multiply (exact phase mod 2^Wt; w1 at scaleK1, w2 at scaleK2). */
+export function polarMulRebaseU32(Wr, Wt, scaleK1, w1, w2, scaleK2 = scaleK1) {
+  const hr = 1 << (Wr - 1);
+  const maskR = (1 << Wr) - 1;
+  const maskT = (1 << Wt) - 1;
+  const d1 = ((w1 >>> Wt) & maskR) - hr;
+  const d2 = ((w2 >>> Wt) & maskR) - hr;
+  const theta = ((w1 & maskT) + (w2 & maskT)) & maskT;
+  const baseK = scaleK1 >= scaleK2 ? scaleK1 : scaleK2;
+  const dTotal = d1 * scaleK1 + d2 * scaleK2;
+  const absTotal = dTotal < 0 ? -dTotal : dTotal;
+  const maxD = dTotal > 0 ? (hr - 1) : hr;
+  if (absTotal <= maxD * baseK) {
+    const dOut = roundHalfAwayU32(dTotal, baseK);
+    return { word: (((hr + dOut) << Wt) | theta) >>> 0, scaleK: baseK };
+  }
+  const k = ceilDivU32(absTotal, maxD);
+  const dReb = roundHalfAwayU32(dTotal, k);
+  return { word: (((hr + dReb) << Wt) | theta) >>> 0, scaleK: k };
+}
+
+/** N07 / P00J single-instruction 0-carry (Z2)^3 symmetry group (Wr + Wt < 32, zero BigInt). */
+export function cxRecipU32(Wr, Wt, w) { const m = (1 << (Wr + Wt)) - 1; return ((w & m) ^ m) >>> 0; }
+export function cxConjU32(Wr, Wt, w)  { const mW = (1 << (Wr + Wt)) - 1; const mT = (1 << Wt) - 1; return ((w & mW) ^ mT) >>> 0; }
+export function cxRadU32(Wr, Wt, w)   { const mW = (1 << (Wr + Wt)) - 1; const mH = ((1 << Wr) - 1) << Wt; return ((w & mW) ^ mH) >>> 0; }
+export function cxNegU32(Wr, Wt, w)   { const mW = (1 << (Wr + Wt)) - 1; return ((w & mW) ^ (1 << (Wt - 1))) >>> 0; }
+export function cxImagU32(Wr, Wt, w)  { const mW = (1 << (Wr + Wt)) - 1; const mTm1 = (1 << (Wt - 1)) - 1; return ((w & mW) ^ mTm1) >>> 0; }
