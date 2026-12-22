@@ -693,9 +693,8 @@ type bilinearMM = { bm_U : (int -> int -> int -> RbaseSymbolsImpl.coq_R);
                     bm_W : (int -> int -> int -> RbaseSymbolsImpl.coq_R) }
 
 (** val bilinear_eval :
-    int -> int -> bilinearMM -> (int -> int -> RbaseSymbolsImpl.coq_R) ->
-    (int -> int -> RbaseSymbolsImpl.coq_R) -> int -> int ->
-    RbaseSymbolsImpl.coq_R **)
+    int -> int -> bilinearMM -> (int -> int -> RbaseSymbolsImpl.coq_R) -> (int
+    -> int -> RbaseSymbolsImpl.coq_R) -> int -> int -> RbaseSymbolsImpl.coq_R **)
 
 let bilinear_eval n r alg a b i j =
   sum_fin r (fun t ->
@@ -1177,8 +1176,7 @@ let laderman_U t p q0 =
                                             (fun _ -> iZR 0)
                                             (fun n17 ->
                                             (fun fO fS n -> if n=0 then fO () else fS (n-1))
-                                              (fun _ ->
-                                              iZR ((~-) 1))
+                                              (fun _ -> iZR ((~-) 1))
                                               (fun _ -> iZR 0)
                                               n17)
                                             n16)
@@ -1780,8 +1778,7 @@ let laderman_V t p q0 =
                                             (fun _ -> iZR 0)
                                             (fun n17 ->
                                             (fun fO fS n -> if n=0 then fO () else fS (n-1))
-                                              (fun _ ->
-                                              iZR ((~-) 1))
+                                              (fun _ -> iZR ((~-) 1))
                                               (fun _ -> iZR 0)
                                               n17)
                                             n16)
