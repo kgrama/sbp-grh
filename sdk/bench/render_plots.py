@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
 # Copyright (c) 2026 kgrama. No patent license is granted.
-"""Render website-theme-matched (light + dark) Stillwater Universal benchmark plots."""
+"""Render website-theme-matched (light + dark) Stillwater Universal benchmark SVGs (+ vector PDFs for LaTeX)."""
 import argparse
 import base64
 import html
@@ -19,6 +19,7 @@ DEFAULT_DATA = Path(
 )
 DEFAULT_OUT = REPO_ROOT / "sdk" / "docs" / "plots"
 SVG_TMP = Path("/tmp/sbp_plot_svgs")
+MONOGRAPH_LIGHT_PDFS = ("precision_profile_16bit", "closure_maps_8bit")
 FONT_FAMILY = "system-ui, -apple-system, 'Segoe UI', 'DejaVu Sans', sans-serif"
 
 # Exact CSS design tokens matching papers/cards/assets/card.css.
@@ -78,12 +79,14 @@ THEMES = {
 }
 
 
-def render_svg_to_png(svg_text: str, out_png: Path, width: int, height: int) -> None:
-    SVG_TMP.mkdir(parents=True, exist_ok=True)
-    svg_path = SVG_TMP / f"{out_png.stem}.svg"
-    svg_path.write_text(svg_text, encoding="utf-8")
+def write_svg(svg_text: str, out_svg: Path) -> None:
+    out_svg.write_text(svg_text, encoding="utf-8")
+
+
+def export_vector_pdf(svg_path: Path) -> None:
+    pdf_path = svg_path.with_suffix(".pdf")
     subprocess.run(
-        ["rsvg-convert", "-w", str(width), "-h", str(height), "-o", str(out_png), str(svg_path)],
+        ["rsvg-convert", "-f", "pdf", "-o", str(pdf_path), str(svg_path)],
         check=True,
     )
 
@@ -188,8 +191,8 @@ def render_profile(
 
     parts.append(f'<text x="{pl}" y="{H-6}" fill="{muted}" font-family="{FONT_FAMILY}" font-size="11.5">{html.escape(annotate_note)}</text>')
     parts.append("</svg>")
-    out_png = out_dir / f"{stem}{theme['suffix']}.png"
-    render_svg_to_png("\n".join(parts), out_png, W, H)
+    out_svg = out_dir / f"{stem}{theme['suffix']}.svg"
+    write_svg("\n".join(parts), out_svg)
 
 
 def render_closure_maps(data: dict, theme: dict, out_dir: Path) -> None:
@@ -251,15 +254,15 @@ def render_closure_maps(data: dict, theme: dict, out_dir: Path) -> None:
         cap2 = f"Ovf/Sat {pct[3]:.1f}% · Udf {pct[4]:.1f}% · NaN {pct[5]:.1f}%"
 
         parts.append(f'<text x="{x + cell/2:.1f}" y="{y - 10}" fill="{text}" font-family="{FONT_FAMILY}" font-size="14.5" font-weight="700" text-anchor="middle">{html.escape(title)}</text>')
-        parts.append(f'<image x="{x}" y="{y}" width="{cell}" height="{cell}" xlink:href="data:image/png;base64,{b64}" style="image-rendering:pixelated"/>')
+        parts.append(f'<image x="{x}" y="{y}" width="{cell}" height="{cell}" href="data:image/png;base64,{b64}" xlink:href="data:image/png;base64,{b64}" style="image-rendering:pixelated"/>')
         parts.append(f'<rect x="{x}" y="{y}" width="{cell}" height="{cell}" fill="none" stroke="{axis}" stroke-width="1.2"/>')
         parts.append(f'<text x="{x + cell/2:.1f}" y="{y + cell + 18}" fill="{text}" font-family="{FONT_FAMILY}" font-size="11.2" text-anchor="middle">{html.escape(cap1)}</text>')
         parts.append(f'<text x="{x + cell/2:.1f}" y="{y + cell + 34}" fill="{muted}" font-family="{FONT_FAMILY}" font-size="11" text-anchor="middle">{html.escape(cap2)}</text>')
 
     parts.append(f'<text x="52" y="{H - 18}" fill="{muted}" font-family="{FONT_FAMILY}" font-size="11.5">Note: SBP8 unit_mul &amp; P00F.vadd operate purely by exact integer displacement (0% rounding error); out-of-range finite results auto-rebase instead of saturating/overflowing.</text>')
     parts.append("</svg>")
-    out_png = out_dir / f"closure_maps_8bit{theme['suffix']}.png"
-    render_svg_to_png("\n".join(parts), out_png, W, H)
+    out_svg = out_dir / f"closure_maps_8bit{theme['suffix']}.svg"
+    write_svg("\n".join(parts), out_svg)
 
 
 def render_throughput_32bit(theme: dict, out_dir: Path) -> None:
@@ -343,14 +346,15 @@ def render_throughput_32bit(theme: dict, out_dir: Path) -> None:
 
     parts.append(f'<text x="48" y="{H - 16}" fill="{muted}" font-family="{FONT_FAMILY}" font-size="11.5">Higher is faster. SBP32 vadd/vadd_sat operate in the P00F sign-mirror offset domain; wline_add is the modular 32-bit ring kernel; IEEE float/posit/lns add are linear real-space.</text>')
     parts.append("</svg>")
-    out_png = out_dir / f"throughput_32bit{theme['suffix']}.png"
-    render_svg_to_png("\n".join(parts), out_png, W, H)
+    out_svg = out_dir / f"throughput_32bit{theme['suffix']}.svg"
+    write_svg("\n".join(parts), out_svg)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA, help="Path to plot_data.json")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Output directory for PNG plots")
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Output directory for SVG plots")
+    parser.add_argument("--no-pdf", action="store_true", help="Skip vector PDF export for monograph figures")
     args = parser.parse_args()
 
     if not args.data.exists():
@@ -423,7 +427,12 @@ def main() -> None:
         )
         render_closure_maps(data, theme, args.out)
         render_throughput_32bit(theme, args.out)
-        print(f"Rendered 4 {tname} plots -> {args.out}")
+        print(f"Rendered 4 {tname} SVGs -> {args.out}")
+
+    if not args.no_pdf:
+        for stem in MONOGRAPH_LIGHT_PDFS:
+            export_vector_pdf(args.out / f"{stem}.svg")
+        print(f"Exported {len(MONOGRAPH_LIGHT_PDFS)} vector PDFs -> {args.out}")
 
 
 if __name__ == "__main__":

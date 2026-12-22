@@ -215,8 +215,8 @@ const NL_FAMILIES = [
 
 function benchPicture(baseName, alt) {
   return `<picture>` +
-    `<source srcset="sdk/docs/plots/${baseName}_dark.png" media="(prefers-color-scheme: dark)">` +
-    `<img src="sdk/docs/plots/${baseName}.png" alt="${alt}" loading="lazy">` +
+    `<source srcset="sdk/docs/plots/${baseName}_dark.svg" media="(prefers-color-scheme: dark)">` +
+    `<img src="sdk/docs/plots/${baseName}.svg" alt="${alt}" loading="lazy">` +
     `</picture>`;
 }
 

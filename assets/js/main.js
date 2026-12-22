@@ -6,6 +6,7 @@ import { listMods, renderDecls, renderHelp } from "./views.js";
 import { renderHome } from "./sbp.js";
 import { initTabs, renderReleases } from "./tabs.js";
 import { routeApply } from "./router.js";
+import { initLightbox } from "./lightbox.js";
 
 const counts = {};
 CARDS.forEach((c) => (counts[c.status] = (counts[c.status] || 0) + 1));
@@ -17,6 +18,7 @@ $("#foot").innerHTML = `Coq sources: <code>engine/</code> (${DATA.modules.length
 $("#dq").oninput = renderDecls;
 $("#mq").oninput = listMods;
 initTabs();
+initLightbox();
 renderHome();
 renderHelp();
 renderDecls();

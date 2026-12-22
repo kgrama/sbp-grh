@@ -9,6 +9,7 @@ import { runBerkeleySuite } from "../../sdk/test_berkeley.mjs";
 import { runDynamicRangeSuite } from "../../sdk/test_dynamic_range.mjs";
 import { runWasmSuite } from "../../sdk/wasm/test_wasm.mjs";
 import { runSbpVsBf16F16Suite } from "../../sdk/test_sbp_vs_bf16_f16.mjs";
+import { initLightbox } from "./lightbox.js";
 
 const SENTINEL_LABELS = Object.freeze({
   zero: "0",
@@ -405,3 +406,4 @@ initPlayground();
 initCodeBrowser();
 document.getElementById("bench-run").addEventListener("click", runBenchmark);
 initSuites();
+initLightbox();
