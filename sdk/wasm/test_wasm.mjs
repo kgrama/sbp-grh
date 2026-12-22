@@ -4,28 +4,11 @@
  * Copyright (c) 2026 kgrama. No patent license is granted.
  */
 import { loadSbpWasm, PRESETS, P06_SCALES, CSD_LADDERS } from "./sbp_wasm.js";
+import { P06_NAMES, CSD_NAMES } from "../p06_csd_tables.js";
 import { isCliMain, createAssertionCounter } from "../test_helpers.mjs";
 
 const WASM_PRESETS = [PRESETS.SBP4, PRESETS.SBP8, PRESETS.SBP16, PRESETS.SBP32];
 const P_MAP = { SBP4: PRESETS.SBP4, SBP8: PRESETS.SBP8, SBP16: PRESETS.SBP16, SBP32: PRESETS.SBP32 };
-
-const P06_NAMES = [
-  "t128_e2phi", "t128_phi2e", "s128_e_to_base2", "s128_base2_to_e",
-  "t128_silver_to_base2", "t128_base2_to_silver", "t128_base10_to_base2", "t128_base2_to_base10",
-  "t128_e2trib", "t128_trib2e", "t128_pi", "t128_plastic_to_silver",
-  "t128_silver_to_plastic", "t128_phi2silver", "t128_silver2phi", "t128_silver_to_base10",
-  "t128_base10_to_silver", "t128_silver_to_lightms", "t128_lightms_to_silver", "t128_silver_to_avogadro",
-  "t128_avogadro_to_silver", "t128_avogadro", "t128_s2i", "t128_i2s",
-];
-
-const CSD_NAMES = [
-  "e2phi_taps", "phi2e_taps", "silver_to_base2_taps", "base2_to_silver_taps",
-  "base10_to_base2_taps", "base2_to_base10_taps", "e2trib_taps", "trib2e_taps",
-  "pi_taps", "plastic_to_silver_taps", "silver_to_plastic_taps", "phi2silver_taps",
-  "silver2phi_taps", "silver_to_base10_taps", "base10_to_silver_taps", "silver_to_lightms_taps",
-  "lightms_to_silver_taps", "silver_to_avogadro_taps", "avogadro_to_silver_taps", "avogadro_taps",
-  "s2i_taps", "i2s_taps",
-];
 
 const floorDivBig = (n, d) => (n >= 0n ? n / d : -((-n + d - 1n) / d));
 
@@ -225,8 +208,10 @@ if (isCliMain(import.meta.url)) {
   const tCli = createAssertionCounter();
   tCli.eq(WebAssembly.Module.imports(mod).length, 0, "sbp.wasm must have zero host imports");
   const wasm = await loadSbpWasm(mod);
-  const cSrc = fs.readFileSync(path.join(__dirname, "sbp_wasm.c"), "utf8");
-  tCli.ok(!/\b(float|double|math\.h|__int128)\b/.test(cSrc), "sbp_wasm.c must contain zero float/double/math.h/__int128");
+  for (const name of fs.readdirSync(__dirname).filter((f) => /\.(c|h)$/.test(f))) {
+    const src = fs.readFileSync(path.join(__dirname, name), "utf8");
+    tCli.ok(!/\b(float|double|math\.h|__int128)\b/.test(src), `${name} must contain zero float/double/math.h/__int128`);
+  }
 
   const vecs = JSON.parse(fs.readFileSync(path.join(root, "sdk/vectors.json"), "utf8"));
   const rocqSources = {

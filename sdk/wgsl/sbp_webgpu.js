@@ -7,7 +7,10 @@
  * via WebGPU (`navigator.gpu`) and dispatches batched SBP compute kernels.
  */
 
+import { P06_SCALES, CSD_LADDERS } from "../p06_csd_tables.js";
+
 export const PRESETS = Object.freeze({ SBP4: 0, SBP8: 1, SBP16: 2, SBP32: 3 });
+export { P06_SCALES, CSD_LADDERS };
 
 export async function createSbpGpu(wgslSourceOrUrl = new URL("./sbp.wgsl", import.meta.url)) {
   if (typeof navigator === "undefined" || !navigator.gpu) {
@@ -103,6 +106,8 @@ export async function createSbpGpu(wgslSourceOrUrl = new URL("./sbp.wgsl", impor
     device,
     module,
     PRESETS,
+    P06_SCALES,
+    CSD_LADDERS,
     lineAddMod: (m, mask, a, b) => dispatch("k_line_add_mod", 0, a, b, m, mask),
     lineSubMod: (m, mask, a, b) => dispatch("k_line_sub_mod", 0, a, b, m, mask),
     unitMulSat: (preset, a, b, inv = 0) => dispatch("k_unit_mul_sat", preset, a, b, inv ? 1 : 0),
