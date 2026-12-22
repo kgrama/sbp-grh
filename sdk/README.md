@@ -187,7 +187,7 @@ public class Quickstart {
 ```
 
 ```bash
-javac -d /tmp/sbp_java -Xlint:all -Werror sdk/java/sbp/Sbp.java Quickstart.java && java -cp /tmp/sbp_java Quickstart
+javac -d /tmp/sbp_java -Xlint:all -Werror sdk/java/sbp/*.java Quickstart.java && java -cp /tmp/sbp_java Quickstart
 ```
 
 ### JavaScript (ES Module)
@@ -253,7 +253,7 @@ cargo test --manifest-path sdk/rust/Cargo.toml --target-dir /tmp/sbp_rust_target
 cd sdk/go && go vet ./... && go test -v ./... && cd ../..
 
 # Java 21+ (Rocq vectors + unit tests + 2,240 Berkeley checks)
-javac -d /tmp/sbp_java -Xlint:all -Werror sdk/java/sbp/Sbp.java sdk/java/TestSbp.java && java -cp /tmp/sbp_java TestSbp
+javac -d /tmp/sbp_java -Xlint:all -Werror sdk/java/sbp/*.java sdk/java/TestSbp.java && java -cp /tmp/sbp_java TestSbp
 
 # JavaScript (Rocq vectors + unit tests + Berkeley accuracy + SBP-native dynamic range/BigInt + BF16/F16 comparator)
 node sdk/js/test_sbp.mjs

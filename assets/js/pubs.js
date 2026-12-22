@@ -36,6 +36,15 @@ export const PAPER_CATALOG = [
   },
   {
     group: "suite",
+    pdf: "papers/a-sign-is-a-wasted-bit.pdf",
+    tex: "papers/a-sign-is-a-wasted-bit.tex",
+    badge: "SBP Suite Monograph",
+    title: "A Sign Is a Wasted Bit: Position, Mirrors, and Displacement in the SBP Number System",
+    summary: "Traces the sign-by-position word through mirror negation, uniform relative step (`P00B`), the unified virtual sign-mirror adder (`P00F.vadd`), rebase overflow, the log-polar cylinder, and an empirical evaluation across eight SDK language targets (C11, C++17, Rust, Go, Java, JavaScript, WebAssembly, and WGSL).",
+    modules: ["P00_NumberLine", "P00A_WordStructure", "P00B_NoSubnormals", "P00E_NumberLineOps", "P00F_TwoReadings", "P00G_ReadingDomains"]
+  },
+  {
+    group: "suite",
     pdf: "papers/sbp-universal-solver.pdf",
     tex: "papers/sbp-universal-solver.tex",
     wb: "papers/sbp-us-workbook.html",
@@ -164,6 +173,7 @@ function pdfSizeLabel(pdfPath) {
 const PUB_SHORT = {
   "papers/rh-discretization-monograph.pdf": "RH discretization",
   "papers/ns-erh.pdf": "NS–ERH",
+  "papers/a-sign-is-a-wasted-bit.pdf": "A sign is a wasted bit",
   "papers/sbp-universal-solver.pdf": "Four-piece universal solver",
   "papers/sbp-vojta-abc-szpiro.pdf": "Vojta, ABC and Szpiro",
   "papers/sbp-ag-shtuka-diophantine.pdf": "Shtukas and Diophantine geometry",

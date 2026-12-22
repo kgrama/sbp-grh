@@ -1,0 +1,699 @@
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see ../LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,array,booktabs,tabularx}
+\usepackage{graphicx,tikz,microtype,url}
+\usepackage[hidelinks]{hyperref}
+
+\DeclareUrlCommand\codeurl{\urlstyle{tt}}
+\DeclareRobustCommand{\code}{\codeurl}
+\newcommand{\hex}[1]{\texttt{0x#1}}
+\emergencystretch=3em
+\newcommand{\full}{\mathrm{full}} \newcommand{\msb}{\mathrm{msb}}
+\newcommand{\one}{\mathrm{one}}
+\DeclareMathOperator{\off}{off}
+\DeclareMathOperator{\disp}{disp}
+\DeclareMathOperator{\geo}{geo}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newtheorem{proposition}{Proposition}
+
+\title{A sign is a wasted bit\\[0.4em]
+\large Position, mirrors and displacement in the SBP number system}
+\author{kgrama}
+\date{22 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+IEEE 754 gives the sign its own field. On zero and on every NaN that field
+distinguishes nothing, so a format with $E$ exponent bits spends a fraction
+$2^{-(E+1)}$ of its codes on it: 1,024 of the 65,536 codes in binary16. The SBP
+word has no sign field. A word is one unsigned integer, and its sign is the side
+of a mirror on which it falls. The mirror lies between two codes, so nothing sits
+on it.
+
+This paper follows that choice through the SBP SDK, which covers 4 to 64 bits:
+the word, negation, multiplication, offset addition, overflow, the polar cylinder
+and the eight language targets. For finite words the top bit still equals 1
+exactly when the value is positive. Section~\ref{sec:survives} lists where the
+code tests the sign. Zero is a sentinel with one code, and there is no negative
+zero.
+\end{abstract}
+
+\section{The field that says nothing}\label{sec:field}
+
+An IEEE-style binary format~\cite{ieee754} has one sign bit, $E$ exponent bits and $M$ fraction
+bits. Take any code and flip the sign bit. For a nonzero finite number or an
+infinity, the result is a different value. For zero, the two codes compare equal.
+For a NaN, the result is still a NaN.
+
+\begin{proposition}\label{prop:redundant}
+In a $1{:}E{:}M$ format, exactly $2^M$ codes differ from another code only by a
+sign that carries no numerical value. They are a fraction $2^{-(E+1)}$ of the code
+space.
+\end{proposition}
+\begin{proof}
+There is one zero pattern without its sign, and $2^M-1$ NaN patterns, since a NaN
+has an all-ones exponent and a nonzero fraction. Each has a signed twin. That
+gives $2^M$ redundant codes out of $2^{1+E+M}$.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Codes on which the sign field distinguishes no number.}\label{tab:redundant}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Format & Split & Redundant codes & Share of codes & Bits per word\\
+\midrule
+8-bit minifloat & 1:4:3 & 8 & 1/32 & 0.0458\\
+binary16 & 1:5:10 & 1,024 & 1/64 & 0.0227\\
+bfloat16~\cite{kalamkar2019} & 1:8:7 & 128 & 1/512 & 0.00282\\
+binary32 & 1:8:23 & 8,388,608 & 1/512 & 0.00282\\
+binary64 & 1:11:52 & $2^{52}$ & 1/4096 & 0.000352\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The last column of Table~\ref{tab:redundant} is $-\log_2(1-2^{-(E+1)})$.
+``Redundant'' here means that the two codes compare equal or are both NaN. IEEE
+754 does use the sign of zero: it selects the sign of
+$1/0$~\cite{ieee754,kahan1987}. The 8-bit row assumes IEEE-style special values. The
+E4M3 format of~\cite{micikevicius2022} has no infinities and one NaN pattern per sign,
+which gives 2 redundant codes instead of 8.
+
+The field has a second cost, and it is structural. Sign and magnitude are
+separate, so the unsigned order of the codes runs backwards on the negative half.
+Addition must compare signs, then choose between adding and subtracting
+magnitudes~\cite{muller2018}. In the SBP word the order does not reverse for bases above 1. Its offset
+adder still compares signs, but it does not choose between adding and subtracting
+magnitudes.
+
+\section{The word}\label{sec:word}
+
+An SBP word of $W=I+L$ bits is an unsigned integer. Its upper $I$ bits are an
+index and its lower $L$ bits a linear field:
+\[ w = \mathrm{idx}\cdot 2^L + \mathrm{lin}. \]
+Two mirrors organise the line. Write $\full=2^W$ and $\msb=2^{W-1}$, and let
+$\one=\tfrac34\full$ be the code of 1.0.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\fill[black!18] (0.5,0) rectangle (6,0.45);
+\fill[black!6] (6,0) rectangle (11.5,0.45);
+\draw (0.5,0) rectangle (11.5,0.45);
+\draw[thick,dashed] (6,-0.5) -- (6,1.0) node[above] {sign mirror, \texttt{0x7F.8}};
+\draw[thick] (3.217,-0.15) -- (3.217,0.6) node[above] {$-1.0$\; \hex{3F}};
+\draw[thick] (8.783,-0.15) -- (8.783,0.6) node[above] {$+1.0$\; \hex{C0}};
+\node at (4.6,0.22) {negative};
+\node at (7.4,0.22) {positive};
+\node[anchor=north west,align=left] at (0.4,-0.05) {\hex{00} zero\\ \hex{01} $-\infty$};
+\node[anchor=north east,align=right] at (11.6,-0.05) {\hex{FE} $+\infty$\\ \hex{FF} NaN};
+\node[anchor=north east] at (5.95,-0.05) {\hex{7F}};
+\node[anchor=north west] at (6.05,-0.05) {\hex{80}};
+\draw (3.217,-0.8) to[bend right=18] node[below] {negation: $w\mapsto\hex{FF}-w$} (8.783,-0.8);
+\end{tikzpicture}
+\caption{SBP8. The sign mirror falls between two codes. Each half has its own unit
+at its centre.}\label{fig:line}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Landmarks at any width (\code{makeFormat}, \code{sdk/js/core_bigint.js}).}\label{tab:landmarks}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Code & Meaning\\
+\midrule
+$0$ & zero, a sentinel\\
+$1$ & $-\infty$\\
+$2$ to $\msb-1$ & finite negative; largest magnitude first when $B>1$\\
+$\msb$ to $\full-3$ & finite positive; smallest first when $B>1$\\
+$\tfrac34\full$ & 1.0, written \texttt{0xC0\ldots0}\\
+$\full-2$ & $+\infty$\\
+$\full-1$ & NaN\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Value}
+
+The word has two readings. Section~\ref{sec:adder} gives the offset reading, which
+is linear. In the geometric reading a positive word is read by its displacement
+from 1.0, in base $B$:
+\[
+v(w)=\begin{cases}
+B^{(w-\one)/2^L}, & w\ge\msb,\\
+-v(\full-1-w), & w<\msb.
+\end{cases}
+\]
+Consecutive positive codes have the constant ratio $B^{1/2^L}$. There is no
+subnormal range in which the relative step grows. The engine states this as
+\code{relative_step_uniform} for base $e$ and \code{relative_step_uniform_B} for a
+general base, in \code{engine/P00B_NoSubnormals.v}.
+
+\subsection{The mirror is empty}
+
+\begin{proposition}\label{prop:empty}
+No word equals its own complement.
+\end{proposition}
+\begin{proof}
+A fixed point of $w\mapsto\full-1-w$ satisfies $2w=\full-1$. The left side is even
+and the right side is odd.
+\end{proof}
+
+The engine theorem is \code{sign_mirror_virtual} in \code{engine/P00A_WordStructure.v}.
+
+Negation is therefore a bitwise NOT on finite words and infinities. The function
+\code{sbp_neg} makes two exceptions: zero and NaN return themselves. There is one
+zero code and one NaN code.
+{\small
+\begin{verbatim}
+static inline uint64_t sbp_neg(const sbp_format_t *fmt, uint64_t w) {
+    uint64_t c = w & fmt->mask;
+    return (c == fmt->zero || c == fmt->nan) ? c : (fmt->mask ^ c);
+}
+\end{verbatim}
+}
+
+For a base above 1, the unsigned order of the nonzero, non-NaN codes is the order
+of the values, with $-\infty$ first and $+\infty$ last. Zero is the exception. Its
+code is 0, below $-\infty$, so a comparison that may meet zero has to classify
+first. The preset \code{ALPHA} has $\ln B<0$. There the values fall as the code
+rises within each half.
+
+These statements were checked over every finite code of SBP4, SBP8 and SBP16 in all
+13 bases. All 12, 252 and 65,532 finite words changed sign exactly under
+\code{sbpNeg}. In the 12 bases above 1 the values increased strictly with the code.
+In \code{ALPHA} they fell at every step except the one across the sign mirror.
+
+\section{Where the bit goes}\label{sec:bit}
+
+The engine sources describe the sign bit as freed, and note where each preset puts
+it (\code{engine/P00_NumberLine.v}, section on \code{idx:lin}). SBP16 is 5:11 against
+binary16's 5:10, so the extra bit is in lin. SBP32 is 9:23 against binary32's 8:23,
+so it is in idx. SBP64 is 16:48 and matches neither field of binary64.
+
+That description is about field widths. For finite words, the top bit of idx equals
+1 exactly when the value is positive.
+
+\begin{proposition}\label{prop:density}
+An SBP format has $2^{W-1}-2$ finite positive words. For $B>1$ their density is
+$2^L\log_B 2$ words per octave, so the split $I{:}L$ trades range against density
+at a fixed product.
+\end{proposition}
+\begin{proof}
+The finite positive words run from $\msb$ to $\full-3$. One octave is a
+displacement of $2^L\log_B 2$ codes.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{The positive half in base $e$, beside the IEEE format of equal width. IEEE
+octaves count normal numbers only. Worst relative error is for rounding to
+nearest.}\label{tab:density}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Format & Octaves & Codes per octave & Worst relative error\\
+\midrule
+SBP16, 5:11 & 23.08 & 1,419.6 & $2.44\times10^{-4}$\\
+binary16 & 30 & 1,024 & $4.88\times10^{-4}$\\
+SBP32, 9:23 & 369.33 & 5,814,540 & $5.96\times10^{-8}$\\
+binary32 & 254 & 8,388,608 & $5.96\times10^{-8}$\\
+SBP64, 16:48 & 47,274.23 & $1.951\times10^{14}$ & $1.78\times10^{-15}$\\
+binary64 & 2,046 & $4.504\times10^{15}$ & $1.11\times10^{-16}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two 32-bit rows of Table~\ref{tab:density} agree to three digits. In base $e$
+with $L=23$, half a step is $2^{-24}$ in $\ln x$ at every code. In binary32, half a
+step is $2^{-24}$ of the value just above a power of two, and a smaller fraction
+elsewhere in the octave.
+
+Binary16 has 63,486 nonzero finite codes and SBP16 has 65,532. The difference is
+2,046. Binary16 has 2,046 NaN codes and two zeros; SBP16 has one of each.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../sdk/docs/plots/precision_profile_16bit.png}
+\caption{The repository's plot of precision for 16-bit formats, from
+\code{sdk/docs/plots/}. Each point is the worst relative error over 64 samples
+(\code{sdk/bench/export_universal_plots.cpp}). SBP16 appears in bases 2, $e$ and $2^3$.
+The posit~\cite{gustafson2017}, LNS~\cite{swartzlander1975} and
+takum~\cite{hunhold2024} curves use the Universal library~\cite{omtzigt2023}. The plot
+was not regenerated for this paper.}\label{fig:precision}
+\end{figure}
+
+\section{Multiplication about 1.0}\label{sec:mul}
+
+The SDK's primitive is addition about a movable origin $M$. The source calls these
+the line operations:
+\begin{align*}
+\texttt{line\_add}(M,p,q) &= p+q-M,\\
+\texttt{line\_sub}(M,p,q) &= p-q+M,\\
+\texttt{line\_reflect}(M,p) &= 2M-p.
+\end{align*}
+Set $M$ to the code of 1.0. In the geometric reading, values are exponentials of
+displacement, so for positive words adding displacements multiplies values:
+\[ v(a+b-\one)=v(a)\,v(b). \]
+In SBP8, \hex{C3} is $+3$ from the unit and \hex{C5} is $+5$. Their product is
+\hex{C8}, at $+8$. No rounding occurs: the sum of two integers is an integer. The
+engine theorem is \code{val_mul} in \code{engine/P00A_WordStructure.v}, stated for base
+$e$. Reciprocal is reflection about the same mirror.
+
+The sign is present here. \code{unit_mul} folds both operands to the positive half,
+adds displacements, and unfolds if the signs differed:
+{\small
+\begin{verbatim}
+res_neg = neg_a != neg_b
+pos_a   = neg_a ? ~a : a          (within the word)
+pos_b   = neg_b ? ~b : b
+word    = one + (pos_a - one) + (pos_b - one)
+result  = res_neg ? ~word : word
+\end{verbatim}
+}
+This is an exclusive-or of the two signs. The AVX2 kernels in \code{sdk/c/sbp_simd.h}
+compute it with masks instead of branches.
+
+Over all $252^2=63{,}504$ finite SBP8 pairs, 47,620 products are in range and exact,
+and 15,884 trigger a rebase. None were wrong. Exactness is relative to the operands
+as stored; converting a real number into the format still rounds.
+
+\section{One adder, four sign cases}\label{sec:adder}
+
+In the offset reading a word stands for its signed displacement from the sign
+mirror, counted from the smallest code on its own side, $\msb$ or $\msb-1$:
+\[
+\disp(w)=\begin{cases}
+w-\msb, & w\ge\msb,\\
+-(\msb-1-w), & w<\msb.
+\end{cases}
+\]
+The adder in every port is one line, after the engine's \code{P00F.vadd}:
+\begin{equation}\label{eq:adder}
+w = A+B-\msb+(\mathit{same\_sign}\oplus\mathit{carry}).
+\end{equation}
+
+\begin{proposition}\label{prop:adder}
+For finite $A$ and $B$ whose sum fits the format, $w$ is the word of
+$\disp(A)+\disp(B)$. If $A$ and $B$ are complements, the raw sum is all ones and the
+result is the zero code.
+\end{proposition}
+\begin{proof}
+Let $a,b\ge0$ be the magnitudes, with positive words $\msb+a$ and negative words
+$\msb-1-a$.
+
+Both positive: $A+B=\full+a+b$, which carries. The correction is $1\oplus1=0$, so
+$w=\msb+(a+b)$ modulo $\full$.
+
+Both negative: $A+B=\full-2-(a+b)$, with no carry. The correction is $1\oplus0=1$,
+so $w=\msb-1-(a+b)$.
+
+Opposite, $A$ positive: $A+B=\full-1+(a-b)$. If $a>b$ it carries, the correction is
+$0\oplus1=1$, and $w=\msb+(a-b)$. If $a<b$ there is no carry, the correction is 0,
+and $w=\msb-1-(b-a)$. If $a=b$ the sum is $\full-1$, all ones.
+\end{proof}
+
+Formula~\eqref{eq:adder} contains no magnitude comparison and negates no operand. In
+the opposite-sign cases the carry is set exactly when the positive operand has the
+larger magnitude. Subtraction is the same operation with $B$ replaced by its
+complement. The code still compares the signs, and it checks the range of a
+same-sign result.
+
+The finite SBP8 pairs were checked against integer addition of displacements. Of
+63,504 pairs, 47,502 matched directly, 252 cancelled to zero, 15,750 rebased, and
+none disagreed. All 252 cancellations were complement pairs.
+
+\subsection{The two readings}
+
+SBP is a number line with more than one reading; the logarithmic one is not the
+definition of the word. The engine calls them readings of one displacement $d$
+(\code{engine/P00F_TwoReadings.v}, \code{engine/P00G_ReadingDomains.v}):
+\begin{align*}
+\geo d &= \exp(\ln B\cdot d/2^L) && \text{about the 1.0 word: add is $\times$, reflection is $1/x$;}\\
+\off d &= \ln B\cdot d/2^L && \text{about the sign mirror: add is $+$, reflection is $-x$.}
+\end{align*}
+The offset reading is linear. In it \code{log_offset_add} is ordinary addition of
+values, and no exponential or logarithm is evaluated. The theorem
+\code{one_op_two_readings} proves both statements for one integer addition: a
+product in the geometric reading and a sum in the offset reading. The two adds
+differ only in the mirror subtracted, by the constant $\one-\msb$
+(\code{the_two_adds_differ_by_the_mirror_gap}).
+
+A sum of two values held in the geometric reading is a separate subject. The engine
+treats it in \code{engine/P85_LogNoExpAddSub.v} and \code{engine/P85s_HeterodyneSum.v}, with the
+two operands in different bases. It is not covered here.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../sdk/docs/plots/closure_maps_8bit.png}
+\caption{The repository's closure maps over all 65,536 pairs of 8-bit codes. The
+lower-left panel is \code{sbp_log_offset_add}. The other three lower panels are each
+format's own addition in Universal~\cite{omtzigt2023} (\code{sdk/bench/export_universal_plots.cpp}). The SBP8 panel adds
+in the offset reading, where values are linear in the code. In the SBP panels
+``exact'' means a finite result with no rebase; the rounding inside a rebase is not
+measured.}\label{fig:closure}
+\end{figure}
+
+\section{Overflow moves the base}\label{sec:overflow}
+
+When a result falls outside the finite range, the SDK offers two policies. The
+saturating products and quotients return zero or an infinity, and the saturating
+offset sums return an infinity. The default forms keep the word finite and change
+the base. For a displacement $d$ with limit $d_{\max}$:
+\[
+k=\lceil |d|/d_{\max}\rceil,\qquad d'=\operatorname{round}(d/k),\qquad B'=B^k.
+\]
+The value $B^{d/2^L}$ becomes $B'^{\,d'/2^L}$, equal up to the rounding of $d/k$.
+Rounding is half away from zero.
+
+The limit depends on direction. For products in SBP8 it is 61 codes above 1.0 and
+64 below; for offset sums it is 125 on both sides. A product and the product of the
+two reciprocals can therefore take different $k$. Of the 3,602 rebasing SBP8
+products of positive words whose reciprocals are finite, 180 are not mirrored by the
+product of the reciprocals. An example is $\hex{C1}\cdot\hex{FD}$, which rebases
+with $k=2$, while the product of the reciprocals does not rebase.
+
+The scale factor $k$ is returned beside the word (\code{scale_factor},
+\code{rebased}) and is not stored in it, so reading a rebased word needs its format.
+Each rebase widens the step by the factor $k$ in log units.
+Section~\ref{sec:suites} gives measured sizes.
+
+The README's example shows it: the offset sum of \hex{C3} and \hex{C5} in SBP8 has
+displacement $67+69=136$, above the limit of 125. Then $k=2$, $d'=68$, and the
+result is \hex{C4} in base $e^2$.
+
+The preset \code{ALPHA} has $\ln B<0$, so larger positive codes mean smaller values.
+For such a base the saturating products and quotients swap zero and infinity.
+Between bases of opposite orientation, \code{convert_format} reflects the
+displacement from 1.0 and \code{convert_offset_format} flips the side of the sign
+mirror.
+
+\section{The sign as half a turn}\label{sec:turn}
+
+A complex number in log-polar form~\cite{arnold2011} has a radius and an angle. The SDK packs both
+into one integer: the upper $W_r$ bits hold $\rho$, a displacement from mirror
+$2^{W_r-1}$, and the lower $W_t$ bits hold $\theta$, a fraction of a turn.
+Multiplication adds $\rho$ about its mirror and $\theta$ modulo $2^{W_t}$.
+
+In this layout negation is rotation by half a turn, which flips the top bit of
+$\theta$:
+{\small
+\begin{verbatim}
+polar_neg(z)   = z ^ half_turn              half_turn = 2^(Wt-1)
+polar_rot90(z) = theta + 2^(Wt-2) mod 2^Wt  twice this is negation
+\end{verbatim}
+}
+Two half turns add to a full turn, which is 0 modulo $2^{W_t}$. \code{polar_mul}
+adds the phases and computes no separate exclusive-or of signs.
+
+The SDK has two reciprocals, listed in Table~\ref{tab:recip}.
+
+\begin{table}[htbp]
+\centering
+\caption{Two reciprocals on the 4:4 cylinder, over all 256 codes.}\label{tab:recip}
+\begin{tabularx}{\linewidth}{@{}lYY@{}}
+\toprule
+Function & Operation & $z$ multiplied by its reciprocal\\
+\midrule
+\code{polarRecip} & reflect $\rho$ about its mirror, negate $\theta$ & \hex{80}, the unit, 256 of 256\\
+\code{cxRecip} & bitwise NOT of the word & \hex{7F}, one code below the unit, 256 of 256\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The bitwise NOT reflects $\rho$ and $\theta$ each about a point between two codes. It
+is an involution on all 256 codes, and that round trip is what the comparator suites
+count as exact for \code{cxRecip} (\code{sdk/test_helpers.mjs}). Under \code{polarMul},
+its product with $z$ is the constant \hex{7F} instead of \hex{80}.
+
+\code{polarAdd} adds the components $\rho$ and $\theta$ separately. It is one integer
+addition per component, each about mirror 0.
+
+\section{Where the sign survives}\label{sec:survives}
+
+The sign is still tested or computed in these places.
+
+\subsection{The top bit}
+
+\code{sign_by_position} is a comparison with $\msb$, which for finite words is a test
+of the top bit. The AVX2 kernels use it that way. In the adder the same bit is summed
+with weight $2^{W-1}$.
+
+\subsection{Products}
+
+\code{unit_mul} and \code{unit_div} compute the exclusive-or of two signs, as shown
+in Section~\ref{sec:mul}. \code{log_offset_add} compares the signs of its operands,
+as shown in Section~\ref{sec:adder}.
+
+\subsection{Zero is a sentinel}
+
+Zero is code 0. It is not a point on the finite line, and it has no signed twin. The
+codes on either side of the sign mirror, \code{smallest_pos} at $\msb$ and
+\code{smallest_neg} at $\msb-1$, are not zero. For $B>1$ they hold the smallest
+representable magnitude, $B^{-2^{I-2}}$, with opposite signs
+(\code{val_smallest_pos}, \code{engine/P00A_WordStructure.v}, for base $e$). The value
+depends on the base and on $I$. In SBP8 it is $B^{-2}$: 0.25 in base 2, 0.135 in base
+$e$ and 0.01 in base 10. In \code{ALPHA}, where $B<1$, $\msb$ holds the largest
+positive value instead.
+
+Offset displacement is counted from \code{smallest_pos} on the positive side and from
+\code{smallest_neg} on the negative side. Complement pairs sum to the zero sentinel,
+and the sentinel is the identity: $0+B$ returns $B$.
+
+Because cancellation leaves the finite line, grouping can change the resulting code:
+\begin{align*}
+(\hex{02}+\hex{FD})+\hex{7F} &= \hex{00}+\hex{7F}=\hex{7F},\\
+\hex{02}+(\hex{FD}+\hex{7F}) &= \hex{02}+\hex{FD}=\hex{00}.
+\end{align*}
+Of the 8,049,258 finite SBP8 triples in which no step rebases, 1,004 give different
+words under the two groupings. Each of the 1,004 has \code{smallest_pos} or
+\code{smallest_neg} among its operands.
+
+\subsection{Conversion from IEEE}
+
+$-0.0$ converts to the zero code, and its sign is lost. A program that relies on the
+sign of zero cannot recover it from an SBP word.
+
+\section{Eight targets, one word}\label{sec:targets}
+
+The SDK implements the same word in C11, C++17, Rust, Go, Java, JavaScript,
+WebAssembly~\cite{wasm} and WGSL~\cite{wgsl}. The last two cover 4, 8, 16 and 32 bits only and use no
+floating-point types.
+
+\begin{table}[htbp]
+\centering
+\caption{How each target holds an intermediate displacement.}\label{tab:targets}
+\begin{tabularx}{\linewidth}{@{}lYY@{}}
+\toprule
+Target & Intermediate & Notes\\
+\midrule
+C11, C++17 & \code{uint64_t}, \code{__int128}, 256-bit mul-div & inline fast path, separate slow path for sentinels and rebase\\
+Rust & \code{u64}, \code{i128} & saturate and rebase share one function\\
+Go & \code{uint64}, \code{big.Int} & offset adder in \code{uint64}; products and quotients in \code{big.Int}\\
+Java & \code{BigInteger} & arbitrary precision\\
+JavaScript & \code{BigInt}, plus a 32-bit tier below 32 bits & the two tiers are tested against each other\\
+WebAssembly & 32-bit words, 64-bit displacements & no host imports\\
+WGSL & \code{u32}; \code{i32} in the shift-add ladders & product displacement held as a flag and a magnitude\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+In products and quotients the shader stores the displacement from 1.0 as a direction
+flag and an unsigned magnitude.
+
+The C fast path rejects sentinels with one unsigned comparison per operand. Because
+zero, $-\infty$, $+\infty$ and NaN occupy the two ends of the line, subtracting 2
+wraps the low pair above the high pair:
+{\small
+\begin{verbatim}
+(uint64_t)(A - 2) <= (uint64_t)(mask - 4)     true exactly for finite A
+\end{verbatim}
+}
+
+Above the arithmetic the SDK carries two further layers: modular powers, quadratic
+characters, the Ku\d{t}\d{t}aka extended GCD~\cite{dutta2010}, Walsh--Hadamard transforms~\cite{fino1976},
+discriminants, $2\times2$ tensor invariants and half-space tests. Several are built
+from the line operations and the others are ordinary exact integer functions. They do
+not bear on the sign and are not treated here.
+
+\section{What the suites measure}\label{sec:suites}
+
+The figures in this section come from running the repository's suites on 22 December
+2026 at commit \code{0663e58}. Timing output was ignored.
+
+\subsection{Representation}
+
+\begin{table}[htbp]
+\centering
+\caption{Error in $\ln x$, base $e$, 2,000 log-spaced points on $[0.25,4]$. The chain
+is 24 mixed multiplications and divisions near 1. (\code{sdk/test_sbp_vs_bf16_f16.mjs},
+converted from SBP64 units by $2^{-48}$.)}\label{tab:repr}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Format & Points in range & Maximum & Mean & After chain\\
+\midrule
+SBP4 & 1,081 & $1.25\times10^{-1}$ & $6.25\times10^{-2}$ & $6.68\times10^{-2}$\\
+SBP8 & 2,000 & $1.56\times10^{-2}$ & $7.80\times10^{-3}$ & $3.55\times10^{-2}$\\
+SBP16 & 2,000 & $2.44\times10^{-4}$ & $1.22\times10^{-4}$ & $6.10\times10^{-4}$\\
+bfloat16 & 2,000 & $3.81\times10^{-3}$ & $1.41\times10^{-3}$ & $1.18\times10^{-3}$\\
+binary16 & 2,000 & $4.79\times10^{-4}$ & $1.76\times10^{-4}$ & $6.49\times10^{-4}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The interval in Table~\ref{tab:repr} lies inside the range of SBP8 and SBP16 in base
+$e$; SBP4 covers 1,081 of the points. The formats differ in width and range, so the
+table reports error on this interval only. No step of the three SBP chains rebased,
+so their error comes from converting the 24 factors. The suite also reports base 2
+and the interval $[10^{-6},\,5\times10^{-5}]$, which are not shown.
+
+\subsection{Survival and its price}
+
+\begin{table}[htbp]
+\centering
+\caption{Multiplicative walk, 1,000 walkers of 128 steps. SBP8 uses base $2^8$, where
+one code step is $2^{1/4}$. Errors are in those steps, over surviving walkers.
+(\code{sdk/test_fractal_mc_walk.mjs})}\label{tab:walk}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Format & Bits & Finite at end & Mean error & Maximum error\\
+\midrule
+SBP8, saturating & 8 & 269 & 0.00 & 0.00\\
+SBP8, rebasing & 8 + scale & 1,000 & 3.69 & 28.00\\
+binary16 & 16 & 459 & 0.26 & 9.34\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The rebasing walkers of Table~\ref{tab:walk} all stay finite. Of these, 731 rebased,
+up to $k=8$. The maximum error of 28 steps is a factor of $2^7$ in value. The walkers
+that never rebased have zero error.
+
+\begin{table}[htbp]
+\centering
+\caption{Complex walk, 1,000 walkers of 96 steps, radial step $2^2$. Radial error is
+in octaves. (\code{sdk/test_polar_complex_sbp8_vs_f16_bf16.mjs})}\label{tab:polar}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & Bits per & Finite & Mean radial & Mean angular\\
+Format & complex & at end & error & error\\
+\midrule
+Polar SBP8, wrapping & 8 & 1,000 & 27.30 & $0.00^\circ$\\
+Polar SBP8, rebasing & 8 + scale & 1,000 & 23.46 & $0.00^\circ$\\
+binary16 pair & 32 & 64 & 0.18 & $5.79^\circ$\\
+bfloat16 pair & 32 & 999 & 0.09 & $0.51^\circ$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The errors in Table~\ref{tab:polar} are means over surviving walkers. A polar word has
+no sentinels, and the suite counts every polar walker as surviving; the radial column
+gives the distance from the true radius. The walk's angles are multiples of $1/16$
+turn, which the 4-bit phase represents exactly and a Cartesian pair in general does
+not. The suite's second band has radial step $2^{14}$. There 1,000 walkers of each SBP
+row, 0 of binary16 and 471 of bfloat16 finish finite, with mean radial errors of
+190.62, 161.50 and 0.11 octaves for wrapping SBP8, rebasing SBP8 and bfloat16. The
+suites also contain an offset walk, a log-polar walk and 8-bit float comparisons,
+which are not shown.
+
+\subsection{Conformance}
+
+\begin{table}[htbp]
+\centering
+\caption{Suite results at commit \code{0663e58}. The Rocq vectors are 142 records in
+12 groups, giving 379 assertions. All suites passed.}\label{tab:conf}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Target & Checks\\
+\midrule
+C11 & 379 vector assertions; 4,501 boundary; 1,129,226 small-float; exhaustive SBP8 SIMD under AVX2\\
+C++17 & word and polar tests\\
+Rust & 6 test functions\\
+Go & package tests\\
+Java & 379 vector assertions; 2,909 boundary\\
+JavaScript & 379 vector assertions; 158,108 tier-parity; 5,624 boundary; 1,908 range\\
+WebAssembly, WGSL & 222 vector, 864 scale and 704 ladder checks for WebAssembly; 742 checks of WGSL against WebAssembly\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+For every non-NaN bit pattern of binary16 and three smaller formats, in all seven
+presets in base $e$, the small-float suite asserts that converting $-x$ gives
+\code{sbp_neg} of converting $x$. It asserts separately that both signs of a NaN
+convert to the one NaN code.
+
+\section{Conclusion}\label{sec:conclusion}
+
+An IEEE sign field spends $2^{-(E+1)}$ of the code space on codes that differ only by
+the sign of a zero or a NaN. The SBP word has no such codes: it has one zero, one NaN
+and two infinities.
+
+In the SBP word the sign is a position. Negation is a complement, integer order is
+value order for bases above 1, and one formula with a carry correction covers the
+four sign cases of offset addition. In the polar word, negation is half a turn.
+
+The sign is still used in the exclusive-or of a product, in the same-sign test of the
+adder and in the test of the top bit. Zero is a sentinel outside the order of the
+finite words.
+
+\appendix
+\section{Reproduction}\label{sec:repro}
+
+\subsection{Sources}
+
+Definitions follow \code{sdk/js/core_bigint.js} and \code{sdk/c/sbp.h}. Polar operations are
+in \code{sdk/js/polar_complex.js}. Engine theorems are cited by name from
+\code{engine/P00A_WordStructure.v}, \code{engine/P00B_NoSubnormals.v},
+\code{engine/P00F_TwoReadings.v}, \code{engine/P00G_ReadingDomains.v},
+\code{engine/P00_NumberLine.v}, \code{engine/P85_LogNoExpAddSub.v} and
+\code{engine/P85s_HeterodyneSum.v}. Those files and
+\code{engine/P00E_NumberLineOps.v}, which they import, were recompiled with \code{coqc}
+from Rocq 9.1.1~\cite{rocq} without errors. Propositions~\ref{prop:redundant}, \ref{prop:density} and
+\ref{prop:adder} are proved in the text.
+
+\subsection{Exhaustive checks}
+
+The SBP4, SBP8 and SBP16 counts in Sections~\ref{sec:word}, \ref{sec:mul},
+\ref{sec:adder}, \ref{sec:turn} and \ref{sec:survives} were computed for this paper
+through the public JavaScript API. The associativity count can be reproduced from the
+repository root:
+{\footnotesize
+\begin{verbatim}
+cat > /tmp/assoc.mjs <<'EOF'
+const s = await import(process.cwd() + "/sdk/js/sbp.js");
+const f = s.makeFormatU32("SBP8"), add = (a, b) => s.logOffsetAddU32(f, a, b);
+let n = 0, bad = 0;
+for (let a = 2; a < 254; a++) for (let b = 2; b < 254; b++) {
+  const x = add(a, b); if (x.rebased) continue;
+  for (let c = 2; c < 254; c++) {
+    const y = add(b, c); if (y.rebased) continue;
+    const p = add(x.word, c), q = add(a, y.word);
+    if (p.rebased || q.rebased) continue;
+    n++; if (p.word !== q.word) bad++;
+  }
+}
+console.log(n, bad);   // 8049258 1004
+EOF
+node /tmp/assoc.mjs
+\end{verbatim}
+}
+
+\subsection{Suites}
+
+Commands for every language are in \code{sdk/README.md}. Tables~\ref{tab:repr} to \ref{tab:polar} come from the three JavaScript files named in
+their captions. The walks use fixed seeds.
+
+\subsection{License}
+
+Required Notice: Copyright (c) 2026 kgrama. Distributed under the PolyForm
+Noncommercial License 1.0.0, modified: no patent license (\code{sdk/LICENSE.md}). No
+patent license is granted.
+
+\bibliographystyle{plainurl}
+\bibliography{a-sign-is-a-wasted-bit}
+\end{document}
