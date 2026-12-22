@@ -65,7 +65,7 @@ Shafarevich (1962, ICM Stockholm) conjectured finiteness of elliptic curves over
 
 \section{Formal Verification Scope and Axiom Audit}
 
-The deciding formal declaration for this dossier is \cn{P203_ExplicitCardClosures.abc_implies_shafarevich_varieties_g1} (\cn{engine/P203_ExplicitCardClosures.v}, line~584; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 17 machine-checked declaration(s) across \cn{P109_ABC.v}, \cn{P111_MordellShafarevich.v}, \cn{P201c_IntMasterMordell.v}, \cn{P02d_IntegerMaster.v}, \cn{N16_RadicalLine.v}, \cn{P203_ExplicitCardClosures.v}, \cn{P125_DiscretizationStabilityClosures.v}.
+The deciding formal declaration for this dossier is \cn{P203_ExplicitCardClosures.abc_implies_shafarevich_varieties_g1} (\cn{engine/P203_ExplicitCardClosures.v}, line~219; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 17 machine-checked declaration(s) across \cn{P109_ABC.v}, \cn{P111_MordellShafarevich.v}, \cn{P201c_IntMasterMordell.v}, \cn{P02d_IntegerMaster.v}, \cn{N16_RadicalLine.v}, \cn{P203_ExplicitCardClosures.v}, \cn{P125_DiscretizationStabilityClosures.v}.
 
 \begin{remark}[Scope Boundary Relative to the Classical Statement]
 The engine has no elliptic curves over $\mathbb{Q}$, only integer pairs $(A,B)$ with the discriminant core $D=4A^3+27B^2$ and the coprimality condition $\gcd(4A^3,27B^2)=1$. The finiteness input is a bound on the product $\mathrm{rad}(A)\,\mathrm{rad}(B)\,\mathrm{rad}(D)$ rather than a fixed finite set of bad primes.
@@ -114,9 +114,9 @@ N13 & \cn{N16_RadicalLine.rad_pow_le} & \cn{engine/N16_RadicalLine.v}:253 & no a
 \addlinespace[2pt]
 N14 & \cn{N16_RadicalLine.rad_pos} & \cn{engine/N16_RadicalLine.v}:111 & no axioms \\
 \addlinespace[2pt]
-N15 & \cn{P203_ExplicitCardClosures.weierstrass_good_outside} & \cn{engine/P203_ExplicitCardClosures.v}:574 & no axioms \\
+N15 & \cn{P203_ExplicitCardClosures.weierstrass_good_outside} & \cn{engine/P203_ExplicitCardClosures.v}:216 & no axioms \\
 \addlinespace[2pt]
-N16 & \cn{P203_ExplicitCardClosures.abc_implies_shafarevich_varieties_g1} & \cn{engine/P203_ExplicitCardClosures.v}:584 & stdlib axioms only \\
+N16 & \cn{P203_ExplicitCardClosures.abc_implies_shafarevich_varieties_g1} & \cn{engine/P203_ExplicitCardClosures.v}:219 & stdlib axioms only \\
 \addlinespace[2pt]
 N17 & \cn{P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich} & \cn{engine/P125_DiscretizationStabilityClosures.v}:832 & stdlib axioms only \\
 \addlinespace[2pt]
@@ -185,19 +185,14 @@ Definition im_n (m : int_master) : nat := dc_n (im_cyl m).
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N15. Short Weierstrass good reduction outside S} (\cn{P203_ExplicitCardClosures.weierstrass_good_outside}, \cn{engine/P203_ExplicitCardClosures.v}:574).\\
+\noindent\textbf{N15. Short Weierstrass good reduction outside S} (\cn{P203_ExplicitCardClosures.weierstrass_good_outside}, \cn{engine/P203_ExplicitCardClosures.v}:216).\\
 {\small\emph{Prerequisites:} N1, N4 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 On an encoded pair $(d,\mathrm{code})$: $d=1$ and $\mathrm{code}=\mathrm{cantor\_pair}(A,B)$ with $A,B\ge1$, $\gcd(4A^3,27B^2)=1$ and $\mathrm{rad}(A)\,\mathrm{rad}(B)\,\mathrm{rad}(4A^3+27B^2)\le\prod S$.
 
 \begin{lstlisting}
 Definition weierstrass_good_outside (S : list nat) (d code : nat) : Prop :=
-  d = 1 /\
-  exists A B : nat,
-    code = cantor_pair A B /\
-    1 <= A /\ 1 <= B /\
-    Nat.gcd (4 * A ^ 3) (27 * B ^ 2) = 1 /\
-    rad A * rad B * rad (weierstrass_disc_core A B) <= fold_right Nat.mul 1 S.
+  P203_ExplicitCardClosuresCurvesAndUniform.weierstrass_good_outside S d code.
 \end{lstlisting}
 \medskip
 
@@ -325,7 +320,7 @@ Theorem im_abc_implies_shafarevich_g1 :
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N16. ABC closes genus-1 Shafarevich finiteness list} (\cn{P203_ExplicitCardClosures.abc_implies_shafarevich_varieties_g1}, \cn{engine/P203_ExplicitCardClosures.v}:584).\\
+\noindent\textbf{N16. ABC closes genus-1 Shafarevich finiteness list} (\cn{P203_ExplicitCardClosures.abc_implies_shafarevich_varieties_g1}, \cn{engine/P203_ExplicitCardClosures.v}:219).\\
 {\small\emph{Prerequisites:} N3, N10, N15 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Assuming \texttt{abc\_\allowbreak{}conjecture}, proves \texttt{shafarevich\_\allowbreak{}varieties\_\allowbreak{}pinpoint weierstrass\_\allowbreak{}good\_\allowbreak{}outside}: an explicit finite enumeration of all $(A,B)$ with good reduction outside $S$.

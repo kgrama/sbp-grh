@@ -106,17 +106,17 @@ N9 & \cn{P00S_ProjCylinder.is_general_type_hypersurface} & \cn{engine/P00S_ProjC
 \addlinespace[2pt]
 N10 & \cn{P00S_ProjCylinder.general_type_iff_deg_ge} & \cn{engine/P00S_ProjCylinder.v}:220 & no axioms \\
 \addlinespace[2pt]
-N11 & \cn{P203_ExplicitCardClosures.SmoothHypersurface} & \cn{engine/P203_ExplicitCardClosures.v}:199 & no axioms \\
+N11 & \cn{P203_ExplicitCardClosures.SmoothHypersurface} & \cn{engine/P203_ExplicitCardClosures.v}:45 & no axioms \\
 \addlinespace[2pt]
-N12 & \cn{P203_ExplicitCardClosures.hypersurface_is_general_type} & \cn{engine/P203_ExplicitCardClosures.v}:205 & no axioms \\
+N12 & \cn{P203_ExplicitCardClosures.hypersurface_is_general_type} & \cn{engine/P203_ExplicitCardClosures.v}:48 & no axioms \\
 \addlinespace[2pt]
-N13 & \cn{P203_ExplicitCardClosures.hypersurface_degree_threshold} & \cn{engine/P203_ExplicitCardClosures.v}:208 & no axioms \\
+N13 & \cn{P203_ExplicitCardClosures.hypersurface_degree_threshold} & \cn{engine/P203_ExplicitCardClosures.v}:51 & no axioms \\
 \addlinespace[2pt]
-N14 & \cn{P203_ExplicitCardClosures.smooth_fermat_surface_general_type} & \cn{engine/P203_ExplicitCardClosures.v}:214 & no axioms \\
+N14 & \cn{P203_ExplicitCardClosures.smooth_fermat_surface_general_type} & \cn{engine/P203_ExplicitCardClosures.v}:55 & no axioms \\
 \addlinespace[2pt]
-N15 & \cn{P203_ExplicitCardClosures.bombieri_lang_hypersurface_pinpoint} & \cn{engine/P203_ExplicitCardClosures.v}:221 & no axioms \\
+N15 & \cn{P203_ExplicitCardClosures.bombieri_lang_hypersurface_pinpoint} & \cn{engine/P203_ExplicitCardClosures.v}:60 & no axioms \\
 \addlinespace[2pt]
-N16 & \cn{P203_ExplicitCardClosures.bombieri_lang_implies_hypersurface} & \cn{engine/P203_ExplicitCardClosures.v}:231 & no axioms \\
+N16 & \cn{P203_ExplicitCardClosures.bombieri_lang_implies_hypersurface} & \cn{engine/P203_ExplicitCardClosures.v}:65 & no axioms \\
 \addlinespace[2pt]
 N17 & \cn{P124_SbpCarrierBoundClosures.cyl_kuttaka_shtuka_closes_vojta_bl_and_zp} & \cn{engine/P124_SbpCarrierBoundClosures.v}:385 & stdlib axioms only \\
 \addlinespace[2pt]
@@ -191,32 +191,29 @@ Definition is_general_type_hypersurface (d k : nat) : Prop :=
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N11. Hypersurface record (n \textgreater{}= 1)} (\cn{P203_ExplicitCardClosures.SmoothHypersurface}, \cn{engine/P203_ExplicitCardClosures.v}:199).\\
+\noindent\textbf{N11. Hypersurface record (n \textgreater{}= 1)} (\cn{P203_ExplicitCardClosures.SmoothHypersurface}, \cn{engine/P203_ExplicitCardClosures.v}:45).\\
 {\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Record with fields \texttt{hs\_\allowbreak{}dim} $n$ (with \texttt{hs\_\allowbreak{}dim\_\allowbreak{}pos}: $1 \le n$) and \texttt{hs\_\allowbreak{}deg} $d$. It has no smoothness field.
 
 \begin{lstlisting}
-Record SmoothHypersurface := mk_smooth_hypersurface {
-  hs_dim : nat;
-  hs_deg : nat;
-  hs_dim_pos : (1 <= hs_dim)%nat
-}.
+Definition SmoothHypersurface : Set :=
+  P203_ExplicitCardClosuresCurvesAndUniform.SmoothHypersurface.
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N12. General-type predicate on hypersurface records} (\cn{P203_ExplicitCardClosures.hypersurface_is_general_type}, \cn{engine/P203_ExplicitCardClosures.v}:205).\\
+\noindent\textbf{N12. General-type predicate on hypersurface records} (\cn{P203_ExplicitCardClosures.hypersurface_is_general_type}, \cn{engine/P203_ExplicitCardClosures.v}:48).\\
 {\small\emph{Prerequisites:} N1, N11 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 A record $H$ is of general type when $0 < d-n-2$ as an integer, where $n$ is \texttt{hs\_\allowbreak{}dim H} and $d$ is \texttt{hs\_\allowbreak{}deg H}.
 
 \begin{lstlisting}
 Definition hypersurface_is_general_type (H : SmoothHypersurface) : Prop :=
-  (0 < hypersurface_canonical_deg (hs_deg H) (hs_dim H))%Z.
+  P203_ExplicitCardClosuresCurvesAndUniform.hypersurface_is_general_type H.
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N15. Bombieri-Lang pinpoint on hypersurface records} (\cn{P203_ExplicitCardClosures.bombieri_lang_hypersurface_pinpoint}, \cn{engine/P203_ExplicitCardClosures.v}:221).\\
+\noindent\textbf{N15. Bombieri-Lang pinpoint on hypersurface records} (\cn{P203_ExplicitCardClosures.bombieri_lang_hypersurface_pinpoint}, \cn{engine/P203_ExplicitCardClosures.v}:60).\\
 {\small\emph{Prerequisites:} N12 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Every hypersurface record of general type admits a proper exceptional locus \texttt{in\_\allowbreak{}Z} and a finite list \texttt{exc} containing every point of $H$ outside \texttt{in\_\allowbreak{}Z}.
@@ -225,11 +222,7 @@ Every hypersurface record of general type admits a proper exceptional locus \tex
 Definition bombieri_lang_hypersurface_pinpoint {Pt : Type}
   (on_H : SmoothHypersurface -> Pt -> Prop)
   (is_proper : SmoothHypersurface -> (Pt -> Prop) -> Prop) : Prop :=
-  forall H : SmoothHypersurface,
-    hypersurface_is_general_type H ->
-    exists (in_Z : Pt -> Prop) (exc : list Pt),
-      is_proper H in_Z /\
-      forall P : Pt, on_H H P -> ~ in_Z P -> In P exc.
+  P203_ExplicitCardClosuresCurvesAndUniform.bombieri_lang_hypersurface_pinpoint on_H is_proper.
 \end{lstlisting}
 \medskip
 
@@ -280,7 +273,7 @@ Theorem general_type_iff_deg_ge : forall d k,
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N13. General-type threshold n+3 \textless{}= d} (\cn{P203_ExplicitCardClosures.hypersurface_degree_threshold}, \cn{engine/P203_ExplicitCardClosures.v}:208).\\
+\noindent\textbf{N13. General-type threshold n+3 \textless{}= d} (\cn{P203_ExplicitCardClosures.hypersurface_degree_threshold}, \cn{engine/P203_ExplicitCardClosures.v}:51).\\
 {\small\emph{Prerequisites:} N2, N12 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 \texttt{hypersurface\_\allowbreak{}is\_\allowbreak{}general\_\allowbreak{}type H} holds if and only if \texttt{hs\_\allowbreak{}dim H + 3 \textless{}= hs\_\allowbreak{}deg H}.
@@ -306,7 +299,7 @@ Theorem usb_bombieri_lang_hypersurface_witness :
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N14. Degree-d surface record is general type (d \textgreater{}= 5)} (\cn{P203_ExplicitCardClosures.smooth_fermat_surface_general_type}, \cn{engine/P203_ExplicitCardClosures.v}:214).\\
+\noindent\textbf{N14. Degree-d surface record is general type (d \textgreater{}= 5)} (\cn{P203_ExplicitCardClosures.smooth_fermat_surface_general_type}, \cn{engine/P203_ExplicitCardClosures.v}:55).\\
 {\small\emph{Prerequisites:} N11, N13 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 For every $d \ge 5$, the record with \texttt{hs\_\allowbreak{}dim} $= 2$ and \texttt{hs\_\allowbreak{}deg} $= d$ satisfies \texttt{hypersurface\_\allowbreak{}is\_\allowbreak{}general\_\allowbreak{}type}. The statement has no smoothness or Fermat content.
@@ -318,7 +311,7 @@ Theorem smooth_fermat_surface_general_type : forall d : nat,
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N16. Bombieri-Lang implies hypersurface pinpoint} (\cn{P203_ExplicitCardClosures.bombieri_lang_implies_hypersurface}, \cn{engine/P203_ExplicitCardClosures.v}:231).\\
+\noindent\textbf{N16. Bombieri-Lang implies hypersurface pinpoint} (\cn{P203_ExplicitCardClosures.bombieri_lang_implies_hypersurface}, \cn{engine/P203_ExplicitCardClosures.v}:65).\\
 {\small\emph{Prerequisites:} N15 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
 
 Specialization theorem: assuming \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}pinpoint} for the ambient family and the encoding hypotheses, \texttt{bombieri\_\allowbreak{}lang\_\allowbreak{}hypersurface\_\allowbreak{}pinpoint} holds for all general-type hypersurface records.
