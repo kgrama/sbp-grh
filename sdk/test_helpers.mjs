@@ -11,7 +11,6 @@
  * - FP quantizer comparators (fpComplexMul, fpComplexRecip, angularDiffDeg) sit
  *   strictly at the IEEE/FP8 comparator boundary.
  */
-import assert from "node:assert/strict";
 import * as sbp from "./js/sbp.js";
 
 /** Pure 32-bit unsigned PRNG (mulberry32 — zero BigInt). */
@@ -71,16 +70,44 @@ export function isCliMain(importMetaUrl) {
   );
 }
 
-/** Create an assertion tracker with ok(cond, msg), eq(a, b, msg), add(n), and count(). */
+function failAssertion(msg) {
+  throw new Error(msg || "Assertion failed");
+}
+
+function deepEqualValues(a, b) {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  return keysA.every((k) => Object.prototype.hasOwnProperty.call(b, k) && deepEqualValues(a[k], b[k]));
+}
+
+/** Create an assertion tracker with ok, eq, neq, deepEq, add, and count. */
 export function createAssertionCounter() {
   let count = 0;
   return {
     ok(cond, msg) {
-      assert.ok(cond, msg);
+      if (!cond) failAssertion(msg ?? "Expected truthy value");
       count++;
     },
     eq(actual, expected, msg) {
-      assert.equal(actual, expected, msg);
+      if (!Object.is(actual, expected)) {
+        failAssertion(msg ? `${msg} (${String(actual)} !== ${String(expected)})` : `Expected ${String(actual)} === ${String(expected)}`);
+      }
+      count++;
+    },
+    neq(actual, expected, msg) {
+      if (Object.is(actual, expected)) {
+        failAssertion(msg ? `${msg} (unexpected ${String(actual)})` : `Expected ${String(actual)} !== ${String(expected)}`);
+      }
+      count++;
+    },
+    deepEq(actual, expected, msg) {
+      if (!deepEqualValues(actual, expected)) {
+        failAssertion(msg ?? "Deep equality assertion failed");
+      }
       count++;
     },
     add(n) {
