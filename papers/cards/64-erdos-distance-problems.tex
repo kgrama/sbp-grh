@@ -65,7 +65,7 @@ Erdos, Amer. Math. Monthly 53 (1946), 248-250; Spencer, Szemeredi, and Trotter, 
 
 \section{Formal Verification Scope and Axiom Audit}
 
-The deciding formal declaration for this dossier is \cn{P116p_GeometryOpenProblems2.unit_dist_graph_no_K23} (\cn{engine/P116p_GeometryOpenProblems2.v}, line~591; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 5 machine-checked declaration(s) across \cn{P116p_GeometryOpenProblems2.v}, \cn{P03e_HalfSpacePolyhedron.v}.
+The deciding formal declaration for this dossier is \cn{P116p_GeometryOpenProblems2.unit_dist_graph_no_K23} (\cn{engine/P116p_GeometryOpenProblems2.v}, line~145; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 5 machine-checked declaration(s) across \cn{P116p_GeometryOpenProblems2.v}, \cn{P03e_HalfSpacePolyhedron.v}.
 
 \begin{remark}[Scope Boundary Relative to the Classical Statement]
 The crossing lemma / Szemeredi-Trotter topological incidence theorem giving $u(n) = O(n^{4/3})$ and Erdos's $\mathbb{Z}^2$ lattice grid lower bound $\Omega(n^{1 + c/\ln\ln n})$ via Landau-Ramanujan sums of two squares are not formalized, and reducing $4/3$ remains a famous open problem.
@@ -86,15 +86,15 @@ Target specialist domains: \emph{combinatorial geometry, incidence geometry, ext
 \toprule
 Node & Coq Declaration & Source Location & Axiom Footprint \\
 \midrule
-N1 & \cn{P116p_GeometryOpenProblems2.erdos_unit_distance_conjecture} & \cn{engine/P116p_GeometryOpenProblems2.v}:501 & stdlib axioms only \\
+N1 & \cn{P116p_GeometryOpenProblems2.erdos_unit_distance_conjecture} & \cn{engine/P116p_GeometryOpenProblems2.v}:71 & stdlib axioms only \\
 \addlinespace[2pt]
-N2 & \cn{P116p_GeometryOpenProblems2.unit_circles_at_most_2_intersections} & \cn{engine/P116p_GeometryOpenProblems2.v}:555 & stdlib axioms only \\
+N2 & \cn{P116p_GeometryOpenProblems2.unit_circles_at_most_2_intersections} & \cn{engine/P116p_GeometryOpenProblems2.v}:136 & stdlib axioms only \\
 \addlinespace[2pt]
-N3 & \cn{P116p_GeometryOpenProblems2.unit_dist_graph_no_K23} & \cn{engine/P116p_GeometryOpenProblems2.v}:591 & stdlib axioms only \\
+N3 & \cn{P116p_GeometryOpenProblems2.unit_dist_graph_no_K23} & \cn{engine/P116p_GeometryOpenProblems2.v}:145 & stdlib axioms only \\
 \addlinespace[2pt]
-N4 & \cn{P116p_GeometryOpenProblems2.line_points_unit_pairs} & \cn{engine/P116p_GeometryOpenProblems2.v}:601 & stdlib axioms only \\
+N4 & \cn{P116p_GeometryOpenProblems2.line_points_unit_pairs} & \cn{engine/P116p_GeometryOpenProblems2.v}:152 & stdlib axioms only \\
 \addlinespace[2pt]
-N5 & \cn{P116p_GeometryOpenProblems2.erdos_unit_exp_polyhedron_feasible_iff} & \cn{engine/P116p_GeometryOpenProblems2.v}:641 & stdlib axioms only \\
+N5 & \cn{P116p_GeometryOpenProblems2.erdos_unit_exp_polyhedron_feasible_iff} & \cn{engine/P116p_GeometryOpenProblems2.v}:157 & stdlib axioms only \\
 \addlinespace[2pt]
 \bottomrule
 \end{tabular}
@@ -104,21 +104,18 @@ N5 & \cn{P116p_GeometryOpenProblems2.erdos_unit_exp_polyhedron_feasible_iff} & \
 
 \subsection{Conjecture \& Radical-Axis Geometry}
 
-\noindent\textbf{N1. Unit-distance exponent conjecture} (\cn{P116p_GeometryOpenProblems2.erdos_unit_distance_conjecture}, \cn{engine/P116p_GeometryOpenProblems2.v}:501).\\
+\noindent\textbf{N1. Unit-distance exponent conjecture} (\cn{P116p_GeometryOpenProblems2.erdos_unit_distance_conjecture}, \cn{engine/P116p_GeometryOpenProblems2.v}:71).\\
 {\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 States that for every $\varepsilon > 0$ there is $C > 0$ bounding planar unit-distance pairs by $C\,n^{1+\varepsilon}$ via no-duplicate point lists \texttt{pts : list (R * R)}.
 
 \begin{lstlisting}
 Definition erdos_unit_distance_conjecture : Prop :=
-  forall eps : R, 0 < eps ->
-    exists C : R, 0 < C /\
-      forall pts : list (R * R), (1 <= length pts)%nat ->
-        INR (count_unit_pairs pts) <= C * Rpower (INR (length pts)) (1 + eps).
+  P116p_GeometryOpenProblems2SquareErdos.erdos_unit_distance_conjecture.
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N2. Two unit circles meet in \textless{}= 2 pts} (\cn{P116p_GeometryOpenProblems2.unit_circles_at_most_2_intersections}, \cn{engine/P116p_GeometryOpenProblems2.v}:555).\\
+\noindent\textbf{N2. Two unit circles meet in \textless{}= 2 pts} (\cn{P116p_GeometryOpenProblems2.unit_circles_at_most_2_intersections}, \cn{engine/P116p_GeometryOpenProblems2.v}:136).\\
 {\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Uses the radical-axis line reduction (\texttt{unit\_\allowbreak{}circle\_\allowbreak{}line\_\allowbreak{}at\_\allowbreak{}most\_\allowbreak{}2}) and three-point collinearity (\texttt{(u2-u1)(v3-v1) = (u3-u1)(v2-v1)}) to prove at most two intersections.
@@ -136,7 +133,7 @@ Theorem unit_circles_at_most_2_intersections : forall c1 c2 p1 p2 p3 : R * R,
 
 \subsection{No-K\_\allowbreak{}\{2,3\} Graph Obstruction \& 1D Line}
 
-\noindent\textbf{N3. Unit-distance graph avoids K\_\allowbreak{}\{2,3\}} (\cn{P116p_GeometryOpenProblems2.unit_dist_graph_no_K23}, \cn{engine/P116p_GeometryOpenProblems2.v}:591).\\
+\noindent\textbf{N3. Unit-distance graph avoids K\_\allowbreak{}\{2,3\}} (\cn{P116p_GeometryOpenProblems2.unit_dist_graph_no_K23}, \cn{engine/P116p_GeometryOpenProblems2.v}:145).\\
 {\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Translates circle intersection bounds directly into graph combinatorics: no two distinct centers $c_1 \ne c_2$ share three distinct unit neighbors $p_1, p_2, p_3$.
@@ -150,7 +147,7 @@ Theorem unit_dist_graph_no_K23 : forall c1 c2 p1 p2 p3 : R * R,
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N4. 1D grid n - 1 unit pairs} (\cn{P116p_GeometryOpenProblems2.line_points_unit_pairs}, \cn{engine/P116p_GeometryOpenProblems2.v}:601).\\
+\noindent\textbf{N4. 1D grid n - 1 unit pairs} (\cn{P116p_GeometryOpenProblems2.line_points_unit_pairs}, \cn{engine/P116p_GeometryOpenProblems2.v}:152).\\
 {\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Constructs the $n$-point list \texttt{[(0,0); ...; (INR (n-1), 0)]} and counts $n-1$ consecutive unit-distance pairs.
@@ -164,7 +161,7 @@ Theorem line_points_unit_pairs : forall n : nat,
 
 \subsection{P03e Exponent Interval [1, 4/3]}
 
-\noindent\textbf{N5. Unit exponent P03e polyhedron} (\cn{P116p_GeometryOpenProblems2.erdos_unit_exp_polyhedron_feasible_iff}, \cn{engine/P116p_GeometryOpenProblems2.v}:641).\\
+\noindent\textbf{N5. Unit exponent P03e polyhedron} (\cn{P116p_GeometryOpenProblems2.erdos_unit_exp_polyhedron_feasible_iff}, \cn{engine/P116p_GeometryOpenProblems2.v}:157).\\
 {\small\emph{Prerequisites:} N3, N4 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Encodes the known exponent interval $1 \le \alpha \le 4/3$ in \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron}.

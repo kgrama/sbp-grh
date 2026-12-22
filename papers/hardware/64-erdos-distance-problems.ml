@@ -787,6 +787,18 @@ let erdos_unit_exp_polyhedron alpha =
     (iZR ((~-) 1)) } :: ({ hs_normal = ((iZR 1) :: []); hs_rhs =
     (rdiv (iZR ((fun p->2*p) ((fun p->2*p) 1))) (iZR ((fun p->1+2*p) 1))) } :: [])))
 
+(** val count_unit_pairs0 :
+    (RbaseSymbolsImpl.coq_R * RbaseSymbolsImpl.coq_R) list -> int **)
+
+let count_unit_pairs0 =
+  count_unit_pairs
+
+(** val erdos_unit_exp_polyhedron0 :
+    RbaseSymbolsImpl.coq_R -> halfSpace list **)
+
+let erdos_unit_exp_polyhedron0 =
+  erdos_unit_exp_polyhedron
+
 (* === HARDWARE TEST HARNESS === *)
 
 let _assert msg cond =

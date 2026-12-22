@@ -65,7 +65,7 @@ Borsuk, Fund. Math. 20 (1933), 177-190; Gale, Amer. Math. Monthly 60 (1953); Egg
 
 \section{Formal Verification Scope and Axiom Audit}
 
-The deciding formal declaration for this dossier is \cn{P116p_GeometryOpenProblems2.borsuk_2d_hexagon_3_cover} (\cn{engine/P116p_GeometryOpenProblems2.v}, line~781; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 4 machine-checked declaration(s) across \cn{P116p_GeometryOpenProblems2.v}, \cn{P03e_HalfSpacePolyhedron.v}.
+The deciding formal declaration for this dossier is \cn{P116p_GeometryOpenProblems2.borsuk_2d_hexagon_3_cover} (\cn{engine/P116p_GeometryOpenProblems2.v}, line~165; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 4 machine-checked declaration(s) across \cn{P116p_GeometryOpenProblems2.v}, \cn{P03e_HalfSpacePolyhedron.v}.
 
 \begin{remark}[Scope Boundary Relative to the Classical Statement]
 The full 2D theorem for arbitrary planar sets (inscribing any width-1 planar set inside a regular hexagon via Helly/Jung's theorem) and the 3D Eggleston/Heppes theorem, as well as Bondarenko's strongly regular graph counterexample in dimension $64$, are not formalized; dimensions $4 \le d \le 63$ are open in mathematics.
@@ -86,13 +86,13 @@ Target specialist domains: \emph{convex geometry, discrete geometry, combinatori
 \toprule
 Node & Coq Declaration & Source Location & Axiom Footprint \\
 \midrule
-N1 & \cn{P116p_GeometryOpenProblems2.borsuk_conjecture_at} & \cn{engine/P116p_GeometryOpenProblems2.v}:672 & stdlib axioms only \\
+N1 & \cn{P116p_GeometryOpenProblems2.borsuk_conjecture_at} & \cn{engine/P116p_GeometryOpenProblems2.v}:74 & stdlib axioms only \\
 \addlinespace[2pt]
-N2 & \cn{P116p_GeometryOpenProblems2.borsuk_1d_true} & \cn{engine/P116p_GeometryOpenProblems2.v}:675 & stdlib axioms only \\
+N2 & \cn{P116p_GeometryOpenProblems2.borsuk_1d_true} & \cn{engine/P116p_GeometryOpenProblems2.v}:162 & stdlib axioms only \\
 \addlinespace[2pt]
-N3 & \cn{P116p_GeometryOpenProblems2.borsuk_2d_hexagon_3_cover} & \cn{engine/P116p_GeometryOpenProblems2.v}:781 & stdlib axioms only \\
+N3 & \cn{P116p_GeometryOpenProblems2.borsuk_2d_hexagon_3_cover} & \cn{engine/P116p_GeometryOpenProblems2.v}:165 & stdlib axioms only \\
 \addlinespace[2pt]
-N4 & \cn{P116p_GeometryOpenProblems2.borsuk_open_polyhedron_feasible_iff} & \cn{engine/P116p_GeometryOpenProblems2.v}:847 & stdlib axioms only \\
+N4 & \cn{P116p_GeometryOpenProblems2.borsuk_open_polyhedron_feasible_iff} & \cn{engine/P116p_GeometryOpenProblems2.v}:172 & stdlib axioms only \\
 \addlinespace[2pt]
 \bottomrule
 \end{tabular}
@@ -102,20 +102,20 @@ N4 & \cn{P116p_GeometryOpenProblems2.borsuk_open_polyhedron_feasible_iff} & \cn{
 
 \subsection{Diameter \& Partition Conjecture}
 
-\noindent\textbf{N1. Borsuk partition predicate} (\cn{P116p_GeometryOpenProblems2.borsuk_conjecture_at}, \cn{engine/P116p_GeometryOpenProblems2.v}:672).\\
+\noindent\textbf{N1. Borsuk partition predicate} (\cn{P116p_GeometryOpenProblems2.borsuk_conjecture_at}, \cn{engine/P116p_GeometryOpenProblems2.v}:74).\\
 {\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}.}
 
 Defines \texttt{set\_\allowbreak{}diam\_\allowbreak{}strict\_\allowbreak{}lt1} (strict uniform upper bound $D < 1$), \texttt{borsuk\_\allowbreak{}partitionable d k}, and \texttt{borsuk\_\allowbreak{}conjecture\_\allowbreak{}at d} ($k = d + 1$).
 
 \begin{lstlisting}
 Definition borsuk_conjecture_at (d : nat) : Prop :=
-  borsuk_partitionable d (d + 1)%nat.
+  P116p_GeometryOpenProblems2Borsuk.borsuk_conjecture_at d.
 \end{lstlisting}
 \medskip
 
 \subsection{1D Completeness Proof}
 
-\noindent\textbf{N2. 1D Borsuk via completeness} (\cn{P116p_GeometryOpenProblems2.borsuk_1d_true}, \cn{engine/P116p_GeometryOpenProblems2.v}:675).\\
+\noindent\textbf{N2. 1D Borsuk via completeness} (\cn{P116p_GeometryOpenProblems2.borsuk_1d_true}, \cn{engine/P116p_GeometryOpenProblems2.v}:162).\\
 {\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Splits any nonempty bounded 1D set of diameter $\le 1$ at $M - 1/2$ where $M = \sup S$ using Rocq's \texttt{completeness}, proving both pieces have diameter $\le 1/2 < 1$.
@@ -127,7 +127,7 @@ Theorem borsuk_1d_true : borsuk_conjecture_at 1%nat.
 
 \subsection{2D Hexagon 3-Kite Partition \& Open Window}
 
-\noindent\textbf{N3. 2D hexagon 3-kite cover (diam \textless{}= 19/20)} (\cn{P116p_GeometryOpenProblems2.borsuk_2d_hexagon_3_cover}, \cn{engine/P116p_GeometryOpenProblems2.v}:781).\\
+\noindent\textbf{N3. 2D hexagon 3-kite cover (diam \textless{}= 19/20)} (\cn{P116p_GeometryOpenProblems2.borsuk_2d_hexagon_3_cover}, \cn{engine/P116p_GeometryOpenProblems2.v}:165).\\
 {\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Covers the width-1 regular hexagon \texttt{in\_\allowbreak{}width1\_\allowbreak{}hex} by \texttt{hex\_\allowbreak{}kite0} and its two $120^\circ$ rotations \texttt{rot120}, proving isometric diameter $\le 19/20 < 1$.
@@ -141,7 +141,7 @@ Theorem borsuk_2d_hexagon_3_cover :
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N4. Open dimension window [4, 63]} (\cn{P116p_GeometryOpenProblems2.borsuk_open_polyhedron_feasible_iff}, \cn{engine/P116p_GeometryOpenProblems2.v}:847).\\
+\noindent\textbf{N4. Open dimension window [4, 63]} (\cn{P116p_GeometryOpenProblems2.borsuk_open_polyhedron_feasible_iff}, \cn{engine/P116p_GeometryOpenProblems2.v}:172).\\
 {\small\emph{Prerequisites:} N2, N3 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Encodes the unsettled dimensional interval $4 \le d \le 63$ in \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron}.
