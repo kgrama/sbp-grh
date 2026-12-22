@@ -69,7 +69,7 @@ In \texttt{P00Q\_\allowbreak{}DecayOscillationCylinder}, the radial-decay line $
 
 \section{Formal Verification Scope and Axiom Audit}
 
-The deciding formal declaration for this dossier is \cn{P02_MasterCylinder.master_cylinder_coherence} (\cn{engine/P02_MasterCylinder.v}, line~179; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 7 machine-checked declaration(s) across \cn{P02_MasterCylinder.v}, \cn{P02b_PrimePositionCylinder.v}, \cn{P00Q_DecayOscillationCylinder.v}, \cn{P01_BaseVariantCylinder.v}.
+The deciding formal declaration for this dossier is \cn{P02_MasterCylinder.master_cylinder_coherence} (\cn{engine/P02_MasterCylinder.v}, line~42; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 7 machine-checked declaration(s) across \cn{P02_MasterCylinder.v}, \cn{P02b_PrimePositionCylinder.v}, \cn{P00Q_DecayOscillationCylinder.v}, \cn{P01_BaseVariantCylinder.v}.
 
 \begin{remark}[Scope and Bridge to Open Problems]
 Explainer overview card: shows how the Master Cylinder (\texttt{P02}) and Prime-Position Cylinder (\texttt{P02b}) feed directly into half-space polyhedra (\texttt{E07}), zeta/ERH bounds, and Landau/Goldbach/Twin-Prime cards.
@@ -85,11 +85,11 @@ Node & Coq Declaration & Source Location & Axiom Footprint \\
 \midrule
 N1 & \cn{P00Q_DecayOscillationCylinder.dcyl_point_conj_mirror} & \cn{engine/P00Q_DecayOscillationCylinder.v}:24 & stdlib axioms only \\
 \addlinespace[2pt]
-N2 & \cn{P02_MasterCylinder.master_cylinder_coherence} & \cn{engine/P02_MasterCylinder.v}:179 & stdlib axioms only \\
+N2 & \cn{P02_MasterCylinder.master_cylinder_coherence} & \cn{engine/P02_MasterCylinder.v}:42 & stdlib axioms only \\
 \addlinespace[2pt]
-N3 & \cn{P02_MasterCylinder.mc_euler_step_decode} & \cn{engine/P02_MasterCylinder.v}:245 & stdlib axioms only \\
+N3 & \cn{P02_MasterCylinder.mc_euler_step_decode} & \cn{engine/P02_MasterCylinder.v}:61 & stdlib axioms only \\
 \addlinespace[2pt]
-N4 & \cn{P02_MasterCylinder.mc_compute_primitives_coherence} & \cn{engine/P02_MasterCylinder.v}:490 & stdlib axioms only \\
+N4 & \cn{P02_MasterCylinder.mc_compute_primitives_coherence} & \cn{engine/P02_MasterCylinder.v}:70 & stdlib axioms only \\
 \addlinespace[2pt]
 N5 & \cn{P02b_PrimePositionCylinder.pp_unit_at_mirror} & \cn{engine/P02b_PrimePositionCylinder.v}:268 & stdlib axioms only \\
 \addlinespace[2pt]
@@ -119,7 +119,7 @@ Theorem dcyl_point_conj_mirror : forall lnB,
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N2. 15-axis Master Cylinder coherence} (\cn{P02_MasterCylinder.master_cylinder_coherence}, \cn{engine/P02_MasterCylinder.v}:179).\\
+\noindent\textbf{N2. 15-axis Master Cylinder coherence} (\cn{P02_MasterCylinder.master_cylinder_coherence}, \cn{engine/P02_MasterCylinder.v}:42).\\
 {\small\emph{Prerequisites:} N1 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Simultaneously certifies rebase invariance of decode, oscillation point, Gaussian kernel, and decay-mirror product across all 15 consolidated lines.
@@ -127,35 +127,25 @@ Simultaneously certifies rebase invariance of decode, oscillation point, Gaussia
 \begin{lstlisting}
 Theorem master_cylinder_coherence : forall m lnB2,
   mc_valid m -> lnB2 <> 0 ->
-  (* N07 / P00R / N08: 0-ULP decode invariance & sentinel zero separation *)
   mc_decode (mc_rebase lnB2 m) = mc_decode m /\
   mc_decode m <> (0, 0) /\
-  (* N01 / N06: mirror commutes with rebase and fixes bv_rho = 0 *)
   mc_mirror (mc_rebase lnB2 m) = mc_rebase lnB2 (mc_mirror m) /\
   (bvcyl_mirror (mc_bv m) = mc_bv m <-> bv_rho (mc_bv m) = 0) /\
-  (* N04: Gray round-trip on discrete word *)
   gray_decode (mc_W m) (mc_gray m) = mc_w m /\
-  (* N06 / P01: strip & height-ratio invariance *)
   (bvcyl_in_strip (mc_bv (mc_rebase lnB2 m)) <-> bvcyl_in_strip (mc_bv m)) /\
-  (* N09 / N10 / P00Q: decay-oscillation rebase invariance & 1/n mirror product *)
   mc_osc_point (mc_rebase lnB2 m) = mc_osc_point m /\
   mc_decay m * mc_decay (mc_mirror m) = / INR (mc_n m) /\
-  (* N11: Gaussian radial invariance & positivity *)
   (mc_gauss_radial (mc_rebase lnB2 m) = mc_gauss_radial m /\ 0 < mc_gauss_radial m) /\
-  (* N12: quadratic Legendre range *)
   (mc_qleg m = - 1 \/ mc_qleg m = 0 \/ mc_qleg m = 1)%Z /\
-  (* N13: signed mirror-crossing determinant *)
   (forall q, mat2_det (kuttaka_mat q) = (- 1)%Z) /\
-  (* N14: divisor convolution nonnegativity & square lower bound *)
   ((0 <= mc_div_conv m)%Z /\ (1 <= div_conv_qleg (mc_p m) (mc_n m * mc_n m))%Z) /\
-  (* N15: von Mangoldt bounds & divisor-log domain switch *)
   (0 <= mc_von_mangoldt m /\ Rsum_l (map von_mangoldt (divisors (mc_n m))) = ln (INR (mc_n m))).
 \end{lstlisting}
 \medskip
 
 \subsection{Euler Factors \& Compute Primitives}
 
-\noindent\textbf{N3. Master Euler step decode} (\cn{P02_MasterCylinder.mc_euler_step_decode}, \cn{engine/P02_MasterCylinder.v}:245).\\
+\noindent\textbf{N3. Master Euler step decode} (\cn{P02_MasterCylinder.mc_euler_step_decode}, \cn{engine/P02_MasterCylinder.v}:61).\\
 {\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Proves multiplying a \texttt{master\_\allowbreak{}cyl} state by a local Euler prime factor \texttt{s} scales the decoded value cleanly in $\mathbb{C}$.
@@ -169,7 +159,7 @@ Theorem mc_euler_step_decode : forall s q m,
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N4. Compute primitives coherence} (\cn{P02_MasterCylinder.mc_compute_primitives_coherence}, \cn{engine/P02_MasterCylinder.v}:490).\\
+\noindent\textbf{N4. Compute primitives coherence} (\cn{P02_MasterCylinder.mc_compute_primitives_coherence}, \cn{engine/P02_MasterCylinder.v}:70).\\
 {\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Unifies integral stepping (\texttt{mc\_\allowbreak{}integrate\_\allowbreak{}switches\_\allowbreak{}domains}), two-readings mirror gaps, and bitwise complex ops on the master cylinder.
@@ -182,22 +172,18 @@ Theorem mc_compute_primitives_coherence : forall Q N Wr_n Wt_n m k ds M_one M_si
   (3 <= Wr)%Z -> (2 <= Wt)%Z ->
   is_cx_code Wr Wt (mc_w m) ->
   let lnB := bv_lnB (mc_bv m) in
-  (* 1. Domain-switching integral: log compounding, linear accumulation, angular advance *)
   (rd_log Q lnB (mc_w (mc_integrate k m)) =
      rd_log Q lnB (mc_w m) * pow (rd_log Q lnB 1%Z) k /\
    rd_lin Q lnB (mc_w (mc_integrate k m)) =
      rd_lin Q lnB (mc_w m) + INR k * rd_lin Q lnB 1%Z /\
    rd_ang_mod N (mc_w (mc_integrate k m)) =
      line_add_mod 0%Z N (rd_ang_mod N (mc_w m)) (rd_ang_mod N (Z.of_nat k))) /\
-  (* 2. Drive-list accumulation across linear, log, and angular domains *)
   (rd_lin Q lnB (mc_w (mc_run ds m)) =
      rd_lin Q lnB (mc_w m) + fold_right Rplus 0 (map (rd_lin Q lnB) ds) /\
    rd_log Q lnB (mc_w (mc_run ds m)) =
      rd_log Q lnB (mc_w m) * fold_right Rmult 1 (map (rd_log Q lnB) ds)) /\
-  (* 3. One adder, two readings: log multiply vs linear add differ only by mirror gap *)
   mc_w (mc_line_add M_one m b) =
     (mc_w (mc_line_add M_sign m b) - (M_one - M_sign))%Z /\
-  (* 4. Carry-free 0-ULP complex reciprocal & 1-bit Gray MSB flip *)
   mc_gray (mc_cx_recip Wr Wt m) = not_msb (Wr + Wt) (mc_gray m).
 \end{lstlisting}
 \medskip
