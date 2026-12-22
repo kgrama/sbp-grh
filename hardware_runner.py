@@ -828,7 +828,7 @@ def fallback_spec_for(card):
     idx = card["index"]
     title_safe = card["title"].replace('"', "'")
 
-    if "ABC" in cluster or idx in (1, 2, 3, 4, 38, 39, 41):
+    if "ABC" in cluster:
         return {
             "requires": ["P00A_WordStructure", "P02b_PrimePositionCylinder", "P03e_HalfSpacePolyhedron", "P03e1_PolyhedronFejerRelax"],
             "symbols": [
@@ -854,7 +854,7 @@ let () =
 """
         }
 
-    if "Zeta" in cluster or "L-Functions" in cluster or "GRH" in title_safe or "Siegel" in title_safe:
+    if "Zeta" in cluster or "L-Functions" in cluster or "artin" in slug.lower() or "GRH" in title_safe or "Siegel" in title_safe:
         return {
             "requires": ["P03e_HalfSpacePolyhedron", "P03e1_PolyhedronFejerRelax", "P02b_PrimePositionCylinder"],
             "symbols": [

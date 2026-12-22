@@ -3,6 +3,7 @@
 # Copyright (c) 2026 kgrama. No patent license is granted.
 """Validate cards/*.json against the compiled Coq engine and render workbooks, flowcharts, PDFs."""
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -149,7 +150,7 @@ def build_pdfs(slugs):
             f"(pdflatex -interaction=nonstopmode -halt-on-error {s}.tex >/dev/null && "
             f"pdflatex -interaction=nonstopmode -halt-on-error {s}.tex >/dev/null || echo PDFFAIL {s})"
             for s in slugs)
-        cmd = ["docker", "run", "--rm", "--user", "1000:1000", "-v", f"{OUT}:/w", "-w", "/w",
+        cmd = ["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}", "-v", f"{OUT}:/w", "-w", "/w",
                "texlive/texlive", "sh", "-c", script]
         p = subprocess.run(cmd, capture_output=True, text=True)
         fails = [ln.split()[1] for ln in p.stdout.split("\n") if ln.startswith("PDFFAIL")]
