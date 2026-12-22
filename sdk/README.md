@@ -22,8 +22,8 @@ All host implementations share zero external dependencies and implement the same
 
 | Language | Files | Intermediate Precision | Key Value Types | Requirements |
 |---|---|---|---|---|
-| **C11** | [`c/sbp.h`](c/sbp.h), [`c/sbp.c`](c/sbp.c) | `uint64_t` + `__int128` + 256-bit `u256_mul_div_round` | `sbp_format_t`, `sbp_base_t`, `sbp_op_result_t`, `sbp_polar_t` | C11, `-lm`, GCC/Clang `__int128` |
-| **C++17** | [`c/sbp.hpp`](c/sbp.hpp) (wraps `c/sbp.h`) | Same as C11 | `sbp::Word`, `sbp::Polar` (operator-overloaded, auto-aligning) | C++17 compiler, link `c/sbp.c -lm` |
+| **C11** | [`c/sbp.h`](c/sbp.h), [`c/sbp.c`](c/sbp.c), [`c/sbp_ieee.c`](c/sbp_ieee.c), [`c/sbp_layers23.c`](c/sbp_layers23.c) | `uint64_t` + `__int128` + 256-bit `u256_mul_div_round` | `sbp_format_t`, `sbp_base_t`, `sbp_op_result_t`, `sbp_polar_t` | C11, `-lm`, GCC/Clang `__int128` |
+| **C++17** | [`c/sbp.hpp`](c/sbp.hpp) (wraps `c/sbp.h`) | Same as C11 | `sbp::Word`, `sbp::Polar` (operator-overloaded, auto-aligning) | C++17 compiler, link `c/sbp*.c -lm` |
 | **Rust** | [`rust/Cargo.toml`](rust/Cargo.toml), [`rust/src/lib.rs`](rust/src/lib.rs) | `u64` + `i128`/`u128` + 256-bit `u256_mul_div_round` | `Format`, `Base`, `OpResult`, `SbpWord`, `SbpPolar` | Rust edition 2021 (`sbp-sdk` v0.1.0) |
 | **Go 1.22+** | [`go/go.mod`](go/go.mod), [`go/sbp.go`](go/sbp.go) | `uint64` + `math/big.Int` (exact arbitrary precision) | `Format`, `Base`, `OpResult`, `Word`, `Polar` | Go 1.22+ (standard library only) |
 | **Java 21+** | [`java/sbp/Sbp.java`](java/sbp/Sbp.java) | `BigInteger` (exact arbitrary precision) | `Format`, `Base`, `OpResult`, `Word`, `Polar` | JDK 21+ (uses `record` types) |
@@ -84,7 +84,7 @@ int main(void) {
 Compile and run from repository root:
 
 ```bash
-gcc -std=c11 -O2 -Wall -Wextra -Werror -Isdk/c sdk/c/sbp.c main.c -o /tmp/sbp_c_qs -lm && /tmp/sbp_c_qs
+gcc -std=c11 -O2 -Wall -Wextra -Werror -Isdk/c sdk/c/sbp.c sdk/c/sbp_ieee.c sdk/c/sbp_layers23.c main.c -o /tmp/sbp_c_qs -lm && /tmp/sbp_c_qs
 ```
 
 ### C++17
@@ -112,8 +112,8 @@ int main() {
 ```
 
 ```bash
-gcc -std=c11 -O2 -c sdk/c/sbp.c -o /tmp/sbp.o
-g++ -std=c++17 -O2 -Wall -Wextra -Werror -Isdk/c /tmp/sbp.o main.cpp -o /tmp/sbp_cpp_qs -lm && /tmp/sbp_cpp_qs
+gcc -std=c11 -O2 -c sdk/c/sbp.c -o /tmp/sbp.o && gcc -std=c11 -O2 -c sdk/c/sbp_ieee.c -o /tmp/sbp_ieee.o && gcc -std=c11 -O2 -c sdk/c/sbp_layers23.c -o /tmp/sbp_layers23.o
+g++ -std=c++17 -O2 -Wall -Wextra -Werror -Isdk/c /tmp/sbp.o /tmp/sbp_ieee.o /tmp/sbp_layers23.o main.cpp -o /tmp/sbp_cpp_qs -lm && /tmp/sbp_cpp_qs
 ```
 
 ### Rust
@@ -239,12 +239,12 @@ From the repository root:
 
 ```bash
 # C11 (Rocq vectors + unit tests + Berkeley boundaries + exhaustive small-float suite)
-gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/test_sbp.c -o /tmp/test_sbp -lm && /tmp/test_sbp
-gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/test_berkeley.c -o /tmp/test_berkeley -lm && /tmp/test_berkeley
-gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/test_ieee_small.c -o /tmp/test_ieee_small -lm && /tmp/test_ieee_small
+gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/sbp_ieee.c sdk/c/sbp_layers23.c sdk/c/test_sbp.c -o /tmp/test_sbp -lm && /tmp/test_sbp
+gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/sbp_ieee.c sdk/c/sbp_layers23.c sdk/c/test_berkeley.c -o /tmp/test_berkeley -lm && /tmp/test_berkeley
+gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/sbp_ieee.c sdk/c/sbp_layers23.c sdk/c/test_ieee_small.c -o /tmp/test_ieee_small -lm && /tmp/test_ieee_small
 
 # C++17 wrapper (sbp::Word, sbp::Polar, cross-format alignment, gray)
-gcc -std=c11 -O2 -c sdk/c/sbp.c -o /tmp/sbp.o && g++ -std=c++17 -O2 -Wall -Wextra -Werror -Isdk/c /tmp/sbp.o sdk/c/test_sbp.cpp -o /tmp/test_sbp_cpp -lm && /tmp/test_sbp_cpp
+gcc -std=c11 -O2 -c sdk/c/sbp.c -o /tmp/sbp.o && gcc -std=c11 -O2 -c sdk/c/sbp_ieee.c -o /tmp/sbp_ieee.o && gcc -std=c11 -O2 -c sdk/c/sbp_layers23.c -o /tmp/sbp_layers23.o && g++ -std=c++17 -O2 -Wall -Wextra -Werror -Isdk/c /tmp/sbp.o /tmp/sbp_ieee.o /tmp/sbp_layers23.o sdk/c/test_sbp.cpp -o /tmp/test_sbp_cpp -lm && /tmp/test_sbp_cpp
 
 # Rust (unit tests + Rocq vectors + Berkeley + small-float + width-tier equivalence)
 cargo test --manifest-path sdk/rust/Cargo.toml --target-dir /tmp/sbp_rust_target

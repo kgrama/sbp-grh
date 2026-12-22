@@ -29,6 +29,8 @@ if [ "$REBUILD" = "1" ]; then
     mkdir -p "$BIN_DIR"
     echo "[sbp-universal-bench] Recompiling from ${SDK_C} (-O3 -march=${ARCH})..." >&2
     gcc -std=c11 -O3 -march="${ARCH}" -c "${SDK_C}/sbp.c" -o "${BIN_DIR}/sbp.o"
+    gcc -std=c11 -O3 -march="${ARCH}" -c "${SDK_C}/sbp_ieee.c" -o "${BIN_DIR}/sbp_ieee.o"
+    gcc -std=c11 -O3 -march="${ARCH}" -c "${SDK_C}/sbp_layers23.c" -o "${BIN_DIR}/sbp_layers23.o"
 fi
 
 build_if_needed() {
@@ -36,26 +38,27 @@ build_if_needed() {
     if [ "$REBUILD" != "1" ]; then
         return 0
     fi
+    local objs=("${BIN_DIR}/sbp.o" "${BIN_DIR}/sbp_ieee.o" "${BIN_DIR}/sbp_layers23.o")
     case "$target" in
         test_sbp_simd)
             gcc -std=c11 -O3 -march="${ARCH}" -Wall -Wextra -Werror -I"${SDK_C}" \
-                "${BIN_DIR}/sbp.o" "${SDK_C}/test_sbp_simd.c" -o "${BIN_DIR}/test_sbp_simd" -lm
+                "${objs[@]}" "${SDK_C}/test_sbp_simd.c" -o "${BIN_DIR}/test_sbp_simd" -lm
             ;;
         test_sbp_cpp)
             g++ -std=c++17 -O3 -march="${ARCH}" -Wall -Wextra -Werror -I"${SDK_C}" \
-                "${BIN_DIR}/sbp.o" "${SDK_C}/test_sbp.cpp" -o "${BIN_DIR}/test_sbp_cpp" -lm
+                "${objs[@]}" "${SDK_C}/test_sbp.cpp" -o "${BIN_DIR}/test_sbp_cpp" -lm
             ;;
         bench_sbp_universal)
             g++ -std=c++20 -O3 -march="${ARCH}" -I"${SDK_C}" \
-                "${BIN_DIR}/sbp.o" "${BENCH_SRC}/bench_sbp_universal.cpp" -o "${BIN_DIR}/bench_sbp_universal" -lm
+                "${objs[@]}" "${BENCH_SRC}/bench_sbp_universal.cpp" -o "${BIN_DIR}/bench_sbp_universal" -lm
             ;;
         bench_sbp_simd_universal)
             g++ -std=c++20 -O3 -march="${ARCH}" -I"${SDK_C}" \
-                "${BIN_DIR}/sbp.o" "${BENCH_SRC}/bench_sbp_simd_universal.cpp" -o "${BIN_DIR}/bench_sbp_simd_universal" -lm
+                "${objs[@]}" "${BENCH_SRC}/bench_sbp_simd_universal.cpp" -o "${BIN_DIR}/bench_sbp_simd_universal" -lm
             ;;
         export_universal_plots)
             g++ -std=c++20 -O3 -march="${ARCH}" -I"${SDK_C}" \
-                "${BIN_DIR}/sbp.o" "${BENCH_SRC}/export_universal_plots.cpp" -o "${BIN_DIR}/export_universal_plots" -lm
+                "${objs[@]}" "${BENCH_SRC}/export_universal_plots.cpp" -o "${BIN_DIR}/export_universal_plots" -lm
             ;;
     esac
 }

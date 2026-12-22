@@ -2,13 +2,11 @@
  * License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
  * Copyright (c) 2026 kgrama. No patent license is granted.
  */
-#include "sbp.h"
-#include <math.h>
+/*
+ * SBP C11 SDK — Core Format, Unit-Offset Primitives, Slow Paths & Layer 1 Pure-Integer Ops
+ */
+#include "sbp_internal.h"
 #include <string.h>
-
-static uint64_t u64_mask(uint8_t bits) {
-    return bits >= 64 ? UINT64_MAX : (((uint64_t)1ULL << bits) - 1ULL);
-}
 
 static sbp_u128 abs_i128(sbp_i128 x) {
     return x < 0 ? (sbp_u128)(-(x + 1)) + 1U : (sbp_u128)x;
@@ -82,7 +80,7 @@ sbp_format_t sbp_make_format(sbp_preset_t preset, sbp_base_t base) {
     f.rdx          = (uint64_t)1ULL << f.lin_bits;
     f.half         = (uint64_t)1ULL << (f.idx_bits - 1);
     f.quarter      = (uint64_t)1ULL << (f.idx_bits - 2);
-    f.mask         = u64_mask(f.width);
+    f.mask         = sbp_u64_mask_(f.width);
     f.msb          = (uint64_t)1ULL << (f.width - 1);
     f.zero         = 0ULL;
     f.neg_inf      = 1ULL;
@@ -155,13 +153,11 @@ sbp_i128 sbp_round_half_away(sbp_i128 num, sbp_i128 den) {
 
 /* 256-bit unsigned rational mul-div: round_half_away((a * b) / den) with zero intermediate overflow */
 static sbp_u128 u256_mul_div_round(sbp_u128 a, sbp_u128 b, sbp_u128 den, bool *overflow_out) {
-    /* First reduce common factors */
     sbp_u128 g1 = gcd_u128(a, den);
     a /= g1; den /= g1;
     sbp_u128 g2 = gcd_u128(b, den);
     b /= g2; den /= g2;
 
-    /* 128x128 -> 256-bit product (hi:lo) */
     uint64_t a0 = (uint64_t)a, a1 = (uint64_t)(a >> 64);
     uint64_t b0 = (uint64_t)b, b1 = (uint64_t)(b >> 64);
     sbp_u128 p00 = (sbp_u128)a0 * b0;
@@ -183,7 +179,6 @@ static sbp_u128 u256_mul_div_round(sbp_u128 a, sbp_u128 b, sbp_u128 den, bool *o
         *overflow_out = true;
         return ~(sbp_u128)0;
     }
-    /* Long division of (hi:lo) by den (hi < den => quotient fits in u128) */
     sbp_u128 q = 0;
     sbp_u128 rem = hi;
     for (int bit = 127; bit >= 0; bit--) {
@@ -200,16 +195,6 @@ static sbp_u128 u256_mul_div_round(sbp_u128 a, sbp_u128 b, sbp_u128 den, bool *o
     }
     *overflow_out = false;
     return q;
-}
-
-static sbp_op_result_t make_op_res(const sbp_format_t *fmt, uint64_t word, uint64_t sf) {
-    sbp_op_result_t r;
-    r.fmt          = *fmt;
-    r.base         = fmt->base;
-    r.word         = word & fmt->mask;
-    r.scale_factor = sf;
-    r.rebased      = sf > 1ULL;
-    return r;
 }
 
 sbp_i128 sbp_line_add(sbp_i128 M, sbp_i128 p, sbp_i128 q) { return p + q - M; }
@@ -262,82 +247,105 @@ static uint64_t ceil_div_u128(sbp_u128 num, sbp_u128 den) {
     return num == 0U ? 0ULL : (uint64_t)((num + den - 1U) / den);
 }
 
-static uint64_t clamp_pos_rail_inv(const sbp_format_t *fmt, sbp_i128 target, bool res_neg, bool inv) {
-    uint64_t pos_out;
-    if (target < (sbp_i128)fmt->smallest_pos) {
-        pos_out = inv ? fmt->pos_inf : fmt->zero;
-    } else if (target > (sbp_i128)fmt->largest_pos) {
-        pos_out = inv ? fmt->zero : fmt->pos_inf;
-    } else {
-        pos_out = (uint64_t)target;
+static uint64_t clamp_pos_rail(const sbp_format_t *fmt, sbp_i128 target) {
+    if (fmt->base.scale_num < 0) {
+        return sbp_clamp_pos_rail_bounded_(fmt, target, fmt->pos_inf, fmt->zero);
     }
-    return res_neg ? sbp_neg(fmt, pos_out) : pos_out;
+    return sbp_clamp_pos_rail_bounded_(fmt, target, fmt->zero, fmt->pos_inf);
 }
 
-static uint64_t clamp_pos_rail(const sbp_format_t *fmt, sbp_i128 target, bool res_neg) {
-    return clamp_pos_rail_inv(fmt, target, res_neg, fmt->base.scale_num < 0);
-}
-
-static sbp_op_result_t recover_pos_disp(const sbp_format_t *fmt, sbp_i128 d, bool res_neg) {
+static sbp_op_result_t recover_pos_disp(const sbp_format_t *fmt, sbp_i128 d) {
     sbp_i128 raw_pos = (sbp_i128)fmt->one + d;
     if (raw_pos >= (sbp_i128)fmt->smallest_pos && raw_pos <= (sbp_i128)fmt->largest_pos) {
-        uint64_t out = res_neg ? sbp_neg(fmt, (uint64_t)raw_pos) : (uint64_t)raw_pos;
-        return make_op_res(fmt, out, 1ULL);
+        return sbp_make_op_res_inline_(fmt, (uint64_t)raw_pos, 1ULL);
     }
     sbp_u128 max_d = d > 0 ? (sbp_u128)(fmt->largest_pos - fmt->one) : (sbp_u128)(fmt->one - fmt->smallest_pos);
     uint64_t k     = ceil_div_u128(abs_i128(d), max_d);
     sbp_i128 d_reb = sbp_round_half_away(d, (sbp_i128)k);
     sbp_format_t out_fmt = sbp_scale_format(fmt, k);
     uint64_t pos_w = (uint64_t)((sbp_i128)out_fmt.one + d_reb);
-    uint64_t out_w = res_neg ? sbp_neg(&out_fmt, pos_w) : pos_w;
-    return make_op_res(&out_fmt, out_w, k);
+    return sbp_make_op_res_inline_(&out_fmt, pos_w, k);
 }
 
-static bool unit_geo_sentinels(const sbp_format_t *fmt, uint64_t A, uint64_t B, bool is_div, uint64_t *out) {
+static bool unit_mul_sentinels(const sbp_format_t *fmt, uint64_t A, uint64_t B, uint64_t *out) {
     if (A == fmt->nan || B == fmt->nan) { *out = fmt->nan; return true; }
     bool a_inf = (A == fmt->pos_inf || A == fmt->neg_inf);
     bool b_inf = (B == fmt->pos_inf || B == fmt->neg_inf);
     bool a_z = (A == fmt->zero), b_z = (B == fmt->zero);
-    if (is_div) {
-        if ((a_z && b_z) || (a_inf && b_inf)) { *out = fmt->nan; return true; }
-        if (b_z) { *out = A < fmt->msb ? fmt->neg_inf : fmt->pos_inf; return true; }
-        if (a_z || b_inf) { *out = fmt->zero; return true; }
-    } else {
-        if ((a_z && b_inf) || (a_inf && b_z)) { *out = fmt->nan; return true; }
-        if (a_z || b_z) { *out = fmt->zero; return true; }
-    }
+    if ((a_z && b_inf) || (a_inf && b_z)) { *out = fmt->nan; return true; }
+    if (a_z || b_z) { *out = fmt->zero; return true; }
     if (a_inf || b_inf) {
-        bool res_neg = (A < fmt->msb) != (B < fmt->msb);
-        *out = res_neg ? fmt->neg_inf : fmt->pos_inf;
+        *out = ((A < fmt->msb) != (B < fmt->msb)) ? fmt->neg_inf : fmt->pos_inf;
         return true;
     }
     return false;
 }
 
-sbp_op_result_t sbp_unit_geo_slow_(const sbp_format_t *fmt, uint64_t a, uint64_t b, bool is_div) {
-    uint64_t A = a & fmt->mask, B = b & fmt->mask;
-    uint64_t sent;
-    if (unit_geo_sentinels(fmt, A, B, is_div, &sent)) return make_op_res(fmt, sent, 1ULL);
-    bool neg_a = A < fmt->msb, neg_b = B < fmt->msb;
-    bool res_neg = neg_a != neg_b;
-    uint64_t pos_a = neg_a ? sbp_neg(fmt, A) : A;
-    uint64_t pos_b = neg_b ? sbp_neg(fmt, B) : B;
-    sbp_i128 da = (sbp_i128)pos_a - (sbp_i128)fmt->one;
-    sbp_i128 db = (sbp_i128)pos_b - (sbp_i128)fmt->one;
-    return recover_pos_disp(fmt, is_div ? (da - db) : (da + db), res_neg);
+static bool unit_div_sentinels(const sbp_format_t *fmt, uint64_t A, uint64_t B, uint64_t *out) {
+    if (A == fmt->nan || B == fmt->nan) { *out = fmt->nan; return true; }
+    bool a_inf = (A == fmt->pos_inf || A == fmt->neg_inf);
+    bool b_inf = (B == fmt->pos_inf || B == fmt->neg_inf);
+    bool a_z = (A == fmt->zero), b_z = (B == fmt->zero);
+    if ((a_z && b_z) || (a_inf && b_inf)) { *out = fmt->nan; return true; }
+    if (b_z) { *out = A < fmt->msb ? fmt->neg_inf : fmt->pos_inf; return true; }
+    if (a_z || b_inf) { *out = fmt->zero; return true; }
+    if (a_inf) {
+        *out = ((A < fmt->msb) != (B < fmt->msb)) ? fmt->neg_inf : fmt->pos_inf;
+        return true;
+    }
+    return false;
 }
 
-uint64_t sbp_unit_geo_sat_slow_(const sbp_format_t *fmt, uint64_t a, uint64_t b, bool is_div) {
-    uint64_t A = a & fmt->mask, B = b & fmt->mask;
-    uint64_t sent;
-    if (unit_geo_sentinels(fmt, A, B, is_div, &sent)) return sent;
+static void unit_geo_displacements(const sbp_format_t *fmt, uint64_t A, uint64_t B,
+                                   sbp_i128 *da_out, sbp_i128 *db_out, bool *res_neg_out) {
     bool neg_a = A < fmt->msb, neg_b = B < fmt->msb;
-    bool res_neg = neg_a != neg_b;
+    *res_neg_out = neg_a != neg_b;
     uint64_t pos_a = neg_a ? sbp_neg(fmt, A) : A;
     uint64_t pos_b = neg_b ? sbp_neg(fmt, B) : B;
-    sbp_i128 da = (sbp_i128)pos_a - (sbp_i128)fmt->one;
-    sbp_i128 db = (sbp_i128)pos_b - (sbp_i128)fmt->one;
-    return clamp_pos_rail(fmt, (sbp_i128)fmt->one + (is_div ? (da - db) : (da + db)), res_neg);
+    *da_out = (sbp_i128)pos_a - (sbp_i128)fmt->one;
+    *db_out = (sbp_i128)pos_b - (sbp_i128)fmt->one;
+}
+
+sbp_op_result_t sbp_unit_mul_slow_(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
+    uint64_t A = a & fmt->mask, B = b & fmt->mask, sent = 0;
+    if (unit_mul_sentinels(fmt, A, B, &sent)) return sbp_make_op_res_inline_(fmt, sent, 1ULL);
+    sbp_i128 da = 0, db = 0;
+    bool res_neg = false;
+    unit_geo_displacements(fmt, A, B, &da, &db, &res_neg);
+    sbp_op_result_t r = recover_pos_disp(fmt, da + db);
+    if (res_neg) r.word = sbp_neg(&r.fmt, r.word);
+    return r;
+}
+
+sbp_op_result_t sbp_unit_div_slow_(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
+    uint64_t A = a & fmt->mask, B = b & fmt->mask, sent = 0;
+    if (unit_div_sentinels(fmt, A, B, &sent)) return sbp_make_op_res_inline_(fmt, sent, 1ULL);
+    sbp_i128 da = 0, db = 0;
+    bool res_neg = false;
+    unit_geo_displacements(fmt, A, B, &da, &db, &res_neg);
+    sbp_op_result_t r = recover_pos_disp(fmt, da - db);
+    if (res_neg) r.word = sbp_neg(&r.fmt, r.word);
+    return r;
+}
+
+uint64_t sbp_unit_mul_sat_slow_(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
+    uint64_t A = a & fmt->mask, B = b & fmt->mask, sent = 0;
+    if (unit_mul_sentinels(fmt, A, B, &sent)) return sent;
+    sbp_i128 da = 0, db = 0;
+    bool res_neg = false;
+    unit_geo_displacements(fmt, A, B, &da, &db, &res_neg);
+    uint64_t pos_w = clamp_pos_rail(fmt, (sbp_i128)fmt->one + da + db);
+    return res_neg ? sbp_neg(fmt, pos_w) : pos_w;
+}
+
+uint64_t sbp_unit_div_sat_slow_(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
+    uint64_t A = a & fmt->mask, B = b & fmt->mask, sent = 0;
+    if (unit_div_sentinels(fmt, A, B, &sent)) return sent;
+    sbp_i128 da = 0, db = 0;
+    bool res_neg = false;
+    unit_geo_displacements(fmt, A, B, &da, &db, &res_neg);
+    uint64_t pos_w = clamp_pos_rail(fmt, (sbp_i128)fmt->one + da - db);
+    return res_neg ? sbp_neg(fmt, pos_w) : pos_w;
 }
 
 static bool vadd_sentinels(const sbp_format_t *fmt, uint64_t A, uint64_t B, uint64_t *out) {
@@ -353,44 +361,53 @@ static bool vadd_sentinels(const sbp_format_t *fmt, uint64_t A, uint64_t B, uint
 }
 
 /* Exact Coq P00F.vadd slow path: vadd(A, B, cin) = A + B - msb + (same_sign ^ carry) */
-static uint64_t vadd_core_(const sbp_format_t *fmt, uint64_t a, uint64_t b, bool auto_rebase, uint64_t *out_k) {
-    *out_k = 1ULL;
+static bool vadd_try_resolve(const sbp_format_t *fmt, uint64_t A, uint64_t B,
+                             uint64_t *resolved_out, uint64_t *overflow_w_out, bool *res_neg_out) {
+    uint64_t sent = 0;
+    if (vadd_sentinels(fmt, A, B, &sent)) { *resolved_out = sent; return true; }
     const uint64_t mask = fmt->mask;
-    const uint64_t A = a & mask, B = b & mask;
-    uint64_t sent;
-    if (vadd_sentinels(fmt, A, B, &sent)) return sent;
     const uint64_t msb = fmt->msb;
     const uint64_t sum = A + B;
     const bool carry = (sum < A) || (sum > mask);
-    if (!carry && sum == mask) return fmt->zero;
+    if (!carry && sum == mask) { *resolved_out = fmt->zero; return true; }
     const bool same_sign = ((A ^ B) & msb) == 0ULL;
     const uint64_t w = (sum - msb + (uint64_t)(same_sign ^ carry)) & mask;
-    if (!same_sign) return w;
+    if (!same_sign) { *resolved_out = w; return true; }
     const bool res_neg = A < msb;
-    if (res_neg ? (w >= 2ULL && w < msb) : (w >= msb && w <= fmt->largest_pos)) return w;
-    if (!auto_rebase) return res_neg ? fmt->neg_inf : fmt->pos_inf;
+    if (res_neg ? (w >= 2ULL && w < msb) : (w >= msb && w <= fmt->largest_pos)) {
+        *resolved_out = w;
+        return true;
+    }
+    *overflow_w_out = w;
+    *res_neg_out = res_neg;
+    return false;
+}
+
+sbp_op_result_t sbp_log_offset_add_slow_(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
+    uint64_t resolved = 0, w = 0;
+    bool res_neg = false;
+    if (vadd_try_resolve(fmt, a & fmt->mask, b & fmt->mask, &resolved, &w, &res_neg)) {
+        return sbp_make_op_res_inline_(fmt, resolved, 1ULL);
+    }
+    const uint64_t msb = fmt->msb;
     const uint64_t mp_neg = msb - 1ULL;
-    const uint64_t d_res = (res_neg ? (mp_neg - w) : (w - msb)) & mask;
+    const uint64_t d_res = (res_neg ? (mp_neg - w) : (w - msb)) & fmt->mask;
     const uint64_t max_d = fmt->largest_pos - msb;
     const uint64_t k = 1ULL + (d_res - 1ULL) / max_d;
     uint64_t q = d_res / k;
     const uint64_t r = d_res % k;
     if (r >= k - r) q += 1ULL;
-    *out_k = k;
-    return res_neg ? (mp_neg - q) : (msb + q);
-}
-
-sbp_op_result_t sbp_log_offset_add_slow_(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
-    uint64_t k = 1ULL;
-    uint64_t w = vadd_core_(fmt, a, b, true, &k);
-    if (k <= 1ULL) return make_op_res(fmt, w, 1ULL);
     sbp_format_t out_fmt = sbp_scale_format(fmt, k);
-    return make_op_res(&out_fmt, w, k);
+    return sbp_make_op_res_inline_(&out_fmt, res_neg ? (mp_neg - q) : (msb + q), k);
 }
 
 uint64_t sbp_log_offset_add_sat_slow_(const sbp_format_t *fmt, uint64_t a, uint64_t b) {
-    uint64_t k = 1ULL;
-    return vadd_core_(fmt, a, b, false, &k);
+    uint64_t resolved = 0, w = 0;
+    bool res_neg = false;
+    if (vadd_try_resolve(fmt, a & fmt->mask, b & fmt->mask, &resolved, &w, &res_neg)) {
+        return resolved;
+    }
+    return res_neg ? fmt->neg_inf : fmt->pos_inf;
 }
 
 sbp_i128 sbp_rebase_word(sbp_i128 M, sbp_i128 p, sbp_base_t from_base, sbp_base_t to_base) {
@@ -401,14 +418,14 @@ sbp_i128 sbp_rebase_word(sbp_i128 M, sbp_i128 p, sbp_base_t from_base, sbp_base_
 
 sbp_recover_t sbp_overflow_recover_op(const sbp_format_t *fmt, sbp_i128 M, sbp_i128 raw, sbp_i128 lo, sbp_i128 hi) {
     if (raw >= lo && raw <= hi) {
-        return make_op_res(fmt, (uint64_t)raw, 1ULL);
+        return sbp_make_op_res_inline_(fmt, (uint64_t)raw, 1ULL);
     }
     sbp_i128 d = raw - M;
     sbp_u128 max_d = d > 0 ? (sbp_u128)(hi - M) : (sbp_u128)(M - lo);
     uint64_t k = ceil_div_u128(abs_i128(d), max_d);
     uint64_t w = (uint64_t)(M + sbp_round_half_away(d, (sbp_i128)k));
     sbp_format_t out_fmt = sbp_scale_format(fmt, k);
-    return make_op_res(&out_fmt, w, k);
+    return sbp_make_op_res_inline_(&out_fmt, w, k);
 }
 
 sbp_recover_t sbp_overflow_recover_add(const sbp_format_t *fmt, sbp_i128 M, uint64_t a, uint64_t b) {
@@ -445,11 +462,11 @@ uint64_t sbp_klein_mirror(const sbp_format_t *fmt, uint64_t w, bool flip_sign, b
 }
 
 uint64_t sbp_polar_pack(uint8_t wr, uint8_t wt, uint64_t rho, uint64_t theta) {
-    return ((rho & u64_mask(wr)) << wt) | (theta & u64_mask(wt));
+    return ((rho & sbp_u64_mask_(wr)) << wt) | (theta & sbp_u64_mask_(wt));
 }
 
 sbp_polar_t sbp_polar_unpack(uint8_t wr, uint8_t wt, uint64_t w) {
-    sbp_polar_t p = { (w >> wt) & u64_mask(wr), w & u64_mask(wt) };
+    sbp_polar_t p = { (w >> wt) & sbp_u64_mask_(wr), w & sbp_u64_mask_(wt) };
     return p;
 }
 
@@ -505,20 +522,20 @@ uint64_t sbp_polar_rot90(uint8_t wr, uint8_t wt, uint64_t w) {
 }
 
 uint64_t sbp_cx_recip(uint8_t wr, uint8_t wt, uint64_t w) {
-    uint64_t m = u64_mask((uint8_t)(wr + wt));
+    uint64_t m = sbp_u64_mask_((uint8_t)(wr + wt));
     return (w & m) ^ m;
 }
 uint64_t sbp_cx_conj(uint8_t wr, uint8_t wt, uint64_t w) {
-    return (w & u64_mask((uint8_t)(wr + wt))) ^ u64_mask(wt);
+    return (w & sbp_u64_mask_((uint8_t)(wr + wt))) ^ sbp_u64_mask_(wt);
 }
 uint64_t sbp_cx_rad(uint8_t wr, uint8_t wt, uint64_t w) {
-    return (w & u64_mask((uint8_t)(wr + wt))) ^ (u64_mask(wr) << wt);
+    return (w & sbp_u64_mask_((uint8_t)(wr + wt))) ^ (sbp_u64_mask_(wr) << wt);
 }
 uint64_t sbp_cx_neg(uint8_t wr, uint8_t wt, uint64_t w) {
-    return (w & u64_mask((uint8_t)(wr + wt))) ^ ((uint64_t)1ULL << (wt - 1));
+    return (w & sbp_u64_mask_((uint8_t)(wr + wt))) ^ ((uint64_t)1ULL << (wt - 1));
 }
 uint64_t sbp_cx_imag(uint8_t wr, uint8_t wt, uint64_t w) {
-    return (w & u64_mask((uint8_t)(wr + wt))) ^ u64_mask((uint8_t)(wt - 1));
+    return (w & sbp_u64_mask_((uint8_t)(wr + wt))) ^ sbp_u64_mask_((uint8_t)(wt - 1));
 }
 uint64_t sbp_cx_rot90(uint8_t wr, uint8_t wt, uint64_t w) {
     return sbp_polar_rot90(wr, wt, w);
@@ -532,6 +549,16 @@ static bool map_sentinel_word(sbp_class_t cls, const sbp_format_t *to_fmt, uint6
     return false;
 }
 
+static sbp_u128 scale_disp_between_formats(const sbp_format_t *from_fmt, const sbp_format_t *to_fmt,
+                                           sbp_u128 mag_from, bool *ovf_out) {
+    uint8_t mn = from_fmt->lin_bits < to_fmt->lin_bits ? from_fmt->lin_bits : to_fmt->lin_bits;
+    sbp_u128 r_to   = (sbp_u128)1U << (to_fmt->lin_bits - mn);
+    sbp_u128 r_from = (sbp_u128)1U << (from_fmt->lin_bits - mn);
+    sbp_u128 s_num  = abs_i128(from_fmt->base.scale_num) * abs_i128(to_fmt->base.scale_den);
+    sbp_u128 s_den  = abs_i128(from_fmt->base.scale_den) * abs_i128(to_fmt->base.scale_num);
+    return u256_mul_div_round(mag_from * r_to, s_num, r_from * s_den, ovf_out);
+}
+
 uint64_t sbp_convert_format(const sbp_format_t *from_fmt, const sbp_format_t *to_fmt, uint64_t w) {
     sbp_class_t cls = sbp_classify(from_fmt, w);
     uint64_t sent = 0;
@@ -540,15 +567,10 @@ uint64_t sbp_convert_format(const sbp_format_t *from_fmt, const sbp_format_t *to
     uint64_t pos_w = neg ? sbp_neg(from_fmt, w) : (w & from_fmt->mask);
     sbp_i128 d = (sbp_i128)pos_w - (sbp_i128)from_fmt->one;
 
-    uint8_t mn = from_fmt->lin_bits < to_fmt->lin_bits ? from_fmt->lin_bits : to_fmt->lin_bits;
-    sbp_u128 r_to   = (sbp_u128)1U << (to_fmt->lin_bits - mn);
-    sbp_u128 r_from = (sbp_u128)1U << (from_fmt->lin_bits - mn);
-    sbp_u128 s_num  = abs_i128(from_fmt->base.scale_num) * abs_i128(to_fmt->base.scale_den);
-    sbp_u128 s_den  = abs_i128(from_fmt->base.scale_den) * abs_i128(to_fmt->base.scale_num);
-    bool flip_d     = (from_fmt->base.scale_num < 0) != (to_fmt->base.scale_num < 0);
-    bool d_neg      = (d < 0) != flip_d;
-    bool ovf        = false;
-    sbp_u128 mag    = u256_mul_div_round(abs_i128(d) * r_to, s_num, r_from * s_den, &ovf);
+    bool flip_d = (from_fmt->base.scale_num < 0) != (to_fmt->base.scale_num < 0);
+    bool d_neg  = (d < 0) != flip_d;
+    bool ovf    = false;
+    sbp_u128 mag = scale_disp_between_formats(from_fmt, to_fmt, abs_i128(d), &ovf);
 
     sbp_i128 target;
     if (ovf || mag > ((sbp_u128)1U << 120)) {
@@ -557,7 +579,8 @@ uint64_t sbp_convert_format(const sbp_format_t *from_fmt, const sbp_format_t *to
         sbp_i128 d_to = (d == 0) ? 0 : (d_neg ? -(sbp_i128)mag : (sbp_i128)mag);
         target = (sbp_i128)to_fmt->one + d_to;
     }
-    return clamp_pos_rail(to_fmt, target, neg);
+    uint64_t pos_out = clamp_pos_rail(to_fmt, target);
+    return neg ? sbp_neg(to_fmt, pos_out) : pos_out;
 }
 
 uint64_t sbp_convert_offset_format(const sbp_format_t *from_fmt, const sbp_format_t *to_fmt, uint64_t w) {
@@ -569,160 +592,22 @@ uint64_t sbp_convert_offset_format(const sbp_format_t *from_fmt, const sbp_forma
     uint64_t d = neg ? ((from_fmt->msb - 1ULL) - c) : (c - from_fmt->msb);
     if ((from_fmt->base.scale_num < 0) != (to_fmt->base.scale_num < 0)) neg = !neg;
 
-    uint8_t mn = from_fmt->lin_bits < to_fmt->lin_bits ? from_fmt->lin_bits : to_fmt->lin_bits;
-    sbp_u128 r_to   = (sbp_u128)1U << (to_fmt->lin_bits - mn);
-    sbp_u128 r_from = (sbp_u128)1U << (from_fmt->lin_bits - mn);
-    sbp_u128 s_num  = abs_i128(from_fmt->base.scale_num) * abs_i128(to_fmt->base.scale_den);
-    sbp_u128 s_den  = abs_i128(from_fmt->base.scale_den) * abs_i128(to_fmt->base.scale_num);
     bool ovf = false;
-    sbp_u128 d_to = u256_mul_div_round((sbp_u128)d * r_to, s_num, r_from * s_den, &ovf);
+    sbp_u128 d_to = scale_disp_between_formats(from_fmt, to_fmt, (sbp_u128)d, &ovf);
     sbp_u128 max_d = (sbp_u128)(to_fmt->largest_pos - to_fmt->msb);
     if (ovf || d_to > max_d) return neg ? to_fmt->neg_inf : to_fmt->pos_inf;
     return neg ? ((to_fmt->msb - 1ULL) - (uint64_t)d_to) : (to_fmt->msb + (uint64_t)d_to);
 }
 
-double sbp_log10(const sbp_format_t *fmt, uint64_t w, double ln_base) {
-    sbp_class_t cls = sbp_classify(fmt, w);
-    if (cls == SBP_CLS_ZERO) return -INFINITY;
-    if (cls == SBP_CLS_NAN) return NAN;
-    if (cls == SBP_CLS_POS_INF || cls == SBP_CLS_NEG_INF) return INFINITY;
-    bool neg = (cls == SBP_CLS_FINITE_NEG);
-    uint64_t pos_w = neg ? sbp_neg(fmt, w) : (w & fmt->mask);
-    sbp_i128 d = (sbp_i128)pos_w - (sbp_i128)fmt->one;
-    sbp_i128 q_idx = d / (sbp_i128)fmt->rdx;
-    sbp_i128 r_lin = d - q_idx * (sbp_i128)fmt->rdx;
-    double base_exp = (double)q_idx + (double)r_lin / (double)fmt->rdx;
-    return (ln_base * base_exp) / 2.30258509299404568402;
-}
-
-double sbp_linear_offset(const sbp_format_t *fmt, uint64_t w, double ln_base) {
-    sbp_class_t cls = sbp_classify(fmt, w);
-    if (cls == SBP_CLS_ZERO) return 0.0;
-    if (cls == SBP_CLS_NEG_INF) return -INFINITY;
-    if (cls == SBP_CLS_POS_INF) return INFINITY;
-    if (cls == SBP_CLS_NAN) return NAN;
-    uint64_t c = w & fmt->mask;
-    bool neg = c < fmt->msb;
-    uint64_t d = neg ? ((fmt->msb - 1ULL) - c) : (c - fmt->msb);
-    uint64_t q_idx = d / fmt->rdx;
-    uint64_t r_lin = d - q_idx * fmt->rdx;
-    double mag = ln_base * ((double)q_idx + (double)r_lin / (double)fmt->rdx);
-    return neg ? -mag : mag;
-}
-
-static const double SBP_LN2_HI        = 0.6931471803691238;
-static const double SBP_LN2_LO        = 1.9082149292705877e-10;
-static const double SBP_LN2_FULL      = 0.69314718055994530942;
-static const double SBP_EXP_OVERFLOW  = 710.0;
-static const double SBP_EXP_UNDERFLOW = -746.0;
-static const double SBP_DEKKER_SHIFT32 = 4294967296.0; /* 2^32 */
-
-/* Dekker exact product (Veltkamp split 2^27 + 1): a * b == p_hi + p_lo exactly. */
-static void dekker_two_prod(double a, double b, double *p_hi, double *p_lo) {
-    static const double SPLIT = 134217729.0;
-    double p  = a * b;
-    double ca = SPLIT * a;
-    double ah = ca - (ca - a);
-    double al = a - ah;
-    double cb = SPLIT * b;
-    double bh = cb - (cb - b);
-    double bl = b - bh;
-    *p_hi = p;
-    *p_lo = ((ah * bh - p) + ah * bl + al * bh) + al * bl;
-}
-
-double sbp_to_double(const sbp_format_t *fmt, uint64_t w, double ln_base) {
-    sbp_class_t cls = sbp_classify(fmt, w);
-    if (cls == SBP_CLS_ZERO) return 0.0;
-    if (cls == SBP_CLS_NEG_INF) return -INFINITY;
-    if (cls == SBP_CLS_POS_INF) return INFINITY;
-    if (cls == SBP_CLS_NAN) return NAN;
-    bool neg = (cls == SBP_CLS_FINITE_NEG);
-    uint64_t pos_w = neg ? sbp_neg(fmt, w) : (w & fmt->mask);
-    sbp_i128 d = (sbp_i128)pos_w - (sbp_i128)fmt->one;
-    sbp_i128 q_idx = d / (sbp_i128)fmt->rdx;
-    sbp_i128 r_lin = d - q_idx * (sbp_i128)fmt->rdx;
-    double q_d = (double)q_idx;
-    double frac_d = (double)r_lin / (double)fmt->rdx;
-    double approx = ln_base * (q_d + frac_d);
-    if (approx > SBP_EXP_OVERFLOW) return neg ? -INFINITY : INFINITY;
-    if (approx < SBP_EXP_UNDERFLOW) return 0.0;
-    double val;
-    if (fabs(ln_base - SBP_LN2_FULL) < 1e-16) {
-        val = ldexp(exp(frac_d * SBP_LN2_FULL), (int)q_idx);
-    } else {
-        double p_hi = 0.0, p_lo = 0.0;
-        dekker_two_prod(q_d, ln_base, &p_hi, &p_lo);
-        double b = ln_base * frac_d;
-        double total = p_hi + (p_lo + b);
-        double k_f = floor(total / SBP_LN2_FULL + 0.5);
-        double rem = ((p_hi - k_f * SBP_LN2_HI) + (p_lo - k_f * SBP_LN2_LO)) + b;
-        val = ldexp(exp(rem), (int)k_f);
-    }
-    return neg ? -val : val;
-}
-
-static double round_half_away_f64(double v) {
-    return v < 0.0 ? -floor(-v + 0.5) : floor(v + 0.5);
-}
-
-uint64_t sbp_from_double(const sbp_format_t *fmt, double x, double ln_base) {
-    if (isnan(x)) return fmt->nan;
-    if (x == 0.0) return fmt->zero;
-    if (isinf(x)) return x < 0.0 ? fmt->neg_inf : fmt->pos_inf;
-    bool neg = x < 0.0;
-
-    int exp2 = 0;
-    double m_half = frexp(fabs(x), &exp2); /* m_half in [0.5, 1.0) */
-    double m = m_half * 2.0;               /* m in [1.0, 2.0) */
-    int e = exp2 - 1;
-    double rdx_d = (double)fmt->rdx;
-
-    sbp_i128 d;
-    if (ln_base == 1.0 && fmt->lin_bits >= 32) {
-        sbp_i128 hi_shift = (sbp_i128)llround((double)e * SBP_LN2_HI * SBP_DEKKER_SHIFT32) << (fmt->lin_bits - 32);
-        double lo_part = ((double)e * SBP_LN2_LO + log(m)) * rdx_d;
-        d = hi_shift + (sbp_i128)round_half_away_f64(lo_part);
-    } else if (fabs(ln_base - SBP_LN2_FULL) < 1e-16) {
-        double lo_part = (log(m) / SBP_LN2_FULL) * rdx_d;
-        d = (sbp_i128)e * (sbp_i128)fmt->rdx + (sbp_i128)round_half_away_f64(lo_part);
-    } else {
-        double ln_hi = (double)e * SBP_LN2_HI;
-        double ln_lo = (double)e * SBP_LN2_LO + log(m);
-        double q_f   = trunc((ln_hi + ln_lo) / ln_base);
-        if (!isfinite(q_f) || fabs(q_f) > 1e18) {
-            return neg ? fmt->neg_inf : fmt->pos_inf;
-        }
-        double p_hi = 0.0, p_lo = 0.0;
-        dekker_two_prod(q_f, ln_base, &p_hi, &p_lo);
-        double rem   = ((ln_hi - p_hi) + ln_lo) - p_lo;
-        double raw_r = (rem / ln_base) * rdx_d;
-        if (!isfinite(raw_r)) {
-            return neg ? fmt->neg_inf : fmt->pos_inf;
-        }
-        d = (sbp_i128)q_f * (sbp_i128)fmt->rdx + (sbp_i128)round_half_away_f64(raw_r);
-    }
-
-    return clamp_pos_rail_inv(fmt, (sbp_i128)fmt->one + d, neg, ln_base < 0.0);
-}
-
-float sbp_to_float(const sbp_format_t *fmt, uint64_t w, double ln_base) {
-    return (float)sbp_to_double(fmt, w, ln_base);
-}
-
-uint64_t sbp_from_float(const sbp_format_t *fmt, float x, double ln_base) {
-    return sbp_from_double(fmt, (double)x, ln_base);
-}
-
 uint64_t sbp_rcyl_pack(uint8_t wr, uint8_t wt, uint8_t wb, uint64_t rho, uint64_t theta, uint64_t beta) {
-    return ((((rho & u64_mask(wr)) << wt) | (theta & u64_mask(wt))) << wb) | (beta & u64_mask(wb));
+    return ((((rho & sbp_u64_mask_(wr)) << wt) | (theta & sbp_u64_mask_(wt))) << wb) | (beta & sbp_u64_mask_(wb));
 }
 
 sbp_rcyl_t sbp_rcyl_unpack(uint8_t wr, uint8_t wt, uint8_t wb, uint64_t q) {
     sbp_rcyl_t c = {
-        (q >> (wt + wb)) & u64_mask(wr),
-        (q >> wb) & u64_mask(wt),
-        q & u64_mask(wb)
+        (q >> (wt + wb)) & sbp_u64_mask_(wr),
+        (q >> wb) & sbp_u64_mask_(wt),
+        q & sbp_u64_mask_(wb)
     };
     return c;
 }
@@ -730,177 +615,4 @@ sbp_rcyl_t sbp_rcyl_unpack(uint8_t wr, uint8_t wt, uint8_t wb, uint64_t q) {
 uint8_t sbp_sentinel2_neg(uint8_t s) {
     uint8_t v = s & 3U;
     return (v == 0U || v == 3U) ? v : (uint8_t)(3U - v);
-}
-
-sbp_polar_t sbp_decay_osc_step(sbp_i128 m_rho, sbp_u128 n_rho, sbp_u128 n_theta, uint64_t rho, uint64_t theta, uint64_t d_rho, uint64_t d_theta) {
-    sbp_polar_t out = {
-        sbp_line_sub_mod(m_rho, n_rho, (sbp_i128)rho, (sbp_i128)d_rho),
-        sbp_line_add_mod(0, n_theta, (sbp_i128)theta, (sbp_i128)d_theta)
-    };
-    return out;
-}
-
-sbp_i128 sbp_gauss_radial_defect(sbp_i128 M, sbp_i128 x) {
-    sbp_i128 d = x - M;
-    return d * d;
-}
-
-int64_t sbp_zpow_mod(int64_t a, uint64_t k, int64_t p) {
-    sbp_i128 base = (sbp_i128)sbp_mod_euc((sbp_i128)a, (sbp_u128)p);
-    sbp_i128 res  = (sbp_i128)sbp_mod_euc(1, (sbp_u128)p);
-    while (k > 0) {
-        if (k & 1ULL) res = (res * base) % p;
-        base = (base * base) % p;
-        k >>= 1;
-    }
-    return (int64_t)res;
-}
-
-int8_t sbp_qleg(int64_t p, int64_t n) {
-    int64_t r = (int64_t)sbp_mod_euc((sbp_i128)n, (sbp_u128)p);
-    if (r == 0) return 0;
-    int64_t e = sbp_zpow_mod(r, (uint64_t)((p - 1) / 2), p);
-    return e == 1 ? 1 : -1;
-}
-
-sbp_kuttaka_t sbp_kuttaka_gcd(int64_t a, int64_t b) {
-    sbp_i128 r0 = (sbp_i128)a, r1 = (sbp_i128)b;
-    sbp_i128 s0 = 1, s1 = 0, t0 = 0, t1 = 1;
-    while (r1 != 0) {
-        sbp_i128 q = ((sbp_i128)2 * r0 + (r0 >= 0 ? r1 : -r1)) / ((sbp_i128)2 * r1);
-        sbp_i128 r2 = r0 - q * r1;
-        sbp_i128 s2 = s0 - q * s1;
-        sbp_i128 t2 = t0 - q * t1;
-        r0 = r1; r1 = r2;
-        s0 = s1; s1 = s2;
-        t0 = t1; t1 = t2;
-    }
-    if (r0 < 0) { r0 = -r0; s0 = -s0; t0 = -t0; }
-    sbp_kuttaka_t res = { r0, s0, t0 };
-    return res;
-}
-
-int64_t sbp_divisor_conv_qleg(int64_t p, int64_t n) {
-    int64_t sum = 0;
-    for (int64_t d = 1; (sbp_i128)d * d <= (sbp_i128)n; d++) {
-        if (n % d == 0) {
-            sum += sbp_qleg(p, d);
-            int64_t q = n / d;
-            if (q != d) sum += sbp_qleg(p, q);
-        }
-    }
-    return sum;
-}
-
-int64_t sbp_von_mangoldt_base(int64_t n) {
-    if (n <= 1) return 1;
-    for (int64_t d = 2; (sbp_i128)d * d <= (sbp_i128)n; d++) {
-        if (n % d == 0) {
-            while (n % d == 0) n /= d;
-            return n == 1 ? d : 1;
-        }
-    }
-    return n;
-}
-
-int64_t sbp_radical(int64_t n) {
-    if (n <= 1) return 1;
-    int64_t rad = 1;
-    for (int64_t d = 2; (sbp_i128)d * d <= (sbp_i128)n; d++) {
-        if (n % d == 0) {
-            rad *= d;
-            while (n % d == 0) n /= d;
-        }
-    }
-    if (n > 1) rad *= n;
-    return rad;
-}
-
-sbp_i128 sbp_lattice_covolume2(int64_t a, int64_t b, int64_t c, int64_t d) {
-    sbp_i128 det = (sbp_i128)a * d - (sbp_i128)b * c;
-    return det < 0 ? -det : det;
-}
-
-bool sbp_mod_inverse(int64_t a, int64_t m, int64_t *out) {
-    sbp_kuttaka_t k = sbp_kuttaka_gcd(a, m);
-    if (k.gcd != 1) return false;
-    *out = (int64_t)sbp_mod_euc(k.x, (sbp_u128)m);
-    return true;
-}
-
-sbp_i128 sbp_affine_cocycle(sbp_i128 M, sbp_i128 shift, sbp_i128 p) {
-    return sbp_line_add(M, p, shift);
-}
-
-sbp_i128 sbp_eisenstein_norm(int64_t a, int64_t b) {
-    sbp_i128 A = (sbp_i128)a, B = (sbp_i128)b;
-    return A * A - A * B + B * B;
-}
-
-void sbp_fwht_inplace(int64_t *a, size_t n) {
-    for (size_t len = 1; len < n; len <<= 1) {
-        for (size_t i = 0; i < n; i += len << 1) {
-            for (size_t j = 0; j < len; j++) {
-                int64_t u = a[i + j];
-                int64_t v = a[i + j + len];
-                a[i + j] = u + v;
-                a[i + j + len] = u - v;
-            }
-        }
-    }
-}
-
-sbp_i128 sbp_idele_norm_offset(sbp_i128 M, const int64_t *vals, size_t len) {
-    sbp_i128 acc = M;
-    for (size_t i = 0; i < len; i++) acc = sbp_line_add(M, acc, (sbp_i128)vals[i]);
-    return acc;
-}
-
-sbp_i128 sbp_rebase_integral(sbp_i128 p0, const int64_t *drives, size_t len) {
-    return sbp_line_integrate(p0, sbp_line_sum(drives, len));
-}
-
-sbp_hyp_pair_t sbp_hyperbolic_pair(sbp_i128 M, sbp_i128 p) {
-    sbp_i128 ref = sbp_line_reflect(M, p);
-    sbp_hyp_pair_t h = { p, ref, sbp_line_add(M, p, ref) };
-    return h;
-}
-
-sbp_i128 sbp_elliptic_discriminant(int64_t a, int64_t b) {
-    sbp_i128 A = (sbp_i128)a, B = (sbp_i128)b;
-    return (sbp_i128)(-16) * ((sbp_i128)4 * A * A * A + (sbp_i128)27 * B * B);
-}
-
-sbp_frob_t sbp_shtuka_frob_char(int64_t p, int64_t a, int64_t b, int64_t c, int64_t d) {
-    sbp_frob_t f = {
-        (int64_t)sbp_mod_euc((sbp_i128)a + d, (sbp_u128)p),
-        (int64_t)sbp_mod_euc((sbp_i128)a * d - (sbp_i128)b * c, (sbp_u128)p)
-    };
-    return f;
-}
-
-sbp_i128 sbp_dual_reading_step(sbp_i128 M, sbp_i128 state, sbp_i128 target, sbp_i128 *residual_out) {
-    sbp_i128 res = sbp_line_sub(M, target, state);
-    if (residual_out) *residual_out = res;
-    return sbp_line_add(M, state, res);
-}
-
-sbp_tensor2_t sbp_tensor2x2_invariants(int64_t g11, int64_t g12, int64_t g22) {
-    sbp_i128 a = (sbp_i128)g11, b = (sbp_i128)g12, c = (sbp_i128)g22;
-    sbp_tensor2_t t = { a + c, a * c - b * b, a - c, b };
-    return t;
-}
-
-sbp_i128 sbp_halfspace_defect(const int64_t *coeffs, const int64_t *x, size_t dim, int64_t rhs) {
-    sbp_i128 dot = 0;
-    for (size_t i = 0; i < dim; i++) dot += (sbp_i128)coeffs[i] * (sbp_i128)x[i];
-    sbp_i128 diff = dot - (sbp_i128)rhs;
-    return diff > 0 ? diff : 0;
-}
-
-bool sbp_polyhedron_ok(const int64_t *coeffs_flat, const int64_t *rhs, size_t num_hs, size_t dim, const int64_t *x) {
-    for (size_t h = 0; h < num_hs; h++) {
-        if (sbp_halfspace_defect(coeffs_flat + h * dim, x, dim, rhs[h]) != 0) return false;
-    }
-    return true;
 }
