@@ -24,10 +24,8 @@ export function makeRngU32(seed = 0x5B98F16C) {
   };
 }
 
-/** Exact BigInt absolute value. */
-export function absBig(x) {
-  return x < 0n ? -x : x;
-}
+/** Exact BigInt absolute value (re-exported from sdk/js/sbp.js). */
+export const absBig = sbp.absBig;
 
 /** 32-bit unsigned integer popcount (zero BigInt). */
 export function popcount32(x) {
