@@ -9,10 +9,10 @@ const ePad = (c) => "E" + String(c.index).padStart(2, "0");
 /** Hero SVG: full-width W-bit SBP number line, virtual mirror, ~x reflection, and two readings. */
 function svgSbpLine() {
   return `<svg viewBox="0 0 820 248" role="img" aria-label="SBP W-bit Sign By Position number line with virtual mirror at H minus one half and two readings">` +
-    `<defs>` +
-    `<marker id="sbp-arr-teal" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 z" fill="var(--accent)"/></marker>` +
-    `<marker id="sbp-arr-cond" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 z" fill="var(--cond-ink)"/></marker>` +
-    `</defs>` +
+    svgMarkerDefs([
+      { id: "sbp-arr-teal", fill: "var(--accent)", size: 5.5, orient: "auto-start-reverse" },
+      { id: "sbp-arr-cond", fill: "var(--cond-ink)", size: 5.5, orient: "auto-start-reverse" }
+    ]) +
     // Outer reflection arc (-inf <-> +inf)
     `<path d="M 102 98 Q 410 -10 718 98" fill="none" stroke="var(--cond-ink)" stroke-width="1.5" stroke-dasharray="5 4" marker-start="url(#sbp-arr-cond)" marker-end="url(#sbp-arr-cond)"/>` +
     `<rect x="308" y="16" width="204" height="20" rx="4" fill="var(--page)"/>` +
@@ -70,7 +70,7 @@ function svgLogRebase() {
   const ticks = [34, 58, 82, 106, 154, 178, 202, 226];
   const labels = ["⅛", "¼", "½", "e⁻ˢ", "eˢ", "2", "4", "8"];
   return `<svg viewBox="0 0 260 156" role="img" aria-label="Log magnitude line and rebase line around virtual unit mirror">` +
-    `<defs><marker id="lg-arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 z" fill="var(--accent)"/></marker></defs>` +
+    svgMarkerDefs([{ id: "lg-arr", fill: "var(--accent)", size: 5, orient: "auto-start-reverse" }]) +
     `<text x="130" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">Log line (N02): |z| = 1 mirror</text>` +
     // Reciprocal arc
     `<path d="M 58 51 Q 130 16 202 51" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3" marker-start="url(#lg-arr)" marker-end="url(#lg-arr)"/>` +
@@ -105,7 +105,7 @@ function svgComplexSpiral() {
     pts.push(`${(130 + r * Math.cos(ang)).toFixed(1)},${(82 + r * Math.sin(ang)).toFixed(1)}`);
   }
   return `<svg viewBox="0 0 260 156" role="img" aria-label="Log-polar unit circle and 1D complex spiral with exact NOT reciprocal">` +
-    `<defs><marker id="sp-arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1,1 L9,5 L1,9 z" fill="var(--accent)"/></marker></defs>` +
+    svgMarkerDefs([{ id: "sp-arr", fill: "var(--accent)", size: 5, orient: "auto" }]) +
     `<text x="130" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">Complex spiral (N07) &amp; Gray (N04)</text>` +
     // Axes
     `<line x1="48" y1="82" x2="212" y2="82" stroke="var(--line)" stroke-width="1"/>` +
@@ -139,7 +139,7 @@ function svgCylinderStack() {
     { y: 120, label: "Prime", fill: "var(--dim-bg)", bd: "var(--dim-bd)", ink: "var(--dim-ink)" }
   ];
   return `<svg viewBox="0 0 260 156" role="img" aria-label="1D number lines compose into cylinders and half-space polyhedra">` +
-    `<defs><marker id="st-arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1,1 L9,5 L1,9 z" fill="var(--ink2)"/></marker></defs>` +
+    svgMarkerDefs([{ id: "st-arr", fill: "var(--ink2)", size: 5, orient: "auto" }]) +
     `<text x="130" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">1D lines → Cylinders → Polyhedra</text>` +
     // Left: stacked 1D number lines
     axes.map((a) =>
@@ -271,7 +271,6 @@ function renderP00() {
 }
 
 function renderExplainer(c) {
-  const md = c.main_decl;
   const paras = (c.detailed_overview || []).map((t) => `<p>${prose(t)}</p>`).join("");
   return `<article class="doc">` +
     `<div class="kicker">SBP Explainer ${ePad(c)} · ${esc(c.cluster)}</div>` +
@@ -286,9 +285,7 @@ function renderExplainer(c) {
     `</div>` +
     paras +
     noteBlock(c.status_note) +
-    (md ? `<div class="coq-decl-bar"><a href="${page(c, "-flowchart.html")}#${esc(md.id)}"><code>${brk(md.coq)}</code></a>` +
-      ` <a href="${esc(md.file)}"><code>${brk(md.file)}:${md.line}</code></a> <span class="chip ax-${md.ax}">${AX[md.ax]}</span></div>` +
-      `<details class="coq-peek"><summary>Explicit Coq statement</summary><pre>${esc(md.src)}</pre></details>` : "") +
+    coqDeclBlock(c) +
     `<h2>Coq modules</h2><p>${c.modules.map(modLink).join(" ")}</p>` +
     `</article>`;
 }

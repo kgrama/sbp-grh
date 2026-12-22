@@ -80,83 +80,10 @@ function frColors() {
     accent: cs.getPropertyValue("--accent").trim() || "#0f766e" };
 }
 
-function frResize(canvas) {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const rect = canvas.getBoundingClientRect();
-  if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
-    canvas.width = Math.round(rect.width * dpr);
-    canvas.height = Math.round(rect.height * dpr);
-  }
-  const ctx = canvas.getContext("2d");
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return { ctx, w: rect.width, h: rect.height };
-}
-
-// One copy of the seed at (x, y, r) for module n: lit = reused directly, half = indirectly, faint = unused.
-function frGlyph(ctx, n, x, y, r, col, hot) {
-  const isRoot = n === FR_ROOT;
-  const direct = isRoot ? null : new Set(MODS.get(n).imports), all = isRoot ? null : frClosure(n);
-  ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI);
-  ctx.fillStyle = col.page; ctx.fill();
-  ctx.lineWidth = hot ? 2.5 : 1.2;
-  ctx.strokeStyle = hot ? col.accent : (isRoot ? col.ink2 : D3_LAYERS[d3LayerOf(n)].color);
-  ctx.stroke();
-  if (r >= 14) {
-    ctx.lineWidth = 0.6; ctx.strokeStyle = col.line;
-    for (const g of FR_CORE) { ctx.beginPath(); ctx.arc(x, y, g.ring * r * 0.9, 0, 2 * Math.PI); ctx.stroke(); }
-  }
-  const dr = Math.max(0.7, r * 0.032);
-  for (const s of FR.seed) {
-    const lit = isRoot || direct.has(s.name), half = !lit && all.has(s.name);
-    const sel = FR.selCore === s.name;
-    ctx.beginPath();
-    ctx.arc(x + s.x * r * 0.9, y + s.y * r * 0.9, (lit ? dr * 1.35 : dr) * (sel ? 2.2 : 1), 0, 2 * Math.PI);
-    ctx.globalAlpha = lit ? 1 : (half ? 0.45 : 0.18);
-    ctx.fillStyle = lit || half ? D3_LAYERS[d3LayerOf(s.name)].color : col.ink2;
-    ctx.fill();
-    if (sel) { ctx.globalAlpha = 1; ctx.lineWidth = 1.5; ctx.strokeStyle = col.ink; ctx.stroke(); }
-  }
-  ctx.globalAlpha = 1;
-}
-
-// Orbit layout: centre glyph, its kids on a ring, and each kid's kids on a smaller ring (same rule, scaled).
-// A single kid continues the chain outward at 0.72 scale without using up a nesting level (max 10 steps).
-function frOrbit(n, x, y, r, depth, out, parent, steps = 0) {
-  out.push({ id: n, x, y, r, depth, parent, center: !parent });
-  const kids = FR.kids.get(n) || [];
-  if (!kids.length || depth >= 2 || r < 10) return;
-  if (kids.length === 1 && depth === 0 && n !== FR_ROOT && steps < 10) {
-    const t = parent ? Math.atan2(y - parent.y, x - parent.x) : -Math.PI / 2;
-    const d = r * 1.95;
-    frOrbit(kids[0], x + d * Math.cos(t), y + d * Math.sin(t), r * 0.72, depth, out, { x, y }, steps + 1);
-    return;
-  }
-  const ringR = depth === 0 ? r * 2.25 : r * 1.9;
-  const kr = Math.min(r * (depth === 0 ? 0.52 : 0.42), (Math.PI * ringR / kids.length) * 0.8);
-  const t0 = parent ? Math.atan2(y - parent.y, x - parent.x) - Math.PI / 2 : -Math.PI / 2;
-  const full = !parent;
-  kids.forEach((k, i) => {
-    const t = full ? t0 + (2 * Math.PI * i) / kids.length : t0 + Math.PI * (i + 0.5) / kids.length;
-    frOrbit(k, x + ringR * Math.cos(t), y + ringR * Math.sin(t), kr, depth + 1, out, { x, y }, steps);
-  });
-}
-
-// Lay the orbit out in unit space, then scale and centre its bounding box (plus label room) on the canvas.
-function frFit(w, h) {
-  const raw = [];
-  frOrbit(frFocus(), 0, 0, 100, 0, raw, null);
-  const x0 = Math.min(...raw.map((i) => i.x - i.r)), x1 = Math.max(...raw.map((i) => i.x + i.r));
-  const y0 = Math.min(...raw.map((i) => i.y - i.r)), y1 = Math.max(...raw.map((i) => i.y + i.r + 14));
-  const s = Math.min((w - 40) / (x1 - x0), (h - 40) / (y1 - y0), (Math.min(w, h) * 0.3) / 100);
-  const ox = w / 2 - ((x0 + x1) / 2) * s, oy = h / 2 - ((y0 + y1) / 2) * s;
-  const map = (p) => p && { x: ox + p.x * s, y: oy + p.y * s };
-  return raw.map((i) => ({ ...i, x: ox + i.x * s, y: oy + i.y * s, r: i.r * s, parent: map(i.parent) }));
-}
-
 function frDraw() {
   const canvas = $("#fr-canvas");
   if (!canvas || !FR.ready) return;
-  const { ctx, w, h } = frResize(canvas);
+  const { ctx, w, h } = canvasResize(canvas);
   if (w < 10 || h < 10) return;
   const col = frColors();
   ctx.clearRect(0, 0, w, h);
@@ -174,19 +101,18 @@ function frDraw() {
 }
 
 function frDrawLabels(ctx, items, col) {
-  const placed = [];
-  ctx.lineJoin = "round";
-  for (const it of items) {
-    if (it.depth === 2 || it.r < 14) continue;
-    const txt = it.id === FR_ROOT ? "Core seed: P00 · N lines · P01–P10" : it.id;
-    ctx.font = it.center ? "700 13px system-ui,sans-serif" : "600 10.5px ui-monospace,monospace";
-    const tw = ctx.measureText(txt).width, x = it.x - tw / 2, y = it.y + it.r + (it.center ? 18 : 12);
-    const box = { x0: x - 2, y0: y - 11, x1: x + tw + 2, y1: y + 3 };
-    if (!it.center && placed.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0)) continue;
-    placed.push(box);
-    ctx.lineWidth = 4; ctx.strokeStyle = col.page; ctx.strokeText(txt, x, y);
-    ctx.fillStyle = col.ink; ctx.fillText(txt, x, y);
-  }
+  const entries = items
+    .filter((it) => it.depth !== 2 && it.r >= 14)
+    .map((it) => ({
+      txt: it.id === FR_ROOT ? "Core seed: P00 · N lines · P01–P10" : it.id,
+      font: it.center ? "700 13px system-ui,sans-serif" : "600 10.5px ui-monospace,monospace",
+      x: it.x,
+      y: it.y + it.r + (it.center ? 18 : 12),
+      align: "center",
+      force: it.center,
+      haloWidth: 4
+    }));
+  canvasDrawLabels(ctx, entries, col.page, col.ink, 4);
 }
 
 function frCrumbs() {
@@ -296,16 +222,18 @@ function frHit(ev) {
 }
 
 function frTip(hit) {
-  const tip = $("#fr-tip"), { best, dot, x, y } = hit;
-  if (!best) { tip.hidden = true; return; }
-  tip.hidden = false;
-  tip.style.left = Math.min(x + 14, $("#fr-canvas").clientWidth - 290) + "px";
-  tip.style.top = Math.max(8, y - 10) + "px";
-  if (dot) { tip.innerHTML = `<strong>${esc(dot)}</strong><br>${esc((MODS.get(dot).title || "").slice(0, 110))}<br>click to highlight in every copy`; return; }
-  if (best.id === FR_ROOT) { tip.innerHTML = `<strong>Core seed</strong><br>${FR.seed.length} core modules`; return; }
-  const ru = frReuse(best.id).map((r) => `${r.g.key} ${r.all}/${r.total}`).join(" · ");
-  tip.innerHTML = `<strong>${esc(best.id)}</strong><br>${esc((MODS.get(best.id).title || "").slice(0, 110))}<br>core reused: ${ru}<br>` +
-    `built on ${FR.kids.get(best.id).length} modules above the core · click to open`;
+  const { best, dot, x, y } = hit;
+  let html = "";
+  if (dot) {
+    html = `<strong>${esc(dot)}</strong><br>${esc((MODS.get(dot).title || "").slice(0, 110))}<br>click to highlight in every copy`;
+  } else if (best && best.id === FR_ROOT) {
+    html = `<strong>Core seed</strong><br>${FR.seed.length} core modules`;
+  } else if (best) {
+    const ru = frReuse(best.id).map((r) => `${r.g.key} ${r.all}/${r.total}`).join(" · ");
+    html = `<strong>${esc(best.id)}</strong><br>${esc((MODS.get(best.id).title || "").slice(0, 110))}<br>core reused: ${ru}<br>` +
+      `built on ${FR.kids.get(best.id).length} modules above the core · click to open`;
+  }
+  canvasTip($("#fr-tip"), $("#fr-canvas"), x, y, html, 290);
 }
 
 function frBindControls() {

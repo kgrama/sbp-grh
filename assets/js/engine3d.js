@@ -109,7 +109,7 @@ function d3Palette() {
 function d3Draw() {
   const canvas = $("#d3-canvas");
   if (!canvas || !d3State.nodes.length) return;
-  const { ctx, w, h } = frResize(canvas);
+  const { ctx, w, h } = canvasResize(canvas);
   if (w < 10 || h < 10) return;
   ctx.clearRect(0, 0, w, h);
   const col = d3Palette();
@@ -181,18 +181,18 @@ function d3DrawNodes(ctx, col) {
 // Labels drawn after all nodes, highest priority and nearest first; overlapping ones are skipped.
 function d3DrawLabels(ctx, labels, col) {
   labels.sort((a, b) => b.pri - a.pri || b.it.z - a.it.z);
-  const placed = [];
-  ctx.lineJoin = "round";
-  for (const l of labels) {
+  const entries = labels.map((l) => {
     const big = l.pri === 2;
-    ctx.font = big ? "700 12px system-ui,sans-serif" : "600 10.5px ui-monospace,monospace";
-    const x = l.it.sx + l.it.r + 5, y = l.it.sy + 3.5;
-    const box = { x0: x - 2, y0: y - 11, x1: x + ctx.measureText(l.txt).width + 2, y1: y + 3 };
-    if (!big && placed.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0)) continue;
-    placed.push(box);
-    ctx.lineWidth = 3; ctx.strokeStyle = col.halo; ctx.strokeText(l.txt, x, y);
-    ctx.fillStyle = col.txt; ctx.fillText(l.txt, x, y);
-  }
+    return {
+      txt: l.txt,
+      font: big ? "700 12px system-ui,sans-serif" : "600 10.5px ui-monospace,monospace",
+      x: l.it.sx + l.it.r + 5,
+      y: l.it.sy + 3.5,
+      force: big,
+      haloWidth: 3
+    };
+  });
+  canvasDrawLabels(ctx, entries, col.halo, col.txt, 3);
 }
 
 function d3StepLoop() {
@@ -234,14 +234,11 @@ function d3HitAt(ev) {
 }
 
 function d3Hover(ev) {
-  const { best, x, y } = d3HitAt(ev), tip = $("#d3-tip");
+  const { best, x, y } = d3HitAt(ev);
   const nid = best ? best.nd.id : null;
   if (nid !== d3State.hoverId) { d3State.hoverId = nid; d3Draw(); }
-  if (!best) { tip.hidden = true; return; }
-  tip.hidden = false;
-  tip.style.left = Math.min(x + 14, $("#d3-canvas").clientWidth - 270) + "px";
-  tip.style.top = Math.max(8, y - 10) + "px";
-  tip.innerHTML = `<strong>${esc(best.nd.id)}</strong><br>${esc((best.nd.sub || "").slice(0, 110))}`;
+  const html = best ? `<strong>${esc(best.nd.id)}</strong><br>${esc((best.nd.sub || "").slice(0, 110))}` : "";
+  canvasTip($("#d3-tip"), $("#d3-canvas"), x, y, html, 270);
 }
 
 function d3BindCanvas() {

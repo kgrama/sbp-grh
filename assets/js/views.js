@@ -39,7 +39,7 @@ function walkHTML() {
     step("Work through the exercises.", `Select <em>Start the exercises</em>. Each exercise opens on its own, with a hint and a solution you can unfold. <em>Mark as solved and continue</em> takes you to the next one you have not solved. Your progress is kept in this browser, and <em>Back to the exercise list</em> shows what is solved and what is left.`) +
     step("See how the proof fits together.", `From the bar at the top of a workbook, open the <em>Flowchart</em>: the card's Coq declarations in order, with arrows from each declaration to the ones that use it. Select a node to read its statement, source and assumptions. <em>PDF</em> gives the same card for printing.`) +
     step("Check it against the Coq source.", `Back on this page, open <em>Coq declaration, files and hardware run</em> under any row for the main theorem, its file and line, its assumptions, and <em>Run on hardware</em>. Declarations and Coq modules, in the Analytic Engine sidebar, list every declaration and module behind the cards.`) +
-    step("Come back.", `<em>Map</em> at the top of every workbook and flowchart returns here. OpenAI and Anthropic, in the Publications sidebar, list the December 2026 releases and the cards that correspond to them.`) +
+    step("Come back.", `<em>Map</em> at the top of every workbook and flowchart returns here. OpenAI and Anthropic, in the Publications sidebar, list the tracked external releases and the cards that correspond to them.`) +
     `</ol>`;
 }
 function renderHelp() {
@@ -75,7 +75,6 @@ function renderHelp() {
 }
 
 const resultRow = (c, kind, extraTags, extraLinks, quickExtra) => {
-  const md = c.main_decl;
   const num = kind === "explainer" ? `Explainer ${c.index}` : `Statement ${c.index}`;
   return `<div class="card">` +
     `<h3><a href="${page(c, "-workbook.html")}">${esc(c.title)}</a></h3>` +
@@ -89,10 +88,7 @@ const resultRow = (c, kind, extraTags, extraLinks, quickExtra) => {
     `</div>` +
     `<details class="res-more"><summary>Coq declaration, files and hardware run</summary><div>` +
     noteBlock(c.status_note) +
-    (md ? `<div class="coq-decl-bar"><a href="${page(c, "-flowchart.html")}#${esc(md.id)}"><code>${brk(md.coq)}</code></a>` +
-      ` <a href="${esc(md.file)}"><code>${brk(md.file)}:${md.line}</code></a>` +
-      ` <span class="chip ax-${md.ax}">${AX[md.ax]}</span></div>` +
-      `<details class="coq-peek"><summary>Explicit Coq statement</summary><pre>${esc(md.src)}</pre></details>` : "") +
+    coqDeclBlock(c) +
     `<p>${c.n_nodes} Coq declarations in ${c.modules.map(modLink).join(" ")}</p>` +
     `<div class="acts"><a href="${page(c, "-flowchart.html")}">Flowchart</a><a href="${page(c, ".pdf")}" target="_blank" rel="noopener">PDF</a>${extraLinks}` +
     `<button type="button" class="hw-btn" data-hw="${esc(c.slug)}">Run on hardware</button></div>` +
