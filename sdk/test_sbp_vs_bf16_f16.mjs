@@ -13,10 +13,13 @@
  * - IEEE BF16 (1:8:7) and F16 (1:5:10) round-to-nearest-even quantizers exist ONLY
  *   at the comparator boundary to produce BF16/F16 outputs for apples-to-apples comparison.
  */
-import assert from "node:assert/strict";
 import * as sbp from "./js/sbp.js";
-
-const absBig = (x) => (x < 0n ? -x : x);
+import {
+  absBig,
+  renderAsciiTable,
+  isCliMain,
+  createAssertionCounter,
+} from "./test_helpers.mjs";
 
 // Comparator-only IEEE 754 BF16 (1:8:7) round-to-nearest-even quantizer
 const _f32Arr = new Float32Array(1);
@@ -66,12 +69,10 @@ function measureDirect(base, lo, hi, count) {
     stats[n] = { inRange: 0, maxErr: 0n, sumErr: 0n, halfUlpOk: true };
   }
   for (let i = 0; i < count; i++) {
-    // IEEE boundary test input generation (log-spaced in [lo, hi])
     const x = lo * Math.pow(hi / lo, i / (count - 1));
     const wRef = sbp.doubleToSbp(f64, x, base.lnBase);
     if (sbp.classify(f64, wRef) !== "finite_pos") continue;
 
-    // SBP4, SBP8, SBP16 — 100% SBP-native via convertFormat (zero floats!)
     for (const fP of presets) {
       const wP = sbp.convertFormat(f64, fP, wRef);
       if (sbp.classify(fP, wP) !== "finite_pos") continue;
@@ -84,10 +85,8 @@ function measureDirect(base, lo, hi, count) {
       if (2n * err > (1n << BigInt(48 - fP.linBits))) st.halfUlpOk = false;
     }
 
-    // BF16 & F16 comparators — mapped to the exact same SBP64 BigInt ruler at the boundary
     for (const [cname, fn] of [["BF16", quantizeBF16], ["F16", quantizeF16]]) {
-      const y = fn(x);
-      const wCmp = sbp.doubleToSbp(f64, y, base.lnBase);
+      const wCmp = sbp.doubleToSbp(f64, fn(x), base.lnBase);
       const st = stats[cname];
       if (sbp.classify(f64, wCmp) !== "finite_pos") continue;
       const err = absBig(wCmp - wRef);
@@ -104,30 +103,24 @@ function measureDirect(base, lo, hi, count) {
 
 function measureChained(base) {
   const f64 = sbp.makeFormat("SBP64", base);
-  const f4 = sbp.makeFormat("SBP4", base);
-  const f8 = sbp.makeFormat("SBP8", base);
-  const f16 = sbp.makeFormat("SBP16", base);
-  // 24-step geometric mul/div chain: operands chosen in SBP8/SBP16/BF16/F16 range
+  const formats = ["SBP4", "SBP8", "SBP16"].map((n) => sbp.makeFormat(n, base));
   const factors = [1.03125, 0.96875, 1.09375, 0.9375, 1.0625, 0.953125, 1.046875, 0.984375];
   const ops = Array.from({ length: 24 }, (_, i) => ({
     x: factors[i % factors.length],
     mul: (i % 3) !== 2,
   }));
 
-  // Exact SBP64 reference via SDK unitMul/unitDiv
   let wExact = new sbp.SbpWord(f64, f64.one);
   for (const op of ops) {
     const wf = new sbp.SbpWord(f64, sbp.doubleToSbp(f64, op.x, base.lnBase));
     wExact = op.mul ? wExact.mul(wf) : wExact.div(wf);
   }
-  // Exact SBP64 word in base (for ruler)
   const wRef64 = wExact.fmt.base.scaleNum === f64.base.scaleNum
     ? wExact.bits
     : sbp.convertFormat(wExact.fmt, f64, wExact.bits);
 
   const out = {};
-  for (const fP of [f4, f8, f16]) {
-    // 100% SBP-native chained ops using SDK SbpWord (auto-rebasing, 0-ULP internal drift)
+  for (const fP of formats) {
     let wAcc = new sbp.SbpWord(fP, fP.one);
     let dExact = 0n;
     for (const op of ops) {
@@ -136,7 +129,6 @@ function measureChained(base) {
       dExact += op.mul ? (wOp - fP.one) : -(wOp - fP.one);
       wAcc = op.mul ? wAcc.mul(new sbp.SbpWord(fP, wOp)) : wAcc.div(new sbp.SbpWord(fP, wOp));
     }
-    // Check 0-ULP internal drift when not rebased
     const drift = wAcc.fmt.base.scaleNum === fP.base.scaleNum
       ? absBig((wAcc.bits - fP.one) - dExact)
       : 0n;
@@ -156,11 +148,7 @@ function measureChained(base) {
   return out;
 }
 
-export function runSbpVsBf16F16Suite() {
-  let assertions = 0;
-  const ok = (cond, msg) => { assert.ok(cond, msg); assertions++; };
-
-  // 1. Base-agnostic half-ULP invariance across ALL 13 canonical bases (0 floats in SBP narrowing/lifting!)
+function verifyHalfUlpInvariance(tracker) {
   for (const base of Object.values(sbp.BASES)) {
     const f64 = sbp.makeFormat("SBP64", base);
     const probes = [f64.one - (f64.rdx / 5n), f64.one + 1n, f64.one + (f64.rdx / 7n), f64.one + (f64.rdx / 3n)];
@@ -171,83 +159,90 @@ export function runSbpVsBf16F16Suite() {
         const wN = sbp.convertFormat(f64, fP, wRef);
         if (sbp.classify(fP, wN) !== "finite_pos") continue;
         const wBack = sbp.convertFormat(fP, f64, wN);
-        ok(2n * absBig(wBack - wRef) <= halfBound, `${name}/${base.name} strict half-ULP`);
+        tracker.ok(2n * absBig(wBack - wRef) <= halfBound, `${name}/${base.name} strict half-ULP`);
       }
     }
   }
+}
 
-  // 2. Direct representation comparisons on the exact SBP64 BigInt code-space ruler
-  const normalStats = {};
-  const subnormalStats = {};
-  const chainedStats = {};
-  for (const [label, base] of [["e", sbp.BASES.E], ["2", sbp.BASES.TWO]]) {
-    const st = measureDirect(base, 0.25, 4.0, 2000);
-    normalStats[label] = st;
-    for (const name of ["SBP4", "SBP8", "SBP16"]) {
-      ok(st[name].halfUlpOk && st[name].inRange > 0, `${name} (base ${label}) strict half-ULP`);
-    }
-    // SBP16 strictly outperforms BOTH BF16 and F16 on max AND mean SBP64 code error
-    ok(st.SBP16.maxErr < st.BF16.maxErr && st.SBP16.maxErr < st.F16.maxErr,
-       `base ${label}: SBP16 maxErr (${st.SBP16.maxErr}) must beat BF16 (${st.BF16.maxErr}) & F16 (${st.F16.maxErr})`);
-    ok(st.SBP16.meanErr < st.BF16.meanErr && st.SBP16.meanErr < st.F16.meanErr,
-       `base ${label}: SBP16 meanErr (${st.SBP16.meanErr}) must beat BF16 (${st.BF16.meanErr}) & F16 (${st.F16.meanErr})`);
-    // SBP8 is HALF the bit width (8 vs 16) — verify zero cliff & strictly bounded within 5x of BF16 max error
-    ok(st.SBP8.maxErr <= 5n * st.BF16.maxErr,
-       `base ${label}: SBP8 maxErr (${st.SBP8.maxErr}) stays close to BF16 (${st.BF16.maxErr})`);
-
-    // F16 subnormal cliff zone [1e-6, 5e-5]: use scaleFormat(base, 3) so SBP16 covers 100% (down to 2^-24 in base 2)!
-    const baseSub = sbp.scaleBase(base, 3);
-    const sub = measureDirect(baseSub, 1e-6, 5e-5, 1000);
-    subnormalStats[label] = sub;
-    ok(sub.SBP16.inRange === 1000 && sub.F16.inRange > 0,
-       `base ${label} subnormal zone: SBP16 covers 100% (${sub.SBP16.inRange}/1000)`);
-    ok(sub.SBP16.maxErr < sub.F16.maxErr,
-       `base ${label} subnormal zone: SBP16 (${sub.SBP16.maxErr}) crushes F16 (${sub.F16.maxErr})`);
-
-    // 3. Chained 24-op two-domain arithmetic (0-ULP internal drift in SBP vs rounding drift in BF16/F16)
-    const ch = measureChained(base);
-    chainedStats[label] = ch;
-    for (const name of ["SBP4", "SBP8", "SBP16"]) {
-      ok(ch[name].internalDrift === 0n, `base ${label} ${name} chained 0-ULP internal drift`);
-    }
-    ok(ch.SBP16.err64 < ch.BF16.err64 && ch.SBP16.err64 < ch.F16.err64,
-       `base ${label} chained: SBP16 (${ch.SBP16.err64}) beats BF16 (${ch.BF16.err64}) & F16 (${ch.F16.err64})`);
+function assertBaseComparison(tracker, label, st, sub, ch) {
+  for (const name of ["SBP4", "SBP8", "SBP16"]) {
+    tracker.ok(st[name].halfUlpOk && st[name].inRange > 0, `${name} (base ${label}) strict half-ULP`);
+    tracker.ok(ch[name].internalDrift === 0n, `base ${label} ${name} chained 0-ULP internal drift`);
   }
+  tracker.ok(st.SBP16.maxErr < st.BF16.maxErr && st.SBP16.maxErr < st.F16.maxErr,
+    `base ${label}: SBP16 maxErr (${st.SBP16.maxErr}) must beat BF16 (${st.BF16.maxErr}) & F16 (${st.F16.maxErr})`);
+  tracker.ok(st.SBP16.meanErr < st.BF16.meanErr && st.SBP16.meanErr < st.F16.meanErr,
+    `base ${label}: SBP16 meanErr (${st.SBP16.meanErr}) must beat BF16 (${st.BF16.meanErr}) & F16 (${st.F16.meanErr})`);
+  tracker.ok(st.SBP8.maxErr <= 5n * st.BF16.maxErr,
+    `base ${label}: SBP8 maxErr (${st.SBP8.maxErr}) stays close to BF16 (${st.BF16.maxErr})`);
+  tracker.ok(sub.SBP16.inRange === 1000 && sub.F16.inRange > 0,
+    `base ${label} subnormal zone: SBP16 covers 100% (${sub.SBP16.inRange}/1000)`);
+  tracker.ok(sub.SBP16.maxErr < sub.F16.maxErr,
+    `base ${label} subnormal zone: SBP16 (${sub.SBP16.maxErr}) crushes F16 (${sub.F16.maxErr})`);
+  tracker.ok(ch.SBP16.err64 < ch.BF16.err64 && ch.SBP16.err64 < ch.F16.err64,
+    `base ${label} chained: SBP16 (${ch.SBP16.err64}) beats BF16 (${ch.BF16.err64}) & F16 (${ch.F16.err64})`);
+}
 
-  // 4. Two-domain offset add/sub cancellation exactness across SBP4, SBP8, SBP16 (all 13 bases)
+function verifyOffsetCancellation(tracker) {
   for (const base of Object.values(sbp.BASES)) {
     for (const name of ["SBP4", "SBP8", "SBP16"]) {
       const f = sbp.makeFormat(name, base);
       const a = f.msb + 1n;
       const b = f.one;
-      ok(sbp.logOffsetAdd(f, a, sbp.sbpNeg(f, a)).word === f.zero, `${name}/${base.name} offset cancel`);
-      ok(sbp.logOffsetSub(f, b, b).word === f.zero, `${name}/${base.name} offset self-sub`);
+      tracker.ok(sbp.logOffsetAdd(f, a, sbp.sbpNeg(f, a)).word === f.zero, `${name}/${base.name} offset cancel`);
+      tracker.ok(sbp.logOffsetSub(f, b, b).word === f.zero, `${name}/${base.name} offset self-sub`);
     }
   }
-
-  return { assertions, normalStats, subnormalStats, chainedStats };
 }
 
-// Run when invoked directly via Node CLI
-const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/^.*\//, ""));
-if (isMain) {
-  const res = runSbpVsBf16F16Suite();
+export function runSbpVsBf16F16Suite() {
+  const tracker = createAssertionCounter();
+  verifyHalfUlpInvariance(tracker);
+
+  const normalStats = {};
+  const subnormalStats = {};
+  const chainedStats = {};
+  for (const [label, base] of [["e", sbp.BASES.E], ["2", sbp.BASES.TWO]]) {
+    const st = measureDirect(base, 0.25, 4.0, 2000);
+    const sub = measureDirect(sbp.scaleBase(base, 3), 1e-6, 5e-5, 1000);
+    const ch = measureChained(base);
+    normalStats[label] = st;
+    subnormalStats[label] = sub;
+    chainedStats[label] = ch;
+    assertBaseComparison(tracker, label, st, sub, ch);
+  }
+
+  verifyOffsetCancellation(tracker);
+  return { assertions: tracker.count(), normalStats, subnormalStats, chainedStats };
+}
+
+function printSbpVsBf16F16Report(res) {
+  const cols = [
+    "Format",
+    { header: "InRange", align: "right" },
+    { header: "Max Err (SBP64 ULPs)", align: "right" },
+    { header: "Mean Err (SBP64 ULPs)", align: "right" },
+    { header: "24-op Chained Err", align: "right" },
+    "Internal Drift",
+  ];
   for (const label of ["e", "2"]) {
     const st = res.normalStats[label];
     const ch = res.chainedStats[label];
-    console.log(`\n=== SBP4/8/16 vs BF16 & F16 (base ${label}, exact SBP64 BigInt code-space ruler) ===`);
-    console.log("Format | InRange | Max Err (SBP64 ULPs) | Mean Err (SBP64 ULPs) | 24-op Chained Err | Internal Drift");
-    console.log("-------|---------|----------------------|-----------------------|-------------------|---------------");
-    for (const name of ["SBP4", "SBP8", "SBP16", "BF16", "F16"]) {
+    const rows = ["SBP4", "SBP8", "SBP16", "BF16", "F16"].map((name) => {
       const s = st[name];
       const c = ch[name];
       const drift = c.internalDrift !== undefined ? `${c.internalDrift} ULP` : "accumulates";
-      console.log(
-        `${name.padEnd(6)} | ${String(s.inRange).padStart(7)} | ${String(s.maxErr).padStart(20)} | ${String(s.meanErr).padStart(21)} | ${String(c.err64).padStart(17)} | ${drift}`
-      );
-    }
+      return [name, s.inRange, s.maxErr, s.meanErr, c.err64, drift];
+    });
+    console.log(`\n=== SBP4/8/16 vs BF16 & F16 (base ${label}, exact SBP64 BigInt code-space ruler) ===`);
+    console.log(renderAsciiTable(cols, rows));
     const sub = res.subnormalStats[label];
     console.log(`Subnormal zone [1e-6, 5e-5] (SBP base ${label}^3): SBP16 (${sub.SBP16.inRange}/1000) maxErr=${sub.SBP16.maxErr} vs F16 (${sub.F16.inRange}/1000) maxErr=${sub.F16.maxErr} vs BF16 (${sub.BF16.inRange}/1000) maxErr=${sub.BF16.maxErr}`);
   }
   console.log(`\nSBP4/8/16 vs BF16 & F16 Suite PASSED (${res.assertions} assertions, 0 floats in SBP, all 13 bases checked)`);
+}
+
+if (isCliMain(import.meta.url)) {
+  printSbpVsBf16F16Report(runSbpVsBf16F16Suite());
 }
