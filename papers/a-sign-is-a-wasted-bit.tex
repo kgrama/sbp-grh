@@ -1529,6 +1529,39 @@ SBP8 ($\vadd$, offset)   & $73.6\%$ & $24.0\%$ & $0.0\%$  & $1.5\%$  & $0.0\%$  
 \end{table}
 
 \FloatBarrier
+\subsection{Mathlib Triads: 8/16/32/64-bit \texttt{sqrt}, \texttt{exp}, and \texttt{log}}
+\label{app:triads}
+
+Following the \emph{unum-computing} triad comparison format across $8$, $16$, $32$, and $64$ bits (strict $k = 1$ for SBP, zero external metadata), Figures~\ref{fig:triad-8}--\ref{fig:triad-64} pair range precision, worst-case decimal digits per bin for \cn{sqrt}, \cn{exp}, and \cn{log} (evaluated against a 113-bit \cn{__float128} reference), and median digits versus throughput (evaluations per second). Across every width, SBP \cn{sqrt} executes as a single 1-bit arithmetic right shift on the integer displacement ($\approx 10^9$ evals/s, outpacing hardware \cn{float}, \cn{double}, and \cn{bfloat16}), and SBP \cn{log} reads the displacement $d$ directly with zero cancellation dip near $x = 1$. On the ultra-tight 8-bit base \cn{plastic} window ($[0.57, 1.71]$), all finite $|\ln x|$ fall below $\mathrm{min\_pos}$, leaving no in-range \cn{log} points.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.96\textwidth]{../sdk/docs/plots/triad_width_8.pdf}
+\caption{8-bit mathlib triad (\cn{sqrt}, \cn{exp}, \cn{log}) on $2^{-6.0} \dots 2^{7.9}$ comparing strict $k = 1$ SBP8 (base $10$, $e$, \cn{plastic}) against \cn{cfloat<8,4>}, \cn{posit<8,2>}, \cn{takum<8>}, \cn{takum_log<8>}, \cn{lns<8,6>}, and \cn{fixpnt<8,4>}.}
+\label{fig:triad-8}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.96\textwidth]{../sdk/docs/plots/triad_width_16.pdf}
+\caption{16-bit mathlib triad (\cn{sqrt}, \cn{exp}, \cn{log}) on $2^{-14.0} \dots 2^{16.0}$ comparing strict $k = 1$ SBP16 (base $10$, $e$, \cn{plastic}) against \cn{cfloat<16,5>}, \cn{posit<16,2>}, \cn{bposit<16,6,5>}, \cn{takum<16>}, \cn{takum_log<16>}, \cn{lns<16,12>}, \cn{fixpnt<16,8>}, and \cn{bfloat16}.}
+\label{fig:triad-16}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.96\textwidth]{../sdk/docs/plots/triad_width_32.pdf}
+\caption{32-bit mathlib triad (\cn{sqrt}, \cn{exp}, \cn{log}) on $2^{-120.0} \dots 2^{120.0}$ comparing strict $k = 1$ SBP32 (base $e$, $2$, \cn{plastic}) against \cn{cfloat<32,8>}, \cn{posit<32,2>}, \cn{bposit<32,6,5>}, \cn{takum<32>}, \cn{takum_log<32>}, \cn{lns<32,24>}, \cn{fixpnt<32,16>}, and hardware \cn{float}.}
+\label{fig:triad-32}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.96\textwidth]{../sdk/docs/plots/triad_width_64.pdf}
+\caption{64-bit mathlib triad (\cn{sqrt}, \cn{exp}, \cn{log}) on $2^{-192.0} \dots 2^{192.0}$ comparing strict $k = 1$ SBP64 (base $e$, $2$, \cn{plastic}) against \cn{cfloat<64,11>}, \cn{posit<64,2>}, \cn{bposit<64,6,5>}, \cn{takum<64>}, \cn{fixpnt<64,32>}, and hardware \cn{double}.}
+\label{fig:triad-64}
+\end{figure}
+
 \subsection{Quantization Error and Random-Walk Survival}
 \label{app:walks}
 
@@ -1703,11 +1736,15 @@ node sdk/js/test_sbp.mjs && node sdk/wasm/test_wasm.mjs && node sdk/wgsl/test_wg
 
 # 2. Stillwater Universal Docker benchmark (scalar, pure-integer AVX2 SIMD, plot data)
 ./run.sh test                        # test_sbp_simd + test_sbp_cpp
-./run.sh scalar                      # Fig. 10 + Tab. 14 (GCC 13.3.0, -O3 -march=native)
+./run.sh scalar                      # Fig. 14 + Tab. 14 (GCC 13.3.0, -O3 -march=native)
 ./run.sh simd                        # Tab. 15 (pure-integer AVX2, N = 4096)
 ./run.sh --live plots > /tmp/plot_data.json  # 16/32/64-bit (+f128/plastic) + 8-bit closures
 python3 sdk/bench/render_plots.py --data /tmp/plot_data.json
-# Container patch (unmodified image): sdk/bench/sbp64_f128_plastic_plots.patch
+./run.sh --live triad > /tmp/triad_data.json # Figs. 10-13: 8/16/32/64-bit sqrt/exp/log triads
+python3 sdk/bench/render_triad_plots.py --data /tmp/triad_data.json
+# Container patches (unmodified image):
+#   sdk/bench/sbp64_f128_plastic_plots.patch
+#   sdk/bench/triad_benchmarks.patch
 
 # 3. Exhaustive SBP8 associativity check (outputs: 8049258 1004)
 node --input-type=module -e '

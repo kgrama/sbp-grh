@@ -24,6 +24,7 @@ Modes (default: all):
   scalar      Run scalar throughput, range, accuracy, P00F.vadd drift, overflow
   simd        Run pure-integer AVX2/SSE2 SIMD vs float/double/complex/lns/posit
   plots       Emit precision-profile and 8-bit 256x256 closure JSON to stdout
+  triad       Emit 8/16/32/64-bit sqrt/exp/log triad JSON to stdout
   shell       Start an interactive bash shell inside the container (alias: bash)
   build       Build the Docker image only and exit
 
@@ -93,7 +94,7 @@ if [ "$#" -gt 0 ]; then
 fi
 
 case "$MODE" in
-    all|test|scalar|simd|plots|shell|bash|build)
+    all|test|scalar|simd|plots|triad|shell|bash|build)
         ;;
     *)
         echo "Error: unknown mode: ${MODE}" >&2

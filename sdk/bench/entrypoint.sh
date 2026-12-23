@@ -23,7 +23,7 @@ if [ -f /work/sdk/c/sbp.c ]; then
 elif [ "${SBP_REBUILD:-0}" = "1" ]; then
     REBUILD=1
 fi
-if [ -f /work/sdk/bench/export_universal_plots.cpp ]; then
+if [ -f /work/sdk/bench/export_universal_plots.cpp ] || [ -f /work/sdk/bench/export_triad_benchmarks.cpp ]; then
     BENCH_SRC="/work/sdk/bench"
     REBUILD=1
 fi
@@ -64,6 +64,10 @@ build_if_needed() {
             g++ -std=c++20 -fext-numeric-literals -O3 -march="${ARCH}" -I"${SDK_C}" \
                 "${objs[@]}" "${BENCH_SRC}/export_universal_plots.cpp" -o "${BIN_DIR}/export_universal_plots" -lm -lquadmath
             ;;
+        export_triad_benchmarks)
+            g++ -std=c++20 -fext-numeric-literals -O3 -march="${ARCH}" -I"${SDK_C}" \
+                "${objs[@]}" "${BENCH_SRC}/export_triad_benchmarks.cpp" -o "${BIN_DIR}/export_triad_benchmarks" -lm -lquadmath
+            ;;
     esac
 }
 
@@ -89,6 +93,11 @@ run_plots() {
     "${BIN_DIR}/export_universal_plots"
 }
 
+run_triad() {
+    build_if_needed export_triad_benchmarks
+    "${BIN_DIR}/export_triad_benchmarks"
+}
+
 case "$MODE" in
     all)
         run_test
@@ -109,11 +118,14 @@ case "$MODE" in
     plots)
         run_plots
         ;;
+    triad)
+        run_triad
+        ;;
     shell|bash)
         exec /bin/bash "$@"
         ;;
     *)
-        echo "Usage: sbp-universal-bench [all|test|scalar|simd|plots|shell]" >&2
+        echo "Usage: sbp-universal-bench [all|test|scalar|simd|plots|triad|shell]" >&2
         exit 2
         ;;
 esac
