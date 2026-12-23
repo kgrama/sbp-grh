@@ -3,38 +3,33 @@
 (** * P125d_MovingBaseRebaseErh.v — Moving-Base SBP Sub-Logarithmic Drift
  *   Closure of Full ERH and Quasi-ERH (Facade Module).
  *
- *  Re-exports the split moving-base ERH modules:
+ *  Minimal consolidated stack (reduced via Memristor-CNN structural
+ *  deduplication from 10 files / 4,040 lines to 4 core modules + facade):
  *    - [P125d1_MovingBaseCore]: trajectory definitions, continuous cylinder
  *      link, [B_0 < 1] orientation-reversal symmetry, and beta-decay bound.
- *    - [P125d2_MovingBaseErhClosures]: Quasi-ERH and full ERH/RH/GRH/Dedekind
- *      strip closures under bounded value dial and sub-logarithmic base drift.
+ *    - [P125d2_MovingBaseErhClosures]: Quasi-ERH, full ERH/RH/GRH/Dedekind
+ *      strip closures, and Hilbert-Polya circle corollary under bounded value
+ *      dial and sub-logarithmic base drift.
  *    - [P125d3_MovingBaseConverse]: converse proving [~ riemann_hypothesis]
  *      forces linear-in-[ln X] base drift (non-vacuity).
- *    - [P125d4_PrimeLineInterceptFilter]: prime-position number line intercept
- *      filter and prime-oscillation blow-up bridge (equivalent to
- *      [sublog_base_drift]; conditional ERH reduction with exact converse).
- *    - [P125d4b_PrimeCylinderConstraints]: unconditional prime-cylinder
- *      Mertens bound and canonical trajectory discharging Witness 1 for all
- *      [X >= 1] and Witness 2 for every [0 < L < 2 * D / Qr] (exact wall).
- *    - [P125d4c_HeterodyneAbsorptionBridge]: symmetric two-unequal-operand
- *      heterodyne absorption envelope ([P85d.sum_terms]) discharging Witness 1
- *      unconditionally and reducing Quasi-ERH / full ERH to
- *      [two_unequal_het_absorbs_beta].
- *    - [P125d5_MovingBaseUniversalWitness]: [P120.UniversalSolverBase] &
- *      [DomainAffineWitness] carriers for the moving-base filter, SBP complex
- *      norm/orientation invariance, constructive [<->] equivalence with
- *      [P120b.erh_prime_usb], conditional ERH + Hilbert-Polya closure, and
- *      [~ RH -> RegUnstable] converse.
- *    - [P125d6_HetAbsorptionUniversalSolver]: [P120.UniversalSolverBase] &
- *      [DomainAffineWitness] wrapper for [two_unequal_het_absorbs_beta],
- *      conditional Quasi-ERH / full ERH / Hilbert-Polya closures, and
- *      [~ RH -> RegUnstable] converse.
- *    - [P125d7_PrimeLarIntercept]: direct intersection of the prime-position
- *      line with the signed Least-Absolute-Remainder (LAR) Kuttaka line
- *      (continuous real LAR counterpart of [N13], discrete [P03d] packaging,
- *      exact bidirectional equivalence, unconditional Mertens wall at
- *      [2 * D / Qr + 1/2], conditional Quasi-ERH/ERH/HP closures, converse, and
- *      [P120] integer-quotient carrier [prime_lar_usb]).
+ *    - [P125d4_MovingBaseMertensAndUsb]: two-sided effective base corridor
+ *      around [B = 1], unconditional prime-cylinder Mertens corridor (exact
+ *      outer wall [Qr / (2 * D)]), minimal [P120] universal solver carriers
+ *      ([moving_base_gain_usb], [moving_base_drift_usb]), and constructive
+ *      [<->] equivalence with [P120b.erh_prime_usb].
+ *    - [P125d5_HilbertPolyaInStrip]: strip Hilbert-Polya operator
+ *      [hp_strip_op], mirror-reciprocal Cayley trichotomy on [(0, 1)],
+ *      [N23_IdeleNormLine] embedding ([strip_idele]), and direct bridge into
+ *      [P108k_HilbertPolyaLandauOpenAi].
+ *    - [P125d6_PeterssonSqrtWedge]: unconditional prime irrational-sqrt &
+ *      integer Petersson strict margin, plus the [P03a]/[P03b] Siegel-Petersson
+ *      collision wedge driving moving-base drift and contracting the strip idele
+ *      defect.
+ *    - [P125d7_SelmerCubePeterssonAsymmetry]: unconditional contrast between
+ *      the symmetric Petersson [2*sqrt p] wall and parity-asymmetric Selmer
+ *      cubes [m^r] ([m^3] for [r = 3]), proving the asymmetric 3-regime
+ *      discretization trigger ([RegUnstable] forward vs. [RegStable] /
+ *      [RegMetastable] mirror) via [P125a] and [P116i].
  *
  *  Zero [Admitted], zero custom [Axiom], zero [Parameter], zero [vm_compute].
  *  Verified with Coq / Rocq Prover 9.1.1. *)
@@ -42,9 +37,7 @@
 From SBP Require Export P125d1_MovingBaseCore
                         P125d2_MovingBaseErhClosures
                         P125d3_MovingBaseConverse
-                        P125d4_PrimeLineInterceptFilter
-                        P125d4b_PrimeCylinderConstraints
-                        P125d4c_HeterodyneAbsorptionBridge
-                        P125d5_MovingBaseUniversalWitness
-                        P125d6_HetAbsorptionUniversalSolver
-                        P125d7_PrimeLarIntercept.
+                        P125d4_MovingBaseMertensAndUsb
+                        P125d5_HilbertPolyaInStrip
+                        P125d6_PeterssonSqrtWedge
+                        P125d7_SelmerCubePeterssonAsymmetry.

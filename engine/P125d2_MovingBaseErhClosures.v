@@ -16,17 +16,19 @@
  *  Verified with Coq / Rocq Prover 9.1.1. *)
 
 From Stdlib Require Import ZArith Znumtheory List Reals Lra Lia.
-From SBP Require Import N06_RebaseLine N26_ComplexPrimitiveLine
+From SBP Require Import N05_ContinuousLine N06_RebaseLine N26_ComplexPrimitiveLine
                         P00R_CylinderEquivalence P85f1_ComplexSeriesCore
                         P87an1_ComplexPrimitiveCylCore
                         P87ap_LandauRightHalfZeroFree P87k_DirichletCylinderL
                         P108a_RiemannStripEta P108g_ErhComparisonBridge
+                        P108h_CfKuttakaSpectralOp P108n_HilbertPolyaCircleClosure
                         P108o_ZeroToPrimeOscillation
                         P108q1_RamanujanCfStepCore P108s1_FiniteConductorCore
                         P108u_EisensteinDedekindZetaErh P108v_QuadraticAbelianErh
                         P108w_PrimeBlowupFilterErh
                         P116e_NSInstabilityAndForcedBridge
                         P116j_UnforcedNsErhEmbodiment
+                        P87ad1_GraySpectralPinpoint
                         P125d1_MovingBaseCore.
 Import ListNotations.
 
@@ -127,4 +129,31 @@ Proof.
   exists c_q; intros eps Heps.
   exact (sublog_moving_base_implies_unforced_ns_confinement Qr lnB0 Qb lnBb Mr Mb D
            q c_q rho_c beta_c HQr HlnB0 HQb Hval Hgain Hsub eps Heps).
+Qed.
+
+Corollary sublog_moving_base_closes_hilbert_polya :
+  forall (Qr lnB0 Qb lnBb Mr Mb D : R) (W_op : Z) (gs : list Z) (alpha : R),
+    0 < Qr -> lnB0 <> 0 -> 0 < Qb -> (1 <= W_op)%Z -> gs <> [] ->
+    (forall q : Z, (1 < q)%Z ->
+       exists (c_q : R) (rho_c beta_c : nat -> R),
+         value_dial_bounded Mr D rho_c /\
+         prime_gain_on_moving_base Qr lnB0 Qb lnBb Mr Mb q c_q rho_c beta_c /\
+         sublog_base_drift Qb lnBb Mb beta_c) ->
+    forall s : C, in_critical_strip s -> eta_zero s ->
+      u_closed_to_S1 (fst s) = (-1, 0) /\
+      c_norm2 (cayley_S1 (snd s, u_sign_mirror - fst s)) = 1 /\
+      exists (V_op : Z -> R) (f : Z -> C) (lam : C),
+        is_hermitian (gray_mirror_grid W_op gs) (cf_kuttaka_op W_op alpha V_op) /\
+        (forall g, cf_kuttaka_op W_op alpha V_op f g = c_mul lam (f g)) /\
+        0 < fst (c_inner_sum (gray_mirror_grid W_op gs) f f) /\
+        snd lam = 0 /\ s = (u_sign_mirror, fst lam).
+Proof.
+  intros Qr lnB0 Qb lnBb Mr Mb D W_op gs alpha HQr HlnB0 HQb HW Hgs Hall s Hs Hz.
+  destruct (sublog_moving_base_closes_full_erh Qr lnB0 Qb lnBb Mr Mb D HQr HlnB0 HQb Hall)
+    as [_ [Hrh _]].
+  destruct (hilbert_polya_circle_four_way_iff_rh W_op gs alpha HW Hgs) as [H1 [H2 H3]].
+  pose proof (proj1 H1 Hrh) as HP1.
+  pose proof (proj1 H2 HP1) as HP2.
+  pose proof (proj1 H3 HP2) as HP3.
+  exact (conj (HP1 s Hs Hz) (conj (HP2 s Hs Hz) (HP3 s Hs Hz))).
 Qed.
