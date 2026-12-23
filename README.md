@@ -46,4 +46,4 @@ Pass `--no-pdf` to `build_cards.py` to skip the Docker `texlive/texlive` (`--use
 
 ## License
 
-The files written for this repository are under `LICENSE.md`: the PolyForm Noncommercial License 1.0.0 with its patent license and patent defense sections removed. No patent license is granted. Text taken from other repositories keeps the license of its source, as stated above.
+The files written for this repository are under `LICENSE.md`: the PolyForm Noncommercial License 1.0.0 with its patent license and patent defense sections removed, and modified to state explicitly that AI/ML model training is a commercial use (not permitted without a separate written license). No patent license is granted. Text taken from other repositories keeps the license of its source, as stated above.

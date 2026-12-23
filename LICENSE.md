@@ -2,8 +2,9 @@
 
 These terms are the PolyForm Noncommercial License 1.0.0
 <https://polyformproject.org/licenses/noncommercial/1.0.0>
-with its Patent License and Patent Defense sections removed
-and one sentence added to No Other Rights.
+with its Patent License and Patent Defense sections removed,
+one sentence added to No Other Rights, and explicit terms
+clarifying that model training is a commercial use.
 
 Required Notice: Copyright (c) 2026 kgrama
 
@@ -50,14 +51,23 @@ permitted purpose.
 
 ## Noncommercial Purposes
 
-Any noncommercial purpose is a permitted purpose.
+Any noncommercial purpose is a permitted purpose.  For the
+purposes of these terms, training, fine-tuning, reinforcement
+learning, distillation, or weight generation of any artificial
+intelligence or machine-learning model (including incorporating
+the software, its proofs, documentation, or outputs into a
+training dataset or commercial retrieval index) is a commercial
+use and is not a permitted purpose, unless authorized by a
+separate written license from the licensor.
 
 ## Personal Uses
 
 Personal use for research, experiment, and testing for
 the benefit of public knowledge, personal study, private
 entertainment, hobby projects, amateur pursuits, or religious
-observance, without any anticipated commercial application,
+observance, without any anticipated commercial application
+(and excluding model training as described in
+[Noncommercial Purposes](#noncommercial-purposes)),
 is use for a permitted purpose.
 
 ## Noncommercial Organizations
@@ -67,7 +77,10 @@ public research organization, public safety or health
 organization, environmental protection organization,
 or government institution is use for a permitted purpose
 regardless of the source of funding or obligations resulting
-from the funding.
+from the funding, except that model training as described in
+[Noncommercial Purposes](#noncommercial-purposes) remains a
+commercial use and is not a permitted purpose without a
+separate written license from the licensor.
 
 ## Fair Use
 
@@ -80,7 +93,9 @@ These terms do not allow you to sublicense or transfer any of
 your licenses to anyone else, or prevent the licensor from
 granting licenses to anyone else.  These terms do not imply
 any other licenses.  In particular, these terms grant no
-patent license of any kind, express or implied.
+patent license of any kind, express or implied, and no license
+for model training as described in
+[Noncommercial Purposes](#noncommercial-purposes).
 
 ## Violations
 
