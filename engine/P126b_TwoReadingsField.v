@@ -5,12 +5,15 @@
  *
  *  All curve and endomorphism ops act exclusively on boundary-entered W-bit
  *  SBP words through [SbpTwoReadingFp]. Provides the pure zero-mul/zero-inv
- *  [sbp_two_readings_dlog_carrier], universal [sbp_p00g_fp_carrier], and
- *  unified [P00F]/[P00G]/[N06] two-readings & rebase-encoding theorem.
+ *  [sbp_two_readings_dlog_carrier], universal [sbp_p00g_fp_carrier],
+ *  unified [P00F]/[P00G]/[N06] two-readings & rebase-encoding theorem, and
+ *  Section 4 [mod g] offset-read bridge ([sbp_mod_g_offset_read_native],
+ *  [sbp_ecc_three_mod_offset_reads]) tying [rd_ang_mod g] simultaneously to
+ *  [rd_log], [rd_lin], [rd_fp_exp], and GLV [mod n] scalar reads.
  *
  *  Verified with Coq / Rocq Prover 9.1.1. *)
 
-From Stdlib Require Import ZArith Znumtheory Bool Setoid Morphisms Lia.
+From Stdlib Require Import ZArith Znumtheory Bool Reals Lra Setoid Morphisms Lia.
 From SBP Require Import P00_NumberLine P00C_Integers
                         P00E_NumberLineOps
                         P00G_ReadingDomains P00O_UniversalDomains
@@ -304,3 +307,94 @@ Proof.
       with (sbp_code_to_z W ca * (sbp_code_to_z W cb * kuttaka_mod_inv p (sbp_code_to_z W cb))) by ring.
     rewrite (kuttaka_mod_inv_res_eq p _ Hp Hbnz), Z.mul_1_r. reflexivity.
 Defined.
+
+(** ========================================================================= *)
+(** 4. [mod g] OFFSET READ & SIMULTANEOUS LOG / ECC READING BRIDGE            *)
+(** ========================================================================= *)
+
+Definition sbp_mod_g_offset_read (g d : Z) : Z :=
+  rd_ang_mod g d.
+
+Theorem sbp_mod_g_offset_read_native :
+  forall (g : Z) (Q lnB : R),
+    0 < g ->
+    (0 < Q)%R ->
+    (0 < lnB)%R ->
+    native_ops Z (line_add_mod 0 g) 0 (line_reflect_mod 0 g) (sbp_mod_g_offset_read g) /\
+    (forall a b : Z,
+       res_eq g (sbp_mod_g_offset_read g (line_add_mod 0 g a b)) (a + b) /\
+       res_eq g (sbp_mod_g_offset_read g (line_sub_mod 0 g a b)) (a - b) /\
+       res_eq g (sbp_mod_g_offset_read g (line_reflect_mod 0 g a)) (- a)) /\
+    (forall (x : Z) (k : nat),
+       rd_log Q lnB (line_integrate x k) =
+         (rd_log Q lnB x * pow (rd_log Q lnB 1) k)%R /\
+       rd_lin Q lnB (line_integrate x k) =
+         (rd_lin Q lnB x + INR k * rd_lin Q lnB 1)%R /\
+       sbp_mod_g_offset_read g (line_integrate x k) =
+         line_add_mod 0 g (sbp_mod_g_offset_read g x) (sbp_mod_g_offset_read g (Z.of_nat k))) /\
+    (forall x : Z,
+       sbp_mod_g_offset_read g (line_integrate x (Z.to_nat g)) = sbp_mod_g_offset_read g x).
+Proof.
+  intros g Q lnB Hg HQ HlnB.
+  split; [exact (angular_offsets_native g Hg) |].
+  split.
+  - intros a b.
+    unfold res_eq, res_red, sbp_mod_g_offset_read, rd_ang_mod.
+    repeat split.
+    + rewrite line_add_mod_zero, !Z.mod_mod by lia. reflexivity.
+    + rewrite line_sub_mod_zero, !Z.mod_mod by lia. reflexivity.
+    + rewrite line_reflect_mod_zero, !Z.mod_mod by lia. reflexivity.
+  - split.
+    + intros x k.
+      exact (integral_switches_domains Q lnB g HQ Hg x k).
+    + intro x.
+      unfold sbp_mod_g_offset_read, rd_ang_mod, line_integrate.
+      rewrite Z2Nat.id by lia.
+      replace (x + g) with (x + 1 * g) by ring.
+      exact (Z_mod_plus_full x 1 g).
+Qed.
+
+Theorem sbp_ecc_three_mod_offset_reads :
+  forall (p n g : Z) (Q lnB : R),
+    Z.prime p ->
+    2 < p ->
+    0 < n ->
+    (0 < Q)%R ->
+    (0 < lnB)%R ->
+    native_ops Z (line_add_mod 0 p) 0 (line_reflect_mod 0 p) (sbp_mod_g_offset_read p) /\
+    native_ops Z (line_add_mod 0 (p - 1)) 0 (line_reflect_mod 0 (p - 1)) (sbp_mod_g_offset_read (p - 1)) /\
+    native_ops Z (line_add_mod 0 n) 0 (line_reflect_mod 0 n) (sbp_mod_g_offset_read n) /\
+    (forall (x : Z) (k : nat),
+       rd_log Q lnB (line_integrate x k) =
+         (rd_log Q lnB x * pow (rd_log Q lnB 1) k)%R /\
+       sbp_mod_g_offset_read p (line_integrate x k) =
+         line_add_mod 0 p (sbp_mod_g_offset_read p x) (sbp_mod_g_offset_read p (Z.of_nat k)) /\
+       sbp_mod_g_offset_read (p - 1) (line_integrate x k) =
+         line_add_mod 0 (p - 1) (sbp_mod_g_offset_read (p - 1) x) (sbp_mod_g_offset_read (p - 1) (Z.of_nat k)) /\
+       sbp_mod_g_offset_read n (line_integrate x k) =
+         line_add_mod 0 n (sbp_mod_g_offset_read n x) (sbp_mod_g_offset_read n (Z.of_nat k))) /\
+    (forall e : Z, rd_fp_exp p g (sbp_mod_g_offset_read (p - 1) e) = rd_fp_exp p g e) /\
+    (forall k1 k2 lam k : Z,
+       res_eq n (k1 + k2 * lam) k ->
+       sbp_mod_g_offset_read n (k1 + k2 * lam) = sbp_mod_g_offset_read n k).
+Proof.
+  intros p n g Q lnB _ Hp2 Hn HQ HlnB.
+  destruct (sbp_mod_g_offset_read_native p Q lnB ltac:(lia) HQ HlnB) as [Hp_nat [_ [Hp_int _]]].
+  destruct (sbp_mod_g_offset_read_native (p - 1) Q lnB ltac:(lia) HQ HlnB) as [Hpm_nat [_ [Hpm_int _]]].
+  destruct (sbp_mod_g_offset_read_native n Q lnB Hn HQ HlnB) as [Hn_nat [_ [Hn_int _]]].
+  split; [exact Hp_nat |].
+  split; [exact Hpm_nat |].
+  split; [exact Hn_nat |].
+  split.
+  - intros x k.
+    destruct (Hp_int x k) as [Hlog [_ Hp_step]].
+    destruct (Hpm_int x k) as [_ [_ Hpm_step]].
+    destruct (Hn_int x k) as [_ [_ Hn_step]].
+    exact (conj Hlog (conj Hp_step (conj Hpm_step Hn_step))).
+  - split.
+    + intro e. unfold rd_fp_exp, sbp_mod_g_offset_read, rd_ang_mod.
+      rewrite Z.mod_mod by lia. reflexivity.
+    + intros k1 k2 lam k Hres.
+      unfold sbp_mod_g_offset_read, rd_ang_mod.
+      exact Hres.
+Qed.
