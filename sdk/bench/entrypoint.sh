@@ -23,7 +23,7 @@ if [ -f /work/sdk/c/sbp.c ]; then
 elif [ "${SBP_REBUILD:-0}" = "1" ]; then
     REBUILD=1
 fi
-if [ -f /work/sdk/bench/export_universal_plots.cpp ] || [ -f /work/sdk/bench/export_triad_benchmarks.cpp ]; then
+if [ -f /work/sdk/bench/export_universal_plots.cpp ] || [ -f /work/sdk/bench/export_triad_benchmarks.cpp ] || [ -f /work/sdk/bench/export_complex_and_l96.cpp ]; then
     BENCH_SRC="/work/sdk/bench"
     REBUILD=1
 fi
@@ -68,6 +68,10 @@ build_if_needed() {
             g++ -std=c++20 -fext-numeric-literals -O3 -march="${ARCH}" -I"${SDK_C}" \
                 "${objs[@]}" "${BENCH_SRC}/export_triad_benchmarks.cpp" -o "${BIN_DIR}/export_triad_benchmarks" -lm -lquadmath
             ;;
+        export_complex_and_l96)
+            g++ -std=c++20 -fext-numeric-literals -O3 -march="${ARCH}" -I"${SDK_C}" \
+                "${objs[@]}" "${BENCH_SRC}/export_complex_and_l96.cpp" -o "${BIN_DIR}/export_complex_and_l96" -lm -lquadmath
+            ;;
     esac
 }
 
@@ -98,6 +102,11 @@ run_triad() {
     "${BIN_DIR}/export_triad_benchmarks"
 }
 
+run_complex_l96() {
+    build_if_needed export_complex_and_l96
+    "${BIN_DIR}/export_complex_and_l96"
+}
+
 case "$MODE" in
     all)
         run_test
@@ -121,11 +130,14 @@ case "$MODE" in
     triad)
         run_triad
         ;;
+    complex_l96)
+        run_complex_l96
+        ;;
     shell|bash)
         exec /bin/bash "$@"
         ;;
     *)
-        echo "Usage: sbp-universal-bench [all|test|scalar|simd|plots|triad|shell]" >&2
+        echo "Usage: sbp-universal-bench [all|test|scalar|simd|plots|triad|complex_l96|shell]" >&2
         exit 2
         ;;
 esac
