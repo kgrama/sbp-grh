@@ -23,6 +23,10 @@ if [ -f /work/sdk/c/sbp.c ]; then
 elif [ "${SBP_REBUILD:-0}" = "1" ]; then
     REBUILD=1
 fi
+if [ -f /work/sdk/bench/export_universal_plots.cpp ]; then
+    BENCH_SRC="/work/sdk/bench"
+    REBUILD=1
+fi
 
 if [ "$REBUILD" = "1" ]; then
     BIN_DIR="/tmp/sbp-bench-bin"
@@ -57,8 +61,8 @@ build_if_needed() {
                 "${objs[@]}" "${BENCH_SRC}/bench_sbp_simd_universal.cpp" -o "${BIN_DIR}/bench_sbp_simd_universal" -lm
             ;;
         export_universal_plots)
-            g++ -std=c++20 -O3 -march="${ARCH}" -I"${SDK_C}" \
-                "${objs[@]}" "${BENCH_SRC}/export_universal_plots.cpp" -o "${BIN_DIR}/export_universal_plots" -lm
+            g++ -std=c++20 -fext-numeric-literals -O3 -march="${ARCH}" -I"${SDK_C}" \
+                "${objs[@]}" "${BENCH_SRC}/export_universal_plots.cpp" -o "${BIN_DIR}/export_universal_plots" -lm -lquadmath
             ;;
     esac
 }

@@ -39,9 +39,9 @@ export const PAPER_CATALOG = [
     pdf: "papers/a-sign-is-a-wasted-bit.pdf",
     tex: "papers/a-sign-is-a-wasted-bit.tex",
     badge: "SBP Suite Monograph",
-    title: "A Sign Is a Wasted Bit: Position, Mirrors, and Displacement in the SBP Number System",
-    summary: "Traces the sign-by-position word through mirror negation, uniform relative step (`P00B`), the unified virtual sign-mirror adder (`P00F.vadd`), rebase overflow, the log-polar cylinder, and an empirical evaluation across eight SDK language targets (C11, C++17, Rust, Go, Java, JavaScript, WebAssembly, and WGSL).",
-    modules: ["P00_NumberLine", "P00A_WordStructure", "P00B_NoSubnormals", "P00E_NumberLineOps", "P00F_TwoReadings", "P00G_ReadingDomains"]
+    title: "A Sign Is a Wasted Bit: The Virtual-Mirror Integer Line and Unified Offset, Logarithmic, and Polar Arithmetic in SBP",
+    summary: "Develops the generic virtual-mirror theory unifying the symmetric signed integer line, Gray integers, balanced $\\mathbb{F}_p$ encoding, sign-mirror offset sums (`P00F.vadd`), subnormal-free logarithmic and polar arithmetic, CSD shift-add ladders, $\\mathbb{RP}^1/S^2$ compactification, auto-rebasing laws, Rocq/Coq 9.1.1 formal audit (463 modules), and 16/32/64-bit (vs. `f128`) evaluation across seven SDK targets.",
+    modules: ["P00_NumberLine", "P00A_WordStructure", "P00B_NoSubnormals", "P00C_Integers", "P00D_GrayAdder", "P00E_NumberLineOps", "P00F_TwoReadings", "P00G_ReadingDomains", "P00H_SignMirrorPlane", "P00I_MirrorIntersections", "P00J_PolarMirrorCylinder", "P126a_SbpFpIntegerLine"]
   },
   {
     group: "suite",

@@ -22,6 +22,7 @@ SVG_TMP = Path("/tmp/sbp_plot_svgs")
 MONOGRAPH_LIGHT_PDFS = (
     "precision_profile_16bit",
     "precision_profile_32bit",
+    "precision_profile_64bit",
     "closure_maps_8bit",
     "throughput_32bit",
 )
@@ -40,6 +41,8 @@ THEMES = {
         "sbp_primary": "#0f766e",   # --accent
         "sbp_secondary": "#0d9488", # teal-600
         "sbp_tertiary": "#166534",  # --ok-ink
+        "sbp_plastic": "#0284c7",   # sky-600
+        "f128": "#1e293b",          # slate-800
         "posit": "#dc2626",         # red-600
         "lns": "#3730a3",           # --cond-ink
         "takum": "#c2410c",         # orange-700
@@ -66,6 +69,8 @@ THEMES = {
         "sbp_primary": "#2dd4bf",   # --accent
         "sbp_secondary": "#14b8a6", # teal-500
         "sbp_tertiary": "#34d399",  # emerald-400
+        "sbp_plastic": "#38bdf8",   # sky-400
+        "f128": "#e2e8f0",          # slate-200
         "posit": "#f87171",         # red-400
         "lns": "#a5b4fc",           # indigo-300
         "takum": "#fb923c",         # orange-400
@@ -116,7 +121,7 @@ def render_profile(
     xs = sec["x"]
     x_lo, x_hi = xs[0], xs[-1]
     W, H = 1400, 740
-    pl, pr, pt, pb = 92, 268, 96, 86
+    pl, pr, pt, pb = 92, 292, 96, 86
     pw, ph = W - pl - pr, H - pt - pb
 
     def sx(x: float) -> float:
@@ -185,7 +190,7 @@ def render_profile(
             )
 
     lx, ly = pl + pw + 24, pt + 20
-    parts.append(f'<rect x="{lx-10}" y="{ly-18}" width="234" height="{len(series_styles)*32 + 40}" rx="8" fill="{panel}" stroke="{grid}" stroke-width="1.2"/>')
+    parts.append(f'<rect x="{lx-10}" y="{ly-18}" width="258" height="{len(series_styles)*32 + 40}" rx="8" fill="{panel}" stroke="{grid}" stroke-width="1.2"/>')
     parts.append(f'<text x="{lx+4}" y="{ly+4}" fill="{text}" font-family="{FONT_FAMILY}" font-size="13" font-weight="700">Number Format</text>')
     for idx, (name, color_key, sw, dash) in enumerate(series_styles):
         color = theme[color_key]
@@ -376,6 +381,7 @@ def main() -> None:
             "Worst-case precision −log₂(max rel err) across |x| ∈ [10⁻¹⁶, 10¹⁶] (32 decades) · 128 samples/bin · SBP auto-rebase B → Bᵏ",
             "precision_profile_16bit",
             [
+                ("SBP16 (base plastic, rebase)", "sbp_plastic", 2.8, ""),
                 ("SBP16 (base 2, rebase)", "sbp_primary", 3.0, ""),
                 ("SBP16 (base e, rebase)", "sbp_tertiary", 2.6, ""),
                 ("SBP16 (base 2, k=1)", "sbp_secondary", 1.8, "5,4"),
@@ -385,14 +391,15 @@ def main() -> None:
                 ("half (FP16)", "fp", 2.0, "6,3"),
                 ("bfloat16", "ieee", 1.8, "4,4"),
             ],
-            y_min=0, y_max=15,
+            y_min=0, y_max=15.5,
             x_ticks=[-16, -12, -8, -4, 0, 4, 8, 12, 16],
             y_ticks=[0, 2, 4, 6, 8, 10, 12, 14],
-            annotate_note="With auto-rebase (B → Bᵏ), SBP16 extends past 10±16 above 9.7 bits (beating FP16, posit<16,2>, bfloat16, takum_log<16,3>, and lns<16,8>) with zero subnormal cliff.",
+            annotate_note="With auto-rebase (B → Bᵏ), SBP16 base plastic holds 13.8 bits at k=1 (+1.8b over base e) and >9.7 bits past 10±16 with zero subnormal cliff.",
             callouts=[
-                (-15.6, 13.9, "← B→Bᵏ unbounded", "sbp_primary", "start"),
-                (15.6, 13.9, "B→Bᵏ unbounded →", "sbp_primary", "end"),
-                (0.0, 13.5, "k=1 (12.5b)", "sbp_primary", "middle"),
+                (-15.6, 14.6, "← B→Bᵏ unbounded", "sbp_plastic", "start"),
+                (15.6, 14.6, "B→Bᵏ unbounded →", "sbp_plastic", "end"),
+                (0.0, 14.25, "plastic k=1 (13.8b)", "sbp_plastic", "middle"),
+                (-6.8, 13.15, "base 2 k=1 (12.5b)", "sbp_primary", "middle"),
                 (3.6, 12.15, "k=2", "sbp_primary", "middle"),
                 (6.0, 11.55, "k=3", "sbp_primary", "middle"),
                 (8.4, 11.15, "k=4", "sbp_primary", "middle"),
@@ -408,6 +415,7 @@ def main() -> None:
             "Worst-case precision −log₂(max rel err) across |x| ∈ [10⁻¹²⁰, 10¹²⁰] (240 decades) · 128 samples/bin · SBP auto-rebase B → Bᵏ",
             "precision_profile_32bit",
             [
+                ("SBP32 (base plastic, rebase)", "sbp_plastic", 2.8, ""),
                 ("SBP32 (base 2, rebase)", "sbp_primary", 3.0, ""),
                 ("SBP32 (base e, rebase)", "sbp_tertiary", 2.6, ""),
                 ("SBP32 (base e, k=1)", "sbp_secondary", 1.8, "5,4"),
@@ -419,15 +427,48 @@ def main() -> None:
             y_min=0, y_max=30,
             x_ticks=[-120, -96, -72, -48, -24, 0, 24, 48, 72, 96, 120],
             y_ticks=[0, 5, 10, 15, 20, 25, 30],
-            annotate_note="With auto-rebase (B → Bᵏ), SBP32 loses only log₂(k) bits per frame: >22.4 bits past 10±120 (and >21.4 bits past IEEE double's 10±308 at k=6), where every fixed-frame 32-bit format overflows or underflows.",
+            annotate_note="With auto-rebase (B → Bᵏ), SBP32 base plastic holds 25.8 bits at k=1 and >22.8 bits past 10±120 (base e: >22.4b past 10±120, >21.4b past IEEE double's 10±308 at k=6).",
             callouts=[
-                (-117.0, 27.6, "← B→Bᵏ unbounded", "sbp_primary", "start"),
-                (117.0, 27.6, "B→Bᵏ unbounded →", "sbp_primary", "end"),
-                (-30.0, 25.55, "k=1 (24.0b)", "sbp_tertiary", "middle"),
-                (83.0, 24.45, "k=2 (23.0b)", "sbp_tertiary", "middle"),
-                (-83.0, 24.45, "k=2 (23.0b)", "sbp_tertiary", "middle"),
+                (-117.0, 27.6, "← B→Bᵏ unbounded", "sbp_plastic", "start"),
+                (117.0, 27.6, "B→Bᵏ unbounded →", "sbp_plastic", "end"),
+                (-38.0, 26.85, "plastic k=1 (25.8b)", "sbp_plastic", "middle"),
+                (-38.0, 22.75, "base e k=1 (24.0b)", "sbp_tertiary", "middle"),
+                (83.0, 24.75, "k=2 (base e: 23.0b)", "sbp_tertiary", "middle"),
+                (-83.0, 24.75, "k=2 (base e: 23.0b)", "sbp_tertiary", "middle"),
                 (114.5, 21.15, "k=3", "sbp_tertiary", "middle"),
                 (-114.5, 21.15, "k=3", "sbp_tertiary", "middle"),
+            ],
+        )
+        render_profile(
+            data, theme, args.out,
+            "profile64",
+            "64-bit Precision & Rebase Dynamic Range Profile (vs. IEEE f128)",
+            "Worst-case precision −log₂(max rel err) across |x| ∈ [10⁻⁸⁰⁰⁰, 10⁸⁰⁰⁰] (16,000 decades) · 128 samples/bin · SBP auto-rebase B → Bᵏ",
+            "precision_profile_64bit",
+            [
+                ("SBP64 (base plastic, rebase)", "sbp_plastic", 2.8, ""),
+                ("SBP64 (base 2, rebase)", "sbp_primary", 3.0, ""),
+                ("SBP64 (base e, rebase)", "sbp_tertiary", 2.6, ""),
+                ("SBP64 (base e, k=1)", "sbp_secondary", 1.8, "5,4"),
+                ("IEEE f128 (binary128)", "f128", 2.4, "7,3"),
+                ("IEEE double", "ieee", 2.0, "4,3"),
+                ("posit<64,2>", "posit", 2.2, ""),
+                ("lns<64,52>", "lns", 2.0, "6,4"),
+                ("takum_log<64,3>", "takum", 2.0, ""),
+            ],
+            y_min=0, y_max=125,
+            x_ticks=[-8000, -6000, -4000, -2000, 0, 2000, 4000, 6000, 8000],
+            y_ticks=[0, 20, 40, 60, 80, 100, 120],
+            annotate_note="IEEE f128 holds 113 bits across 10±4932 before its subnormal cliff/overflow wall. SBP64 (half the width) reaches 50.8b at k=1 (plastic), covers f128's range with base 2, and hits 10±7115 at k=1 (base e).",
+            callouts=[
+                (-7800.0, 56.5, "← B→Bᵏ unbounded", "sbp_plastic", "start"),
+                (7800.0, 56.5, "B→Bᵏ unbounded →", "sbp_plastic", "end"),
+                (0.0, 117.5, "IEEE f128 (113b, ±4932 cliff)", "f128", "middle"),
+                (-2800.0, 57.0, "plastic k=1 (50.8b)", "sbp_plastic", "middle"),
+                (3100.0, 41.5, "base 2 k=1 (±4932, 49.5b)", "sbp_primary", "middle"),
+                (-5180.0, 41.5, "base e k=1 (±7115, 49.0b)", "sbp_tertiary", "end"),
+                (-4950.0, 12.0, "f128 cliff", "f128", "end"),
+                (4940.0, 12.0, "f128 wall", "f128", "start"),
             ],
         )
         render_closure_maps(data, theme, args.out)

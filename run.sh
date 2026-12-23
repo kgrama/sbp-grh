@@ -137,7 +137,7 @@ if [ "$MODE" = "shell" ] || [ "$MODE" = "bash" ]; then
 fi
 
 if [ "$LIVE" = "1" ]; then
-    run_args+=(-v "${REPO_ROOT}/sdk/c:/work/sdk/c:ro" -e "SBP_ARCH=${ARCH}")
+    run_args+=(-v "${REPO_ROOT}/sdk/c:/work/sdk/c:ro" -v "${REPO_ROOT}/sdk/bench:/work/sdk/bench:ro" -e "SBP_ARCH=${ARCH}")
 fi
 
 exec docker run "${run_args[@]}" "${IMAGE}" "${MODE}" "$@"

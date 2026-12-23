@@ -55,8 +55,8 @@ RUN set -e; \
         /tmp/sbp.o /tmp/sbp_ieee.o /tmp/sbp_layers23.o /opt/sbp-bench/bench/bench_sbp_universal.cpp -o /opt/sbp-bench/bin/bench_sbp_universal -lm; \
     g++ -std=c++20 -O3 -march="${SBP_ARCH}" -I/opt/sbp-bench/sdk/c \
         /tmp/sbp.o /tmp/sbp_ieee.o /tmp/sbp_layers23.o /opt/sbp-bench/bench/bench_sbp_simd_universal.cpp -o /opt/sbp-bench/bin/bench_sbp_simd_universal -lm; \
-    g++ -std=c++20 -O3 -march="${SBP_ARCH}" -I/opt/sbp-bench/sdk/c \
-        /tmp/sbp.o /tmp/sbp_ieee.o /tmp/sbp_layers23.o /opt/sbp-bench/bench/export_universal_plots.cpp -o /opt/sbp-bench/bin/export_universal_plots -lm; \
+    g++ -std=c++20 -fext-numeric-literals -O3 -march="${SBP_ARCH}" -I/opt/sbp-bench/sdk/c \
+        /tmp/sbp.o /tmp/sbp_ieee.o /tmp/sbp_layers23.o /opt/sbp-bench/bench/export_universal_plots.cpp -o /opt/sbp-bench/bin/export_universal_plots -lm -lquadmath; \
     rm -f /tmp/sbp.o /tmp/sbp_ieee.o /tmp/sbp_layers23.o; \
     chown -R stillwater:stillwater /opt/sbp-bench
 
