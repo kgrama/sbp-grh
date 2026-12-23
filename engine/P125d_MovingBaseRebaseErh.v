@@ -30,6 +30,28 @@
  *      cubes [m^r] ([m^3] for [r = 3]), proving the asymmetric 3-regime
  *      discretization trigger ([RegUnstable] forward vs. [RegStable] /
  *      [RegMetastable] mirror) via [P125a] and [P116i].
+ *    - [P125d8_PeterssonUpperCylSupply]: concrete zero-slack [SiegelLowerCyl]
+ *      and [PeterssonUpperCyl] supplies on Cesàro Mertens ([m = 1]), mod-[q]
+ *      residue-averaged Mertens ([m = INR q]), and [pp_wedge_hyp] at [beta = 1]
+ *      unconditionally, plus exact [<->] equivalence with [pp_sum_beta_cancel]
+ *      (and [Hdec_beta_prop] for [0 < beta < 1]).
+ *    - [P125d9_GraySpiralPrimeCF]: exact Euler continued fraction summation of
+ *      the Petersson prime margin, 1D Gray-spiral bit-parity telescoping and
+ *      unconditional [O(p^{-1/2})] alternating CF sign cancellation across
+ *      primes (with concrete [PeterssonUpperCyl] at growing lever [sqrt p_m]),
+ *      and exact [<->] phase-discrepancy equivalence to [pp_wedge_hyp] /
+ *      [Hdec_beta_prop].
+ *    - [P125d10_PrimeStackErh]: wires [P02c_PrimeStack] into ERH — mod-4
+ *      Gray-LSB [pgray_chi4] exact Cesàro prime-race identity +
+ *      [PeterssonUpperCyl], prime complex-spiral critical-strip mirror &
+ *      Cayley/idele bridge, conditional [prime_stack_erh_closure], and
+ *      Section 4 dishonest/forced boundary contrast (external forcing [F(X)]
+ *      + explicit [ForcedBetaBoundary] contract, zero axioms).
+ *    - [P125d11_DualBoundaryUsbSolver]: feeds both the honest ([beta = 1])
+ *      and dishonest forced ([beta < 1]) boundaries directly into
+ *      [P120_UniversalSolverWitness] ([DomainAffineWitness], XOR envelope
+ *      separation into affine forward vs. [RegUnstable] mirror, exact
+ *      forcing-cancel solver equivalence, and anti-cheat converse).
  *
  *  Zero [Admitted], zero custom [Axiom], zero [Parameter], zero [vm_compute].
  *  Verified with Coq / Rocq Prover 9.1.1. *)
@@ -40,4 +62,8 @@ From SBP Require Export P125d1_MovingBaseCore
                         P125d4_MovingBaseMertensAndUsb
                         P125d5_HilbertPolyaInStrip
                         P125d6_PeterssonSqrtWedge
-                        P125d7_SelmerCubePeterssonAsymmetry.
+                        P125d7_SelmerCubePeterssonAsymmetry
+                        P125d8_PeterssonUpperCylSupply
+                        P125d9_GraySpiralPrimeCF
+                        P125d10_PrimeStackErh
+                        P125d11_DualBoundaryUsbSolver.

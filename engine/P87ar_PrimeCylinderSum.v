@@ -25,8 +25,18 @@
  *       base-invariant and equivalent to [P87ap4c.Hdec_beta_prop]; at
  *       [beta = 1/2] it closes the right half-plane [Re(s) > 1/2] via
  *       [P87ap.landau_right_half_zero_free_unconditional].
+ *    5. Unconditional extended Mertens laws:
+ *       - 5a: [pp_mertens_cesaro_cyl] and [pp_mertens_cesaro_exact_and_two_sided]
+ *         (rebase invariance, exact identity [mertens_sum X - chebyshev_psi X / X],
+ *         two-sided O(1) sandwich around [bvcyl_inv_rho (pp_cyl lnB1 X)], and
+ *         sharper [(5/3) * ln 2] upper bound for [X >= 2]).
+ *       - 5b: [pp_res_cesaro_cyl] and [pp_mertens_cesaro_residue_partition_and_avg]
+ *         (exact mod-[q] partition of [pp_mertens_cesaro_cyl], O(1/q) average
+ *         deviation, and comparison with [pp_prog_sum_cyl]).
+ *       - 5c: [pp_mertens_interval_and_dyadic] (interval and dyadic shell
+ *         bounds around [ln 2]).
  *
- *  Scope note: Sections 1-3 are unconditional. Section 4 is conditional on
+ *  Scope note: Sections 1-3 and 5 are unconditional. Section 4 is conditional on
  *  [pp_sum_beta_cancel], which encodes the open cross-prime cancellation
  *  hypothesis in the weighted sum of primes up to [X].
  *
@@ -411,4 +421,230 @@ Proof.
   rewrite Hr, (pp_inv_rho_eq_ln lnB X HlnB) in Hx.
   replace (1 / 2 - 1 + eps) with (eps - 1 / 2) in Hx by field.
   exact Hx.
+Qed.
+
+(** ========================================================================= *)
+(** 5. EXTENDED MERTENS: CESARO O(1), RESIDUE PARTITION & DYADIC SHELLS       *)
+(** ========================================================================= *)
+
+(** 5a. Cylinder-native Mertens Cesaro sum & unconditional O(1) two-sided bound *)
+Definition pp_mertens_cesaro_cyl (lnB : R) (X : nat) : R :=
+  Rsum_l (map (fun n => pp_vm_cyl lnB n * (/ INR n - / INR X)) (seq 1 X)).
+
+Theorem pp_mertens_cesaro_exact_and_two_sided :
+  forall (lnB1 lnB2 : R) (X : nat),
+    lnB1 <> 0 ->
+    lnB2 <> 0 ->
+    (1 <= X)%nat ->
+    pp_mertens_cesaro_cyl lnB2 X = pp_mertens_cesaro_cyl lnB1 X /\
+    pp_mertens_cesaro_cyl lnB1 X = mertens_sum X - chebyshev_psi X / INR X /\
+    (bvcyl_inv_rho (pp_cyl lnB1 X) - 1 - 2 * ln 2 <= pp_mertens_cesaro_cyl lnB1 X /\
+     pp_mertens_cesaro_cyl lnB1 X <= bvcyl_inv_rho (pp_cyl lnB1 X) + 2 * ln 2) /\
+    Rabs (pp_mertens_cesaro_cyl lnB1 X - bvcyl_inv_rho (pp_cyl lnB1 X)) <= 1 + 2 * ln 2 /\
+    ((2 <= X)%nat ->
+       pp_mertens_cesaro_cyl lnB1 X <= bvcyl_inv_rho (pp_cyl lnB1 X) + (5 / 3) * ln 2).
+Proof.
+  intros lnB1 lnB2 X H1 H2 HX.
+  assert (HX_pos : 0 < INR X) by (apply lt_0_INR; lia).
+  assert (Hln2_pos : 0 < ln 2) by (rewrite <- ln_1; apply ln_increasing; lra).
+  assert (Hreb : pp_mertens_cesaro_cyl lnB2 X = pp_mertens_cesaro_cyl lnB1 X).
+  { unfold pp_mertens_cesaro_cyl; apply Rsum_l_map_ext; intros n _.
+    rewrite (pp_vm_cyl_eq lnB2 n H2), (pp_vm_cyl_eq lnB1 n H1); reflexivity. }
+  assert (Hid : pp_mertens_cesaro_cyl lnB1 X = mertens_sum X - chebyshev_psi X / INR X).
+  { unfold pp_mertens_cesaro_cyl, mertens_sum, chebyshev_psi.
+    transitivity (Rsum_l (map (fun n => von_mangoldt n / INR n - / INR X * von_mangoldt n) (seq 1 X))).
+    - apply Rsum_l_map_ext; intros n _.
+      rewrite (pp_vm_cyl_eq lnB1 n H1); unfold Rdiv; ring.
+    - rewrite Rsum_l_map_sub, Rsum_l_map_scale; unfold Rdiv; ring. }
+  destruct (mertens_first_theorem X HX) as [Hm_lo Hm_hi].
+  pose proof (chebyshev_psi_upper X) as Hpsi_hi.
+  assert (Hpsi_nn : 0 <= chebyshev_psi X)
+    by (unfold chebyshev_psi; apply Rsum_l_map_nonneg; intros n _; apply von_mangoldt_nonneg).
+  assert (Hpsi_div_nn : 0 <= chebyshev_psi X / INR X)
+    by (unfold Rdiv; apply Rmult_le_pos; [exact Hpsi_nn | left; apply Rinv_0_lt_compat; exact HX_pos]).
+  assert (Hpsi_div_hi : chebyshev_psi X / INR X <= 2 * ln 2).
+  { apply (Rmult_le_reg_r (INR X)); [exact HX_pos |].
+    replace (chebyshev_psi X / INR X * INR X) with (chebyshev_psi X) by (field; lra).
+    exact Hpsi_hi. }
+  assert (Hlo : bvcyl_inv_rho (pp_cyl lnB1 X) - 1 - 2 * ln 2 <= pp_mertens_cesaro_cyl lnB1 X)
+    by (rewrite Hid, (pp_inv_rho_eq_ln lnB1 X H1); lra).
+  assert (Hhi : pp_mertens_cesaro_cyl lnB1 X <= bvcyl_inv_rho (pp_cyl lnB1 X) + 2 * ln 2)
+    by (rewrite Hid, (pp_inv_rho_eq_ln lnB1 X H1); lra).
+  assert (Habs : Rabs (pp_mertens_cesaro_cyl lnB1 X - bvcyl_inv_rho (pp_cyl lnB1 X)) <= 1 + 2 * ln 2)
+    by (unfold Rabs; destruct (Rcase_abs (pp_mertens_cesaro_cyl lnB1 X - bvcyl_inv_rho (pp_cyl lnB1 X))); lra).
+  split; [exact Hreb | split; [exact Hid | split; [exact (conj Hlo Hhi) | split; [exact Habs |]]]].
+  intro HX2.
+  pose proof (chebyshev_psi_lower X HX2) as Hpsi_lo.
+  assert (Hpsi_div_lo : ln 2 / 3 <= chebyshev_psi X / INR X).
+  { apply (Rmult_le_reg_r (INR X)); [exact HX_pos |].
+    replace (chebyshev_psi X / INR X * INR X) with (chebyshev_psi X) by (field; lra).
+    exact Hpsi_lo. }
+  rewrite Hid, (pp_inv_rho_eq_ln lnB1 X H1); lra.
+Qed.
+
+(** 5b. Exact residue-class partition of [pp_mertens_cesaro_cyl] (mod q) & O(1/q) average *)
+Lemma Rsum_l_seq_hit_0 :
+  forall (start len target : nat) (val : R),
+    (target < start \/ start + len <= target)%nat ->
+    Rsum_l (map (fun a => if Nat.eqb target a then val else 0) (seq start len)) = 0.
+Proof.
+  intros start len; revert start; induction len as [| l IH]; intros start target val Hout; simpl.
+  - reflexivity.
+  - assert (Hne : Nat.eqb target start = false) by (apply Nat.eqb_neq; lia).
+    rewrite Hne, Rplus_0_l.
+    apply IH; lia.
+Qed.
+
+Lemma Rsum_l_seq_hit :
+  forall (start len target : nat) (val : R),
+    (start <= target < start + len)%nat ->
+    Rsum_l (map (fun a => if Nat.eqb target a then val else 0) (seq start len)) = val.
+Proof.
+  intros start len; revert start; induction len as [| l IH]; intros start target val Hin; [lia |].
+  simpl.
+  destruct (Nat.eqb_spec target start) as [-> | Hne].
+  - rewrite (Rsum_l_seq_hit_0 (S start) l start val ltac:(lia)); ring.
+  - rewrite Rplus_0_l; apply IH; lia.
+Qed.
+
+Lemma Rsum_l_indicator_partition :
+  forall (q : nat) (f : nat -> R) (l : list nat),
+    (1 <= q)%nat ->
+    Rsum_l (map (fun a => Rsum_l (map (fun n => if Nat.eqb (n mod q) a then f n else 0) l))
+                (seq 0 q)) = Rsum_l (map f l).
+Proof.
+  intros q f l Hq; induction l as [| x rest IH]; simpl.
+  - assert (H0 : forall start len : nat,
+      Rsum_l (map (fun _ : nat => 0) (seq start len)) = 0).
+    { intros start len; revert start; induction len as [| k IHk]; intros start; simpl; [ring | rewrite IHk; ring]. }
+    exact (H0 0%nat q).
+  - rewrite Rsum_l_map_add, IH.
+    pose proof (Nat.mod_upper_bound x q ltac:(lia)) as Hmod.
+    rewrite (Rsum_l_seq_hit 0%nat q (x mod q) (f x) ltac:(lia)); ring.
+Qed.
+
+Definition pp_res_cesaro_cyl (lnB : R) (q a X : nat) : R :=
+  Rsum_l (map (fun n => if Nat.eqb (n mod q) a
+                        then pp_vm_cyl lnB n * (/ INR n - / INR X)
+                        else 0)
+              (seq 1 X)).
+
+Theorem pp_mertens_cesaro_residue_partition_and_avg :
+  forall (lnB : R) (d : Z) (q X : nat),
+    lnB <> 0 ->
+    (1 <= q)%nat ->
+    (1 <= X)%nat ->
+    Rsum_l (map (fun a => pp_res_cesaro_cyl lnB q a X) (seq 0 q)) =
+      pp_mertens_cesaro_cyl lnB X /\
+    Rabs (Rsum_l (map (fun a => pp_res_cesaro_cyl lnB q a X) (seq 0 q)) / INR q -
+          bvcyl_inv_rho (pp_cyl lnB X) / INR q) <= (1 + 2 * ln 2) / INR q /\
+    pp_prog_sum_cyl lnB d q X <= 2 * pp_res_cesaro_cyl lnB q 1%nat X /\
+    pp_res_cesaro_cyl lnB q 1%nat X <= pp_mertens_cesaro_cyl lnB X.
+Proof.
+  intros lnB d q X HlnB Hq HX.
+  assert (Hq_pos : 0 < INR q) by (apply lt_0_INR; lia).
+  assert (Hpart : Rsum_l (map (fun a => pp_res_cesaro_cyl lnB q a X) (seq 0 q)) =
+                  pp_mertens_cesaro_cyl lnB X).
+  { unfold pp_res_cesaro_cyl, pp_mertens_cesaro_cyl.
+    exact (Rsum_l_indicator_partition q (fun n => pp_vm_cyl lnB n * (/ INR n - / INR X)) (seq 1 X) Hq). }
+  destruct (pp_mertens_cesaro_exact_and_two_sided lnB lnB X HlnB HlnB HX)
+    as [_ [_ [_ [Habs _]]]].
+  assert (Havg : Rabs (Rsum_l (map (fun a => pp_res_cesaro_cyl lnB q a X) (seq 0 q)) / INR q -
+                       bvcyl_inv_rho (pp_cyl lnB X) / INR q) <= (1 + 2 * ln 2) / INR q).
+  { rewrite Hpart.
+    replace (pp_mertens_cesaro_cyl lnB X / INR q - bvcyl_inv_rho (pp_cyl lnB X) / INR q)
+      with ((pp_mertens_cesaro_cyl lnB X - bvcyl_inv_rho (pp_cyl lnB X)) * / INR q)
+      by (unfold Rdiv; ring).
+    rewrite Rabs_mult, (Rabs_pos_eq (/ INR q) ltac:(left; apply Rinv_0_lt_compat; exact Hq_pos)).
+    unfold Rdiv; apply Rmult_le_compat_r; [left; apply Rinv_0_lt_compat; exact Hq_pos | exact Habs]. }
+  assert (Hterm_nn : forall n : nat, (1 <= n <= X)%nat ->
+    0 <= pp_vm_cyl lnB n * (/ INR n - / INR X)).
+  { intros n [Hn1 HnX].
+    rewrite (pp_vm_cyl_eq lnB n HlnB).
+    apply Rmult_le_pos; [apply von_mangoldt_nonneg |].
+    pose proof (Rinv_le_contravar (INR n) (INR X) (lt_0_INR n ltac:(lia)) (le_INR n X HnX)); lra. }
+  assert (Hprog_le : pp_prog_sum_cyl lnB d q X <= 2 * pp_res_cesaro_cyl lnB q 1%nat X).
+  { unfold pp_prog_sum_cyl, pp_res_cesaro_cyl.
+    rewrite <- Rsum_l_map_scale.
+    apply Rsum_l_map_le; intros n Hn; apply in_seq in Hn.
+    pose proof (Hterm_nn n ltac:(lia)) as Htnn.
+    unfold pp_prog_coeff_cyl.
+    destruct (Nat.eqb (n mod q) 1%nat); [| lra].
+    assert (Hvm_nn : 0 <= pp_vm_cyl lnB n) by (rewrite (pp_vm_cyl_eq lnB n HlnB); apply von_mangoldt_nonneg).
+    assert (Hdiff_nn : 0 <= / INR n - / INR X).
+    { pose proof (Rinv_le_contravar (INR n) (INR X) (lt_0_INR n ltac:(lia)) (le_INR n X ltac:(lia))); lra. }
+    assert (Hq_le : 1 - IZR (qleg d (Z.of_nat n)) <= 2).
+    { destruct (qleg_range d (Z.of_nat n)) as [Hr | [Hr | Hr]]; rewrite Hr; cbn [IZR]; lra. }
+    nra. }
+  assert (Hres_le : pp_res_cesaro_cyl lnB q 1%nat X <= pp_mertens_cesaro_cyl lnB X).
+  { unfold pp_res_cesaro_cyl, pp_mertens_cesaro_cyl.
+    apply Rsum_l_map_le; intros n Hn; apply in_seq in Hn.
+    pose proof (Hterm_nn n ltac:(lia)) as Htnn.
+    destruct (Nat.eqb (n mod q) 1%nat); lra. }
+  exact (conj Hpart (conj Havg (conj Hprog_le Hres_le))).
+Qed.
+
+(** 5c. Unconditional Mertens interval & dyadic shell bounds *)
+Theorem pp_mertens_interval_and_dyadic :
+  forall (lnB : R) (Y X : nat),
+    lnB <> 0 ->
+    (1 <= Y)%nat ->
+    (Y <= X)%nat ->
+    Rabs ((mertens_sum X - mertens_sum Y) -
+          (bvcyl_inv_rho (pp_cyl lnB X) - bvcyl_inv_rho (pp_cyl lnB Y))) <= 4 * ln 2 /\
+    Rabs ((pp_mertens_cesaro_cyl lnB X - pp_mertens_cesaro_cyl lnB Y) -
+          (bvcyl_inv_rho (pp_cyl lnB X) - bvcyl_inv_rho (pp_cyl lnB Y))) <= 2 + 4 * ln 2 /\
+    0 <= mertens_sum (2 * Y) - mertens_sum Y /\
+    mertens_sum (2 * Y) - mertens_sum Y <= 5 * ln 2 /\
+    Rabs (mertens_sum (2 * Y) - mertens_sum Y - ln 2) <= 4 * ln 2.
+Proof.
+  intros lnB Y X HlnB HY HYX.
+  assert (HX : (1 <= X)%nat) by lia.
+  assert (HlnX := pp_inv_rho_eq_ln lnB X HlnB).
+  assert (HlnY := pp_inv_rho_eq_ln lnB Y HlnB).
+  assert (Habs_m : forall Z0 : nat, (1 <= Z0)%nat ->
+    Rabs ((mertens_sum Z0 - mertens_sum Y) -
+          (bvcyl_inv_rho (pp_cyl lnB Z0) - bvcyl_inv_rho (pp_cyl lnB Y))) <= 4 * ln 2).
+  { intros Z0 HZ0.
+    rewrite (pp_inv_rho_eq_ln lnB Z0 HlnB), HlnY.
+    replace ((mertens_sum Z0 - mertens_sum Y) - (ln (INR Z0) - ln (INR Y)))
+      with ((mertens_sum Z0 - ln (INR Z0)) + - (mertens_sum Y - ln (INR Y))) by ring.
+    eapply Rle_trans; [apply Rabs_triang |].
+    rewrite Rabs_Ropp.
+    pose proof (mertens_first_abs_bound Z0 HZ0).
+    pose proof (mertens_first_abs_bound Y HY).
+    lra. }
+  assert (Hces_int :
+    Rabs ((pp_mertens_cesaro_cyl lnB X - pp_mertens_cesaro_cyl lnB Y) -
+          (bvcyl_inv_rho (pp_cyl lnB X) - bvcyl_inv_rho (pp_cyl lnB Y))) <= 2 + 4 * ln 2).
+  { replace ((pp_mertens_cesaro_cyl lnB X - pp_mertens_cesaro_cyl lnB Y) -
+             (bvcyl_inv_rho (pp_cyl lnB X) - bvcyl_inv_rho (pp_cyl lnB Y)))
+      with ((pp_mertens_cesaro_cyl lnB X - bvcyl_inv_rho (pp_cyl lnB X)) +
+            - (pp_mertens_cesaro_cyl lnB Y - bvcyl_inv_rho (pp_cyl lnB Y))) by ring.
+    eapply Rle_trans; [apply Rabs_triang |].
+    rewrite Rabs_Ropp.
+    pose proof (proj1 (proj2 (proj2 (proj2 (pp_mertens_cesaro_exact_and_two_sided lnB lnB X HlnB HlnB HX))))).
+    pose proof (proj1 (proj2 (proj2 (proj2 (pp_mertens_cesaro_exact_and_two_sided lnB lnB Y HlnB HlnB HY))))).
+    lra. }
+  assert (Hdy_nn : 0 <= mertens_sum (2 * Y) - mertens_sum Y).
+  { unfold mertens_sum.
+    replace (2 * Y)%nat with (Y + Y)%nat by lia.
+    rewrite seq_app, map_app, Rsum_l_app.
+    replace (Rsum_l (map (fun n => von_mangoldt n / INR n) (seq 1 Y)) +
+             Rsum_l (map (fun n => von_mangoldt n / INR n) (seq (1 + Y) Y)) -
+             Rsum_l (map (fun n => von_mangoldt n / INR n) (seq 1 Y)))
+      with (Rsum_l (map (fun n => von_mangoldt n / INR n) (seq (1 + Y) Y))) by ring.
+    apply Rsum_l_map_nonneg; intros n Hn; apply in_seq in Hn.
+    unfold Rdiv; apply Rmult_le_pos;
+      [apply von_mangoldt_nonneg | left; apply Rinv_0_lt_compat, lt_0_INR; lia]. }
+  assert (Hdy_abs : Rabs (mertens_sum (2 * Y) - mertens_sum Y - ln 2) <= 4 * ln 2).
+  { pose proof (Habs_m (2 * Y)%nat ltac:(lia)) as H2Y.
+    rewrite (pp_inv_rho_eq_ln lnB (2 * Y)%nat HlnB), HlnY in H2Y.
+    rewrite mult_INR, ln_mult in H2Y by (try (cbn [INR]; lra); apply lt_0_INR; lia).
+    replace (INR 2) with 2 in H2Y by (cbn [INR]; lra).
+    replace (ln 2 + ln (INR Y) - ln (INR Y)) with (ln 2) in H2Y by ring.
+    exact H2Y. }
+  assert (Hdy_hi : mertens_sum (2 * Y) - mertens_sum Y <= 5 * ln 2).
+  { unfold Rabs in Hdy_abs; destruct (Rcase_abs (mertens_sum (2 * Y) - mertens_sum Y - ln 2)); lra. }
+  exact (conj (Habs_m X HX) (conj Hces_int (conj Hdy_nn (conj Hdy_hi Hdy_abs)))).
 Qed.
