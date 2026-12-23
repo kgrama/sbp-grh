@@ -7,7 +7,10 @@
  * via WebGPU (`navigator.gpu`) and dispatches batched SBP compute kernels.
  */
 
+import { P06_SCALES, CSD_LADDERS } from "../p06_csd_tables.js";
+
 export const PRESETS = Object.freeze({ SBP4: 0, SBP8: 1, SBP16: 2, SBP32: 3 });
+export { P06_SCALES, CSD_LADDERS };
 
 export async function createSbpGpu(wgslSourceOrUrl = new URL("./sbp.wgsl", import.meta.url)) {
   if (typeof navigator === "undefined" || !navigator.gpu) {
@@ -38,6 +41,13 @@ export async function createSbpGpu(wgslSourceOrUrl = new URL("./sbp.wgsl", impor
     return pipelines.get(entryPoint);
   };
 
+  async function readBack(buf, count) {
+    await buf.mapAsync(GPUMapMode.READ);
+    const out = new Uint32Array(buf.getMappedRange().slice(0, count * 4));
+    buf.unmap();
+    return out;
+  }
+
   async function dispatch(entryPoint, preset, a, b, arg0 = 0, arg1 = 0, arg2 = 0, withScaleFactors = false) {
     const count = a.length;
     const byteLen = Math.max(4, count * 4);
@@ -46,59 +56,58 @@ export async function createSbpGpu(wgslSourceOrUrl = new URL("./sbp.wgsl", impor
     const aBuf = device.createBuffer({ size: byteLen, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
     const bBuf = device.createBuffer({ size: byteLen, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
     const outWBuf = device.createBuffer({ size: byteLen, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-    const outSfBuf = device.createBuffer({ size: byteLen, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const outSfBuf = withScaleFactors
+      ? device.createBuffer({ size: byteLen, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC })
+      : null;
     const readWBuf = device.createBuffer({ size: byteLen, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
     const readSfBuf = withScaleFactors
       ? device.createBuffer({ size: byteLen, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST })
       : null;
 
-    device.queue.writeBuffer(paramBuf, 0, paramsData);
-    device.queue.writeBuffer(aBuf, 0, a);
-    device.queue.writeBuffer(bBuf, 0, b ?? new Uint32Array(count));
+    try {
+      device.queue.writeBuffer(paramBuf, 0, paramsData);
+      device.queue.writeBuffer(aBuf, 0, a);
+      device.queue.writeBuffer(bBuf, 0, b ?? new Uint32Array(count));
 
-    const pipeline = getPipeline(entryPoint);
-    const bindGroup = device.createBindGroup({
-      layout: pipeline.getBindGroupLayout(0),
-      entries: [
+      const pipeline = getPipeline(entryPoint);
+      const entries = [
         { binding: 0, resource: { buffer: paramBuf } },
         { binding: 1, resource: { buffer: aBuf } },
         { binding: 2, resource: { buffer: bBuf } },
         { binding: 3, resource: { buffer: outWBuf } },
-        { binding: 4, resource: { buffer: outSfBuf } },
-      ],
-    });
+      ];
+      if (outSfBuf) entries.push({ binding: 4, resource: { buffer: outSfBuf } });
+      const bindGroup = device.createBindGroup({
+        layout: pipeline.getBindGroupLayout(0),
+        entries,
+      });
 
-    const encoder = device.createCommandEncoder();
-    const pass = encoder.beginComputePass();
-    pass.setPipeline(pipeline);
-    pass.setBindGroup(0, bindGroup);
-    pass.dispatchWorkgroups(Math.ceil(count / 64));
-    pass.end();
-    encoder.copyBufferToBuffer(outWBuf, 0, readWBuf, 0, byteLen);
-    if (readSfBuf) encoder.copyBufferToBuffer(outSfBuf, 0, readSfBuf, 0, byteLen);
-    device.queue.submit([encoder.finish()]);
+      const encoder = device.createCommandEncoder();
+      const pass = encoder.beginComputePass();
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, bindGroup);
+      pass.dispatchWorkgroups(Math.ceil(count / 64));
+      pass.end();
+      encoder.copyBufferToBuffer(outWBuf, 0, readWBuf, 0, byteLen);
+      if (readSfBuf) encoder.copyBufferToBuffer(outSfBuf, 0, readSfBuf, 0, byteLen);
+      device.queue.submit([encoder.finish()]);
 
-    await readWBuf.mapAsync(GPUMapMode.READ);
-    const words = new Uint32Array(readWBuf.getMappedRange().slice(0, count * 4));
-    readWBuf.unmap();
-
-    let scaleFactors;
-    if (readSfBuf) {
-      await readSfBuf.mapAsync(GPUMapMode.READ);
-      scaleFactors = new Uint32Array(readSfBuf.getMappedRange().slice(0, count * 4));
-      readSfBuf.unmap();
+      const words = await readBack(readWBuf, count);
+      const scaleFactors = readSfBuf ? await readBack(readSfBuf, count) : undefined;
+      return scaleFactors ? { words, scaleFactors } : { words };
+    } finally {
+      for (const buf of [paramBuf, aBuf, bBuf, outWBuf, outSfBuf, readWBuf, readSfBuf]) {
+        if (buf) buf.destroy();
+      }
     }
-
-    for (const buf of [paramBuf, aBuf, bBuf, outWBuf, outSfBuf, readWBuf, readSfBuf]) {
-      if (buf) buf.destroy();
-    }
-    return scaleFactors ? { words, scaleFactors } : { words };
   }
 
   return Object.freeze({
     device,
     module,
     PRESETS,
+    P06_SCALES,
+    CSD_LADDERS,
     lineAddMod: (m, mask, a, b) => dispatch("k_line_add_mod", 0, a, b, m, mask),
     lineSubMod: (m, mask, a, b) => dispatch("k_line_sub_mod", 0, a, b, m, mask),
     unitMulSat: (preset, a, b, inv = 0) => dispatch("k_unit_mul_sat", preset, a, b, inv ? 1 : 0),

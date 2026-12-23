@@ -1,6 +1,6 @@
 # SBP 4–64-bit Number System SDK
 
-Zero-dependency, base-agnostic, format-agnostic **pure unit-offset arithmetic** across fixed 4–64-bit words, all 33 N-series axes (`N01`–`N33`), and cylinder layers (`P00`–`P03e`, `P06`, `P74`, `P85`, `P88`). Derived from the formally verified **Rocq / Coq 9.1.1** engine in [`../engine/`](../engine/) and verified against 171 `vm_compute` ground-truth assertions in [`vectors.json`](vectors.json).
+Zero-dependency, base-agnostic, format-agnostic **pure unit-offset arithmetic** across fixed 4–64-bit words, all 33 N-series axes (`N01`–`N33`), and cylinder layers (`P00`–`P03e`, `P06`, `P74`, `P85`, `P88`). Derived from the formally verified **Rocq / Coq 9.1.1** engine in [`../engine/`](../engine/) and verified against 379 `vm_compute` ground-truth assertions across all 7 presets (`SBP4`–`SBP64`) in [`vectors.json`](vectors.json).
 
 > **Required Notice:** Copyright (c) 2026 kgrama. Licensed under the [PolyForm Noncommercial License 1.0.0, modified: no patent license](LICENSE.md). No patent license is granted.
 
@@ -10,12 +10,9 @@ Zero-dependency, base-agnostic, format-agnostic **pure unit-offset arithmetic** 
 
 | Document | Audience & Purpose |
 |---|---|
-| **[Architecture & Mathematical Model](docs/ARCHITECTURE.md)** | Bitwise word geometry, virtual sign mirror, two readings (`P00F`), 13 canonical bases (`P06`), auto-rebase vs saturating semantics, Polar vs `L_C` complex encodings, IEEE 754 bridge, and Rocq 9.1.1 provenance map. |
-| **[Cross-Language API Reference](docs/API_REFERENCE.md)** | Complete reference for every exported type, constant, struct/record, method, and function across C11, C++17, Rust, Go, Java 21+, JavaScript, WebAssembly (`wasm32`), and WebGPU (`WGSL`), including preconditions and language-specific signatures. |
-| **[Language Guides & Cookbook](docs/LANGUAGE_GUIDES.md)** | Per-language setup, compiler flags, SIMD-friendly modular ring patterns, 5 verified end-to-end cookbook recipes, and complete test-suite commands. |
-| **[Technical Review & Parity Audit](docs/REVIEW_AND_PARITY_AUDIT.md)** | Line-by-line review findings, cross-language parity audit with exact file/line citations, unchecked preconditions & footguns, and full conformance-suite breakdown. |
-| **[Interactive Browser Workbench](../sdk.html)** | Live playground (`js/sbp.js`), browser-runnable Rocq/Berkeley/Dynamic-Range suites, source browser, and 500k-op Polar vs CORDIC vs IEEE `f64` benchmark. |
-| **[Rocq 9.1.1 Ground-Truth Vectors](vectors.json)** | 171 assertions across 12 proof groups extracted via `vm_compute`. |
+| **[Interactive Browser Workbench](../sdk.html)** | Live playground (`js/sbp.js`), browser-runnable Rocq/Berkeley/Dynamic-Range suites, source browser, 500k-op Polar vs CORDIC benchmark, and embedded Stillwater Universal report. |
+| **[Universal Docker Benchmark](bench/README.md)** | Reproducible `FROM stillwater/universal:latest` extension image to run SBP scalar, pure-integer SIMD, accuracy, closure, and plot exports anywhere. |
+| **[Rocq 9.1.1 Ground-Truth Vectors](vectors.json)** | 379 assertions across 12 proof groups (all 7 presets `SBP4`–`SBP64`, 16/32/64-bit `cx`/`polar`, 4–64-bit `gray`) extracted via `vm_compute`. |
 
 ---
 
@@ -25,8 +22,8 @@ All host implementations share zero external dependencies and implement the same
 
 | Language | Files | Intermediate Precision | Key Value Types | Requirements |
 |---|---|---|---|---|
-| **C11** | [`c/sbp.h`](c/sbp.h), [`c/sbp.c`](c/sbp.c) | `uint64_t` + `__int128` + 256-bit `u256_mul_div_round` | `sbp_format_t`, `sbp_base_t`, `sbp_op_result_t`, `sbp_polar_t` | C11, `-lm`, GCC/Clang `__int128` |
-| **C++17** | [`c/sbp.hpp`](c/sbp.hpp) (wraps `c/sbp.h`) | Same as C11 | `sbp::Word`, `sbp::Polar` (operator-overloaded, auto-aligning) | C++17 compiler, link `c/sbp.c -lm` |
+| **C11** | [`c/sbp.h`](c/sbp.h), [`c/sbp.c`](c/sbp.c), [`c/sbp_ieee.c`](c/sbp_ieee.c), [`c/sbp_layers23.c`](c/sbp_layers23.c) | `uint64_t` + `__int128` + 256-bit `u256_mul_div_round` | `sbp_format_t`, `sbp_base_t`, `sbp_op_result_t`, `sbp_polar_t` | C11, `-lm`, GCC/Clang `__int128` |
+| **C++17** | [`c/sbp.hpp`](c/sbp.hpp) (wraps `c/sbp.h`) | Same as C11 | `sbp::Word`, `sbp::Polar` (operator-overloaded, auto-aligning) | C++17 compiler, link `c/sbp*.c -lm` |
 | **Rust** | [`rust/Cargo.toml`](rust/Cargo.toml), [`rust/src/lib.rs`](rust/src/lib.rs) | `u64` + `i128`/`u128` + 256-bit `u256_mul_div_round` | `Format`, `Base`, `OpResult`, `SbpWord`, `SbpPolar` | Rust edition 2021 (`sbp-sdk` v0.1.0) |
 | **Go 1.22+** | [`go/go.mod`](go/go.mod), [`go/sbp.go`](go/sbp.go) | `uint64` + `math/big.Int` (exact arbitrary precision) | `Format`, `Base`, `OpResult`, `Word`, `Polar` | Go 1.22+ (standard library only) |
 | **Java 21+** | [`java/sbp/Sbp.java`](java/sbp/Sbp.java) | `BigInteger` (exact arbitrary precision) | `Format`, `Base`, `OpResult`, `Word`, `Polar` | JDK 21+ (uses `record` types) |
@@ -87,7 +84,7 @@ int main(void) {
 Compile and run from repository root:
 
 ```bash
-gcc -std=c11 -O2 -Wall -Wextra -Werror -Isdk/c sdk/c/sbp.c main.c -o /tmp/sbp_c_qs -lm && /tmp/sbp_c_qs
+gcc -std=c11 -O2 -Wall -Wextra -Werror -Isdk/c sdk/c/sbp.c sdk/c/sbp_ieee.c sdk/c/sbp_layers23.c main.c -o /tmp/sbp_c_qs -lm && /tmp/sbp_c_qs
 ```
 
 ### C++17
@@ -115,8 +112,8 @@ int main() {
 ```
 
 ```bash
-gcc -std=c11 -O2 -c sdk/c/sbp.c -o /tmp/sbp.o
-g++ -std=c++17 -O2 -Wall -Wextra -Werror -Isdk/c /tmp/sbp.o main.cpp -o /tmp/sbp_cpp_qs -lm && /tmp/sbp_cpp_qs
+gcc -std=c11 -O2 -c sdk/c/sbp.c -o /tmp/sbp.o && gcc -std=c11 -O2 -c sdk/c/sbp_ieee.c -o /tmp/sbp_ieee.o && gcc -std=c11 -O2 -c sdk/c/sbp_layers23.c -o /tmp/sbp_layers23.o
+g++ -std=c++17 -O2 -Wall -Wextra -Werror -Isdk/c /tmp/sbp.o /tmp/sbp_ieee.o /tmp/sbp_layers23.o main.cpp -o /tmp/sbp_cpp_qs -lm && /tmp/sbp_cpp_qs
 ```
 
 ### Rust
@@ -190,7 +187,7 @@ public class Quickstart {
 ```
 
 ```bash
-javac -d /tmp/sbp_java -Xlint:all -Werror sdk/java/sbp/Sbp.java Quickstart.java && java -cp /tmp/sbp_java Quickstart
+javac -d /tmp/sbp_java -Xlint:all -Werror sdk/java/sbp/*.java Quickstart.java && java -cp /tmp/sbp_java Quickstart
 ```
 
 ### JavaScript (ES Module)
@@ -242,9 +239,12 @@ From the repository root:
 
 ```bash
 # C11 (Rocq vectors + unit tests + Berkeley boundaries + exhaustive small-float suite)
-gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/test_sbp.c -o /tmp/test_sbp -lm && /tmp/test_sbp
-gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/test_berkeley.c -o /tmp/test_berkeley -lm && /tmp/test_berkeley
-gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/test_ieee_small.c -o /tmp/test_ieee_small -lm && /tmp/test_ieee_small
+gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/sbp_ieee.c sdk/c/sbp_layers23.c sdk/c/test_sbp.c -o /tmp/test_sbp -lm && /tmp/test_sbp
+gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/sbp_ieee.c sdk/c/sbp_layers23.c sdk/c/test_berkeley.c -o /tmp/test_berkeley -lm && /tmp/test_berkeley
+gcc -std=c11 -O2 -Wall -Wextra -Werror sdk/c/sbp.c sdk/c/sbp_ieee.c sdk/c/sbp_layers23.c sdk/c/test_ieee_small.c -o /tmp/test_ieee_small -lm && /tmp/test_ieee_small
+
+# C++17 wrapper (sbp::Word, sbp::Polar, cross-format alignment, gray)
+gcc -std=c11 -O2 -c sdk/c/sbp.c -o /tmp/sbp.o && gcc -std=c11 -O2 -c sdk/c/sbp_ieee.c -o /tmp/sbp_ieee.o && gcc -std=c11 -O2 -c sdk/c/sbp_layers23.c -o /tmp/sbp_layers23.o && g++ -std=c++17 -O2 -Wall -Wextra -Werror -Isdk/c /tmp/sbp.o /tmp/sbp_ieee.o /tmp/sbp_layers23.o sdk/c/test_sbp.cpp -o /tmp/test_sbp_cpp -lm && /tmp/test_sbp_cpp
 
 # Rust (unit tests + Rocq vectors + Berkeley + small-float + width-tier equivalence)
 cargo test --manifest-path sdk/rust/Cargo.toml --target-dir /tmp/sbp_rust_target
@@ -253,16 +253,24 @@ cargo test --manifest-path sdk/rust/Cargo.toml --target-dir /tmp/sbp_rust_target
 cd sdk/go && go vet ./... && go test -v ./... && cd ../..
 
 # Java 21+ (Rocq vectors + unit tests + 2,240 Berkeley checks)
-javac -d /tmp/sbp_java -Xlint:all -Werror sdk/java/sbp/Sbp.java sdk/java/TestSbp.java && java -cp /tmp/sbp_java TestSbp
+javac -d /tmp/sbp_java -Xlint:all -Werror sdk/java/sbp/*.java sdk/java/TestSbp.java && java -cp /tmp/sbp_java TestSbp
 
-# JavaScript (Rocq vectors + unit tests + Berkeley + dynamic range)
+# JavaScript (Rocq vectors + unit tests + Berkeley accuracy + SBP-native dynamic range/BigInt + BF16/F16 comparator)
 node sdk/js/test_sbp.mjs
 node sdk/test_berkeley.mjs
 node sdk/test_dynamic_range.mjs
+node sdk/test_sbp_vs_bf16_f16.mjs
 
 # WebAssembly (wasm32, 4/8/16/32-bit pure integer) & WebGPU WGSL (static + parity vs WASM)
 node sdk/wasm/test_wasm.mjs
 node sdk/wgsl/test_wgsl.mjs
+
+# Reproducible benchmark vs Stillwater Universal (Docker extension image)
+./run.sh                           # auto-build (if needed) + test + scalar + simd
+./run.sh --live simd               # hot-recompile from local sdk/c without rebuilding
+docker build -t sbp-universal-bench -f sdk/bench/Dockerfile .
+docker run --rm sbp-universal-bench              # test + scalar + simd
+docker run --rm -v "$PWD/sdk/c:/work/sdk/c:ro" sbp-universal-bench simd
 ```
 
 ---

@@ -695,6 +695,14 @@ let dist2_R2 p q0 =
     (RbaseSymbolsImpl.coq_Rmult (rminus (snd p) (snd q0))
       (rminus (snd p) (snd q0)))
 
+(** val dist2_R0 :
+    (RbaseSymbolsImpl.coq_R * RbaseSymbolsImpl.coq_R) ->
+    (RbaseSymbolsImpl.coq_R * RbaseSymbolsImpl.coq_R) ->
+    RbaseSymbolsImpl.coq_R **)
+
+let dist2_R0 =
+  dist2_R2
+
 (* === HARDWARE TEST HARNESS === *)
 
 let _assert msg cond =

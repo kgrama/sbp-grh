@@ -14,7 +14,7 @@
  *
  *  Verified with Coq / Rocq Prover 9.1.1. Zero admits, zero axioms. *)
 
-From Stdlib Require Import Arith ZArith Reals Lra Lia Rseries SeqProp MVT RiemannInt.
+From Stdlib Require Import Arith ZArith Reals Lra Lia Rseries SeqProp Ranalysis1 MVT RiemannInt.
 From SBP Require Import N09_RadialDecayLine.
 
 Open Scope R_scope.
@@ -255,4 +255,51 @@ Proof.
     { intros z -> pr. exact (RiemannInt_reflect f 0 a pr pr_pos Ha (fun x Hx => Hf x ltac:(lra))). }
     apply (Hgen 0 ltac:(ring) Hneg'). }
   lra.
+Qed.
+
+(** ========================================================================= *)
+(** 4. CONSTRUCTIVE TAYLOR BOUND [u^k / k! <= exp u]                          *)
+(** ========================================================================= *)
+
+Lemma exp_ge_pow_over_fact : forall (k : nat) (u : R),
+  0 <= u -> pow u k / INR (fact k) <= exp u.
+Proof.
+  induction k as [| k IH]; intros u Hu.
+  - cbn [pow fact INR]; rewrite Rdiv_1_r.
+    rewrite <- exp_0; destruct Hu as [Hlt | <-]; [left; apply exp_increasing; exact Hlt | right; reflexivity].
+  - destruct (Req_dec u 0) as [-> | Hnz].
+    + cbn [pow]; unfold Rdiv; rewrite Rmult_0_l, Rmult_0_l, exp_0; lra.
+    + assert (Hu_pos : 0 < u) by lra.
+      set (g := fun t : R => exp t - pow t (S k) / INR (fact (S k))).
+      assert (Hfk : 0 < INR (fact k)) by (apply lt_0_INR, lt_O_fact).
+      assert (HfSk : 0 < INR (fact (S k))) by (apply lt_0_INR, lt_O_fact).
+      assert (Hder : forall x : R,
+        derivable_pt_lim g x (exp x - pow x k / INR (fact k))).
+      { intro x; unfold g.
+        assert (Hp : derivable_pt_lim (fun t => pow t (S k) / INR (fact (S k))) x
+                                      (pow x k / INR (fact k))).
+        { eapply derivable_pt_lim_ext;
+            [intro t; unfold Rdiv; rewrite Rmult_comm; reflexivity |].
+          replace (pow x k / INR (fact k))
+            with (/ INR (fact (S k)) * (INR (S k) * pow x k)).
+          - exact (derivable_pt_lim_scal (fun t => pow t (S k)) (/ INR (fact (S k))) x
+                                         (INR (S k) * pow x k) (derivable_pt_lim_pow x (S k))).
+          - cbn [fact]; rewrite mult_INR.
+            assert (HS : INR (S k) <> 0) by (apply not_0_INR; lia).
+            field; split; lra. }
+        exact (derivable_pt_lim_minus exp (fun t => pow t (S k) / INR (fact (S k))) x
+                                      (exp x) (pow x k / INR (fact k))
+                                      (derivable_pt_lim_exp x) Hp). }
+      assert (Hpr : forall x : R, derivable_pt g x).
+      { intro x; exists (exp x - pow x k / INR (fact k)); exact (Hder x). }
+      destruct (MVT_cor1 g 0 u Hpr Hu_pos) as [c [Hc_eq [Hc0 Hcu]]].
+      assert (Hdc : derive_pt g c (Hpr c) = exp c - pow c k / INR (fact k))
+        by exact (derive_pt_eq_0 g c _ (Hpr c) (Hder c)).
+      assert (Hg_diff : g u - g 0 = (exp c - pow c k / INR (fact k)) * (u - 0))
+        by (rewrite <- Hdc; exact Hc_eq).
+      pose proof (IH c (Rlt_le _ _ Hc0)) as Hih.
+      assert (Hg0 : g 0 = 1) by (unfold g; cbn [pow]; rewrite exp_0; unfold Rdiv; ring).
+      assert (Hnn : 0 <= (exp c - pow c k / INR (fact k)) * (u - 0))
+        by (apply Rmult_le_pos; lra).
+      unfold g in Hg_diff, Hg0; lra.
 Qed.

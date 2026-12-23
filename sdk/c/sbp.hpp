@@ -38,30 +38,26 @@ struct Word {
     Word(const sbp_format_t &f, uint64_t w) : fmt(f), bits(w & f.mask) {}
 
     Word operator+(const Word &rhs) const {
-        sbp_format_t cf = same_format_scale(fmt, rhs.fmt) ? fmt : choose_wider_format(fmt, rhs.fmt);
-        uint64_t a = same_format_scale(fmt, cf) ? bits : sbp_convert_offset_format(&fmt, &cf, bits);
-        uint64_t b = same_format_scale(rhs.fmt, cf) ? rhs.bits : sbp_convert_offset_format(&rhs.fmt, &cf, rhs.bits);
+        sbp_format_t cf; uint64_t a, b;
+        align_pair(rhs, sbp_convert_offset_format, cf, a, b);
         sbp_op_result_t r = sbp_log_offset_add(&cf, a, b);
         return Word(r.fmt, r.word);
     }
     Word operator-(const Word &rhs) const {
-        sbp_format_t cf = same_format_scale(fmt, rhs.fmt) ? fmt : choose_wider_format(fmt, rhs.fmt);
-        uint64_t a = same_format_scale(fmt, cf) ? bits : sbp_convert_offset_format(&fmt, &cf, bits);
-        uint64_t b = same_format_scale(rhs.fmt, cf) ? rhs.bits : sbp_convert_offset_format(&rhs.fmt, &cf, rhs.bits);
+        sbp_format_t cf; uint64_t a, b;
+        align_pair(rhs, sbp_convert_offset_format, cf, a, b);
         sbp_op_result_t r = sbp_log_offset_sub(&cf, a, b);
         return Word(r.fmt, r.word);
     }
     Word operator*(const Word &rhs) const {
-        sbp_format_t cf = same_format_scale(fmt, rhs.fmt) ? fmt : choose_wider_format(fmt, rhs.fmt);
-        uint64_t a = same_format_scale(fmt, cf) ? bits : sbp_convert_format(&fmt, &cf, bits);
-        uint64_t b = same_format_scale(rhs.fmt, cf) ? rhs.bits : sbp_convert_format(&rhs.fmt, &cf, rhs.bits);
+        sbp_format_t cf; uint64_t a, b;
+        align_pair(rhs, sbp_convert_format, cf, a, b);
         sbp_op_result_t r = sbp_unit_mul(&cf, a, b);
         return Word(r.fmt, r.word);
     }
     Word operator/(const Word &rhs) const {
-        sbp_format_t cf = same_format_scale(fmt, rhs.fmt) ? fmt : choose_wider_format(fmt, rhs.fmt);
-        uint64_t a = same_format_scale(fmt, cf) ? bits : sbp_convert_format(&fmt, &cf, bits);
-        uint64_t b = same_format_scale(rhs.fmt, cf) ? rhs.bits : sbp_convert_format(&rhs.fmt, &cf, rhs.bits);
+        sbp_format_t cf; uint64_t a, b;
+        align_pair(rhs, sbp_convert_format, cf, a, b);
         sbp_op_result_t r = sbp_unit_div(&cf, a, b);
         return Word(r.fmt, r.word);
     }
@@ -71,13 +67,36 @@ struct Word {
         return Word(r.fmt, r.word);
     }
     Word recip() const { return ~(*this); }
+    Word gray() const  { return Word(fmt, sbp_gray_encode(bits)); }
 
-    bool operator==(const Word &rhs) const {
-        if (same_format_scale(fmt, rhs.fmt)) return bits == rhs.bits;
-        sbp_format_t cf = choose_wider_format(fmt, rhs.fmt);
-        return sbp_convert_format(&fmt, &cf, bits) == sbp_convert_format(&rhs.fmt, &cf, rhs.bits);
+    /** Geometric-domain equality (aligns via sbp_convert_format around 1.0). */
+    bool equals_geo(const Word &rhs) const {
+        return equals_with(rhs, sbp_convert_format);
     }
-    bool operator!=(const Word &rhs) const { return !(*this == rhs); }
+    /** Virtual sign-mirror offset equality (aligns via sbp_convert_offset_format around MSB). */
+    bool equals_offset(const Word &rhs) const {
+        return equals_with(rhs, sbp_convert_offset_format);
+    }
+    /** Geometric-domain equality (alias for equals_geo). */
+    bool operator==(const Word &rhs) const { return equals_geo(rhs); }
+    bool operator!=(const Word &rhs) const { return !equals_geo(rhs); }
+
+private:
+    using ConvertFn = uint64_t (*)(const sbp_format_t *, const sbp_format_t *, uint64_t);
+    bool equals_with(const Word &rhs, ConvertFn convert) const {
+        sbp_format_t cf; uint64_t a, b;
+        align_pair(rhs, convert, cf, a, b);
+        return a == b;
+    }
+    void align_pair(const Word &rhs, ConvertFn convert, sbp_format_t &cf, uint64_t &a, uint64_t &b) const {
+        if (same_format_scale(fmt, rhs.fmt)) {
+            cf = fmt; a = bits; b = rhs.bits;
+            return;
+        }
+        cf = choose_wider_format(fmt, rhs.fmt);
+        a = same_format_scale(fmt, cf) ? bits : convert(&fmt, &cf, bits);
+        b = same_format_scale(rhs.fmt, cf) ? rhs.bits : convert(&rhs.fmt, &cf, rhs.bits);
+    }
 };
 
 struct Polar {

@@ -86,48 +86,6 @@ fn mul_u32_wide(a: u32, b: u32) -> vec2<u32> {
     return vec2<u32>(lo, hi);
 }
 
-// Carry-safe (hi:lo) ceil_div by den (den > 0). Handles 33-bit sums from SBP32.
-fn ceil_div_wide_u32(lo: u32, hi: u32, den: u32) -> u32 {
-    if (hi == 0u) { return ceil_div_u32(lo, den); }
-    var q: u32 = 0u;
-    var rem: u32 = hi;
-    var sub_lo = lo;
-    var sub_hi = hi;
-    if (sub_lo == 0u) {
-        sub_hi = sub_hi - 1u;
-        sub_lo = 0xFFFFFFFFu;
-    } else {
-        sub_lo = sub_lo - 1u;
-    }
-    rem = sub_hi;
-    for (var i: i32 = 31; i >= 0; i = i - 1) {
-        let top = (rem >> 31u) != 0u;
-        rem = (rem << 1u) | ((sub_lo >> u32(i)) & 1u);
-        if (top || rem >= den) {
-            rem = rem - den;
-            q = q | (1u << u32(i));
-        }
-    }
-    return q + 1u;
-}
-
-// Round-half-away division of (hi:lo) by den (hi < den -> quotient fits in u32).
-fn round_half_away_wide_u32(lo: u32, hi: u32, den: u32) -> u32 {
-    if (hi == 0u) { return round_half_away_u32(lo, den); }
-    var q: u32 = 0u;
-    var rem: u32 = hi;
-    for (var i: i32 = 31; i >= 0; i = i - 1) {
-        let top = (rem >> 31u) != 0u;
-        rem = (rem << 1u) | ((lo >> u32(i)) & 1u);
-        if (top || rem >= den) {
-            rem = rem - den;
-            q = q | (1u << u32(i));
-        }
-    }
-    if (rem >= den - rem) { return q + 1u; }
-    return q;
-}
-
 // Exact arithmetic floor shift matching Rocq Z.shiftr (toward -infinity).
 fn floor_shr_i32(v: i32, sh: i32) -> i32 {
     if (sh == 0) { return v; }
@@ -205,147 +163,173 @@ fn sbp_wline_add(bits: u32, m: u32, a: u32, b: u32) -> u32    { return (a + b - 
 fn sbp_wline_sub(bits: u32, m: u32, a: u32, b: u32) -> u32    { return (a - b + m) & mask_bits(bits); }
 fn sbp_wline_reflect(bits: u32, m: u32, a: u32) -> u32        { return (2u * m - a) & mask_bits(bits); }
 
-// Signed displacement helper for positive words: d = a - one + b - one (or sub)
-// Encoded as (neg_flag, magnitude_u32) to eliminate any 32-bit overflow!
-fn unit_disp_op(f: SbpFormat, a: u32, b: u32, is_sub: bool, inv_base: bool, auto_reb: bool) -> SbpOpResult {
-    let A = a & f.mask;
-    let B = b & f.mask;
-    if (A == f.nan || B == f.nan) { return SbpOpResult(f.nan, 1u); }
-    let a_inf = A == f.pos_inf || A == 1u;
-    let b_inf = B == f.pos_inf || B == 1u;
-    let a_z = A == 0u;
-    let b_z = B == 0u;
-    if (is_sub) {
-        if ((a_z && b_z) || (a_inf && b_inf)) { return SbpOpResult(f.nan, 1u); }
-        if (b_z) {
-            if (A < f.msb) { return SbpOpResult(1u, 1u); }
-            return SbpOpResult(f.pos_inf, 1u);
-        }
-        if (a_z || b_inf) { return SbpOpResult(0u, 1u); }
-    } else {
-        if ((a_z && b_inf) || (a_inf && b_z)) { return SbpOpResult(f.nan, 1u); }
-        if (a_z || b_z) { return SbpOpResult(0u, 1u); }
-    }
-    let neg_a = A < f.msb;
-    let neg_b = B < f.msb;
-    let res_neg = neg_a != neg_b;
-    if (a_inf || b_inf) {
-        if (res_neg) { return SbpOpResult(1u, 1u); }
-        return SbpOpResult(f.pos_inf, 1u);
-    }
-    var pos_a = A;
-    if (neg_a) { pos_a = sbp_neg(f, A); }
-    var pos_b = B;
-    if (neg_b) { pos_b = sbp_neg(f, B); }
+struct SbpDispStep {
+    done: bool,
+    word: u32,
+    res_neg: bool,
+    d_neg: bool,
+    d_mag: u32,
+}
 
-    let da_neg = pos_a < f.one;
-    let da_mag = select(pos_a - f.one, f.one - pos_a, da_neg);
-    var db_neg = pos_b < f.one;
-    let db_mag = select(pos_b - f.one, f.one - pos_b, db_neg);
-    if (is_sub) { db_neg = !db_neg; }
+struct SbpOffsetStep {
+    done: bool,
+    word: u32,
+    res_neg: bool,
+}
 
+fn unit_pos_disp_parts(f: SbpFormat, w: u32) -> vec2<u32> {
+    var pos = w;
+    if (w < f.msb) { pos = sbp_neg(f, w); }
+    let is_neg = pos < f.one;
+    return vec2<u32>(select(0u, 1u, is_neg), select(pos - f.one, f.one - pos, is_neg));
+}
+
+fn unit_combine_disp(da: vec2<u32>, db: vec2<u32>, res_neg: bool) -> SbpDispStep {
+    let da_neg = da.x != 0u;
+    let db_neg = db.x != 0u;
     var d_neg = false;
     var d_mag: u32 = 0u;
     if (da_neg == db_neg) {
         d_neg = da_neg;
-        d_mag = da_mag + db_mag; // fits in u32 since each <= quarter*rdx <= 2^30
-    } else if (da_mag >= db_mag) {
+        d_mag = da.y + db.y; // fits in u32 since each <= quarter*rdx <= 2^30
+    } else if (da.y >= db.y) {
         d_neg = da_neg;
-        d_mag = da_mag - db_mag;
+        d_mag = da.y - db.y;
     } else {
         d_neg = db_neg;
-        d_mag = db_mag - da_mag;
+        d_mag = db.y - da.y;
     }
-
-    let max_d = select(f.largest_pos - f.one, f.one - f.msb, d_neg);
-    if (d_mag <= max_d) {
-        let pos_w = select(f.one + d_mag, f.one - d_mag, d_neg);
-        return SbpOpResult(select(pos_w, sbp_neg(f, pos_w), res_neg), 1u);
-    }
-    if (!auto_reb) {
-        var pos_out: u32 = 0u;
-        if (d_neg) {
-            pos_out = select(0u, f.pos_inf, inv_base);
-        } else {
-            pos_out = select(f.pos_inf, 0u, inv_base);
-        }
-        return SbpOpResult(select(pos_out, sbp_neg(f, pos_out), res_neg), 1u);
-    }
-    let k = ceil_div_u32(d_mag, max_d);
-    let m_reb = round_half_away_u32(d_mag, k);
-    let pos_w = select(f.one + m_reb, f.one - m_reb, d_neg);
-    return SbpOpResult(select(pos_w, sbp_neg(f, pos_w), res_neg), k);
+    return SbpDispStep(false, 0u, res_neg, d_neg, d_mag);
 }
 
-fn sbp_unit_mul(f: SbpFormat, a: u32, b: u32) -> SbpOpResult { return unit_disp_op(f, a, b, false, false, true); }
-fn sbp_unit_div(f: SbpFormat, a: u32, b: u32) -> SbpOpResult { return unit_disp_op(f, a, b, true,  false, true); }
-fn sbp_unit_recip(f: SbpFormat, a: u32) -> SbpOpResult       { return unit_disp_op(f, f.one, a, true, false, true); }
-fn sbp_unit_mul_sat(f: SbpFormat, a: u32, b: u32, inv_base: bool) -> u32 { return unit_disp_op(f, a, b, false, inv_base, false).word; }
-fn sbp_unit_div_sat(f: SbpFormat, a: u32, b: u32, inv_base: bool) -> u32 { return unit_disp_op(f, a, b, true,  inv_base, false).word; }
-fn sbp_unit_recip_sat(f: SbpFormat, a: u32, inv_base: bool) -> u32       { return unit_disp_op(f, f.one, a, true, inv_base, false).word; }
-
-fn log_offset_add_core(f: SbpFormat, a: u32, b: u32, auto_reb: bool) -> SbpOpResult {
+fn unit_mul_step(f: SbpFormat, a: u32, b: u32) -> SbpDispStep {
     let A = a & f.mask;
     let B = b & f.mask;
-    if (A == f.nan || B == f.nan) { return SbpOpResult(f.nan, 1u); }
+    if (A == f.nan || B == f.nan) { return SbpDispStep(true, f.nan, false, false, 0u); }
+    let a_inf = A == f.pos_inf || A == 1u;
+    let b_inf = B == f.pos_inf || B == 1u;
+    let a_z = A == 0u;
+    let b_z = B == 0u;
+    if ((a_z && b_inf) || (a_inf && b_z)) { return SbpDispStep(true, f.nan, false, false, 0u); }
+    if (a_z || b_z) { return SbpDispStep(true, 0u, false, false, 0u); }
+    if (a_inf || b_inf) {
+        let res_neg = (A < f.msb) != (B < f.msb);
+        return SbpDispStep(true, select(f.pos_inf, 1u, res_neg), false, false, 0u);
+    }
+    return unit_combine_disp(unit_pos_disp_parts(f, A), unit_pos_disp_parts(f, B), (A < f.msb) != (B < f.msb));
+}
+
+fn unit_div_step(f: SbpFormat, a: u32, b: u32) -> SbpDispStep {
+    let A = a & f.mask;
+    let B = b & f.mask;
+    if (A == f.nan || B == f.nan) { return SbpDispStep(true, f.nan, false, false, 0u); }
+    let a_inf = A == f.pos_inf || A == 1u;
+    let b_inf = B == f.pos_inf || B == 1u;
+    let a_z = A == 0u;
+    let b_z = B == 0u;
+    if ((a_z && b_z) || (a_inf && b_inf)) { return SbpDispStep(true, f.nan, false, false, 0u); }
+    if (b_z) { return SbpDispStep(true, select(f.pos_inf, 1u, A < f.msb), false, false, 0u); }
+    if (a_z || b_inf) { return SbpDispStep(true, 0u, false, false, 0u); }
+    if (a_inf) {
+        let res_neg = (A < f.msb) != (B < f.msb);
+        return SbpDispStep(true, select(f.pos_inf, 1u, res_neg), false, false, 0u);
+    }
+    let db = unit_pos_disp_parts(f, B);
+    return unit_combine_disp(unit_pos_disp_parts(f, A), vec2<u32>(1u - db.x, db.y), (A < f.msb) != (B < f.msb));
+}
+
+fn unit_finish_reb(f: SbpFormat, s: SbpDispStep) -> SbpOpResult {
+    if (s.done) { return SbpOpResult(s.word, 1u); }
+    let max_d = select(f.largest_pos - f.one, f.one - f.msb, s.d_neg);
+    if (s.d_mag <= max_d) {
+        let pos_w = select(f.one + s.d_mag, f.one - s.d_mag, s.d_neg);
+        return SbpOpResult(select(pos_w, sbp_neg(f, pos_w), s.res_neg), 1u);
+    }
+    let k = ceil_div_u32(s.d_mag, max_d);
+    let m_reb = round_half_away_u32(s.d_mag, k);
+    let pos_w = select(f.one + m_reb, f.one - m_reb, s.d_neg);
+    return SbpOpResult(select(pos_w, sbp_neg(f, pos_w), s.res_neg), k);
+}
+
+fn unit_finish_sat(f: SbpFormat, s: SbpDispStep, under_sat: u32, over_sat: u32) -> u32 {
+    if (s.done) { return s.word; }
+    let max_d = select(f.largest_pos - f.one, f.one - f.msb, s.d_neg);
+    if (s.d_mag <= max_d) {
+        let pos_w = select(f.one + s.d_mag, f.one - s.d_mag, s.d_neg);
+        return select(pos_w, sbp_neg(f, pos_w), s.res_neg);
+    }
+    let pos_out = select(over_sat, under_sat, s.d_neg);
+    return select(pos_out, sbp_neg(f, pos_out), s.res_neg);
+}
+
+fn sbp_unit_mul(f: SbpFormat, a: u32, b: u32) -> SbpOpResult { return unit_finish_reb(f, unit_mul_step(f, a, b)); }
+fn sbp_unit_div(f: SbpFormat, a: u32, b: u32) -> SbpOpResult { return unit_finish_reb(f, unit_div_step(f, a, b)); }
+fn sbp_unit_recip(f: SbpFormat, a: u32) -> SbpOpResult       { return unit_finish_reb(f, unit_div_step(f, f.one, a)); }
+fn sbp_unit_mul_sat(f: SbpFormat, a: u32, b: u32, under_sat: u32, over_sat: u32) -> u32 { return unit_finish_sat(f, unit_mul_step(f, a, b), under_sat, over_sat); }
+fn sbp_unit_div_sat(f: SbpFormat, a: u32, b: u32, under_sat: u32, over_sat: u32) -> u32 { return unit_finish_sat(f, unit_div_step(f, a, b), under_sat, over_sat); }
+fn sbp_unit_recip_sat(f: SbpFormat, a: u32, under_sat: u32, over_sat: u32) -> u32       { return unit_finish_sat(f, unit_div_step(f, f.one, a), under_sat, over_sat); }
+
+// Exact Coq P00F.vadd: vadd(A, B, cin) = A + B - msb + (same_sign ^ carry)
+fn log_offset_add_step(f: SbpFormat, a: u32, b: u32) -> SbpOffsetStep {
+    let mask = f.mask;
+    let A = a & mask;
+    let B = b & mask;
+    if (A == f.nan || B == f.nan) { return SbpOffsetStep(true, f.nan, false); }
     let a_inf = A == f.pos_inf || A == 1u;
     let b_inf = B == f.pos_inf || B == 1u;
     if (a_inf && b_inf) {
-        if (A == B) { return SbpOpResult(A, 1u); }
-        return SbpOpResult(f.nan, 1u);
+        if (A == B) { return SbpOffsetStep(true, A, false); }
+        return SbpOffsetStep(true, f.nan, false);
     }
-    if (a_inf) { return SbpOpResult(A, 1u); }
-    if (b_inf) { return SbpOpResult(B, 1u); }
-    if (A == 0u) { return SbpOpResult(B, 1u); }
-    if (B == 0u) { return SbpOpResult(A, 1u); }
-    if (B == sbp_neg(f, A)) { return SbpOpResult(0u, 1u); }
+    if (a_inf) { return SbpOffsetStep(true, A, false); }
+    if (b_inf) { return SbpOffsetStep(true, B, false); }
+    if (A == 0u) { return SbpOffsetStep(true, B, false); }
+    if (B == 0u) { return SbpOffsetStep(true, A, false); }
 
-    let mp_pos = f.msb;
-    let mp_neg = f.msb - 1u;
-    let neg_a = A < mp_pos;
-    let neg_b = B < mp_pos;
-    let da = select(A - mp_pos, mp_neg - A, neg_a);
-    let db = select(B - mp_pos, mp_neg - B, neg_b);
-
-    var res_neg = false;
-    var d_lo: u32 = 0u;
-    var d_hi: u32 = 0u;
-    if (neg_a == neg_b) {
-        res_neg = neg_a;
-        d_lo = da + db;
-        if (d_lo < da) { d_hi = 1u; }
-    } else if (da > db) {
-        res_neg = neg_a;
-        d_lo = da - db;
-    } else {
-        res_neg = neg_b;
-        d_lo = db - da;
-    }
-
-    let max_d = f.largest_pos - mp_pos;
-    if (d_hi == 0u && d_lo <= max_d) {
-        let w = select(mp_pos + d_lo, mp_neg - d_lo, res_neg);
-        return SbpOpResult(w, 1u);
-    }
-    if (!auto_reb) {
-        return SbpOpResult(select(f.pos_inf, 1u, res_neg), 1u);
-    }
-    let k = ceil_div_wide_u32(d_lo, d_hi, max_d);
-    let d_reb = round_half_away_wide_u32(d_lo, d_hi, k);
-    let w = select(mp_pos + d_reb, mp_neg - d_reb, res_neg);
-    return SbpOpResult(w, k);
+    let msb = f.msb;
+    let sum = A + B;
+    let carry = (sum < A) || (sum > mask);
+    if (!carry && sum == mask) { return SbpOffsetStep(true, 0u, false); }
+    let same_sign = ((A ^ B) & msb) == 0u;
+    let cin = select(0u, 1u, same_sign != carry);
+    let w = (sum - msb + cin) & mask;
+    if (!same_sign) { return SbpOffsetStep(true, w, false); }
+    let res_neg = A < msb;
+    let in_range = select(w >= msb && w <= f.largest_pos, w >= 2u && w < msb, res_neg);
+    if (in_range) { return SbpOffsetStep(true, w, res_neg); }
+    return SbpOffsetStep(false, w, res_neg);
 }
 
-fn sbp_log_offset_add(f: SbpFormat, a: u32, b: u32) -> SbpOpResult { return log_offset_add_core(f, a, b, true); }
-fn sbp_log_offset_sub(f: SbpFormat, a: u32, b: u32) -> SbpOpResult { return log_offset_add_core(f, a, sbp_neg(f, b), true); }
-fn sbp_log_offset_add_sat(f: SbpFormat, a: u32, b: u32) -> u32     { return log_offset_add_core(f, a, b, false).word; }
-fn sbp_log_offset_sub_sat(f: SbpFormat, a: u32, b: u32) -> u32     { return log_offset_add_core(f, a, sbp_neg(f, b), false).word; }
+fn sbp_log_offset_add(f: SbpFormat, a: u32, b: u32) -> SbpOpResult {
+    let s = log_offset_add_step(f, a, b);
+    if (s.done) { return SbpOpResult(s.word, 1u); }
+    let mp_neg = f.msb - 1u;
+    let d_res = select(s.word - f.msb, mp_neg - s.word, s.res_neg) & f.mask;
+    let max_d = f.largest_pos - f.msb;
+    let k = 1u + (d_res - 1u) / max_d;
+    let q = d_res / k;
+    let r = d_res - q * k;
+    let d_reb = q + select(0u, 1u, r >= k - r);
+    let w_reb = select(f.msb + d_reb, mp_neg - d_reb, s.res_neg);
+    return SbpOpResult(w_reb, k);
+}
+
+fn sbp_log_offset_sub(f: SbpFormat, a: u32, b: u32) -> SbpOpResult { return sbp_log_offset_add(f, a, sbp_neg(f, b)); }
+
+fn sbp_log_offset_add_sat(f: SbpFormat, a: u32, b: u32) -> u32 {
+    let s = log_offset_add_step(f, a, b);
+    if (s.done) { return s.word; }
+    return select(f.pos_inf, 1u, s.res_neg);
+}
+
+fn sbp_log_offset_sub_sat(f: SbpFormat, a: u32, b: u32) -> u32 { return sbp_log_offset_add_sat(f, a, sbp_neg(f, b)); }
 fn sbp_log_offset_neg(f: SbpFormat, a: u32) -> u32                 { return sbp_neg(f, a); }
 
 // ============================================================================
 // 4. NARROWED P06 SCALES (scale_at(n, W)) & P07/P08 CSD SHIFT-ADD LADDERS
 // ============================================================================
 
+// BEGIN GENERATED P06/CSD TABLES (sdk/gen_tables.mjs — DO NOT EDIT)
 const SBP_P06_SCALE_COUNT: u32 = 24u;
 const P06_INT = array<u32, 24>(
     2u, 0u, 1u, 0u, 1u, 0u, 3u, 0u,
@@ -360,32 +344,6 @@ const P06_FRAC32 = array<u32, 24>(
     0x9CCC8C05u, 0x11E451BAu, 0x4EE46BF9u, 0x041EE9EEu,
     0x1FDFB7CFu, 0xC1411F66u, 0x2DDB99F6u, 0x951CE80Au
 );
-
-// Exact Coq Z.div(d * scale_at(n, W), 2^W) using pure 16-bit-limb mul_u32_wide (zero u64).
-fn sbp_p06_rebase_disp(width: u32, scale_id: u32, d: i32) -> i32 {
-    if (d == 0 || scale_id >= SBP_P06_SCALE_COUNT) { return 0; }
-    var w: u32 = 32u;
-    if (width == 4u || width == 8u || width == 16u || width == 32u) { w = width; }
-    let frac_w = P06_FRAC32[scale_id] >> (32u - w);
-    let ad = abs_i32(d);
-    let pf = mul_u32_wide(ad, frac_w); // x=lo, y=hi
-    var q_frac: u32 = pf.y;
-    var r_frac: u32 = pf.x;
-    if (w < 32u) {
-        q_frac = (pf.y << (32u - w)) | (pf.x >> w);
-        r_frac = pf.x & mask_bits(w);
-    }
-    let q_pos = ad * P06_INT[scale_id] + q_frac;
-    if (d > 0) { return bitcast<i32>(q_pos); }
-    if (r_frac != 0u) { return -bitcast<i32>(q_pos) - 1; }
-    return -bitcast<i32>(q_pos);
-}
-
-fn sbp_p06_rebase_word(f: SbpFormat, mirror: u32, scale_id: u32, w: u32) -> u32 {
-    let d = bitcast<i32>(w & f.mask) - bitcast<i32>(mirror);
-    return bitcast<u32>(bitcast<i32>(mirror) + sbp_p06_rebase_disp(f.width, scale_id, d)) & f.mask;
-}
-
 const SBP_CSD_LADDER_COUNT: u32 = 22u;
 const CSD_SH = array<i32, 242>(
     -1,4,6,15,17,24,27,30,32,
@@ -445,6 +403,7 @@ const CSD_LEN = array<u32, 22>(
     11u, 9u, 11u, 12u, 12u, 12u, 13u, 10u,
     12u, 8u, 8u, 12u, 11u, 13u
 );
+// END GENERATED P06/CSD TABLES
 
 fn sbp_csd_eval_disp(width: u32, ladder_id: u32, d: i32) -> i32 {
     if (d == 0 || ladder_id >= SBP_CSD_LADDER_COUNT) { return 0; }
@@ -540,7 +499,7 @@ fn sbp_sentinel2_neg(s: u32) -> u32 {
     return 3u - v;
 }
 
-fn sbp_convert_format(from: SbpFormat, to: SbpFormat, w: u32, inv_base: bool) -> u32 {
+fn sbp_convert_format(from: SbpFormat, to: SbpFormat, w: u32, under_sat: u32, over_sat: u32) -> u32 {
     let cls = sbp_classify(from, w);
     if (cls == 0u) { return 0u; }
     if (cls == 1u) { return 1u; }
@@ -562,9 +521,7 @@ fn sbp_convert_format(from: SbpFormat, to: SbpFormat, w: u32, inv_base: bool) ->
     }
     let max_d = select(to.largest_pos - to.one, to.one - to.msb, d_neg);
     if (ovf || mag_to > max_d) {
-        var pos_out: u32 = 0u;
-        if (d_neg) { pos_out = select(0u, to.pos_inf, inv_base); }
-        else { pos_out = select(to.pos_inf, 0u, inv_base); }
+        let pos_out = select(over_sat, under_sat, d_neg);
         return select(pos_out, sbp_neg(to, pos_out), neg);
     }
     let pos_w_to = select(to.one + mag_to, to.one - mag_to, d_neg);
@@ -618,7 +575,9 @@ fn k_unit_mul_sat(@builtin(global_invocation_id) gid: vec3<u32>) {
     let i = gid.x;
     if (i >= params.count) { return; }
     let f = sbp_make_format(params.preset);
-    out_w[i] = sbp_unit_mul_sat(f, in_a[i], in_b[i], params.arg0 != 0u);
+    let under_sat = select(0u, f.pos_inf, params.arg0 != 0u);
+    let over_sat = select(f.pos_inf, 0u, params.arg0 != 0u);
+    out_w[i] = sbp_unit_mul_sat(f, in_a[i], in_b[i], under_sat, over_sat);
 }
 
 @compute @workgroup_size(64)

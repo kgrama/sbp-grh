@@ -8,17 +8,19 @@
  *  3. Rest-invariance contrast with forced blow-up + semicritical Littlewood band +
  *     parabolic rho = 1/4 CF & Hermitian Kuttaka Re(s) = 1/2 lock.
  *  4. CNN-guided refactor onto [N25_LogDerivRayLine]: 1D reciprocal ODE Gronwall
- *     no-blow-up barrier, [eta_ray_ode_forces_riemann_hypothesis] bridge, and
- *     [ray_mirror_forces_critical_line] + [von_mangoldt_abel_ray_unconditional].
+ *     no-blow-up barrier, [reciprocal_ns_no_blowup_iff_ray_bound] compact-interval
+ *     compactness <-> Gronwall equivalence, [compact_cutoff_transition_dichotomy]
+ *     finite-cutoff uniformity transition, [eta_ray_ode_forces_riemann_hypothesis]
+ *     bridge, and [ray_mirror_forces_critical_line] + [von_mangoldt_abel_ray_unconditional].
  *  Zero Admitted, zero custom Axiom, zero Parameter, zero vm_compute, zero Classical. (Rocq 9.1.1) *)
 
-From Stdlib Require Import Arith PeanoNat ZArith Znumtheory List Lia Reals Rseries Ranalysis1 Lra.
+From Stdlib Require Import PeanoNat ZArith Znumtheory List Lia Reals Lra.
 From SBP Require Import N05_ContinuousLine N09_RadialDecayLine N15_VonMangoldtLine
                         N25_LogDerivRayLine N26_ComplexPrimitiveLine P00R_CylinderEquivalence
                         P85f_ComplexDirichlet P87k_DirichletCylinderL
-                        P87ad1_GraySpectralPinpoint P87ah2_LargeData3DLerayContraction P87o_QuadraticDirichletCylinder
+                        P87ad1_GraySpectralPinpoint P87o_QuadraticDirichletCylinder
                         P108a_RiemannStripEta P108e2_GrhLayerClosures P108g_ErhComparisonBridge
-                        P108h_CfKuttakaSpectralOp P108j_OpenAiAnalyticPort
+                        P108h_CfKuttakaSpectralOp
                         P108n_HilbertPolyaCircleClosure P108s_FiniteConductorIdealChar
                         P108u_EisensteinDedekindZetaErh P108v_QuadraticAbelianErh
                         P108w_PrimeBlowupFilterErh
@@ -120,6 +122,84 @@ Proof.
         replace (prime_erh_gain_eps q c_q eps X * C_S) with (C_S * prime_erh_gain_eps q c_q eps X / lam1 * lam1) by (field; lra); nra. }
       pose proof (prime_erh_gain_eps_nonneg q c_q eps X) as Hnn.
       unfold prime_unforced_omega, ns_instability_omega; apply Rmult_le_compat; exact Hnn || exact Hsq_le.
+Qed.
+
+Lemma finite_cutoff_max_gain :
+  forall (q : Z) (c_q eps : R) (X_max : nat),
+    exists B : R, 0 <= B /\
+      forall X : nat, (1 <= X <= X_max)%nat ->
+        prime_erh_gain_eps q c_q eps X <= B.
+Proof.
+  intros q c_q eps X_max; induction X_max as [| n [B [HB Hle]]].
+  - exists 0; split; [lra | intros X HX; lia].
+  - exists (Rmax B (prime_erh_gain_eps q c_q eps (S n))); split.
+    + eapply Rle_trans; [exact HB | apply Rmax_l].
+    + intros X [H1 HleSn].
+      destruct (Nat.eq_dec X (S n)) as [-> | Hneq].
+      * apply Rmax_r.
+      * eapply Rle_trans; [apply Hle; lia | apply Rmax_l].
+Qed.
+
+Theorem finite_cutoff_unforced_confinement_unconditional :
+  forall (q : Z) (c_q eps : R) (X_max : nat),
+    exists nu lam1 C_S : R, 0 < nu /\ 0 < lam1 /\ 0 < C_S /\
+      forall X : nat, (1 <= X <= X_max)%nat ->
+        prime_unforced_omega q c_q eps X <= ns_instability_omega nu lam1 C_S /\
+        ns_enstrophy_rhs nu lam1 C_S (prime_unforced_omega q c_q eps X) <= 0 /\
+        ns_critical_viscosity lam1 C_S (prime_unforced_omega q c_q eps X) <= nu.
+Proof.
+  intros q c_q eps X_max.
+  destruct (finite_cutoff_max_gain q c_q eps X_max) as [B [HB Hle]].
+  exists (B + 1), 1, 1.
+  split; [lra | split; [lra | split; [lra |]]].
+  intros X HX.
+  pose proof (Hle X HX) as Hg.
+  pose proof (prime_erh_gain_eps_nonneg q c_q eps X) as Hgnn.
+  pose proof (prime_unforced_omega_nonneg q c_q eps X) as Honn.
+  assert (HOm_le : prime_unforced_omega q c_q eps X <= ns_instability_omega (B + 1) 1 1).
+  { unfold prime_unforced_omega, ns_instability_omega.
+    replace ((B + 1) * 1 / 1) with (B + 1) by field.
+    apply Rmult_le_compat; lra. }
+  split; [exact HOm_le | split].
+  - destruct (ns_unforced_instability_trichotomy (B + 1) 1 1 ltac:(lra) ltac:(lra) ltac:(lra))
+      as [_ [_ [H0 [Hsub _]]]].
+    destruct Honn as [Hpos | Heq0].
+    + destruct HOm_le as [Hlt | Heq];
+        [left; exact (Hsub _ Hpos Hlt) | rewrite Heq, H0; lra].
+    + rewrite <- Heq0; unfold ns_enstrophy_rhs; rewrite sqrt_0; ring_simplify; lra.
+  - unfold ns_critical_viscosity; rewrite prime_unforced_sqrt; lra.
+Qed.
+
+Theorem compact_cutoff_transition_dichotomy :
+  forall (q : Z) (c_q eps : R),
+    (forall X_max : nat,
+       exists nu lam1 C_S : R, 0 < nu /\ 0 < lam1 /\ 0 < C_S /\
+         forall X : nat, (1 <= X <= X_max)%nat ->
+           prime_unforced_omega q c_q eps X <= ns_instability_omega nu lam1 C_S) /\
+    ((exists nu lam1 C_S : R, 0 < nu /\ 0 < lam1 /\ 0 < C_S /\
+        forall X_max X : nat, (1 <= X <= X_max)%nat ->
+          prime_unforced_omega q c_q eps X <= ns_instability_omega nu lam1 C_S) <->
+     (~ ns_blowup_dual_pinpoint (prime_compact_field_eps q c_q eps))).
+Proof.
+  intros q c_q eps; split.
+  - intro X_max.
+    destruct (finite_cutoff_unforced_confinement_unconditional q c_q eps X_max)
+      as [nu [lam1 [C_S [Hnu [Hlam [HCS Hbd]]]]]].
+    exists nu, lam1, C_S.
+    split; [exact Hnu | split; [exact Hlam | split; [exact HCS |]]].
+    intros X HX; exact (proj1 (Hbd X HX)).
+  - split.
+    + intros [nu [lam1 [C_S [Hnu [Hlam [HCS Hbd]]]]]].
+      apply (proj2 (proj1 (unforced_subcritical_prime_confinement_iff_no_blowup q c_q eps))).
+      exists nu, lam1, C_S.
+      split; [exact Hnu | split; [exact Hlam | split; [exact HCS |]]].
+      intros X HX; exact (Hbd X X (conj HX (Nat.le_refl X))).
+    + intro Hnb.
+      destruct (proj1 (proj1 (unforced_subcritical_prime_confinement_iff_no_blowup q c_q eps)) Hnb)
+        as [nu [lam1 [C_S [Hnu [Hlam [HCS Hbd]]]]]].
+      exists nu, lam1, C_S.
+      split; [exact Hnu | split; [exact Hlam | split; [exact HCS |]]].
+      intros X_max X [HX _]; exact (Hbd X HX).
 Qed.
 
 (** ========================================================================= *)
@@ -325,6 +405,46 @@ Proof.
     destruct H2le as [Hlt | ->]; [left; apply exp_increasing; exact Hlt | right; reflexivity]. }
   assert (HrT_inv : 0 < / (r T * r T)) by (apply Rinv_0_lt_compat; nra).
   assert (/ (r t * r t) <= B) by (rewrite HB; apply Rle_trans with (/ (r T * r T) * exp (2 * M * (T - t))); [exact Hle | nra]); lra.
+Qed.
+
+Theorem reciprocal_ns_no_blowup_iff_ray_bound :
+  forall (r r' : R -> R) (T : R),
+    0 <= T -> r T <> 0 ->
+    (forall u, 0 <= u <= T -> derivable_pt_lim r u (r' u)) ->
+    (forall u, 0 <= u <= T -> continuity_pt r u /\ continuity_pt r' u) ->
+    ((forall u, 0 <= u <= T -> r u <> 0) <->
+     (exists (Vr : R -> R) (M : R),
+        (forall u, 0 <= u <= T -> r' u = - (Vr u * r u)) /\
+        (forall u, 0 <= u <= T -> - M <= Vr u) /\
+        (forall u, 0 <= u <= T ->
+           / (r u * r u) <= / (r T * r T) * exp (2 * M * (T - u))))).
+Proof.
+  intros r r' T HT HrT Hder Hcont.
+  assert (Hb : 0 < ray_norm2 r (fun _ => 0) T) by (unfold ray_norm2; nra).
+  assert (Hder2 : forall u, 0 <= u <= T ->
+    derivable_pt_lim r u (r' u) /\ derivable_pt_lim (fun _ => 0) u 0)
+    by (intros u Hu; split; [exact (Hder u Hu) | apply derivable_pt_lim_const]).
+  assert (Hcont2 : forall u, 0 <= u <= T ->
+    continuity_pt r u /\ continuity_pt (fun _ => 0) u /\
+    continuity_pt r' u /\ continuity_pt (fun _ => 0) u).
+  { intros u Hu; destruct (Hcont u Hu) as [Hr Hr'];
+    repeat split; try assumption; apply continuity_pt_const; unfold constant; reflexivity. }
+  destruct (compact_ray_nonvanishing_iff_bounded_ratio
+              r (fun _ => 0) r' (fun _ => 0) 0 T HT Hb Hder2 Hcont2) as [Hfwd Hbwd].
+  split.
+  - intro Hnz.
+    destruct (Hfwd (fun u Hu => or_introl (Hnz u Hu))) as [Vr [Vi [M [Hode HV]]]].
+    assert (Hode1 : forall u, 0 <= u <= T -> r' u = - (Vr u * r u)).
+    { intros u Hu; destruct (Hode u Hu) as [Hr _]; rewrite Hr; ring. }
+    exists Vr, M; split; [exact Hode1 | split; [exact HV |]].
+    intros u Hu.
+    exact (proj2 (proj2 (proj2 (proj1 (n25_ray_ode_reciprocal_ns_no_blowup r r' Vr T M HT HrT Hder Hode1 HV) u Hu)))).
+  - intros [Vr [M [Hode [HV _]]]] u Hu.
+    assert (Hode2 : forall w, 0 <= w <= T ->
+      r' w = - (Vr w * r w - 0 * 0) /\ 0 = - (Vr w * 0 + 0 * r w))
+      by (intros w Hw; split; [rewrite (Hode w Hw); ring | ring]).
+    destruct (Hbwd (ex_intro _ Vr (ex_intro _ (fun _ => 0) (ex_intro _ M (conj Hode2 HV)))) u Hu)
+      as [Hr | H0]; [exact Hr | exfalso; exact (H0 eq_refl)].
 Qed.
 
 Theorem n25_ray_mirror_and_eta_ode_embodiment :

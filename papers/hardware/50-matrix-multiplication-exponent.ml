@@ -693,9 +693,8 @@ type bilinearMM = { bm_U : (int -> int -> int -> RbaseSymbolsImpl.coq_R);
                     bm_W : (int -> int -> int -> RbaseSymbolsImpl.coq_R) }
 
 (** val bilinear_eval :
-    int -> int -> bilinearMM -> (int -> int -> RbaseSymbolsImpl.coq_R) ->
-    (int -> int -> RbaseSymbolsImpl.coq_R) -> int -> int ->
-    RbaseSymbolsImpl.coq_R **)
+    int -> int -> bilinearMM -> (int -> int -> RbaseSymbolsImpl.coq_R) -> (int
+    -> int -> RbaseSymbolsImpl.coq_R) -> int -> int -> RbaseSymbolsImpl.coq_R **)
 
 let bilinear_eval n r alg a b i j =
   sum_fin r (fun t ->
@@ -709,9 +708,8 @@ let bilinear_eval n r alg a b i j =
           RbaseSymbolsImpl.coq_Rmult (alg.bm_V t p q0) (b p q0)))))
 
 (** val m_idx2 :
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R ->
-    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> int -> int ->
-    RbaseSymbolsImpl.coq_R **)
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R
+    -> RbaseSymbolsImpl.coq_R -> int -> int -> RbaseSymbolsImpl.coq_R **)
 
 let m_idx2 x00 x01 x10 x11 i j =
   (fun fO fS n -> if n=0 then fO () else fS (n-1))
@@ -794,8 +792,7 @@ let strassen_V t p q0 =
             (fun _ -> m_idx2 (iZR 0) (iZR 0) (iZR 0) (iZR 1) p q0)
             (fun n3 ->
             (fun fO fS n -> if n=0 then fO () else fS (n-1))
-              (fun _ ->
-              m_idx2 (iZR 1) (iZR 1) (iZR 0) (iZR 0) p q0)
+              (fun _ -> m_idx2 (iZR 1) (iZR 1) (iZR 0) (iZR 0) p q0)
               (fun n4 ->
               (fun fO fS n -> if n=0 then fO () else fS (n-1))
                 (fun _ ->
@@ -832,8 +829,7 @@ let strassen_W t i j =
               (fun _ -> m_idx2 (iZR 0) (iZR 0) (iZR 0) (iZR 1) i j)
               (fun n4 ->
               (fun fO fS n -> if n=0 then fO () else fS (n-1))
-                (fun _ ->
-                m_idx2 (iZR 1) (iZR 0) (iZR 0) (iZR 0) i j)
+                (fun _ -> m_idx2 (iZR 1) (iZR 0) (iZR 0) (iZR 0) i j)
                 (fun _ -> iZR 0)
                 n4)
               n3)

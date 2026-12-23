@@ -470,14 +470,6 @@ module Z =
 let gray_encode n0 =
   Z.coq_lxor n0 (Z.shiftr n0 1)
 
-(** val gray_decode : int -> int -> int **)
-
-let rec gray_decode w g =
-  (fun fO fS n -> if n=0 then fO () else fS (n-1))
-    (fun _ -> 0)
-    (fun k -> Z.coq_lxor g (gray_decode k (Z.shiftr g 1)))
-    w
-
 (** val sbp_not : int -> int -> int **)
 
 let sbp_not w c =
@@ -487,6 +479,14 @@ let sbp_not w c =
 
 let ft wt =
   Z.pow ((fun p->2*p) 1) wt
+
+(** val gray_decode : int -> int -> int **)
+
+let rec gray_decode w g =
+  (fun fO fS n -> if n=0 then fO () else fS (n-1))
+    (fun _ -> 0)
+    (fun k -> Z.coq_lxor g (gray_decode k (Z.shiftr g 1)))
+    w
 
 (** val cx_word : int -> int -> int -> int **)
 

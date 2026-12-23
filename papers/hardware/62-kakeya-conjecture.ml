@@ -739,6 +739,17 @@ let kakeya_dim_polyhedron dim d =
     ((iZR 1) :: ((iZR ((~-) 1)) :: [])); hs_rhs = (iZR 0) } :: ({ hs_normal =
     ((iZR ((~-) 1)) :: ((iZR 1) :: [])); hs_rhs = (iZR 0) } :: [])))))
 
+(** val kakeya_dim_polyhedron0 :
+    RbaseSymbolsImpl.coq_R -> RbaseSymbolsImpl.coq_R -> halfSpace list **)
+
+let kakeya_dim_polyhedron0 =
+  kakeya_dim_polyhedron
+
+(** val mem_pair0 : (int * int) -> (int * int) list -> bool **)
+
+let mem_pair0 =
+  mem_pair
+
 (* === HARDWARE TEST HARNESS === *)
 
 let _assert msg cond =
