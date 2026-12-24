@@ -46,13 +46,13 @@ Qed.
 Definition im_abc_triple (ma mb mc : int_master) : Prop :=
   abc_triple (im_n ma) (im_n mb) (im_n mc).
 
-Theorem im_abc_quality_base_invariant : forall lnB1 lnB2 ma mb mc,
-  lnB1 <> 0 -> lnB2 <> 0 ->
+Theorem im_abc_quality_base_invariant : forall lnB ma mb mc,
+  lnB <> 0 ->
   im_abc_triple ma mb mc ->
-  abc_quality lnB1 (im_n ma) (im_n mb) (im_n mc) =
-  abc_quality lnB2 (im_n ma) (im_n mb) (im_n mc).
+  pp_rho lnB (im_n mc) / pp_rho lnB (rad (im_n ma * im_n mb * im_n mc)%nat) =
+  abc_quality (im_n ma) (im_n mb) (im_n mc).
 Proof.
-  intros lnB1 lnB2 ma mb mc H1 H2 Htr.
+  intros lnB ma mb mc H1 Htr.
   apply abc_quality_base_invariant; assumption.
 Qed.
 
@@ -64,7 +64,7 @@ Theorem im_abc_squarefree_quality_lt_1 : forall lnB ma mb mc,
   rad (im_n mc) = im_n mc ->
   (2 <= im_n ma * im_n mb)%nat ->
   pp_rho lnB (im_n mc) < pp_rho lnB (rad (im_n ma * im_n mb * im_n mc)%nat) /\
-  abc_quality lnB (im_n ma) (im_n mb) (im_n mc) < 1.
+  abc_quality (im_n ma) (im_n mb) (im_n mc) < 1.
 Proof.
   intros lnB ma mb mc HlnB Htr Hra Hrb Hrc Hab2.
   apply abc_squarefree_quality_lt_1; assumption.
@@ -100,10 +100,9 @@ Theorem int_master_riemann_idele_spectral_bridge :
      let '(X, Y, Z) := mc_to_S2 v in
      X * X + Y * Y + Z * Z = 1 /\
      mc_to_S2 (mc_mirror_ext v) = (X, Y, - Z)) /\
-  (forall lnB, lnB <> 0 ->
-     pp_to_S2 lnB 1%nat = (1, 0, 0) /\
-     (forall p, (2 <= p)%nat ->
-        let '(_, _, Z) := pp_to_S2 lnB p in 0 < Z /\ Z < 1)).
+  (pp_to_S2 1%nat = (1, 0, 0) /\
+   (forall p, (2 <= p)%nat ->
+      let '(_, _, Z) := pp_to_S2 p in 0 < Z /\ Z < 1)).
 Proof.
   destruct riemann_idele_spectral_consolidated
     as [Hrh_spec [_ [_ [Hprin [Hsand [Hspec [Hweil _]]]]]]].

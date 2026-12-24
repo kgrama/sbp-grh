@@ -146,38 +146,36 @@ Proof.
     reflexivity.
 Qed.
 
-Definition pet_margin_term (lnB : R) (a : nat -> Z) (ps : list nat) (k : nat) : R :=
+Definition pet_margin_term (a : nat -> Z) (ps : list nat) (k : nat) : R :=
   let p := nth (k - 1) ps 2%nat in
-  bvcyl_inv_rho (pp_cyl lnB p) * (2 * sqrt (INR p) - Rabs (IZR (a p))).
+  ln (INR p) * (2 * sqrt (INR p) - Rabs (IZR (a p))).
 
 Theorem petersson_margin_cf_sum_exact :
-  forall (lnB : R) (a : nat -> Z) (X : nat),
-    lnB <> 0 ->
+  forall (a : nat -> Z) (X : nat),
     (1 <= X)%nat ->
     (forall p : nat, In p (primes_up_to X) -> Rabs (IZR (a p)) <= 2 * sqrt (INR p)) ->
     let ps := primes_up_to X in
     let N := length ps in
-    let u := pet_margin_term lnB a ps in
+    let u := pet_margin_term a ps in
     (forall j : nat, (1 <= j <= N)%nat ->
-       0 < bvcyl_inv_rho (pp_cyl lnB (nth (j - 1) ps 2%nat)) /
+       0 < ln (INR (nth (j - 1) ps 2%nat)) /
              (4 * sqrt (INR (nth (j - 1) ps 2%nat))) /\
-       bvcyl_inv_rho (pp_cyl lnB (nth (j - 1) ps 2%nat)) /
+       ln (INR (nth (j - 1) ps 2%nat)) /
          (4 * sqrt (INR (nth (j - 1) ps 2%nat))) <= u j) /\
     gcf_q (euler_cf_a u) (euler_cf_b u) N = 1 /\
     gcf_p (euler_cf_a u) (euler_cf_b u) N / gcf_q (euler_cf_a u) (euler_cf_b u) N =
-      pp_petersson_margin_sum lnB a X /\
-    pp_theta_cyl lnB X / (4 * sqrt (INR X)) <=
+      pp_petersson_margin_sum a X /\
+    pp_theta_cyl X / (4 * sqrt (INR X)) <=
       gcf_p (euler_cf_a u) (euler_cf_b u) N / gcf_q (euler_cf_a u) (euler_cf_b u) N.
 Proof.
-  intros lnB a X HlnB HX Hbd ps N u.
-  destruct (pp_petersson_margin_sum_lower_theta lnB lnB a X HlnB HlnB HX Hbd)
-    as [_ [Hgap Hlow]].
+  intros a X HX Hbd ps N u.
+  destruct (pp_petersson_margin_sum_lower_theta a X HX Hbd) as [_ [Hgap Hlow]].
   assert (Hln2_pos : 0 < ln 2).
   { rewrite <- ln_1; apply ln_increasing; lra. }
   assert (Hterm : forall j : nat, (1 <= j <= N)%nat ->
-    0 < bvcyl_inv_rho (pp_cyl lnB (nth (j - 1) ps 2%nat)) /
+    0 < ln (INR (nth (j - 1) ps 2%nat)) /
           (4 * sqrt (INR (nth (j - 1) ps 2%nat))) /\
-    bvcyl_inv_rho (pp_cyl lnB (nth (j - 1) ps 2%nat)) /
+    ln (INR (nth (j - 1) ps 2%nat)) /
       (4 * sqrt (INR (nth (j - 1) ps 2%nat))) <= u j).
   { intros j [Hj1 HjN].
     set (p := nth (j - 1) ps 2%nat).
@@ -186,11 +184,8 @@ Proof.
     destruct (Hgap p Hin) as [_ Hm_p].
     assert (Hp_pos : 0 < INR p) by (apply lt_0_INR; lia).
     assert (Hsp_pos : 0 < sqrt (INR p)) by (apply sqrt_lt_R0; exact Hp_pos).
-    assert (Hln_eq : bvcyl_inv_rho (pp_cyl lnB p) = ln (INR p))
-      by exact (pp_inv_rho_eq_ln lnB p HlnB).
-    assert (Hln_pos : 0 < bvcyl_inv_rho (pp_cyl lnB p)).
-    { rewrite Hln_eq.
-      apply Rlt_le_trans with (ln 2); [exact Hln2_pos |].
+    assert (Hln_pos : 0 < ln (INR p)).
+    { apply Rlt_le_trans with (ln 2); [exact Hln2_pos |].
       destruct (Nat.eq_dec p 2) as [-> | Hne].
       - replace (INR 2) with 2 by (cbn [INR]; lra); lra.
       - left; apply ln_increasing; [lra |].
@@ -203,10 +198,10 @@ Proof.
   assert (Hnz : forall j : nat, (1 <= j <= N)%nat -> u j <> 0).
   { intros j Hj; destruct (Hterm j Hj) as [Hp Hle]; lra. }
   destruct (euler_cf_sum_exact u N Hnz) as [Hq [_ Hdiv]].
-  assert (Hsum_eq : Rsum_l (map u (seq 1 N)) = pp_petersson_margin_sum lnB a X).
+  assert (Hsum_eq : Rsum_l (map u (seq 1 N)) = pp_petersson_margin_sum a X).
   { unfold u, pet_margin_term, pp_petersson_margin_sum, N.
     exact (Rsum_l_map_seq_nth 2%nat
-             (fun p => bvcyl_inv_rho (pp_cyl lnB p) * (2 * sqrt (INR p) - Rabs (IZR (a p))))
+             (fun p => ln (INR p) * (2 * sqrt (INR p) - Rabs (IZR (a p))))
              ps 1%nat). }
   rewrite Hsum_eq in Hdiv.
   split; [exact Hterm |].
@@ -508,60 +503,53 @@ Qed.
 (** ========================================================================= *)
 
 Definition pp_gray_discrepancy_bound
-    (lnB : R) (q_n : nat) (phi_q c_q beta : R) (G : nat -> R) : Prop :=
+    (q_n : nat) (phi_q c_q beta : R) (G : nat -> R) : Prop :=
   forall eps : R, 0 < eps ->
     exists C0 : R, 0 <= C0 /\
       forall X : nat, (1 <= X)%nat ->
-        Rabs (pp_prime_rem_cyl lnB 1%Z q_n X phi_q c_q - G X) <=
-          C0 * exp ((beta - 1 + eps) * bvcyl_inv_rho (pp_cyl lnB X)).
+        Rabs (pp_prime_rem_cyl 1%Z q_n X phi_q c_q - G X) <=
+          C0 * exp ((beta - 1 + eps) * ln (INR X)).
 
 Theorem gray_spiral_discrepancy_iff_pp_wedge :
-  forall (lnB : R) (q_n : nat) (phi_q c_q beta C_G : R) (G : nat -> R),
-    lnB <> 0 ->
+  forall (q_n : nat) (phi_q c_q beta C_G : R) (G : nat -> R),
     0 <= C_G ->
     (forall X : nat, (1 <= X)%nat ->
-       Rabs (G X) <= C_G * exp ((beta - 1) * bvcyl_inv_rho (pp_cyl lnB X))) ->
-    (pp_gray_discrepancy_bound lnB q_n phi_q c_q beta G <->
-     pp_wedge_hyp lnB q_n phi_q c_q beta) /\
+       Rabs (G X) <= C_G * exp ((beta - 1) * ln (INR X))) ->
+    (pp_gray_discrepancy_bound q_n phi_q c_q beta G <->
+     pp_wedge_hyp q_n phi_q c_q beta) /\
     (0 < phi_q -> 0 < beta < 1 ->
-       (pp_gray_discrepancy_bound lnB q_n phi_q c_q beta G <->
+       (pp_gray_discrepancy_bound q_n phi_q c_q beta G <->
         Hdec_beta_prop q_n phi_q c_q beta)).
 Proof.
-  intros lnB q_n phi_q c_q beta C_G G HlnB HCG HG.
+  intros q_n phi_q c_q beta C_G G HCG HG.
   assert (Hexp_mono : forall (eps : R) (X : nat),
     0 < eps -> (1 <= X)%nat ->
-    exp ((beta - 1) * bvcyl_inv_rho (pp_cyl lnB X)) <=
-    exp ((beta - 1 + eps) * bvcyl_inv_rho (pp_cyl lnB X))).
+    exp ((beta - 1) * ln (INR X)) <=
+    exp ((beta - 1 + eps) * ln (INR X))).
   { intros eps X Heps HX.
-    rewrite (pp_inv_rho_eq_ln lnB X HlnB).
-    assert (HL_nn : 0 <= ln (INR X)).
-    { rewrite <- ln_1.
-      destruct (Nat.eq_dec X 1) as [-> | Hne].
-      - cbn [INR]; lra.
-      - left; apply ln_increasing; [lra | exact (lt_INR 1 X ltac:(lia))]. }
+    pose proof (pp_ln_INR_nonneg X HX) as HL_nn.
     destruct (Rle_lt_or_eq_dec _ _ HL_nn) as [HL_pos | HL0].
     - left; apply exp_increasing; nra.
     - rewrite <- HL0; right; f_equal; ring. }
-  assert (Hcan_iff : pp_gray_discrepancy_bound lnB q_n phi_q c_q beta G <->
-                     pp_sum_beta_cancel lnB q_n phi_q c_q beta).
+  assert (Hcan_iff : pp_gray_discrepancy_bound q_n phi_q c_q beta G <->
+                     pp_sum_beta_cancel q_n phi_q c_q beta).
   { split; intros H eps Heps; destruct (H eps Heps) as [C0 [HC0 Hbd]];
       exists (C0 + C_G); split; try lra; intros X HX.
     - pose proof (Hbd X HX) as H1.
       pose proof (HG X HX) as H2.
       pose proof (Hexp_mono eps X Heps HX) as Hm.
-      set (rem := pp_prime_rem_cyl lnB 1%Z q_n X phi_q c_q) in *.
+      set (rem := pp_prime_rem_cyl 1%Z q_n X phi_q c_q) in *.
       replace rem with ((rem - G X) + G X) by ring.
       eapply Rle_trans; [apply Rabs_triang | nra].
     - pose proof (Hbd X HX) as H1.
       pose proof (HG X HX) as H2.
       pose proof (Hexp_mono eps X Heps HX) as Hm.
-      set (rem := pp_prime_rem_cyl lnB 1%Z q_n X phi_q c_q) in *.
+      set (rem := pp_prime_rem_cyl 1%Z q_n X phi_q c_q) in *.
       replace (rem - G X) with (rem + - G X) by ring.
       eapply Rle_trans; [apply Rabs_triang | rewrite Rabs_Ropp; nra]. }
-  pose proof (pp_wedge_hyp_iff_pp_sum_beta_cancel lnB q_n phi_q c_q beta HlnB) as Hw.
+  pose proof (pp_wedge_hyp_iff_pp_sum_beta_cancel q_n phi_q c_q beta) as Hw.
   split; [tauto |].
   intros Hphi Hbeta.
-  pose proof (proj2 (pp_sum_beta_cancel_rebase_and_Hdec lnB lnB q_n phi_q c_q beta
-                       HlnB HlnB Hphi Hbeta)) as Hdec.
+  pose proof (pp_sum_beta_cancel_rebase_and_Hdec q_n phi_q c_q beta Hphi Hbeta) as Hdec.
   tauto.
 Qed.

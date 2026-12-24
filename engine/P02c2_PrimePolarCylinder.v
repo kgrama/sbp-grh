@@ -10,9 +10,9 @@
  *    2. Prime Gray Polar Cylinder [ppolar_gray] on [P00K_GrayPolarCylinder]:
  *       exact decode/encode roundtrip, 2-bit packed XOR reciprocal, and
  *       1-bit packed MSB radial mirror.
- *    3. Continuous Prime Polar coordinates ([pp_polar_re], [pp_polar_im]) from
- *       [P02b]: exact magnitude/norm, 0-ULP rebase invariance, and polar
- *       multiplication identity [p * q <-> (t1 + t2)].
+ *    3. Continuous Prime Polar coordinates ([pp_polar_re], [pp_polar_im]):
+ *       base-free exact magnitude/norm, arbitrary-base cylinder realization,
+ *       and polar multiplication identity [p * q <-> (t1 + t2)].
  *
  *  Zero [P85+]/[P108+] imports, zero [Admitted], zero custom [Axiom],
  *  zero [Parameter], zero [vm_compute], zero [Classical].
@@ -184,64 +184,56 @@ End PrimeGrayPolar.
 Section ContinuousPrimePolar.
   Open Scope R_scope.
 
-  Definition pp_polar_re (lnB : R) (p : nat) (theta : R) : R :=
-    exp (bvcyl_inv_rho (pp_cyl lnB p)) * cos theta.
+  Definition pp_polar_re (p : nat) (theta : R) : R :=
+    exp (ln (INR p)) * cos theta.
 
-  Definition pp_polar_im (lnB : R) (p : nat) (theta : R) : R :=
-    exp (bvcyl_inv_rho (pp_cyl lnB p)) * sin theta.
+  Definition pp_polar_im (p : nat) (theta : R) : R :=
+    exp (ln (INR p)) * sin theta.
 
   Theorem pp_polar_exact_norm_mul_and_rebase :
-    forall (lnB1 lnB2 : R) (p q : nat) (t1 t2 : R),
-      lnB1 <> 0 -> lnB2 <> 0 ->
+    forall (p q : nat) (t1 t2 : R),
       (1 <= p)%nat -> (1 <= q)%nat ->
-      pp_polar_re lnB1 p t1 = INR p * cos t1 /\
-      pp_polar_im lnB1 p t1 = INR p * sin t1 /\
-      pp_polar_re lnB1 p t1 ^ 2 + pp_polar_im lnB1 p t1 ^ 2 = INR p ^ 2 /\
-      pp_polar_re lnB2 p t1 = pp_polar_re lnB1 p t1 /\
-      pp_polar_im lnB2 p t1 = pp_polar_im lnB1 p t1 /\
-      pp_polar_re lnB1 (p * q) (t1 + t2) =
-        pp_polar_re lnB1 p t1 * pp_polar_re lnB1 q t2 -
-        pp_polar_im lnB1 p t1 * pp_polar_im lnB1 q t2 /\
-      pp_polar_im lnB1 (p * q) (t1 + t2) =
-        pp_polar_re lnB1 p t1 * pp_polar_im lnB1 q t2 +
-        pp_polar_im lnB1 p t1 * pp_polar_re lnB1 q t2.
+      pp_polar_re p t1 = INR p * cos t1 /\
+      pp_polar_im p t1 = INR p * sin t1 /\
+      pp_polar_re p t1 ^ 2 + pp_polar_im p t1 ^ 2 = INR p ^ 2 /\
+      (forall lnB : R, lnB <> 0 ->
+         exp (bvcyl_inv_rho (pp_cyl lnB p)) * cos t1 = pp_polar_re p t1 /\
+         exp (bvcyl_inv_rho (pp_cyl lnB p)) * sin t1 = pp_polar_im p t1) /\
+      pp_polar_re (p * q) (t1 + t2) =
+        pp_polar_re p t1 * pp_polar_re q t2 -
+        pp_polar_im p t1 * pp_polar_im q t2 /\
+      pp_polar_im (p * q) (t1 + t2) =
+        pp_polar_re p t1 * pp_polar_im q t2 +
+        pp_polar_im p t1 * pp_polar_re q t2.
   Proof.
-    intros lnB1 lnB2 p q t1 t2 H1 H2 Hp Hq.
+    intros p q t1 t2 Hp Hq.
     assert (Hp_pos : 0 < INR p) by (apply lt_0_INR; lia).
     assert (Hq_pos : 0 < INR q) by (apply lt_0_INR; lia).
     assert (Hpq_pos : 0 < INR (p * q)) by (apply lt_0_INR; nia).
-    assert (Hre : forall lnB n, lnB <> 0 -> (1 <= n)%nat ->
-              pp_polar_re lnB n t1 = INR n * cos t1).
-    { intros lnB n Hln Hn; unfold pp_polar_re.
-      rewrite (pp_inv_rho_eq_ln lnB n Hln), exp_ln by (apply lt_0_INR; lia); reflexivity. }
-    assert (Him : forall lnB n, lnB <> 0 -> (1 <= n)%nat ->
-              pp_polar_im lnB n t1 = INR n * sin t1).
-    { intros lnB n Hln Hn; unfold pp_polar_im.
-      rewrite (pp_inv_rho_eq_ln lnB n Hln), exp_ln by (apply lt_0_INR; lia); reflexivity. }
-    assert (Hre_p1 : pp_polar_re lnB1 p t1 = INR p * cos t1) by exact (Hre lnB1 p H1 Hp).
-    assert (Him_p1 : pp_polar_im lnB1 p t1 = INR p * sin t1) by exact (Him lnB1 p H1 Hp).
-    assert (Hre_q1 : pp_polar_re lnB1 q t2 = INR q * cos t2).
-    { unfold pp_polar_re.
-      rewrite (pp_inv_rho_eq_ln lnB1 q H1), exp_ln by exact Hq_pos; reflexivity. }
-    assert (Him_q1 : pp_polar_im lnB1 q t2 = INR q * sin t2).
-    { unfold pp_polar_im.
-      rewrite (pp_inv_rho_eq_ln lnB1 q H1), exp_ln by exact Hq_pos; reflexivity. }
-    split; [exact Hre_p1 |].
-    split; [exact Him_p1 |].
+    assert (Hre_p : pp_polar_re p t1 = INR p * cos t1)
+      by (unfold pp_polar_re; rewrite exp_ln by exact Hp_pos; reflexivity).
+    assert (Him_p : pp_polar_im p t1 = INR p * sin t1)
+      by (unfold pp_polar_im; rewrite exp_ln by exact Hp_pos; reflexivity).
+    assert (Hre_q : pp_polar_re q t2 = INR q * cos t2)
+      by (unfold pp_polar_re; rewrite exp_ln by exact Hq_pos; reflexivity).
+    assert (Him_q : pp_polar_im q t2 = INR q * sin t2)
+      by (unfold pp_polar_im; rewrite exp_ln by exact Hq_pos; reflexivity).
+    split; [exact Hre_p |].
+    split; [exact Him_p |].
     split.
-    - rewrite Hre_p1, Him_p1.
+    - rewrite Hre_p, Him_p.
       pose proof (sin2_cos2 t1) as Hsc; unfold Rsqr in Hsc; nra.
     - split.
-      + rewrite (Hre lnB2 p H2 Hp), Hre_p1; reflexivity.
+      + intros lnB HlnB.
+        unfold pp_polar_re, pp_polar_im.
+        rewrite (pp_inv_rho_eq_ln lnB p HlnB); split; reflexivity.
       + split.
-        * rewrite (Him lnB2 p H2 Hp), Him_p1; reflexivity.
-        * split.
-          -- unfold pp_polar_re at 1.
-             rewrite (pp_inv_rho_eq_ln lnB1 (p * q) H1), exp_ln by exact Hpq_pos.
-             rewrite mult_INR, cos_plus, Hre_p1, Him_p1, Hre_q1, Him_q1; ring.
-          -- unfold pp_polar_im at 1.
-             rewrite (pp_inv_rho_eq_ln lnB1 (p * q) H1), exp_ln by exact Hpq_pos.
-             rewrite mult_INR, sin_plus, Hre_p1, Him_p1, Hre_q1, Him_q1; ring.
+        * unfold pp_polar_re at 1.
+          rewrite exp_ln by exact Hpq_pos.
+          rewrite mult_INR, cos_plus, Hre_p, Him_p, Hre_q, Him_q; ring.
+        * unfold pp_polar_im at 1.
+          rewrite exp_ln by exact Hpq_pos.
+          rewrite mult_INR, sin_plus, Hre_p, Him_p, Hre_q, Him_q; ring.
   Qed.
 
 End ContinuousPrimePolar.

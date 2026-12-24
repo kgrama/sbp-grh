@@ -384,9 +384,8 @@ Theorem euler_ramanujan_idele_spectral_bridge : forall sg theta P k,
      0 <= M ->
      (forall x, Rabs (f x) <= M) ->
      Rabs (weil_prime_sum f X) <= 2 * M * weil_prime_weight_sum X) /\
-  (forall lnB, lnB <> 0 ->
-     pp_to_S2 lnB 1%nat = (1, 0, 0) /\
-     Forall (fun p => let '(_, _, Z) := pp_to_S2 lnB p in 0 < Z /\ Z < 1) ps).
+  (pp_to_S2 1%nat = (1, 0, 0) /\
+   Forall (fun p => let '(_, _, Z) := pp_to_S2 p in 0 < Z /\ Z < 1) ps).
 Proof.
   intros sg theta P k Hsg HP ps L_lo L_hi.
   destruct (euler_partial_two_sided_ramanujan_cf sg theta P k Hsg HP)
@@ -402,8 +401,7 @@ Proof.
   split; [exact Hsand |].
   split; [exact Hweil_sym |].
   split; [exact Hweil_bd |].
-  intros lnB HlnB.
-  destruct (Hpp lnB HlnB) as [H1 Hnorth].
+  destruct Hpp as [H1 Hnorth].
   split; [exact H1 |].
   pose proof (primes_up_to_ge_2 P) as Hge2.
   fold ps in Hge2.

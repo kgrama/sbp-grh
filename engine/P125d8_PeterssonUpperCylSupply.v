@@ -38,6 +38,7 @@ From SBP Require Import N05_ContinuousLine
                         P02b_PrimePositionCylinder
                         P03a_SiegelBoundCylinder
                         P03b_PeterssonBoundCylinder
+                        P85n1_PrimeAbelCancel
                         P87ap4c_BetaAbelCont
                         P87ar_PrimeCylinderSum
                         P125d6_PeterssonSqrtWedge.
@@ -99,44 +100,41 @@ Qed.
 
 (** 2a. Cesàro Mertens remainder at lever [m = 1] and budget [1 + 2 * ln 2]. *)
 Theorem mertens_cesaro_supplies_petersson_upper_cyl :
-  forall (lnB : R) (X : nat),
-    lnB <> 0 ->
+  forall (X : nat),
     (1 <= X)%nat ->
     exists (diag off_diag : R),
       SiegelLowerCyl unit (fun _ => exp 1) Rabs (fun _ H => / Rabs H)
                      0 0 0 1 0 /\
       PeterssonUpperCyl 0 0 0 1 1
-        (Rabs (pp_mertens_cesaro_cyl lnB X - bvcyl_inv_rho (pp_cyl lnB X)))
+        (Rabs (pp_mertens_cesaro_cyl X - ln (INR X)))
         (1 + 2 * ln 2) diag off_diag /\
       0 < diag / 2 /\
       diag / 2 <= diag + off_diag.
 Proof.
-  intros lnB X HlnB HX.
-  destruct (pp_mertens_cesaro_exact_and_two_sided lnB lnB X HlnB HlnB HX)
-    as [_ [_ [_ [Habs _]]]].
+  intros X HX.
+  destruct (pp_mertens_cesaro_exact_and_two_sided X HX) as [_ [_ [Habs _]]].
   apply petersson_siegel_supply_from_bound; lra.
 Qed.
 
 (** 2b. Mod-[q] residue-averaged Cesàro Mertens remainder at growing lever
         [m = INR q] and constant budget [1 + 2 * ln 2]. *)
 Theorem mertens_residue_avg_supplies_petersson_upper_cyl :
-  forall (lnB : R) (q X : nat),
-    lnB <> 0 ->
+  forall (q X : nat),
     (1 <= q)%nat ->
     (1 <= X)%nat ->
     exists (diag off_diag : R),
       SiegelLowerCyl unit (fun _ => exp 1) Rabs (fun _ H => / Rabs H)
                      0 0 0 1 0 /\
       PeterssonUpperCyl 0 0 0 1 (INR q)
-        (Rabs (Rsum_l (map (fun a => pp_res_cesaro_cyl lnB q a X) (seq 0 q)) / INR q -
-               bvcyl_inv_rho (pp_cyl lnB X) / INR q))
+        (Rabs (Rsum_l (map (fun a => pp_res_cesaro_cyl q a X) (seq 0 q)) / INR q -
+               ln (INR X) / INR q))
         (1 + 2 * ln 2) diag off_diag /\
       0 < diag / 2 /\
       diag / 2 <= diag + off_diag.
 Proof.
-  intros lnB q X HlnB Hq HX.
+  intros q X Hq HX.
   assert (Hq_pos : 0 < INR q) by (apply lt_0_INR; lia).
-  destruct (pp_mertens_cesaro_residue_partition_and_avg lnB 1%Z q X HlnB Hq HX)
+  destruct (pp_mertens_cesaro_residue_partition_and_avg 1%Z q X Hq HX)
     as [_ [Havg _]].
   apply petersson_siegel_supply_from_bound; [exact Hq_pos |].
   apply Rmult_le_compat_l with (r := INR q) in Havg; [| lra].
@@ -154,12 +152,11 @@ Qed.
 
 (** 2c. Unconditional discharge of [P125d6.pp_wedge_hyp] at [beta = 1]. *)
 Theorem pp_wedge_hyp_unconditional_at_beta_1 :
-  forall (lnB : R) (q_n : nat) (phi_q c_q : R),
-    lnB <> 0 ->
+  forall (q_n : nat) (phi_q c_q : R),
     0 < phi_q ->
-    pp_wedge_hyp lnB q_n phi_q c_q 1.
+    pp_wedge_hyp q_n phi_q c_q 1.
 Proof.
-  intros lnB q_n phi_q c_q HlnB Hphi eps Heps.
+  intros q_n phi_q c_q Hphi eps Heps.
   assert (Hln2_pos : 0 < ln 2).
   { rewrite <- ln_1; apply ln_increasing; lra. }
   assert (Hinv_phi : 0 < / phi_q) by (apply Rinv_0_lt_compat; exact Hphi).
@@ -171,22 +168,18 @@ Proof.
   { unfold C0, Rdiv; pose proof (Rabs_pos c_q); nra. }
   exists C0; split; [exact HC0 |].
   intros X HX.
-  set (L := bvcyl_inv_rho (pp_cyl lnB X)).
-  assert (HL_eq : L = ln (INR X)) by (unfold L; exact (pp_inv_rho_eq_ln lnB X HlnB)).
-  assert (HL_nn : 0 <= L).
-  { rewrite HL_eq, <- ln_1.
-    destruct (Nat.eq_dec X 1) as [-> | Hne].
-    - cbn [INR]; lra.
-    - left; apply ln_increasing; [lra | exact (lt_INR 1 X ltac:(lia))]. }
-  destruct (pp_prog_sum_cyl_exact_and_step lnB lnB 1%Z q_n X phi_q c_q HlnB HlnB)
-    as [_ [_ [_ [_ [Hsum_nn Hsum_bd]]]]].
+  set (L := ln (INR X)).
+  assert (HL_nn : 0 <= L) by (unfold L; exact (pp_ln_INR_nonneg X HX)).
+  destruct (pp_prog_sum_cyl_exact_and_step 1%Z q_n X phi_q c_q)
+    as [_ [_ [_ [Hsum_nn Hsum_bd]]]].
   destruct (Hsum_bd HX) as [_ Hsum_hi].
   fold L in Hsum_hi.
-  assert (Hrem_abs : Rabs (pp_prime_rem_cyl lnB 1%Z q_n X phi_q c_q) <=
+  assert (Hrem_abs : Rabs (pp_prime_rem_cyl 1%Z q_n X phi_q c_q) <=
                      A * L + 4 * ln 2 + Rabs c_q).
-  { unfold pp_prime_rem_cyl; fold L.
-    replace (pp_prog_sum_cyl lnB 1%Z q_n X - L / phi_q - c_q)
-      with (pp_prog_sum_cyl lnB 1%Z q_n X + (- (L / phi_q) + - c_q)) by ring.
+  { unfold pp_prime_rem_cyl, prime_remainder;
+    change (prime_prog_sum 1%Z q_n X) with (pp_prog_sum_cyl 1%Z q_n X); fold L.
+    replace (pp_prog_sum_cyl 1%Z q_n X - L / phi_q - c_q)
+      with (pp_prog_sum_cyl 1%Z q_n X + (- (L / phi_q) + - c_q)) by ring.
     eapply Rle_trans; [apply Rabs_triang |].
     eapply Rle_trans; [apply Rplus_le_compat_l; apply Rabs_triang |].
     rewrite !Rabs_Ropp.
@@ -202,7 +195,7 @@ Proof.
     apply Rmult_le_reg_l with (r := eps); [exact Heps |].
     replace (eps * (exp (eps * L) * / eps)) with (exp (eps * L)) by (field; lra).
     lra. }
-  assert (Hbound : exp ((1 - 1) * L) * Rabs (pp_prime_rem_cyl lnB 1%Z q_n X phi_q c_q) <=
+  assert (Hbound : exp ((1 - 1) * L) * Rabs (pp_prime_rem_cyl 1%Z q_n X phi_q c_q) <=
                    C0 * exp (eps * L)).
   { replace ((1 - 1) * L) with 0 by ring.
     rewrite exp_0, Rmult_1_l.
@@ -216,7 +209,7 @@ Proof.
     nra. }
   destruct (petersson_siegel_supply_from_bound
               (exp ((1 - 1) * L))
-              (Rabs (pp_prime_rem_cyl lnB 1%Z q_n X phi_q c_q))
+              (Rabs (pp_prime_rem_cyl 1%Z q_n X phi_q c_q))
               (C0 * exp (eps * L))
               (exp_pos _)
               Hbound)
@@ -230,60 +223,74 @@ Qed.
 (** 3. EXACT CONSTRUCTIVE [<->] EQUIVALENCE AT ARBITRARY [beta]               *)
 (** ========================================================================= *)
 
-Theorem pp_wedge_hyp_iff_pp_sum_beta_cancel :
-  forall (lnB : R) (q_n : nat) (phi_q c_q beta : R),
-    lnB <> 0 ->
-    (pp_wedge_hyp lnB q_n phi_q c_q beta <->
-     pp_sum_beta_cancel lnB q_n phi_q c_q beta).
+Theorem siegel_petersson_wedge_iff_decay :
+  forall (rem : nat -> R) (beta : R),
+    SiegelPeterssonWedgeAt rem beta <->
+    (forall eps : R, 0 < eps ->
+       exists C0 : R, 0 <= C0 /\
+         forall X : nat, (1 <= X)%nat ->
+           Rabs (rem X) <= C0 * exp ((beta - 1 + eps) * ln (INR X))).
 Proof.
-  intros lnB q_n phi_q c_q beta HlnB; split.
-  - intro Hwedge.
-    exact (proj1 (pp_wedge_implies_pp_sum_beta_cancel lnB q_n phi_q c_q beta HlnB Hwedge)).
+  intros rem beta; split.
+  - intros Hwedge eps Heps.
+    destruct (Hwedge eps Heps) as [C0 [HC0 Hcol]].
+    exists C0; split; [exact HC0 |].
+    intros X HX.
+    destruct (Hcol X HX) as [Place [pb [an [pn [hm [V [dl [rd [el [eh [dg [od [HS [HP Herr]]]]]]]]]]]]]].
+    pose proof (petersson_siegel_collision Place pb an pn hm V dl rd
+                  (exp ((1 - beta) * ln (INR X))) (Rabs (rem X))
+                  el eh dg od HS HP) as Hc.
+    eapply Rle_trans; [exact Hc |].
+    unfold Rdiv; rewrite <- exp_Ropp.
+    eapply Rle_trans.
+    + apply Rmult_le_compat_r; [left; apply exp_pos | exact Herr].
+    + rewrite Rmult_assoc, <- exp_plus; right; f_equal; f_equal; ring.
   - intros Hcan eps Heps.
     destruct (Hcan eps Heps) as [C0 [HC0 Hbd]].
     exists C0; split; [exact HC0 |].
     intros X HX.
-    set (L := bvcyl_inv_rho (pp_cyl lnB X)).
+    set (L := ln (INR X)).
     pose proof (Hbd X HX) as Hx; fold L in Hx.
-    assert (Hmul : exp ((1 - beta) * L) * Rabs (pp_prime_rem_cyl lnB 1%Z q_n X phi_q c_q) <=
-                   C0 * exp (eps * L)).
+    assert (Hmul : exp ((1 - beta) * L) * Rabs (rem X) <= C0 * exp (eps * L)).
     { apply Rmult_le_compat_l with (r := exp ((1 - beta) * L)) in Hx;
         [| left; apply exp_pos].
-      eapply Rle_trans; [exact Hx |].
-      right.
+      eapply Rle_trans; [exact Hx | right].
       replace (exp ((1 - beta) * L) * (C0 * exp ((beta - 1 + eps) * L)))
         with (C0 * (exp ((1 - beta) * L) * exp ((beta - 1 + eps) * L))) by ring.
-      rewrite <- exp_plus.
-      f_equal; f_equal; ring. }
+      rewrite <- exp_plus; f_equal; f_equal; ring. }
     destruct (petersson_siegel_supply_from_bound
-                (exp ((1 - beta) * L))
-                (Rabs (pp_prime_rem_cyl lnB 1%Z q_n X phi_q c_q))
-                (C0 * exp (eps * L))
-                (exp_pos _)
-                Hmul)
+                (exp ((1 - beta) * L)) (Rabs (rem X)) (C0 * exp (eps * L))
+                (exp_pos _) Hmul)
       as [diag [off_diag [HS [HP _]]]].
     exists unit, (fun _ => exp 1), Rabs, (fun _ H => / Rabs H),
            0, 0, 0, 1, 0, (C0 * exp (eps * L)), diag, off_diag.
     split; [exact HS | split; [exact HP | lra]].
 Qed.
 
+Theorem pp_wedge_hyp_iff_pp_sum_beta_cancel :
+  forall (q_n : nat) (phi_q c_q beta : R),
+    pp_wedge_hyp q_n phi_q c_q beta <->
+    pp_sum_beta_cancel q_n phi_q c_q beta.
+Proof.
+  intros q_n phi_q c_q beta.
+  exact (siegel_petersson_wedge_iff_decay (fun X => pp_prime_rem_cyl 1%Z q_n X phi_q c_q) beta).
+Qed.
+
 Theorem petersson_upper_cyl_beta_boundary_summary :
-  forall (lnB : R) (q_n : nat) (phi_q c_q : R),
-    lnB <> 0 ->
+  forall (q_n : nat) (phi_q c_q : R),
     0 < phi_q ->
-    pp_wedge_hyp lnB q_n phi_q c_q 1 /\
+    pp_wedge_hyp q_n phi_q c_q 1 /\
     (forall beta : R, 0 < beta < 1 ->
-       (pp_wedge_hyp lnB q_n phi_q c_q beta <->
-        pp_sum_beta_cancel lnB q_n phi_q c_q beta) /\
-       (pp_wedge_hyp lnB q_n phi_q c_q beta <->
+       (pp_wedge_hyp q_n phi_q c_q beta <->
+        pp_sum_beta_cancel q_n phi_q c_q beta) /\
+       (pp_wedge_hyp q_n phi_q c_q beta <->
         Hdec_beta_prop q_n phi_q c_q beta)).
 Proof.
-  intros lnB q_n phi_q c_q HlnB Hphi.
+  intros q_n phi_q c_q Hphi.
   split.
-  - exact (pp_wedge_hyp_unconditional_at_beta_1 lnB q_n phi_q c_q HlnB Hphi).
+  - exact (pp_wedge_hyp_unconditional_at_beta_1 q_n phi_q c_q Hphi).
   - intros beta Hbeta.
-    pose proof (pp_wedge_hyp_iff_pp_sum_beta_cancel lnB q_n phi_q c_q beta HlnB) as Hiff.
-    pose proof (proj2 (pp_sum_beta_cancel_rebase_and_Hdec lnB lnB q_n phi_q c_q beta
-                         HlnB HlnB Hphi Hbeta)) as Hdec.
+    pose proof (pp_wedge_hyp_iff_pp_sum_beta_cancel q_n phi_q c_q beta) as Hiff.
+    pose proof (pp_sum_beta_cancel_rebase_and_Hdec q_n phi_q c_q beta Hphi Hbeta) as Hdec.
     split; [exact Hiff | tauto].
 Qed.

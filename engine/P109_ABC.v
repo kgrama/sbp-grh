@@ -141,8 +141,8 @@ Qed.
 (** 2. ABC QUALITY AND BASE INVARIANCE (VIA P02b.pp_ratio_base_invariant)     *)
 (** ========================================================================= *)
 
-Definition abc_quality (lnB : R) (a b c : nat) : R :=
-  pp_rho lnB c / pp_rho lnB (rad (a * b * c)%nat).
+Definition abc_quality (a b c : nat) : R :=
+  ln (INR c) / ln (INR (rad (a * b * c)%nat)).
 
 Lemma abc_rad_ge_2 : forall a b c : nat,
   abc_triple a b c -> (2 <= rad (a * b * c)%nat)%nat.
@@ -169,13 +169,18 @@ Proof.
   left. apply pp_strictly_ordered; [exact HlnB | lia | lia].
 Qed.
 
-Theorem abc_quality_base_invariant : forall lnB1 lnB2 a b c,
-  lnB1 <> 0 -> lnB2 <> 0 -> abc_triple a b c ->
-  abc_quality lnB1 a b c = abc_quality lnB2 a b c.
+Theorem abc_quality_base_invariant : forall lnB a b c,
+  lnB <> 0 -> abc_triple a b c ->
+  pp_rho lnB c / pp_rho lnB (rad (a * b * c)%nat) = abc_quality a b c.
 Proof.
-  intros lnB1 lnB2 a b c H1 H2 Htr.
-  unfold abc_quality.
-  apply pp_ratio_base_invariant; [exact H1 | exact H2 | apply abc_rad_ge_2; exact Htr].
+  intros lnB a b c HlnB Htr.
+  unfold abc_quality, pp_rho, pp_cyl; cbn [bv_rho].
+  assert (Hr2 : (2 <= rad (a * b * c)%nat)%nat) by (apply abc_rad_ge_2; exact Htr).
+  assert (Hlnr_nz : ln (INR (rad (a * b * c)%nat)) <> 0).
+  { assert (Hpos : 0 < ln (INR (rad (a * b * c)%nat))).
+    { rewrite <- ln_1; apply ln_increasing; [lra | replace 1 with (INR 1) by reflexivity; apply lt_INR; lia]. }
+    lra. }
+  field; split; assumption.
 Qed.
 
 (** ========================================================================= *)
@@ -270,7 +275,7 @@ Qed.
 
 Lemma abc_rad_eq_div_quality : forall lnB a b c,
   0 < lnB -> abc_triple a b c ->
-  pp_rho lnB (rad (a * b * c)%nat) = pp_rho lnB c / abc_quality lnB a b c.
+  pp_rho lnB (rad (a * b * c)%nat) = pp_rho lnB c / abc_quality a b c.
 Proof.
   intros lnB a b c HlnB H.
   assert (Hrpos : 0 < pp_rho lnB (rad (a * b * c)%nat)) by (apply abc_rad_rho_pos; assumption).
@@ -278,7 +283,8 @@ Proof.
   { destruct H as [Ha [Hb [Hsum _]]].
     rewrite <- (pp_unit_at_mirror lnB ltac:(lra)).
     apply pp_strictly_ordered; [exact HlnB | lia | lia]. }
-  unfold abc_quality. field. split; lra.
+  rewrite <- (abc_quality_base_invariant lnB a b c ltac:(lra) H).
+  field. split; lra.
 Qed.
 
 (** Quantitative collapse lower bound in [c], via [P87m.star_inequality_cyl]
@@ -286,7 +292,7 @@ Qed.
 Theorem abc_collapse_c_lower : forall lnB a b c,
   0 < lnB -> abc_triple a b c ->
   pp_rho lnB (rad a) + pp_rho lnB (rad b)
-    + (1 - / abc_quality lnB a b c) * pp_rho lnB c
+    + (1 - / abc_quality a b c) * pp_rho lnB c
   <= rad_collapse lnB c.
 Proof.
   intros lnB a b c HlnB H.
@@ -296,11 +302,11 @@ Proof.
                 (pp_rho lnB (rad (a * b * c)%nat))
                 (pp_rho lnB c) 0 1 1
                 (pp_rho lnB (rad a) + pp_rho lnB (rad b) - rad_collapse lnB c)
-                (- (1 - / abc_quality lnB a b c) * pp_rho lnB c) 0
+                (- (1 - / abc_quality a b c) * pp_rho lnB c) 0
                 ltac:(lra)) as Hstar.
   unfold rad_collapse, Rdiv in *.
   assert (H1 : pp_rho lnB (rad (a * b * c)%nat) <=
-               (pp_rho lnB c + 2 * 0) * / 1 + - (1 - / abc_quality lnB a b c) * pp_rho lnB c)
+               (pp_rho lnB c + 2 * 0) * / 1 + - (1 - / abc_quality a b c) * pp_rho lnB c)
     by (rewrite Hq; lra).
   assert (H2 : (pp_rho lnB c + 2 * 0) * / 1 <=
                pp_rho lnB (rad (a * b * c)%nat) -
@@ -313,13 +319,13 @@ Qed.
     be squarefree (regardless of how much [a] and [b] collapse). *)
 Theorem abc_c_must_collapse : forall lnB a b c,
   0 < lnB -> abc_triple a b c -> (3 <= c)%nat ->
-  1 <= abc_quality lnB a b c ->
+  1 <= abc_quality a b c ->
   0 < rad_collapse lnB c /\ rad c <> c.
 Proof.
   intros lnB a b c HlnB H Hc3 Hq1.
   pose proof (abc_collapse_c_lower lnB a b c HlnB H) as Hlo.
   destruct H as [Ha [Hb [Hsum Hcop]]].
-  assert (Hqinv : / abc_quality lnB a b c <= 1).
+  assert (Hqinv : / abc_quality a b c <= 1).
   { rewrite <- Rinv_1. apply Rinv_le_contravar; lra. }
   assert (Hcpos : 0 <= pp_rho lnB c) by (apply pp_rho_nonneg_of_pos; [exact HlnB | lia]).
   assert (Hra : 0 <= pp_rho lnB (rad a)) by (apply pp_rho_nonneg_of_pos; [exact HlnB | apply rad_pos]).
@@ -342,7 +348,7 @@ Theorem abc_collapse_max_summand_lower : forall lnB a b c,
   0 < lnB -> abc_triple a b c ->
   pp_rho lnB (rad b)
     + (pp_rho lnB (rad c) - corr_sum (phase lnB lnB (pp_rho lnB a) (pp_rho lnB b)) / lnB)
-    + (1 - / abc_quality lnB a b c) * pp_rho lnB c
+    + (1 - / abc_quality a b c) * pp_rho lnB c
   <= rad_collapse lnB a.
 Proof.
   intros lnB a b c HlnB H.
@@ -354,13 +360,13 @@ Proof.
                 (pp_rho lnB a) 0 1 1
                 (pp_rho lnB (rad b) + pp_rho lnB (rad c) - rad_collapse lnB a)
                 (corr_sum (phase lnB lnB (pp_rho lnB a) (pp_rho lnB b)) / lnB
-                 - (1 - / abc_quality lnB a b c) * pp_rho lnB c) 0
+                 - (1 - / abc_quality a b c) * pp_rho lnB c) 0
                 ltac:(lra)) as Hstar.
   unfold rad_collapse, Rdiv in *.
   assert (H1 : pp_rho lnB (rad (a * b * c)%nat) <=
                (pp_rho lnB a + 2 * 0) * / 1 +
                (corr_sum (phase lnB lnB (pp_rho lnB a) (pp_rho lnB b)) * / lnB
-                - (1 - / abc_quality lnB a b c) * pp_rho lnB c))
+                - (1 - / abc_quality a b c) * pp_rho lnB c))
     by (rewrite Hq, Hsum; lra).
   assert (H2 : (pp_rho lnB a + 2 * 0) * / 1 <=
                pp_rho lnB (rad (a * b * c)%nat) -
@@ -374,7 +380,7 @@ Qed.
     maximally to [rad c = 2]). *)
 Theorem abc_max_summand_must_collapse : forall lnB a b c,
   0 < lnB -> abc_triple a b c -> (b <= a)%nat -> (3 <= c)%nat ->
-  1 <= abc_quality lnB a b c ->
+  1 <= abc_quality a b c ->
   0 < rad_collapse lnB a /\ rad a <> a.
 Proof.
   intros lnB a b c HlnB H Hba Hc3 Hq1.
@@ -393,7 +399,7 @@ Proof.
   pose proof (rad_rho_ge_ln2 lnB c HlnB ltac:(lia)) as Hrc2.
   assert (Hrb : 0 <= pp_rho lnB (rad b)) by (apply pp_rho_nonneg_of_pos; [exact HlnB | apply rad_pos]).
   assert (Hcpos : 0 <= pp_rho lnB c) by (apply pp_rho_nonneg_of_pos; [exact HlnB | lia]).
-  assert (Hqinv : / abc_quality lnB a b c <= 1) by (rewrite <- Rinv_1; apply Rinv_le_contravar; lra).
+  assert (Hqinv : / abc_quality a b c <= 1) by (rewrite <- Rinv_1; apply Rinv_le_contravar; lra).
   assert (Hinv : 0 < / lnB) by (apply Rinv_0_lt_compat; exact HlnB).
   assert (Hdiff_pos : 0 < pp_rho lnB (rad c) - corr_sum (phase lnB lnB (pp_rho lnB a) (pp_rho lnB b)) / lnB).
   { unfold Rdiv in *. nra. }
@@ -406,7 +412,7 @@ Qed.
     the entire cylinder height [pp_rho lnB a]. *)
 Theorem abc_two_site_collapse_budget : forall lnB a b c,
   0 < lnB -> abc_triple a b c ->
-  pp_rho lnB a + (1 - / abc_quality lnB a b c) * pp_rho lnB c
+  pp_rho lnB a + (1 - / abc_quality a b c) * pp_rho lnB c
   <= rad_collapse lnB a + rad_collapse lnB c.
 Proof.
   intros lnB a b c HlnB H.
@@ -418,13 +424,13 @@ Proof.
                 (pp_rho lnB (rad (a * b * c)%nat))
                 (pp_rho lnB (rad b)) 1
                 (- pp_rho lnB c)
-                (pp_rho lnB c / abc_quality lnB a b c)) as Hwin.
+                (pp_rho lnB c / abc_quality a b c)) as Hwin.
   unfold rad_collapse, Rdiv in *.
   assert (H1 : pp_rho lnB a - (pp_rho lnB a - pp_rho lnB (rad a) + (pp_rho lnB c - pp_rho lnB (rad c)))
                - pp_rho lnB (rad (a * b * c)%nat) + 1 * pp_rho lnB (rad b) <= - pp_rho lnB c)
     by (rewrite Hsplit; lra).
   assert (H2 : pp_rho lnB (rad (a * b * c)%nat) - 1 * pp_rho lnB (rad b) <=
-               pp_rho lnB c * / abc_quality lnB a b c)
+               pp_rho lnB c * / abc_quality a b c)
     by (rewrite Hq; lra).
   specialize (Hwin H1 H2). lra.
 Qed.
@@ -482,17 +488,18 @@ Theorem abc_squarefree_quality_lt_1 : forall lnB a b c,
   rad a = a -> rad b = b -> rad c = c ->
   (2 <= a * b)%nat ->
   pp_rho lnB c < pp_rho lnB (rad (a * b * c)%nat) /\
-  abc_quality lnB a b c < 1.
+  abc_quality a b c < 1.
 Proof.
   intros lnB a b c HlnB H Hra Hrb Hrc Hab2.
   assert (Hc3 : (3 <= c)%nat) by (destruct H as [Ha [Hb [Hsum _]]]; nia).
-  assert (Hqlt : abc_quality lnB a b c < 1).
-  { destruct (Rlt_le_dec (abc_quality lnB a b c) 1) as [Hlt | Hge]; [exact Hlt |].
+  assert (Hqlt : abc_quality a b c < 1).
+  { destruct (Rlt_le_dec (abc_quality a b c) 1) as [Hlt | Hge]; [exact Hlt |].
     exfalso. destruct (abc_c_must_collapse lnB a b c HlnB H Hc3 Hge) as [_ Hne].
     exact (Hne Hrc). }
   pose proof (abc_rad_rho_pos lnB a b c HlnB H) as Hrpos.
   split; [| exact Hqlt].
-  unfold abc_quality, Rdiv in Hqlt.
+  rewrite <- (abc_quality_base_invariant lnB a b c ltac:(lra) H) in Hqlt.
+  unfold Rdiv in Hqlt.
   pose proof (Rmult_lt_compat_r _ _ _ Hrpos Hqlt) as Hqlt'.
   rewrite Rmult_assoc, Rinv_l in Hqlt' by lra. lra.
 Qed.
@@ -587,20 +594,17 @@ Proof.
   reflexivity.
 Qed.
 
-(** The classic ABC hit [1 + 8 = 9] has quality strictly greater than 1 in
-    every positive base [lnB > 0], proved universally without [vm_compute]. *)
-Theorem abc_hit_1_8_9_quality_gt_1 : forall lnB,
-  0 < lnB ->
-  1 < abc_quality lnB 1 8 9.
+(** The classic ABC hit [1 + 8 = 9] has quality strictly greater than 1
+    (base-free global invariant), proved universally without [vm_compute]. *)
+Theorem abc_hit_1_8_9_quality_gt_1 :
+  1 < abc_quality 1 8 9.
 Proof.
-  intros lnB HlnB.
   unfold abc_quality. rewrite rad_1_8_9.
-  assert (H6pos : 0 < pp_rho lnB 6).
-  { rewrite <- (pp_unit_at_mirror lnB ltac:(lra)).
-    apply pp_strictly_ordered; [exact HlnB | lia | lia]. }
-  assert (Hlt : pp_rho lnB 6 < pp_rho lnB 9).
-  { apply pp_strictly_ordered; [exact HlnB | lia | lia]. }
-  apply Rmult_lt_reg_r with (pp_rho lnB 6); [exact H6pos |].
+  assert (H6pos : 0 < ln (INR 6)).
+  { rewrite <- ln_1; apply ln_increasing; [lra | replace 1 with (INR 1) by reflexivity; apply lt_INR; lia]. }
+  assert (Hlt : ln (INR 6) < ln (INR 9)).
+  { apply ln_increasing; [apply lt_0_INR; lia | apply lt_INR; lia]. }
+  apply Rmult_lt_reg_r with (ln (INR 6)); [exact H6pos |].
   unfold Rdiv. rewrite Rmult_assoc, Rinv_l by lra. lra.
 Qed.
 

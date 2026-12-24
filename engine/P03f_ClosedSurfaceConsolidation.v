@@ -76,11 +76,10 @@ Theorem s2_unified_cylinder_closure :
      let '(X, Y, Z) := mc_to_S2 v in
      X * X + Y * Y + Z * Z = 1 /\
      mc_to_S2 (mc_mirror_ext v) = (X, Y, - Z)) /\
-  (* P02b: prime-position spiral on S^2 (equator at 1, northern hemisphere for p >= 2) *)
-  (forall lnB, lnB <> 0 ->
-     pp_to_S2 lnB 1%nat = (1, 0, 0) /\
-     (forall p, (2 <= p)%nat ->
-        let '(_, _, Z) := pp_to_S2 lnB p in 0 < Z /\ Z < 1)) /\
+  (* P02b: base-free prime-position spiral on S^2 (equator at 1, northern hemisphere for p >= 2) *)
+  (pp_to_S2 1%nat = (1, 0, 0) /\
+   (forall p, (2 <= p)%nat ->
+      let '(_, _, Z) := pp_to_S2 p in 0 < Z /\ Z < 1)) /\
   (* P00N: composite hyperplane closed on S^1 x S^2 with rebase invariance *)
   (forall (p : hpt_closed_R) lnB2 (Hln2 : lnB2 <> 0),
      let '((X1, Y1), (X2, Y2, Z2)) := hpt_to_S1_S2 p in
@@ -93,9 +92,9 @@ Proof.
   split; [intros v; pose proof (mc_to_S2_unit_sphere v) as Hu;
           pose proof (mc_to_S2_mirror_flips_Z v) as Hf;
           destruct (mc_to_S2 v) as [[X Y] Z]; split; assumption |].
-  split; [intros lnB HlnB; split;
-          [exact (pp_to_S2_unit_at_equator lnB HlnB)
-          | intros p Hp; exact (pp_to_S2_prime_northern_hemisphere lnB p HlnB Hp)] |].
+  split; [split;
+          [exact pp_to_S2_unit_at_equator
+          | intros p Hp; exact (pp_to_S2_prime_northern_hemisphere p Hp)] |].
   intros p lnB2 Hln2.
   pose proof (hpt_to_S1_S2_on_product p) as Hprod.
   pose proof (hpt_closed_rebase_invar p lnB2 Hln2) as Hreb.

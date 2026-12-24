@@ -10,6 +10,8 @@
  *      Gray polar 2-bit reciprocal, and continuous prime polar multiplication.
  *    - [P02c3_PrimeComplexSpiral]: single-word prime complex spiral, 1-bit
  *      Gray reciprocal, [embed_u > 1/2] placement, and full rebase coherence.
+ *    - [P02c4_PrimeShtukaEntropy]: base-independent Shtuka entropy loss/cost
+ *      bounds, mod-4 Gray-LSB parity partition, and Frobenius intercept.
  *
  *  Zero [P85+]/[P108+] imports, zero [Admitted], zero custom [Axiom],
  *  zero [Parameter], zero [vm_compute], zero [Classical].
@@ -18,4 +20,5 @@
 From SBP Require Export P02b_PrimePositionCylinder
                         P02c1_PrimeGrayLine
                         P02c2_PrimePolarCylinder
-                        P02c3_PrimeComplexSpiral.
+                        P02c3_PrimeComplexSpiral
+                        P02c4_PrimeShtukaEntropy.

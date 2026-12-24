@@ -346,20 +346,19 @@ Qed.
 (** ========================================================================= *)
 
 Theorem selmer_cube_asymmetry_vs_budget_wall :
-  forall (lnB : R) (p X : nat) (eps C0 err_lo err_hi : R),
-    lnB <> 0 ->
+  forall (p X : nat) (eps C0 err_lo err_hi : R),
     Z.prime (Z.of_nat p) ->
     err_lo + err_hi <= ln (selmer_cube_vol (Z.of_nat p) 3%nat) ->
-    3 * ln (INR p) <= C0 * exp (eps * bvcyl_inv_rho (pp_cyl lnB X)) ->
+    3 * ln (INR p) <= C0 * exp (eps * ln (INR X)) ->
     (* Direct cube vs. sqrt always triggers discretization *)
     kuttaka_rebase_is_affine (selmer_cube_vol (Z.of_nat p) 3%nat)
                              (pos_guard (petersson_band p)) = false /\
     kuttaka_rebase_is_affine (petersson_band p)
                              (pos_guard (selmer_cube_vol (Z.of_nat p) 3%nat)) = true /\
     (* Log-scale cube volume fits the P125d6 wedge error budget *)
-    err_lo + err_hi <= C0 * exp (eps * bvcyl_inv_rho (pp_cyl lnB X)).
+    err_lo + err_hi <= C0 * exp (eps * ln (INR X)).
 Proof.
-  intros lnB p X eps C0 err_lo err_hi HlnB Hp Herr Hbud.
+  intros p X eps C0 err_lo err_hi Hp Herr Hbud.
   pose proof (Z.prime_ge_2 (Z.of_nat p) Hp) as Hp2Z.
   assert (HpR : 0 < INR p) by (apply lt_0_INR; lia).
   destruct (proj1 prime_cube_vs_petersson_sqrt_asymmetry p Hp)

@@ -173,7 +173,7 @@ Qed.
 Theorem usb_abc_concrete_affine_witnesses :
   DomainAffineWitness (abc_rationals_usb 1 1) (fun t => t = (2%nat, 3%nat, 5%nat)) /\
   DomainAffineWitness (abc_rationals_usb 1 1) (fun t => t = (4%nat, 27%nat, 31%nat)) /\
-  (forall lnB : R, 0 < lnB -> 1 < abc_quality lnB 1 8 9).
+  1 < abc_quality 1 8 9.
 Proof.
   destruct weierstrass_A1_B1_and_1_8_9_concrete_bundle as [_ [_ [Htr31 [Hrad31 Hq]]]].
   assert (Hp2 : Z.prime (Z.of_nat 2%nat)) by (apply is_prime_spf_iff_Zprime; reflexivity).
@@ -198,7 +198,7 @@ Proof.
     assert (H186 : 0 < INR 186) by (apply lt_0_INR; lia).
     rewrite pos_guard_eq by nra.
     repeat split; [apply pos_INR | nra | rewrite Rmult_1_l, <- mult_INR; apply le_INR; lia].
-  - intro lnB; intro HlnB; exact (proj1 (Hq lnB HlnB)).
+  - exact (proj1 Hq).
 Qed.
 
 (** ========================================================================= *)

@@ -21,9 +21,9 @@
  *       to [idele_norm = 1] and [|cayley_S1|^2 = 1] at [beta = 1/2]).
  *    4. [P87ar_PrimeCylinderSum] integration:
  *       - 4a (unconditional): [pp_petersson_margin_sum_lower_theta] sums the
- *         per-prime integer Petersson gap over [primes_up_to X] weighted by
- *         [bvcyl_inv_rho (pp_cyl lnB p)], proving rebase invariance and the
- *         lower bound [pp_theta_cyl lnB1 X / (4 * sqrt X)].
+ *         base-free per-prime integer Petersson gap over [primes_up_to X],
+ *         proving arbitrary-base realization equivalence and the lower bound
+ *         [pp_theta_cyl X / (4 * sqrt X)].
  *       - 4b-4c (conditional on [pp_wedge_hyp]):
  *         [pp_wedge_implies_pp_sum_beta_cancel] feeds [P87ar] and [P87ap4c],
  *         and [pp_petersson_wedge_closes_rh_and_idele] unifies [pp_sum_beta_cancel],
@@ -32,8 +32,7 @@
  *         [idele_norm = 1 /\ |cayley_S1|^2 = 1].
  *    5. Unconditional base-inversion laws & non-collapse witness:
  *       [pp_cyl_base_inversion_laws] proves [lnB -> -lnB] negates [pp_rho] and
- *       [pp_theta_rho], inverts and order-reverses magnitudes [n -> 1/n], and
- *       leaves [pp_theta_cyl] and [pp_prime_rem_cyl] invariant;
+ *       [pp_theta_rho] and inverts/order-reverses magnitudes [n -> 1/n];
  *       [base_inversion_ineq_mirror_and_non_collapse] proves inverting [M]
  *       mirrors [<=] to [>=] at [beta <-> 1 - beta], [M <= /M <-> M <= 1], and
  *       every off-line growth [M X = X^(sg - 1/2)] ([1/2 < sg < 1]) satisfies
@@ -41,19 +40,16 @@
  *       [eps = (sg - 1/2) / 2].
  *    6. [rh_hpp_mirror_intercept]: unifies the unconditional idele-shell
  *       mirror pinch equivalence with the conditional [pp_wedge_hyp]
- *       RH-Hilbert-Polya-Petersson intercept, collapsing at [beta = 1/2] to
- *       [riemann_hypothesis], [pp_sum_beta_cancel], [P87ap] right-half
- *       non-vanishing, mirror equality [idele_norm s = idele_norm s_mir = 1],
- *       [|cayley_S1|^2 = 1] on both sides, and Hermitian [cf_kuttaka_op].
+ *       RH-Hilbert-Polya-Petersson intercept via canonical
+ *       [RhHppMirrorConsequences].
  *    7. Selmer mirror bridge ([P00V_SelmerCylinder] + [P108c_GrhGapContract]):
  *       - 7a (unconditional): [selmer_mirror_witnesses_pp_wedge_budget] links
  *         the modular negation-mirror orbit partition, complement-mirror
  *         injectivity preservation, and strict intercept disjointness to the
- *         [C0 * exp (eps * bvcyl_inv_rho (pp_cyl lnB X))] budget in both
- *         [lnB] and [-lnB].
+ *         base-free [C0 * exp (eps * ln (INR X))] budget.
  *       - 7b (conditional on [pp_selmer_mirror_wedge_hyp]):
- *         [selmer_mirror_rh_hpp_intercept] discharges [pp_wedge_hyp] in both
- *         [lnB] and [-lnB] and drives [rh_hpp_mirror_intercept].
+ *         [selmer_mirror_rh_hpp_intercept] discharges [pp_wedge_hyp] and
+ *         drives [RhHppMirrorConsequences].
  *
  *  Scope note: Sections 1, 4a, 5, the first conjunct of Section 6, and 7a
  *  are unconditional; Sections 2-3, 4b-4c, the second conjunct of Section 6,
@@ -255,7 +251,7 @@ Qed.
 (** 3. WEDGE-DRIVEN MOVING BASE, QUASI-ERH & STRIP IDELE CONTRACTION          *)
 (** ========================================================================= *)
 
-Definition wedge_hyp (q : Z) (c_q beta : R) : Prop :=
+Definition SiegelPeterssonWedgeAt (rem : nat -> R) (beta : R) : Prop :=
   forall eps : R, 0 < eps ->
     exists C0 : R, 0 <= C0 /\
       forall X : nat, (1 <= X)%nat ->
@@ -264,9 +260,12 @@ Definition wedge_hyp (q : Z) (c_q beta : R) : Prop :=
                (h_main V delta rowDim err_lo err_hi diag off_diag : R),
           SiegelLowerCyl Place pbase arch_norm pnorm h_main V delta rowDim err_lo /\
           PeterssonUpperCyl h_main V delta rowDim
-            (exp ((1 - beta) * ln (INR X))) (Rabs (prime_rem_q q c_q X))
+            (exp ((1 - beta) * ln (INR X))) (Rabs (rem X))
             err_hi diag off_diag /\
           err_lo + err_hi <= C0 * exp (eps * ln (INR X)).
+
+Definition wedge_hyp (q : Z) (c_q beta : R) : Prop :=
+  SiegelPeterssonWedgeAt (prime_rem_q q c_q) beta.
 
 Theorem petersson_siegel_wedge_drives_moving_base :
   forall (Qr lnB0 Qb lnBb Mr Mb D beta : R) (q : Z) (c_q : R),
@@ -413,29 +412,33 @@ Qed.
 (** 4. PRIME-CYLINDER SUM (P87ar) + PETERSSON WEDGE => MARGIN SUM, RH & IDELE *)
 (** ========================================================================= *)
 
-(** 4a. Unconditional prime-cylinder Petersson margin sum *)
-Definition pp_petersson_margin_sum (lnB : R) (a : nat -> Z) (X : nat) : R :=
-  Rsum_l (map (fun p => bvcyl_inv_rho (pp_cyl lnB p) *
+(** 4a. Unconditional base-free prime Petersson margin sum *)
+Definition pp_petersson_margin_sum (a : nat -> Z) (X : nat) : R :=
+  Rsum_l (map (fun p => ln (INR p) *
                         (2 * sqrt (INR p) - Rabs (IZR (a p))))
               (primes_up_to X)).
 
 Theorem pp_petersson_margin_sum_lower_theta :
-  forall (lnB1 lnB2 : R) (a : nat -> Z) (X : nat),
-    lnB1 <> 0 ->
-    lnB2 <> 0 ->
+  forall (a : nat -> Z) (X : nat),
     (1 <= X)%nat ->
     (forall p : nat, In p (primes_up_to X) -> Rabs (IZR (a p)) <= 2 * sqrt (INR p)) ->
-    pp_petersson_margin_sum lnB2 a X = pp_petersson_margin_sum lnB1 a X /\
+    (forall lnB : R, lnB <> 0 ->
+       Rsum_l (map (fun p => bvcyl_inv_rho (pp_cyl lnB p) *
+                             (2 * sqrt (INR p) - Rabs (IZR (a p))))
+                   (primes_up_to X)) = pp_petersson_margin_sum a X) /\
     (forall p : nat, In p (primes_up_to X) ->
        (a p * a p <= 4 * Z.of_nat p - 1)%Z /\
        / (4 * sqrt (INR p)) <= 2 * sqrt (INR p) - Rabs (IZR (a p))) /\
-    pp_theta_cyl lnB1 X / (4 * sqrt (INR X)) <= pp_petersson_margin_sum lnB1 a X.
+    pp_theta_cyl X / (4 * sqrt (INR X)) <= pp_petersson_margin_sum a X.
 Proof.
-  intros lnB1 lnB2 a X H1 H2 HX Hbd.
-  assert (Hreb : pp_petersson_margin_sum lnB2 a X = pp_petersson_margin_sum lnB1 a X).
-  { unfold pp_petersson_margin_sum.
+  intros a X HX Hbd.
+  assert (Hreb : forall lnB : R, lnB <> 0 ->
+    Rsum_l (map (fun p => bvcyl_inv_rho (pp_cyl lnB p) *
+                          (2 * sqrt (INR p) - Rabs (IZR (a p))))
+                (primes_up_to X)) = pp_petersson_margin_sum a X).
+  { intros lnB H1; unfold pp_petersson_margin_sum.
     apply Rsum_l_map_ext; intros p _.
-    rewrite (pp_inv_rho_eq_ln lnB2 p H2), (pp_inv_rho_eq_ln lnB1 p H1); reflexivity. }
+    rewrite (pp_inv_rho_eq_ln lnB p H1); reflexivity. }
   assert (Hgap : forall p : nat, In p (primes_up_to X) ->
     (a p * a p <= 4 * Z.of_nat p - 1)%Z /\
     / (4 * sqrt (INR p)) <= 2 * sqrt (INR p) - Rabs (IZR (a p))).
@@ -446,7 +449,7 @@ Proof.
     rewrite INR_IZR_INZ in Hbp |- *.
     destruct (petersson_int_strict_margin (Z.of_nat p) (a p) HZ Hbp) as [Hsq [_ Hm]].
     exact (conj Hsq Hm). }
-  assert (Hsum_lo : pp_theta_cyl lnB1 X / (4 * sqrt (INR X)) <= pp_petersson_margin_sum lnB1 a X).
+  assert (Hsum_lo : pp_theta_cyl X / (4 * sqrt (INR X)) <= pp_petersson_margin_sum a X).
   { unfold pp_theta_cyl, pp_petersson_margin_sum, Rdiv.
     rewrite Rmult_comm, <- Rsum_l_map_scale.
     apply Rsum_l_map_le; intros p Hp.
@@ -458,47 +461,34 @@ Proof.
       by (apply sqrt_le_1_alt; apply le_INR; exact HpX).
     assert (Hinv_le : / (4 * sqrt (INR X)) <= / (4 * sqrt (INR p)))
       by (apply Rinv_le_contravar; lra).
-    assert (Hln_nn : 0 <= bvcyl_inv_rho (pp_cyl lnB1 p))
-      by (rewrite (pp_inv_rho_eq_ln lnB1 p H1); exact (ln_INR_nonneg p ltac:(lia))).
-    apply Rmult_le_compat_l with (r := bvcyl_inv_rho (pp_cyl lnB1 p)) in Hinv_le; [| exact Hln_nn].
-    apply Rle_trans with (bvcyl_inv_rho (pp_cyl lnB1 p) * / (4 * sqrt (INR p))).
+    assert (Hln_nn : 0 <= ln (INR p)) by exact (ln_INR_nonneg p ltac:(lia)).
+    apply Rmult_le_compat_l with (r := ln (INR p)) in Hinv_le; [| exact Hln_nn].
+    apply Rle_trans with (ln (INR p) * / (4 * sqrt (INR p))).
     - rewrite Rmult_comm; exact Hinv_le.
     - apply Rmult_le_compat_l; [exact Hln_nn | exact Hmp]. }
   exact (conj Hreb (conj Hgap Hsum_lo)).
 Qed.
 
-(** 4b. Cylinder-native Petersson-Siegel wedge => P87ar & P87ap4c cancellation *)
-Definition pp_wedge_hyp (lnB : R) (q_n : nat) (phi_q c_q beta : R) : Prop :=
-  forall eps : R, 0 < eps ->
-    exists C0 : R, 0 <= C0 /\
-      forall X : nat, (1 <= X)%nat ->
-        exists (Place : Type) (pbase : Place -> R)
-               (arch_norm : R -> R) (pnorm : Place -> R -> R)
-               (h_main V delta rowDim err_lo err_hi diag off_diag : R),
-          SiegelLowerCyl Place pbase arch_norm pnorm h_main V delta rowDim err_lo /\
-          PeterssonUpperCyl h_main V delta rowDim
-            (exp ((1 - beta) * bvcyl_inv_rho (pp_cyl lnB X)))
-            (Rabs (pp_prime_rem_cyl lnB 1%Z q_n X phi_q c_q))
-            err_hi diag off_diag /\
-          err_lo + err_hi <= C0 * exp (eps * bvcyl_inv_rho (pp_cyl lnB X)).
+(** 4b. Base-free Petersson-Siegel wedge => P87ar & P87ap4c cancellation *)
+Definition pp_wedge_hyp (q_n : nat) (phi_q c_q beta : R) : Prop :=
+  SiegelPeterssonWedgeAt (fun X => pp_prime_rem_cyl 1%Z q_n X phi_q c_q) beta.
 
 Theorem pp_wedge_implies_pp_sum_beta_cancel :
-  forall (lnB : R) (q_n : nat) (phi_q c_q beta : R),
-    lnB <> 0 ->
-    pp_wedge_hyp lnB q_n phi_q c_q beta ->
-    pp_sum_beta_cancel lnB q_n phi_q c_q beta /\
+  forall (q_n : nat) (phi_q c_q beta : R),
+    pp_wedge_hyp q_n phi_q c_q beta ->
+    pp_sum_beta_cancel q_n phi_q c_q beta /\
     (0 < phi_q -> 0 < beta < 1 -> Hdec_beta_prop q_n phi_q c_q beta).
 Proof.
-  intros lnB q_n phi_q c_q beta HlnB Hwedge.
-  assert (Hcan : pp_sum_beta_cancel lnB q_n phi_q c_q beta).
+  intros q_n phi_q c_q beta Hwedge.
+  assert (Hcan : pp_sum_beta_cancel q_n phi_q c_q beta).
   { intros eps Heps.
     destruct (Hwedge eps Heps) as [C0 [HC0 Hcol]].
     exists C0; split; [exact HC0 |].
     intros X HX.
     destruct (Hcol X HX) as [Place [pbase [arch_norm [pnorm [h_main [V [dl [rd [el [eh [dg [od [HS [HP Herr]]]]]]]]]]]]]].
     pose proof (petersson_siegel_collision Place pbase arch_norm pnorm h_main V dl rd
-                  (exp ((1 - beta) * bvcyl_inv_rho (pp_cyl lnB X)))
-                  (Rabs (pp_prime_rem_cyl lnB 1%Z q_n X phi_q c_q))
+                  (exp ((1 - beta) * ln (INR X)))
+                  (Rabs (pp_prime_rem_cyl 1%Z q_n X phi_q c_q))
                   el eh dg od HS HP) as Hcol_le.
     eapply Rle_trans; [exact Hcol_le |].
     unfold Rdiv; rewrite <- exp_Ropp.
@@ -507,19 +497,17 @@ Proof.
     - rewrite Rmult_assoc, <- exp_plus; right; f_equal; f_equal; field. }
   split; [exact Hcan |].
   intros Hphi Hbeta.
-  exact (proj1 (proj2 (pp_sum_beta_cancel_rebase_and_Hdec lnB lnB q_n phi_q c_q beta
-                         HlnB HlnB Hphi Hbeta)) Hcan).
+  exact (proj1 (pp_sum_beta_cancel_rebase_and_Hdec q_n phi_q c_q beta Hphi Hbeta) Hcan).
 Qed.
 
 (** 4c. Unified P87ar + Petersson wedge => RH, P87ap non-vanishing & strip idele *)
 Theorem pp_petersson_wedge_closes_rh_and_idele :
-  forall (lnB : R) (q : Z) (phi : Z -> R) (c_q beta : R),
-    lnB <> 0 ->
+  forall (q : Z) (phi : Z -> R) (c_q beta : R),
     (1 < q)%Z ->
     is_primitive_phase_char q phi ->
     1 / 2 <= beta < 1 ->
-    pp_wedge_hyp lnB (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q beta ->
-    pp_sum_beta_cancel lnB (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q beta /\
+    pp_wedge_hyp (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q beta ->
+    pp_sum_beta_cancel (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q beta /\
     wedge_hyp q c_q beta /\
     (forall s : C, in_critical_strip s -> eta_zero s ->
        Rabs (idele_log_norm (strip_idele s)) <= beta - 1 / 2) /\
@@ -532,31 +520,19 @@ Theorem pp_petersson_wedge_closes_rh_and_idele :
           idele_norm (strip_idele s) = 1 /\
           c_norm2 (cayley_S1 (hp_strip_lam s)) = 1)).
 Proof.
-  intros lnB q phi c_q beta HlnB Hq Hprim Hbeta Hpwedge.
+  intros q phi c_q beta Hq Hprim Hbeta Hpwedge.
   pose proof (proj1 (pp_wedge_implies_pp_sum_beta_cancel
-                       lnB (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q beta
-                       HlnB Hpwedge)) as Hcan.
-  assert (Hwedge : wedge_hyp q c_q beta).
-  { intros eps Heps.
-    destruct (Hpwedge eps Heps) as [C0 [HC0 Hcol]].
-    exists C0; split; [exact HC0 |].
-    intros X HX.
-    destruct (Hcol X HX) as [Place [pbase [arch_norm [pnorm [h_main [V [dl [rd [el [eh [dg [od [HS [HP Herr]]]]]]]]]]]]]].
-    pose proof (proj1 (proj2 (proj2 (pp_prog_sum_cyl_exact_and_step
-                  lnB lnB 1%Z (Z.to_nat q) X (INR (phi_totient (Z.to_nat q))) c_q HlnB HlnB)))) as Hrem.
-    rewrite (pp_inv_rho_eq_ln lnB X HlnB) in HP, Herr.
-    rewrite Hrem in HP.
-    exists Place, pbase, arch_norm, pnorm, h_main, V, dl, rd, el, eh, dg, od.
-    exact (conj HS (conj HP Herr)). }
+                       (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q beta Hpwedge)) as Hcan.
+  assert (Hwedge : wedge_hyp q c_q beta) by exact Hpwedge.
   destruct (petersson_siegel_wedge_contracts_strip_idele
               1 1 1 1 0 0 1 beta q phi c_q Hq Hprim
               ltac:(lra) ltac:(lra) ltac:(lra) ltac:(lra) ltac:(lra) Hbeta Hwedge)
     as [Hdef Hhalf].
   refine (conj Hcan (conj Hwedge (conj Hdef _))).
   intro Hb_half.
-  assert (Hcan_half : pp_sum_beta_cancel lnB (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q (1 / 2))
+  assert (Hcan_half : pp_sum_beta_cancel (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q (1 / 2))
     by (rewrite <- Hb_half; exact Hcan).
-  destruct (pp_sum_sqrt_cancel_closes_half_plane lnB q phi c_q HlnB Hq Hprim Hcan_half)
+  destruct (pp_sum_sqrt_cancel_closes_half_plane q phi c_q Hq Hprim Hcan_half)
     as [HL Heta].
   assert (Hrh : riemann_hypothesis).
   { intros s Hs Hz.
@@ -573,7 +549,7 @@ Qed.
 (** ========================================================================= *)
 
 Theorem pp_cyl_base_inversion_laws :
-  forall (lnB : R) (d : Z) (q X n m : nat) (phi_q c_q : R),
+  forall (lnB : R) (X n m : nat),
     lnB <> 0 ->
     (1 <= n)%nat ->
     (1 <= m)%nat ->
@@ -582,11 +558,9 @@ Theorem pp_cyl_base_inversion_laws :
     exp ((- lnB) * pp_rho lnB n) = / INR n /\
     exp (lnB * pp_rho lnB n) * exp ((- lnB) * pp_rho lnB n) = 1 /\
     ((n < m)%nat -> exp ((- lnB) * pp_rho lnB m) < exp ((- lnB) * pp_rho lnB n)) /\
-    pp_theta_rho (- lnB) X = - pp_theta_rho lnB X /\
-    pp_theta_cyl (- lnB) X = pp_theta_cyl lnB X /\
-    pp_prime_rem_cyl (- lnB) d q X phi_q c_q = pp_prime_rem_cyl lnB d q X phi_q c_q.
+    pp_theta_rho (- lnB) X = - pp_theta_rho lnB X.
 Proof.
-  intros lnB d q X n m phi_q c_q HlnB Hn Hm.
+  intros lnB X n m HlnB Hn Hm.
   assert (Hmag_of : forall k : nat, (1 <= k)%nat -> exp (lnB * pp_rho lnB k) = INR k).
   { intros k Hk; unfold pp_rho, pp_cyl; cbn [bv_rho].
     replace (lnB * (ln (INR k) / lnB)) with (ln (INR k)) by (field; exact HlnB).
@@ -611,12 +585,6 @@ Proof.
     rewrite <- Rsum_l_map_scale.
     apply Rsum_l_map_ext; intros p _.
     unfold pp_rho, pp_cyl; cbn [bv_rho]; field; exact HlnB.
-  - exact (proj1 (proj2 (pp_theta_cyl_rebase_invariant lnB (- lnB) X HlnB ltac:(lra)))).
-  - pose proof (proj1 (proj2 (proj2 (pp_prog_sum_cyl_exact_and_step
-                  lnB (- lnB) d q X phi_q c_q HlnB ltac:(lra))))) as H1.
-    pose proof (proj1 (proj2 (proj2 (pp_prog_sum_cyl_exact_and_step
-                  (- lnB) lnB d q X phi_q c_q ltac:(lra) HlnB)))) as H2.
-    rewrite H2, H1; reflexivity.
 Qed.
 
 Theorem base_inversion_ineq_mirror_and_non_collapse :
@@ -718,10 +686,37 @@ Qed.
 (** 6. RH-HILBERT-POLYA-PETERSSON (RH-HPP) MIRROR INTERCEPT                   *)
 (** ========================================================================= *)
 
+Definition RhHppMirrorConsequences
+    (q : Z) (phi : Z -> R) (c_q beta : R) (W : Z) (gs : list Z) (alpha : R) : Prop :=
+  (forall s : C, in_critical_strip s -> eta_zero s ->
+     let s_mir := (1 - fst s, snd s) in
+     1 - beta <= fst s <= beta /\
+     exp (- (beta - 1 / 2)) <= idele_norm (strip_idele s) /\
+     idele_norm (strip_idele s) <= exp (beta - 1 / 2) /\
+     exp (- (beta - 1 / 2)) <= idele_norm (strip_idele s_mir) /\
+     idele_norm (strip_idele s_mir) <= exp (beta - 1 / 2)) /\
+  (beta = 1 / 2 ->
+     riemann_hypothesis /\
+     pp_sum_beta_cancel (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q (1 / 2) /\
+     (forall s L, 1 / 2 < fst s ->
+        c_lim (dirichlet_L_partial (phase_char_cyl q phi) s) L -> ~ c_is_zero L) /\
+     (forall sg t, 1 / 2 < sg < 1 -> ~ eta_zero_cyl (sg, t)) /\
+     (forall s : C, in_critical_strip s -> eta_zero s ->
+        let s_mir := (1 - fst s, snd s) in
+        idele_norm (strip_idele s) = 1 /\
+        idele_norm (strip_idele s) = idele_norm (strip_idele s_mir) /\
+        c_norm2 (cayley_S1 (hp_strip_lam s)) = 1 /\
+        c_norm2 (cayley_S1 (hp_strip_lam s_mir)) = 1 /\
+        exists (V : Z -> R) (f : Z -> C) (lam : C),
+          is_hermitian (gray_mirror_grid W gs) (cf_kuttaka_op W alpha V) /\
+          (forall g, cf_kuttaka_op W alpha V f g = c_mul lam (f g)) /\
+          0 < fst (c_inner_sum (gray_mirror_grid W gs) f f) /\
+          snd lam = 0 /\
+          s = (u_sign_mirror, fst lam))).
+
 Theorem rh_hpp_mirror_intercept :
-  forall (lnB : R) (q : Z) (phi : Z -> R) (c_q beta : R)
+  forall (q : Z) (phi : Z -> R) (c_q beta : R)
          (W : Z) (gs : list Z) (alpha : R),
-    lnB <> 0 ->
     (1 < q)%Z ->
     is_primitive_phase_char q phi ->
     1 / 2 <= beta < 1 ->
@@ -735,34 +730,10 @@ Theorem rh_hpp_mirror_intercept :
        (Rabs (idele_log_norm (strip_idele s)) <= beta - 1 / 2 <->
         exp (- (beta - 1 / 2)) <= idele_norm (strip_idele s_mir) /\
         idele_norm (strip_idele s_mir) <= exp (beta - 1 / 2))) /\
-    (pp_wedge_hyp lnB (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q beta ->
-       (forall s : C, in_critical_strip s -> eta_zero s ->
-          let s_mir := (1 - fst s, snd s) in
-          1 - beta <= fst s <= beta /\
-          exp (- (beta - 1 / 2)) <= idele_norm (strip_idele s) /\
-          idele_norm (strip_idele s) <= exp (beta - 1 / 2) /\
-          exp (- (beta - 1 / 2)) <= idele_norm (strip_idele s_mir) /\
-          idele_norm (strip_idele s_mir) <= exp (beta - 1 / 2)) /\
-       (beta = 1 / 2 ->
-          riemann_hypothesis /\
-          pp_sum_beta_cancel lnB (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q (1 / 2) /\
-          (forall s L, 1 / 2 < fst s ->
-             c_lim (dirichlet_L_partial (phase_char_cyl q phi) s) L -> ~ c_is_zero L) /\
-          (forall sg t, 1 / 2 < sg < 1 -> ~ eta_zero_cyl (sg, t)) /\
-          (forall s : C, in_critical_strip s -> eta_zero s ->
-             let s_mir := (1 - fst s, snd s) in
-             idele_norm (strip_idele s) = 1 /\
-             idele_norm (strip_idele s) = idele_norm (strip_idele s_mir) /\
-             c_norm2 (cayley_S1 (hp_strip_lam s)) = 1 /\
-             c_norm2 (cayley_S1 (hp_strip_lam s_mir)) = 1 /\
-             exists (V : Z -> R) (f : Z -> C) (lam : C),
-               is_hermitian (gray_mirror_grid W gs) (cf_kuttaka_op W alpha V) /\
-               (forall g, cf_kuttaka_op W alpha V f g = c_mul lam (f g)) /\
-               0 < fst (c_inner_sum (gray_mirror_grid W gs) f f) /\
-               snd lam = 0 /\
-               s = (u_sign_mirror, fst lam)))).
+    (pp_wedge_hyp (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q beta ->
+       RhHppMirrorConsequences q phi c_q beta W gs alpha).
 Proof.
-  intros lnB q phi c_q beta W gs alpha HlnB Hq Hprim Hbeta HW Hgs.
+  intros q phi c_q beta W gs alpha Hq Hprim Hbeta HW Hgs.
   assert (Hshell : forall s : C, in_critical_strip s ->
     let s_mir := (1 - fst s, snd s) in
     (Rabs (idele_log_norm (strip_idele s)) <= beta - 1 / 2 <->
@@ -781,7 +752,7 @@ Proof.
       split; unfold Rabs; destruct (Rcase_abs (idele_log_norm (strip_idele s))); lra. }
   split; [exact Hshell |].
   intro Hpwedge.
-  destruct (pp_petersson_wedge_closes_rh_and_idele lnB q phi c_q beta HlnB Hq Hprim Hbeta Hpwedge)
+  destruct (pp_petersson_wedge_closes_rh_and_idele q phi c_q beta Hq Hprim Hbeta Hpwedge)
     as [Hcan [_ [Hdef Hhalf]]].
   split.
   - intros s Hs Hz s_mir.
@@ -795,7 +766,7 @@ Proof.
     exact (conj Hsub (conj Hs1 (conj Hs2 (conj Hm1 Hm2)))).
   - intro Hb_half.
     destruct (Hhalf Hb_half) as [HL [Heta [Hrh Hic]]].
-    assert (Hcan_half : pp_sum_beta_cancel lnB (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q (1 / 2))
+    assert (Hcan_half : pp_sum_beta_cancel (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q (1 / 2))
       by (rewrite <- Hb_half; exact Hcan).
     destruct (hp_strip_idele_p108k_iff_rh W gs alpha HW Hgs) as [H1 [H2 H3]].
     pose proof (proj1 H3 (proj1 H2 (proj1 H1 Hrh))) as Hop.
@@ -817,12 +788,11 @@ Qed.
 (** 7. SELMER MIRROR BRIDGE INTO RH-HPP MIRROR INTERCEPT                      *)
 (** ========================================================================= *)
 
-(** 7a. Unconditional Selmer mirror orbit & prime-cylinder budget theorem *)
+(** 7a. Unconditional Selmer mirror orbit & base-free prime budget theorem *)
 Theorem selmer_mirror_witnesses_pp_wedge_budget :
-  forall {G : Type} (lnB : R) (m_sel : Z) (mulG : G -> G -> G) (chi : G -> Z)
+  forall {G : Type} (m_sel : Z) (mulG : G -> G -> G) (chi : G -> Z)
          (locals : list ((G -> Z) -> Prop)) (active_gens : list G) (cs : list (G -> Z))
          (X : nat) (eps C0 err_lo err_hi : R),
-    lnB <> 0 ->
     (0 < m_sel)%Z ->
     (1 <= length cs)%nat ->
     NoDup (map (cocycle_vec m_sel active_gens) cs) ->
@@ -831,7 +801,7 @@ Theorem selmer_mirror_witnesses_pp_wedge_budget :
        In (vec_neg_mirror m_sel v) (map (cocycle_vec m_sel active_gens) cs)) ->
     err_lo + err_hi <= ln (INR (length cs)) ->
     INR (length active_gens) * ln (IZR m_sel) <=
-      C0 * exp (eps * bvcyl_inv_rho (pp_cyl lnB X)) ->
+      C0 * exp (eps * ln (INR X)) ->
     let vs := map (cocycle_vec m_sel active_gens) cs in
     let fixed_vs := filter (fun v => vec_eqb v (vec_neg_mirror m_sel v)) vs in
     let lower_vs := filter (fun v => vec_ltb v (vec_neg_mirror m_sel v)) vs in
@@ -843,11 +813,10 @@ Theorem selmer_mirror_witnesses_pp_wedge_budget :
        forall c : G -> Z,
          ~ (vec_neg_mirror m_sel (cocycle_vec m_sel active_gens c) = cocycle_vec m_sel active_gens c /\
             vec_comp_mirror m_sel (cocycle_vec m_sel active_gens c) = cocycle_vec m_sel active_gens c)) /\
-    err_lo + err_hi <= C0 * exp (eps * bvcyl_inv_rho (pp_cyl lnB X)) /\
-    err_lo + err_hi <= C0 * exp (eps * bvcyl_inv_rho (pp_cyl (- lnB) X)).
+    err_lo + err_hi <= C0 * exp (eps * ln (INR X)).
 Proof.
-  intros G lnB m_sel mulG chi locals active_gens cs X eps C0 err_lo err_hi
-         HlnB Hm Hcs Hnd Hsel Hclosed Herr Hbd vs fixed_vs lower_vs.
+  intros G m_sel mulG chi locals active_gens cs X eps C0 err_lo err_hi
+         Hm Hcs Hnd Hsel Hclosed Herr Hbd vs fixed_vs lower_vs.
   destruct (selmer_neg_mirror_orbit_partition m_sel mulG chi locals active_gens cs
               Hm Hnd Hsel Hclosed) as [Horb Hcnt].
   destruct (selmer_mirrors_preserve_same_count_bound m_sel mulG chi locals active_gens cs
@@ -863,19 +832,14 @@ Proof.
     injection Hneg as Hng _. injection Hcomp as Hcg _.
     exact (res_neg_comp_intercepts_disjoint m_sel (res_red m_sel (c g)) Hm2
              (Z.mod_pos_bound (c g) m_sel Hm) (conj Hng Hcg)). }
-  assert (Hbud : err_lo + err_hi <= C0 * exp (eps * bvcyl_inv_rho (pp_cyl lnB X))).
-  { rewrite (pp_inv_rho_eq_ln lnB X HlnB) in Hbd |- *.
-    exact (selmer_cylinder_witnesses_gap1_budget m_sel mulG chi locals active_gens cs
-             (INR X) eps C0 err_lo err_hi Hm Hcs Hnd Hsel Herr Hbd). }
-  assert (Hbud_inv : err_lo + err_hi <= C0 * exp (eps * bvcyl_inv_rho (pp_cyl (- lnB) X))).
-  { rewrite (pp_inv_rho_eq_ln (- lnB) X ltac:(lra)).
-    rewrite (pp_inv_rho_eq_ln lnB X HlnB) in Hbud.
-    exact Hbud. }
-  exact (conj Horb (conj Hcnt (conj Hnd_neg (conj Hnd_comp (conj Hdisj (conj Hbud Hbud_inv)))))).
+  assert (Hbud : err_lo + err_hi <= C0 * exp (eps * ln (INR X)))
+    by exact (selmer_cylinder_witnesses_gap1_budget m_sel mulG chi locals active_gens cs
+                (INR X) eps C0 err_lo err_hi Hm Hcs Hnd Hsel Herr Hbd).
+  exact (conj Horb (conj Hcnt (conj Hnd_neg (conj Hnd_comp (conj Hdisj Hbud))))).
 Qed.
 
 (** 7b. Selmer-mirror-backed wedge hypothesis & unified 4-mirror RH-HPP intercept *)
-Definition pp_selmer_mirror_wedge_hyp (lnB : R) (q_n : nat) (phi_q c_q beta : R) : Prop :=
+Definition pp_selmer_mirror_wedge_hyp (q_n : nat) (phi_q c_q beta : R) : Prop :=
   forall eps : R, 0 < eps ->
     exists C0 : R, 0 <= C0 /\
       forall X : nat, (1 <= X)%nat ->
@@ -886,8 +850,8 @@ Definition pp_selmer_mirror_wedge_hyp (lnB : R) (q_n : nat) (phi_q c_q beta : R)
                (locals : list ((G -> Z) -> Prop)) (active_gens : list G) (cs : list (G -> Z)),
           SiegelLowerCyl Place pbase arch_norm pnorm h_main V delta rowDim err_lo /\
           PeterssonUpperCyl h_main V delta rowDim
-            (exp ((1 - beta) * bvcyl_inv_rho (pp_cyl lnB X)))
-            (Rabs (pp_prime_rem_cyl lnB 1%Z q_n X phi_q c_q))
+            (exp ((1 - beta) * ln (INR X)))
+            (Rabs (pp_prime_rem_cyl 1%Z q_n X phi_q c_q))
             err_hi diag off_diag /\
           (0 < m_sel)%Z /\
           (1 <= length cs)%nat /\
@@ -897,50 +861,24 @@ Definition pp_selmer_mirror_wedge_hyp (lnB : R) (q_n : nat) (phi_q c_q beta : R)
              In (vec_neg_mirror m_sel v) (map (cocycle_vec m_sel active_gens) cs)) /\
           err_lo + err_hi <= ln (INR (length cs)) /\
           INR (length active_gens) * ln (IZR m_sel) <=
-            C0 * exp (eps * bvcyl_inv_rho (pp_cyl lnB X)).
+            C0 * exp (eps * ln (INR X)).
 
 Theorem selmer_mirror_rh_hpp_intercept :
-  forall (lnB : R) (q : Z) (phi : Z -> R) (c_q beta : R)
+  forall (q : Z) (phi : Z -> R) (c_q beta : R)
          (W : Z) (gs : list Z) (alpha : R),
-    lnB <> 0 ->
     (1 < q)%Z ->
     is_primitive_phase_char q phi ->
     1 / 2 <= beta < 1 ->
     (1 <= W)%Z ->
     gs <> [] ->
-    pp_selmer_mirror_wedge_hyp lnB (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q beta ->
-    pp_wedge_hyp lnB (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q beta /\
-    pp_wedge_hyp (- lnB) (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q beta /\
-    (forall s : C, in_critical_strip s -> eta_zero s ->
-       let s_mir := (1 - fst s, snd s) in
-       1 - beta <= fst s <= beta /\
-       exp (- (beta - 1 / 2)) <= idele_norm (strip_idele s) /\
-       idele_norm (strip_idele s) <= exp (beta - 1 / 2) /\
-       exp (- (beta - 1 / 2)) <= idele_norm (strip_idele s_mir) /\
-       idele_norm (strip_idele s_mir) <= exp (beta - 1 / 2)) /\
-    (beta = 1 / 2 ->
-       riemann_hypothesis /\
-       pp_sum_beta_cancel lnB (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q (1 / 2) /\
-       (forall s L, 1 / 2 < fst s ->
-          c_lim (dirichlet_L_partial (phase_char_cyl q phi) s) L -> ~ c_is_zero L) /\
-       (forall sg t, 1 / 2 < sg < 1 -> ~ eta_zero_cyl (sg, t)) /\
-       (forall s : C, in_critical_strip s -> eta_zero s ->
-          let s_mir := (1 - fst s, snd s) in
-          idele_norm (strip_idele s) = 1 /\
-          idele_norm (strip_idele s) = idele_norm (strip_idele s_mir) /\
-          c_norm2 (cayley_S1 (hp_strip_lam s)) = 1 /\
-          c_norm2 (cayley_S1 (hp_strip_lam s_mir)) = 1 /\
-          exists (V : Z -> R) (f : Z -> C) (lam : C),
-            is_hermitian (gray_mirror_grid W gs) (cf_kuttaka_op W alpha V) /\
-            (forall g, cf_kuttaka_op W alpha V f g = c_mul lam (f g)) /\
-            0 < fst (c_inner_sum (gray_mirror_grid W gs) f f) /\
-            snd lam = 0 /\
-            s = (u_sign_mirror, fst lam))).
+    pp_selmer_mirror_wedge_hyp (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q beta ->
+    pp_wedge_hyp (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q beta /\
+    RhHppMirrorConsequences q phi c_q beta W gs alpha.
 Proof.
-  intros lnB q phi c_q beta W gs alpha HlnB Hq Hprim Hbeta HW Hgs Hsw.
+  intros q phi c_q beta W gs alpha Hq Hprim Hbeta HW Hgs Hsw.
   set (qn := Z.to_nat q).
   set (phiq := INR (phi_totient qn)).
-  assert (Hw : pp_wedge_hyp lnB qn phiq c_q beta).
+  assert (Hw : pp_wedge_hyp qn phiq c_q beta).
   { intros eps Heps.
     destruct (Hsw eps Heps) as [C0 [HC0 Hcol]].
     exists C0; split; [exact HC0 |].
@@ -949,26 +887,11 @@ Proof.
       [Place [pbase [arch_norm [pnorm [h_main [V [dl [rd [el [eh [dg [od
         [G [m_sel [mulG [chi [locals [ags [cs
           [HS [HP [Hm [Hcs [Hnd [Hsel [Hcl [Herr Hbd]]]]]]]]]]]]]]]]]]]]]]]]]]].
-    destruct (selmer_mirror_witnesses_pp_wedge_budget lnB m_sel mulG chi locals ags cs
-                X eps C0 el eh HlnB Hm Hcs Hnd Hsel Hcl Herr Hbd)
-      as [_ [_ [_ [_ [_ [Hbud _]]]]]].
+    destruct (selmer_mirror_witnesses_pp_wedge_budget m_sel mulG chi locals ags cs
+                X eps C0 el eh Hm Hcs Hnd Hsel Hcl Herr Hbd)
+      as [_ [_ [_ [_ [_ Hbud]]]]].
     exists Place, pbase, arch_norm, pnorm, h_main, V, dl, rd, el, eh, dg, od.
     exact (conj HS (conj HP Hbud)). }
-  assert (Hw_inv : pp_wedge_hyp (- lnB) qn phiq c_q beta).
-  { intros eps Heps.
-    destruct (Hw eps Heps) as [C0 [HC0 Hcol]].
-    exists C0; split; [exact HC0 |].
-    intros X HX.
-    destruct (Hcol X HX) as
-      [Place [pbase [arch_norm [pnorm [h_main [V [dl [rd [el [eh [dg [od [HS [HP Herr]]]]]]]]]]]]]].
-    destruct (pp_cyl_base_inversion_laws lnB 1%Z qn X X X phiq c_q HlnB HX HX)
-      as [_ [_ [_ [_ [_ [_ [_ Hrem_inv]]]]]]].
-    rewrite (pp_inv_rho_eq_ln lnB X HlnB) in HP, Herr.
-    rewrite <- (pp_inv_rho_eq_ln (- lnB) X ltac:(lra)) in HP, Herr.
-    rewrite <- Hrem_inv in HP.
-    exists Place, pbase, arch_norm, pnorm, h_main, V, dl, rd, el, eh, dg, od.
-    exact (conj HS (conj HP Herr)). }
-  destruct (proj2 (rh_hpp_mirror_intercept lnB q phi c_q beta W gs alpha
-                     HlnB Hq Hprim Hbeta HW Hgs) Hw) as [Hpinch Hhalf].
-  exact (conj Hw (conj Hw_inv (conj Hpinch Hhalf))).
+  exact (conj Hw (proj2 (rh_hpp_mirror_intercept q phi c_q beta W gs alpha
+                           Hq Hprim Hbeta HW Hgs) Hw)).
 Qed.

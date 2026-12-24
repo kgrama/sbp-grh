@@ -243,11 +243,10 @@ Theorem stable_valuation_abc_beal_fermat_shafarevich :
      DomainAffineWitness (abc_rationals_usb 1 eps)
        (fun '(a, b, c) => abc_triple a b c /\ (c <= rad (a * b * c)%nat)%nat)) /\
   (* (b) Card #43: Zero non-cubic coprime Beal solutions exist in the strictly stable regime q < 12/11 *)
-  (forall (lnB : R) (A B C x y z : nat),
-     0 < lnB ->
+  (forall (A B C x y z : nat),
      beal_coprime_solution A B C x y z ->
      ((4 <= x)%nat \/ (4 <= y)%nat \/ (4 <= z)%nat) ->
-     ~ (abc_quality lnB (A ^ x)%nat (B ^ y)%nat (C ^ z)%nat < 12 / 11)) /\
+     ~ (abc_quality (A ^ x)%nat (B ^ y)%nat (C ^ z)%nat < 12 / 11)) /\
   (* (c) Card #13: Zero coprime Fermat solutions (n >= 4) satisfy the stable radical bound c <= rad(abc) *)
   (forall (x y z n : nat),
      (4 <= n)%nat ->
@@ -285,8 +284,8 @@ Proof.
       [discriminate |].
     destruct (Rle_lt_dec (INR c) (1 * Rpower (INR (rad (a * b * c)%nat)) (1 + eps)));
       [discriminate | lra].
-  - intros lnB A B C x y z HlnB Hcop H4 Hlt.
-    pose proof (beal_quality_lower_bound lnB A B C x y z HlnB Hcop H4) as Hge.
+  - intros A B C x y z Hcop H4 Hlt.
+    pose proof (beal_quality_lower_bound A B C x y z Hcop H4) as Hge.
     lra.
   - intros x y z n Hn Hsol Hle.
     destruct (fermat_solution_bounds x y z n Hsol ltac:(lia)) as [Hxz [Hyz Hz2]].

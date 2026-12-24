@@ -52,6 +52,14 @@
  *      [P120_UniversalSolverWitness] ([DomainAffineWitness], XOR envelope
  *      separation into affine forward vs. [RegUnstable] mirror, exact
  *      forcing-cancel solver equivalence, and anti-cheat converse).
+ *    - [P125d12_PrimeStackShtukaGrayClash]: couples the base Prime-Stack
+ *      Shtuka-Entropy Polyhedron ([P02c4], [P03e], [P03g]) to the Prime-Stack
+ *      Gray Spiral ([P125d9] CF cancellation, [P125d10] mod-4 Cesàro race and
+ *      [pcx] strip mirror), proves clash contradiction engines, unconditional
+ *      [beta = 1] inhabitation, [<->] equivalence to [pp_wedge_hyp] /
+ *      [Hdec_beta_prop] / [pp_gray_discrepancy_bound], conditional ERH/RH
+ *      discharge at [beta = 1/2], and the anti-cheat [~ riemann_hypothesis]
+ *      converse.
  *
  *  Zero [Admitted], zero custom [Axiom], zero [Parameter], zero [vm_compute].
  *  Verified with Coq / Rocq Prover 9.1.1. *)
@@ -66,4 +74,5 @@ From SBP Require Export P125d1_MovingBaseCore
                         P125d8_PeterssonUpperCylSupply
                         P125d9_GraySpiralPrimeCF
                         P125d10_PrimeStackErh
-                        P125d11_DualBoundaryUsbSolver.
+                        P125d11_DualBoundaryUsbSolver
+                        P125d12_PrimeStackShtukaGrayClash.

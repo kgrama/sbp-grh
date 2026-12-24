@@ -440,64 +440,62 @@ Qed.
         north pole `bvc_inf -> (0, 0, 1)`,
       - the entire `S^2` projection is 0-ULP rebase-invariant across all `lnB <> 0`. *)
 
-Definition pp_to_S2 (lnB : R) (n : nat) : R * R * R :=
-  bvc_to_S2 (bvc_fin (pp_cyl lnB n)).
+Definition pp_to_S2 (n : nat) : R * R * R :=
+  bvc_to_S2 (bvc_fin (pp_cyl 1 n)).
 
-Theorem pp_to_S2_unit_sphere : forall lnB n,
-  let '(X, Y, Z) := pp_to_S2 lnB n in
+Theorem pp_to_S2_unit_sphere : forall n,
+  let '(X, Y, Z) := pp_to_S2 n in
   X * X + Y * Y + Z * Z = 1.
 Proof.
-  intros lnB n. unfold pp_to_S2.
-  exact (bvc_to_S2_unit_sphere (bvc_fin (pp_cyl lnB n))).
+  intros n. unfold pp_to_S2.
+  exact (bvc_to_S2_unit_sphere (bvc_fin (pp_cyl 1 n))).
 Qed.
 
-Theorem pp_to_S2_exact_coords : forall lnB n,
-  lnB <> 0 -> (1 <= n)%nat ->
-  pp_to_S2 lnB n =
+Theorem pp_to_S2_exact_coords : forall n,
+  (1 <= n)%nat ->
+  pp_to_S2 n =
     (2 * INR n * cos (ln (INR n)) / (INR n * INR n + 1),
      2 * INR n * sin (ln (INR n)) / (INR n * INR n + 1),
      (INR n * INR n - 1) / (INR n * INR n + 1)).
 Proof.
-  intros lnB n HlnB Hn1.
+  intros n Hn1.
   assert (Hn : 0 < INR n) by (apply lt_0_INR; lia).
   unfold pp_to_S2, bvc_to_S2, bvc_to_sphere, cs_to_S2, cyl_decode.
-  assert (Hrho : bvcyl_inv_rho (pp_cyl lnB n) = ln (INR n))
-    by (apply pp_inv_rho_eq_ln; exact HlnB).
-  assert (Hth : bvcyl_inv_theta (pp_cyl lnB n) = ln (INR n)).
-  { unfold bvcyl_inv_theta, pp_cyl; cbn [bv_theta bv_lnB]. field; exact HlnB. }
+  assert (Hrho : bvcyl_inv_rho (pp_cyl 1 n) = ln (INR n))
+    by (apply pp_inv_rho_eq_ln; lra).
+  assert (Hth : bvcyl_inv_theta (pp_cyl 1 n) = ln (INR n)).
+  { unfold bvcyl_inv_theta, pp_cyl; cbn [bv_theta bv_lnB]. field. }
   rewrite Hrho, Hth.
   destruct (ccx_0_1_eval (ln (INR n)) (ln (INR n))) as [Hre Him].
   rewrite Hre, Him, exp_2_rho, exp_ln by exact Hn.
   apply f_equal2; [apply f_equal2 |]; field; nra.
 Qed.
 
-Theorem pp_to_S2_rebase_invariant : forall lnB1 lnB2 n,
-  lnB1 <> 0 -> lnB2 <> 0 ->
-  pp_to_S2 lnB2 n = pp_to_S2 lnB1 n.
+Theorem pp_to_S2_rebase_invariant : forall lnB n,
+  lnB <> 0 ->
+  bvc_to_S2 (bvc_fin (pp_cyl lnB n)) = pp_to_S2 n.
 Proof.
-  intros lnB1 lnB2 n H1 H2.
+  intros lnB n H1.
   unfold pp_to_S2.
-  rewrite <- (pp_rebase_exact lnB1 lnB2 n H1 H2).
-  exact (proj2 (bvc_rebase_ext_preserves_sphere lnB2 (bvc_fin (pp_cyl lnB1 n)) H2)).
+  rewrite <- (pp_rebase_exact lnB 1 n H1 ltac:(lra)).
+  symmetry; exact (proj2 (bvc_rebase_ext_preserves_sphere 1 (bvc_fin (pp_cyl lnB n)) ltac:(lra))).
 Qed.
 
-Theorem pp_to_S2_unit_at_equator : forall lnB,
-  lnB <> 0 ->
-  pp_to_S2 lnB 1%nat = (1, 0, 0).
+Theorem pp_to_S2_unit_at_equator :
+  pp_to_S2 1%nat = (1, 0, 0).
 Proof.
-  intros lnB HlnB.
-  rewrite (pp_to_S2_exact_coords lnB 1%nat HlnB ltac:(lia)).
+  rewrite (pp_to_S2_exact_coords 1%nat ltac:(lia)).
   cbn [INR]. rewrite ln_1, cos_0, sin_0.
   f_equal; [f_equal |]; field.
 Qed.
 
-Theorem pp_to_S2_prime_northern_hemisphere : forall lnB p,
-  lnB <> 0 -> (2 <= p)%nat ->
-  let '(_, _, Z) := pp_to_S2 lnB p in
+Theorem pp_to_S2_prime_northern_hemisphere : forall p,
+  (2 <= p)%nat ->
+  let '(_, _, Z) := pp_to_S2 p in
   0 < Z < 1.
 Proof.
-  intros lnB p HlnB Hp.
-  rewrite (pp_to_S2_exact_coords lnB p HlnB ltac:(lia)).
+  intros p Hp.
+  rewrite (pp_to_S2_exact_coords p ltac:(lia)).
   assert (HpR : 2 <= INR p).
   { replace 2 with (INR 2) by reflexivity. apply le_INR; exact Hp. }
   split.
@@ -506,13 +504,13 @@ Proof.
     rewrite Rmult_assoc, Rinv_l, Rmult_1_r; nra.
 Qed.
 
-Theorem pp_to_S2_Z_strictly_increasing : forall lnB m n,
-  lnB <> 0 -> (1 <= m)%nat -> (m < n)%nat ->
-  snd (pp_to_S2 lnB m) < snd (pp_to_S2 lnB n).
+Theorem pp_to_S2_Z_strictly_increasing : forall m n,
+  (1 <= m)%nat -> (m < n)%nat ->
+  snd (pp_to_S2 m) < snd (pp_to_S2 n).
 Proof.
-  intros lnB m n HlnB Hm Hmn.
-  rewrite (pp_to_S2_exact_coords lnB m HlnB ltac:(lia)).
-  rewrite (pp_to_S2_exact_coords lnB n HlnB ltac:(lia)).
+  intros m n Hm Hmn.
+  rewrite (pp_to_S2_exact_coords m ltac:(lia)).
+  rewrite (pp_to_S2_exact_coords n ltac:(lia)).
   cbn [snd].
   assert (HmR : 0 < INR m) by (apply lt_0_INR; lia).
   assert (HmnR : INR m < INR n) by (apply lt_INR; exact Hmn).
@@ -527,12 +525,12 @@ Proof.
   nra.
 Qed.
 
-Theorem pp_to_S2_north_pole_limit : forall lnB eps,
-  lnB <> 0 -> 0 < eps ->
+Theorem pp_to_S2_north_pole_limit : forall eps,
+  0 < eps ->
   exists N : nat, forall n : nat, (N <= n)%nat ->
-    1 - eps < snd (pp_to_S2 lnB n) < 1.
+    1 - eps < snd (pp_to_S2 n) < 1.
 Proof.
-  intros lnB eps HlnB Heps.
+  intros eps Heps.
   pose proof (archimed (2 / eps)) as [Hup _].
   assert (H2e : 0 < 2 / eps) by (apply Rdiv_lt_0_compat; lra).
   assert (Hup0 : (0 <= up (2 / eps))%Z).
@@ -540,7 +538,7 @@ Proof.
     apply lt_IZR in Hlt. lia. }
   exists (S (Z.to_nat (up (2 / eps)))).
   intros n Hn.
-  rewrite (pp_to_S2_exact_coords lnB n HlnB ltac:(lia)).
+  rewrite (pp_to_S2_exact_coords n ltac:(lia)).
   cbn [snd].
   assert (Hn_ge : INR (S (Z.to_nat (up (2 / eps)))) <= INR n)
     by (apply le_INR; exact Hn).

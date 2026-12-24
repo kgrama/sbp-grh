@@ -7,9 +7,9 @@
  *    1. Unconditional ([pgray_chi4_mod4_indicator],
  *       [pgray_chi4_cesaro_exact_and_cyl]): lifts [P02c1_PrimeGrayLine]'s
  *       mod-4 Gray-LSB theorem to the non-principal character [pgray_chi4]
- *       mod 4, proves the exact rebase-invariant Cesàro prime-race identity
- *         [pgray_chi4_cesaro_cyl lnB X = pp_res_cesaro_cyl lnB 4 1 X - pp_res_cesaro_cyl lnB 4 3 X],
- *       bounds it unconditionally by [bvcyl_inv_rho (pp_cyl lnB X) + 1 + 2 * ln 2],
+ *       mod 4, proves the exact base-free Cesàro prime-race identity
+ *         [pgray_chi4_cesaro_cyl X = pp_res_cesaro_cyl 4 1 X - pp_res_cesaro_cyl 4 3 X],
+ *       bounds it unconditionally by [ln (INR X) + 1 + 2 * ln 2],
  *       and supplies concrete [SiegelLowerCyl] + [PeterssonUpperCyl] witnesses.
  *    2. Unconditional ([pcx_strip_mirror_cayley_and_idele]): embeds every
  *       prime complex-spiral word from [P02c3_PrimeComplexSpiral] into the
@@ -77,8 +77,8 @@ Definition pgray_chi4 (n : nat) : R :=
   if Nat.eqb (n mod 2) 0%nat then 0
   else if Z.testbit (pgray_val n) 0%Z then 1 else - 1.
 
-Definition pgray_chi4_cesaro_cyl (lnB : R) (X : nat) : R :=
-  Rsum_l (map (fun n => pp_vm_cyl lnB n * pgray_chi4 n * (/ INR n - / INR X))
+Definition pgray_chi4_cesaro_cyl (X : nat) : R :=
+  Rsum_l (map (fun n => pp_vm_cyl n * pgray_chi4 n * (/ INR n - / INR X))
               (seq 1 X)).
 
 Lemma pgray_chi4_mod4_indicator :
@@ -120,66 +120,55 @@ Proof.
 Qed.
 
 Theorem pgray_chi4_cesaro_exact_and_cyl :
-  forall (lnB1 lnB2 : R) (X : nat),
-    lnB1 <> 0 ->
-    lnB2 <> 0 ->
+  forall (X : nat),
     (1 <= X)%nat ->
-    pgray_chi4_cesaro_cyl lnB2 X = pgray_chi4_cesaro_cyl lnB1 X /\
-    pgray_chi4_cesaro_cyl lnB1 X =
-      pp_res_cesaro_cyl lnB1 4%nat 1%nat X - pp_res_cesaro_cyl lnB1 4%nat 3%nat X /\
-    Rabs (pgray_chi4_cesaro_cyl lnB1 X) <=
-      bvcyl_inv_rho (pp_cyl lnB1 X) + 1 + 2 * ln 2 /\
+    pgray_chi4_cesaro_cyl X =
+      pp_res_cesaro_cyl 4%nat 1%nat X - pp_res_cesaro_cyl 4%nat 3%nat X /\
+    Rabs (pgray_chi4_cesaro_cyl X) <= ln (INR X) + 1 + 2 * ln 2 /\
     exists (diag off_diag : R),
       SiegelLowerCyl unit (fun _ => exp 1) Rabs (fun _ H => / Rabs H)
                      0 0 0 1 0 /\
       PeterssonUpperCyl 0 0 0 1 1
-        (Rabs (pgray_chi4_cesaro_cyl lnB1 X))
-        (bvcyl_inv_rho (pp_cyl lnB1 X) + 1 + 2 * ln 2) diag off_diag /\
+        (Rabs (pgray_chi4_cesaro_cyl X))
+        (ln (INR X) + 1 + 2 * ln 2) diag off_diag /\
       0 < diag / 2 /\
       diag / 2 <= diag + off_diag.
 Proof.
-  intros lnB1 lnB2 X H1 H2 HX.
-  assert (Hreb : pgray_chi4_cesaro_cyl lnB2 X = pgray_chi4_cesaro_cyl lnB1 X).
-  { unfold pgray_chi4_cesaro_cyl.
-    apply f_equal, map_ext; intros n.
-    rewrite (pp_vm_cyl_eq lnB2 n H2), (pp_vm_cyl_eq lnB1 n H1); reflexivity. }
-  assert (Hrace : pgray_chi4_cesaro_cyl lnB1 X =
-                  pp_res_cesaro_cyl lnB1 4%nat 1%nat X -
-                  pp_res_cesaro_cyl lnB1 4%nat 3%nat X).
+  intros X HX.
+  assert (Hrace : pgray_chi4_cesaro_cyl X =
+                  pp_res_cesaro_cyl 4%nat 1%nat X -
+                  pp_res_cesaro_cyl 4%nat 3%nat X).
   { unfold pgray_chi4_cesaro_cyl, pp_res_cesaro_cyl.
     rewrite Rsum_l_sub_map.
     apply f_equal, map_ext; intros n.
     rewrite pgray_chi4_mod4_indicator.
     destruct (Nat.eqb (n mod 4) 1%nat), (Nat.eqb (n mod 4) 3%nat); ring. }
   assert (Hterm_nn : forall n : nat, In n (seq 1 X) ->
-    0 <= pp_vm_cyl lnB1 n * (/ INR n - / INR X)).
+    0 <= pp_vm_cyl n * (/ INR n - / INR X)).
   { intros n Hn; apply in_seq in Hn.
-    rewrite (pp_vm_cyl_eq lnB1 n H1).
+    rewrite pp_vm_cyl_eq.
     apply Rmult_le_pos; [apply von_mangoldt_nonneg |].
     pose proof (Rinv_le_contravar (INR n) (INR X) (lt_0_INR n ltac:(lia)) (le_INR n X ltac:(lia))); lra. }
-  assert (Hres_nn : forall a : nat, 0 <= pp_res_cesaro_cyl lnB1 4%nat a X).
+  assert (Hres_nn : forall a : nat, 0 <= pp_res_cesaro_cyl 4%nat a X).
   { intro a; unfold pp_res_cesaro_cyl.
     apply Rsum_l_map_nonneg; intros n Hn.
     pose proof (Hterm_nn n Hn).
     destruct (Nat.eqb (n mod 4) a); lra. }
-  assert (Hsum_13_le : pp_res_cesaro_cyl lnB1 4%nat 1%nat X +
-                       pp_res_cesaro_cyl lnB1 4%nat 3%nat X <=
-                       pp_mertens_cesaro_cyl lnB1 X).
-  { pose proof (proj1 (pp_mertens_cesaro_residue_partition_and_avg lnB1 1%Z 4%nat X H1 ltac:(lia) HX))
+  assert (Hsum_13_le : pp_res_cesaro_cyl 4%nat 1%nat X +
+                       pp_res_cesaro_cyl 4%nat 3%nat X <=
+                       pp_mertens_cesaro_cyl X).
+  { pose proof (proj1 (pp_mertens_cesaro_residue_partition_and_avg 1%Z 4%nat X ltac:(lia) HX))
       as Hpart.
     rewrite <- Hpart; cbn [seq map Rsum_l].
     pose proof (Hres_nn 0%nat); pose proof (Hres_nn 2%nat); lra. }
-  destruct (pp_mertens_cesaro_exact_and_two_sided lnB1 lnB1 X H1 H1 HX)
-    as [_ [_ [_ [Hm_abs _]]]].
-  assert (Hbd : Rabs (pgray_chi4_cesaro_cyl lnB1 X) <=
-                bvcyl_inv_rho (pp_cyl lnB1 X) + 1 + 2 * ln 2).
+  destruct (pp_mertens_cesaro_exact_and_two_sided X HX) as [_ [_ [Hm_abs _]]].
+  assert (Hbd : Rabs (pgray_chi4_cesaro_cyl X) <= ln (INR X) + 1 + 2 * ln 2).
   { rewrite Hrace.
-    replace (pp_res_cesaro_cyl lnB1 4%nat 1%nat X - pp_res_cesaro_cyl lnB1 4%nat 3%nat X)
-      with (pp_res_cesaro_cyl lnB1 4%nat 1%nat X + - pp_res_cesaro_cyl lnB1 4%nat 3%nat X) by ring.
+    replace (pp_res_cesaro_cyl 4%nat 1%nat X - pp_res_cesaro_cyl 4%nat 3%nat X)
+      with (pp_res_cesaro_cyl 4%nat 1%nat X + - pp_res_cesaro_cyl 4%nat 3%nat X) by ring.
     eapply Rle_trans; [apply Rabs_triang |].
     rewrite Rabs_Ropp, (Rabs_pos_eq _ (Hres_nn 1%nat)), (Rabs_pos_eq _ (Hres_nn 3%nat)).
-    unfold Rabs in Hm_abs; destruct (Rcase_abs (pp_mertens_cesaro_cyl lnB1 X - bvcyl_inv_rho (pp_cyl lnB1 X))); lra. }
-  split; [exact Hreb |].
+    unfold Rabs in Hm_abs; destruct (Rcase_abs (pp_mertens_cesaro_cyl X - ln (INR X))); lra. }
   split; [exact Hrace |].
   split; [exact Hbd |].
   apply petersson_siegel_supply_from_bound; lra.
@@ -263,50 +252,62 @@ Proof.
   apply lt_0_INR; lia.
 Qed.
 
+Definition PrimeStackErhConsequences (q : Z) (phi : Z -> R) (beta : R) : Prop :=
+  (forall s : C, in_critical_strip s -> eta_zero s ->
+     Rabs (idele_log_norm (strip_idele s)) <= beta - 1 / 2) /\
+  (forall (Wr Wt : Z) (k p : nat) (t : R),
+     (3 <= Wr)%Z -> (2 <= Wt)%Z -> (0 <= Z.of_nat k < Hr Wr - 2)%Z ->
+     beta < embed_u (Wr + Wt) (pcx_word Wr Wt k p) ->
+     ~ eta_zero (pcx_strip_pt Wr Wt k p t)) /\
+  (beta = 1 / 2 ->
+     (forall s L, 1 / 2 < fst s ->
+        c_lim (dirichlet_L_partial (phase_char_cyl q phi) s) L -> ~ c_is_zero L) /\
+     (forall sg t, 1 / 2 < sg < 1 -> ~ eta_zero_cyl (sg, t)) /\
+     riemann_hypothesis /\
+     (forall s : C, in_critical_strip s -> eta_zero s ->
+        idele_norm (strip_idele s) = 1 /\
+        c_norm2 (cayley_S1 (hp_strip_lam s)) = 1) /\
+     (forall (Wr Wt : Z) (k p : nat) (t : R),
+        (3 <= Wr)%Z -> (2 <= Wt)%Z -> (0 <= Z.of_nat k < Hr Wr - 2)%Z ->
+        ~ eta_zero (pcx_strip_pt Wr Wt k p t))).
+
+Lemma prime_stack_erh_anti_cheat :
+  forall (q : Z) (phi : Z -> R) (H : Prop),
+    (H -> PrimeStackErhConsequences q phi (1 / 2)) ->
+    ~ riemann_hypothesis -> ~ H.
+Proof.
+  intros q phi H Hfwd Hnrh HH.
+  destruct (Hfwd HH) as [_ [_ Hhalf]].
+  exact (Hnrh (proj1 (proj2 (proj2 (Hhalf eq_refl))))).
+Qed.
+
 Theorem prime_stack_erh_closure :
-  forall (lnB : R) (q : Z) (phi : Z -> R) (c_q beta C_G : R) (G : nat -> R),
-    lnB <> 0 ->
+  forall (q : Z) (phi : Z -> R) (c_q beta C_G : R) (G : nat -> R),
     (1 < q)%Z ->
     is_primitive_phase_char q phi ->
     1 / 2 <= beta < 1 ->
     0 <= C_G ->
     (forall X : nat, (1 <= X)%nat ->
-       Rabs (G X) <= C_G * exp ((beta - 1) * bvcyl_inv_rho (pp_cyl lnB X))) ->
+       Rabs (G X) <= C_G * exp ((beta - 1) * ln (INR X))) ->
     let phi_q := INR (phi_totient (Z.to_nat q)) in
     let q_n := Z.to_nat q in
-    pp_wedge_hyp lnB q_n phi_q c_q 1 /\
-    (pp_gray_discrepancy_bound lnB q_n phi_q c_q beta G <->
-     pp_wedge_hyp lnB q_n phi_q c_q beta) /\
-    (pp_gray_discrepancy_bound lnB q_n phi_q c_q beta G ->
-       (forall s : C, in_critical_strip s -> eta_zero s ->
-          Rabs (idele_log_norm (strip_idele s)) <= beta - 1 / 2) /\
-       (forall (Wr Wt : Z) (k p : nat) (t : R),
-          (3 <= Wr)%Z -> (2 <= Wt)%Z -> (0 <= Z.of_nat k < Hr Wr - 2)%Z ->
-          beta < embed_u (Wr + Wt) (pcx_word Wr Wt k p) ->
-          ~ eta_zero (pcx_strip_pt Wr Wt k p t)) /\
-       (beta = 1 / 2 ->
-          (forall s L, 1 / 2 < fst s ->
-             c_lim (dirichlet_L_partial (phase_char_cyl q phi) s) L -> ~ c_is_zero L) /\
-          (forall sg t, 1 / 2 < sg < 1 -> ~ eta_zero_cyl (sg, t)) /\
-          riemann_hypothesis /\
-          (forall s : C, in_critical_strip s -> eta_zero s ->
-             idele_norm (strip_idele s) = 1 /\
-             c_norm2 (cayley_S1 (hp_strip_lam s)) = 1) /\
-          (forall (Wr Wt : Z) (k p : nat) (t : R),
-             (3 <= Wr)%Z -> (2 <= Wt)%Z -> (0 <= Z.of_nat k < Hr Wr - 2)%Z ->
-             ~ eta_zero (pcx_strip_pt Wr Wt k p t)))).
+    pp_wedge_hyp q_n phi_q c_q 1 /\
+    (pp_gray_discrepancy_bound q_n phi_q c_q beta G <->
+     pp_wedge_hyp q_n phi_q c_q beta) /\
+    (pp_gray_discrepancy_bound q_n phi_q c_q beta G ->
+     PrimeStackErhConsequences q phi beta).
 Proof.
-  intros lnB q phi c_q beta C_G G HlnB Hq Hprim Hbeta HCG HG phi_q q_n.
+  intros q phi c_q beta C_G G Hq Hprim Hbeta HCG HG phi_q q_n.
   assert (Hphi_pos : 0 < phi_q) by exact (phi_totient_pos_of_gt1 q Hq).
-  assert (Hbase1 : pp_wedge_hyp lnB q_n phi_q c_q 1)
-    by exact (pp_wedge_hyp_unconditional_at_beta_1 lnB q_n phi_q c_q HlnB Hphi_pos).
+  assert (Hbase1 : pp_wedge_hyp q_n phi_q c_q 1)
+    by exact (pp_wedge_hyp_unconditional_at_beta_1 q_n phi_q c_q Hphi_pos).
   pose proof (proj1 (gray_spiral_discrepancy_iff_pp_wedge
-                       lnB q_n phi_q c_q beta C_G G HlnB HCG HG)) as Hiff.
+                       q_n phi_q c_q beta C_G G HCG HG)) as Hiff.
   split; [exact Hbase1 |].
   split; [exact Hiff |].
   intro Hdisc.
   pose proof (proj1 Hiff Hdisc) as Hwedge.
-  destruct (pp_petersson_wedge_closes_rh_and_idele lnB q phi c_q beta HlnB Hq Hprim Hbeta Hwedge)
+  destruct (pp_petersson_wedge_closes_rh_and_idele q phi c_q beta Hq Hprim Hbeta Hwedge)
     as [_ [_ [Hdef Hhalf]]].
   assert (Hexcl : forall (Wr Wt : Z) (k p : nat) (t : R),
     (3 <= Wr)%Z -> (2 <= Wt)%Z -> (0 <= Z.of_nat k < Hr Wr - 2)%Z ->
@@ -336,112 +337,57 @@ Qed.
 (** 4a. External forcing term [F(X)] contrast *)
 
 Definition pp_forced_rem_cyl
-    (lnB : R) (d : Z) (q_n X : nat) (phi_q c_q : R) (F : nat -> R) : R :=
-  pp_prime_rem_cyl lnB d q_n X phi_q c_q - F X.
+    (d : Z) (q_n X : nat) (phi_q c_q : R) (F : nat -> R) : R :=
+  pp_prime_rem_cyl d q_n X phi_q c_q - F X.
 
 Definition pp_forced_wedge_hyp
-    (lnB : R) (q_n : nat) (phi_q c_q beta : R) (F : nat -> R) : Prop :=
-  forall eps : R, 0 < eps ->
-    exists C0 : R, 0 <= C0 /\
-      forall X : nat, (1 <= X)%nat ->
-        exists (Place : Type) (pbase : Place -> R)
-               (arch_norm : R -> R) (pnorm : Place -> R -> R)
-               (h_main V delta rowDim err_lo err_hi diag off_diag : R),
-          SiegelLowerCyl Place pbase arch_norm pnorm h_main V delta rowDim err_lo /\
-          PeterssonUpperCyl h_main V delta rowDim
-            (exp ((1 - beta) * bvcyl_inv_rho (pp_cyl lnB X)))
-            (Rabs (pp_forced_rem_cyl lnB 1%Z q_n X phi_q c_q F))
-            err_hi diag off_diag /\
-          err_lo + err_hi <= C0 * exp (eps * bvcyl_inv_rho (pp_cyl lnB X)).
+    (q_n : nat) (phi_q c_q beta : R) (F : nat -> R) : Prop :=
+  SiegelPeterssonWedgeAt (fun X => pp_forced_rem_cyl 1%Z q_n X phi_q c_q F) beta.
 
-(** Dishonest external forcing: choosing [F := pp_prime_rem_cyl] hits ANY
-    [beta] (including [beta = 1/2]) tautologically and unconditionally,
-    because the forcing absorbs 100% of the arithmetic prime remainder. *)
 Theorem dishonest_external_forcing_hits_any_beta :
-  forall (lnB : R) (q_n : nat) (phi_q c_q beta : R),
-    let F := fun X : nat => pp_prime_rem_cyl lnB 1%Z q_n X phi_q c_q in
-    (forall X : nat, pp_forced_rem_cyl lnB 1%Z q_n X phi_q c_q F = 0) /\
-    pp_forced_wedge_hyp lnB q_n phi_q c_q beta F.
+  forall (q_n : nat) (phi_q c_q beta : R),
+    let F := fun X : nat => pp_prime_rem_cyl 1%Z q_n X phi_q c_q in
+    (forall X : nat, pp_forced_rem_cyl 1%Z q_n X phi_q c_q F = 0) /\
+    pp_forced_wedge_hyp q_n phi_q c_q beta F.
 Proof.
-  intros lnB q_n phi_q c_q beta F.
-  assert (Hzero : forall X : nat, pp_forced_rem_cyl lnB 1%Z q_n X phi_q c_q F = 0).
+  intros q_n phi_q c_q beta F.
+  assert (Hzero : forall X : nat, pp_forced_rem_cyl 1%Z q_n X phi_q c_q F = 0).
   { intro X; unfold pp_forced_rem_cyl, F; ring. }
   split; [exact Hzero |].
-  intros eps _.
-  exists 0; split; [lra |].
-  intros X _.
-  set (L := bvcyl_inv_rho (pp_cyl lnB X)).
-  assert (Hbd : exp ((1 - beta) * L) *
-                Rabs (pp_forced_rem_cyl lnB 1%Z q_n X phi_q c_q F) <=
-                0 * exp (eps * L)).
-  { rewrite (Hzero X), Rabs_R0; lra. }
-  destruct (petersson_siegel_supply_from_bound
-              (exp ((1 - beta) * L))
-              (Rabs (pp_forced_rem_cyl lnB 1%Z q_n X phi_q c_q F))
-              (0 * exp (eps * L))
-              (exp_pos _)
-              Hbd)
-    as [diag [off_diag [HS [HP _]]]].
-  exists unit, (fun _ => exp 1), Rabs, (fun _ H => / Rabs H),
-         0, 0, 0, 1, 0, (0 * exp (eps * L)), diag, off_diag.
-  split; [exact HS | split; [exact HP | lra]].
+  apply (proj2 (siegel_petersson_wedge_iff_decay
+                  (fun X => pp_forced_rem_cyl 1%Z q_n X phi_q c_q F) beta)).
+  intros eps _; exists 0; split; [lra |].
+  intros X _; rewrite (Hzero X), Rabs_R0; lra.
 Qed.
 
-(** Removing the external forcing ([F = 0]) recovers the exact unforced
-    [pp_wedge_hyp] with zero loss. *)
 Theorem forced_wedge_zero_forcing_iff_unforced :
-  forall (lnB : R) (q_n : nat) (phi_q c_q beta : R),
-    pp_forced_wedge_hyp lnB q_n phi_q c_q beta (fun _ => 0) <->
-    pp_wedge_hyp lnB q_n phi_q c_q beta.
+  forall (q_n : nat) (phi_q c_q beta : R),
+    pp_forced_wedge_hyp q_n phi_q c_q beta (fun _ => 0) <->
+    pp_wedge_hyp q_n phi_q c_q beta.
 Proof.
-  intros lnB q_n phi_q c_q beta.
-  assert (Hrem0 : forall X : nat,
-    pp_forced_rem_cyl lnB 1%Z q_n X phi_q c_q (fun _ => 0) =
-    pp_prime_rem_cyl lnB 1%Z q_n X phi_q c_q).
-  { intro X; unfold pp_forced_rem_cyl; ring. }
-  split; intros H eps Heps; destruct (H eps Heps) as [C0 [HC0 Hcol]];
-    exists C0; split; [exact HC0 | | exact HC0 |]; intros X HX;
-    destruct (Hcol X HX) as [Place [pb [an [pn [hm [V [dl [rd [el [eh [dg [od [HS [HP Herr]]]]]]]]]]]]]];
-    [rewrite Hrem0 in HP | rewrite <- Hrem0 in HP];
-    exists Place, pb, an, pn, hm, V, dl, rd, el, eh, dg, od;
-    exact (conj HS (conj HP Herr)).
+  intros q_n phi_q c_q beta.
+  unfold pp_forced_wedge_hyp, pp_wedge_hyp.
+  rewrite (siegel_petersson_wedge_iff_decay _ beta),
+          (siegel_petersson_wedge_iff_decay _ beta).
+  split; intros H eps Heps; destruct (H eps Heps) as [C0 [HC0 Hbd]];
+    exists C0; split; [exact HC0 | | exact HC0 |];
+    intros X HX; pose proof (Hbd X HX) as Hx;
+    unfold pp_forced_rem_cyl in *; rewrite Rminus_0_r in *; exact Hx.
 Qed.
 
-(** Forcing conservation law: if the forced remainder satisfies
-    [pp_forced_wedge_hyp] with forcing [F], then the unforced [pp_wedge_hyp]
-    holds if and only if [F] itself obeys the [beta - 1 + eps] decay bound. *)
 Theorem forcing_conservation_law :
-  forall (lnB : R) (q_n : nat) (phi_q c_q beta : R) (F : nat -> R),
-    lnB <> 0 ->
-    pp_forced_wedge_hyp lnB q_n phi_q c_q beta F ->
+  forall (q_n : nat) (phi_q c_q beta : R) (F : nat -> R),
+    pp_forced_wedge_hyp q_n phi_q c_q beta F ->
     ((forall eps : R, 0 < eps ->
         exists C_F : R, 0 <= C_F /\
           forall X : nat, (1 <= X)%nat ->
-            Rabs (F X) <= C_F * exp ((beta - 1 + eps) * bvcyl_inv_rho (pp_cyl lnB X))) <->
-     pp_wedge_hyp lnB q_n phi_q c_q beta).
+            Rabs (F X) <= C_F * exp ((beta - 1 + eps) * ln (INR X))) <->
+     pp_wedge_hyp q_n phi_q c_q beta).
 Proof.
-  intros lnB q_n phi_q c_q beta F HlnB Hfw.
-  assert (Hfw_bd : forall eps : R, 0 < eps ->
-    exists C0 : R, 0 <= C0 /\
-      forall X : nat, (1 <= X)%nat ->
-        Rabs (pp_prime_rem_cyl lnB 1%Z q_n X phi_q c_q - F X) <=
-          C0 * exp ((beta - 1 + eps) * bvcyl_inv_rho (pp_cyl lnB X))).
-  { intros eps Heps.
-    destruct (Hfw eps Heps) as [C0 [HC0 Hcol]].
-    exists C0; split; [exact HC0 |].
-    intros X HX.
-    destruct (Hcol X HX) as [Place [pb [an [pn [hm [V [dl [rd [el [eh [dg [od [HS [HP Herr]]]]]]]]]]]]]].
-    pose proof (petersson_siegel_collision Place pb an pn hm V dl rd
-                  (exp ((1 - beta) * bvcyl_inv_rho (pp_cyl lnB X)))
-                  (Rabs (pp_forced_rem_cyl lnB 1%Z q_n X phi_q c_q F))
-                  el eh dg od HS HP) as Hc.
-    unfold pp_forced_rem_cyl in Hc.
-    eapply Rle_trans; [exact Hc |].
-    unfold Rdiv; rewrite <- exp_Ropp.
-    eapply Rle_trans.
-    - apply Rmult_le_compat_r; [left; apply exp_pos | exact Herr].
-    - rewrite Rmult_assoc, <- exp_plus; right; f_equal; f_equal; ring. }
-  pose proof (pp_wedge_hyp_iff_pp_sum_beta_cancel lnB q_n phi_q c_q beta HlnB) as Hiff.
+  intros q_n phi_q c_q beta F Hfw.
+  pose proof (proj1 (siegel_petersson_wedge_iff_decay
+                       (fun X => pp_forced_rem_cyl 1%Z q_n X phi_q c_q F) beta) Hfw) as Hfw_bd.
+  pose proof (pp_wedge_hyp_iff_pp_sum_beta_cancel q_n phi_q c_q beta) as Hiff.
   split.
   - intro HF; apply (proj2 Hiff).
     intros eps Heps.
@@ -449,10 +395,11 @@ Proof.
     destruct (HF eps Heps) as [CF [HCF H1]].
     exists (C0 + CF); split; [lra |].
     intros X HX.
-    set (rem := pp_prime_rem_cyl lnB 1%Z q_n X phi_q c_q).
+    set (rem := pp_prime_rem_cyl 1%Z q_n X phi_q c_q).
     replace rem with ((rem - F X) + F X) by ring.
     eapply Rle_trans; [apply Rabs_triang |].
-    pose proof (H0 X HX) as H0X; pose proof (H1 X HX) as H1X; fold rem in H0X; lra.
+    pose proof (H0 X HX) as H0X; pose proof (H1 X HX) as H1X.
+    unfold pp_forced_rem_cyl in H0X; fold rem in H0X; lra.
   - intro Hw.
     pose proof (proj1 Hiff Hw) as Hcan.
     intros eps Heps.
@@ -460,105 +407,86 @@ Proof.
     destruct (Hcan eps Heps) as [CR [HCR H1]].
     exists (C0 + CR); split; [lra |].
     intros X HX.
-    set (rem := pp_prime_rem_cyl lnB 1%Z q_n X phi_q c_q).
+    set (rem := pp_prime_rem_cyl 1%Z q_n X phi_q c_q).
     replace (F X) with (rem + - (rem - F X)) by ring.
     eapply Rle_trans; [apply Rabs_triang |].
     rewrite Rabs_Ropp.
-    pose proof (H0 X HX) as H0X; pose proof (H1 X HX) as H1X; fold rem in H0X, H1X; lra.
+    pose proof (H0 X HX) as H0X; pose proof (H1 X HX) as H1X.
+    unfold pp_forced_rem_cyl in H0X; fold rem in H0X, H1X; lra.
 Qed.
 
 (** 4b. Explicit [ForcedBetaBoundary] contract & side-by-side contrast *)
 
 Record ForcedBetaBoundary
-    (lnB : R) (q : Z) (phi : Z -> R) (c_q beta : R) : Prop :=
+    (q : Z) (phi : Z -> R) (c_q beta : R) : Prop :=
   mk_forced_beta_boundary {
-    fbb_lnB_nz : lnB <> 0;
     fbb_q_gt1 : (1 < q)%Z;
     fbb_prim : is_primitive_phase_char q phi;
     fbb_beta_range : 1 / 2 <= beta < 1;
     fbb_forced_cancel :
-      pp_sum_beta_cancel lnB (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q beta
+      pp_sum_beta_cancel (Z.to_nat q) (INR (phi_totient (Z.to_nat q))) c_q beta
   }.
 
 Theorem forced_beta_boundary_discharges_erh :
-  forall (lnB : R) (q : Z) (phi : Z -> R) (c_q beta : R),
-    ForcedBetaBoundary lnB q phi c_q beta ->
+  forall (q : Z) (phi : Z -> R) (c_q beta : R),
+    ForcedBetaBoundary q phi c_q beta ->
     let q_n := Z.to_nat q in
     let phi_q := INR (phi_totient q_n) in
-    pp_wedge_hyp lnB q_n phi_q c_q beta /\
+    pp_wedge_hyp q_n phi_q c_q beta /\
     Hdec_beta_prop q_n phi_q c_q beta /\
-    (forall s : C, in_critical_strip s -> eta_zero s ->
-       Rabs (idele_log_norm (strip_idele s)) <= beta - 1 / 2) /\
-    (forall (Wr Wt : Z) (k p : nat) (t : R),
-       (3 <= Wr)%Z -> (2 <= Wt)%Z -> (0 <= Z.of_nat k < Hr Wr - 2)%Z ->
-       beta < embed_u (Wr + Wt) (pcx_word Wr Wt k p) ->
-       ~ eta_zero (pcx_strip_pt Wr Wt k p t)) /\
-    (beta = 1 / 2 ->
-       (forall s L, 1 / 2 < fst s ->
-          c_lim (dirichlet_L_partial (phase_char_cyl q phi) s) L -> ~ c_is_zero L) /\
-       (forall sg t, 1 / 2 < sg < 1 -> ~ eta_zero_cyl (sg, t)) /\
-       riemann_hypothesis /\
-       (forall s : C, in_critical_strip s -> eta_zero s ->
-          idele_norm (strip_idele s) = 1 /\
-          c_norm2 (cayley_S1 (hp_strip_lam s)) = 1) /\
-       (forall (Wr Wt : Z) (k p : nat) (t : R),
-          (3 <= Wr)%Z -> (2 <= Wt)%Z -> (0 <= Z.of_nat k < Hr Wr - 2)%Z ->
-          ~ eta_zero (pcx_strip_pt Wr Wt k p t))).
+    PrimeStackErhConsequences q phi beta.
 Proof.
-  intros lnB q phi c_q beta FBB q_n phi_q.
-  pose proof (fbb_lnB_nz _ _ _ _ _ FBB) as HlnB.
-  pose proof (fbb_q_gt1 _ _ _ _ _ FBB) as Hq.
-  pose proof (fbb_prim _ _ _ _ _ FBB) as Hprim.
-  pose proof (fbb_beta_range _ _ _ _ _ FBB) as Hbeta.
-  pose proof (fbb_forced_cancel _ _ _ _ _ FBB) as Hcan.
+  intros q phi c_q beta FBB q_n phi_q.
+  pose proof (fbb_q_gt1 _ _ _ _ FBB) as Hq.
+  pose proof (fbb_prim _ _ _ _ FBB) as Hprim.
+  pose proof (fbb_beta_range _ _ _ _ FBB) as Hbeta.
+  pose proof (fbb_forced_cancel _ _ _ _ FBB) as Hcan.
   assert (Hphi_pos : 0 < phi_q) by exact (phi_totient_pos_of_gt1 q Hq).
   assert (HG0 : forall X : nat, (1 <= X)%nat ->
-    Rabs ((fun _ : nat => 0) X) <= 0 * exp ((beta - 1) * bvcyl_inv_rho (pp_cyl lnB X)))
+    Rabs ((fun _ : nat => 0) X) <= 0 * exp ((beta - 1) * ln (INR X)))
     by (intros X _; rewrite Rabs_R0; lra).
-  destruct (prime_stack_erh_closure lnB q phi c_q beta 0 (fun _ => 0)
-              HlnB Hq Hprim Hbeta ltac:(lra) HG0)
+  destruct (prime_stack_erh_closure q phi c_q beta 0 (fun _ => 0)
+              Hq Hprim Hbeta ltac:(lra) HG0)
     as [_ [Hiff Hclose]].
-  assert (Hdisc0 : pp_gray_discrepancy_bound lnB q_n phi_q c_q beta (fun _ => 0)).
+  assert (Hdisc0 : pp_gray_discrepancy_bound q_n phi_q c_q beta (fun _ => 0)).
   { intros eps Heps.
     destruct (Hcan eps Heps) as [C0 [HC0 Hbd]].
     exists C0; split; [exact HC0 |].
     intros X HX; rewrite Rminus_0_r; exact (Hbd X HX). }
   pose proof (proj1 Hiff Hdisc0) as Hwedge.
-  pose proof (proj1 (proj2 (pp_sum_beta_cancel_rebase_and_Hdec lnB lnB q_n phi_q c_q beta
-                              HlnB HlnB Hphi_pos ltac:(lra))) Hcan) as Hdec.
-  destruct (Hclose Hdisc0) as [Hdef [Hexcl Hhalf]].
-  exact (conj Hwedge (conj Hdec (conj Hdef (conj Hexcl Hhalf)))).
+  pose proof (proj1 (pp_sum_beta_cancel_rebase_and_Hdec q_n phi_q c_q beta
+                              Hphi_pos ltac:(lra)) Hcan) as Hdec.
+  exact (conj Hwedge (conj Hdec (Hclose Hdisc0))).
 Qed.
 
 Theorem honest_vs_forced_boundary_contrast :
-  forall (lnB : R) (q : Z) (phi : Z -> R) (c_q beta : R),
-    lnB <> 0 ->
+  forall (q : Z) (phi : Z -> R) (c_q beta : R),
     (1 < q)%Z ->
     is_primitive_phase_char q phi ->
     1 / 2 <= beta < 1 ->
     let q_n := Z.to_nat q in
     let phi_q := INR (phi_totient q_n) in
     (* 1. Honest unconditional boundary: beta = 1 *)
-    pp_wedge_hyp lnB q_n phi_q c_q 1 /\
+    pp_wedge_hyp q_n phi_q c_q 1 /\
     (* 2. Dishonest externally forced boundary: hits any beta < 1 via F *)
-    (exists F : nat -> R, pp_forced_wedge_hyp lnB q_n phi_q c_q beta F) /\
+    (exists F : nat -> R, pp_forced_wedge_hyp q_n phi_q c_q beta F) /\
     (* 3. Exact zero-forcing equivalence: assuming ForcedBetaBoundary = unforced ERH *)
-    (ForcedBetaBoundary lnB q phi c_q beta <-> pp_wedge_hyp lnB q_n phi_q c_q beta) /\
-    (ForcedBetaBoundary lnB q phi c_q beta <->
-     pp_forced_wedge_hyp lnB q_n phi_q c_q beta (fun _ => 0)).
+    (ForcedBetaBoundary q phi c_q beta <-> pp_wedge_hyp q_n phi_q c_q beta) /\
+    (ForcedBetaBoundary q phi c_q beta <->
+     pp_forced_wedge_hyp q_n phi_q c_q beta (fun _ => 0)).
 Proof.
-  intros lnB q phi c_q beta HlnB Hq Hprim Hbeta q_n phi_q.
+  intros q phi c_q beta Hq Hprim Hbeta q_n phi_q.
   assert (Hphi_pos : 0 < phi_q) by exact (phi_totient_pos_of_gt1 q Hq).
-  assert (Hhonest : pp_wedge_hyp lnB q_n phi_q c_q 1)
-    by exact (pp_wedge_hyp_unconditional_at_beta_1 lnB q_n phi_q c_q HlnB Hphi_pos).
-  assert (Hforced : exists F : nat -> R, pp_forced_wedge_hyp lnB q_n phi_q c_q beta F).
-  { exists (fun X : nat => pp_prime_rem_cyl lnB 1%Z q_n X phi_q c_q).
-    exact (proj2 (dishonest_external_forcing_hits_any_beta lnB q_n phi_q c_q beta)). }
-  assert (Hfbb_w : ForcedBetaBoundary lnB q phi c_q beta <-> pp_wedge_hyp lnB q_n phi_q c_q beta).
-  { pose proof (pp_wedge_hyp_iff_pp_sum_beta_cancel lnB q_n phi_q c_q beta HlnB) as Hiff.
+  assert (Hhonest : pp_wedge_hyp q_n phi_q c_q 1)
+    by exact (pp_wedge_hyp_unconditional_at_beta_1 q_n phi_q c_q Hphi_pos).
+  assert (Hforced : exists F : nat -> R, pp_forced_wedge_hyp q_n phi_q c_q beta F).
+  { exists (fun X : nat => pp_prime_rem_cyl 1%Z q_n X phi_q c_q).
+    exact (proj2 (dishonest_external_forcing_hits_any_beta q_n phi_q c_q beta)). }
+  assert (Hfbb_w : ForcedBetaBoundary q phi c_q beta <-> pp_wedge_hyp q_n phi_q c_q beta).
+  { pose proof (pp_wedge_hyp_iff_pp_sum_beta_cancel q_n phi_q c_q beta) as Hiff.
     split.
-    - intro FBB; exact (proj2 Hiff (fbb_forced_cancel _ _ _ _ _ FBB)).
-    - intro Hw; exact (mk_forced_beta_boundary _ _ _ _ _ HlnB Hq Hprim Hbeta (proj1 Hiff Hw)). }
-  pose proof (forced_wedge_zero_forcing_iff_unforced lnB q_n phi_q c_q beta) as Hz.
+    - intro FBB; exact (proj2 Hiff (fbb_forced_cancel _ _ _ _ FBB)).
+    - intro Hw; exact (mk_forced_beta_boundary _ _ _ _ Hq Hprim Hbeta (proj1 Hiff Hw)). }
+  pose proof (forced_wedge_zero_forcing_iff_unforced q_n phi_q c_q beta) as Hz.
   split; [exact Hhonest | split; [exact Hforced | split; [exact Hfbb_w | tauto]]].
 Qed.

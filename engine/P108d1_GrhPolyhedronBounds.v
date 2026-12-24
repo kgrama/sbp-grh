@@ -513,11 +513,10 @@ Theorem riemann_closed_surface_consolidated :
   (* 1. Compact S^2 / S^1 x S^2 cylinder closure *)
   (forall v : cyl_sphere_val,
      let '(X, Y, Z) := cs_to_S2 v in X * X + Y * Y + Z * Z = 1) /\
-  (* 2. Prime-position spiral on S^2 *)
-  (forall lnB, lnB <> 0 ->
-     pp_to_S2 lnB 1%nat = (1, 0, 0) /\
-     (forall p, (2 <= p)%nat ->
-        let '(_, _, Z) := pp_to_S2 lnB p in 0 < Z /\ Z < 1)) /\
+  (* 2. Base-free prime-position spiral on S^2 *)
+  (pp_to_S2 1%nat = (1, 0, 0) /\
+   (forall p, (2 <= p)%nat ->
+      let '(_, _, Z) := pp_to_S2 p in 0 < Z /\ Z < 1)) /\
   (* 3. Closed critical strip [0, 1] envelope & boundary mirror product *)
   (forall lnB sg t k,
      lnB <> 0 -> in_unit_closed sg ->

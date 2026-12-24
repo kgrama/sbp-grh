@@ -11,7 +11,8 @@
  *       prime reciprocal [1/z], and 1-bit spiral step.
  *    3. Unit-line mirror embedding [embed_u]: every prime sits strictly above
  *       [u_sign_mirror = 1/2], while its reciprocal sits strictly below [1/2].
- *    4. Unified prime-stack rebase coherence across [P02b] and [P02c2].
+ *    4. Unified prime-stack rebase coherence linking [P02b]/[P02c2] cylinder
+ *       realizations to base-free [pp_to_S2], [pp_polar_re], and [pp_polar_im].
  *
  *  Zero [P85+]/[P108+] imports, zero [Admitted], zero custom [Axiom],
  *  zero [Parameter], zero [vm_compute], zero [Classical].
@@ -159,15 +160,16 @@ Section PrimeUnitMirrorAndRebase.
       lnB1 <> 0 -> lnB2 <> 0 ->
       (1 <= p)%nat ->
       bvcyl_rebase lnB2 (pp_cyl lnB1 p) = pp_cyl lnB2 p /\
-      pp_to_S2 lnB2 p = pp_to_S2 lnB1 p /\
-      pp_polar_re lnB2 p theta = pp_polar_re lnB1 p theta /\
-      pp_polar_im lnB2 p theta = pp_polar_im lnB1 p theta.
+      bvc_to_S2 (bvc_fin (pp_cyl lnB1 p)) = pp_to_S2 p /\
+      exp (bvcyl_inv_rho (pp_cyl lnB1 p)) * cos theta = pp_polar_re p theta /\
+      exp (bvcyl_inv_rho (pp_cyl lnB1 p)) * sin theta = pp_polar_im p theta.
   Proof.
     intros lnB1 lnB2 p theta H1 H2 Hp.
-    destruct (pp_polar_exact_norm_mul_and_rebase lnB1 lnB2 p 1%nat theta 0 H1 H2 Hp ltac:(lia))
-      as [_ [_ [_ [Hre [Him _]]]]].
+    destruct (pp_polar_exact_norm_mul_and_rebase p 1%nat theta 0 Hp ltac:(lia))
+      as [_ [_ [_ [Hpol _]]]].
+    destruct (Hpol lnB1 H1) as [Hre Him].
     split; [exact (pp_rebase_exact lnB1 lnB2 p H1 H2) |].
-    split; [exact (pp_to_S2_rebase_invariant lnB1 lnB2 p H1 H2) |].
+    split; [exact (pp_to_S2_rebase_invariant lnB1 p H1) |].
     exact (conj Hre Him).
   Qed.
 

@@ -171,11 +171,10 @@ Theorem stable_valuation_abc_beal_fermat_shafarevich :
   (forall eps : R, 0 < eps ->
      DomainAffineWitness (abc_rationals_usb 1 eps)
        (fun '(a, b, c) => abc_triple a b c /\ (c <= rad (a * b * c)%nat)%nat)) /\
-  (forall (lnB : R) (A B C x y z : nat),
-     0 < lnB ->
+  (forall (A B C x y z : nat),
      beal_coprime_solution A B C x y z ->
      ((4 <= x)%nat \/ (4 <= y)%nat \/ (4 <= z)%nat) ->
-     ~ (abc_quality lnB (A ^ x)%nat (B ^ y)%nat (C ^ z)%nat < 12 / 11)) /\
+     ~ (abc_quality (A ^ x)%nat (B ^ y)%nat (C ^ z)%nat < 12 / 11)) /\
   (forall (x y z n : nat),
      (4 <= n)%nat ->
      fermat_solution x y z n ->

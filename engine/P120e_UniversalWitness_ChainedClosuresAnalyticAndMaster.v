@@ -279,7 +279,7 @@ Theorem usb_unconditional_master_chained_closure :
   (* A. Concrete ABC & Weierstrass (2,3,5), (4,27,31), (1,8,9) *)
   (DomainAffineWitness (abc_rationals_usb 1 1) (fun t => t = (2%nat, 3%nat, 5%nat)) /\
    DomainAffineWitness (abc_rationals_usb 1 1) (fun t => t = (4%nat, 27%nat, 31%nat)) /\
-   (forall lnB : R, 0 < lnB -> 1 < abc_quality lnB 1 8 9) /\
+   1 < abc_quality 1 8 9 /\
    weierstrass_disc_core 1 1 = 31%nat /\
    abc_triple 4 27 31 /\
    rad (4 * 27 * 31) = 186%nat) /\

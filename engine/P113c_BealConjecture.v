@@ -285,13 +285,12 @@ Proof.
     rewrite Rpower_1 by exact HCz_pos. right; reflexivity.
 Qed.
 
-Theorem beal_quality_lower_bound : forall (lnB : R) (A B C x y z : nat),
-  0 < lnB ->
+Theorem beal_quality_lower_bound : forall (A B C x y z : nat),
   beal_coprime_solution A B C x y z ->
   ((4 <= x)%nat \/ (4 <= y)%nat \/ (4 <= z)%nat) ->
-  12 / 11 <= abc_quality lnB (A ^ x)%nat (B ^ y)%nat (C ^ z)%nat.
+  12 / 11 <= abc_quality (A ^ x)%nat (B ^ y)%nat (C ^ z)%nat.
 Proof.
-  intros lnB A B C x y z HlnB Hcop H4.
+  intros A B C x y z Hcop H4.
   pose proof (beal_abc_rad_power_lower A B C x y z Hcop H4) as Hpow.
   pose proof (beal_coprime_implies_abc_triple A B C x y z Hcop) as Htr.
   pose proof (abc_rad_ge_2 _ _ _ Htr) as Hrad2.
@@ -305,10 +304,10 @@ Proof.
   { unfold Rpower in Hpow.
     rewrite <- (ln_exp ((12 / 11) * ln (INR R0))).
     apply ln_le_mono_pos; [apply exp_pos | exact Hpow]. }
-  unfold abc_quality, pp_rho, pp_cyl. cbn [bv_rho]. fold R0.
+  unfold abc_quality. fold R0.
   apply Rmult_le_reg_r with (ln (INR R0)); [exact HlnR0_pos |].
-  replace (((ln (INR (C ^ z)%nat) / lnB) / (ln (INR R0) / lnB)) * ln (INR R0))
-    with (ln (INR (C ^ z)%nat)) by (field; split; lra).
+  replace (ln (INR (C ^ z)%nat) / ln (INR R0) * ln (INR R0))
+    with (ln (INR (C ^ z)%nat)) by (field; lra).
   exact Hln_pow.
 Qed.
 
@@ -378,29 +377,28 @@ Proof.
     [exact Hbnd | apply Rmult_le_compat_l; [lra | exact HR0_pow_le]].
 Qed.
 
-Theorem quality_cap_refutes_beal_non_cubic : forall (lnB q : R),
-  0 < lnB ->
+Theorem quality_cap_refutes_beal_non_cubic : forall (q : R),
   q < 12 / 11 ->
-  (forall a b c : nat, abc_triple a b c -> abc_quality lnB a b c <= q) ->
+  (forall a b c : nat, abc_triple a b c -> abc_quality a b c <= q) ->
   forall A B C x y z : nat,
     beal_coprime_solution A B C x y z ->
     ((4 <= x)%nat \/ (4 <= y)%nat \/ (4 <= z)%nat) ->
     False.
 Proof.
-  intros lnB q HlnB Hq Hcap A B C x y z Hcop H4.
-  pose proof (beal_quality_lower_bound lnB A B C x y z HlnB Hcop H4) as Hlo.
+  intros q Hq Hcap A B C x y z Hcop H4.
+  pose proof (beal_quality_lower_bound A B C x y z Hcop H4) as Hlo.
   pose proof (Hcap _ _ _ (beal_coprime_implies_abc_triple _ _ _ _ _ _ Hcop)) as Hhi.
   lra.
 Qed.
 
 Theorem quality_cap_and_cubic_close_beal :
-  (exists lnB q : R,
-     0 < lnB /\ q < 12 / 11 /\
-     forall a b c : nat, abc_triple a b c -> abc_quality lnB a b c <= q) ->
+  (exists q : R,
+     q < 12 / 11 /\
+     forall a b c : nat, abc_triple a b c -> abc_quality a b c <= q) ->
   (forall A B C : nat, ~ beal_coprime_solution A B C 3%nat 3%nat 3%nat) ->
   beal_conjecture.
 Proof.
-  intros [lnB [q [HlnB [Hq Hcap]]]] Hcubic.
+  intros [q [Hq Hcap]] Hcubic.
   apply (proj2 beal_conjecture_iff_no_coprime).
   intros A B C x y z Hcop.
   pose proof Hcop as [[_ [_ [_ [Hx [Hy [Hz _]]]]]] _].
@@ -408,7 +406,7 @@ Proof.
     [destruct (Nat.eq_dec y 3) as [-> | Hy4];
       [destruct (Nat.eq_dec z 3) as [-> | Hz4] | ] | ].
   - exact (Hcubic A B C Hcop).
-  - eapply (quality_cap_refutes_beal_non_cubic lnB q HlnB Hq Hcap A B C 3 3 z Hcop); lia.
-  - eapply (quality_cap_refutes_beal_non_cubic lnB q HlnB Hq Hcap A B C 3 y z Hcop); lia.
-  - eapply (quality_cap_refutes_beal_non_cubic lnB q HlnB Hq Hcap A B C x y z Hcop); lia.
+  - eapply (quality_cap_refutes_beal_non_cubic q Hq Hcap A B C 3 3 z Hcop); lia.
+  - eapply (quality_cap_refutes_beal_non_cubic q Hq Hcap A B C 3 y z Hcop); lia.
+  - eapply (quality_cap_refutes_beal_non_cubic q Hq Hcap A B C x y z Hcop); lia.
 Qed.

@@ -98,9 +98,8 @@ Theorem weierstrass_A1_B1_and_1_8_9_concrete_bundle :
   Nat.gcd (4 * 1 ^ 3) (27 * 1 ^ 2) = 1%nat /\
   abc_triple 4 27 31 /\
   rad (4 * 27 * 31) = 186%nat /\
-  (forall lnB : R, 0 < lnB ->
-     1 < abc_quality lnB 1 8 9 /\
-     abc_quality lnB 2 3 5 < 1).
+  1 < abc_quality 1 8 9 /\
+  abc_quality 2 3 5 < 1.
 Proof.
   assert (Hp31 : Z.prime (Z.of_nat 31%nat)) by (apply is_prime_spf_iff_Zprime; reflexivity).
   assert (Hp2 : Z.prime (Z.of_nat 2%nat)) by (apply is_prime_spf_iff_Zprime; reflexivity).
@@ -112,8 +111,8 @@ Proof.
     rewrite rad_coprime_mul; [| cbn; lia | cbn; lia | reflexivity].
     rewrite (rad_prime_pow 2 2 Hp2 ltac:(lia)), (rad_prime_pow 3 3 Hp3 ltac:(lia)),
             (rad_prime_pow 31 1 Hp31 ltac:(lia)); reflexivity.
-  - intros lnB HlnB; split; [exact (abc_hit_1_8_9_quality_gt_1 lnB HlnB) |].
-    apply (proj2 (abc_squarefree_quality_lt_1 lnB 2 3 5 HlnB
+  - split; [exact abc_hit_1_8_9_quality_gt_1 |].
+    apply (proj2 (abc_squarefree_quality_lt_1 1 2 3 5 ltac:(lra)
                     ltac:(unfold abc_triple; repeat split; lia || reflexivity)
                     ltac:(replace 2%nat with (2 ^ 1)%nat at 1 by reflexivity; exact (rad_prime_pow 2 1 Hp2 ltac:(lia)))
                     ltac:(replace 3%nat with (3 ^ 1)%nat at 1 by reflexivity; exact (rad_prime_pow 3 1 Hp3 ltac:(lia)))

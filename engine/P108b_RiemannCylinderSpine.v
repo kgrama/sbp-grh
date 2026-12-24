@@ -365,10 +365,9 @@ Theorem riemann_cylinder_spine_closed_spectral_bridge :
   (forall lnB2 (v : bvcyl_ext),
      lnB2 <> 0 ->
      bvc_to_S2 (bvc_rebase_ext lnB2 v) = bvc_to_S2 v) /\
-  (forall lnB, lnB <> 0 ->
-     pp_to_S2 lnB 1%nat = (1, 0, 0) /\
-     (forall p, (2 <= p)%nat ->
-        let '(_, _, Z) := pp_to_S2 lnB p in 0 < Z /\ Z < 1)) /\
+  (pp_to_S2 1%nat = (1, 0, 0) /\
+   (forall p, (2 <= p)%nat ->
+      let '(_, _, Z) := pp_to_S2 p in 0 < Z /\ Z < 1)) /\
   (u_closed_to_S1 0 = (1, 0) /\
    u_closed_to_S1 1 = (1, 0) /\
    u_closed_to_S1 u_sign_mirror = (-1, 0)) /\
