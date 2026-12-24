@@ -65,7 +65,7 @@ Beal conjecture history and ABC/Fermat-Catalan connections: Mauldin, Notices of 
 
 \section{Formal Verification Scope and Axiom Audit}
 
-The deciding formal declaration for this dossier is \cn{P113c_BealConjecture.quality_cap_and_cubic_close_beal} (\cn{engine/P113c_BealConjecture.v}, line~396; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 15 machine-checked declaration(s) across \cn{P113c_BealConjecture.v}, \cn{P109_ABC.v}, \cn{P110a_ABCRothBridge.v}, \cn{P111_MordellShafarevich.v}, \cn{P113_DiophantineCorollaries.v}, \cn{N14_DivisorConvLine.v}, \cn{N16_RadicalLine.v}, \cn{P02b_PrimePositionCylinder.v}, \cn{P03e_HalfSpacePolyhedron.v}, \cn{P125_DiscretizationStabilityClosures.v}.
+The deciding formal declaration for this dossier is \cn{P113c_BealConjecture.quality_cap_and_cubic_close_beal} (\cn{engine/P113c_BealConjecture.v}, line~394; assumption footprint: \emph{stdlib axioms only}). The verified dependency closure spans 15 machine-checked declaration(s) across \cn{P113c_BealConjecture.v}, \cn{P109_ABC.v}, \cn{P110a_ABCRothBridge.v}, \cn{P111_MordellShafarevich.v}, \cn{P113_DiophantineCorollaries.v}, \cn{N14_DivisorConvLine.v}, \cn{N16_RadicalLine.v}, \cn{P02b_PrimePositionCylinder.v}, \cn{P03e_HalfSpacePolyhedron.v}, \cn{P125_DiscretizationStabilityClosures.v}.
 
 \begin{remark}[Scope Boundary Relative to the Classical Statement]
 No theorem proves \texttt{beal\_\allowbreak{}conjecture} unconditionally. While \texttt{abc\_\allowbreak{}implies\_\allowbreak{}beal\_\allowbreak{}uniform\_\allowbreak{}bound} bounds $(C^z)^{13/288}$ uniformly across all non-cubic exponent triples under \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture}, ruling out finitely many surviving large solutions under an asymptotic ABC constant $K$ requires computational search, whereas an explicit quality cap $q < 12/11$ paired with Fermat's $n=3$ theorem (\texttt{quality\_\allowbreak{}cap\_\allowbreak{}and\_\allowbreak{}cubic\_\allowbreak{}close\_\allowbreak{}beal}) closes the full conjecture.
@@ -106,13 +106,13 @@ N9 & \cn{P113c_BealConjecture.beal_not_all_3_reciprocal_le} & \cn{engine/P113c_B
 \addlinespace[2pt]
 N10 & \cn{P113c_BealConjecture.beal_quality_lower_bound} & \cn{engine/P113c_BealConjecture.v}:288 & stdlib axioms only \\
 \addlinespace[2pt]
-N11 & \cn{P113c_BealConjecture.beal_quality_polyhedron_feasible_iff} & \cn{engine/P113c_BealConjecture.v}:327 & stdlib axioms only \\
+N11 & \cn{P113c_BealConjecture.beal_quality_polyhedron_feasible_iff} & \cn{engine/P113c_BealConjecture.v}:326 & stdlib axioms only \\
 \addlinespace[2pt]
-N12 & \cn{P113c_BealConjecture.abc_implies_beal_uniform_bound} & \cn{engine/P113c_BealConjecture.v}:343 & stdlib axioms only \\
+N12 & \cn{P113c_BealConjecture.abc_implies_beal_uniform_bound} & \cn{engine/P113c_BealConjecture.v}:342 & stdlib axioms only \\
 \addlinespace[2pt]
-N13 & \cn{P113c_BealConjecture.quality_cap_refutes_beal_non_cubic} & \cn{engine/P113c_BealConjecture.v}:381 & stdlib axioms only \\
+N13 & \cn{P113c_BealConjecture.quality_cap_refutes_beal_non_cubic} & \cn{engine/P113c_BealConjecture.v}:380 & stdlib axioms only \\
 \addlinespace[2pt]
-N14 & \cn{P113c_BealConjecture.quality_cap_and_cubic_close_beal} & \cn{engine/P113c_BealConjecture.v}:396 & stdlib axioms only \\
+N14 & \cn{P113c_BealConjecture.quality_cap_and_cubic_close_beal} & \cn{engine/P113c_BealConjecture.v}:394 & stdlib axioms only \\
 \addlinespace[2pt]
 N15 & \cn{P125_DiscretizationStabilityClosures.stable_valuation_abc_beal_fermat_shafarevich} & \cn{engine/P125_DiscretizationStabilityClosures.v}:170 & stdlib axioms only \\
 \addlinespace[2pt]
@@ -244,17 +244,16 @@ Lemma beal_not_all_3_reciprocal_le : forall x y z : nat,
 Proves $\mathrm{rad}(A^x B^y C^z)^{12/11} \le C^z$ (\texttt{beal\_\allowbreak{}abc\_\allowbreak{}rad\_\allowbreak{}power\_\allowbreak{}lower}) and hence \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}quality lnB (A\textasciicircum{}x) (B\textasciicircum{}y) (C\textasciicircum{}z) \textgreater{}= 12/11} for every base $\mathrm{lnB} > 0$.
 
 \begin{lstlisting}
-Theorem beal_quality_lower_bound : forall (lnB : R) (A B C x y z : nat),
-  0 < lnB ->
+Theorem beal_quality_lower_bound : forall (A B C x y z : nat),
   beal_coprime_solution A B C x y z ->
   ((4 <= x)%nat \/ (4 <= y)%nat \/ (4 <= z)%nat) ->
-  12 / 11 <= abc_quality lnB (A ^ x)%nat (B ^ y)%nat (C ^ z)%nat.
+  12 / 11 <= abc_quality (A ^ x)%nat (B ^ y)%nat (C ^ z)%nat.
 \end{lstlisting}
 \medskip
 
 \subsection{Polyhedron \& Conditional Closure}
 
-\noindent\textbf{N11. Beal quality P03e polyhedron} (\cn{P113c_BealConjecture.beal_quality_polyhedron_feasible_iff}, \cn{engine/P113c_BealConjecture.v}:327).\\
+\noindent\textbf{N11. Beal quality P03e polyhedron} (\cn{P113c_BealConjecture.beal_quality_polyhedron_feasible_iff}, \cn{engine/P113c_BealConjecture.v}:326).\\
 {\small\emph{Prerequisites:} N10 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}.}
 
 Characterizes feasibility of \texttt{beal\_\allowbreak{}quality\_\allowbreak{}polyhedron hC hr q\_\allowbreak{}cap} in \texttt{P03e\_\allowbreak{}HalfSpacePolyhedron} as $(12/11)\,h_r \le h_C \le q_{\mathrm{cap}}\,h_r$.
@@ -266,7 +265,7 @@ Theorem beal_quality_polyhedron_feasible_iff : forall hC hr q_cap : R,
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N12. Uniform ABC height bound (13/288)} (\cn{P113c_BealConjecture.abc_implies_beal_uniform_bound}, \cn{engine/P113c_BealConjecture.v}:343).\\
+\noindent\textbf{N12. Uniform ABC height bound (13/288)} (\cn{P113c_BealConjecture.abc_implies_beal_uniform_bound}, \cn{engine/P113c_BealConjecture.v}:342).\\
 {\small\emph{Prerequisites:} N10 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Instantiates \texttt{P109\_\allowbreak{}ABC.abc\_\allowbreak{}conjecture} at $\varepsilon = 1/24$ to obtain a single constant $K > 0$ with $(C^z)^{13/288} \le K$ for all non-cubic coprime Beal solutions.
@@ -282,16 +281,15 @@ Theorem abc_implies_beal_uniform_bound :
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N13. Quality cap refutes non-cubic Beal} (\cn{P113c_BealConjecture.quality_cap_refutes_beal_non_cubic}, \cn{engine/P113c_BealConjecture.v}:381).\\
+\noindent\textbf{N13. Quality cap refutes non-cubic Beal} (\cn{P113c_BealConjecture.quality_cap_refutes_beal_non_cubic}, \cn{engine/P113c_BealConjecture.v}:380).\\
 {\small\emph{Prerequisites:} N10, N11 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Any global quality ceiling $q_{\mathrm{cap}} < 12/11$ over \texttt{abc\_\allowbreak{}triple} makes non-cubic coprime Beal solutions impossible.
 
 \begin{lstlisting}
-Theorem quality_cap_refutes_beal_non_cubic : forall (lnB q : R),
-  0 < lnB ->
+Theorem quality_cap_refutes_beal_non_cubic : forall (q : R),
   q < 12 / 11 ->
-  (forall a b c : nat, abc_triple a b c -> abc_quality lnB a b c <= q) ->
+  (forall a b c : nat, abc_triple a b c -> abc_quality a b c <= q) ->
   forall A B C x y z : nat,
     beal_coprime_solution A B C x y z ->
     ((4 <= x)%nat \/ (4 <= y)%nat \/ (4 <= z)%nat) ->
@@ -299,16 +297,16 @@ Theorem quality_cap_refutes_beal_non_cubic : forall (lnB q : R),
 \end{lstlisting}
 \medskip
 
-\noindent\textbf{N14. Quality cap + cubic closure = Beal} (\cn{P113c_BealConjecture.quality_cap_and_cubic_close_beal}, \cn{engine/P113c_BealConjecture.v}:396).\\
+\noindent\textbf{N14. Quality cap + cubic closure = Beal} (\cn{P113c_BealConjecture.quality_cap_and_cubic_close_beal}, \cn{engine/P113c_BealConjecture.v}:394).\\
 {\small\emph{Prerequisites:} N3, N13 \textperiodcentered{} \emph{Transitive axioms:} \cn{ClassicalDedekindReals.sig_not_dec}, \cn{ClassicalDedekindReals.sig_forall_dec}, \cn{FunctionalExtensionality.functional_extensionality_dep}, \cn{Classical_Prop.classic}.}
 
 Deciding theorem: combining any ABC quality cap $q < 12/11$ with exclusion of $(3,3,3)$ coprime solutions implies full \texttt{beal\_\allowbreak{}conjecture}.
 
 \begin{lstlisting}
 Theorem quality_cap_and_cubic_close_beal :
-  (exists lnB q : R,
-     0 < lnB /\ q < 12 / 11 /\
-     forall a b c : nat, abc_triple a b c -> abc_quality lnB a b c <= q) ->
+  (exists q : R,
+     q < 12 / 11 /\
+     forall a b c : nat, abc_triple a b c -> abc_quality a b c <= q) ->
   (forall A B C : nat, ~ beal_coprime_solution A B C 3%nat 3%nat 3%nat) ->
   beal_conjecture.
 \end{lstlisting}
@@ -324,11 +322,10 @@ Theorem stable_valuation_abc_beal_fermat_shafarevich :
   (forall eps : R, 0 < eps ->
      DomainAffineWitness (abc_rationals_usb 1 eps)
        (fun '(a, b, c) => abc_triple a b c /\ (c <= rad (a * b * c)%nat)%nat)) /\
-  (forall (lnB : R) (A B C x y z : nat),
-     0 < lnB ->
+  (forall (A B C x y z : nat),
      beal_coprime_solution A B C x y z ->
      ((4 <= x)%nat \/ (4 <= y)%nat \/ (4 <= z)%nat) ->
-     ~ (abc_quality lnB (A ^ x)%nat (B ^ y)%nat (C ^ z)%nat < 12 / 11)) /\
+     ~ (abc_quality (A ^ x)%nat (B ^ y)%nat (C ^ z)%nat < 12 / 11)) /\
   (forall (x y z n : nat),
      (4 <= n)%nat ->
      fermat_solution x y z n ->
