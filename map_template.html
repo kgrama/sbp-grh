@@ -320,6 +320,31 @@
       </tbody>
     </table>
 
+    <h3>One Mirror Adder, 4 Control Bits — Inference &amp; Training</h3>
+    <p class="sub">
+      You do not need to name or build separate units for every op. Across any bitwidth <code>W &ge; 4</code>,
+      both LLM <strong>inference</strong> and <strong>training</strong> (forward, backward, optimizer) map onto the
+      same mirror adder controlled by <code>(ax_mult, is_full, is_sub, use_rebase)</code> plus bit-flip <code>~x</code> and <code>XNOR</code>:
+    </p>
+    <table>
+      <thead>
+        <tr><th>LLM Step (Infer / Train)</th><th><code>(ax_mult, is_full, is_sub, use_rebase)</code></th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>RoPE</strong> (<code>N03</code>/<code>N07</code>)</td><td><code>(0, 0, 0, 0)</code></td><td><code>theta + pos&middot;freq</code> (wrap-free, 0-LSB drift)</td></tr>
+        <tr><td><strong>FWHT outlier rotation</strong> (<code>N22</code>)</td><td><code>(0, 0, 0/1, 1)</code></td><td><code>(a+b, a&minus;b)</code> self-scaling butterfly</td></tr>
+        <tr><td><strong>Weight &times; activation</strong> (<code>N02</code>)</td><td><code>(1, 0, 0, 1)</code></td><td><code>RMUL</code> (0 DSP, <code>beta</code>-tracked)</td></tr>
+        <tr><td><strong>Causal attention mask</strong> (<code>N08</code>)</td><td>sentinel check</td><td><code>&minus;&infin;</code> separated before arithmetic</td></tr>
+        <tr><td><strong>ReLU / Abs / Sign</strong></td><td>MSB / <code>~x</code></td><td>0 arithmetic ops, zero <code>&minus;0</code></td></tr>
+        <tr><td><strong>GLU / SiLU / SwiGLU / GEGLU</strong></td><td><code>(1, 0/1, 0, 1)</code></td><td><code>RMUL</code> / fused <code>RMUL3</code> (0 <code>expf</code>/<code>erff</code>)</td></tr>
+        <tr><td><strong>Residual / gradient delta</strong></td><td><code>(0, 0, 0/1, 1)</code></td><td><code>P00F.rebase_preserves_offset_reading</code></td></tr>
+        <tr><td><strong>Loss scaling / grad clipping</strong></td><td><code>(1, 0, 0, 1)</code></td><td>Automatic via <code>beta</code> (no manual FP16 loss-scaler)</td></tr>
+        <tr><td><strong>Reciprocal / inverse temp</strong></td><td><code>{x[W&minus;1], ~x[W&minus;2:0]}</code></td><td>0-carry <code>NOT</code>, no <code>DIV</code> unit</td></tr>
+        <tr><td><strong>AdamW / SGD moment update</strong></td><td><code>(1, 0, 0, 1)</code> + <code>(0, 0, 0/1, 1)</code></td><td>Same singleton <code>u_the_alu</code> / <code>u_the_ralu</code></td></tr>
+        <tr><td><strong>Gradient sign agreement</strong></td><td>1 <code>XNOR</code> gate</td><td>Direct same-sign test</td></tr>
+      </tbody>
+    </table>
+
     <h2 id="llm-artifacts">Explore Related Work</h2>
     <div class="entries">
       <a class="entry" href="llm/bench_sbp_llm.c" download><h3><code>bench_sbp_llm.c</code></h3><p>Standalone C benchmark for exact SBP RoPE, self-scaling FWHT, and 128-step <code>RMUL</code> chain.</p></a>
