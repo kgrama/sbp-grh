@@ -306,27 +306,40 @@
   </section>
 
   <section class="panel" id="log-ops" data-title="Native Log-Domain Ops">
-    <h2>Native Log-Domain Operations (<code>AxMult</code>, Zero Tables / Zero Shifters)</h2>
+    <h2>Native Log-Domain Operations (Two Readings, Zero Tables / Zero Shifters)</h2>
     <p class="sub">
-      Because the positive SBP word encodes value geometrically as <code>val(w) = e^((w - ONE) / 2^L)</code>,
-      logarithmic operations are native single-instruction mirror ops — no lookup tables, no polynomial series,
-      and no iterative refinement loops.
+      Per <a href="engine/P00F_TwoReadings.v">P00F_TwoReadings.v</a>, the SBP mirror adder has <strong>one integer add with two readings</strong> —
+      <strong>no <code>exp</code>/<code>ln</code> evaluation and no <code>remap</code> table</strong> is required.
+      Which mirror is subtracted decides the reading: against the <strong>sign mirror</strong> (<code>mp = msb</code> / <code>msb - 1</code>) it is the
+      <strong>offset reading</strong> (linear sum/difference in the log domain); against the <strong>multiplicative mirror</strong> (<code>ONE = 3Q</code>) it is the
+      <strong>geometric reading</strong> (product/quotient). The two adds differ only by the fixed mirror gap:
+      <code>madd a b = sadd msb a b - (ONE - msb)</code>, where <code>ONE - msb = quarter &middot; rdx</code>.
     </p>
     <table>
       <thead>
-        <tr><th>Log Operation</th><th>SBP Instruction</th><th>Mirror Formula</th><th>Opcode</th><th>Cycles</th></tr>
+        <tr><th>Log Operation / Reading</th><th>SBP Instruction</th><th>Mirror Formula</th><th>P00F Theorem</th><th>Opcode</th><th>Cycles</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong><code>log(a &middot; b)</code></strong> (product)</td><td><code>MUL</code></td><td><code>a + b - ONE</code></td><td><code>0x33</code></td><td>7</td></tr>
-        <tr><td><strong><code>log(a / b)</code></strong> (quotient)</td><td><code>DIV</code></td><td><code>a + not_mult(b) - ONE + 1</code></td><td><code>0x33</code></td><td>7</td></tr>
-        <tr><td><strong><code>log(a &middot; b &middot; c)</code></strong> (triple product)</td><td><code>MUL3</code></td><td><code>a + b + c - 2&middot;ONE</code></td><td><code>0x0B</code></td><td>7</td></tr>
-        <tr><td><strong><code>log(a / (b &middot; c))</code></strong></td><td><code>DIV3</code></td><td><code>a + not_mult(b) + not_mult(c) - 2&middot;ONE + 2</code></td><td><code>0x0B</code></td><td>7</td></tr>
-        <tr><td><strong><code>log(1 / a) = -log(a)</code></strong></td><td><code>RECIP</code></td><td><code>{a[W-1], ~a[W-2:0]}</code> (carry-free NOT)</td><td><code>0x0B</code></td><td>7</td></tr>
-        <tr><td><strong><code>ln(v(a))</code></strong> (log displacement)</td><td><code>SUB a, ONE</code></td><td><code>a - ONE</code> (scaled by <code>1/2^L</code>)</td><td><code>0x33</code></td><td>7</td></tr>
-        <tr><td><strong><code>exp(d)</code></strong> (inverse map)</td><td><code>ADD d, ONE</code></td><td><code>d + ONE</code></td><td><code>0x33</code></td><td>7</td></tr>
-        <tr><td><strong>Self-scaling log ops</strong></td><td><code>RMUL</code> / <code>RDIV</code> / <code>RMUL3</code> / <code>RDIV3</code></td><td><code>&plusmn;Q</code> step + <code>beta &plusmn; 1</code> (0-LSB exact)</td><td><code>0x2B</code></td><td>7</td></tr>
+        <tr><td><strong>Log sum (offset reading)</strong><br><small><code>off(da + db) = off(da) + off(db)</code></small></td><td><code>ADD</code></td><td><code>a + b - mp</code> (<code>AxSign</code>)</td><td><code>sign_mirror_add_is_sum</code></td><td><code>0x33</code></td><td>7</td></tr>
+        <tr><td><strong>Log difference (offset reading)</strong><br><small><code>off(da - db) = off(da) - off(db)</code></small></td><td><code>SUB</code></td><td><code>a + not_sign(b) - mp + 1</code></td><td><code>sign_mirror_sub_is_difference</code></td><td><code>0x33</code></td><td>7</td></tr>
+        <tr><td><strong>Product (geometric reading)</strong><br><small><code>geo(da + db) = geo(da) &middot; geo(db)</code></small></td><td><code>MUL</code></td><td><code>a + b - ONE</code> (<code>AxMult</code>)</td><td><code>mult_mirror_add_is_product</code></td><td><code>0x33</code></td><td>7</td></tr>
+        <tr><td><strong>Quotient (geometric reading)</strong><br><small><code>geo(da - db) = geo(da) / geo(db)</code></small></td><td><code>DIV</code></td><td><code>a + not_mult(b) - ONE + 1</code></td><td><code>mult_mirror_sub_is_quotient</code></td><td><code>0x33</code></td><td>7</td></tr>
+        <tr><td><strong>Triple product / quotient</strong></td><td><code>MUL3</code> / <code>DIV3</code></td><td><code>a + b + c - 2&middot;ONE</code></td><td><code>mult_mirror_add_is_product</code></td><td><code>0x0B</code></td><td>7</td></tr>
+        <tr><td><strong>Reflection (dual reading)</strong><br><small><code>geo(-d) = 1/geo(d)</code> &amp; <code>off(-d) = -off(d)</code></small></td><td><code>NEG</code> / <code>RECIP</code></td><td><code>{a[W-1], ~a[W-2:0]}</code> (carry-free NOT)</td><td><code>one_neg_two_readings</code></td><td><code>0x0B</code></td><td>7</td></tr>
+        <tr><td><strong>Self-scaling log sum / product</strong></td><td><code>RADD</code> / <code>RSUB</code> / <code>RMUL</code> / <code>RDIV</code></td><td><code>&plusmn;H</code> / <code>&plusmn;Q</code> step + <code>beta &plusmn; 1</code></td><td><code>rebase_preserves_offset_reading</code></td><td><code>0x2B</code></td><td>7</td></tr>
       </tbody>
     </table>
+    <p class="sub" style="margin-top:10px;margin-bottom:0">
+      <strong>Reading-gap &amp; precision bounds (no table needed):</strong>
+      Comparing offset vs. geometric readings directly, the exact sum error is
+      <code>((1 + u)(1 + v) - 1) - (u + v) = u&middot;v</code> (<code>offset_sum_error_is_uv</code>),
+      zero at the mirror (<code>offset_sum_exact_at_mirror</code>), and second-order under one position ULP
+      (<code>|u&middot;v| &le; eps</code> for <code>|u|, |v| &le; &radic;eps</code>, <code>second_order_under_ulp</code>).
+      Subtraction has exact error <code>-(v(u - v))/(1 + v)</code> (<code>offset_diff_error_exact</code>),
+      bounded by <code>4&middot;eps</code> for <code>|u|, |v| &le; &radic;eps</code> and <code>|v| &le; 1/2</code> (<code>diff_second_order_under_ulp</code>).
+      The reading switch itself is exact: <code>geo(n) - 1 = (geo(1) - 1) &middot; &Sigma;<sub>j&lt;n</sub> geo(j)</code> (<code>switch_is_integral</code>).
+      Across all four sign/magnitude cases, <code>vadd(a, b_eff, cin) = a + b_eff - mp_pos + cin</code> yields the exact displacement on the active flank (<code>virtual_sign_mirror_four_cases</code>).
+    </p>
   </section>
 
   <section class="panel" id="vs-ibex" data-title="SBP vs Standard Ibex ALU">
