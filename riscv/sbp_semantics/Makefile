@@ -1,0 +1,38 @@
+COQC       ?= coqc
+ENGINE_DIR ?= ../../engine
+COQFLAGS   := -R $(ENGINE_DIR) SBP -Q . ""
+
+SRCS := \
+	SBP_MirrorAdder.v \
+	SBP_RebasingMirrorAdder.v \
+	SBP_Line_Core.v \
+	SBP_Line_Analysis.v \
+	SBP_Line_Algebra.v
+
+VOS := $(SRCS:.v=.vo)
+
+.PHONY: all check clean
+
+all: $(VOS)
+
+SBP_MirrorAdder.vo: SBP_MirrorAdder.v
+	$(COQC) $(COQFLAGS) $<
+
+SBP_RebasingMirrorAdder.vo: SBP_RebasingMirrorAdder.v SBP_MirrorAdder.vo
+	$(COQC) $(COQFLAGS) $<
+
+SBP_Line_Core.vo: SBP_Line_Core.v SBP_MirrorAdder.vo SBP_RebasingMirrorAdder.vo
+	$(COQC) $(COQFLAGS) $<
+
+SBP_Line_Analysis.vo: SBP_Line_Analysis.v SBP_MirrorAdder.vo SBP_RebasingMirrorAdder.vo SBP_Line_Core.vo
+	$(COQC) $(COQFLAGS) $<
+
+SBP_Line_Algebra.vo: SBP_Line_Algebra.v SBP_MirrorAdder.vo SBP_RebasingMirrorAdder.vo SBP_Line_Core.vo
+	$(COQC) $(COQFLAGS) $<
+
+check: all
+	@! grep -nE 'Admitted|Axiom|Parameter|Conjecture' $(SRCS) | grep -v '(\*' | grep -v 'zero Admitted'
+	@echo "OK: zero admits/axioms/parameters/conjectures"
+
+clean:
+	rm -f *.vo *.vos *.vok *.glob .*.aux
