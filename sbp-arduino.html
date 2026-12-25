@@ -1,0 +1,853 @@
+<!doctype html>
+<!-- License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+     Copyright (c) 2026 kgrama. No patent license is granted. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SBP Arduino &amp; Tiny ESP — Zero-Float Forward &amp; Inverse Kinematics</title>
+<link rel="stylesheet" href="papers/cards/assets/card.css">
+<link rel="stylesheet" href="assets/shell.css">
+<style>
+  body { margin: 0; background: var(--bg); color: var(--ink); }
+  .shell > main { display: grid; gap: 20px; align-content: start; }
+  .shell > main > * { max-width: 1320px; }
+  .panel { background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .panel h2 { margin: 0 0 10px; font-size: 17px; }
+  .panel h3 { margin: 14px 0 6px; font-size: 14.5px; }
+  .panel p.sub { margin: 0 0 12px; color: var(--ink2); font-size: 13.5px; line-height: 1.5; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .kv { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+  .kv .k { color: var(--ink2); font-size: 12px; margin-bottom: 3px; }
+  .kv .v { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; font-weight: 700; }
+  .layer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .layer-card { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .layer-card h3 { margin: 0 0 6px; font-size: 14.5px; }
+  .layer-card p { margin: 0; font-size: 13px; color: var(--ink2); line-height: 1.45; }
+  .dl-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+  .dl-btn { text-decoration: none; padding: 7px 13px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font-size: 13px; font-weight: 600; }
+  .dl-btn.primary { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--ink2); font-weight: 600; font-size: 12.5px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  pre.code-view { margin: 8px 0 0; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px; line-height: 1.45; overflow: auto; white-space: pre; max-height: 440px; }
+  .badge-ok { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: var(--ok-bg, #f0fdf4); color: var(--ok-ink, #166534); border: 1px solid var(--ok-bd, #86efac); }
+  .badge-warn { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+  .badge-blue { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    background: #eff6ff; color: #1d4ed8; border: 1px solid #93c5fd; }
+
+  .demo-wrap { display: grid; grid-template-columns: minmax(300px, 1.15fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .demo-wrap { grid-template-columns: 1fr; } }
+  .canvas-box { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  #arm-canvas { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; max-height: 460px; cursor: crosshair; touch-action: none; }
+  .ctl-group { display: grid; gap: 10px; }
+  .slider-row { display: grid; gap: 4px; font-size: 13px; }
+  .slider-row .top { display: flex; justify-content: space-between; align-items: center; }
+  .slider-row input[type="range"] { width: 100%; }
+  .mode-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn-toggle { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg);
+    color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .btn-toggle.active { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+  .readout { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .readout .kv .v { font-size: 12.8px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html#home">SBP</a>
+  <nav class="tabs" aria-label="Sections">
+    <a href="index.html#home" data-top="home">Home</a>
+    <a href="index.html#sbp" data-top="sbp">SBP</a>
+    <a href="index.html#engine" data-top="engine">Analytic Engine</a>
+    <a href="sdk.html" data-top="sdk">SDK</a>
+    <a href="sbp-arduino.html" data-top="sbp-arduino" aria-current="page">Arduino &amp; ESP</a>
+    <a href="sbp-microcode.html" data-top="sbp-microcode">SBP Microcode</a>
+    <a href="index.html#pubs" data-top="pubs">Publications</a>
+  </nav>
+  <a class="help-link" href="index.html#help">Help</a>
+</header>
+<div class="shell" id="shell">
+<aside class="side" id="side">
+  <nav id="side-nav" aria-label="Arduino &amp; ESP sections">
+    <div class="side-h">Arduino &amp; ESP</div>
+    <a href="#overview">Overview &amp; Downloads</a>
+    <a href="#live-demo">Interactive FK / IK Arm</a>
+    <a href="#dual-delta">Dual-Arm SCARA &amp; Delta</a>
+    <a href="#singularities">Virtual Singularities</a>
+    <a href="#why-sbp">Why SBP Fits Tiny MCUs</a>
+    <a href="#boards">Target Boards (No FPU)</a>
+    <a href="#benchmarks">Verified Host Metrics</a>
+    <a href="#polar-vs-cart">Native Polar vs Bridge</a>
+    <a href="#sketch">Arduino / ESP Sketch</a>
+  </nav>
+</aside>
+
+<main>
+  <section class="panel" id="overview" data-title="Overview &amp; Downloads">
+    <h2>SBP-16 for Arduino &amp; Tiny ESP — Forward &amp; Inverse Kinematics <span class="badge-ok">0 float · 0 libm · 0 bytes SRAM</span></h2>
+    <p class="sub">
+      A single-header, zero-dependency <strong>unsigned 16-bit SBP</strong> kinematics library
+      (<a href="arduino/sbp_kinematics/sbp_kinematics.h">sbp_kinematics.h</a>) built for resource-constrained
+      microcontrollers — <strong>Arduino Uno/Nano (ATmega328P, 2 KB SRAM, no FPU)</strong>,
+      <strong>ESP8266</strong>, <strong>ESP32-C3</strong>, and <strong>ESP32</strong>.
+      Joint angles are unsigned <code>uint16_t</code> SBP words (<code>0..65535 = [0, 2&pi;)</code>, mirror <code>H = 0x8000</code>),
+      polar chaining uses zero trig, and Cartesian 2-link arm FK/IK runs purely in integer Q14 with a
+      <strong>28-byte Flash (<code>PROGMEM</code>) LUT</strong>.
+    </p>
+    <div class="dl-list">
+      <a class="dl-btn primary" href="arduino/sbp_kinematics/sbp_kinematics.h" download>Download sbp_kinematics.h</a>
+      <a class="dl-btn" href="arduino/sbp_kinematics/sbp_arm_fk_ik.ino" download>Download sbp_arm_fk_ik.ino</a>
+      <a class="dl-btn" href="arduino/sbp_kinematics/bench_fk_ik.c" download>Download bench_fk_ik.c</a>
+    </div>
+    <div class="kpi-grid">
+      <div class="kv"><div class="k">External <code>libm</code> Symbols</div><div class="v">0 (vs atan2f/sincosf/fmaxf)</div></div>
+      <div class="kv"><div class="k">Static SRAM Footprint</div><div class="v">0 bytes</div></div>
+      <div class="kv"><div class="k">Flash Lookup Table</div><div class="v">28 bytes (<code>PROGMEM</code>)</div></div>
+      <div class="kv"><div class="k">Angle Resolution</div><div class="v">0.00549&deg; / LSB (16-bit)</div></div>
+      <div class="kv"><div class="k">FK Mean Error (100+80 mm)</div><div class="v">0.0802 mm (max 0.1541)</div></div>
+      <div class="kv"><div class="k">Polar <code>CMUL</code> Round-Trip</div><div class="v">0 LSB error (1.0 ns host)</div></div>
+    </div>
+  </section>
+
+  <section class="panel" id="live-demo" data-title="Interactive FK / IK Arm">
+    <h2>Interactive 2-Link Planar Arm — SBP-16 Integer vs IEEE <code>float</code></h2>
+    <p class="sub">
+      Runs the <strong>exact same pure-integer SBP-16 algorithm</strong> from <code>sbp_kinematics.h</code>
+      side-by-side against IEEE floating-point <code>Math.cos</code> / <code>Math.sin</code> / <code>Math.atan2</code>.
+      Drag directly on the canvas to drive <strong>Inverse Kinematics (IK)</strong>, or switch to FK sliders.
+      The solid blue arm is <strong>SBP-16 integer</strong>; the dashed slate line is the <code>float</code> reference (overlapping closely).
+    </p>
+    <div class="demo-wrap">
+      <div class="canvas-box">
+        <canvas id="arm-canvas" width="520" height="520" aria-label="2-link planar robot arm FK/IK canvas"></canvas>
+      </div>
+      <div class="ctl-group">
+        <div class="mode-row">
+          <button type="button" class="btn-toggle active" id="mode-fk">FK (Sliders &rarr; x, y)</button>
+          <button type="button" class="btn-toggle" id="mode-ik">IK (Drag Target &rarr; &theta;<sub>1</sub>, &theta;<sub>2</sub>)</button>
+          <button type="button" class="btn-toggle" id="elbow-btn">Elbow: Down</button>
+        </div>
+
+        <div class="slider-row">
+          <div class="top"><span>Shoulder <code>&theta;<sub>1</sub></code></span><code id="lbl-t1">30.0&deg; (0x1555)</code></div>
+          <input type="range" id="sl-t1" min="-180" max="180" step="0.5" value="30">
+        </div>
+        <div class="slider-row">
+          <div class="top"><span>Elbow <code>&theta;<sub>2</sub></code></span><code id="lbl-t2">45.0&deg; (0x2000)</code></div>
+          <input type="range" id="sl-t2" min="5" max="170" step="0.5" value="45">
+        </div>
+        <div class="slider-row">
+          <div class="top"><span>Link <code>L<sub>1</sub></code></span><code id="lbl-l1">100.0 mm</code></div>
+          <input type="range" id="sl-l1" min="40" max="130" step="5" value="100">
+        </div>
+        <div class="slider-row">
+          <div class="top"><span>Link <code>L<sub>2</sub></code></span><code id="lbl-l2">80.0 mm</code></div>
+          <input type="range" id="sl-l2" min="30" max="120" step="5" value="80">
+        </div>
+
+        <div class="readout">
+          <div class="kv"><div class="k">SBP-16 FK (x, y)</div><div class="v" id="ro-sfk">—</div></div>
+          <div class="kv"><div class="k">Float Ref FK (x, y)</div><div class="v" id="ro-ffk">—</div></div>
+          <div class="kv"><div class="k">SBP-16 IK (&theta;<sub>1</sub>, &theta;<sub>2</sub>)</div><div class="v" id="ro-sik">—</div></div>
+          <div class="kv"><div class="k">SBP Angle Hex Words</div><div class="v" id="ro-hex">—</div></div>
+          <div class="kv"><div class="k">FK Error (mm)</div><div class="v" id="ro-perr">—</div></div>
+          <div class="kv"><div class="k">Tool Orientation &phi; = &theta;<sub>1</sub>+&theta;<sub>2</sub></div><div class="v" id="ro-phi">—</div></div>
+        </div>
+        <p class="sub" style="margin:0;font-size:12.5px">
+          Note: <code>&phi; = sbp16_angle_add(&theta;<sub>1</sub>, &theta;<sub>2</sub>)</code> is a single wrap-free
+          <code>uint16_t</code> add — no <code>fmod(a, 2*M_PI)</code>, no branch, no precision drift after millions of revolutions.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="dual-delta" data-title="Dual-Arm SCARA &amp; Delta">
+    <h2>Dual-Arm SCARA &amp; 3-DOF Parallel Delta Bot (Zero Float / Zero <code>libm</code>)</h2>
+    <p class="sub">
+      Both multi-arm robots reuse the exact same 28-byte Flash LUT and unsigned <code>uint16_t</code> SBP angle words.
+      <strong>Dual-arm SCARA</strong> pairs two cooperative arms at bases <code>(&plusmn;90 mm, 0)</code> with opposite elbow defaults.
+      <strong>3-DOF Delta</strong> uses exact Q14 constants (<code>cos(&plusmn;120&deg;) = -8192/16384 = -1/2</code>) and pure Q8/<code>int64_t</code> 3-sphere intersection.
+    </p>
+    <div class="demo-wrap">
+      <div class="canvas-box">
+        <h3 style="margin:0 0 8px;font-size:14px">Dual-Arm SCARA (drag target, cooperative reach)</h3>
+        <canvas id="scara-canvas" width="460" height="320" style="display:block;width:100%;height:auto;cursor:crosshair;touch-action:none" aria-label="Dual-arm SCARA interactive canvas"></canvas>
+        <div class="readout" style="margin-top:8px">
+          <div class="kv"><div class="k">Left Arm (<code>L1=100, L2=80</code>)</div><div class="v" id="sc-left">—</div></div>
+          <div class="kv"><div class="k">Right Arm (<code>L1=100, L2=80</code>)</div><div class="v" id="sc-right">—</div></div>
+        </div>
+        <div class="slider-row" style="margin-top:8px">
+          <div class="top"><span>Coop Separation (gap between grippers)</span><code id="lbl-sc-gap">40 mm</code></div>
+          <input type="range" id="sl-sc-gap" min="0" max="140" step="5" value="40">
+        </div>
+      </div>
+
+      <div class="canvas-box">
+        <h3 style="margin:0 0 8px;font-size:14px">3-DOF Parallel Delta (<code>f=120, e=40, rf=110, re=240 mm</code>)</h3>
+        <canvas id="delta-canvas" width="460" height="320" style="display:block;width:100%;height:auto" aria-label="3-DOF Delta bot interactive canvas"></canvas>
+        <div class="slider-row" style="margin-top:6px">
+          <div class="top"><span>Target <code>X</code></span><code id="lbl-dx">0 mm</code></div>
+          <input type="range" id="sl-dx" min="-110" max="110" step="5" value="0">
+        </div>
+        <div class="slider-row">
+          <div class="top"><span>Target <code>Y</code></span><code id="lbl-dy">0 mm</code></div>
+          <input type="range" id="sl-dy" min="-110" max="110" step="5" value="0">
+        </div>
+        <div class="slider-row">
+          <div class="top"><span>Target <code>Z</code> (below base)</span><code id="lbl-dz">-220 mm</code></div>
+          <input type="range" id="sl-dz" min="-290" max="-150" step="5" value="-220">
+        </div>
+        <div class="readout" style="margin-top:8px">
+          <div class="kv"><div class="k">Arm Angles <code>&theta;<sub>0</sub>, &theta;<sub>1</sub>, &theta;<sub>2</sub></code></div><div class="v" id="dt-ang">—</div></div>
+          <div class="kv"><div class="k">Status / Zone</div><div class="v" id="dt-stat">—</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="singularities" data-title="Virtual Singularities">
+    <h2>Why Virtual Singularities Are Not a Problem in SBP</h2>
+    <p class="sub">
+      In standard IEEE-754 floating-point kinematics, "virtual" singularities happen numerically even when the
+      physical arm is simply reaching a boundary, folding straight, or crossing <code>&plusmn;&pi;</code>.
+      SBP eliminates them by construction using three invariants already proved in
+      <a href="riscv/sbp_semantics/SBP_MirrorAdder.v">SBP_MirrorAdder.v</a> and <a href="engine/P00F_TwoReadings.v">P00F_TwoReadings.v</a>:
+      <strong>separated sentinels</strong> (<code>0x0000</code>, <code>0x0001</code>, <code>0xFFFE</code>, <code>0xFFFF</code>),
+      a <strong>wrap-free unsigned circle</strong> (<code>uint16_t</code>), and a <strong>virtual sign mirror</strong> (<code>H - 1/2</code> with no zero-code pole).
+    </p>
+    <table>
+      <thead>
+        <tr><th>Failure Mode / Singularity</th><th>What Breaks in IEEE <code>float</code> + <code>libm</code></th><th>What SBP-16 Does (<code>sbp16_arm2_ik_safe</code> / <code>sbp16_delta_ik</code>)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Full extension</strong><br><small><code>|d| &ge; L<sub>1</sub> + L<sub>2</sub></code></small></td><td><code>c<sub>2</sub></code> slips to <code>1.0000001</code> &rarr; <code>acosf(c<sub>2</sub>)</code> returns <code>NaN</code>; propagates to every joint &amp; PID loop.</td><td>Clamps <code>c<sub>2</sub></code> cleanly onto the mirror flank (<code>&theta;<sub>2</sub> = 0x0000</code>), sets <code>sing_zone = SBP_SING_OUTER (1)</code>, <code>det_margin = 0</code>. <strong>0 NaN</strong>.</td></tr>
+        <tr><td><strong>Inner fold</strong><br><small><code>|d| &le; |L<sub>1</sub> - L<sub>2</sub>|</code></small></td><td><code>c<sub>2</sub> &lt; -1.0</code> &rarr; <code>sqrtf(1 - c<sub>2</sub><sup>2</sup>)</code> returns <code>NaN</code>; elbow flips erratically.</td><td>Clamps cleanly to <code>&theta;<sub>2</sub> = 0x8000</code> (sign mirror <code>H</code>), sets <code>sing_zone = SBP_SING_INNER (2)</code>. <strong>0 NaN</strong>.</td></tr>
+        <tr><td><strong>Origin / wrist pole</strong><br><small><code>(x, y) = (0, 0)</code></small></td><td><code>atan2f(0, 0)</code> drops to <code>0</code> (or undefined), snapping shoulder violently.</td><td>Explicit structural guard preserves <code>prev_t1</code>, sets <code>sing_zone = SBP_SING_ORIGIN (3)</code>. Zero snap, zero jump.</td></tr>
+        <tr><td><strong><code>&plusmn;&pi;</code> branch-cut jump</strong><br><small>continuous rotation</small></td><td>Angles wrap with <code>fmodf</code> and spike by <code>2&pi;</code> in PID derivative terms.</td><td>Unsigned <code>uint16_t</code> wraps identically mod <code>2<sup>16</sup></code> — <code>0xFFFF + 1 = 0x0000</code> is a 1-LSB step with no branch cut.</td></tr>
+        <tr><td><strong>Delta tangent / disc &le; 0</strong><br><small><code>B<sup>2</sup> - AC &le; 0</code></small></td><td><code>sqrtf(disc)</code> returns <code>NaN</code>; parallel platform loses control pose.</td><td>Clamps <code>sd = 0</code> (tangent posture), flags <code>sing_zone = SBP_SING_DELTA_DISC (4)</code>, keeps valid finite angle words. <strong>0 NaN</strong>.</td></tr>
+      </tbody>
+    </table>
+    <p class="sub" style="margin-top:10px;margin-bottom:0">
+      <strong>Structural guarantee:</strong> Because SBP sentinels (<code>0</code>, <code>-&infin;</code>, <code>+&infin;</code>, <code>NaN</code>) are separated
+      out of the finite number line <em>before</em> any arithmetic or sign test, a singular input can <strong>never</strong> silently corrupt a finite joint angle word.
+      Every stress case verified in <code>bench_fk_ik.c</code>: <code>ext(z=1) ovr(z=1) inn(z=2) org(z=3, t1=0x1234) delta(z=4) — 0 NaN</code>.
+    </p>
+  </section>
+
+  <section class="panel" id="why-sbp" data-title="Why SBP Fits Tiny MCUs">
+    <h2>Two-Layer Architecture: Polar-Native &amp; Cartesian Bridge</h2>
+    <div class="layer-grid">
+      <div class="layer-card">
+        <h3>1. Native Polar SBP (0 tables, 0 shifters, 0 float)</h3>
+        <p>
+          Angle words are unsigned <code>uint16_t</code> on <code>[0, 2&pi;)</code> with sign mirror <code>H = 0x8000</code> (&pi;)
+          and quarter-turn <code>Q = 0x4000</code> (&pi;/2). Magnitude words live on <code>AxMult</code> with
+          <code>ONE = 0xC000</code>. Chaining links or rotating frames via <code>sbp16_cmul</code> / <code>sbp16_cdiv</code>
+          is pure integer add/sub — <strong>zero trig, zero <code>sqrt</code>, zero rounding drift</strong>.
+        </p>
+      </div>
+      <div class="layer-card">
+        <h3>2. Cartesian Bridge FK / IK (28-byte Flash LUT)</h3>
+        <p>
+          When interfacing with Cartesian G-code targets <code>(x, y)</code>, <code>sbp16_arm2_fk</code> and
+          <code>sbp16_arm2_ik</code> execute in integer Q14 (<code>1.0 = 16384</code>) with a 14-entry
+          <code>uint16_t</code> atan table stored in <code>PROGMEM</code> (<strong>28 bytes Flash, 0 bytes SRAM</strong>).
+          Zero calls to <code>sinf</code>, <code>cosf</code>, <code>atan2f</code>, <code>acosf</code>, or <code>sqrtf</code>.
+        </p>
+      </div>
+      <div class="layer-card">
+        <h3>3. Drop-In AVR &amp; ESP Portability</h3>
+        <p>
+          Uses standard C99/C11 <code>&lt;stdint.h&gt;</code> with automatic <code>PROGMEM</code> / <code>pgm_read_word</code>
+          guards for <code>ARDUINO_ARCH_AVR</code>, <code>ESP8266</code>, and <code>ESP32</code>. No dynamic allocation,
+          no recursion, and deterministic bounded iteration count (<code>14</code> iterations).
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="boards" data-title="Target Boards (No FPU)">
+    <h2>Why Eliminating <code>float</code> &amp; <code>libm</code> Matters on Tiny MCUs</h2>
+    <table>
+      <thead>
+        <tr><th>Board / MCU</th><th>Core / Clock</th><th>SRAM / Flash</th><th>Hardware FPU</th><th>Why SBP-16 Helps</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Arduino Uno / Nano</strong><br><small><code>ATmega328P</code></small></td><td>8-bit AVR @ 16 MHz</td><td>2 KB / 32 KB</td><td><span class="badge-warn">None</span></td><td>Avoids software IEEE-754 float emulation &amp; pulling <code>libm</code> trig routines into 32 KB Flash; 0 B static SRAM.</td></tr>
+        <tr><td><strong>ESP8266</strong><br><small><code>NodeMCU / Wemos D1</code></small></td><td>Xtensa LX106 @ 80 MHz</td><td>~80 KB / 1–4 MB</td><td><span class="badge-warn">None</span></td><td>Deterministic integer latency for tight servo / stepper PWM control loops with zero float emulation overhead.</td></tr>
+        <tr><td><strong>ESP32-C3 / C6</strong><br><small><code>Tiny RISC-V</code></small></td><td>RV32IMC @ 160 MHz</td><td>400 KB / 4 MB</td><td><span class="badge-warn">None</span></td><td>Same integer word model as the formally verified <a href="sbp-microcode.html">SBP Ibex RV32 microcode core</a>.</td></tr>
+        <tr><td><strong>ESP32</strong><br><small><code>Dual Xtensa LX6</code></small></td><td>LX6 @ 240 MHz</td><td>520 KB / 4 MB</td><td><span class="badge-blue">SP FPU</span></td><td>Bit-exact reproducible integer FK/IK across nodes + 0-LSB exact polar chaining (<code>CMUL</code>/<code>CDIV</code>).</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel" id="benchmarks" data-title="Verified Host Metrics">
+    <h2>Verified Host Verification &amp; Object-Size Check (<code>gcc -O2</code>, x86-64)</h2>
+    <p class="sub">
+      Measured directly by compiling and running <a href="arduino/sbp_kinematics/bench_fk_ik.c">bench_fk_ik.c</a>
+      on this host (no AVR/Xtensa cross-compiler is installed in this environment, so embedded MCU cycle counts are not fabricated).
+    </p>
+    <table>
+      <thead>
+        <tr><th>Metric</th><th>SBP-16 (<code>sbp_kinematics.h</code>)</th><th>Standard <code>float</code> + <code>libm</code></th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>External library calls (<code>nm -u</code>)</strong></td><td><strong>0</strong> (completely self-contained)</td><td><code>atan2f</code>, <code>fmaxf</code>, <code>sincosf</code> (+ <code>sqrtf</code> on FPU-less MCUs)</td></tr>
+        <tr><td><strong>Static SRAM (<code>.data</code> + <code>.bss</code>)</strong></td><td><strong>0 bytes</strong></td><td>0 bytes (+ <code>libm</code> internal state if any)</td></tr>
+        <tr><td><strong>LUT Flash size</strong></td><td><strong>28 bytes</strong> (<code>14 &times; uint16_t</code>)</td><td>Polynomial / range-reduction tables in <code>libm</code></td></tr>
+        <tr><td><strong>x86-64 <code>.text</code> size (standalone <code>.o</code>)</strong></td><td><code>2,340 bytes</code> (all math inlined)</td><td><code>730 bytes</code> caller glue <em>excluding</em> <code>libm</code></td></tr>
+        <tr><td><strong>FK pos error (2,346 pts, 100+80 mm)</strong></td><td>mean <strong>0.0802 mm</strong>, max <strong>0.1541 mm</strong></td><td>reference</td></tr>
+        <tr><td><strong>IK round-trip angle error</strong></td><td>mean <strong>0.1110&deg;</strong>, max <strong>2.3798&deg;</strong>*</td><td>reference</td></tr>
+        <tr><td><strong>Native polar <code>CMUL</code>/<code>CDIV</code> round-trip</strong></td><td><strong>0 LSB</strong> error, <strong>1.0 ns</strong> host</td><td>requires <code>sinf</code>/<code>cosf</code>/<code>atan2f</code>/<code>hypotf</code></td></tr>
+        <tr><td><strong>Dual-arm SCARA round-trip</strong></td><td><strong>7/7</strong> exact (<code>&le; 0.5 mm</code>)</td><td>2&times; full <code>libm</code> IK calls</td></tr>
+        <tr><td><strong>3-DOF Delta IK &rarr; FK (75 pts)</strong></td><td><strong>75/75</strong> valid, mean <strong>1.13 mm</strong> (max 2.45 mm)</td><td>3&times; leg IK + 3-sphere float solver</td></tr>
+        <tr><td><strong>Singularity stress suite (5 cases)</strong></td><td><strong>0 NaN</strong>, all zones flagged (<code>1,1,2,3,4</code>)</td><td><code>NaN</code> on <code>acosf</code>/<code>sqrtf</code> overshoot</td></tr>
+        <tr><td><strong>Host x86-64 FK+IK (with HW FPU)</strong></td><td><code>221.1 ns</code> (bit-serial integer CORDIC)</td><td><code>60.6 ns</code> (SSE hardware FPU)</td></tr>
+      </tbody>
+    </table>
+    <p class="sub" style="margin-top:8px;margin-bottom:0;font-size:12.5px">
+      * The max IK angle error of <code>2.3798&deg;</code> occurs at the near-singular full-extension edge (<code>&theta;<sub>2</sub> = 5&deg;</code>),
+      where <code>0.1 mm</code> integer quantization of <code>(x, y)</code> is amplified by <code>1 / sin(&theta;<sub>2</sub>)</code>.
+    </p>
+  </section>
+
+  <section class="panel" id="polar-vs-cart" data-title="Native Polar vs Bridge">
+    <h2>Operation Comparison: Per-Step Cost</h2>
+    <table>
+      <thead>
+        <tr><th>Task</th><th>Standard <code>float</code> + <code>libm</code></th><th>SBP-16 (<code>sbp_kinematics.h</code>)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Angle wrap / composition</strong></td><td><code>t1 + t2</code> + <code>fmodf(..., 2&pi;)</code></td><td><strong>1</strong> <code>uint16_t</code> add (exact mod <code>2&pi;</code>)</td></tr>
+        <tr><td><strong>Polar frame rotation</strong></td><td><code>2&times;sinf, 2&times;cosf, 4&times;mul, 2&times;add</code></td><td><strong>1</strong> <code>uint16_t</code> add (<code>&theta;' = &theta; + &phi;</code>)</td></tr>
+        <tr><td><strong>Polar link chain (<code>CMUL</code>)</strong></td><td><code>4&times;mul, 2&times;add, hypotf, atan2f</code></td><td><strong>2</strong> integer add/sub (<code>&rho;</code> on <code>AxMult</code>, <code>&theta;</code> add)</td></tr>
+        <tr><td><strong>2-Link Cartesian FK</strong></td><td><code>2&times;sinf, 2&times;cosf, 4&times;mul, 2&times;add</code></td><td>2 integer Q14 CORDIC + 4 integer mul</td></tr>
+        <tr><td><strong>2-Link Cartesian IK</strong></td><td><code>sqrtf, 3&times;atan2f, fdiv, 6&times;mul</code></td><td>1 <code>isqrt64</code> + 3 integer CORDIC + 1 int div</td></tr>
+        <tr><td><strong>Sign / quadrant check</strong></td><td>float compare + NaN guards</td><td><code>sbp16_xnor_sign(a, b)</code> + top 2 bits</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel" id="sketch" data-title="Arduino / ESP Sketch">
+    <h2>Ready-to-Flash Sketch (<a href="arduino/sbp_kinematics/sbp_arm_fk_ik.ino">sbp_arm_fk_ik.ino</a>)</h2>
+    <p class="sub">
+      Drop <a href="arduino/sbp_kinematics/sbp_kinematics.h">sbp_kinematics.h</a> and
+      <a href="arduino/sbp_kinematics/sbp_arm_fk_ik.ino">sbp_arm_fk_ik.ino</a> into an Arduino IDE sketch folder
+      named <code>sbp_arm_fk_ik/</code> and flash to Uno, Nano, ESP8266, ESP32-C3, or ESP32.
+    </p>
+    <pre class="code-view">#include "sbp_kinematics.h"
+
+static const int32_t LINK_L1 = 1000; /* 100.0 mm in 0.1 mm units */
+static const int32_t LINK_L2 = 800;  /*  80.0 mm in 0.1 mm units */
+
+static inline uint16_t deg_to_sbp16(int32_t deg) {
+    int32_t w = deg % 360;
+    if (w &lt; 0) w += 360;
+    return (uint16_t)(((int64_t)w * 65536LL + 180) / 360);
+}
+
+void setup() {
+    Serial.begin(115200);
+    Serial.println(F("=== SBP-16 Zero-Float Kinematics (Arduino / ESP) ==="));
+}
+
+void loop() {
+    uint16_t t1 = deg_to_sbp16(30);
+    uint16_t t2 = deg_to_sbp16(45);
+    sbp16_fk_t fk = sbp16_arm2_fk(LINK_L1, LINK_L2, t1, t2);
+    sbp16_ik_t ik = sbp16_arm2_ik(LINK_L1, LINK_L2, fk.x, fk.y, 0u);
+    /* fk.x, fk.y in 0.1 mm; ik.theta1, ik.theta2 in unsigned 16-bit SBP angle words */
+    delay(2000);
+}</pre>
+  </section>
+</main>
+</div>
+
+<script>
+(() => {
+  // Exact JS port of sbp_kinematics.h (integer SBP-16 Q14 CORDIC, 28-byte LUT)
+  const ATAN_LUT = [8192, 4836, 2555, 1297, 651, 326, 163, 81, 41, 20, 10, 5, 3, 1];
+  const K_Q14 = 9949;
+  const HALF = 0x8000;
+  const QUARTER = 0x4000;
+
+  const toU16 = (v) => v & 0xFFFF;
+  const toI16 = (v) => ((v & 0xFFFF) << 16) >> 16;
+
+  function sbpCosSin(theta) {
+    theta = toU16(theta);
+    const quad = (theta >>> 14) & 3;
+    let x, y, z;
+    if (quad === 0 || quad === 3) {
+      x = K_Q14; y = 0; z = toI16(theta);
+    } else {
+      x = -K_Q14; y = 0; z = toI16(toU16(theta - HALF));
+    }
+    for (let i = 0; i < 14; i++) {
+      const dx = y >> i;
+      const dy = x >> i;
+      const da = ATAN_LUT[i];
+      if (z >= 0) { x -= dx; y += dy; z -= da; }
+      else        { x += dx; y -= dy; z += da; }
+    }
+    return { c: x, s: y };
+  }
+
+  function sbpAtan2(y, x) {
+    if (x === 0 && y === 0) return 0;
+    let z = 0;
+    let xi = x, yi = y;
+    if (xi < 0) {
+      if (yi >= 0) { const t = xi; xi = yi; yi = -t; z = QUARTER; }
+      else         { const t = xi; xi = -yi; yi = t; z = HALF + QUARTER; }
+    }
+    let normShift = 0;
+    let mx = Math.max(Math.abs(xi), Math.abs(yi));
+    while (mx > 0 && mx < 16384 && normShift < 14) {
+      xi *= 2; yi *= 2; mx *= 2; normShift++;
+    }
+    for (let i = 0; i < 14; i++) {
+      const dx = Math.trunc(yi / (1 << i));
+      const dy = Math.trunc(xi / (1 << i));
+      const da = ATAN_LUT[i];
+      if (yi >= 0) { xi += dx; yi -= dy; z = toU16(z + da); }
+      else         { xi -= dx; yi += dy; z = toU16(z - da); }
+    }
+    return z;
+  }
+
+  function sbpArm2FK(L1, L2, t1, t2) {
+    const t12 = toU16(t1 + t2);
+    const cs1 = sbpCosSin(t1);
+    const cs12 = sbpCosSin(t12);
+    return {
+      x: Math.trunc((L1 * cs1.c + L2 * cs12.c) / 16384),
+      y: Math.trunc((L1 * cs1.s + L2 * cs12.s) / 16384),
+      phi: t12
+    };
+  }
+
+  function sbpArm2IK(L1, L2, x, y, elbowUp) {
+    const num = x * x + y * y - L1 * L1 - L2 * L2;
+    const den = 2 * L1 * L2;
+    let c2 = Math.trunc((num * 16384) / den);
+    let valid = true;
+    if (c2 > 16384) { c2 = 16384; valid = false; }
+    if (c2 < -16384) { c2 = -16384; valid = false; }
+    const rem = 16384 * 16384 - c2 * c2;
+    let s2 = rem > 0 ? Math.floor(Math.sqrt(rem)) : 0;
+    if (elbowUp) s2 = -s2;
+    const t2 = sbpAtan2(s2, c2);
+    const targetAng = sbpAtan2(y, x);
+    const k1 = L1 * 16384 + L2 * c2;
+    const k2 = L2 * s2;
+    const offsetAng = sbpAtan2(k2, k1);
+    return { theta1: toU16(targetAng - offsetAng), theta2: t2, valid };
+  }
+
+  const degToSbp = (d) => toU16(Math.round((((d % 360) + 360) % 360) * 65536 / 360));
+  const sbpToDeg = (w) => toI16(w) * 360 / 65536;
+  const hex16 = (w) => '0x' + toU16(w).toString(16).toUpperCase().padStart(4, '0');
+
+  const canvas = document.getElementById('arm-canvas');
+  const ctx = canvas.getContext('2d');
+  const slT1 = document.getElementById('sl-t1');
+  const slT2 = document.getElementById('sl-t2');
+  const slL1 = document.getElementById('sl-l1');
+  const slL2 = document.getElementById('sl-l2');
+  const modeFkBtn = document.getElementById('mode-fk');
+  const modeIkBtn = document.getElementById('mode-ik');
+  const elbowBtn = document.getElementById('elbow-btn');
+
+  let mode = 'fk';
+  let elbowUp = false;
+  let dragging = false;
+  let targetMm = { x: 110, y: 120 };
+
+  function setMode(m) {
+    mode = m;
+    modeFkBtn.classList.toggle('active', m === 'fk');
+    modeIkBtn.classList.toggle('active', m === 'ik');
+    render();
+  }
+
+  modeFkBtn.addEventListener('click', () => setMode('fk'));
+  modeIkBtn.addEventListener('click', () => setMode('ik'));
+  elbowBtn.addEventListener('click', () => {
+    elbowUp = !elbowUp;
+    elbowBtn.textContent = elbowUp ? 'Elbow: Up' : 'Elbow: Down';
+    render();
+  });
+
+  [slT1, slT2, slL1, slL2].forEach(el => el.addEventListener('input', () => {
+    if ((el === slT1 || el === slT2) && mode !== 'fk') setMode('fk');
+    else render();
+  }));
+
+  function canvasToMm(ev) {
+    const rect = canvas.getBoundingClientRect();
+    const scale = 2.0; // px per mm
+    const cx = rect.width / 2;
+    const cy = rect.height / 2;
+    return {
+      x: (ev.clientX - rect.left - cx) / scale,
+      y: -(ev.clientY - rect.top - cy) / scale
+    };
+  }
+
+  canvas.addEventListener('pointerdown', (ev) => {
+    dragging = true;
+    canvas.setPointerCapture(ev.pointerId);
+    targetMm = canvasToMm(ev);
+    setMode('ik');
+  });
+  canvas.addEventListener('pointermove', (ev) => {
+    if (!dragging) return;
+    targetMm = canvasToMm(ev);
+    render();
+  });
+  canvas.addEventListener('pointerup', () => { dragging = false; });
+
+  function render() {
+    const L1mm = parseFloat(slL1.value);
+    const L2mm = parseFloat(slL2.value);
+    const L1 = Math.round(L1mm * 10);
+    const L2 = Math.round(L2mm * 10);
+
+    let t1, t2;
+    if (mode === 'fk') {
+      t1 = degToSbp(parseFloat(slT1.value));
+      t2 = degToSbp(parseFloat(slT2.value));
+      const fk = sbpArm2FK(L1, L2, t1, t2);
+      targetMm = { x: fk.x / 10, y: fk.y / 10 };
+    } else {
+      const ik = sbpArm2IK(L1, L2, Math.round(targetMm.x * 10), Math.round(targetMm.y * 10), elbowUp);
+      t1 = ik.theta1;
+      t2 = ik.theta2;
+      slT1.value = sbpToDeg(t1).toFixed(1);
+      slT2.value = Math.max(5, Math.min(170, Math.abs(sbpToDeg(t2)))).toFixed(1);
+    }
+
+    const sfk = sbpArm2FK(L1, L2, t1, t2);
+    const sik = sbpArm2IK(L1, L2, sfk.x, sfk.y, elbowUp);
+
+    // Float reference using the same angles
+    const r1 = sbpToDeg(t1) * Math.PI / 180;
+    const r2 = sbpToDeg(t2) * Math.PI / 180;
+    const fjx = L1mm * Math.cos(r1);
+    const fjy = L1mm * Math.sin(r1);
+    const fx = fjx + L2mm * Math.cos(r1 + r2);
+    const fy = fjy + L2mm * Math.sin(r1 + r2);
+
+    // SBP elbow joint
+    const cs1 = sbpCosSin(t1);
+    const sjx = Math.trunc((L1 * cs1.c) / 16384) / 10;
+    const sjy = Math.trunc((L1 * cs1.s) / 16384) / 10;
+    const sx = sfk.x / 10, sy = sfk.y / 10;
+
+    const perr = Math.hypot(sx - fx, sy - fy);
+
+    // Update labels
+    document.getElementById('lbl-t1').textContent = `${sbpToDeg(t1).toFixed(1)}° (${hex16(t1)})`;
+    document.getElementById('lbl-t2').textContent = `${sbpToDeg(t2).toFixed(1)}° (${hex16(t2)})`;
+    document.getElementById('lbl-l1').textContent = `${L1mm.toFixed(1)} mm`;
+    document.getElementById('lbl-l2').textContent = `${L2mm.toFixed(1)} mm`;
+    document.getElementById('ro-sfk').textContent = `(${sx.toFixed(1)}, ${sy.toFixed(1)}) mm`;
+    document.getElementById('ro-ffk').textContent = `(${fx.toFixed(2)}, ${fy.toFixed(2)}) mm`;
+    document.getElementById('ro-sik').textContent = `(${sbpToDeg(sik.theta1).toFixed(1)}°, ${sbpToDeg(sik.theta2).toFixed(1)}°)`;
+    document.getElementById('ro-hex').textContent = `${hex16(t1)}, ${hex16(t2)}`;
+    document.getElementById('ro-perr').textContent = `${perr.toFixed(4)} mm`;
+    document.getElementById('ro-phi').textContent = `${sbpToDeg(sfk.phi).toFixed(1)}° (${hex16(sfk.phi)})`;
+
+    // Draw
+    const w = canvas.width, h = canvas.height;
+    const cx = w / 2, cy = h / 2;
+    const sc = w / 520 * 2.0 * (520 / 520);
+    const toPx = (mx, my) => [cx + mx * sc * 1.0, cy - my * sc * 1.0];
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Grid
+    ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+    ctx.lineWidth = 1;
+    for (let g = -250; g <= 250; g += 50) {
+      ctx.beginPath(); ctx.moveTo(cx + g * sc, 0); ctx.lineTo(cx + g * sc, h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, cy - g * sc); ctx.lineTo(w, cy - g * sc); ctx.stroke();
+    }
+    // Workspace ring
+    ctx.strokeStyle = 'rgba(100,116,139,0.35)';
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.arc(cx, cy, (L1mm + L2mm) * sc, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, Math.abs(L1mm - L2mm) * sc, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Axes
+    ctx.strokeStyle = 'rgba(100,116,139,0.45)';
+    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+
+    // Float reference (dashed slate)
+    const [fjxp, fjyp] = toPx(fjx, fjy);
+    const [fxp, fyp] = toPx(fx, fy);
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(fjxp, fjyp); ctx.lineTo(fxp, fyp); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // SBP-16 arm (solid blue)
+    const [sjxp, sjyp] = toPx(sjx, sjy);
+    const [sxp, syp] = toPx(sx, sy);
+    ctx.strokeStyle = '#2563eb';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(sjxp, sjyp); ctx.lineTo(sxp, syp); ctx.stroke();
+
+    // Joints
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1d4ed8';
+    ctx.beginPath(); ctx.arc(sjxp, sjyp, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath(); ctx.arc(sxp, syp, 7, 0, Math.PI * 2); ctx.fill();
+
+    // Target reticle in IK mode
+    if (mode === 'ik') {
+      const [txp, typ] = toPx(targetMm.x, targetMm.y);
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(txp, typ, 11, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  render();
+
+  // =========================================================================
+  // DUAL-ARM SCARA & 3-DOF DELTA INTERACTIVE DEMOS (exact JS port of header)
+  // =========================================================================
+  function sbpArm2IKSafe(L1, L2, x, y, elbowUp, prevT1) {
+    if (x === 0 && y === 0) {
+      return { theta1: prevT1, theta2: (L1 === L2) ? HALF : 0, valid: false, zone: 3 };
+    }
+    const num = x * x + y * y - L1 * L1 - L2 * L2;
+    const den = 2 * L1 * L2;
+    let c2 = Math.trunc((num * 16384) / den);
+    let valid = true, zone = 0;
+    if (c2 >= 16384) { c2 = 16384; valid = false; zone = 1; }
+    else if (c2 <= -16384) { c2 = -16384; valid = false; zone = 2; }
+    const rem = 16384 * 16384 - c2 * c2;
+    let s2 = rem > 0 ? Math.floor(Math.sqrt(rem)) : 0;
+    if (elbowUp) s2 = -s2;
+    const t2 = sbpAtan2(s2, c2);
+    const targetAng = sbpAtan2(y, x);
+    const offsetAng = sbpAtan2(L2 * s2, L1 * 16384 + L2 * c2);
+    return { theta1: toU16(targetAng - offsetAng), theta2: t2, valid, zone };
+  }
+
+  const scCanvas = document.getElementById('scara-canvas');
+  const scCtx = scCanvas.getContext('2d');
+  const slScGap = document.getElementById('sl-sc-gap');
+  let scTarget = { x: 0, y: 115 }; // mm
+  let scDrag = false;
+  let prevLT1 = 0x2000, prevRT1 = 0x6000;
+
+  function scToMm(ev) {
+    const r = scCanvas.getBoundingClientRect();
+    const sc = r.width / 460;
+    const px = (ev.clientX - r.left) / sc;
+    const py = (ev.clientY - r.top) / sc;
+    return { x: (px - 230) / 1.05, y: (265 - py) / 1.05 };
+  }
+  scCanvas.addEventListener('pointerdown', (ev) => { scDrag = true; scCanvas.setPointerCapture(ev.pointerId); scTarget = scToMm(ev); renderScara(); });
+  scCanvas.addEventListener('pointermove', (ev) => { if (!scDrag) return; scTarget = scToMm(ev); renderScara(); });
+  scCanvas.addEventListener('pointerup', () => { scDrag = false; });
+  slScGap.addEventListener('input', renderScara);
+
+  const ZONE_NAMES = ['OK', 'OUTER', 'INNER', 'ORIGIN', 'DISC<=0'];
+
+  function renderScara() {
+    const halfSep = 900, L1 = 1000, L2 = 800; // 0.1 mm units
+    const gapMm = parseFloat(slScGap.value);
+    document.getElementById('lbl-sc-gap').textContent = `${gapMm} mm`;
+
+    const lx = Math.round((scTarget.x - gapMm / 2) * 10);
+    const ly = Math.round(scTarget.y * 10);
+    const rx = Math.round((scTarget.x + gapMm / 2) * 10);
+    const ry = Math.round(scTarget.y * 10);
+
+    const lik = sbpArm2IKSafe(L1, L2, lx + halfSep, ly, false, prevLT1);
+    const rik = sbpArm2IKSafe(L1, L2, rx - halfSep, ry, true, prevRT1);
+    prevLT1 = lik.theta1; prevRT1 = rik.theta1;
+
+    document.getElementById('sc-left').textContent = `${sbpToDeg(lik.theta1).toFixed(0)}°, ${sbpToDeg(lik.theta2).toFixed(0)}° [${ZONE_NAMES[lik.zone]}]`;
+    document.getElementById('sc-right').textContent = `${sbpToDeg(rik.theta1).toFixed(0)}°, ${sbpToDeg(rik.theta2).toFixed(0)}° [${ZONE_NAMES[rik.zone]}]`;
+
+    const w = scCanvas.width, h = scCanvas.height;
+    const toPx = (mx, my) => [230 + mx * 1.05, 265 - my * 1.05];
+    scCtx.clearRect(0, 0, w, h);
+
+    // Reach rings
+    scCtx.strokeStyle = 'rgba(100,116,139,0.28)';
+    scCtx.setLineDash([4, 4]);
+    [-90, 90].forEach(bx => {
+      const [px, py] = toPx(bx, 0);
+      scCtx.beginPath(); scCtx.arc(px, py, 180 * 1.05, 0, Math.PI * 2); scCtx.stroke();
+    });
+    scCtx.setLineDash([]);
+
+    function drawOne(bxMm, ik, color) {
+      const [bx, by] = toPx(bxMm, 0);
+      const cs1 = sbpCosSin(ik.theta1);
+      const cs12 = sbpCosSin(toU16(ik.theta1 + ik.theta2));
+      const jx = bxMm + (L1 * cs1.c / 16384) / 10;
+      const jy = (L1 * cs1.s / 16384) / 10;
+      const ex = jx + (L2 * cs12.c / 16384) / 10;
+      const ey = jy + (L2 * cs12.s / 16384) / 10;
+      const [jxP, jyP] = toPx(jx, jy);
+      const [exP, eyP] = toPx(ex, ey);
+      scCtx.strokeStyle = color;
+      scCtx.lineWidth = 5;
+      scCtx.lineCap = 'round';
+      scCtx.lineJoin = 'round';
+      scCtx.beginPath(); scCtx.moveTo(bx, by); scCtx.lineTo(jxP, jyP); scCtx.lineTo(exP, eyP); scCtx.stroke();
+      scCtx.fillStyle = '#0f172a';
+      scCtx.beginPath(); scCtx.arc(bx, by, 6, 0, Math.PI * 2); scCtx.fill();
+      scCtx.fillStyle = color;
+      scCtx.beginPath(); scCtx.arc(jxP, jyP, 4.5, 0, Math.PI * 2); scCtx.fill();
+      scCtx.fillStyle = ik.valid ? '#16a34a' : '#dc2626';
+      scCtx.beginPath(); scCtx.arc(exP, eyP, 5.5, 0, Math.PI * 2); scCtx.fill();
+    }
+    drawOne(-90, lik, '#2563eb');
+    drawOne(90, rik, '#7c3aed');
+
+    const [tx, ty] = toPx(scTarget.x, scTarget.y);
+    scCtx.strokeStyle = '#dc2626';
+    scCtx.lineWidth = 1.5;
+    scCtx.beginPath(); scCtx.arc(tx, ty, 7, 0, Math.PI * 2); scCtx.stroke();
+  }
+  renderScara();
+
+  // Delta 3-DOF interactive visualization (f=120, e=40, rf=110, re=240 mm)
+  const dtCanvas = document.getElementById('delta-canvas');
+  const dtCtx = dtCanvas.getContext('2d');
+  const slDx = document.getElementById('sl-dx');
+  const slDy = document.getElementById('sl-dy');
+  const slDz = document.getElementById('sl-dz');
+  const COS120 = -8192, SIN120 = 14189;
+
+  function deltaIkYz(f, e, rf, re, x0, y0, z0) {
+    if (z0 === 0) return { theta: 0, ok: false };
+    const y1 = y0 - e;
+    const k = (x0 * x0 + y1 * y1 + z0 * z0 + rf * rf - re * re - f * f) / 2;
+    const a = k / z0;
+    const b = -(y1 + f) / z0;
+    const A = 1 + b * b;
+    const Bh = f + a * b;
+    const C = f * f - rf * rf + a * a;
+    const d = Bh * Bh - A * C;
+    const ok = d > 0;
+    const sd = ok ? Math.sqrt(d) : 0;
+    const yj = (-Bh - sd) / A;
+    const zj = a + b * yj;
+    const theta = sbpAtan2(Math.round(-zj * 256), Math.round(-(yj + f) * 256));
+    return { theta, ok };
+  }
+
+  function rot120(x, y, dir) {
+    const s = dir >= 0 ? SIN120 : -SIN120;
+    return [
+      Math.trunc((x * COS120 - y * s) / 16384),
+      Math.trunc((x * s + y * COS120) / 16384)
+    ];
+  }
+
+  function renderDelta() {
+    const f = 120, e = 40, rf = 110, re = 240;
+    const x = parseInt(slDx.value, 10);
+    const y = parseInt(slDy.value, 10);
+    const z = parseInt(slDz.value, 10);
+    document.getElementById('lbl-dx').textContent = `${x} mm`;
+    document.getElementById('lbl-dy').textContent = `${y} mm`;
+    document.getElementById('lbl-dz').textContent = `${z} mm`;
+
+    const r1 = rot120(x, y, 1);
+    const r2 = rot120(x, y, -1);
+    const a0 = deltaIkYz(f, e, rf, re, x, y, z);
+    const a1 = deltaIkYz(f, e, rf, re, r1[0], r1[1], z);
+    const a2 = deltaIkYz(f, e, rf, re, r2[0], r2[1], z);
+    const valid = a0.ok && a1.ok && a2.ok;
+
+    document.getElementById('dt-ang').textContent =
+      `${sbpToDeg(a0.theta).toFixed(0)}°, ${sbpToDeg(a1.theta).toFixed(0)}°, ${sbpToDeg(a2.theta).toFixed(0)}°`;
+    document.getElementById('dt-stat').textContent = valid ? 'OK (0 NaN)' : 'DISC<=0 CLAMP (0 NaN)';
+
+    // Isometric projection
+    const w = dtCanvas.width, h = dtCanvas.height;
+    dtCtx.clearRect(0, 0, w, h);
+    const iso = (px, py, pz) => [
+      230 + (px - py * 0.55) * 0.72,
+      62 - pz * 0.72 + (px * 0.12 + py * 0.25) * 0.72
+    ];
+
+    const armAngles = [0, 2 * Math.PI / 3, -2 * Math.PI / 3];
+    const thetas = [a0.theta, a1.theta, a2.theta];
+    const colors = ['#2563eb', '#7c3aed', '#0891b2'];
+
+    const basePts = [], effPts = [];
+    for (let i = 0; i < 3; i++) {
+      const ang = armAngles[i] - Math.PI / 2;
+      const dx = Math.cos(ang), dy = Math.sin(ang);
+      const bx = dx * f, by = dy * f;
+      const cs = sbpCosSin(thetas[i]);
+      const cr = cs.c / 16384, sr = cs.s / 16384;
+      const jx = dx * (f + rf * cr), jy = dy * (f + rf * cr), jz = -rf * sr;
+      const ex = x + dx * e, ey = y + dy * e, ez = z;
+      basePts.push(iso(bx, by, 0));
+      effPts.push(iso(ex, ey, ez));
+
+      const bp = iso(bx, by, 0);
+      const jp = iso(jx, jy, jz);
+      const ep = iso(ex, ey, ez);
+
+      // Upper arm
+      dtCtx.strokeStyle = colors[i];
+      dtCtx.lineWidth = 5;
+      dtCtx.lineCap = 'round';
+      dtCtx.beginPath(); dtCtx.moveTo(bp[0], bp[1]); dtCtx.lineTo(jp[0], jp[1]); dtCtx.stroke();
+      // Forearm rod
+      dtCtx.strokeStyle = valid ? '#475569' : '#dc2626';
+      dtCtx.lineWidth = 2.5;
+      dtCtx.beginPath(); dtCtx.moveTo(jp[0], jp[1]); dtCtx.lineTo(ep[0], ep[1]); dtCtx.stroke();
+      dtCtx.fillStyle = colors[i];
+      dtCtx.beginPath(); dtCtx.arc(jp[0], jp[1], 4, 0, Math.PI * 2); dtCtx.fill();
+    }
+
+    // Base & effector triangles
+    dtCtx.strokeStyle = '#0f172a'; dtCtx.lineWidth = 2;
+    dtCtx.beginPath();
+    dtCtx.moveTo(basePts[0][0], basePts[0][1]);
+    dtCtx.lineTo(basePts[1][0], basePts[1][1]);
+    dtCtx.lineTo(basePts[2][0], basePts[2][1]);
+    dtCtx.closePath(); dtCtx.stroke();
+
+    dtCtx.fillStyle = valid ? 'rgba(22,163,74,0.22)' : 'rgba(220,38,38,0.22)';
+    dtCtx.strokeStyle = valid ? '#16a34a' : '#dc2626';
+    dtCtx.lineWidth = 2.5;
+    dtCtx.beginPath();
+    dtCtx.moveTo(effPts[0][0], effPts[0][1]);
+    dtCtx.lineTo(effPts[1][0], effPts[1][1]);
+    dtCtx.lineTo(effPts[2][0], effPts[2][1]);
+    dtCtx.closePath(); dtCtx.fill(); dtCtx.stroke();
+  }
+  [slDx, slDy, slDz].forEach(el => el.addEventListener('input', renderDelta));
+  renderDelta();
+})();
+</script>
+</body>
+</html>
