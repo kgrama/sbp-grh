@@ -168,6 +168,58 @@
       </tbody>
     </table>
 
+    <h2 id="riscv-bench">Detailed Comparison: Stock Ibex ALU vs SBP ALU (Synth · TB · QEMU)</h2>
+    <p class="sub">
+      Stock LowRISC Ibex SystemVerilog (<code>riscv/ibex/rtl/ibex_alu.sv</code> with <code>RV32BNone</code> and
+      <code>ibex_multdiv_fast.sv</code>) converted via <code>sv2v</code> and synthesized side-by-side with Yosys 0.66
+      against Coq-lowered SBP RTL. All numbers below are measured directly on this host.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Block (<code>W = 32</code>)</th>
+          <th>Artix-7 (<code>xc7</code>) Cells</th>
+          <th>FF</th>
+          <th>DSP / BRAM</th>
+          <th>Depth (<code>ltp</code>)</th>
+          <th>ECP5 Cells</th>
+          <th>ECP5 DSP</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Stock <code>ibex_alu</code> (<code>RV32BNone</code>)</td><td><code>707</code></td><td><code>0</code></td><td><code>0 / 0</code></td><td><code>20</code></td><td><code>670</code></td><td><code>0</code></td></tr>
+        <tr><td>Stock <code>ibex_multdiv_fast</code> (<code>RV32M</code>)</td><td><code>1,254</code></td><td><code>81</code></td><td><strong><code>1</code> DSP48E1</strong> / 0</td><td><strong><code>43</code></strong></td><td><code>1,112</code></td><td><strong><code>1</code> MULT18X18D</strong></td></tr>
+        <tr><td><strong>Stock Ibex Total (<code>ALU + MultDiv</code>)</strong></td><td><strong><code>1,961</code></strong></td><td><strong><code>81</code></strong></td><td><strong><code>1</code> DSP / 0</strong></td><td><strong><code>43</code></strong></td><td><strong><code>1,782</code></strong></td><td><strong><code>1</code> DSP</strong></td></tr>
+        <tr><td>SBP <code>sbp_mirror_adder_lowered</code> only</td><td><strong><code>538</code></strong></td><td><code>0</code></td><td><code>0 / 0</code></td><td><strong><code>20</code></strong></td><td>—</td><td><code>0</code></td></tr>
+        <tr><td><strong>SBP <code>sbp_alu_replace</code> (<code>34/34</code> ops)</strong></td><td><strong><code>2,276</code></strong></td><td><strong><code>0</code></strong></td><td><strong><code>0 / 0</code></strong></td><td><strong><code>43</code></strong></td><td><strong><code>2,349</code></strong></td><td><strong><code>0</code></strong></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Simulation Testbenches (<code>iverilog -g2005</code> + <code>vvp</code>)</h3>
+    <table>
+      <thead>
+        <tr><th>Testbench</th><th>Result</th><th>Coverage</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>tb_ibex_alu.v</code> (stock <code>ibex_alu</code>)</td><td><strong>4 / 4 pass</strong></td><td><code>ALU_ADD</code>, <code>ALU_SUB</code>, silent mod-<code>2<sup>32</sup></code> wraparound overflow, equality flag</td></tr>
+        <tr><td><code>tb_sbp_alu_replace.v</code> (Option 2)</td><td><strong>16 / 16 pass</strong></td><td><code>0x33</code> <code>ADD</code>/<code>SUB</code>/<code>MUL</code>/<code>DIV</code>, <code>0x0B</code> <code>CANCEL_ZERO</code>/<code>MUL3</code>/<code>NEG</code>/<code>RECIP</code>/<code>CMUL</code>/sentinels, <code>0x2B</code> <code>RMUL</code> (<code>beta+1</code>), illegal reject</td></tr>
+        <tr><td><code>tb_sbp_ext_fpu.v</code> (Option 1)</td><td><strong>16 / 16 pass</strong></td><td>Rejects <code>0x33</code> (1 cyc), all <code>0x0B</code>/<code>0x2B</code> ops (1 cyc std, 2 cyc <code>CMUL</code>)</td></tr>
+        <tr><td><code>tb_sbp_ibex_ucode.v</code> (Option 3)</td><td><strong>32 / 32 pass</strong></td><td>Full 8-phase singleton FSM + PC/<code>mcycle</code>/<code>minstret</code>/<code>beta</code>/<code>acc</code> (7 cyc std, 8 cyc complex)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>QEMU Bare-Metal RV32IM Run (<code>qemu-system-riscv32 -M virt</code>)</h3>
+    <p class="sub">
+      Compiled with <code>sbp/riscv-gcc:latest</code> (<code>-march=rv32im -mabi=ilp32 -O2 -ffreestanding -nostdlib</code>)
+      and executed on <code>qemu-system-riscv32 -M virt -bios none -nographic</code>:
+    </p>
+    <pre class="code-view">QEMU_RV32IM PASS=5 FAIL=0 RMUL_BETA=0x80000001 STOCK_CYC=185518 SBP_SW_CYC=180596 SINK=0x8aff84c0</pre>
+    <p class="sub" style="margin-top:6px;font-size:12.5px">
+      10,000 iterations of <code>add+sub+mul+div</code>: stock RV32IM <code>185,518</code> vs SBP-32 mirror-adder SW ops <code>180,596</code> (<code>-2.7%</code>).
+      Functional checks verify <code>ADD</code>, <code>SUB</code>, <code>MUL</code>, <code>DIV</code>, and <code>RMUL</code> self-scaling (<code>beta = 0x80000001</code>).
+      Note: QEMU <code>rdcycle</code> reflects emulator translation timing, not cycle-accurate silicon IPC.
+    </p>
+
     <h2 id="riscv-artifacts">Explore Existing Artifacts</h2>
     <div class="entries">
       <a class="entry" href="#microcode"><h3>Microcode Sequencer</h3><p>8-phase singleton FSM, 18 microcode sequences (incl. table-free CORDIC), self-scaling dynamic range, and synthesis logs.</p></a>
