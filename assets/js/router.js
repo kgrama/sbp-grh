@@ -58,6 +58,13 @@ function sideNav(r) {
       sideLink("#riscv/bench", "", "Stock vs SBP Bench", r.view === "bench") +
       sideLink("#riscv/artifacts", "", "Artifacts & Docs", r.view === "artifacts");
   }
+  if (r.tab === "llm") {
+    return `<div class="side-h">LLM on SBP</div>` +
+      sideLink("#llm/overview", "", "Exact Integer Kernels", !r.view || r.view === "overview") +
+      sideLink("#llm/lines", "", "N-Series LLM Map", r.view === "lines") +
+      sideLink("#llm/bench", "", "Verified Benchmarks", r.view === "bench") +
+      sideLink("#llm/artifacts", "", "Artifacts & Docs", r.view === "artifacts");
+  }
   if (r.tab === "pubs") {
     return PAPER_GROUPS.map((g) => {
       const list = PAPER_CATALOG.filter((p) => p.group === g.id);
@@ -103,8 +110,8 @@ export function routeApply() {
   d3State.active = r.tab === "engine" && r.view === "fractal";
   if (d3State.active) engineShow(r.arg);
   if (r.tab === "engine" && r.view === "modules" && r.arg) showMod(r.arg);
-  if (r.tab === "riscv" && r.view) {
-    const target = document.getElementById("riscv-" + r.view);
+  if ((r.tab === "riscv" || r.tab === "llm") && r.view) {
+    const target = document.getElementById(r.tab + "-" + r.view);
     if (target) { target.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   }
   window.scrollTo(0, 0);
