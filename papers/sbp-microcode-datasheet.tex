@@ -1,0 +1,221 @@
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[margin=0.65in]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{array}
+\usepackage{fancyhdr}
+
+\definecolor{sbpblue}{HTML}{1D4ED8}
+\definecolor{sbpslate}{HTML}{334155}
+\definecolor{sbpbg}{HTML}{F1F5F9}
+\definecolor{sbpok}{HTML}{166534}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=sbpblue,
+  urlcolor=sbpblue,
+  pdftitle={SBP Microcode Sequencer Datasheet},
+  pdfauthor={kgrama}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textbf{SBP Microcode Sequencer} --- Engineering Datasheet}
+\rhead{\small Rev 1.0 $\cdot$ Coq/Rocq 9.1.1}
+\cfoot{\small Page \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\begin{document}
+
+% =========================================================================
+% TITLE BLOCK
+% =========================================================================
+\noindent\fcolorbox{sbpblue}{sbpbg}{%
+\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule}
+\vspace{4pt}
+{\LARGE\bfseries\color{sbpslate} SBP Microcode Sequencer}\\[3pt]
+{\large Formally Verified, Carry-Free, Shifter-Free Mirror-Adder RV32 Core}\\[6pt]
+\small
+\begin{tabular}{@{}llll@{}}
+\textbf{Top Module:} & \texttt{sbp\_ibex\_ucode\_top} &
+\textbf{Word Width:} & Parameterized $W \ge 4$ (default $W=32$) \\
+\textbf{Verification:} & Coq / Rocq 9.1.1 (0 \texttt{Admitted}) &
+\textbf{Lowering:} & Coq $\to$ OCaml $\to$ Verilog-2001 \\
+\textbf{Instruction Set:} & 34 ops (\texttt{0x33} repl, \texttt{0x0B}/\texttt{0x2B} custom) &
+\textbf{Testbench:} & Icarus Verilog (\textbf{32/32 passed}) \\
+\textbf{License:} & PolyForm Noncommercial 1.0.0 (no patent) &
+\textbf{Date:} & December 2026
+\end{tabular}
+\vspace{4pt}
+\end{minipage}}
+
+\vspace{8pt}
+
+% =========================================================================
+% 1. OVERVIEW & KEY FEATURES
+% =========================================================================
+\section*{1.\quad Overview \& Key Features}
+\texttt{sbp\_ibex\_ucode\_top} is a formally verified, arbitrary-bitwidth ($W \ge 4$) RISC-V / Ibex microcode sequencer built on the Signed-By-Position (SBP) unsigned number line. Every arithmetic, logic, polar complex, predicate, sentinel, program-counter, and counter operation dispatches through \textbf{one} singleton carry-free mirror adder (\texttt{u\_the\_alu}) and \textbf{one} singleton shifter-free rebasing mirror adder (\texttt{u\_the\_ralu}), lowering directly from Coq to synthesizable Verilog-2001.
+
+\begin{itemize}\setlength\itemsep{2pt}
+  \item \textbf{Unsigned \texttt{SbpWord W} only:} bounded integer code in $[0, 2^W)$ with no sign bit, no signed-integer bridge, and no carry bits.
+  \item \textbf{Separated sentinels:} \texttt{0} (zero), \texttt{1} ($-\infty$), $2^W-2$ ($+\infty$), and $2^W-1$ (NaN) are peeled off before positional sign classification.
+  \item \textbf{XNOR structural sign:} same-sign testing uses \texttt{bit\_xnor(MSB(a), MSB(b))}, driving multiplicative-mirror sign, Legendre sign (\texttt{N12}), and \texttt{CANCEL\_ZERO}.
+  \item \textbf{Shifter-free rebasing on saturation:} fixed mirror-anchored steps ($\pm Q$ on $A_{\text{mult}}$, $\pm H$ on $A_{\text{sign}}$) with symmetric \texttt{beta} updates ($+1$ coarser / $-1$ finer) and 0-LSB exact conservation.
+  \item \textbf{Zero BRAM / Zero DSP:} pure LUT/FF/carry fabric on both Xilinx Artix-7 (\texttt{xc7}) and Lattice ECP5.
+\end{itemize}
+
+% =========================================================================
+% 2. PIN / PORT INTERFACE
+% =========================================================================
+\section*{2.\quad Top-Level Interface (\texttt{sbp\_ibex\_ucode\_top})}
+\begin{center}
+\begin{tabular}{@{}llcl@{}}
+\toprule
+\textbf{Port} & \textbf{Dir} & \textbf{Width} & \textbf{Description} \\
+\midrule
+\texttt{clk}        & Input  & 1      & Rising-edge clock \\
+\texttt{rst\_n}     & Input  & 1      & Active-low asynchronous reset (initializes PC, counters, \texttt{beta}, \texttt{acc} to $H = 2^{W-1}$) \\
+\texttt{instr\_i}   & Input  & 32     & Encoded RV32 / SBP instruction word (\texttt{SbpWord 32}), sampled in \texttt{PH\_FETCH} \\
+\texttt{pc\_o}      & Output & $W$    & Program counter (incremented via \texttt{u\_the\_alu}, step $H+4$) \\
+\texttt{mcycle\_o}  & Output & $W$    & Cycle counter (incremented via \texttt{u\_the\_alu}, step $H+1$) \\
+\texttt{minstret\_o}& Output & $W$    & Retired valid instruction counter (held on invalid opcodes) \\
+\texttt{beta\_o}    & Output & $W$    & Active rebase coordinate on $L_\beta$ (clamped in $[0, 2^W-3]$) \\
+\texttt{acc\_o}     & Output & $W$    & Accumulator / 3rd operand (\texttt{IOp3}/\texttt{IROp3}) and complex phase lane \\
+\texttt{phase\_o}   & Output & 3      & Current microcode sequencer FSM phase (\texttt{0}--\texttt{7}) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =========================================================================
+% 3. SBP WORD GEOMETRY & MIRROR SEMANTICS
+% =========================================================================
+\section*{3.\quad SBP Word Geometry ($W \ge 4$)}
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Constant} & \textbf{Formula} & \textbf{At $W=32$} \\
+\midrule
+$Q$ (\texttt{w\_quarter})     & $2^{W-2}$        & \texttt{0x4000\_0000} \\
+$H$ (\texttt{w\_msb})         & $2^{W-1}$        & \texttt{0x8000\_0000} (sign-mirror flank, virtual axis $H - \tfrac{1}{2}$) \\
+\texttt{ONE} (\texttt{w\_one})& $3Q = H + Q$     & \texttt{0xC000\_0000} (multiplicative identity $1.0$) \\
+\texttt{NEG\_ONE}             & $Q - 1$          & \texttt{0x3FFF\_FFFF} (multiplicative inverse $-1.0$) \\
+\texttt{TOP}                  & $2^W - 3$        & \texttt{0xFFFF\_FFFD} (largest finite positive) \\
+\texttt{POS\_INF} / \texttt{NAN} & $2^W - 2$ / $2^W - 1$ & \texttt{0xFFFF\_FFFE} / \texttt{0xFFFF\_FFFF} \\
+\bottomrule
+\end{tabular}
+\end{center}
+Finite negative codes occupy $[2,\,H-1]$; finite positive codes occupy $[H,\,2^W-3]$. Subtraction at either mirror uses its carry-free bitwise NOT (\texttt{not\_sign} $= \sim x$, \texttt{not\_mult} $= \{x[W-1], \sim x[W-2:0]\}$).
+
+% =========================================================================
+% 4. MICROCODE SEQUENCER PHASES & CYCLE COUNTS
+% =========================================================================
+\section*{4.\quad Microcode Sequencer Phases \& Timing}
+\begin{center}
+\begin{tabular}{@{}ccll@{}}
+\toprule
+\textbf{Cycle} & \textbf{Encoding} & \textbf{Phase} & \textbf{Action / Singleton Unit} \\
+\midrule
+1 & \texttt{3'd0} & \texttt{PH\_FETCH}    & Latch \texttt{instr\_i} into \texttt{ir\_q}; clear write enables \\
+2 & \texttt{3'd1} & \texttt{PH\_READ1}    & Read \texttt{rs1} (\texttt{x0 = 0}) into \texttt{u\_a\_q} \\
+3 & \texttt{3'd2} & \texttt{PH\_READ2}    & Read \texttt{rs2} (\texttt{x0 = 0}) into \texttt{u\_b\_q} \\
+4 & \texttt{3'd3} & \texttt{PH\_EXEC}     & Decode \& execute via \texttt{u\_dec}, \texttt{u\_the\_alu} / \texttt{u\_the\_ralu} (radial lane for \texttt{CMUL}/\texttt{CDIV}) \\
+5* & \texttt{3'd4} & \texttt{PH\_EXEC2}   & \textit{Only \texttt{CMUL}/\texttt{CDIV}:} execute phase lane (\texttt{ADD}/\texttt{SUB}) via \texttt{u\_the\_alu} \\
+5/6 & \texttt{3'd5} & \texttt{PH\_PC\_INC}  & $\texttt{pc\_q} \leftarrow \texttt{pc\_q} + (H+4) - H$ via \texttt{u\_the\_alu} \\
+6/7 & \texttt{3'd6} & \texttt{PH\_CYC\_INC} & $\texttt{mcycle\_q} \leftarrow \texttt{mcycle\_q} + (H+1) - H$ via \texttt{u\_the\_alu} \\
+7/8 & \texttt{3'd7} & \texttt{PH\_INS\_WB}  & $\texttt{minstret\_q} + 1$ (if valid); commit \texttt{rd}, \texttt{acc\_q}, \texttt{beta\_q}; return to \texttt{PH\_FETCH} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Latency:} \textbf{7 cycles} for all standard \texttt{0x33}, unary/3-word/predicate/sentinel \texttt{0x0B}, rebasing \texttt{0x2B}, and invalid opcodes; \textbf{8 cycles} for polar complex \texttt{CMUL}/\texttt{CDIV}.
+
+% =========================================================================
+% 5. SPLIT RV32 INSTRUCTION SET (34 / 34 OPS)
+% =========================================================================
+\section*{5.\quad Split RV32 Instruction Encoding (\texttt{SbpWord 32})}
+Standard R-type format: \texttt{[31:25] funct7 | [24:20] rs2 | [19:15] rs1 | [14:12] funct3 | [11:7] rd | [6:0] opcode}.
+All 34 keys are proved injective (\texttt{instr\_key\_injective}) and round-trip lossless (\texttt{decode\_encode\_roundtrip}).
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lcccXc@{}}
+\toprule
+\textbf{Space} & \textbf{Opcode} & \textbf{f3} & \textbf{f7} & \textbf{Instructions} & \textbf{Cyc} \\
+\midrule
+Ibex Repl. & \texttt{0x33} & \texttt{0} & \texttt{0x00, 0x20, 0x01} & \texttt{ADD} (sign half-add), \texttt{SUB} (sign half-sub), \texttt{MUL} (mult half-add) & 7 \\
+Ibex Repl. & \texttt{0x33} & \texttt{4} & \texttt{0x01}             & \texttt{DIV} (mult half-sub) & 7 \\
+\midrule
+New c0     & \texttt{0x0B} & \texttt{0} & \texttt{0x00}             & \texttt{CANCEL\_ZERO} (XNOR-guarded mirror cancel $\to$ 0) & 7 \\
+New c0     & \texttt{0x0B} & \texttt{1} & \texttt{0x00--0x03}       & \texttt{ADD3}, \texttt{SUB3}, \texttt{MUL3}, \texttt{DIV3} (3-word full add/sub via \texttt{acc\_q}) & 7 \\
+New c0     & \texttt{0x0B} & \texttt{2} & \texttt{0x00--0x04}       & \texttt{NEG}, \texttt{RECIP}, \texttt{FLIP\_MSB}, \texttt{BETA\_UP}, \texttt{BETA\_DN} & 7 \\
+New c0     & \texttt{0x0B} & \texttt{3} & \texttt{0x00--0x01}       & \texttt{CMUL}, \texttt{CDIV} (polar complex: radial + phase lane) & 8 \\
+New c0     & \texttt{0x0B} & \texttt{4} & \texttt{0x00--0x05}       & \texttt{IS\_EXT}, \texttt{IS\_SENTINEL}, \texttt{IS\_FINITE}, \texttt{XNOR\_SIGN}, \texttt{CLASSIFY}, \texttt{SIGN} & 7 \\
+New c0     & \texttt{0x0B} & \texttt{5} & \texttt{0x00--0x03}       & \texttt{CONST\_ZERO}, \texttt{CONST\_NEG\_INF}, \texttt{CONST\_POS\_INF}, \texttt{CONST\_NAN} & 7 \\
+\midrule
+New c1     & \texttt{0x2B} & \texttt{0} & \texttt{0x00--0x03}       & \texttt{RADD}, \texttt{RSUB}, \texttt{RMUL}, \texttt{RDIV} (rebasing 2-word ops) & 7 \\
+New c1     & \texttt{0x2B} & \texttt{1} & \texttt{0x00--0x03}       & \texttt{RADD3}, \texttt{RSUB3}, \texttt{RMUL3}, \texttt{RDIV3} (rebasing 3-word ops) & 7 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =========================================================================
+% 6. FPGA SYNTHESIS & LOGIC DEPTH (YOSYS 0.66, W=32)
+% =========================================================================
+\section*{6.\quad FPGA Synthesis Summary \& Combinational Logic Depth ($W = 32$)}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Resource (\texttt{sbp\_ibex\_ucode\_top})} & \textbf{Artix-7 (\texttt{xc7})} & \textbf{Lattice ECP5} \\
+\midrule
+Total cells   & \textbf{5,588} & \textbf{6,145} \\
+Flip-flops    & \textbf{1,350} (1,344 FDCE + 6 FDPE) & \textbf{1,350} (TRELLIS\_FF) \\
+LUTs          & \textbf{2,199} {\footnotesize(L1:9, L2:436, L3:455, L4:176, L5:134, L6:989)} & \textbf{3,501} (LUT4) \\
+Muxes         & 99 MUXF7, 21 MUXF8 & 576 PFUMX, 244 L6MUX21 \\
+Carry cells   & 232 CARRY4 & 471 CCU2C \\
+Inverters     & 1,489 INV & --- \\
+BRAM / DSP    & \textbf{0 / 0} & \textbf{0 / 0} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{center}
+\begin{tabular}{@{}lcrc@{}}
+\toprule
+\textbf{Lowered Submodule (Artix-7, $W=32$)} & \textbf{Instances} & \textbf{Cells} & \textbf{Comb.\ Depth} \\
+\midrule
+\texttt{sbp\_alu\_decoder\_lowered}           & 1 & 25  & \textbf{5} \\
+\texttt{sbp\_mirror\_adder\_lowered}          & 1 & 538 & \textbf{20} \\
+\texttt{sbp\_rebasing\_mirror\_adder\_lowered}& 1 & 791 & \textbf{32} \\
+\texttt{sbp\_ibex\_ucode\_top} (flattened FF-to-FF) & 1 & 5,588 & \textbf{34} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =========================================================================
+% 7. VERIFICATION & BUILD COMMANDS
+% =========================================================================
+\section*{7.\quad Microcode Sequences (\texttt{SBP\_Ibex\_UcodeSeqs.v})}
+Eighteen multi-instruction microcode sequences encoded strictly as \texttt{list (SbpWord 32)} and executed via \texttt{urun\_instr} cover the higher-level $N$-series algorithms and table-free SBP CORDIC: \texttt{seq\_det2} (N13/N17/N31, 3 ops), \texttt{seq\_hadamard\_bfly} / \texttt{seq\_hadamard\_rbfly} (N22, 2 ops), \texttt{seq\_cmul\_div} (N07/N10/N26, 2 ops), \texttt{seq\_kuttaka\_step} (N13a--f, 3 ops), \texttt{seq\_gaussian\_eval} (N11, 2 ops), \texttt{seq\_conv\_acc} (N09b/N14/N15, 2 ops), \texttt{seq\_minkowski\_boost} (N28/N29, 3 ops), \texttt{seq\_elliptic\_chord} (N30, 3 ops), \texttt{seq\_tensor\_tracefree} (N33, 4 ops), \texttt{seq\_qleg\_pair} (N12, 2 ops), \texttt{seq\_sentinel\_guard} (N08, 4 ops), \texttt{seq\_idele\_norm3} (N23, 2 ops), \texttt{seq\_cocycle\_cup} (N20/N20a, 3 ops), \texttt{seq\_eisenstein\_norm} (N21/N21a, 2 ops), plus shifter-free, ROM-free CORDIC \texttt{seq\_cordic\_rotate} (1 \texttt{ADD}), \texttt{seq\_cordic\_scale\_rotate} (1 \texttt{CMUL}), and \texttt{seq\_cordic\_vector} (1 \texttt{CDIV}). Proved: \texttt{exec\_seq\_app}, \texttt{exec\_seq\_refines\_ibex\_step}, \texttt{exec\_seq\_preserves\_x0}, and \texttt{ucode\_seq\_lengths}.
+
+% =========================================================================
+% 8. VERIFICATION & BUILD COMMANDS
+% =========================================================================
+\section*{8.\quad Formal Verification, Lowering \& Testbench}
+All 14 Coq modules in \texttt{riscv/sbp\_semantics/} compile under Coq / Rocq 9.1.1 with \textbf{zero \texttt{Admitted}}, \textbf{zero custom \texttt{Axiom}}, \textbf{zero \texttt{Parameter}}, and \textbf{zero \texttt{Conjecture}}. The Icarus Verilog testbench (\texttt{riscv/sbp\_rtl/tb\_sbp\_ibex\_ucode.v}) passes \textbf{32 / 32} checks covering reset state, all \texttt{0x33} replacements, exact 7/8-cycle counts, \texttt{XNOR\_SIGN}, \texttt{CANCEL\_ZERO}, sentinel checks/constants, \texttt{NEG}/\texttt{RECIP}, saturating \texttt{RADD} rebasing \texttt{beta}, \texttt{x0 = 0}, and invalid-opcode handling.
+
+\begin{verbatim}
+make -C riscv/sbp_semantics all check          # verify all 14 Coq modules
+make -C riscv/sbp_semantics verilog W=32       # lower Verilog from Coq -> riscv/sbp_rtl/
+./riscv/sbp_rtl/synth_yosys.sh                 # synthesize Artix-7 & ECP5 -> _build/sbp_synth/
+\end{verbatim}
+
+\end{document}

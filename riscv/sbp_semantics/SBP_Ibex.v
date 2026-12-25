@@ -5,13 +5,13 @@
 
     Replaces Ibex's internal carry-chain datapaths with SBP-word-only,
     carry-free, shifter-free mirror adders:
-      1. Program Counter (`pc_step`, `pc_branch`, `pc_jalr`, `pc_next`)
-      2. Internal Counters (`ctr_inc`, `ctr_reset`, `rctr_inc` for `mcycle`
-         and `minstret`)
-      3. Register File (x0 hardwired to `sw_zero`) + Full Core Step
-         (`ibex_step`) decoding `SbpWord 32` instructions via
-         [SBP_ALU_Encoding.v] and executing through `the_alu` / `the_ralu`
-         from [SBP_SingletonALU.v].
+      1. Program Counter (`pc_inc4`, `pc_inc2`, `pc_branch`, `pc_jalr`, `pc_next`)
+      2. Internal Counters (`ctr_inc`, `ctr_add`, `rctr_inc`, `rctr_add` for
+         `mcycle` and `minstret`)
+      3. Register File (x0 hardwired to `sw_zero`) + `st_acc` (3rd operand /
+         complex second lane) + `st_beta` (rebase coordinate)
+      4. Complete `ibex_step` wiring ALL 11 `SbpInstr` constructors (all 34
+         encoded instructions) with NO `_ =>` fallthrough on valid opcodes.
 
     Zero casts, zero raw Z carry chains, zero shifters.
     Verified with Coq / Rocq Prover 9.1.1 (zero Admitted, zero custom Axioms). *)
@@ -23,10 +23,6 @@ Require Import SBP_MirrorAdder SBP_RebasingMirrorAdder
 
 Open Scope Z_scope.
 
-(** ========================================================================= *)
-(** 1. IBEX PC, COUNTERS & ALU STEP AT ARBITRARY BITWIDTH W (4 <= W)          *)
-(** ========================================================================= *)
-
 Section IbexSbp.
 
 Variable W : Z.
@@ -37,9 +33,6 @@ Let ralu := the_ralu W HW.
 Let H    := w_msb W.
 Let full := w_full W.
 
-(** Mirror-offset step words for standard counter & PC increments.
-    Because `sign_half_add a d` computes `a + (d - H)`, the word encoding
-    displacement `+k` above the sign mirror is `sw_mk (H + k)`. *)
 Definition w_step (k : Z) (Hk : 0 <= H + k < full) : SbpWord W :=
   sw_mk W (H + k) Hk.
 
@@ -52,9 +45,9 @@ Definition w_step2 : SbpWord W :=
 Definition w_step4 : SbpWord W :=
   w_step 4 (ltac:(pose proof (w_geom W HW) as Hg; fold H full in Hg; lia)).
 
-(** ------------------------------------------------------------------------- *)
-(** 1a. Program Counter (replaces Ibex IF-stage `pc_if` / `pc_id` adder)      *)
-(** ------------------------------------------------------------------------- *)
+(** ========================================================================= *)
+(** 1. PROGRAM COUNTER                                                        *)
+(** ========================================================================= *)
 
 Definition pc_inc4 (pc : SbpWord W) : SbpWord W :=
   salu_half W alu AxSign pc w_step4.
@@ -103,9 +96,9 @@ Proof.
   exact (sign_half_add_id_r W HW pc).
 Qed.
 
-(** ------------------------------------------------------------------------- *)
-(** 1b. Internal Counters (`mcycle`, `minstret`, `mhpmcounter`)               *)
-(** ------------------------------------------------------------------------- *)
+(** ========================================================================= *)
+(** 2. INTERNAL COUNTERS (`mcycle`, `minstret`, `mhpmcounter`)                *)
+(** ========================================================================= *)
 
 Definition ctr_reset : SbpWord W := sw_msb W HW.
 
@@ -140,15 +133,40 @@ Proof.
   exact (sign_half_add_id_r W HW ctr).
 Qed.
 
-(** ------------------------------------------------------------------------- *)
-(** 1c. Ibex Register File & Core State (x0 hardwired to `sw_zero`)           *)
-(** ------------------------------------------------------------------------- *)
+(** ========================================================================= *)
+(** 3. SBP-WORD ENCODING OF PREDICATES, SIGN & CLASS                          *)
+(** ========================================================================= *)
+
+Definition bool_to_sw (b : bool) : SbpWord W :=
+  if b then sw_one W HW else sw_zero W HW.
+
+Definition sign_to_sw (s : option SbpSign) : SbpWord W :=
+  match s with
+  | Some SignPos => sw_one W HW
+  | Some SignNeg => sw_neg_one W HW
+  | None         => sw_zero W HW
+  end.
+
+Definition class_to_sw (c : SbpClass) : SbpWord W :=
+  match c with
+  | ClsSentinel SenZero   => sw_zero W HW
+  | ClsSentinel SenNegInf => sw_neg_inf W HW
+  | ClsSentinel SenPosInf => sw_pos_inf W HW
+  | ClsSentinel SenNaN    => sw_nan W HW
+  | ClsFinite SignPos     => sw_one W HW
+  | ClsFinite SignNeg     => sw_neg_one W HW
+  end.
+
+(** ========================================================================= *)
+(** 4. IBEX REGISTER FILE & CORE STATE                                        *)
+(** ========================================================================= *)
 
 Record IbexState : Type := mk_ibex_state {
   st_pc       : SbpWord W;
   st_mcycle   : SbpWord W;
   st_minstret : SbpWord W;
   st_beta     : SbpWord W;
+  st_acc      : SbpWord W; (** 3rd operand / complex second lane *)
   st_regs     : Z -> SbpWord W
 }.
 
@@ -159,117 +177,304 @@ Definition reg_write (st : IbexState) (rd : Z) (val : SbpWord W) : Z -> SbpWord 
   if rd =? 0 then st_regs st
   else fun i => if i =? rd then val else st_regs st i.
 
-Theorem reg_write_x0_noop : forall st val,
-  reg_read (mk_ibex_state (st_pc st) (st_mcycle st) (st_minstret st)
-                          (st_beta st) (reg_write st 0 val)) 0 = sw_zero W HW.
-Proof.
-  intros st val. unfold reg_read. reflexivity.
-Qed.
+Theorem reg_write_x0_noop : forall pc cyc ins beta acc st val,
+  reg_read (mk_ibex_state pc cyc ins beta acc (reg_write st 0 val)) 0 = sw_zero W HW.
+Proof. intros. unfold reg_read. reflexivity. Qed.
 
-Theorem reg_write_read_same : forall pc cyc ins beta st rd val,
+Theorem reg_write_read_same : forall pc cyc ins beta acc st rd val,
   rd <> 0 ->
-  reg_read (mk_ibex_state pc cyc ins beta (reg_write st rd val)) rd = val.
+  reg_read (mk_ibex_state pc cyc ins beta acc (reg_write st rd val)) rd = val.
 Proof.
-  intros pc cyc ins beta st rd val Hne.
+  intros pc cyc ins beta acc st rd val Hne.
   unfold reg_read, reg_write.
   destruct (Z.eqb_spec rd 0); [contradiction |].
   cbn [st_regs].
   rewrite Z.eqb_refl. reflexivity.
 Qed.
 
-(** ------------------------------------------------------------------------- *)
-(** 1d. Single-Cycle Ibex Execute Step (decodes `SbpWord 32`)                 *)
-(** ------------------------------------------------------------------------- *)
+(** ========================================================================= *)
+(** 5. COMPLETE SINGLE-CYCLE IBEX STEP (ALL 11 `SbpInstr` CONSTRUCTORS)       *)
+(** ========================================================================= *)
 
 Definition ibex_step (st : IbexState) (instr : SbpWord 32) : IbexState :=
-  let rd  := dec_rd instr in
-  let rs1 := reg_read st (dec_rs1 instr) in
-  let rs2 := reg_read st (dec_rs2 instr) in
-  let pc' := pc_inc4 (st_pc st) in
+  let rd   := dec_rd instr in
+  let rs1  := reg_read st (dec_rs1 instr) in
+  let rs2  := reg_read st (dec_rs2 instr) in
+  let acc  := st_acc st in
+  let beta := st_beta st in
+  let pc'  := pc_inc4 (st_pc st) in
   let cyc' := ctr_inc (st_mcycle st) in
   let ins' := ctr_inc (st_minstret st) in
   match decode_instr instr with
-  | Some (IOp2 op) =>
-      mk_ibex_state pc' cyc' ins' (st_beta st)
-                    (reg_write st rd (exec_op2 W HW op rs1 rs2))
   | Some (IOp1 op) =>
-      mk_ibex_state pc' cyc' ins' (st_beta st)
+      mk_ibex_state pc' cyc' ins' beta acc
                     (reg_write st rd (exec_op1 W HW op rs1))
+  | Some (IOp2 op) =>
+      mk_ibex_state pc' cyc' ins' beta acc
+                    (reg_write st rd (exec_op2 W HW op rs1 rs2))
+  | Some (IOp3 op) =>
+      let res := exec_op3 W HW op rs1 rs2 acc in
+      mk_ibex_state pc' cyc' ins' beta res
+                    (reg_write st rd res)
   | Some (IROp2 op) =>
-      let r := exec_rop2 W HW op rs1 rs2 (st_beta st) in
-      mk_ibex_state pc' cyc' ins' (rb_beta W r)
+      let r := exec_rop2 W HW op rs1 rs2 beta in
+      mk_ibex_state pc' cyc' ins' (rb_beta W r) acc
                     (reg_write st rd (rb_word W r))
+  | Some (IROp3 op) =>
+      let r := exec_rop3 W HW op rs1 rs2 acc beta in
+      mk_ibex_state pc' cyc' ins' (rb_beta W r) (rb_word W r)
+                    (reg_write st rd (rb_word W r))
+  | Some (ICOp2 op) =>
+      let z := exec_cop2 W HW op (rs1, rs2) (acc, beta) in
+      mk_ibex_state pc' cyc' ins' beta (snd z)
+                    (reg_write st rd (fst z))
+  | Some (IPred1 op) =>
+      mk_ibex_state pc' cyc' ins' beta acc
+                    (reg_write st rd (bool_to_sw (exec_pred1 W op rs1)))
   | Some (IConst c) =>
-      mk_ibex_state pc' cyc' ins' (st_beta st)
+      mk_ibex_state pc' cyc' ins' beta acc
                     (reg_write st rd (exec_const W HW c))
-  | _ =>
-      mk_ibex_state pc' cyc' ins' (st_beta st) (st_regs st)
+  | Some IXnorSign =>
+      mk_ibex_state pc' cyc' ins' beta acc
+                    (reg_write st rd (bool_to_sw (exec_xnor_sign W rs1 rs2)))
+  | Some IClassify =>
+      mk_ibex_state pc' cyc' ins' beta acc
+                    (reg_write st rd (class_to_sw (exec_classify W rs1)))
+  | Some ISign =>
+      mk_ibex_state pc' cyc' ins' beta acc
+                    (reg_write st rd (sign_to_sw (exec_sign W rs1)))
+  | None =>
+      mk_ibex_state pc' cyc' (st_minstret st) beta acc (st_regs st)
   end.
 
-(** Executing an encoded standard RV32I `ADD` (`0x33`) updates `rd` via the
-    singleton sign-mirror half adder, advances `pc` by `pc_inc4`, and ticks
-    both `mcycle` and `minstret` via `ctr_inc`. *)
-Theorem ibex_step_rv32_add : forall st rd rs1 rs2,
-  let instr := encode_instr (IOp2 RV_ADD) rd rs1 rs2 in
+(** ========================================================================= *)
+(** 6. STEP SOUNDNESS THEOREMS FOR EVERY INSTRUCTION CLASS                    *)
+(** ========================================================================= *)
+
+Theorem ibex_step_op1 : forall st op rd rs1 rs2,
+  let instr := encode_instr (IOp1 op) rd rs1 rs2 in
   let st'   := ibex_step st instr in
   st_pc st' = pc_inc4 (st_pc st) /\
   st_mcycle st' = ctr_inc (st_mcycle st) /\
   st_minstret st' = ctr_inc (st_minstret st) /\
-  st_beta st' = st_beta st /\
   (rd mod 32 <> 0 ->
-     reg_read st' (rd mod 32) =
-       exec_op2 W HW RV_ADD (reg_read st (rs1 mod 32)) (reg_read st (rs2 mod 32))).
+     reg_read st' (rd mod 32) = exec_op1 W HW op (reg_read st (rs1 mod 32))).
 Proof.
-  intros st rd rs1 rs2 instr st'.
+  intros st op rd rs1 rs2 instr st'.
   unfold st', ibex_step, instr.
   rewrite decode_encode_roundtrip.
-  destruct (extract_fields_roundtrip OPC_OP rd 0x0 rs1 rs2 0x00)
-    as [_ [Hrd [_ [Hrs1 [Hrs2 _]]]]].
-  unfold encode_instr in *. cbn [instr_key] in *.
-  rewrite Hrd, Hrs1, Hrs2.
+  destruct (instr_key (IOp1 op)) as [[opc f3] f7] eqn:Ek.
+  unfold encode_instr. rewrite Ek.
+  destruct (extract_fields_roundtrip opc rd f3 rs1 rs2 f7)
+    as [_ [Hrd [_ [Hrs1 _]]]].
+  cbv zeta in Hrd, Hrs1. rewrite Hrd, Hrs1.
   repeat split; try reflexivity.
   intros Hne. apply reg_write_read_same. exact Hne.
 Qed.
 
-(** Executing an encoded `RV_RADD` (`0x2B`) updates `rd` AND `st_beta` via the
-    singleton rebasing sign-mirror half adder. *)
-Theorem ibex_step_rv_radd : forall st rd rs1 rs2,
-  let instr := encode_instr (IROp2 RV_RADD) rd rs1 rs2 in
+Theorem ibex_step_op2 : forall st op rd rs1 rs2,
+  let instr := encode_instr (IOp2 op) rd rs1 rs2 in
   let st'   := ibex_step st instr in
-  let r     := exec_rop2 W HW RV_RADD (reg_read st (rs1 mod 32))
-                                      (reg_read st (rs2 mod 32)) (st_beta st) in
+  st_pc st' = pc_inc4 (st_pc st) /\
+  st_mcycle st' = ctr_inc (st_mcycle st) /\
+  st_minstret st' = ctr_inc (st_minstret st) /\
+  (rd mod 32 <> 0 ->
+     reg_read st' (rd mod 32) =
+       exec_op2 W HW op (reg_read st (rs1 mod 32)) (reg_read st (rs2 mod 32))).
+Proof.
+  intros st op rd rs1 rs2 instr st'.
+  unfold st', ibex_step, instr.
+  rewrite decode_encode_roundtrip.
+  destruct (instr_key (IOp2 op)) as [[opc f3] f7] eqn:Ek.
+  unfold encode_instr. rewrite Ek.
+  destruct (extract_fields_roundtrip opc rd f3 rs1 rs2 f7)
+    as [_ [Hrd [_ [Hrs1 [Hrs2 _]]]]].
+  cbv zeta in Hrd, Hrs1, Hrs2. rewrite Hrd, Hrs1, Hrs2.
+  repeat split; try reflexivity.
+  intros Hne. apply reg_write_read_same. exact Hne.
+Qed.
+
+Theorem ibex_step_op3 : forall st op rd rs1 rs2,
+  let instr := encode_instr (IOp3 op) rd rs1 rs2 in
+  let st'   := ibex_step st instr in
+  let res   := exec_op3 W HW op (reg_read st (rs1 mod 32))
+                                (reg_read st (rs2 mod 32)) (st_acc st) in
+  st_pc st' = pc_inc4 (st_pc st) /\
+  st_mcycle st' = ctr_inc (st_mcycle st) /\
+  st_minstret st' = ctr_inc (st_minstret st) /\
+  st_acc st' = res /\
+  (rd mod 32 <> 0 -> reg_read st' (rd mod 32) = res).
+Proof.
+  intros st op rd rs1 rs2 instr st' res.
+  unfold st', ibex_step, instr, res.
+  rewrite decode_encode_roundtrip.
+  destruct (instr_key (IOp3 op)) as [[opc f3] f7] eqn:Ek.
+  unfold encode_instr. rewrite Ek.
+  destruct (extract_fields_roundtrip opc rd f3 rs1 rs2 f7)
+    as [_ [Hrd [_ [Hrs1 [Hrs2 _]]]]].
+  cbv zeta in Hrd, Hrs1, Hrs2. rewrite Hrd, Hrs1, Hrs2.
+  repeat split; try reflexivity.
+  intros Hne. apply reg_write_read_same. exact Hne.
+Qed.
+
+Theorem ibex_step_rop2 : forall st op rd rs1 rs2,
+  let instr := encode_instr (IROp2 op) rd rs1 rs2 in
+  let st'   := ibex_step st instr in
+  let r     := exec_rop2 W HW op (reg_read st (rs1 mod 32))
+                                 (reg_read st (rs2 mod 32)) (st_beta st) in
   st_pc st' = pc_inc4 (st_pc st) /\
   st_mcycle st' = ctr_inc (st_mcycle st) /\
   st_minstret st' = ctr_inc (st_minstret st) /\
   st_beta st' = rb_beta W r /\
   (rd mod 32 <> 0 -> reg_read st' (rd mod 32) = rb_word W r).
 Proof.
-  intros st rd rs1 rs2 instr st' r.
+  intros st op rd rs1 rs2 instr st' r.
   unfold st', ibex_step, instr, r.
   rewrite decode_encode_roundtrip.
-  destruct (extract_fields_roundtrip OPC_CUSTOM1 rd 0 rs1 rs2 0)
+  destruct (instr_key (IROp2 op)) as [[opc f3] f7] eqn:Ek.
+  unfold encode_instr. rewrite Ek.
+  destruct (extract_fields_roundtrip opc rd f3 rs1 rs2 f7)
     as [_ [Hrd [_ [Hrs1 [Hrs2 _]]]]].
-  unfold encode_instr in *. cbn [instr_key] in *.
-  rewrite Hrd, Hrs1, Hrs2.
+  cbv zeta in Hrd, Hrs1, Hrs2. rewrite Hrd, Hrs1, Hrs2.
   repeat split; try reflexivity.
   intros Hne. apply reg_write_read_same. exact Hne.
 Qed.
 
-(** Self-subtraction `SUB rd, rs1, rs1` writes the sign-mirror identity `sw_msb`. *)
+Theorem ibex_step_rop3 : forall st op rd rs1 rs2,
+  let instr := encode_instr (IROp3 op) rd rs1 rs2 in
+  let st'   := ibex_step st instr in
+  let r     := exec_rop3 W HW op (reg_read st (rs1 mod 32))
+                                 (reg_read st (rs2 mod 32))
+                                 (st_acc st) (st_beta st) in
+  st_pc st' = pc_inc4 (st_pc st) /\
+  st_mcycle st' = ctr_inc (st_mcycle st) /\
+  st_minstret st' = ctr_inc (st_minstret st) /\
+  st_beta st' = rb_beta W r /\
+  st_acc st' = rb_word W r /\
+  (rd mod 32 <> 0 -> reg_read st' (rd mod 32) = rb_word W r).
+Proof.
+  intros st op rd rs1 rs2 instr st' r.
+  unfold st', ibex_step, instr, r.
+  rewrite decode_encode_roundtrip.
+  destruct (instr_key (IROp3 op)) as [[opc f3] f7] eqn:Ek.
+  unfold encode_instr. rewrite Ek.
+  destruct (extract_fields_roundtrip opc rd f3 rs1 rs2 f7)
+    as [_ [Hrd [_ [Hrs1 [Hrs2 _]]]]].
+  cbv zeta in Hrd, Hrs1, Hrs2. rewrite Hrd, Hrs1, Hrs2.
+  repeat split; try reflexivity.
+  intros Hne. apply reg_write_read_same. exact Hne.
+Qed.
+
+Theorem ibex_step_cop2 : forall st op rd rs1 rs2,
+  let instr := encode_instr (ICOp2 op) rd rs1 rs2 in
+  let st'   := ibex_step st instr in
+  let z     := exec_cop2 W HW op (reg_read st (rs1 mod 32), reg_read st (rs2 mod 32))
+                                 (st_acc st, st_beta st) in
+  st_acc st' = snd z /\
+  (rd mod 32 <> 0 -> reg_read st' (rd mod 32) = fst z).
+Proof.
+  intros st op rd rs1 rs2 instr st' z.
+  unfold st', ibex_step, instr, z.
+  rewrite decode_encode_roundtrip.
+  destruct (instr_key (ICOp2 op)) as [[opc f3] f7] eqn:Ek.
+  unfold encode_instr. rewrite Ek.
+  destruct (extract_fields_roundtrip opc rd f3 rs1 rs2 f7)
+    as [_ [Hrd [_ [Hrs1 [Hrs2 _]]]]].
+  cbv zeta in Hrd, Hrs1, Hrs2. rewrite Hrd, Hrs1, Hrs2.
+  split; [reflexivity | intros Hne; apply reg_write_read_same; exact Hne].
+Qed.
+
+Theorem ibex_step_pred1 : forall st op rd rs1 rs2,
+  rd mod 32 <> 0 ->
+  reg_read (ibex_step st (encode_instr (IPred1 op) rd rs1 rs2)) (rd mod 32) =
+    bool_to_sw (exec_pred1 W op (reg_read st (rs1 mod 32))).
+Proof.
+  intros st op rd rs1 rs2 Hne. unfold ibex_step.
+  rewrite decode_encode_roundtrip.
+  destruct (instr_key (IPred1 op)) as [[opc f3] f7] eqn:Ek.
+  unfold encode_instr. rewrite Ek.
+  destruct (extract_fields_roundtrip opc rd f3 rs1 rs2 f7)
+    as [_ [Hrd [_ [Hrs1 _]]]].
+  cbv zeta in Hrd, Hrs1. rewrite Hrd, Hrs1.
+  apply reg_write_read_same. exact Hne.
+Qed.
+
+Theorem ibex_step_const : forall st c rd rs1 rs2,
+  rd mod 32 <> 0 ->
+  reg_read (ibex_step st (encode_instr (IConst c) rd rs1 rs2)) (rd mod 32) =
+    exec_const W HW c.
+Proof.
+  intros st c rd rs1 rs2 Hne. unfold ibex_step.
+  rewrite decode_encode_roundtrip.
+  destruct (instr_key (IConst c)) as [[opc f3] f7] eqn:Ek.
+  unfold encode_instr. rewrite Ek.
+  destruct (extract_fields_roundtrip opc rd f3 rs1 rs2 f7)
+    as [_ [Hrd _]].
+  cbv zeta in Hrd. rewrite Hrd.
+  apply reg_write_read_same. exact Hne.
+Qed.
+
+Theorem ibex_step_xnor_sign : forall st rd rs1 rs2,
+  rd mod 32 <> 0 ->
+  reg_read (ibex_step st (encode_instr IXnorSign rd rs1 rs2)) (rd mod 32) =
+    bool_to_sw (exec_xnor_sign W (reg_read st (rs1 mod 32)) (reg_read st (rs2 mod 32))).
+Proof.
+  intros st rd rs1 rs2 Hne. unfold ibex_step.
+  rewrite decode_encode_roundtrip.
+  destruct (extract_fields_roundtrip OPC_CUSTOM0 rd 4 rs1 rs2 3)
+    as [_ [Hrd [_ [Hrs1 [Hrs2 _]]]]].
+  unfold encode_instr. cbn [instr_key]. rewrite Hrd, Hrs1, Hrs2.
+  apply reg_write_read_same. exact Hne.
+Qed.
+
+Theorem ibex_step_classify : forall st rd rs1 rs2,
+  rd mod 32 <> 0 ->
+  reg_read (ibex_step st (encode_instr IClassify rd rs1 rs2)) (rd mod 32) =
+    class_to_sw (exec_classify W (reg_read st (rs1 mod 32))).
+Proof.
+  intros st rd rs1 rs2 Hne. unfold ibex_step.
+  rewrite decode_encode_roundtrip.
+  destruct (extract_fields_roundtrip OPC_CUSTOM0 rd 4 rs1 rs2 4)
+    as [_ [Hrd [_ [Hrs1 _]]]].
+  unfold encode_instr. cbn [instr_key]. rewrite Hrd, Hrs1.
+  apply reg_write_read_same. exact Hne.
+Qed.
+
+Theorem ibex_step_sign : forall st rd rs1 rs2,
+  rd mod 32 <> 0 ->
+  reg_read (ibex_step st (encode_instr ISign rd rs1 rs2)) (rd mod 32) =
+    sign_to_sw (exec_sign W (reg_read st (rs1 mod 32))).
+Proof.
+  intros st rd rs1 rs2 Hne. unfold ibex_step.
+  rewrite decode_encode_roundtrip.
+  destruct (extract_fields_roundtrip OPC_CUSTOM0 rd 4 rs1 rs2 5)
+    as [_ [Hrd [_ [Hrs1 _]]]].
+  unfold encode_instr. cbn [instr_key]. rewrite Hrd, Hrs1.
+  apply reg_write_read_same. exact Hne.
+Qed.
+
 Theorem ibex_step_sub_self : forall st rd rs1,
   rd mod 32 <> 0 ->
-  let instr := encode_instr (IOp2 RV_SUB) rd rs1 rs1 in
-  reg_read (ibex_step st instr) (rd mod 32) = sw_msb W HW.
+  reg_read (ibex_step st (encode_instr (IOp2 RV_SUB) rd rs1 rs1)) (rd mod 32) =
+    sw_msb W HW.
 Proof.
-  intros st rd rs1 Hne instr.
-  unfold ibex_step, instr.
-  rewrite decode_encode_roundtrip.
-  destruct (extract_fields_roundtrip OPC_OP rd 0x0 rs1 rs1 0x20)
-    as [_ [Hrd [_ [Hrs1 [Hrs2 _]]]]].
-  unfold encode_instr in *. cbn [instr_key] in *.
-  rewrite Hrd, Hrs1, Hrs2.
-  rewrite reg_write_read_same by exact Hne.
-  apply exec_sub_self.
+  intros st rd rs1 Hne.
+  pose proof (ibex_step_op2 st RV_SUB rd rs1 rs1) as [_ [_ [_ Hres]]].
+  rewrite Hres by exact Hne. apply exec_sub_self.
+Qed.
+
+Theorem ibex_step_invalid_noop : forall st instr,
+  decode_instr instr = None ->
+  let st' := ibex_step st instr in
+  st_pc st' = pc_inc4 (st_pc st) /\
+  st_mcycle st' = ctr_inc (st_mcycle st) /\
+  st_minstret st' = st_minstret st /\
+  st_beta st' = st_beta st /\
+  st_acc st' = st_acc st /\
+  st_regs st' = st_regs st.
+Proof.
+  intros st instr Hnone st'. unfold st', ibex_step.
+  rewrite Hnone. repeat split; reflexivity.
 Qed.
 
 End IbexSbp.

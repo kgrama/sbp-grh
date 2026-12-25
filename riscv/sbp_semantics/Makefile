@@ -14,11 +14,14 @@ SRCS := \
 	SBP_ALU_Analysis.v \
 	SBP_ALU_Algebra.v \
 	SBP_ALU_Encoding.v \
-	SBP_Ibex.v
+	SBP_Ibex.v \
+	SBP_Ibex_Microcode.v \
+	SBP_Ibex_UcodeSeqs.v \
+	SBP_VerilogLower.v
 
 VOS := $(SRCS:.v=.vo)
 
-.PHONY: all check clean
+.PHONY: all check verilog clean
 
 all: $(VOS)
 
@@ -57,6 +60,20 @@ SBP_ALU_Encoding.vo: SBP_ALU_Encoding.v SBP_MirrorAdder.vo SBP_ALU_ISA.vo
 
 SBP_Ibex.vo: SBP_Ibex.v SBP_MirrorAdder.vo SBP_RebasingMirrorAdder.vo SBP_Line_Core.vo SBP_SingletonALU.vo SBP_ALU_ISA.vo SBP_ALU_Encoding.vo
 	$(COQC) $(COQFLAGS) $<
+
+SBP_Ibex_Microcode.vo: SBP_Ibex_Microcode.v SBP_MirrorAdder.vo SBP_RebasingMirrorAdder.vo SBP_Line_Core.vo SBP_SingletonALU.vo SBP_ALU_ISA.vo SBP_ALU_Encoding.vo SBP_Ibex.vo
+	$(COQC) $(COQFLAGS) $<
+
+SBP_Ibex_UcodeSeqs.vo: SBP_Ibex_UcodeSeqs.v SBP_MirrorAdder.vo SBP_RebasingMirrorAdder.vo SBP_ALU_ISA.vo SBP_ALU_Encoding.vo SBP_Ibex.vo SBP_Ibex_Microcode.vo
+	$(COQC) $(COQFLAGS) $<
+
+SBP_VerilogLower.vo: SBP_VerilogLower.v SBP_MirrorAdder.vo SBP_RebasingMirrorAdder.vo SBP_ALU_Encoding.vo
+	$(COQC) $(COQFLAGS) $<
+
+verilog: SBP_VerilogLower.vo gen_driver.ml
+	mkdir -p ../sbp_rtl
+	ocamlopt -o gen_verilog sbp_verilog_gen.mli sbp_verilog_gen.ml gen_driver.ml
+	./gen_verilog $(or $(W),32) ../sbp_rtl
 
 check: all
 	@! grep -nE 'Admitted|Axiom|Parameter|Conjecture' $(SRCS) | grep -v '(\*' | grep -v 'zero Admitted'
