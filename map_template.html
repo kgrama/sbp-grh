@@ -99,7 +99,7 @@
         <div class="kicker">Standalone Option</div>
         <h3>External FPU / Coprocessor</h3>
         <p>Stock Ibex RV32I/M core stays untouched. SBP attaches externally on custom opcodes <code>0x0B</code> (<code>custom-0</code>) and <code>0x2B</code> (<code>custom-1</code> self-scaling) to replace software float/<code>libm</code> and optional DSP FPU with <code>u_the_alu</code> + <code>u_the_ralu</code>.</p>
-        <p><strong>Opcodes:</strong> <code>0x0B</code>, <code>0x2B</code> · <strong>Kept stock:</strong> ALU, PC, CSRs, regfile · <strong>Status:</strong> RTL &amp; TB ready (<code>sbp_ibex_ucode_top.v</code>)</p>
+        <p><strong>Opcodes:</strong> <code>0x0B</code>, <code>0x2B</code> · <strong>Kept stock:</strong> ALU, PC, CSRs, regfile · <strong>Status:</strong> 16/16 TB, Artix-7 <code>2,594</code> cells / <code>228</code> FF, ECP5 <code>2,634</code> cells (<code>sbp_ext_fpu.v</code>)</p>
       </div>
       <div class="entry">
         <div class="kicker">Standalone Option</div>
@@ -132,8 +132,10 @@
         <tr><td><strong>Dedicated incrementers</strong></td><td>Stock Ibex PC &amp; CSRs</td><td>Stock Ibex PC &amp; CSRs</td><td><strong>None</strong> (time-multiplexed on <code>u_the_alu</code>)</td></tr>
         <tr><td><strong>Carry chains / shifters</strong></td><td>0 in SBP unit</td><td>0 in ALU</td><td>0 across SBP core &amp; self-scaling unit</td></tr>
         <tr><td><strong>Formal Coq artifacts</strong></td><td><code>SBP_ALU_Encoding.v</code>, <code>SBP_RebasingMirrorAdder.v</code></td><td><code>SBP_SingletonALU.v</code>, <code>SBP_VerilogLower.v</code>, <code>SBP_ALU_*</code></td><td><code>SBP_Ibex.v</code>, <code>SBP_Ibex_Microcode.v</code>, <code>SBP_Ibex_UcodeSeqs.v</code></td></tr>
-        <tr><td><strong>Lowered Verilog RTL</strong></td><td><code>sbp_mirror_adder_lowered.v</code>, <code>sbp_rebasing_mirror_adder_lowered.v</code></td><td>+ <code>sbp_alu_decoder_lowered.v</code></td><td><code>sbp_ibex_ucode_top.v</code> (7 cyc std / 8 cyc complex)</td></tr>
-        <tr><td><strong>Synthesis (Artix-7, W=32)</strong></td><td>Mirror <code>538</code> + Rebasing <code>791</code> cells</td><td>+ Decoder <code>25</code> cells (depth 5)</td><td><code>5,588</code> cells, <code>1,350</code> FF, depth <code>34</code>, <strong>0 DSP / 0 BRAM</strong></td></tr>
+        <tr><td><strong>Lowered Verilog RTL</strong></td><td><code>sbp_ext_fpu.v</code> (1 cyc std / 2 cyc complex)</td><td>+ <code>sbp_alu_decoder_lowered.v</code></td><td><code>sbp_ibex_ucode_top.v</code> (7 cyc std / 8 cyc complex)</td></tr>
+        <tr><td><strong>Testbench (<code>iverilog</code>)</strong></td><td><strong>16 / 16 pass</strong> (<code>tb_sbp_ext_fpu.v</code>)</td><td>lowered checks clean</td><td><strong>32 / 32 pass</strong> (<code>tb_sbp_ibex_ucode.v</code>)</td></tr>
+        <tr><td><strong>Synthesis (Artix-7, W=32)</strong></td><td><strong><code>2,594</code> cells</strong>, <code>228</code> FF, <strong>0 DSP / 0 BRAM</strong></td><td>Mirror <code>538</code> + Rebasing <code>791</code> + Dec <code>25</code></td><td><strong><code>5,588</code> cells</strong>, <code>1,350</code> FF, depth <code>34</code>, <strong>0 DSP / 0 BRAM</strong></td></tr>
+        <tr><td><strong>Synthesis (ECP5, W=32)</strong></td><td><strong><code>2,634</code> cells</strong>, <code>213</code> FF, <strong>0 DSP / 0 BRAM</strong></td><td>submodule level</td><td><strong><code>6,145</code> cells</strong>, <code>1,350</code> FF, <strong>0 DSP / 0 BRAM</strong></td></tr>
         <tr><td><strong>Best fit</strong></td><td>Drop-in upgrade for existing RV32 SoCs</td><td>Area/DSP-constrained RV32I/M cores</td><td>Minimal formally-verified SBP-native microcontroller</td></tr>
       </tbody>
     </table>
