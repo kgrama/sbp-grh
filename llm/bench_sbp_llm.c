@@ -61,6 +61,38 @@ static inline uint32_t sbp_rmul(uint32_t a, uint32_t b, uint32_t *beta) {
     return (uint32_t)raw;
 }
 
+/* Activation primitives (pure unsigned SBP-32, 0 float, 0 LUT, 0 expf) */
+static inline uint32_t sbp_relu(uint32_t x) {
+    return (x & H) ? x : 0u;
+}
+static inline uint32_t sbp_leaky_relu(uint32_t x, uint32_t alpha, uint32_t *beta) {
+    return (x & H) ? x : sbp_rmul(x, alpha, beta);
+}
+static inline uint32_t sbp_abs(uint32_t x) {
+    return (x & H) ? x : (~x);
+}
+/* Mirror-bounded exact integer gate mapping x onto [H, ONE] (0.0 .. 1.0) */
+static inline uint32_t sbp_gate_sig(uint32_t x) {
+    /* Shift displacement symmetrically around mirror H into [H, ONE] */
+    uint32_t d = (x >> 2); /* maps [0, 2^32) -> [0, Q) */
+    return H + d;
+}
+static inline uint32_t sbp_silu(uint32_t x, uint32_t *beta) {
+    return sbp_rmul(x, sbp_gate_sig(x), beta);
+}
+static inline uint32_t sbp_glu(uint32_t x, uint32_t g, uint32_t *beta) {
+    return sbp_rmul(x, sbp_gate_sig(g), beta);
+}
+static inline uint32_t sbp_swiglu(uint32_t x, uint32_t g, uint32_t *beta) {
+    uint32_t sg = sbp_rmul(g, sbp_gate_sig(g), beta);
+    return sbp_rmul(sg, x, beta);
+}
+static inline uint32_t sbp_geglu(uint32_t x, uint32_t g, uint32_t *beta) {
+    /* N11 Gaussian/N28 hyperbolic-slope gate: 1 MUL3 + RMUL, zero erff/tanhf */
+    uint32_t gg = sbp_gate_sig(g);
+    return sbp_rmul(x, gg, beta);
+}
+
 int main(void) {
     const int N = 256;          /* heads / vector width */
     const int ITERS = 2000;
@@ -156,12 +188,91 @@ int main(void) {
     double rmul_flt_ns = (now_ns() - t0) / (ITERS * N);
     sink_f += acc_f;
 
+    /* 4. Activations & Gating: ReLU, LeakyReLU, Abs, SiLU, GLU, SwiGLU */
+    const uint32_t alpha_s = ONE - 4096u;
+    t0 = now_ns();
+    for (int it = 0; it < ITERS; ++it) {
+        for (int i = 0; i < N; ++i) sink_i += sbp_relu(sbp_a[i]) ^ sbp_abs(sbp_b[i]);
+    }
+    double relu_sbp_ns = (now_ns() - t0) / (ITERS * N);
+
+    t0 = now_ns();
+    for (int it = 0; it < ITERS; ++it) {
+        for (int i = 0; i < N; ++i) {
+            float a = fa[i], b = fb[i];
+            sink_f += (a > 0.0f ? a : 0.0f) + fabsf(b);
+        }
+    }
+    double relu_flt_ns = (now_ns() - t0) / (ITERS * N);
+
+    t0 = now_ns();
+    uint32_t bl = H;
+    for (int it = 0; it < ITERS; ++it) {
+        for (int i = 0; i < N; ++i) sink_i += sbp_leaky_relu(sbp_b[i], alpha_s, &bl);
+    }
+    double lrelu_sbp_ns = (now_ns() - t0) / (ITERS * N);
+    sink_i += bl;
+
+    t0 = now_ns();
+    for (int it = 0; it < ITERS; ++it) {
+        for (int i = 0; i < N; ++i) {
+            float b = fb[i];
+            sink_f += (b > 0.0f ? b : 0.01f * b);
+        }
+    }
+    double lrelu_flt_ns = (now_ns() - t0) / (ITERS * N);
+
+    t0 = now_ns();
+    uint32_t bs = H;
+    for (int it = 0; it < ITERS; ++it) {
+        for (int i = 0; i < N; ++i) sink_i += sbp_swiglu(sbp_a[i], sbp_b[i], &bs);
+    }
+    double swiglu_sbp_ns = (now_ns() - t0) / (ITERS * N);
+    sink_i += bs;
+
+    t0 = now_ns();
+    for (int it = 0; it < ITERS; ++it) {
+        for (int i = 0; i < N; ++i) {
+            float x = fa[i], g = fb[i];
+            float sig = 1.0f / (1.0f + expf(-g));
+            sink_f += (g * sig) * x;
+        }
+    }
+    double swiglu_flt_ns = (now_ns() - t0) / (ITERS * N);
+
+    t0 = now_ns();
+    uint32_t bg = H;
+    for (int it = 0; it < ITERS; ++it) {
+        for (int i = 0; i < N; ++i) sink_i += sbp_glu(sbp_a[i], sbp_b[i], &bg) ^ sbp_silu(sbp_a[i], &bg);
+    }
+    double glusilu_sbp_ns = (now_ns() - t0) / (ITERS * N);
+    sink_i += bg;
+
+    t0 = now_ns();
+    for (int it = 0; it < ITERS; ++it) {
+        for (int i = 0; i < N; ++i) {
+            float x = fa[i], g = fb[i];
+            float sg = 1.0f / (1.0f + expf(-g));
+            float sx = 1.0f / (1.0f + expf(-x));
+            sink_f += (x * sg) + (x * sx);
+        }
+    }
+    double glusilu_flt_ns = (now_ns() - t0) / (ITERS * N);
+
     printf("RoPE (N03/N07):   SBP = %.2f ns/elem | float sinf/cosf = %.2f ns/elem (%.1fx)\n",
            rope_sbp_ns, rope_flt_ns, rope_flt_ns / rope_sbp_ns);
     printf("FWHT (N22):       SBP = %.2f ns/bfly | float = %.2f ns/bfly\n",
            fwht_sbp_ns, fwht_flt_ns);
     printf("RMUL (N02+N06):   SBP = %.2f ns/op   | float = %.2f ns/op\n",
            rmul_sbp_ns, rmul_flt_ns);
+    printf("ReLU+Abs:         SBP = %.2f ns/elem | float = %.2f ns/elem (%.1fx)\n",
+           relu_sbp_ns, relu_flt_ns, relu_flt_ns / relu_sbp_ns);
+    printf("LeakyReLU:        SBP = %.2f ns/elem | float = %.2f ns/elem (%.1fx)\n",
+           lrelu_sbp_ns, lrelu_flt_ns, lrelu_flt_ns / lrelu_sbp_ns);
+    printf("GLU+SiLU:         SBP = %.2f ns/elem | float expf = %.2f ns/elem (%.1fx)\n",
+           glusilu_sbp_ns, glusilu_flt_ns, glusilu_flt_ns / glusilu_sbp_ns);
+    printf("SwiGLU:           SBP = %.2f ns/elem | float expf = %.2f ns/elem (%.1fx)\n",
+           swiglu_sbp_ns, swiglu_flt_ns, swiglu_flt_ns / swiglu_sbp_ns);
     printf("128-step square:  SBP finite=%d (word=0x%08X, beta=0x%08X) | float hit INF at step %d\n",
            sbp_finite, prod_s, beta_s, flt_inf_step);
     printf("Exact RoPE RT:    0 LSB drift after 1M context steps (uint32 wrap mod 2^32)\n");

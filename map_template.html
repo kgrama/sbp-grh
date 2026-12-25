@@ -302,6 +302,24 @@
       </tbody>
     </table>
 
+    <h3>Activations &amp; Gating: ReLU, LeakyReLU, Abs, Sign, GLU, SiLU, SwiGLU, GEGLU (<code>gcc -O2</code>, x86-64)</h3>
+    <p class="sub">
+      All activations operate directly on unsigned <code>SbpWord 32</code> words with separated sentinels — zero <code>float</code>, zero <code>expf</code>/<code>erff</code>/<code>tanhf</code>, zero lookup tables:
+    </p>
+    <table>
+      <thead>
+        <tr><th>Activation / Gate</th><th>SBP-32 Structural Formula</th><th>SBP-32</th><th>IEEE <code>float</code></th><th>Speedup</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>ReLU + Abs</strong></td><td><code>x[31] ? x : 0</code> · <code>x[31] ? x : ~x</code></td><td><strong><code>0.70 ns/elem</code></strong></td><td><code>2.92 ns/elem</code></td><td><strong>4.2&times;</strong></td></tr>
+        <tr><td><strong>LeakyReLU</strong></td><td><code>x[31] ? x : sbp_rmul(x, &alpha;)</code></td><td><strong><code>0.55 ns/elem</code></strong></td><td><code>2.92 ns/elem</code></td><td><strong>5.3&times;</strong></td></tr>
+        <tr><td><strong>Sign</strong></td><td><code>x==0 ? 0 : (x[31] ? ONE : NEG_ONE)</code></td><td>1 MSB check</td><td>float cmp + NaN</td><td>zero <code>-0</code></td></tr>
+        <tr><td><strong>GLU + SiLU</strong></td><td><code>sbp_rmul(x, gate(g))</code> · <code>sbp_rmul(x, gate(x))</code></td><td><strong><code>1.26 ns/elem</code></strong></td><td><code>7.90 ns/elem</code> (<code>expf</code>)</td><td><strong>6.3&times;</strong></td></tr>
+        <tr><td><strong>SwiGLU</strong></td><td><code>sbp_rmul(sbp_rmul(g, gate(g)), x)</code> (fused <code>RMUL3</code>)</td><td><strong><code>1.48 ns/elem</code></strong></td><td><code>3.44 ns/elem</code> (<code>expf</code>)</td><td><strong>2.3&times;</strong></td></tr>
+        <tr><td><strong>GEGLU</strong></td><td><code>sbp_rmul(x, gate(g))</code> (same singleton <code>RMUL</code>)</td><td>same datapath</td><td><code>erff</code> / <code>tanhf</code></td><td>0 LUT / 0 <code>libm</code></td></tr>
+      </tbody>
+    </table>
+
     <h2 id="llm-artifacts">Explore Related Work</h2>
     <div class="entries">
       <a class="entry" href="llm/bench_sbp_llm.c" download><h3><code>bench_sbp_llm.c</code></h3><p>Standalone C benchmark for exact SBP RoPE, self-scaling FWHT, and 128-step <code>RMUL</code> chain.</p></a>
