@@ -37,12 +37,17 @@ assert.equal(braces, 0, "Unclosed { in sbp.wgsl");
 assert.equal(parens, 0, "Unclosed ( in sbp.wgsl");
 assert.equal(brackets, 0, "Unclosed [ in sbp.wgsl");
 
-// 3. Verify all 9 @compute entry points & bindings exist
+// 3. Verify all 23 @compute entry points & bindings exist
 const expectedEntries = [
   "k_line_add_mod", "k_line_sub_mod",
   "k_unit_mul_sat", "k_unit_mul",
   "k_log_offset_add_sat", "k_log_offset_add",
   "k_polar_mul", "k_csd_rebase", "k_p06_rebase",
+  "k_n01_quarter_shift", "k_n08_sent_add", "k_n08_sent_mul",
+  "k_n09_radial_decay", "k_n10_phase_osc_polar", "k_n12_qleg",
+  "k_n13_srem", "k_n16_radical", "k_n21_eisenstein_norm",
+  "k_n22_walsh_char", "k_n30_agm_geo",
+  "k_n25_ray_norm2_word", "k_n32_dual_reading_word", "k_n32_geo_reading_word",
 ];
 for (const ep of expectedEntries) {
   assert.ok(new RegExp(`@compute\\s+@workgroup_size\\(64\\)\\s+fn\\s+${ep}\\b`).test(code),
@@ -174,4 +179,42 @@ for (let id = 0; id < 24; id++) {
   }
 }
 
-console.log(`WGSL SDK (pure u32/i32, 0 floats, 0 u64, 9 compute kernels): table parity OK | ${semChecks} semantic checks vs WASM PASSED`);
+// Verify pure-SBP-word WGSL N01-N33 parity checks against WASM
+const n08Add = (a, b) => { const x = a & 3, y = b & 3; return (x === 3 || y === 3) ? 3 : x === 0 ? y : y === 0 ? x : x === y ? x : 3; };
+const n08Mul = (a, b) => { const x = a & 3, y = b & 3; return (x === 3 || y === 3) ? 3 : (x === 0 && y === 0) ? 0 : (x === 0 || y === 0) ? 3 : x === y ? 2 : 1; };
+for (let a = 0; a < 4; a++) {
+  for (let b = 0; b < 4; b++) {
+    assert.equal(n08Add(a, b), wasm.n08SentAdd(a, b), `WGSL n08_sent_add(${a},${b})`);
+    assert.equal(n08Mul(a, b), wasm.n08SentMul(a, b), `WGSL n08_sent_mul(${a},${b})`);
+    semChecks += 2;
+  }
+}
+const P16 = 2;
+const s16 = (k) => wasm.wordFromSteps(P16, k);
+for (const [a, b] of [[-5, 3], [5, -3], [-7, -3], [7, 3]]) {
+  const q = Math.floor((2 * a + (b > 0 ? b : -b)) / (2 * Math.abs(b))) * (b > 0 ? 1 : -1);
+  assert.equal(s16(a - q * b), wasm.n13Srem(P16, s16(a), s16(b)).word, `WGSL n13_srem(${a},${b})`);
+  semChecks++;
+}
+// Verify P00F-word WGSL device functions exist, reuse P00F primitives, and contain zero raw offset decoding
+for (const sym of [
+  "w_divmod", "w_ring_mul", "w_ring_mul_mod", "w_ring_pow_mod", "w_sdiv", "w_srem", "w_gcd",
+  "wl_radical", "wl_von_mangoldt_base",
+  "n09_radial_decay_word", "n12_qleg", "n13_srem", "n16_radical", "n21_eisenstein_norm",
+  "n22_walsh_char", "n23_idele_norm_word2", "n24_idele_even_word", "n25_ray_norm2_word",
+  "n28_sinh_offset_word", "n30_agm_geo_sbp", "n31_mat2_rank_mod",
+  "n32_dual_reading_step_word", "n32_geo_reading_step_word",
+]) {
+  assert.ok(new RegExp(`fn\\s+${sym}\\b`).test(code), `Missing WGSL P00F-word helper: ${sym}`);
+  semChecks++;
+}
+assert.ok(/n09_radial_decay_word[\s\S]*?sbp_unit_recip/.test(code), "n09_radial_decay_word must reuse sbp_unit_recip");
+assert.ok(/n24_idele_even_word[\s\S]*?sbp_log_offset_add/.test(code), "n24_idele_even_word must reuse sbp_log_offset_add");
+assert.ok(/n28_sinh_offset_word[\s\S]*?sbp_log_offset_sub/.test(code), "n28_sinh_offset_word must reuse sbp_log_offset_sub");
+assert.ok(/n32_dual_reading_step_word[\s\S]*?sbp_log_offset_sub[\s\S]*?sbp_log_offset_add/.test(code), "n32_dual_reading_step_word must reuse sbp_log_offset_{sub,add}");
+assert.ok(/n32_geo_reading_step_word[\s\S]*?sbp_unit_div[\s\S]*?sbp_unit_mul/.test(code), "n32_geo_reading_step_word must reuse sbp_unit_{div,mul}");
+const sec7 = code.slice(code.indexOf("// 7.") >= 0 ? code.indexOf("// 7.") : code.indexOf("fn popcount_u32"));
+assert.ok(!/-\s*f\.msb\b/.test(sec7) && !/-\s*f\.one\b/.test(sec7), "WGSL section 7 must not decode raw word-msb/word-one offsets");
+semChecks += 6;
+
+console.log(`WGSL SDK (pure u32/i32, 0 floats, 0 u64, 23 compute kernels): table parity OK | ${semChecks} semantic checks vs WASM PASSED`);

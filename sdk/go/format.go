@@ -167,7 +167,7 @@ func (f Format) LogOffsetAddSat(a, b uint64) uint64       { return LogOffsetAddS
 func (f Format) LogOffsetSubSat(a, b uint64) uint64       { return LogOffsetSubSat(f, a, b) }
 func (f Format) LogOffsetNeg(a uint64) uint64             { return f.SbpNeg(a) }
 func (f Format) KleinMirror(w uint64, fs, fu bool) uint64 { return KleinMirror(f, w, fs, fu) }
-func (f Format) Word(bits uint64) Word                    { return Word{Fmt: f, Bits: bits & f.Mask} }
+func (f Format) Word(bits uint64) Word                    { return NewWord(f, bits) }
 
 func clampPosRailInv(f Format, target *big.Int, resNeg, inv bool) uint64 {
 	var posOut uint64

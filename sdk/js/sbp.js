@@ -14,4 +14,5 @@ export * from "./core_bigint.js";
 export * from "./ieee_bridge.js";
 export * from "./polar_complex.js";
 export * from "./layers23.js";
+export * from "./lines.js";
 export * from "./u32_tier.js";

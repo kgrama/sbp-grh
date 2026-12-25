@@ -428,11 +428,123 @@ export function runU32ParitySuite() {
   return t.count();
 }
 
+function runPureSbpLinesTests(t) {
+  for (const base of [sbp.BASES.E, sbp.BASES.TWO, sbp.BASES.PHI, sbp.BASES.PLASTIC]) {
+    const f8 = sbp.makeFormat("SBP8", base);
+    const f16 = sbp.makeFormat("SBP16", base);
+    const z8 = sbp.sbpWordZero(f8), o8 = sbp.sbpWordOne(f8);
+    const z16 = sbp.sbpWordZero(f16), o16 = sbp.sbpWordOne(f16), no16 = sbp.sbpWordNegOne(f16);
+    const c8 = sbp.sbpWordMake(f8, 0xC3n);
+    t.eq(sbp.n01NotSign(c8).bits, 0x3Cn);
+    t.eq(sbp.n01NotMult(c8).bits, 0xBCn);
+    t.eq(sbp.n01NotMsb(c8).bits, 0x43n);
+    t.eq(sbp.n01QuarterShift(c8).bits, 0x03n);
+    t.eq(sbp.n01Chamber2(c8), 3n);
+    t.eq(sbp.n01Disp2(sbp.sbpWordFromSteps(f16, 5)).bits, sbp.sbpWordFromSteps(f16, 10).bits);
+    t.eq(sbp.n01OfSignedWord(sbp.n01SignedWord(sbp.sbpWordMake(f8, 0x80n))).bits, 0x80n);
+    t.eq(sbp.n02IsDisk(sbp.sbpWordMake(f8, f8.one - 4n)), true);
+    t.eq(sbp.n02IsExterior(sbp.sbpWordMake(f8, f8.one + 4n)), true);
+    t.eq(sbp.n02RadRecip(sbp.sbpWordMake(f8, f8.one + 4n)).bits, f8.one - 4n);
+    t.eq(sbp.n02ScalarToRho(sbp.sbpWordMake(f8, 0xC0n)).bits, 0x80n);
+    t.eq(sbp.n03PhaseRot90(sbp.sbpWordMake(f8, 0x10n)).bits, 0x50n);
+    t.eq(sbp.n03PhaseDisp2(sbp.sbpWordMake(f8, 0xFFn)).bits, 0xFFn);
+    const gx = sbp.n04GrayCircleStepXor(sbp.sbpWordMake(f8, 0xFFn)).bits;
+    t.ok(gx !== 0n && (gx & (gx - 1n)) === 0n);
+    t.eq(sbp.n05Lerp(o16, o16, o16, o16).bits, o16.bits);
+    t.eq(sbp.n05MobiusUToR(o16).num.bits, z16.bits);
+    const b1 = sbp.sbpWordMake(f8, f8.one + 5n), b2 = sbp.sbpWordMake(f8, f8.one + 3n);
+    const bc = sbp.n06RebaseCompose(b1, b2);
+    t.eq(bc.bits, f8.one + 8n);
+    t.eq(sbp.n06RebaseRatio(bc, b2).bits, b1.bits);
+    t.eq(sbp.n07CxSpiralStep(4, 4, 0xFFn), 0n);
+    t.eq(sbp.n07CxGrayRecip(4, 4, 0x12n), 0x92n);
+    t.eq(sbp.n07CxIsDisk(4, 4, 0x30n), true);
+    t.eq(sbp.n07CxIsExterior(4, 4, 0x80n), true);
+    t.eq(sbp.n07CxIsSentinel(4, 4, 0x05n), true);
+    for (let s = 0n; s < 4n; s++) t.eq(sbp.n08SentProject(sbp.n08SentEmbed(f8, s)), s);
+    t.eq(sbp.n08SentProject(o8), null);
+    const w8p = sbp.sbpWordMake(f8, f8.one + 8n);
+    t.eq(sbp.n09RadialDecay(w8p, sbp.sbpWordFromSteps(f8, 1), sbp.sbpWordFromSteps(f8, 2)).bits, f8.one - 4n);
+    t.eq(sbp.n09RadialDecay(w8p, sbp.sbpWordFromSteps(f8, 1), sbp.sbpWordFromSteps(f8, 1)).bits, f8.one - 8n);
+    t.eq(sbp.n09RadialDecay(w8p, z8, sbp.sbpWordFromSteps(f8, 3)).bits, f8.one);
+    t.eq(sbp.n09RadialDecay(w8p, sbp.sbpWordFromSteps(f8, -3), sbp.sbpWordFromSteps(f8, 3)).bits, w8p.bits);
+    t.eq(sbp.n09RadialDecay(z8, sbp.sbpWordFromSteps(f8, 1), sbp.sbpWordFromSteps(f8, 1)).bits, f8.nan);
+    t.eq(sbp.sbpWordCmp(sbp.n09aSpf(sbp.sbpWordFromSteps(f16, 91)), sbp.sbpWordFromSteps(f16, 7)), 0);
+    t.eq(sbp.n09aIsPrime(sbp.sbpWordFromSteps(f16, 97)), true);
+    t.eq(sbp.n09aSieveCoprime([2, 3, 5].map((k) => sbp.sbpWordFromSteps(f16, k)), sbp.sbpWordFromSteps(f16, 49)), true);
+    t.eq(sbp.n09bSbpRiemannSum(f8, [sbp.sbpWordMake(f8, 0xC3n), sbp.sbpWordMake(f8, 0xC5n)]).bits, 0xC4n);
+    const po = sbp.n10PhaseOscPolar(f16, sbp.sbpWordFromSteps(f16, 8), sbp.sbpWordFromSteps(f16, 1), sbp.sbpWordFromSteps(f16, 2), sbp.sbpWordFromSteps(f16, 1), sbp.sbpWordFromSteps(f16, 4));
+    t.eq(po.v1.bits, f16.one - 4n);
+    t.eq(sbp.sbpWordCmp(po.v2, sbp.sbpWordFromSteps(f16, -2)), 0);
+    t.eq(sbp.n11GaussKernel(sbp.sbpWordFromSteps(f16, 1), sbp.sbpWordFromSteps(f16, 2), z16).bits, f16.one);
+    t.eq(sbp.n12QlegNegOne(sbp.sbpWordFromSteps(f16, 5)).bits, o16.bits);
+    t.eq(sbp.n12QlegNegOne(sbp.sbpWordFromSteps(f16, 7)).bits, no16.bits);
+    t.eq(sbp.sbpWordCmp(sbp.n12Binom(sbp.sbpWordFromSteps(f16, 10), sbp.sbpWordFromSteps(f16, 3)), sbp.sbpWordFromSteps(f16, 120)), 0);
+    t.eq(sbp.sbpWordCmp(sbp.n13Sdiv(sbp.sbpWordFromSteps(f16, -5), sbp.sbpWordFromSteps(f16, 3)), sbp.sbpWordFromSteps(f16, -2)), 0);
+    t.eq(sbp.sbpWordCmp(sbp.n13Srem(sbp.sbpWordFromSteps(f16, -5), sbp.sbpWordFromSteps(f16, 3)), sbp.sbpWordFromSteps(f16, 1)), 0);
+    const km = sbp.n13KuttakaMat(sbp.sbpWordMake(f16, f16.one + 3n));
+    t.eq(sbp.n13Mat2Det(km).bits, no16.bits);
+    t.eq(sbp.sbpWordCmp(sbp.n13dPadovan(f16, 7), sbp.sbpWordFromSteps(f16, 5)), 0);
+    const dt = sbp.n13eDtupleStep([7, 3, 5].map((k) => sbp.sbpWordFromSteps(f16, k)));
+    t.eq(sbp.sbpWordCmp(dt[2], sbp.sbpWordFromSteps(f16, 1)), 0);
+    t.eq(sbp.sbpWordCmp(sbp.n13fCoprimeLift(sbp.sbpWordFromSteps(f16, 2), sbp.sbpWordFromSteps(f16, 3), sbp.sbpWordFromSteps(f16, 12)), sbp.sbpWordFromSteps(f16, 5)), 0);
+    t.eq(sbp.sbpWordCmp(sbp.n14DivisorSum(sbp.sbpWordFromSteps(f16, 12)), sbp.sbpWordFromSteps(f16, 28)), 0);
+    t.eq(sbp.sbpWordCmp(sbp.n15ChebyshevLcm(sbp.sbpWordFromSteps(f16, 6)), sbp.sbpWordFromSteps(f16, 60)), 0);
+    t.eq(sbp.sbpWordCmp(sbp.n15ChebyshevThetaPrimorial(sbp.sbpWordFromSteps(f16, 7)), sbp.sbpWordFromSteps(f16, 210)), 0);
+    const blw = sbp.sbpWordMake(f16, f16.one + 5n);
+    t.eq(sbp.n15VonMangoldtSbp(blw, sbp.sbpWordFromSteps(f16, 8)).bits, blw.bits);
+    t.eq(sbp.n15VonMangoldtSbp(blw, sbp.sbpWordFromSteps(f16, 6)).bits, o16.bits);
+    t.eq(sbp.n16IsSquarefree(sbp.sbpWordFromSteps(f16, 30)), true);
+    t.eq(sbp.sbpWordCmp(sbp.n16RadProduct(sbp.sbpWordFromSteps(f16, 4), sbp.sbpWordFromSteps(f16, 9), sbp.sbpWordFromSteps(f16, 6)), sbp.sbpWordFromSteps(f16, 6)), 0);
+    const hn = sbp.n17aHeckeNeighbour(sbp.sbpWordMake(f16, f16.one + 5n), z16);
+    t.eq(sbp.n13Mat2Mul(hn, sbp.n17aLatAdj(hn)).m12.bits, z16.bits);
+    t.eq(sbp.sbpWordCmp(sbp.n19HenselInvStep(sbp.sbpWordFromSteps(f16, 3), sbp.sbpWordFromSteps(f16, 2), sbp.sbpWordFromSteps(f16, 25)), sbp.sbpWordFromSteps(f16, 17)), 0);
+    t.eq(sbp.sbpWordCmp(sbp.n19HenselSqrtStep(sbp.sbpWordFromSteps(f16, 2), sbp.sbpWordFromSteps(f16, 3), sbp.sbpWordFromSteps(f16, 6), sbp.sbpWordFromSteps(f16, 49)), sbp.sbpWordFromSteps(f16, 10)), 0);
+    t.eq(sbp.sbpWordIsZero(sbp.n20aNormSum(sbp.sbpWordFromSteps(f16, 7), sbp.sbpWordFromSteps(f16, 2), 3)), true);
+    t.eq(sbp.sbpWordCmp(sbp.n21SigmaPow(2, sbp.sbpWordFromSteps(f16, 6)), sbp.sbpWordFromSteps(f16, 50)), 0);
+    t.eq(sbp.sbpWordCmp(sbp.n21UhpCuspSteps(sbp.sbpWordFromSteps(f16, 7), sbp.sbpWordFromSteps(f16, 3)), sbp.sbpWordFromSteps(f16, 2)), 0);
+    const ew = { a: z16, b: o16 };
+    t.eq(sbp.n21aEisIsUnit(ew), true);
+    t.eq(sbp.n21aEisMul(ew, ew).a.bits, no16.bits);
+    t.eq(sbp.n22WalshChar(sbp.sbpWordMake(f8, 3n), sbp.sbpWordMake(f8, 5n)).bits, f8.negOne);
+    t.eq(sbp.n23IdeleNorm(sbp.sbpWordMake(f8, f8.one + 7n), [sbp.sbpWordMake(f8, f8.one + 2n), sbp.sbpWordMake(f8, f8.one + 5n)]).bits, o8.bits);
+    t.eq(sbp.n24IdeleEven(sbp.sbpWordMake(f8, f8.one + 7n)).bits, z8.bits);
+    t.eq(sbp.n25RayNorm2(o16, z16).bits, o16.bits);
+    t.eq(sbp.n26Chi5Polar(8, sbp.sbpWordFromSteps(f16, 2)).theta, 64n);
+    t.eq(sbp.n26Chi5Polar(8, sbp.sbpWordFromSteps(f16, 5)).isZero, true);
+    const ps5 = sbp.n26Chi5PartialSum(sbp.sbpWordFromSteps(f16, 5));
+    t.eq(sbp.sbpWordIsZero(ps5.v1), true);
+    t.eq(sbp.sbpWordIsZero(ps5.v2), true);
+    t.eq(sbp.n27CayleyU(o16, o16).num.bits, z16.bits);
+    t.eq(sbp.n28SinhOffset(o8).bits, z8.bits);
+    t.eq(sbp.n28PellNorm(sbp.sbpWordMake(f16, f16.one + 2n), o16, z16).bits, o16.bits);
+    t.eq(sbp.sbpWordCmp(sbp.n29CurveGenus(sbp.sbpWordFromSteps(f16, 4)), sbp.sbpWordFromSteps(f16, 3)), 0);
+    t.eq(sbp.n30EcOnCurve(no16, z16, z16, z16), true);
+    const ep3 = sbp.n30EcAddMod(sbp.sbpWordFromSteps(f16, 17), sbp.sbpWordFromSteps(f16, 2),
+      { inf: false, x: sbp.sbpWordFromSteps(f16, 5), y: sbp.sbpWordFromSteps(f16, 1) },
+      { inf: false, x: sbp.sbpWordFromSteps(f16, 6), y: sbp.sbpWordFromSteps(f16, 3) });
+    t.eq(ep3.inf, false);
+    t.eq(sbp.sbpWordCmp(ep3.x, sbp.sbpWordFromSteps(f16, 10)), 0);
+    t.eq(sbp.sbpWordCmp(ep3.y, sbp.sbpWordFromSteps(f16, 6)), 0);
+    t.eq(sbp.n30AgmGeo(sbp.sbpWordMake(f16, f16.one + 4n), sbp.sbpWordMake(f16, f16.one + 12n)).bits, f16.one + 8n);
+    t.eq(sbp.n30AgmGeo(z16, o16).bits, f16.nan);
+    const sm = { m11: sbp.sbpWordFromSteps(f16, 1), m12: sbp.sbpWordFromSteps(f16, 2), m21: z16, m22: sbp.sbpWordFromSteps(f16, 5) };
+    t.eq(sbp.n31Mat2RankMod(sbp.sbpWordFromSteps(f16, 5), sm), 1);
+    t.eq(sbp.n32DualReadingStep(sbp.sbpWordMake(f8, 0x85n), sbp.sbpWordMake(f8, 0x8An)).bits, 0x8An);
+    t.eq(sbp.n32GeoReadingStep(sbp.sbpWordMake(f8, f8.one + 3n), sbp.sbpWordMake(f8, f8.one + 8n)).bits, f8.one + 8n);
+    const gm = { g11: sbp.sbpWordMake(f16, f16.one + 2n), g12: sbp.sbpWordMake(f16, f16.one + 1n), g22: sbp.sbpWordMake(f16, f16.one + 3n) };
+    t.eq(sbp.n33M2PosDef(gm), true);
+    t.eq(sbp.n33M2Pullback({ m11: z16, m12: o16, m21: o16, m22: z16 }, gm).g11.bits, gm.g22.bits);
+    t.eq(sbp.n33Einstein4dTrace(z16, o16).bits, sbp.sbpWordScaleNat(o16, 4n).bits);
+  }
+}
+
 /** Run the full JS SDK suite (unit tests + Rocq vectors + BigInt-vs-U32 parity). */
 export function runSbpSuite(vecs) {
   const unitTracker = createAssertionCounter();
   runPresetAndRegressionTests(unitTracker);
   runCylinderAndAnalyticTests(unitTracker);
+  runPureSbpLinesTests(unitTracker);
   const vecRes = runRocqVectorSuite(vecs);
   const u32ParityChecks = runU32ParitySuite();
   const unitChecks = unitTracker.count();

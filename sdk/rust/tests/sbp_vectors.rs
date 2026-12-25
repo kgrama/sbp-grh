@@ -436,10 +436,10 @@ fn test_berkeley_boundaries_and_operators() {
     let f16 = Format::new(Preset::Sbp16, Base::E);
     let s = (f8.word(0xC3) + f8.word(0xC5)) + f8.word(0x8A);
     assert_eq!(s.bits, 0xC9);
-    assert_eq!(s.fmt.base.scale_num, 2);
-    assert_eq!(s.fmt.base.name, "e^2");
+    assert_eq!(s.fmt().base.scale_num, 2);
+    assert_eq!(s.fmt().base.name, "e^2");
     assert_eq!(scale_base(Base::TWO, 8).name, "2^8");
-    assert_eq!(scale_base(s.fmt.base, 3).name, "e^2^3");
+    assert_eq!(scale_base(s.fmt().base, 3).name, "e^2^3");
     assert_eq!(scale_base(Base::E, 1).name, "e");
     assert_eq!(
         normalize_base(Base {

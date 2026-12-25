@@ -103,6 +103,18 @@ public final class Sbp {
     public record FrobChar(long trace, long det) {}
     public record DualReadingStep(BigInteger next, BigInteger residual) {}
     public record Tensor2x2Invariants(BigInteger trace, BigInteger det, BigInteger traceFreeDiagDiff, BigInteger offDiag) {}
+    public record WDiv(Word q, Word r) {}
+    public record Rat(Word num, Word den) {}
+    public record Mat2(Word m11, Word m12, Word m21, Word m22) {}
+    public record Triple(Word a, Word b, Word c) {}
+    public record EisInt(Word a, Word b) {}
+    public record EisParity(Word i, Word j, boolean odd) {}
+    public record Chi5Polar(boolean isZero, BigInteger theta) {}
+    public record Chi5ReIm(Word re, Word im) {}
+    public record EcPointMod(boolean inf, Word x, Word y) {}
+    public record DffStep(Word num, Word den, boolean isNonlinear) {}
+    public record Metric2(Word g11, Word g12, Word g22) {}
+    public record Vec2(Word v1, Word v2) {}
 
     public static final class Format {
         public final Preset preset;
@@ -430,4 +442,167 @@ public final class Sbp {
     public static boolean polyhedronOk(long[][] coeffsList, long[] rhsList, long[] x) {
         return SbpLayer3.polyhedronOk(coeffsList, rhsList, x);
     }
+
+    // =========================================================================
+    // PURE-SBP-WORD N01-N33 1D LINES (P00F-ONLY, ZERO DECODING, ZERO IEEE)
+    // =========================================================================
+    public static Word wordMake(Format fmt, BigInteger bits)  { return SbpLines.wordMake(fmt, bits); }
+    public static Word wordZero(Format fmt)                   { return SbpLines.wordZero(fmt); }
+    public static Word wordOne(Format fmt)                    { return SbpLines.wordOne(fmt); }
+    public static Word wordNegOne(Format fmt)                 { return SbpLines.wordNegOne(fmt); }
+    public static Word wordStep(Format fmt)                   { return SbpLines.wordStep(fmt); }
+    public static Word wordNan(Format fmt)                    { return SbpLines.wordNan(fmt); }
+    public static boolean wordIsZero(Word a)                  { return SbpLines.wordIsZero(a); }
+    public static boolean wordIsPos(Word a)                   { return SbpLines.wordIsPos(a); }
+    public static boolean wordIsNeg(Word a)                   { return SbpLines.wordIsNeg(a); }
+    public static boolean wordIsFinite(Word a)                { return SbpLines.wordIsFinite(a); }
+    public static int wordCmp(Word a, Word b)                 { return SbpLines.wordCmp(a, b); }
+    public static Word wordAbs(Word a)                        { return SbpLines.wordAbs(a); }
+    public static Word wordScaleNat(Word a, long n)           { return SbpLines.wordScaleNat(a, n); }
+    public static Word wordFromSteps(Format fmt, long k)      { return SbpLines.wordFromSteps(fmt, k); }
+    public static WDiv wordDivmod(Word a, Word b)             { return SbpLines.wordDivmod(a, b); }
+    public static Word wordModEuc(Word a, Word m)             { return SbpLines.wordModEuc(a, m); }
+    public static Word wordRingMul(Word a, Word b)            { return SbpLines.wordRingMul(a, b); }
+    public static Word wordRingMulMod(Word a, Word b, Word m) { return SbpLines.wordRingMulMod(a, b, m); }
+    public static Word wordRingPow(Word base, long exp)       { return SbpLines.wordRingPow(base, exp); }
+    public static Word wordRingPowMod(Word b, Word e, Word m) { return SbpLines.wordRingPowMod(b, e, m); }
+    public static Word wordSdiv(Word a, Word b)               { return SbpLines.wordSdiv(a, b); }
+    public static Word wordSrem(Word a, Word b)               { return SbpLines.wordSrem(a, b); }
+    public static Word wordGcd(Word a, Word b)                { return SbpLines.wordGcd(a, b); }
+    public static Word wordModInverse(Word a, Word m)         { return SbpLines.wordModInverse(a, m); }
+
+    public static Word n01NotSign(Word c)                     { return SbpLines.n01NotSign(c); }
+    public static Word n01NotMult(Word c)                     { return SbpLines.n01NotMult(c); }
+    public static Word n01NotMsb(Word c)                      { return SbpLines.n01NotMsb(c); }
+    public static Word n01Disp2(Word c)                       { return SbpLines.n01Disp2(c); }
+    public static int n01Chamber2(Word c)                     { return SbpLines.n01Chamber2(c); }
+    public static Word n01QuarterShift(Word c)                { return SbpLines.n01QuarterShift(c); }
+    public static Word n01SignedWord(Word c)                  { return SbpLines.n01SignedWord(c); }
+    public static Word n01OfSignedWord(Word k)                { return SbpLines.n01OfSignedWord(k); }
+    public static boolean n02IsDisk(Word r)                   { return SbpLines.n02IsDisk(r); }
+    public static boolean n02IsExterior(Word r)               { return SbpLines.n02IsExterior(r); }
+    public static Word n02RadRecip(Word r)                    { return SbpLines.n02RadRecip(r); }
+    public static Word n02ScalarToRho(Word w)                 { return SbpLines.n02ScalarToRho(w); }
+    public static Word n03PhaseRot90(Word t)                  { return SbpLines.n03PhaseRot90(t); }
+    public static Word n03PhaseConj(Word t)                   { return SbpLines.n03PhaseConj(t); }
+    public static Word n03PhaseNeg(Word t)                    { return SbpLines.n03PhaseNeg(t); }
+    public static Word n03PhaseImag(Word t)                   { return SbpLines.n03PhaseImag(t); }
+    public static Word n03PhaseDisp2(Word t)                  { return SbpLines.n03PhaseDisp2(t); }
+    public static Word n04GrayNotSign(Word g)                 { return SbpLines.n04GrayNotSign(g); }
+    public static Word n04GrayNotMult(Word g)                 { return SbpLines.n04GrayNotMult(g); }
+    public static Word n04GrayNotMsb(Word g)                  { return SbpLines.n04GrayNotMsb(g); }
+    public static Word n04GrayCircleStepXor(Word t)           { return SbpLines.n04GrayCircleStepXor(t); }
+    public static Word n05Lerp(Word a, Word b, Word num, Word den) { return SbpLines.n05Lerp(a, b, num, den); }
+    public static Word n05Crebase(Word m, Word x, Word num, Word den) { return SbpLines.n05Crebase(m, x, num, den); }
+    public static Rat n05MobiusUToR(Word u)                   { return SbpLines.n05MobiusUToR(u); }
+    public static Word n06NotRebase(Word b)                   { return SbpLines.n06NotRebase(b); }
+    public static boolean n06IsFine(Word b)                   { return SbpLines.n06IsFine(b); }
+    public static boolean n06IsCoarse(Word b)                 { return SbpLines.n06IsCoarse(b); }
+    public static Word n06RebaseCompose(Word b1, Word b2)     { return SbpLines.n06RebaseCompose(b1, b2); }
+    public static Word n06RebaseRatio(Word b1, Word b2)       { return SbpLines.n06RebaseRatio(b1, b2); }
+    public static BigInteger n07CxSpiralStep(int wr, int wt, BigInteger w) { return SbpLines.n07CxSpiralStep(wr, wt, w); }
+    public static BigInteger n07CxGrayRecip(int wr, int wt, BigInteger g)  { return SbpLines.n07CxGrayRecip(wr, wt, g); }
+    public static boolean n07CxIsDisk(int wr, int wt, BigInteger w)        { return SbpLines.n07CxIsDisk(wr, wt, w); }
+    public static boolean n07CxIsExterior(int wr, int wt, BigInteger w)    { return SbpLines.n07CxIsExterior(wr, wt, w); }
+    public static boolean n07CxIsSentinel(int wr, int wt, BigInteger w)    { return SbpLines.n07CxIsSentinel(wr, wt, w); }
+    public static int n08SentNeg(int s)                       { return SbpLines.n08SentNeg(s); }
+    public static int n08SentAdd(int a, int b)                { return SbpLines.n08SentAdd(a, b); }
+    public static int n08SentMul(int a, int b)                { return SbpLines.n08SentMul(a, b); }
+    public static int n08SentRecip(int s)                     { return SbpLines.n08SentRecip(s); }
+    public static Word n08SentEmbed(Format fmt, int s)        { return SbpLines.n08SentEmbed(fmt, s); }
+    public static int n08SentProject(Word w)                  { return SbpLines.n08SentProject(w); }
+    public static Word n09RadialDecay(Word lw, Word sn, Word sd) { return SbpLines.n09RadialDecay(lw, sn, sd); }
+    public static Word n09aSpf(Word n)                        { return SbpLines.n09aSpf(n); }
+    public static boolean n09aIsPrime(Word n)                 { return SbpLines.n09aIsPrime(n); }
+    public static boolean n09aSieveCoprime(Word[] primes, Word n) { return SbpLines.n09aSieveCoprime(primes, n); }
+    public static Word n09bSbpRiemannSum(Format fmt, Word[] words) { return SbpLines.n09bSbpRiemannSum(fmt, words); }
+    public static Vec2 n10PhaseOscPolar(Format fmt, Word rd, Word sn, Word sd, Word tn, Word td) { return SbpLines.n10PhaseOscPolar(fmt, rd, sn, sd, tn, td); }
+    public static Word n11GaussKernel(Word tn, Word td, Word d) { return SbpLines.n11GaussKernel(tn, td, d); }
+    public static Rat n11GaussTimeMirror(Word tn, Word td)    { return SbpLines.n11GaussTimeMirror(tn, td); }
+    public static Word n12QlegNegOne(Word p)                  { return SbpLines.n12QlegNegOne(p); }
+    public static Word n12Binom(Word n, Word k)               { return SbpLines.n12Binom(n, k); }
+    public static Word n13Sdiv(Word a, Word b)                { return SbpLines.n13Sdiv(a, b); }
+    public static Word n13Srem(Word a, Word b)                { return SbpLines.n13Srem(a, b); }
+    public static Mat2 n13Mat2Mul(Mat2 a, Mat2 b)             { return SbpLines.n13Mat2Mul(a, b); }
+    public static Word n13Mat2Det(Mat2 a)                     { return SbpLines.n13Mat2Det(a); }
+    public static Word n13Mat2Trace(Mat2 a)                   { return SbpLines.n13Mat2Trace(a); }
+    public static Mat2 n13KuttakaMat(Word q)                  { return SbpLines.n13KuttakaMat(q); }
+    public static Word n13Mat2EulerPoly(Mat2 a, Word z)       { return SbpLines.n13Mat2EulerPoly(a, z); }
+    public static Rat n13bGcfEval(Word[] a, Word[] b, int k)  { return SbpLines.n13bGcfEval(a, b, k); }
+    public static Rat n13cRamExpPade(Word u, Word v, int k)   { return SbpLines.n13cRamExpPade(u, v, k); }
+    public static Triple n13dCubicKuttakaStep(Word a, Word b, Word c) { return SbpLines.n13dCubicKuttakaStep(a, b, c); }
+    public static Word n13dPadovan(Format fmt, int k)         { return SbpLines.n13dPadovan(fmt, k); }
+    public static void n13eDtupleStep(Word[] t)               { SbpLines.n13eDtupleStep(t); }
+    public static Word n13fCoprimePart(Word f, Word m)        { return SbpLines.n13fCoprimePart(f, m); }
+    public static Word n13fCoprimeLift(Word n, Word f, Word m){ return SbpLines.n13fCoprimeLift(n, f, m); }
+    public static Word n14DivisorCount(Word n)                { return SbpLines.n14DivisorCount(n); }
+    public static Word n14DivisorSum(Word n)                  { return SbpLines.n14DivisorSum(n); }
+    public static Word n15ChebyshevLcm(Word x)                { return SbpLines.n15ChebyshevLcm(x); }
+    public static Word n15ChebyshevThetaPrimorial(Word x)     { return SbpLines.n15ChebyshevThetaPrimorial(x); }
+    public static Word n15VonMangoldtSbp(Word blw, Word n)    { return SbpLines.n15VonMangoldtSbp(blw, n); }
+    public static boolean n16IsSquarefree(Word n)             { return SbpLines.n16IsSquarefree(n); }
+    public static Word n16RadProduct(Word a, Word b, Word c)  { return SbpLines.n16RadProduct(a, b, c); }
+    public static Metric2 n17aMat2Gram(Mat2 a)                { return SbpLines.n17aMat2Gram(a); }
+    public static Mat2 n17aLatAdj(Mat2 a)                     { return SbpLines.n17aLatAdj(a); }
+    public static Mat2 n17aHeckeNeighbour(Word p, Word idx)   { return SbpLines.n17aHeckeNeighbour(p, idx); }
+    public static Word n18GeomSum(int nSteps, Word x, Word y) { return SbpLines.n18GeomSum(nSteps, x, y); }
+    public static Word n18QuadEvalHom(Word a, Word b, Word c, Word p, Word q) { return SbpLines.n18QuadEvalHom(a, b, c, p, q); }
+    public static Word n19FrobPow(Word p, Word a, Word m)     { return SbpLines.n19FrobPow(p, a, m); }
+    public static Word n19HenselInvStep(Word a, Word u, Word mSq) { return SbpLines.n19HenselInvStep(a, u, mSq); }
+    public static Word n19HenselSqrtStep(Word d, Word x, Word u, Word mSq) { return SbpLines.n19HenselSqrtStep(d, x, u, mSq); }
+    public static Mat2 n20AffineMat(Word a, Word b)           { return SbpLines.n20AffineMat(a, b); }
+    public static Word n20Coboundary(Word m, Word chiG, Word u) { return SbpLines.n20Coboundary(m, chiG, u); }
+    public static Word n20aCup11(Word m, Word c2g, Word c1g, Word c2h) { return SbpLines.n20aCup11(m, c2g, c1g, c2h); }
+    public static Word n20aNormSum(Word m, Word chiG, int nSteps) { return SbpLines.n20aNormSum(m, chiG, nSteps); }
+    public static Word n21SigmaPow(long k, Word n)            { return SbpLines.n21SigmaPow(k, n); }
+    public static Word n21UhpCuspSteps(Word p, Word q)        { return SbpLines.n21UhpCuspSteps(p, q); }
+    public static EisInt n21aEisMul(EisInt x, EisInt y)       { return SbpLines.n21aEisMul(x, y); }
+    public static EisInt n21aEisConj(EisInt x)                { return SbpLines.n21aEisConj(x); }
+    public static boolean n21aEisIsUnit(EisInt x)             { return SbpLines.n21aEisIsUnit(x); }
+    public static Vec2 n21aEisParityFwd(EisParity p)          { return SbpLines.n21aEisParityFwd(p); }
+    public static EisParity n21aEisParityInv(Word x, Word y)  { return SbpLines.n21aEisParityInv(x, y); }
+    public static Word n22WalshChar(Word k, Word x)           { return SbpLines.n22WalshChar(k, x); }
+    public static Word n22HadamardSequency(Word k, Word x)    { return SbpLines.n22HadamardSequency(k, x); }
+    public static Word n23IdeleNorm(Word arch, Word[] finWords) { return SbpLines.n23IdeleNorm(arch, finWords); }
+    public static Word n23IdeleInv(Word a)                    { return SbpLines.n23IdeleInv(a); }
+    public static Vec2 n24SpecMirror(Word m, Word t, Word sigma) { return SbpLines.n24SpecMirror(m, t, sigma); }
+    public static Word n24SpecQuadSum(Format fmt, Word[] cs)  { return SbpLines.n24SpecQuadSum(fmt, cs); }
+    public static Word n24IdeleEven(Word w)                   { return SbpLines.n24IdeleEven(w); }
+    public static Word n25RayNorm2(Word lr, Word li)          { return SbpLines.n25RayNorm2(lr, li); }
+    public static Word n25AbelSumParts(Format fmt, Word[] a, Word[] w) { return SbpLines.n25AbelSumParts(fmt, a, w); }
+    public static Chi5Polar n26Chi5Polar(int wt, Word n)      { return SbpLines.n26Chi5Polar(wt, n); }
+    public static Chi5ReIm n26Chi5ReIm(Word n)                { return SbpLines.n26Chi5ReIm(n); }
+    public static Vec2 n26Chi5PartialSum(Word n)              { return SbpLines.n26Chi5PartialSum(n); }
+    public static Word n27DiscDiff(Word[] xs, int i)          { return SbpLines.n27DiscDiff(xs, i); }
+    public static Rat n27CayleyU(Word a, Word b)              { return SbpLines.n27CayleyU(a, b); }
+    public static Word n28PellNorm(Word d, Word p, Word q)    { return SbpLines.n28PellNorm(d, p, q); }
+    public static Vec2 n28PellMul(Word d, Word p1, Word q1, Word p2, Word q2) { return SbpLines.n28PellMul(d, p1, q1, p2, q2); }
+    public static Word n28SinhOffset(Word w)                  { return SbpLines.n28SinhOffset(w); }
+    public static Rat n28LambertTanhCf(Word u, Word v, int k) { return SbpLines.n28LambertTanhCf(u, v, k); }
+    public static Rat n28bRamAtanhCf(Word a, Word b, int k)   { return SbpLines.n28bRamAtanhCf(a, b, k); }
+    public static Rat n28bRamLnRatio(Word aVal, Word bVal, int k) { return SbpLines.n28bRamLnRatio(aVal, bVal, k); }
+    public static Triple n29PythagTriple(Word m, Word n)      { return SbpLines.n29PythagTriple(m, n); }
+    public static Word n29CurveGenus(Word d)                  { return SbpLines.n29CurveGenus(d); }
+    public static Triple n29StereoCircle(Word p, Word q)      { return SbpLines.n29StereoCircle(p, q); }
+    public static Triple n29StereoHyp(Word p, Word q)         { return SbpLines.n29StereoHyp(p, q); }
+    public static Rat n30EcJInv(Word a, Word b)               { return SbpLines.n30EcJInv(a, b); }
+    public static boolean n30EcOnCurve(Word a, Word b, Word x, Word y) { return SbpLines.n30EcOnCurve(a, b, x, y); }
+    public static EcPointMod n30EcAddMod(Word p, Word a, EcPointMod p1, EcPointMod p2) { return SbpLines.n30EcAddMod(p, a, p1, p2); }
+    public static Word n30AgmGeo(Word a, Word b)              { return SbpLines.n30AgmGeo(a, b); }
+    public static Vec2 n30aFamilyACurve(Word u0, Word v0)     { return SbpLines.n30aFamilyACurve(u0, v0); }
+    public static Word n31Mat2FrobNormSq(Mat2 a)              { return SbpLines.n31Mat2FrobNormSq(a); }
+    public static int n31Mat2RankMod(Word p, Mat2 a)          { return SbpLines.n31Mat2RankMod(p, a); }
+    public static Word n31Mat2FpImageSize(Word p, Mat2 a)     { return SbpLines.n31Mat2FpImageSize(p, a); }
+    public static Word n32DualReadingStep(Word s, Word t)     { return SbpLines.n32DualReadingStep(s, t); }
+    public static Word n32GeoReadingStep(Word s, Word t)      { return SbpLines.n32GeoReadingStep(s, t); }
+    public static Word n32LinSolverStep(Word mn, Word md, Word m0, Word b, Word x) { return SbpLines.n32LinSolverStep(mn, md, m0, b, x); }
+    public static Rat n32Mat2Mobius(Mat2 m, Word xn, Word xd) { return SbpLines.n32Mat2Mobius(m, xn, xd); }
+    public static DffStep n32DffSwitchStep(Word s, Word sth, Word m0, Word b, Word bb, Word c, Word xn, Word xd) { return SbpLines.n32DffSwitchStep(s, sth, m0, b, bb, c, xn, xd); }
+    public static boolean n33M2PosDef(Metric2 g)              { return SbpLines.n33M2PosDef(g); }
+    public static Word n33M2Eval(Metric2 g, Vec2 v, Vec2 w)   { return SbpLines.n33M2Eval(g, v, w); }
+    public static Vec2 n33M2Flat(Metric2 g, Vec2 v)           { return SbpLines.n33M2Flat(g, v); }
+    public static Vec2 n33M2AdjSharp(Metric2 g, Vec2 a)       { return SbpLines.n33M2AdjSharp(g, a); }
+    public static Word n33M2ContractNum(Metric2 g, Metric2 t) { return SbpLines.n33M2ContractNum(g, t); }
+    public static Metric2 n33M2Pullback(Mat2 j, Metric2 g)    { return SbpLines.n33M2Pullback(j, g); }
+    public static Word n33Einstein4dTrace(Word r, Word lam)   { return SbpLines.n33Einstein4dTrace(r, lam); }
 }

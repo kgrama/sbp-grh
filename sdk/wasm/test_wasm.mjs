@@ -181,6 +181,96 @@ function verifyWasmBatchKernels(t, wasm) {
   t.eq(wasm.p06RebaseWord(PRESETS.SBP32, 0xC0000000, P06_SCALES.E2PHI, 0xC0000000), 0xC0000000);
 }
 
+function verifyWasmPureSbpLines(t, wasm) {
+  const start = t.count();
+  const P8 = PRESETS.SBP8;
+  const P16 = PRESETS.SBP16;
+  const f8 = wasm.formatInfo(P8);
+  const f16 = wasm.formatInfo(P16);
+  const s8 = (k) => wasm.wordFromSteps(P8, k);
+  const s16 = (k) => wasm.wordFromSteps(P16, k);
+
+  t.eq(wasm.n01NotSign(P8, 0xC3).word, 0x3C);
+  t.eq(wasm.n01NotMult(P8, 0xC3).word, 0xBC);
+  t.eq(wasm.n01NotMsb(P8, 0xC3).word, 0x43);
+  t.eq(wasm.n01SignedWord(P8, 0x7F).word, 0x7F);
+  t.eq(wasm.n01OfSignedWord(P8, s8(1)).word, 0x80);
+  t.eq(wasm.n02IsDisk(P8, f8.one - 5), true);
+  t.eq(wasm.n02IsExterior(P8, f8.one + 5), true);
+  t.eq(wasm.n03PhaseRot90(P8, 0x10).word, 0x50);
+  t.eq(wasm.n04GrayNotSign(P8, wasm.grayEncode(0x35)).word, wasm.grayEncode(wasm.n01NotSign(P8, 0x35).word));
+  const mob = wasm.n05MobiusUToR(P8, f8.one + 5);
+  t.eq(mob.num, wasm.logOffsetSub(P8, f8.one + 5, f8.one).word);
+  t.eq(mob.den, wasm.logOffsetAdd(P8, f8.one + 5, f8.one).word);
+  t.eq(wasm.n06RebaseCompose(P8, f8.one + 5, f8.one + 3).word, f8.one + 8);
+  t.eq(wasm.n06RebaseRatio(P8, f8.one + 5, f8.one + 3).word, f8.one + 2);
+  t.eq(wasm.n07CxGrayRecip(4, 4, 0x12), 0x92);
+  t.eq(wasm.n07CxIsDisk(4, 4, 0x30), true);
+  for (let s = 0; s < 4; s++) t.eq(wasm.n08SentProject(P8, wasm.n08SentEmbed(P8, s).word), s);
+  t.eq(wasm.n08SentAdd(1, 2), 3);
+  t.eq(wasm.n08SentMul(1, 1), 2);
+  t.eq(wasm.n09RadialDecay(P8, f8.one + 8, s8(1), s8(2)).word, f8.one - 4);
+  t.eq(wasm.n09RadialDecay(P8, f8.one + 8, s8(1), s8(1)).word, f8.one - 8);
+  t.eq(wasm.n09RadialDecay(P8, f8.one + 8, s8(0), s8(5)).word, f8.one);
+  t.eq(wasm.n09RadialDecay(P8, f8.one + 8, s8(-3), s8(3)).word, f8.one + 8);
+  t.eq(wasm.n09RadialDecay(P8, 0, s8(1), s8(1)).word, f8.nan);
+  t.eq(wasm.n09aSpf(P16, s16(91)).word, s16(7));
+  t.eq(wasm.n09aIsPrime(P16, s16(97)), true);
+  t.eq(wasm.n09aIsPrime(P16, s16(91)), false);
+  const osc = wasm.n10PhaseOscPolar(P16, s16(8), s16(1), s16(2), s16(1), s16(4));
+  t.eq(osc.rho, wasm.logOffsetSub(P16, f16.one, s16(4)).word);
+  t.eq(osc.theta, wasm.neg(P16, s16(2)));
+  t.eq(wasm.n11GaussKernel(P16, s16(1), s16(2), s16(1)).word, wasm.logOffsetSub(P16, f16.one, s16(f16.rdx / 2)).word);
+  t.eq(wasm.n12QlegNegOne(P16, s16(5)).word, f16.one);
+  t.eq(wasm.n12QlegNegOne(P16, s16(7)).word, f16.negOne);
+  t.eq(wasm.n12Binom(P16, s16(10), s16(3)).word, s16(120));
+  t.eq(wasm.n13Sdiv(P16, s16(-5), s16(3)).word, s16(-2));
+  t.eq(wasm.n13Srem(P16, s16(-5), s16(3)).word, s16(1));
+  t.eq(wasm.n13dPadovan(P16, 7).word, s16(5));
+  t.eq(wasm.n13fCoprimeLift(P16, s16(2), s16(3), s16(12)).word, s16(5));
+  t.eq(wasm.n14DivisorCount(P16, s16(12)).word, s16(6));
+  t.eq(wasm.n14DivisorSum(P16, s16(12)).word, s16(28));
+  t.eq(wasm.n15ChebyshevLcm(P16, s16(6)).word, s16(60));
+  t.eq(wasm.n15VonMangoldtSbp(P16, f16.one + 5, s16(8)).word, f16.one + 5);
+  t.eq(wasm.n15VonMangoldtSbp(P16, f16.one + 5, s16(6)).word, f16.one);
+  t.eq(wasm.n16IsSquarefree(P16, s16(6)), true);
+  t.eq(wasm.n16IsSquarefree(P16, s16(12)), false);
+  t.eq(wasm.n16RadProduct(P16, s16(4), s16(9), s16(6)).word, s16(6));
+  t.eq(wasm.n19HenselInvStep(P16, s16(3), s16(2), s16(25)).word, s16(17));
+  t.eq(wasm.n19HenselSqrtStep(P16, s16(2), s16(3), s16(6), s16(49)).word, s16(10));
+  t.eq(wasm.n20aNormSum(P16, s16(7), s16(2), 3).word, 0);
+  t.eq(wasm.n21UhpCuspSteps(P16, s16(7), s16(3)).word, s16(2));
+  t.eq(wasm.n21aEisIsUnit(P8, 0, f8.one), true);
+  t.eq(wasm.n21aEisMul(P8, 0, f8.one, 0, f8.one).a, f8.negOne);
+  t.eq(wasm.n22WalshChar(P8, 3, 5).word, f8.negOne);
+  t.eq(wasm.n22HadamardSequency(P8, 2, 1).word, f8.negOne);
+  t.eq(wasm.n23IdeleNorm2(P8, f8.one + 7, f8.one + 2, f8.one + 5).word, f8.one);
+  t.eq(wasm.n24IdeleEven(P8, f8.one + 7).word, 0);
+  const rnw = wasm.n25RayNorm2(P8, f8.one + 3, f8.one + 4);
+  t.eq(rnw.scaleFactor, 2);
+  t.eq(rnw.word, f8.msb + 71);
+  t.eq(wasm.n26Chi5Polar(P16, 8, s16(2)).theta, 64);
+  t.eq(wasm.n26Chi5Polar(P16, 8, s16(5)).isZero, true);
+  t.eq(wasm.n26Chi5ReIm(P16, s16(4)).re, f16.negOne);
+  t.eq(wasm.n28SinhOffset(P8, f8.one).word, 0);
+  t.eq(wasm.n28SinhOffset(P8, f8.one + 5).word, wasm.logOffsetSub(P8, f8.one + 5, f8.one - 5).word);
+  t.eq(wasm.n29CurveGenus(P16, s16(4)).word, s16(3));
+  t.eq(wasm.n30AgmGeo(P16, f16.one + 4, f16.one + 12).word, f16.one + 8);
+  t.eq(wasm.n31Mat2RankMod(P16, s16(5), s16(1), s16(2), s16(0), s16(5)), 1);
+  t.eq(wasm.n32DualReadingStep(P8, 0x85, 0x8A).word, 0x8A);
+  t.eq(wasm.n32GeoReadingStep(P8, f8.one + 3, f8.one + 8).word, f8.one + 8);
+  t.eq(wasm.n33M2PosDef(P8, f8.one + 2, f8.one, f8.one + 3), true);
+  t.eq(wasm.n33M2ContractNum(P8, f8.one + 2, 0, f8.one + 3, f8.one + 1, 0, 0).word, f8.one + 4);
+  t.eq(wasm.n33Einstein4dTrace(P16, s16(10), s16(4)).word, s16(6));
+  // Also spot-check preserved pre-existing Layer 2/3 Rocq-vector helpers
+  t.eq(wasm.qleg(5, 4), 1);
+  t.eq(wasm.kuttakaGcdVal(12, 18), 6n);
+  t.eq(wasm.radical(12), 6n);
+  t.eq(wasm.eisensteinNorm(1, 1), 1n);
+  t.eq(wasm.ellipticDiscriminant(0, 1), -432n);
+  return t.count() - start;
+}
+
 /**
  * Pure WASM conformance runner (browser- and Node-compatible).
  * When `rocqSources` (`{ p06Src, tapSources }`) is supplied, also verifies P06 scales and P07/P08 CSD ladders against Rocq source.
@@ -192,6 +282,7 @@ export function runWasmSuite(wasm, vecs, rocqSources = null) {
   const p06Checks = rocqSources?.p06Src ? verifyWasmP06Scales(t, wasm, rocqSources.p06Src) : 0;
   const csdChecks = rocqSources?.tapSources ? verifyWasmCsdLadders(t, wasm, rocqSources.tapSources) : 0;
   verifyWasmBatchKernels(t, wasm);
+  verifyWasmPureSbpLines(t, wasm);
   return { vecChecks, p06Checks, csdChecks, totalChecks: t.count() };
 }
 
