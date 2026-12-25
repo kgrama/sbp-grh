@@ -184,26 +184,26 @@ Each self-scaling op pairs \texttt{rb\_word} with the rebase coordinate \texttt{
 \end{tabularx}
 \end{center}
 
-\section*{5b.\quad Native Log-Domain Operations ($A_{\text{mult}}$, Zero Tables / Zero Shifters)}
-Because the positive SBP word encodes value geometrically as $\text{val}(w) = e^{(w - \text{ONE})/2^L}$, logarithmic arithmetic maps directly to single-instruction mirror ops with no lookup tables, polynomial series, or iterative loops:
+\section*{5b.\quad Native Log-Domain Operations (Two Readings, Zero Tables / Zero Shifters)}
+Per \texttt{engine/P00F\_TwoReadings.v}, one integer mirror add admits two readings with no \texttt{exp}/\texttt{ln} evaluation and no remap table. Which mirror is subtracted selects the reading: against the sign mirror ($m_p = \text{msb}$ or $\text{msb}-1$) it is the \textbf{offset reading} (linear sum/difference in the log domain); against the multiplicative mirror ($\text{ONE}=3Q$) it is the \textbf{geometric reading} (product/quotient). The two adds differ only by the fixed mirror gap: $\text{madd}(a,b) = \text{sadd}(\text{msb},a,b) - (\text{ONE}-\text{msb})$, where $\text{ONE}-\text{msb} = \text{quarter}\cdot\text{rdx}$.
 
 \begin{center}
 \small
-\begin{tabularx}{\linewidth}{@{}lXccc@{}}
+\begin{tabularx}{\linewidth}{@{}lXlcc@{}}
 \toprule
-\textbf{Log Operation} & \textbf{Instruction / Formula} & \textbf{Opcode} & \textbf{Cyc} \\
+\textbf{Log Operation / Reading} & \textbf{Instruction / Formula} & \textbf{P00F Theorem} & \textbf{Op} & \textbf{Cyc} \\
 \midrule
-$\log(a \cdot b)$          & \texttt{MUL}: $a + b - \text{ONE}$ & \texttt{0x33} & 7 \\
-$\log(a / b)$              & \texttt{DIV}: $a + \text{not\_mult}(b) - \text{ONE} + 1$ & \texttt{0x33} & 7 \\
-$\log(a \cdot b \cdot c)$  & \texttt{MUL3}: $a + b + c - 2\cdot\text{ONE}$ & \texttt{0x0B} & 7 \\
-$\log(a / (b \cdot c))$    & \texttt{DIV3}: $a + \text{not\_mult}(b) + \text{not\_mult}(c) - 2\cdot\text{ONE} + 2$ & \texttt{0x0B} & 7 \\
-$\log(1/a) = -\log(a)$     & \texttt{RECIP}: $\{a[W{-}1], \sim a[W{-}2:0]\}$ (carry-free NOT) & \texttt{0x0B} & 7 \\
-$\ln(\text{val}(a))$       & \texttt{SUB a, ONE}: $a - \text{ONE}$ (scaled by $1/2^L$) & \texttt{0x33} & 7 \\
-$\exp(d)$                  & \texttt{ADD d, ONE}: $d + \text{ONE}$ & \texttt{0x33} & 7 \\
-Self-scaling log ops       & \texttt{RMUL}/\texttt{RDIV}/\texttt{RMUL3}/\texttt{RDIV3}: $\pm Q$ + \texttt{beta} $\pm 1$ & \texttt{0x2B} & 7 \\
+Log sum (offset reading)          & \texttt{ADD}: $a + b - m_p$ ($A_{\text{sign}}$) & \texttt{sign\_mirror\_add\_is\_sum} & \texttt{0x33} & 7 \\
+Log diff.\ (offset reading)       & \texttt{SUB}: $a + \text{not\_sign}(b) - m_p + 1$ & \texttt{sign\_mirror\_sub\_is\_difference} & \texttt{0x33} & 7 \\
+Product (geometric reading)       & \texttt{MUL}: $a + b - \text{ONE}$ ($A_{\text{mult}}$) & \texttt{mult\_mirror\_add\_is\_product} & \texttt{0x33} & 7 \\
+Quotient (geometric reading)      & \texttt{DIV}: $a + \text{not\_mult}(b) - \text{ONE} + 1$ & \texttt{mult\_mirror\_sub\_is\_quotient} & \texttt{0x33} & 7 \\
+Triple product / quotient         & \texttt{MUL3}/\texttt{DIV3}: $a + b + c - 2\cdot\text{ONE}$ & \texttt{mult\_mirror\_add\_is\_product} & \texttt{0x0B} & 7 \\
+Reflection (dual reading)         & \texttt{NEG}/\texttt{RECIP}: $\{a[W{-}1], \sim a[W{-}2:0]\}$ & \texttt{one\_neg\_two\_readings} & \texttt{0x0B} & 7 \\
+Self-scaling log ops              & \texttt{RADD}/\texttt{RSUB}/\texttt{RMUL}/\texttt{RDIV}: $\pm H/\pm Q$, \texttt{beta}$\pm 1$ & \texttt{rebase\_preserves\_offset\_reading} & \texttt{0x2B} & 7 \\
 \bottomrule
 \end{tabularx}
 \end{center}
+\noindent\textbf{Reading-gap bounds:} The offset sum error is exactly $((1+u)(1+v)-1)-(u+v)=u\cdot v$ (\texttt{offset\_sum\_error\_is\_uv}), zero at the mirror, and $\le \varepsilon$ when $|u|,|v|\le\sqrt{\varepsilon}$ (\texttt{second\_order\_under\_ulp}). Subtraction has exact error $-(v(u-v))/(1+v)$ (\texttt{offset\_diff\_error\_exact}), bounded by $4\varepsilon$ for $|u|,|v|\le\sqrt{\varepsilon}$ and $|v|\le\tfrac{1}{2}$ (\texttt{diff\_second\_order\_under\_ulp}). The switch is exact: $\text{geo}(n)-1 = (\text{geo}(1)-1)\sum_{j<n}\text{geo}(j)$ (\texttt{switch\_is\_integral}). Across all four sign/magnitude cases, $\text{vadd}(a,b_{\text{eff}},c_{\text{in}}) = a + b_{\text{eff}} - m_{p,\text{pos}} + c_{\text{in}}$ yields the exact displacement on the active flank (\texttt{virtual\_sign\_mirror\_four\_cases}).
 
 \section*{5c.\quad Comparison: SBP Microcode ALU vs Standard Ibex RV32I/M}
 \begin{center}
