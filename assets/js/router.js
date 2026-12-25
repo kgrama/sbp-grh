@@ -44,6 +44,32 @@ function sideNav(r) {
   if (r.tab === "sbp") {
     return `<div class="side-h">SBP</div>` + sbpEntries().map((e) => sideLink("#sbp/" + e.id, e.num, e.label, r.view === e.id)).join("");
   }
+  if (r.tab === "arduino") {
+    return `<div class="side-h">Arduino &amp; ESP</div>` +
+      sideLink("#arduino/overview", "", "Overview & Downloads", !r.view || r.view === "overview") +
+      sideLink("#arduino/live-demo", "", "Interactive FK / IK Arm", r.view === "live-demo") +
+      sideLink("#arduino/dual-delta", "", "Dual-Arm SCARA & Delta", r.view === "dual-delta") +
+      sideLink("#arduino/singularities", "", "Virtual Singularities", r.view === "singularities") +
+      sideLink("#arduino/why-sbp", "", "Why SBP Fits Tiny MCUs", r.view === "why-sbp") +
+      sideLink("#arduino/boards", "", "Target Boards (No FPU)", r.view === "boards") +
+      sideLink("#arduino/benchmarks", "", "Verified Host Metrics", r.view === "benchmarks") +
+      sideLink("#arduino/polar-vs-cart", "", "Native Polar vs Bridge", r.view === "polar-vs-cart") +
+      sideLink("#arduino/sketch", "", "Arduino / ESP Sketch", r.view === "sketch");
+  }
+  if (r.tab === "microcode") {
+    return `<div class="side-h">SBP Microcode</div>` +
+      sideLink("#microcode/overview", "", "Overview", !r.view || r.view === "overview") +
+      sideLink("#microcode/architecture", "", "Singleton Architecture", r.view === "architecture") +
+      sideLink("#microcode/phases", "", "Sequencer Phases & Cycles", r.view === "phases") +
+      sideLink("#microcode/ucode-seqs", "", "Microcode Sequences", r.view === "ucode-seqs") +
+      sideLink("#microcode/isa", "", "34-Op Split RV32 Encoding", r.view === "isa") +
+      sideLink("#microcode/selfscaling", "", "Self-Scaling Dynamic Range", r.view === "selfscaling") +
+      sideLink("#microcode/log-ops", "", "Native Log-Domain Ops", r.view === "log-ops") +
+      sideLink("#microcode/vs-ibex", "", "SBP vs Standard Ibex ALU", r.view === "vs-ibex") +
+      sideLink("#microcode/lowering", "", "Coq → Verilog Lowering", r.view === "lowering") +
+      sideLink("#microcode/synth", "", "FPGA Size & Logic Depth", r.view === "synth") +
+      sideLink("#microcode/verify", "", "Verification & Testbench", r.view === "verify");
+  }
   if (r.tab === "engine") {
     return `<div class="side-h">Analytic Engine</div>` +
       sideLink("#engine/fractal", "", "Fractal navigator", r.view === "fractal") +
@@ -110,6 +136,18 @@ export function routeApply() {
   d3State.active = r.tab === "engine" && r.view === "fractal";
   if (d3State.active) engineShow(r.arg);
   if (r.tab === "engine" && r.view === "modules" && r.arg) showMod(r.arg);
+  if ((r.tab === "arduino" || r.tab === "microcode") && r.view) {
+    const frame = document.querySelector(`#v-${r.tab} iframe`);
+    const jump = () => {
+      try {
+        const el = frame && frame.contentDocument && frame.contentDocument.getElementById(r.view);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (_e) { /* ignore cross-origin or unloaded iframe */ }
+    };
+    if (frame && frame.contentDocument && frame.contentDocument.readyState === "complete") jump();
+    else if (frame) frame.addEventListener("load", jump, { once: true });
+    return;
+  }
   if ((r.tab === "riscv" || r.tab === "llm") && r.view) {
     const target = document.getElementById(r.tab + "-" + r.view);
     if (target) { target.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
