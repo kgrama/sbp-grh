@@ -323,8 +323,8 @@
         <tr><td><strong>Angle wrap / composition</strong></td><td><code>t1 + t2</code> + <code>fmodf(..., 2&pi;)</code></td><td><strong>1</strong> <code>uint16_t</code> add (exact mod <code>2&pi;</code>)</td></tr>
         <tr><td><strong>Polar frame rotation</strong></td><td><code>2&times;sinf, 2&times;cosf, 4&times;mul, 2&times;add</code></td><td><strong>1</strong> <code>uint16_t</code> add (<code>&theta;' = &theta; + &phi;</code>)</td></tr>
         <tr><td><strong>Polar link chain (<code>CMUL</code>)</strong></td><td><code>4&times;mul, 2&times;add, hypotf, atan2f</code></td><td><strong>2</strong> integer add/sub (<code>&rho;</code> on <code>AxMult</code>, <code>&theta;</code> add)</td></tr>
-        <tr><td><strong>2-Link Cartesian FK</strong></td><td><code>2&times;sinf, 2&times;cosf, 4&times;mul, 2&times;add</code></td><td>2 integer Q14 CORDIC + 4 integer mul</td></tr>
-        <tr><td><strong>2-Link Cartesian IK</strong></td><td><code>sqrtf, 3&times;atan2f, fdiv, 6&times;mul</code></td><td>1 <code>isqrt64</code> + 3 integer CORDIC + 1 int div</td></tr>
+        <tr><td><strong>2-Link Arm FK</strong></td><td><code>2&times;sinf, 2&times;cosf, 4&times;mul, 2&times;add</code></td><td><strong>2</strong> adds (<code>sbp16_polar_mul</code> + <code>angle_add</code>)</td></tr>
+        <tr><td><strong>2-Link Arm IK</strong></td><td><code>sqrtf, 3&times;atan2f, fdiv, 6&times;mul</code></td><td>mirror guard + <strong>1</strong> offset scale + <strong>1</strong> sub</td></tr>
         <tr><td><strong>Sign / quadrant check</strong></td><td>float compare + NaN guards</td><td><code>sbp16_xnor_sign(a, b)</code> + top 2 bits</td></tr>
       </tbody>
     </table>
@@ -353,6 +353,15 @@ void loop() {
     uint16_t t2 = 0x2000u; /* 45 deg */
     sbp16_arm2_fk_t fk = sbp16_arm2_fk(RHO_L1, RHO_L2, t1, t2);
     sbp16_arm2_ik_t ik = sbp16_arm2_ik(RHO_L1, RHO_L2, fk.tip, 0u, t1);
+
+    Serial.print("FK rho: ");
+    Serial.println(fk.tip.rho);
+    Serial.print("FK theta: ");
+    Serial.println(fk.tip.theta);
+    Serial.print("IK theta1: ");
+    Serial.println(ik.theta1);
+    Serial.print("IK theta2: ");
+    Serial.println(ik.theta2);
     delay(2000);
 }</pre>
   </section>
