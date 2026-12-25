@@ -7,7 +7,8 @@ SRCS := \
 	SBP_RebasingMirrorAdder.v \
 	SBP_Line_Core.v \
 	SBP_Line_Analysis.v \
-	SBP_Line_Algebra.v
+	SBP_Line_Algebra.v \
+	SBP_SingletonALU.v
 
 VOS := $(SRCS:.v=.vo)
 
@@ -28,6 +29,9 @@ SBP_Line_Analysis.vo: SBP_Line_Analysis.v SBP_MirrorAdder.vo SBP_RebasingMirrorA
 	$(COQC) $(COQFLAGS) $<
 
 SBP_Line_Algebra.vo: SBP_Line_Algebra.v SBP_MirrorAdder.vo SBP_RebasingMirrorAdder.vo SBP_Line_Core.vo
+	$(COQC) $(COQFLAGS) $<
+
+SBP_SingletonALU.vo: SBP_SingletonALU.v SBP_MirrorAdder.vo SBP_RebasingMirrorAdder.vo SBP_Line_Core.vo SBP_Line_Analysis.vo SBP_Line_Algebra.vo
 	$(COQC) $(COQFLAGS) $<
 
 check: all
