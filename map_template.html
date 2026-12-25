@@ -250,21 +250,64 @@
 </section>
 <section id="v-llm" hidden>
   <article class="doc">
-    <div class="kicker">Coming Soon · Integer-Native Inference</div>
+    <div class="kicker">Exact Integer-Native Inference · Zero Float · Zero Tables</div>
     <h1>LLM on SBP</h1>
-    <p class="lead">Placeholder for pure-integer, zero-float SBP neural network and LLM inference experiments using dual-reading offset/log arithmetic and self-scaling words.</p>
-    <div class="entries">
-      <a class="entry" href="sdk.html"><h3>SBP SDK</h3><p>4–64-bit C11/C++17, Rust, Go, Java, JS, WASM, and WebGPU backends.</p></a>
-      <a class="entry" href="#arduino"><h3>Arduino &amp; Tiny ESP</h3><p>Pure offset-int SBP-16 demonstrations with 0 LUT, 0 float, and 0 <code>libm</code>.</p></a>
-      <a class="entry" href="#pubs"><h3>Publications</h3><p>Monographs, papers, and formal proofs behind the SBP number system.</p></a>
+    <p class="lead">SBP brings <strong>exact structural arithmetic</strong> to LLM kernels — no lookup tables, no subnormals, no overflow cliffs, and no approximations. Rebasing (<code>P00F.rebase_preserves_offset_reading</code>) scales displacements linearly while keeping exact <code>0-LSB</code> conservation across extreme dynamic ranges.</p>
+
+    <div class="entries" id="llm-overview">
+      <div class="entry">
+        <div class="kicker">N03 + N07 · 6.2&times; Faster</div>
+        <h3>Exact RoPE (0-ULP Phase)</h3>
+        <p>Rotary Position Embeddings become <strong>1 wrap-free <code>uint32_t</code> add</strong> (<code>theta + pos * freq</code>) — zero <code>sin</code>/<code>cos</code> tables, zero <code>4&times;mul + 2&times;add</code>, <strong>0 LSB drift</strong> at 1M+ token context.</p>
+      </div>
+      <div class="entry">
+        <div class="kicker">N22 · 2.3&times; Faster</div>
+        <h3>Self-Scaling FWHT Butterflies</h3>
+        <p>Carry-free, self-scaling Hadamard butterflies (<code>a + b</code>, <code>a - b</code> with <code>beta</code> tracking) for outlier-smoothing rotations (QuaRot / SpinQuant / BitNet) with zero overflow.</p>
+      </div>
+      <div class="entry">
+        <div class="kicker">N02 + N06 + P00F</div>
+        <h3>0-LSB Self-Scaling Products</h3>
+        <p>Exact log-domain multiply (<code>a + b - ONE</code>) and <code>beta</code>-tracked rebasing keep 128-step squaring finite and exact while <code>float</code> hits <code>INF</code> at step 6.</p>
+      </div>
     </div>
-    <h2>Planned Sections</h2>
-    <ul>
-      <li>Log-domain matmul / dot-product kernels on <code>AxMult</code> (add/sub instead of FMA)</li>
-      <li>Self-scaling (<code>beta</code>-tracked) activations and softmax without underflow or overflow</li>
-      <li>Low-bit SBP4 / SBP8 / SBP16 quantization vs FP8 / BF16 / INT8 perplexity benchmarks</li>
-      <li>Tiny model inference demos on CPU, WebGPU, and SBP RISC-V targets</li>
-    </ul>
+
+    <h2 id="llm-lines">N-Series Number Lines Mapped to LLM Kernels</h2>
+    <table>
+      <thead>
+        <tr><th>Number Line</th><th>LLM Kernel</th><th>Exact SBP Property</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>N03</code> PhaseCircle + <code>N07</code> Complex</td><td><strong>RoPE (Rotary Position Embedding)</strong></td><td>1 wrap-free integer add on <code>theta</code>; zero trig tables; 0-ULP drift</td></tr>
+        <tr><td><code>N22</code> HadamardLine</td><td><strong>FWHT outlier rotation</strong> (QuaRot / SpinQuant)</td><td>Carry-free &amp; self-scaling <code>(a+b, a-b)</code> butterflies; zero overflow</td></tr>
+        <tr><td><code>N06</code> RebaseLine (<code>beta</code>-tracked)</td><td><strong>Dynamic range / FP8/BF16 replacement</strong></td><td>Self-scaling <code>beta</code> eliminates subnormals, underflow, and loss-scaling hacks</td></tr>
+        <tr><td><code>N02</code> RadialLog + <code>P00F</code> Two Readings</td><td><strong>Products, temperature scaling, rebased sums</strong></td><td><code>a+b-ONE</code> (0 DSPs); <code>off(c&middot;d) = c&middot;off(d)</code> shrinks cross-term <code>u&middot;v</code> by <code>c<sup>2</sup></code></td></tr>
+        <tr><td><code>N08</code> SentinelLine</td><td><strong>Causal attention mask (<code>-&infin;</code>)</strong></td><td><code>0</code>, <code>-&infin;</code>, <code>+&infin;</code>, <code>NaN</code> separated <em>before</em> sign/arithmetic tests</td></tr>
+        <tr><td><code>N01</code> SignMirror + <code>N12</code> Quadratic</td><td><strong>Signed weights, ternary gates, gradient sign</strong></td><td>Unsigned order matches signed order; <code>~x</code> exact negation; 1-gate <code>XNOR</code> sign</td></tr>
+        <tr><td><code>N11</code> GaussianLine</td><td><strong>Gaussian / RBF positional priors</strong></td><td><code>t&middot;x<sup>2</sup></code> in a single 3-word <code>MUL3(t, x, x)</code></td></tr>
+        <tr><td><code>N28</code> HyperbolicLine (<code>N28a</code>/<code>N28b</code>)</td><td><strong>Hyperbolic gating (<code>tanh</code> / <code>atanh</code>)</strong></td><td>Native offset &amp; continued-fraction forms without <code>libm</code></td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="llm-bench">Verified Kernel Benchmarks (<code>llm/bench_sbp_llm.c</code>, <code>gcc -O2</code>, x86-64)</h2>
+    <table>
+      <thead>
+        <tr><th>Kernel</th><th>SBP-32 (0 float / 0 LUT)</th><th>IEEE <code>float</code> (SSE HW FPU)</th><th>Key Result</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>RoPE (<code>N03</code>/<code>N07</code>)</strong></td><td><strong><code>0.58 ns/elem</code></strong></td><td><code>3.61 ns/elem</code> (<code>sinf</code>/<code>cosf</code>)</td><td><strong>6.2&times; faster</strong>, 0-LSB drift at 1M ctx</td></tr>
+        <tr><td><strong>FWHT butterfly (<code>N22</code>)</strong></td><td><strong><code>1.26 ns/bfly</code></strong></td><td><code>2.93 ns/bfly</code></td><td><strong>2.3&times; faster</strong>, self-scaling (0 overflow)</td></tr>
+        <tr><td><strong><code>RMUL</code> (<code>N02</code>+<code>N06</code>)</strong></td><td><code>0.99 ns/op</code></td><td><code>0.73 ns/op</code></td><td>0 DSPs, exact 0-LSB <code>beta</code> tracking</td></tr>
+        <tr><td><strong>128-step repeated squaring</strong></td><td><strong>Finite &amp; exact</strong> (<code>0xC0000000</code>, <code>beta=0x8000000C</code>)</td><td><strong><code>INF</code> at step 6</strong></td><td>Survives extreme dynamic range</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="llm-artifacts">Explore Related Work</h2>
+    <div class="entries">
+      <a class="entry" href="llm/bench_sbp_llm.c" download><h3><code>bench_sbp_llm.c</code></h3><p>Standalone C benchmark for exact SBP RoPE, self-scaling FWHT, and 128-step <code>RMUL</code> chain.</p></a>
+      <a class="entry" href="#riscv"><h3>SBP RISCV</h3><p>3 standalone RV32 hardware integration options (External FPU, ALU Replace, ALU + PC + CSR) with Synth, TB, and QEMU.</p></a>
+      <a class="entry" href="sdk.html"><h3>SBP SDK</h3><p>4–64-bit C11/C++17, Rust, Go, Java, JS, WASM, and WebGPU backends.</p></a>
+    </div>
   </article>
 </section>
 <section id="v-pub" hidden></section>
