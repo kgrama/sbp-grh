@@ -38,5 +38,19 @@ void loop() {
     Serial.print(F(" us (chk="));
     Serial.print(chk);
     Serial.println(F(")"));
+
+    uint16_t t1 = 0x1555u; /* 30 deg */
+    uint16_t t2 = 0x2000u; /* 45 deg */
+    sbp16_arm2_fk_t fk = sbp16_arm2_fk(RHO_L1, RHO_L2, t1, t2);
+    sbp16_arm2_ik_t ik = sbp16_arm2_ik(RHO_L1, RHO_L2, fk.tip, 0u, t1);
+
+    Serial.print(F("FK rho: "));
+    Serial.println(fk.tip.rho);
+    Serial.print(F("FK theta: "));
+    Serial.println(fk.tip.theta);
+    Serial.print(F("IK theta1: "));
+    Serial.println(ik.theta1);
+    Serial.print(F("IK theta2: "));
+    Serial.println(ik.theta2);
     delay(2000);
 }
