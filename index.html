@@ -220,6 +220,26 @@
       Note: QEMU <code>rdcycle</code> reflects emulator translation timing, not cycle-accurate silicon IPC.
     </p>
 
+    <h3>Higher-Level Ops: Square, Cube, Sqrt, Reciprocal, Angle &amp; Complex (QEMU RV32IM, 10,000 iters)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Operation</th>
+          <th>Stock Ibex RV32IM</th>
+          <th>SBP-32 ALU (<code>AxMult</code> / <code>S<sup>1</sup></code>)</th>
+          <th>QEMU <code>rdcycle</code> (Stock vs SBP)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Square + Cube</strong> (<code>x<sup>2</sup>, x<sup>3</sup></code>)</td><td><code>MUL</code> + <code>MUL</code> (<code>DSP48E1</code>)</td><td><code>2x-ONE</code>, <code>MUL3(x,x,x)</code> (0 DSP)</td><td><code>126,638</code> vs <strong><code>120,750</code></strong> (<code>1.05&times;</code>)</td></tr>
+        <tr><td><strong>Sqrt</strong> (<code>&radic;x</code>)</td><td><code>isqrt32</code> loop</td><td>Offset midpoint <code>(x + ONE) &gt;&gt; 1</code></td><td><code>1,455,578</code> vs <strong><code>90,666</code></strong> (<strong><code>16.1&times;</code></strong>)</td></tr>
+        <tr><td><strong>Reciprocal</strong> (<code>1/x</code>)</td><td>Multi-cycle <code>DIV</code></td><td>Carry-free NOT <code>{x[31], ~x[30:0]}</code></td><td><code>106,628</code> vs <strong><code>99,245</code></strong> (<code>1.07&times;</code>)</td></tr>
+        <tr><td><strong>Angle wrap + <code>rot90</code></strong></td><td><code>% 3600</code> + branch loop</td><td><code>uint32_t</code> add <code>a + b + Q</code> (no branch)</td><td><code>223,031</code> vs <strong><code>84,433</code></strong> (<strong><code>2.64&times;</code></strong>)</td></tr>
+        <tr><td><strong>Complex mul</strong> (<code>CMUL</code>)</td><td><code>4&times;mul + 2&times;add</code></td><td>2 adds (<code>rho</code> on <code>AxMult</code>, <code>theta</code> on <code>S<sup>1</sup></code>)</td><td><code>111,757</code> vs <strong><code>106,697</code></strong> (<code>1.05&times;</code>)</td></tr>
+        <tr><td><strong>Power</strong> (<code>x<sup>k</sup></code>)</td><td><code>O(log k)</code> <code>MUL</code> loop</td><td><code>k&middot;(x - ONE) + ONE</code> (exact scaling)</td><td>—</td></tr>
+      </tbody>
+    </table>
+
     <h2 id="riscv-artifacts">Explore Existing Artifacts</h2>
     <div class="entries">
       <a class="entry" href="#microcode"><h3>Microcode Sequencer</h3><p>8-phase singleton FSM, 18 microcode sequences (incl. table-free CORDIC), self-scaling dynamic range, and synthesis logs.</p></a>
