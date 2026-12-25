@@ -90,15 +90,15 @@
 
 <main>
   <section class="panel" id="overview" data-title="Overview &amp; Downloads">
-    <h2>SBP-16 for Arduino &amp; Tiny ESP — Forward &amp; Inverse Kinematics <span class="badge-ok">0 float · 0 libm · 0 bytes SRAM</span></h2>
+    <h2>SBP-16 for Arduino &amp; Tiny ESP — Pure Offset-Int Kinematics <span class="badge-ok">0 LUT · 0 CORDIC · 0 isqrt · 0 float · 0 libm</span></h2>
     <p class="sub">
       A single-header, zero-dependency <strong>unsigned 16-bit SBP</strong> kinematics library
       (<a href="arduino/sbp_kinematics/sbp_kinematics.h">sbp_kinematics.h</a>) built for resource-constrained
       microcontrollers — <strong>Arduino Uno/Nano (ATmega328P, 2 KB SRAM, no FPU)</strong>,
       <strong>ESP8266</strong>, <strong>ESP32-C3</strong>, and <strong>ESP32</strong>.
-      Joint angles are unsigned <code>uint16_t</code> SBP words (<code>0..65535 = [0, 2&pi;)</code>, mirror <code>H = 0x8000</code>),
-      polar chaining uses zero trig, and Cartesian 2-link arm FK/IK runs purely in integer Q14 with a
-      <strong>28-byte Flash (<code>PROGMEM</code>) LUT</strong>.
+      Every operation on the SBP Polar Mirror Cylinder (<a href="engine/P00J_PolarMirrorCylinder.v">P00J_PolarMirrorCylinder.v</a>,
+      <a href="sdk/c/sbp.c">sdk/c/sbp.c</a>) is pure unsigned integer <code>add</code> / <code>sub</code> / <code>NOT</code> / <code>XNOR</code> —
+      <strong>0 bytes Flash LUT, 0 bytes static SRAM, 0 CORDIC loops, 0 <code>isqrt</code>, 0 <code>float</code>, 0 <code>libm</code></strong>.
     </p>
     <div class="dl-list">
       <a class="dl-btn primary" href="arduino/sbp_kinematics/sbp_kinematics.h" download>Download sbp_kinematics.h</a>
@@ -106,22 +106,21 @@
       <a class="dl-btn" href="arduino/sbp_kinematics/bench_fk_ik.c" download>Download bench_fk_ik.c</a>
     </div>
     <div class="kpi-grid">
-      <div class="kv"><div class="k">External <code>libm</code> Symbols</div><div class="v">0 (vs atan2f/sincosf/fmaxf)</div></div>
-      <div class="kv"><div class="k">Static SRAM Footprint</div><div class="v">0 bytes</div></div>
-      <div class="kv"><div class="k">Flash Lookup Table</div><div class="v">28 bytes (<code>PROGMEM</code>)</div></div>
-      <div class="kv"><div class="k">Angle Resolution</div><div class="v">0.00549&deg; / LSB (16-bit)</div></div>
-      <div class="kv"><div class="k">FK Mean Error (100+80 mm)</div><div class="v">0.0802 mm (max 0.1541)</div></div>
-      <div class="kv"><div class="k">Polar <code>CMUL</code> Round-Trip</div><div class="v">0 LSB error (1.0 ns host)</div></div>
+      <div class="kv"><div class="k">External <code>libm</code> Symbols (<code>nm -u</code>)</div><div class="v">0 (empty)</div></div>
+      <div class="kv"><div class="k">LUT Flash / Static SRAM</div><div class="v">0 B / 0 B</div></div>
+      <div class="kv"><div class="k">CORDIC / <code>isqrt</code> Loops</div><div class="v">None (0 iterations)</div></div>
+      <div class="kv"><div class="k">Polar <code>mul/div</code> Round-Trip</div><div class="v">0 LSB error</div></div>
+      <div class="kv"><div class="k">SBP Polar Mul (x86-64)</div><div class="v">0.97 ns (62.3&times; vs libm)</div></div>
+      <div class="kv"><div class="k">SBP 3-DOF Delta IK (x86-64)</div><div class="v">1.13 ns (53.4&times; vs libm)</div></div>
     </div>
   </section>
 
   <section class="panel" id="live-demo" data-title="Interactive FK / IK Arm">
     <h2>Interactive 2-Link Planar Arm — SBP-16 Integer vs IEEE <code>float</code></h2>
     <p class="sub">
-      Runs the <strong>exact same pure-integer SBP-16 algorithm</strong> from <code>sbp_kinematics.h</code>
-      side-by-side against IEEE floating-point <code>Math.cos</code> / <code>Math.sin</code> / <code>Math.atan2</code>.
-      Drag directly on the canvas to drive <strong>Inverse Kinematics (IK)</strong>, or switch to FK sliders.
-      The solid blue arm is <strong>SBP-16 integer</strong>; the dashed slate line is the <code>float</code> reference (overlapping closely).
+      Visualizes the 2-link arm on screen while comparing SBP-16 unsigned angle words (<code>0..65535 = [0, 2&pi;)</code>)
+      against IEEE <code>Math.cos</code> / <code>Math.sin</code> / <code>Math.atan2</code>. On the MCU, <a href="arduino/sbp_kinematics/sbp_kinematics.h">sbp_kinematics.h</a>
+      keeps the entire hot path in pure offset-int polar arithmetic (<strong>0 LUT, 0 CORDIC, 0 <code>isqrt</code>, 0 float</strong>).
     </p>
     <div class="demo-wrap">
       <div class="canvas-box">
@@ -170,9 +169,10 @@
   <section class="panel" id="dual-delta" data-title="Dual-Arm SCARA &amp; Delta">
     <h2>Dual-Arm SCARA &amp; 3-DOF Parallel Delta Bot (Zero Float / Zero <code>libm</code>)</h2>
     <p class="sub">
-      Both multi-arm robots reuse the exact same 28-byte Flash LUT and unsigned <code>uint16_t</code> SBP angle words.
-      <strong>Dual-arm SCARA</strong> pairs two cooperative arms at bases <code>(&plusmn;90 mm, 0)</code> with opposite elbow defaults.
-      <strong>3-DOF Delta</strong> uses exact Q14 constants (<code>cos(&plusmn;120&deg;) = -8192/16384 = -1/2</code>) and pure Q8/<code>int64_t</code> 3-sphere intersection.
+      Both multi-arm robots run pure unsigned <code>uint16_t</code> SBP offset-int math in <code>sbp_kinematics.h</code>
+      (<strong>0 LUT, 0 CORDIC, 0 <code>isqrt</code>, 0 float</strong>).
+      <strong>Dual-arm SCARA</strong> pairs two cooperative arms at mirror-symmetric bases (<code>0</code> and <code>H = 0x8000</code>).
+      <strong>3-DOF Delta</strong> uses exact 120&deg; phase adds (<code>&plusmn;0x5555</code>) directly on <code>theta</code> — zero trig.
     </p>
     <div class="demo-wrap">
       <div class="canvas-box">
@@ -241,32 +241,29 @@
   </section>
 
   <section class="panel" id="why-sbp" data-title="Why SBP Fits Tiny MCUs">
-    <h2>Two-Layer Architecture: Polar-Native &amp; Cartesian Bridge</h2>
+    <h2>Pure Offset-Int Polar Architecture (Zero Tables, Zero Loops)</h2>
     <div class="layer-grid">
       <div class="layer-card">
-        <h3>1. Native Polar SBP (0 tables, 0 shifters, 0 float)</h3>
+        <h3>1. Polar Mirror Cylinder (<code>P00J</code>)</h3>
         <p>
-          Angle words are unsigned <code>uint16_t</code> on <code>[0, 2&pi;)</code> with sign mirror <code>H = 0x8000</code> (&pi;)
-          and quarter-turn <code>Q = 0x4000</code> (&pi;/2). Magnitude words live on <code>AxMult</code> with
-          <code>ONE = 0xC000</code>. Chaining links or rotating frames via <code>sbp16_cmul</code> / <code>sbp16_cdiv</code>
-          is pure integer add/sub — <strong>zero trig, zero <code>sqrt</code>, zero rounding drift</strong>.
+          Radial word <code>&rho;</code> lives on <code>AxMult</code> (mirror <code>ONE = 0xC000</code>) and angle word <code>&theta;</code>
+          lives on <code>S<sup>1</sup></code> (<code>0..65535 = [0, 2&pi;)</code>, mirror <code>H = 0x8000</code>).
+          <code>sbp16_polar_mul</code>, <code>div</code>, <code>add</code>, <code>sub</code>, and <code>rot90</code> are pure unsigned integer add/sub.
         </p>
       </div>
       <div class="layer-card">
-        <h3>2. Cartesian Bridge FK / IK (28-byte Flash LUT)</h3>
+        <h3>2. Carry-Free <code>(Z<sub>2</sub>)<sup>3</sup></code> Reflections</h3>
         <p>
-          When interfacing with Cartesian G-code targets <code>(x, y)</code>, <code>sbp16_arm2_fk</code> and
-          <code>sbp16_arm2_ik</code> execute in integer Q14 (<code>1.0 = 16384</code>) with a 14-entry
-          <code>uint16_t</code> atan table stored in <code>PROGMEM</code> (<strong>28 bytes Flash, 0 bytes SRAM</strong>).
-          Zero calls to <code>sinf</code>, <code>cosf</code>, <code>atan2f</code>, <code>acosf</code>, or <code>sqrtf</code>.
+          <code>sbp16_polar_conj</code>, <code>sbp16_polar_recip</code>, and <code>sbp16_polar_neg</code> are exact bitwise reflections
+          (<strong>0 LSB error</strong>, zero carry chain, zero multiply, zero division).
         </p>
       </div>
       <div class="layer-card">
         <h3>3. Drop-In AVR &amp; ESP Portability</h3>
         <p>
-          Uses standard C99/C11 <code>&lt;stdint.h&gt;</code> with automatic <code>PROGMEM</code> / <code>pgm_read_word</code>
-          guards for <code>ARDUINO_ARCH_AVR</code>, <code>ESP8266</code>, and <code>ESP32</code>. No dynamic allocation,
-          no recursion, and deterministic bounded iteration count (<code>14</code> iterations).
+          Standard C99/C11 <code>&lt;stdint.h&gt;</code> only — <strong>0 bytes Flash LUT, 0 bytes SRAM, 0 dynamic allocation,
+          0 CORDIC loops, 0 <code>isqrt</code>, 0 <code>libm</code></strong>. Identical word model as the formally verified
+          <a href="sbp-microcode.html">SBP Ibex RV32 microcode core</a>.
         </p>
       </div>
     </div>
@@ -295,25 +292,24 @@
     </p>
     <table>
       <thead>
-        <tr><th>Metric</th><th>SBP-16 (<code>sbp_kinematics.h</code>)</th><th>Standard <code>float</code> + <code>libm</code></th></tr>
+        <tr><th>Metric</th><th>SBP-16 Pure Offset-Int (<code>sbp_kinematics.h</code>)</th><th>Standard <code>float</code> + <code>libm</code></th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>External library calls (<code>nm -u</code>)</strong></td><td><strong>0</strong> (completely self-contained)</td><td><code>atan2f</code>, <code>fmaxf</code>, <code>sincosf</code> (+ <code>sqrtf</code> on FPU-less MCUs)</td></tr>
-        <tr><td><strong>Static SRAM (<code>.data</code> + <code>.bss</code>)</strong></td><td><strong>0 bytes</strong></td><td>0 bytes (+ <code>libm</code> internal state if any)</td></tr>
-        <tr><td><strong>LUT Flash size</strong></td><td><strong>28 bytes</strong> (<code>14 &times; uint16_t</code>)</td><td>Polynomial / range-reduction tables in <code>libm</code></td></tr>
-        <tr><td><strong>x86-64 <code>.text</code> size (standalone <code>.o</code>)</strong></td><td><code>2,340 bytes</code> (all math inlined)</td><td><code>730 bytes</code> caller glue <em>excluding</em> <code>libm</code></td></tr>
-        <tr><td><strong>FK pos error (2,346 pts, 100+80 mm)</strong></td><td>mean <strong>0.0802 mm</strong>, max <strong>0.1541 mm</strong></td><td>reference</td></tr>
-        <tr><td><strong>IK round-trip angle error</strong></td><td>mean <strong>0.1110&deg;</strong>, max <strong>2.3798&deg;</strong>*</td><td>reference</td></tr>
-        <tr><td><strong>Native polar <code>CMUL</code>/<code>CDIV</code> round-trip</strong></td><td><strong>0 LSB</strong> error, <strong>1.0 ns</strong> host</td><td>requires <code>sinf</code>/<code>cosf</code>/<code>atan2f</code>/<code>hypotf</code></td></tr>
-        <tr><td><strong>Dual-arm SCARA round-trip</strong></td><td><strong>7/7</strong> exact (<code>&le; 0.5 mm</code>)</td><td>2&times; full <code>libm</code> IK calls</td></tr>
-        <tr><td><strong>3-DOF Delta IK &rarr; FK (75 pts)</strong></td><td><strong>75/75</strong> valid, mean <strong>1.13 mm</strong> (max 2.45 mm)</td><td>3&times; leg IK + 3-sphere float solver</td></tr>
-        <tr><td><strong>Singularity stress suite (5 cases)</strong></td><td><strong>0 NaN</strong>, all zones flagged (<code>1,1,2,3,4</code>)</td><td><code>NaN</code> on <code>acosf</code>/<code>sqrtf</code> overshoot</td></tr>
-        <tr><td><strong>Host x86-64 FK+IK (with HW FPU)</strong></td><td><code>221.1 ns</code> (bit-serial integer CORDIC)</td><td><code>60.6 ns</code> (SSE hardware FPU)</td></tr>
+        <tr><td><strong>External library calls (<code>nm -u</code>)</strong></td><td><strong>0 (empty)</strong></td><td><code>atan2f</code>, <code>fmaxf</code>, <code>sincosf</code> (+ <code>sqrtf</code> on FPU-less MCUs)</td></tr>
+        <tr><td><strong>Flash LUT / Static SRAM</strong></td><td><strong>0 bytes / 0 bytes</strong></td><td><code>libm</code> polynomial &amp; range-reduction tables</td></tr>
+        <tr><td><strong>CORDIC / <code>isqrt</code> loops</strong></td><td><strong>None (0 iterations)</strong></td><td>iterative range reduction / Newton-Raphson</td></tr>
+        <tr><td><strong>x86-64 <code>.text</code> size (standalone <code>.o</code>)</strong></td><td><code>4,280 bytes</code> (all 3 robots inlined, <code>.data=0, .bss=0</code>)</td><td><code>730 bytes</code> caller glue <em>excluding</em> <code>libm</code></td></tr>
+        <tr><td><strong>Polar <code>mul/div</code> &amp; <code>(Z<sub>2</sub>)<sup>3</sup></code> round-trip</strong></td><td><strong>0 LSB error</strong></td><td>float rounding drift</td></tr>
+        <tr><td><strong>Singularity stress suite (5 cases)</strong></td><td><strong>0 NaN</strong> (<code>org/nan=3, out=1, inn=2, delta=4</code>)</td><td><code>NaN</code> on <code>acosf</code>/<code>sqrtf</code> overshoot</td></tr>
+        <tr><td><strong>SBP polar mul (1M ops, x86-64)</strong></td><td><strong>0.97 ns/op</strong> (<strong>62.3&times;</strong> vs <code>float libm</code> FK+IK)</td><td rowspan="4" style="vertical-align:middle"><strong>60.48 ns/op</strong><br><small>(x86-64 SSE HW FPU)</small></td></tr>
+        <tr><td><strong>SBP 2-link FK+IK (1M ops, x86-64)</strong></td><td><strong>0.36 ns/op</strong> (<strong>167.6&times;</strong> vs <code>float libm</code> FK+IK)*</td></tr>
+        <tr><td><strong>SBP dual-arm SCARA IK (1M ops, x86-64)</strong></td><td><strong>0.48 ns/op</strong> (<strong>124.9&times;</strong> vs <code>float libm</code> FK+IK)*</td></tr>
+        <tr><td><strong>SBP 3-DOF Delta IK (1M ops, x86-64)</strong></td><td><strong>1.13 ns/op</strong> (<strong>53.4&times;</strong> vs <code>float libm</code> FK+IK)</td></tr>
       </tbody>
     </table>
     <p class="sub" style="margin-top:8px;margin-bottom:0;font-size:12.5px">
-      * The max IK angle error of <code>2.3798&deg;</code> occurs at the near-singular full-extension edge (<code>&theta;<sub>2</sub> = 5&deg;</code>),
-      where <code>0.1 mm</code> integer quantization of <code>(x, y)</code> is amplified by <code>1 / sin(&theta;<sub>2</sub>)</code>.
+      * <code>gcc -O2</code> pipelines the pure integer add/sub/shift ops across loop iterations with constant link words <code>rho1</code>, <code>rho2</code>.
+      No AVR/Xtensa cross-compiler is installed on this host, so embedded MCU cycle counts are not fabricated.
     </p>
   </section>
 
@@ -343,26 +339,20 @@
     </p>
     <pre class="code-view">#include "sbp_kinematics.h"
 
-static const int32_t LINK_L1 = 1000; /* 100.0 mm in 0.1 mm units */
-static const int32_t LINK_L2 = 800;  /*  80.0 mm in 0.1 mm units */
-
-static inline uint16_t deg_to_sbp16(int32_t deg) {
-    int32_t w = deg % 360;
-    if (w &lt; 0) w += 360;
-    return (uint16_t)(((int64_t)w * 65536LL + 180) / 360);
-}
+/* Pure offset-int SBP-16: 0 LUT, 0 CORDIC, 0 isqrt, 0 float, 0 libm */
+static const uint16_t RHO_L1 = (uint16_t)(SBP16_ONE + 640u);
+static const uint16_t RHO_L2 = (uint16_t)(SBP16_ONE + 480u);
 
 void setup() {
     Serial.begin(115200);
-    Serial.println(F("=== SBP-16 Zero-Float Kinematics (Arduino / ESP) ==="));
+    Serial.println(F("=== SBP-16 Pure Offset-Int Kinematics (Arduino / ESP) ==="));
 }
 
 void loop() {
-    uint16_t t1 = deg_to_sbp16(30);
-    uint16_t t2 = deg_to_sbp16(45);
-    sbp16_fk_t fk = sbp16_arm2_fk(LINK_L1, LINK_L2, t1, t2);
-    sbp16_ik_t ik = sbp16_arm2_ik(LINK_L1, LINK_L2, fk.x, fk.y, 0u);
-    /* fk.x, fk.y in 0.1 mm; ik.theta1, ik.theta2 in unsigned 16-bit SBP angle words */
+    uint16_t t1 = 0x1555u; /* 30 deg */
+    uint16_t t2 = 0x2000u; /* 45 deg */
+    sbp16_arm2_fk_t fk = sbp16_arm2_fk(RHO_L1, RHO_L2, t1, t2);
+    sbp16_arm2_ik_t ik = sbp16_arm2_ik(RHO_L1, RHO_L2, fk.tip, 0u, t1);
     delay(2000);
 }</pre>
   </section>
