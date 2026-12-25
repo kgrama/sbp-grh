@@ -27,7 +27,11 @@ export const getStFilter = () => stFilter;
 export const setStFilter = (v) => { stFilter = v; };
 export const math = (el) => window.renderMathInElement && window.renderMathInElement(el, { delimiters: [
   { left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
-export const page = (c, kind) => `papers/cards/${c.slug}${kind}`;
+const SPECIAL_PDF = {
+  "ns-erh": "papers/ns-erh.pdf",
+  "rh-discretization": "papers/rh-discretization-monograph.pdf"
+};
+export const page = (c, kind) => (kind === ".pdf" && SPECIAL_PDF[c.slug]) ? SPECIAL_PDF[c.slug] : `papers/cards/${c.slug}${kind}`;
 export const brk = (x) => esc(x).replace(/([_.\/])/g, "$1<wbr>");
 export const modLink = (n) => MODS.has(n) ? `<a href="#" data-mod="${esc(n)}"><code>${brk(n)}</code></a>` : `<code>${brk(n)}</code>`;
 
