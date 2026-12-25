@@ -105,7 +105,7 @@
         <div class="kicker">Standalone Option</div>
         <h3>ALU Replacement</h3>
         <p>Replaces Ibex's native <code>ibex_alu</code> (adder, multiplier, divider, barrel shifter) with the Coq-lowered singleton SBP ALU + decoder. Standard RV32 <code>0x33</code> ops (<code>ADD</code>, <code>SUB</code>, <code>MUL</code>, <code>DIV</code>) execute directly on the mirror adder alongside <code>0x0B</code> / <code>0x2B</code>.</p>
-        <p><strong>Opcodes:</strong> <code>0x33</code> + <code>0x0B</code> + <code>0x2B</code> · <strong>Kept stock:</strong> PC, CSRs, regfile · <strong>Status:</strong> Coq lowered &amp; proved (<code>SBP_SingletonALU.v</code>)</p>
+        <p><strong>Opcodes:</strong> <code>0x33</code> + <code>0x0B</code> + <code>0x2B</code> · <strong>Kept stock:</strong> PC, CSRs, regfile · <strong>Status:</strong> 16/16 TB, Artix-7 <code>2,276</code> cells / <code>0</code> FF, ECP5 <code>2,349</code> cells (<code>sbp_alu_replace.v</code>)</p>
       </div>
       <div class="entry">
         <div class="kicker">Standalone Option</div>
@@ -132,11 +132,39 @@
         <tr><td><strong>Dedicated incrementers</strong></td><td>Stock Ibex PC &amp; CSRs</td><td>Stock Ibex PC &amp; CSRs</td><td><strong>None</strong> (time-multiplexed on <code>u_the_alu</code>)</td></tr>
         <tr><td><strong>Carry chains / shifters</strong></td><td>0 in SBP unit</td><td>0 in ALU</td><td>0 across SBP core &amp; self-scaling unit</td></tr>
         <tr><td><strong>Formal Coq artifacts</strong></td><td><code>SBP_ALU_Encoding.v</code>, <code>SBP_RebasingMirrorAdder.v</code></td><td><code>SBP_SingletonALU.v</code>, <code>SBP_VerilogLower.v</code>, <code>SBP_ALU_*</code></td><td><code>SBP_Ibex.v</code>, <code>SBP_Ibex_Microcode.v</code>, <code>SBP_Ibex_UcodeSeqs.v</code></td></tr>
-        <tr><td><strong>Lowered Verilog RTL</strong></td><td><code>sbp_ext_fpu.v</code> (1 cyc std / 2 cyc complex)</td><td>+ <code>sbp_alu_decoder_lowered.v</code></td><td><code>sbp_ibex_ucode_top.v</code> (7 cyc std / 8 cyc complex)</td></tr>
-        <tr><td><strong>Testbench (<code>iverilog</code>)</strong></td><td><strong>16 / 16 pass</strong> (<code>tb_sbp_ext_fpu.v</code>)</td><td>lowered checks clean</td><td><strong>32 / 32 pass</strong> (<code>tb_sbp_ibex_ucode.v</code>)</td></tr>
-        <tr><td><strong>Synthesis (Artix-7, W=32)</strong></td><td><strong><code>2,594</code> cells</strong>, <code>228</code> FF, <strong>0 DSP / 0 BRAM</strong></td><td>Mirror <code>538</code> + Rebasing <code>791</code> + Dec <code>25</code></td><td><strong><code>5,588</code> cells</strong>, <code>1,350</code> FF, depth <code>34</code>, <strong>0 DSP / 0 BRAM</strong></td></tr>
-        <tr><td><strong>Synthesis (ECP5, W=32)</strong></td><td><strong><code>2,634</code> cells</strong>, <code>213</code> FF, <strong>0 DSP / 0 BRAM</strong></td><td>submodule level</td><td><strong><code>6,145</code> cells</strong>, <code>1,350</code> FF, <strong>0 DSP / 0 BRAM</strong></td></tr>
+        <tr><td><strong>Lowered Verilog RTL</strong></td><td><code>sbp_ext_fpu.v</code> (1 cyc std / 2 cyc complex)</td><td><code>sbp_alu_replace.v</code> (comb, <code>phase_sel</code>)</td><td><code>sbp_ibex_ucode_top.v</code> (7 cyc std / 8 cyc complex)</td></tr>
+        <tr><td><strong>Testbench (<code>iverilog</code>)</strong></td><td><strong>16 / 16 pass</strong> (<code>tb_sbp_ext_fpu.v</code>)</td><td><strong>16 / 16 pass</strong> (<code>tb_sbp_alu_replace.v</code>)</td><td><strong>32 / 32 pass</strong> (<code>tb_sbp_ibex_ucode.v</code>)</td></tr>
+        <tr><td><strong>Synthesis (Artix-7, W=32)</strong></td><td><strong><code>2,594</code> cells</strong>, <code>228</code> FF, <strong>0 DSP / 0 BRAM</strong></td><td><strong><code>2,276</code> cells</strong>, <strong><code>0</code> FF</strong>, <strong>0 DSP / 0 BRAM</strong></td><td><strong><code>5,588</code> cells</strong>, <code>1,350</code> FF, depth <code>34</code>, <strong>0 DSP / 0 BRAM</strong></td></tr>
+        <tr><td><strong>Synthesis (ECP5, W=32)</strong></td><td><strong><code>2,634</code> cells</strong>, <code>213</code> FF, <strong>0 DSP / 0 BRAM</strong></td><td><strong><code>2,349</code> cells</strong>, <strong><code>0</code> FF</strong>, <strong>0 DSP / 0 BRAM</strong></td><td><strong><code>6,145</code> cells</strong>, <code>1,350</code> FF, <strong>0 DSP / 0 BRAM</strong></td></tr>
         <tr><td><strong>Best fit</strong></td><td>Drop-in upgrade for existing RV32 SoCs</td><td>Area/DSP-constrained RV32I/M cores</td><td>Minimal formally-verified SBP-native microcontroller</td></tr>
+      </tbody>
+    </table>
+
+    <h2>34-Op Support Matrix (All 3 Standalone Options)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Opcode Space</th>
+          <th>f3</th>
+          <th>f7</th>
+          <th>Instructions</th>
+          <th>External FPU</th>
+          <th>ALU Replace</th>
+          <th>ALU + PC + CSR</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>0x33</code> (Ibex Repl.)</td><td><code>0</code></td><td><code>0x00, 0x20, 0x01</code></td><td><code>ADD</code>, <code>SUB</code>, <code>MUL</code></td><td>— (stock core)</td><td><strong>✓</strong> comb</td><td><strong>✓</strong> 7 cyc</td></tr>
+        <tr><td><code>0x33</code> (Ibex Repl.)</td><td><code>4</code></td><td><code>0x01</code></td><td><code>DIV</code></td><td>— (stock core)</td><td><strong>✓</strong> comb</td><td><strong>✓</strong> 7 cyc</td></tr>
+        <tr><td><code>0x0B</code> (custom-0)</td><td><code>0</code></td><td><code>0x00</code></td><td><code>CANCEL_ZERO</code></td><td><strong>✓</strong> 1 cyc</td><td><strong>✓</strong> comb</td><td><strong>✓</strong> 7 cyc</td></tr>
+        <tr><td><code>0x0B</code> (custom-0)</td><td><code>1</code></td><td><code>0x00–0x03</code></td><td><code>ADD3</code>, <code>SUB3</code>, <code>MUL3</code>, <code>DIV3</code></td><td><strong>✓</strong> 1 cyc</td><td><strong>✓</strong> comb</td><td><strong>✓</strong> 7 cyc</td></tr>
+        <tr><td><code>0x0B</code> (custom-0)</td><td><code>2</code></td><td><code>0x00–0x04</code></td><td><code>NEG</code>, <code>RECIP</code>, <code>FLIP_MSB</code>, <code>BETA_UP</code>, <code>BETA_DN</code></td><td><strong>✓</strong> 1 cyc</td><td><strong>✓</strong> comb</td><td><strong>✓</strong> 7 cyc</td></tr>
+        <tr><td><code>0x0B</code> (custom-0)</td><td><code>3</code></td><td><code>0x00–0x01</code></td><td><code>CMUL</code>, <code>CDIV</code> (polar complex)</td><td><strong>✓</strong> 2 cyc</td><td><strong>✓</strong> 2×<code>phase_sel</code></td><td><strong>✓</strong> 8 cyc</td></tr>
+        <tr><td><code>0x0B</code> (custom-0)</td><td><code>4</code></td><td><code>0x00–0x05</code></td><td><code>IS_EXT</code>, <code>IS_SENTINEL</code>, <code>IS_FINITE</code>, <code>XNOR_SIGN</code>, <code>CLASSIFY</code>, <code>SIGN</code></td><td><strong>✓</strong> 1 cyc</td><td><strong>✓</strong> comb</td><td><strong>✓</strong> 7 cyc</td></tr>
+        <tr><td><code>0x0B</code> (custom-0)</td><td><code>5</code></td><td><code>0x00–0x03</code></td><td><code>CONST_ZERO</code>, <code>CONST_NEG_INF</code>, <code>CONST_POS_INF</code>, <code>CONST_NAN</code></td><td><strong>✓</strong> 1 cyc</td><td><strong>✓</strong> comb</td><td><strong>✓</strong> 7 cyc</td></tr>
+        <tr><td><code>0x2B</code> (self-scaling)</td><td><code>0</code></td><td><code>0x00–0x03</code></td><td><code>RADD</code>, <code>RSUB</code>, <code>RMUL</code>, <code>RDIV</code></td><td><strong>✓</strong> 1 cyc</td><td><strong>✓</strong> comb</td><td><strong>✓</strong> 7 cyc</td></tr>
+        <tr><td><code>0x2B</code> (self-scaling)</td><td><code>1</code></td><td><code>0x00–0x03</code></td><td><code>RADD3</code>, <code>RSUB3</code>, <code>RMUL3</code>, <code>RDIV3</code></td><td><strong>✓</strong> 1 cyc</td><td><strong>✓</strong> comb</td><td><strong>✓</strong> 7 cyc</td></tr>
+        <tr><td><strong>Total SBP Ops</strong></td><td colspan="3"><strong>34 / 34 encoded in <code>SBP_ALU_Encoding.v</code></strong></td><td><strong>30 / 34</strong></td><td><strong>34 / 34</strong></td><td><strong>34 / 34</strong></td></tr>
       </tbody>
     </table>
 
