@@ -8,7 +8,13 @@ SRCS := \
 	SBP_Line_Core.v \
 	SBP_Line_Analysis.v \
 	SBP_Line_Algebra.v \
-	SBP_SingletonALU.v
+	SBP_SingletonALU.v \
+	SBP_ALU_ISA.v \
+	SBP_ALU_Core.v \
+	SBP_ALU_Analysis.v \
+	SBP_ALU_Algebra.v \
+	SBP_ALU_Encoding.v \
+	SBP_Ibex.v
 
 VOS := $(SRCS:.v=.vo)
 
@@ -32,6 +38,24 @@ SBP_Line_Algebra.vo: SBP_Line_Algebra.v SBP_MirrorAdder.vo SBP_RebasingMirrorAdd
 	$(COQC) $(COQFLAGS) $<
 
 SBP_SingletonALU.vo: SBP_SingletonALU.v SBP_MirrorAdder.vo SBP_RebasingMirrorAdder.vo SBP_Line_Core.vo SBP_Line_Analysis.vo SBP_Line_Algebra.vo
+	$(COQC) $(COQFLAGS) $<
+
+SBP_ALU_ISA.vo: SBP_ALU_ISA.v SBP_MirrorAdder.vo SBP_RebasingMirrorAdder.vo SBP_Line_Core.vo SBP_SingletonALU.vo
+	$(COQC) $(COQFLAGS) $<
+
+SBP_ALU_Core.vo: SBP_ALU_Core.v SBP_MirrorAdder.vo SBP_RebasingMirrorAdder.vo SBP_Line_Core.vo SBP_SingletonALU.vo SBP_ALU_ISA.vo
+	$(COQC) $(COQFLAGS) $<
+
+SBP_ALU_Analysis.vo: SBP_ALU_Analysis.v SBP_MirrorAdder.vo SBP_RebasingMirrorAdder.vo SBP_Line_Core.vo SBP_Line_Analysis.vo SBP_SingletonALU.vo SBP_ALU_ISA.vo
+	$(COQC) $(COQFLAGS) $<
+
+SBP_ALU_Algebra.vo: SBP_ALU_Algebra.v SBP_MirrorAdder.vo SBP_RebasingMirrorAdder.vo SBP_Line_Core.vo SBP_Line_Algebra.vo SBP_SingletonALU.vo SBP_ALU_ISA.vo
+	$(COQC) $(COQFLAGS) $<
+
+SBP_ALU_Encoding.vo: SBP_ALU_Encoding.v SBP_MirrorAdder.vo SBP_ALU_ISA.vo
+	$(COQC) $(COQFLAGS) $<
+
+SBP_Ibex.vo: SBP_Ibex.v SBP_MirrorAdder.vo SBP_RebasingMirrorAdder.vo SBP_Line_Core.vo SBP_SingletonALU.vo SBP_ALU_ISA.vo SBP_ALU_Encoding.vo
 	$(COQC) $(COQFLAGS) $<
 
 check: all
