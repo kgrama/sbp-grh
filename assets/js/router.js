@@ -20,7 +20,7 @@ export function routeParse(hash) {
   const [head, ...tail] = h.split("/");
   if (LEGACY[head]) h = [LEGACY[head], ...tail].join("/");
   const parts = h.split("/");
-  const tab = ["home", "sbp", "engine", "pubs", "help"].includes(parts[0]) ? parts[0] : "home";
+  const tab = ["home", "sbp", "engine", "arduino", "microcode", "pubs", "help"].includes(parts[0]) ? parts[0] : "home";
   let view = parts[1] || "", arg = parts.slice(2).join("/");
   if (tab === "sbp" && !view) view = P00_ID;
   if (tab === "engine" && !["fractal", "decls", "modules"].includes(view)) { arg = ""; view = "fractal"; }
@@ -66,6 +66,8 @@ function sideNav(r) {
 function routeSection(r) {
   if (r.tab === "home") return "v-home";
   if (r.tab === "help") return "v-help";
+  if (r.tab === "arduino") return "v-arduino";
+  if (r.tab === "microcode") return "v-microcode";
   if (r.tab === "sbp") return renderSbp(r.view) ? "v-sbp" : null;
   if (r.tab === "engine") return "v-" + (r.view === "fractal" ? "engine" : r.view);
   if (r.view === "openai" || r.view === "anthropic") return "v-" + r.view;
