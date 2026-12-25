@@ -10,6 +10,7 @@
 pub mod format;
 pub mod ieee_bridge;
 pub mod layers23;
+pub mod lines;
 pub mod ops;
 pub mod polar_complex;
 pub mod word;
@@ -17,6 +18,7 @@ pub mod word;
 pub use format::*;
 pub use ieee_bridge::*;
 pub use layers23::*;
+pub use lines::*;
 pub use ops::*;
 pub use polar_complex::*;
 pub use word::*;

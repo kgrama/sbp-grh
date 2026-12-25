@@ -361,7 +361,71 @@ public class TestSbp {
         return checks;
     }
 
+    private static BigInteger bi(long v) { return BigInteger.valueOf(v); }
+
+    private static void testPureSbpLines() {
+        for (Sbp.Base base : new Sbp.Base[] { Sbp.Base.E, Sbp.Base.TWO, Sbp.Base.PHI, Sbp.Base.PLASTIC }) {
+            Sbp.Format f8 = new Sbp.Format(Sbp.Preset.SBP8, base);
+            Sbp.Format f16 = new Sbp.Format(Sbp.Preset.SBP16, base);
+            Sbp.Word z8 = Sbp.wordZero(f8), o8 = Sbp.wordOne(f8);
+            Sbp.Word z16 = Sbp.wordZero(f16), o16 = Sbp.wordOne(f16), no16 = Sbp.wordNegOne(f16);
+            Sbp.Word c8 = Sbp.wordMake(f8, bi(0xC3));
+            check(Sbp.n01NotSign(c8).bits().equals(bi(0x3C)) && Sbp.n01NotMult(c8).bits().equals(bi(0xBC)), "N01");
+            check(Sbp.n01OfSignedWord(Sbp.n01SignedWord(Sbp.wordMake(f8, bi(0x80)))).bits().equals(bi(0x80)), "N01 signed");
+            check(Sbp.n02IsDisk(Sbp.wordMake(f8, f8.one.subtract(bi(4)))) && Sbp.n02IsExterior(Sbp.wordMake(f8, f8.one.add(bi(4)))), "N02");
+            check(Sbp.n03PhaseRot90(Sbp.wordMake(f8, bi(0x10))).bits().equals(bi(0x50)), "N03");
+            BigInteger gx = Sbp.n04GrayCircleStepXor(Sbp.wordMake(f8, bi(0xFF))).bits();
+            check(!gx.equals(BigInteger.ZERO) && gx.and(gx.subtract(BigInteger.ONE)).equals(BigInteger.ZERO), "N04");
+            check(Sbp.n05MobiusUToR(o16).num().bits().equals(z16.bits()), "N05");
+            Sbp.Word bc = Sbp.n06RebaseCompose(Sbp.wordMake(f8, f8.one.add(bi(5))), Sbp.wordMake(f8, f8.one.add(bi(3))));
+            check(bc.bits().equals(f8.one.add(bi(8))), "N06");
+            check(Sbp.n07CxGrayRecip(4, 4, bi(0x12)).equals(bi(0x92)), "N07");
+            for (int s = 0; s < 4; s++) check(Sbp.n08SentProject(Sbp.n08SentEmbed(f8, s)) == s, "N08");
+            Sbp.Word w8p = Sbp.wordMake(f8, f8.one.add(bi(8)));
+            check(Sbp.n09RadialDecay(w8p, Sbp.wordFromSteps(f8, 1), Sbp.wordFromSteps(f8, 2)).bits().equals(f8.one.subtract(bi(4))), "N09 half");
+            check(Sbp.n09RadialDecay(w8p, Sbp.wordFromSteps(f8, 1), Sbp.wordFromSteps(f8, 1)).bits().equals(f8.one.subtract(bi(8))), "N09 recip");
+            check(Sbp.n09RadialDecay(w8p, z8, Sbp.wordFromSteps(f8, 3)).bits().equals(f8.one), "N09 zero");
+            check(Sbp.n09RadialDecay(z8, Sbp.wordFromSteps(f8, 1), Sbp.wordFromSteps(f8, 1)).bits().equals(f8.nan), "N09 nan");
+            check(Sbp.wordCmp(Sbp.n09aSpf(Sbp.wordFromSteps(f16, 91)), Sbp.wordFromSteps(f16, 7)) == 0, "N09a spf");
+            check(Sbp.n09aIsPrime(Sbp.wordFromSteps(f16, 97)), "N09a prime");
+            check(Sbp.n09bSbpRiemannSum(f8, new Sbp.Word[] { Sbp.wordMake(f8, bi(0xC3)), Sbp.wordMake(f8, bi(0xC5)) }).bits().equals(bi(0xC4)), "N09b");
+            Sbp.Vec2 po = Sbp.n10PhaseOscPolar(f16, Sbp.wordFromSteps(f16, 8), Sbp.wordFromSteps(f16, 1), Sbp.wordFromSteps(f16, 2), Sbp.wordFromSteps(f16, 1), Sbp.wordFromSteps(f16, 4));
+            check(po.v1().bits().equals(f16.one.subtract(bi(4))) && Sbp.wordCmp(po.v2(), Sbp.wordFromSteps(f16, -2)) == 0, "N10");
+            check(Sbp.n11GaussKernel(Sbp.wordFromSteps(f16, 1), Sbp.wordFromSteps(f16, 2), z16).bits().equals(f16.one), "N11");
+            check(Sbp.wordCmp(Sbp.n12Binom(Sbp.wordFromSteps(f16, 10), Sbp.wordFromSteps(f16, 3)), Sbp.wordFromSteps(f16, 120)) == 0, "N12");
+            check(Sbp.wordCmp(Sbp.n13Sdiv(Sbp.wordFromSteps(f16, -5), Sbp.wordFromSteps(f16, 3)), Sbp.wordFromSteps(f16, -2)) == 0, "N13 sdiv");
+            check(Sbp.wordCmp(Sbp.n13Srem(Sbp.wordFromSteps(f16, -5), Sbp.wordFromSteps(f16, 3)), Sbp.wordFromSteps(f16, 1)) == 0, "N13 srem");
+            check(Sbp.n13Mat2Det(Sbp.n13KuttakaMat(Sbp.wordMake(f16, f16.one.add(bi(3))))).bits().equals(no16.bits()), "N13 det");
+            check(Sbp.wordCmp(Sbp.n13fCoprimeLift(Sbp.wordFromSteps(f16, 2), Sbp.wordFromSteps(f16, 3), Sbp.wordFromSteps(f16, 12)), Sbp.wordFromSteps(f16, 5)) == 0, "N13f");
+            check(Sbp.wordCmp(Sbp.n14DivisorSum(Sbp.wordFromSteps(f16, 12)), Sbp.wordFromSteps(f16, 28)) == 0, "N14");
+            check(Sbp.wordCmp(Sbp.n15ChebyshevLcm(Sbp.wordFromSteps(f16, 6)), Sbp.wordFromSteps(f16, 60)) == 0, "N15");
+            check(Sbp.wordCmp(Sbp.n16RadProduct(Sbp.wordFromSteps(f16, 4), Sbp.wordFromSteps(f16, 9), Sbp.wordFromSteps(f16, 6)), Sbp.wordFromSteps(f16, 6)) == 0, "N16");
+            check(Sbp.wordCmp(Sbp.n19HenselInvStep(Sbp.wordFromSteps(f16, 3), Sbp.wordFromSteps(f16, 2), Sbp.wordFromSteps(f16, 25)), Sbp.wordFromSteps(f16, 17)) == 0, "N19 inv");
+            check(Sbp.wordCmp(Sbp.n19HenselSqrtStep(Sbp.wordFromSteps(f16, 2), Sbp.wordFromSteps(f16, 3), Sbp.wordFromSteps(f16, 6), Sbp.wordFromSteps(f16, 49)), Sbp.wordFromSteps(f16, 10)) == 0, "N19 sqrt");
+            check(Sbp.wordIsZero(Sbp.n20aNormSum(Sbp.wordFromSteps(f16, 7), Sbp.wordFromSteps(f16, 2), 3)), "N20a");
+            check(Sbp.wordCmp(Sbp.n21UhpCuspSteps(Sbp.wordFromSteps(f16, 7), Sbp.wordFromSteps(f16, 3)), Sbp.wordFromSteps(f16, 2)) == 0, "N21");
+            Sbp.EisInt ew = new Sbp.EisInt(z16, o16);
+            check(Sbp.n21aEisIsUnit(ew) && Sbp.n21aEisMul(ew, ew).a().bits().equals(no16.bits()), "N21a");
+            check(Sbp.n22WalshChar(Sbp.wordMake(f8, bi(3)), Sbp.wordMake(f8, bi(5))).bits().equals(f8.negOne), "N22");
+            check(Sbp.n23IdeleNorm(Sbp.wordMake(f8, f8.one.add(bi(7))), new Sbp.Word[] { Sbp.wordMake(f8, f8.one.add(bi(2))), Sbp.wordMake(f8, f8.one.add(bi(5))) }).bits().equals(o8.bits()), "N23");
+            check(Sbp.n24IdeleEven(Sbp.wordMake(f8, f8.one.add(bi(7)))).bits().equals(z8.bits()), "N24");
+            check(Sbp.n26Chi5Polar(8, Sbp.wordFromSteps(f16, 2)).theta().equals(bi(64)), "N26");
+            check(Sbp.n28SinhOffset(o8).bits().equals(z8.bits()), "N28");
+            Sbp.EcPointMod ep3 = Sbp.n30EcAddMod(Sbp.wordFromSteps(f16, 17), Sbp.wordFromSteps(f16, 2),
+                new Sbp.EcPointMod(false, Sbp.wordFromSteps(f16, 5), Sbp.wordFromSteps(f16, 1)),
+                new Sbp.EcPointMod(false, Sbp.wordFromSteps(f16, 6), Sbp.wordFromSteps(f16, 3)));
+            check(!ep3.inf() && Sbp.wordCmp(ep3.x(), Sbp.wordFromSteps(f16, 10)) == 0 && Sbp.wordCmp(ep3.y(), Sbp.wordFromSteps(f16, 6)) == 0, "N30 EC");
+            check(Sbp.n30AgmGeo(Sbp.wordMake(f16, f16.one.add(bi(4))), Sbp.wordMake(f16, f16.one.add(bi(12)))).bits().equals(f16.one.add(bi(8))), "N30 AGM");
+            check(Sbp.n31Mat2RankMod(Sbp.wordFromSteps(f16, 5), new Sbp.Mat2(Sbp.wordFromSteps(f16, 1), Sbp.wordFromSteps(f16, 2), z16, Sbp.wordFromSteps(f16, 5))) == 1, "N31");
+            check(Sbp.n32DualReadingStep(Sbp.wordMake(f8, bi(0x85)), Sbp.wordMake(f8, bi(0x8A))).bits().equals(bi(0x8A)), "N32 dual");
+            check(Sbp.n32GeoReadingStep(Sbp.wordMake(f8, f8.one.add(bi(3))), Sbp.wordMake(f8, f8.one.add(bi(8)))).bits().equals(f8.one.add(bi(8))), "N32 geo");
+            Sbp.Metric2 gm = new Sbp.Metric2(Sbp.wordMake(f16, f16.one.add(bi(2))), Sbp.wordMake(f16, f16.one.add(bi(1))), Sbp.wordMake(f16, f16.one.add(bi(3))));
+            check(Sbp.n33M2PosDef(gm) && Sbp.n33M2Pullback(new Sbp.Mat2(z16, o16, o16, z16), gm).g11().bits().equals(gm.g22().bits()), "N33");
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        testPureSbpLines();
         verifyJsonParserHardening();
         Sbp.Preset[] presets = Sbp.Preset.values();
 

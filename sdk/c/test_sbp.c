@@ -391,6 +391,194 @@ static int verify_vectors_json(const char *path) {
     return checks;
 }
 
+static void test_pure_sbp_n01_n33_lines(void) {
+    /* Multi-base independence: pure SBP-word identities identical across bases e, 2, phi, plastic */
+    sbp_base_t bases[4] = { SBP_BASE_E, SBP_BASE_2, SBP_BASE_PHI, SBP_BASE_PLASTIC };
+    for (int bi = 0; bi < 4; bi++) {
+        sbp_format_t f8 = sbp_make_format(SBP_8, bases[bi]);
+        sbp_format_t f16 = sbp_make_format(SBP_16, bases[bi]);
+        sbp_word_t z8 = sbp_w_zero(&f8), o8 = sbp_w_one(&f8);
+        sbp_word_t z16 = sbp_w_zero(&f16), o16 = sbp_w_one(&f16), no16 = sbp_w_neg_one(&f16);
+
+        /* N01: Klein-4 mirrors, disp2, chamber2, quarter_shift, signed_word */
+        sbp_word_t c8 = sbp_w_make(&f8, 0xC3ULL);
+        assert(sbp_n01_not_sign(c8).bits == 0x3CULL);
+        assert(sbp_n01_not_mult(c8).bits == 0xBCULL);
+        assert(sbp_n01_not_msb(c8).bits == 0x43ULL);
+        assert(sbp_n01_not_sign(sbp_n01_not_mult(c8)).bits == sbp_n01_not_msb(c8).bits);
+        assert(sbp_n01_chamber2(c8) == 3u);
+        assert(sbp_n01_quarter_shift(c8).bits == 0x03ULL);
+        assert(sbp_n01_disp2(sbp_w_from_steps(&f16, 5)).bits == sbp_w_from_steps(&f16, 10).bits);
+        sbp_word_t sw = sbp_n01_signed_word(sbp_w_make(&f8, 0x80ULL));
+        assert(sbp_n01_of_signed_word(sw).bits == 0x80ULL);
+
+        /* N02 / N03 / N04 / N05 / N06 */
+        assert(sbp_n02_is_disk(sbp_w_make(&f8, f8.one - 4ULL)));
+        assert(sbp_n02_is_exterior(sbp_w_make(&f8, f8.one + 4ULL)));
+        assert(sbp_n02_rad_recip(sbp_w_make(&f8, f8.one + 4ULL)).bits == f8.one - 4ULL);
+        assert(sbp_n02_scalar_to_rho(sbp_w_make(&f8, 0xC0ULL)).bits == 0x80ULL);
+        assert(sbp_n03_phase_rot90(sbp_w_make(&f8, 0x10ULL)).bits == 0x50ULL);
+        assert(sbp_n03_phase_disp2(sbp_w_make(&f8, 0xFFULL)).bits == 0xFFULL);
+        sbp_word_t g35 = sbp_w_make(&f8, sbp_gray_encode(0x35ULL));
+        assert(sbp_n04_gray_not_sign(g35).bits == sbp_gray_encode(0xCAULL));
+        sbp_word_t gx = sbp_n04_gray_circle_step_xor(sbp_w_make(&f8, 0xFFULL));
+        assert(gx.bits != 0ULL && (gx.bits & (gx.bits - 1ULL)) == 0ULL);
+        assert(sbp_n05_lerp(o16, o16, o16, o16).bits == o16.bits);
+        assert(sbp_n05_mobius_u_to_r(o16).num.bits == z16.bits);
+        sbp_word_t b1 = sbp_w_make(&f8, f8.one + 5ULL), b2 = sbp_w_make(&f8, f8.one + 3ULL);
+        sbp_word_t bc = sbp_n06_rebase_compose(b1, b2);
+        assert(bc.bits == f8.one + 8ULL && sbp_n06_rebase_ratio(bc, b2).bits == b1.bits);
+
+        /* N07 / N08 */
+        assert(sbp_n07_cx_spiral_step(4, 4, 0xFFULL) == 0ULL);
+        assert(sbp_n07_cx_gray_recip(4, 4, 0x12ULL) == 0x92ULL);
+        assert(sbp_n07_cx_is_disk(4, 4, 0x30ULL) && sbp_n07_cx_is_exterior(4, 4, 0x80ULL));
+        assert(sbp_n07_cx_is_sentinel(4, 4, 0x05ULL));
+        for (uint8_t s = 0; s < 4; s++) {
+            assert(sbp_n08_sent_project(sbp_n08_sent_embed(&f8, s)) == (int8_t)s);
+        }
+        assert(sbp_n08_sent_project(o8) == -1);
+        assert(sbp_n08_sent_add(1, 2) == 3 && sbp_n08_sent_mul(1, 1) == 2 && sbp_n08_sent_recip(0) == 2);
+
+        /* N09 / N09a / N09b */
+        sbp_word_t w8p = sbp_w_make(&f8, f8.one + 8ULL);
+        assert(sbp_n09_radial_decay(w8p, sbp_w_from_steps(&f8, 1), sbp_w_from_steps(&f8, 2)).bits == f8.one - 4ULL);
+        assert(sbp_n09_radial_decay(w8p, sbp_w_from_steps(&f8, 1), sbp_w_from_steps(&f8, 1)).bits == f8.one - 8ULL);
+        assert(sbp_n09_radial_decay(w8p, z8, sbp_w_from_steps(&f8, 3)).bits == f8.one);
+        assert(sbp_n09_radial_decay(w8p, sbp_w_from_steps(&f8, -3), sbp_w_from_steps(&f8, 3)).bits == w8p.bits);
+        assert(sbp_n09_radial_decay(z8, sbp_w_from_steps(&f8, 1), sbp_w_from_steps(&f8, 1)).bits == f8.nan);
+        assert(sbp_w_cmp(sbp_n09a_spf(sbp_w_from_steps(&f16, 91)), sbp_w_from_steps(&f16, 7)) == 0);
+        assert(sbp_n09a_is_prime(sbp_w_from_steps(&f16, 97)) && !sbp_n09a_is_prime(sbp_w_from_steps(&f16, 91)));
+        sbp_word_t ps[3] = { sbp_w_from_steps(&f16, 2), sbp_w_from_steps(&f16, 3), sbp_w_from_steps(&f16, 5) };
+        assert(sbp_n09a_sieve_coprime(ps, 3, sbp_w_from_steps(&f16, 49)));
+        assert(!sbp_n09a_sieve_coprime(ps, 3, sbp_w_from_steps(&f16, 35)));
+        sbp_word_t rsw[2] = { sbp_w_make(&f8, 0xC3ULL), sbp_w_make(&f8, 0xC5ULL) };
+        assert(sbp_n09b_sbp_riemann_sum(&f8, rsw, 2).bits == 0xC4ULL);
+
+        /* N10 / N11 / N12 */
+        sbp_vec2_t po = sbp_n10_phase_osc_polar(&f16, sbp_w_from_steps(&f16, 8),
+            sbp_w_from_steps(&f16, 1), sbp_w_from_steps(&f16, 2),
+            sbp_w_from_steps(&f16, 1), sbp_w_from_steps(&f16, 4));
+        assert(po.v1.bits == f16.one - 4ULL && sbp_w_cmp(po.v2, sbp_w_from_steps(&f16, -2)) == 0);
+        assert(sbp_n11_gauss_kernel(sbp_w_from_steps(&f16, 1), sbp_w_from_steps(&f16, 2), z16).bits == f16.one);
+        assert(sbp_n11_gauss_kernel(sbp_w_from_steps(&f16, 1), z16, sbp_w_from_steps(&f16, 1)).bits == f16.nan);
+        assert(sbp_n11_gauss_time_mirror(o16, no16).num.bits == no16.bits);
+        assert(sbp_n12_qleg_neg_one(sbp_w_from_steps(&f16, 5)).bits == o16.bits);
+        assert(sbp_n12_qleg_neg_one(sbp_w_from_steps(&f16, 7)).bits == no16.bits);
+        assert(sbp_w_cmp(sbp_n12_binom(sbp_w_from_steps(&f16, 10), sbp_w_from_steps(&f16, 3)),
+                         sbp_w_from_steps(&f16, 120)) == 0);
+
+        /* N13 / N13a-N13f */
+        assert(sbp_w_cmp(sbp_n13_sdiv(sbp_w_from_steps(&f16, -5), sbp_w_from_steps(&f16, 3)),
+                         sbp_w_from_steps(&f16, -2)) == 0);
+        assert(sbp_w_cmp(sbp_n13_srem(sbp_w_from_steps(&f16, -5), sbp_w_from_steps(&f16, 3)),
+                         sbp_w_from_steps(&f16, 1)) == 0);
+        sbp_mat2_t km = sbp_n13_kuttaka_mat(sbp_w_make(&f16, f16.one + 3ULL));
+        assert(sbp_n13_mat2_det(km).bits == no16.bits);
+        assert(sbp_n13_mat2_euler_poly(km, z16).bits == o16.bits);
+        sbp_word_t ga[2] = { z16, o16 }, gb[2] = { o16, o16 };
+        assert(sbp_n13b_gcf_eval(ga, gb, 1).den.bits == o16.bits);
+        assert(sbp_n13c_ram_exp_pade(z16, o16, 1).num.bits == sbp_n13c_ram_exp_pade(z16, o16, 1).den.bits);
+        sbp_triple_t ck = sbp_n13d_cubic_kuttaka_step(sbp_w_from_steps(&f16, 7),
+            sbp_w_from_steps(&f16, 3), sbp_w_from_steps(&f16, 5));
+        assert(sbp_w_cmp(ck.c, sbp_w_from_steps(&f16, 1)) == 0);
+        assert(sbp_w_cmp(sbp_n13d_padovan(&f16, 7), sbp_w_from_steps(&f16, 5)) == 0);
+        sbp_word_t dt3[3] = { sbp_w_from_steps(&f16, 7), sbp_w_from_steps(&f16, 3), sbp_w_from_steps(&f16, 5) };
+        sbp_n13e_dtuple_step(dt3, 3);
+        assert(sbp_w_cmp(dt3[2], sbp_w_from_steps(&f16, 1)) == 0);
+        assert(sbp_w_cmp(sbp_n13f_coprime_part(sbp_w_from_steps(&f16, 3), sbp_w_from_steps(&f16, 12)),
+                         sbp_w_from_steps(&f16, 4)) == 0);
+        assert(sbp_w_cmp(sbp_n13f_coprime_lift(sbp_w_from_steps(&f16, 2),
+                         sbp_w_from_steps(&f16, 3), sbp_w_from_steps(&f16, 12)),
+                         sbp_w_from_steps(&f16, 5)) == 0);
+
+        /* N14 / N15 / N16 / N17a / N18 / N19 / N20 */
+        assert(sbp_w_cmp(sbp_n14_divisor_count(sbp_w_from_steps(&f16, 12)), sbp_w_from_steps(&f16, 6)) == 0);
+        assert(sbp_w_cmp(sbp_n14_divisor_sum(sbp_w_from_steps(&f16, 12)), sbp_w_from_steps(&f16, 28)) == 0);
+        assert(sbp_w_cmp(sbp_n15_chebyshev_lcm(sbp_w_from_steps(&f16, 6)), sbp_w_from_steps(&f16, 60)) == 0);
+        assert(sbp_w_cmp(sbp_n15_chebyshev_theta_primorial(sbp_w_from_steps(&f16, 7)),
+                         sbp_w_from_steps(&f16, 210)) == 0);
+        sbp_word_t blw = sbp_w_make(&f16, f16.one + 5ULL);
+        assert(sbp_n15_von_mangoldt_sbp(blw, sbp_w_from_steps(&f16, 8)).bits == blw.bits);
+        assert(sbp_n15_von_mangoldt_sbp(blw, sbp_w_from_steps(&f16, 6)).bits == o16.bits);
+        assert(sbp_n16_is_squarefree(sbp_w_from_steps(&f16, 30)));
+        assert(!sbp_n16_is_squarefree(sbp_w_from_steps(&f16, 12)));
+        assert(sbp_w_cmp(sbp_n16_rad_product(sbp_w_from_steps(&f16, 4),
+                         sbp_w_from_steps(&f16, 9), sbp_w_from_steps(&f16, 6)),
+                         sbp_w_from_steps(&f16, 6)) == 0);
+        sbp_mat2_t hn = sbp_n17a_hecke_neighbour(sbp_w_make(&f16, f16.one + 5ULL), z16);
+        assert(sbp_n13_mat2_mul(hn, sbp_n17a_lat_adj(hn)).m12.bits == z16.bits);
+        assert(sbp_n18_geom_sum(3, o16, z16).bits == o16.bits);
+        assert(sbp_n18_quad_eval_hom(o16, z16, no16, o16, o16).bits == z16.bits);
+        assert(sbp_w_cmp(sbp_n19_hensel_inv_step(sbp_w_from_steps(&f16, 3),
+                         sbp_w_from_steps(&f16, 2), sbp_w_from_steps(&f16, 25)),
+                         sbp_w_from_steps(&f16, 17)) == 0);
+        assert(sbp_w_cmp(sbp_n19_hensel_sqrt_step(sbp_w_from_steps(&f16, 2),
+                         sbp_w_from_steps(&f16, 3), sbp_w_from_steps(&f16, 6),
+                         sbp_w_from_steps(&f16, 49)), sbp_w_from_steps(&f16, 10)) == 0);
+        assert(sbp_w_cmp(sbp_n20_coboundary(sbp_w_from_steps(&f16, 7),
+                         sbp_w_from_steps(&f16, 3), sbp_w_from_steps(&f16, 2)),
+                         sbp_w_from_steps(&f16, 4)) == 0);
+        assert(sbp_w_cmp(sbp_n20a_cup_1_1(sbp_w_from_steps(&f16, 7),
+                         sbp_w_from_steps(&f16, 3), sbp_w_from_steps(&f16, 2),
+                         sbp_w_from_steps(&f16, 5)), sbp_w_from_steps(&f16, 2)) == 0);
+        assert(sbp_w_is_zero(sbp_n20a_norm_sum(sbp_w_from_steps(&f16, 7), sbp_w_from_steps(&f16, 2), 3)));
+
+        /* N21 / N21a / N22 / N23 / N24 / N25 / N26 */
+        assert(sbp_w_cmp(sbp_n21_sigma_pow(2, sbp_w_from_steps(&f16, 6)), sbp_w_from_steps(&f16, 50)) == 0);
+        assert(sbp_w_cmp(sbp_n21_uhp_cusp_steps(sbp_w_from_steps(&f16, 7), sbp_w_from_steps(&f16, 3)),
+                         sbp_w_from_steps(&f16, 2)) == 0);
+        sbp_eis_t ew = { z16, o16 };
+        assert(sbp_n21a_eis_is_unit(ew) && sbp_n21a_eis_mul(ew, ew).a.bits == no16.bits);
+        sbp_eis_parity_t ep = sbp_n21a_eis_parity_inv(sbp_w_from_steps(&f16, 5), sbp_w_from_steps(&f16, -3));
+        sbp_vec2_t ef = sbp_n21a_eis_parity_fwd(ep);
+        assert(sbp_w_cmp(ef.v1, sbp_w_from_steps(&f16, 5)) == 0 && sbp_w_cmp(ef.v2, sbp_w_from_steps(&f16, -3)) == 0);
+        assert(sbp_n22_walsh_char(sbp_w_make(&f8, 3), sbp_w_make(&f8, 5)).bits == f8.neg_one);
+        assert(sbp_n22_hadamard_sequency(sbp_w_make(&f8, 2), sbp_w_make(&f8, 1)).bits == f8.neg_one);
+        sbp_word_t fin_w[2] = { sbp_w_make(&f8, f8.one + 2ULL), sbp_w_make(&f8, f8.one + 5ULL) };
+        assert(sbp_n23_idele_norm(sbp_w_make(&f8, f8.one + 7ULL), fin_w, 2).bits == o8.bits);
+        assert(sbp_n23_idele_inv(sbp_w_make(&f8, f8.one + 4ULL)).bits == f8.one - 4ULL);
+        assert(sbp_n24_idele_even(sbp_w_make(&f8, f8.one + 7ULL)).bits == z8.bits);
+        sbp_word_t cs[2] = { o16, o16 };
+        assert(sbp_n24_spec_quad_sum(&f16, cs, 2).bits == sbp_w_add(o16, o16).bits);
+        assert(sbp_n25_ray_norm2(o16, z16).bits == o16.bits);
+        assert(sbp_n26_chi5_polar(8, sbp_w_from_steps(&f16, 2)).theta == 64ULL);
+        assert(sbp_n26_chi5_polar(8, sbp_w_from_steps(&f16, 5)).is_zero);
+        sbp_vec2_t ps5 = sbp_n26_chi5_partial_sum(sbp_w_from_steps(&f16, 5));
+        assert(sbp_w_is_zero(ps5.v1) && sbp_w_is_zero(ps5.v2));
+
+        /* N27 / N28 / N29 / N30 / N31 / N32 / N33 */
+        sbp_word_t xs[2] = { sbp_w_make(&f16, f16.one + 3ULL), sbp_w_make(&f16, f16.one + 9ULL) };
+        assert(sbp_n27_disc_diff(xs, 2, 0).bits == sbp_w_sub(xs[1], xs[0]).bits);
+        assert(sbp_n27_cayley_u(o16, o16).num.bits == z16.bits);
+        assert(sbp_n28_sinh_offset(o8).bits == z8.bits);
+        assert(sbp_n28_pell_norm(sbp_w_make(&f16, f16.one + 2ULL), o16, z16).bits == o16.bits);
+        assert(sbp_n28_lambert_tanh_cf(z16, o16, 2).num.bits == z16.bits);
+        assert(sbp_n28b_ram_ln_ratio(o16, o16, 2).num.bits == z16.bits);
+        assert(sbp_n29_pythag_triple(o16, z16).c.bits == o16.bits);
+        assert(sbp_w_cmp(sbp_n29_curve_genus(sbp_w_from_steps(&f16, 4)), sbp_w_from_steps(&f16, 3)) == 0);
+        assert(sbp_n30_ec_on_curve(no16, z16, z16, z16));
+        sbp_ec_pt_t ep1 = { false, sbp_w_from_steps(&f16, 5), sbp_w_from_steps(&f16, 1) };
+        sbp_ec_pt_t ep2 = { false, sbp_w_from_steps(&f16, 6), sbp_w_from_steps(&f16, 3) };
+        sbp_ec_pt_t ep3 = sbp_n30_ec_add_mod(sbp_w_from_steps(&f16, 17), sbp_w_from_steps(&f16, 2), ep1, ep2);
+        assert(!ep3.inf && sbp_w_cmp(ep3.x, sbp_w_from_steps(&f16, 10)) == 0 && sbp_w_cmp(ep3.y, sbp_w_from_steps(&f16, 6)) == 0);
+        assert(sbp_n30_agm_geo(sbp_w_make(&f16, f16.one + 4ULL), sbp_w_make(&f16, f16.one + 12ULL)).bits == f16.one + 8ULL);
+        assert(sbp_n30_agm_geo(z16, o16).bits == f16.nan);
+        sbp_mat2_t sm = { sbp_w_from_steps(&f16, 1), sbp_w_from_steps(&f16, 2), z16, sbp_w_from_steps(&f16, 5) };
+        assert(sbp_n31_mat2_rank_mod(sbp_w_from_steps(&f16, 5), sm) == 1u);
+        assert(sbp_w_cmp(sbp_n31_mat2_fp_image_size(sbp_w_from_steps(&f16, 5), sm), sbp_w_from_steps(&f16, 5)) == 0);
+        assert(sbp_n32_dual_reading_step(sbp_w_make(&f8, 0x85ULL), sbp_w_make(&f8, 0x8AULL)).bits == 0x8AULL);
+        assert(sbp_n32_geo_reading_step(sbp_w_make(&f8, f8.one + 3ULL), sbp_w_make(&f8, f8.one + 8ULL)).bits == f8.one + 8ULL);
+        assert(!sbp_n32_dff_switch_step(z16, o16, z16, z16, o16, o16, z16, o16).is_nonlinear);
+        assert(sbp_n32_dff_switch_step(o16, o16, z16, z16, o16, o16, z16, o16).is_nonlinear);
+        sbp_metric2_t gm = { sbp_w_make(&f16, f16.one + 2ULL), sbp_w_make(&f16, f16.one + 1ULL), sbp_w_make(&f16, f16.one + 3ULL) };
+        assert(sbp_n33_m2_pos_def(gm));
+        sbp_mat2_t swap_m = { z16, o16, o16, z16 };
+        assert(sbp_n33_m2_pullback(swap_m, gm).g11.bits == gm.g22.bits);
+        assert(sbp_n33_einstein_4d_trace(z16, o16).bits == sbp_w_scale_nat(o16, 4ULL).bits);
+    }
+}
+
 int main(void) {
     sbp_base_t base = SBP_BASE_E;
     const uint64_t expected_one[7] = {
@@ -472,6 +660,7 @@ int main(void) {
     int64_t hx[2] = { 3, 4 };
     assert(sbp_polyhedron_ok(hs_coeffs, hs_rhs, 2, 2, hx));
 
+    test_pure_sbp_n01_n33_lines();
     test_json_parser_hardening();
     int vec_checks = verify_vectors_json("sdk/vectors.json");
     printf("C11 SDK: all unit tests + %d Rocq 9.1.1 ground-truth assertions PASSED\n", vec_checks);

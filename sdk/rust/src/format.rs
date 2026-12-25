@@ -493,10 +493,7 @@ impl Format {
     }
 
     pub fn word(&self, bits: u64) -> SbpWord {
-        SbpWord {
-            fmt: *self,
-            bits: bits & self.mask,
-        }
+        SbpWord::new(self, bits)
     }
 }
 

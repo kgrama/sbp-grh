@@ -407,6 +407,9 @@ sbp_tensor2_t  sbp_tensor2x2_invariants(int64_t g11, int64_t g12, int64_t g22);
 sbp_i128       sbp_halfspace_defect(const int64_t *coeffs, const int64_t *x, size_t dim, int64_t rhs);
 bool           sbp_polyhedron_ok(const int64_t *coeffs_flat, const int64_t *rhs, size_t num_hs, size_t dim, const int64_t *x);
 
+/* 6. Pure-SBP N01-N33 1D Lines (ZERO IEEE floats, base-independent) */
+#include "sbp_lines.h"
+
 #ifdef __cplusplus
 }
 #endif

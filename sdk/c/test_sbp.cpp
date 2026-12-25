@@ -55,6 +55,50 @@ int main() {
     assert((~(~z1)) == z1);
     assert(z1.rot90().rot90() == -z1);
 
-    std::printf("C++17 SDK (sbp.hpp): all Word & Polar tests PASSED\n");
+    // Pure-SBP-Word N01-N33 C++17 wrappers (Complex, Mat2, EisInt, Metric2, lines::)
+    const sbp::Complex cx = sbp::Complex::from(4, 4, 0x8, 0x3);
+    assert(cx.is_exterior() && cx.recip().is_disk() && cx.spiral_step().bits == 0x84);
+    assert(sbp::Complex(4, 4, 0x12).gray_recip().bits == 0x92);
+
+    const sbp_format_t f8_phi = sbp_make_format(SBP_8, SBP_BASE_PHI);
+    const sbp::Word z16(f16, f16.zero), o16(f16, f16.one), no16(f16, f16.neg_one);
+    const sbp::Word q16(f16, f16.one + 3);
+    const sbp::Mat2 km(sbp::lines::sbp_n13_kuttaka_mat(q16.raw_word()));
+    assert(km.det().bits == no16.bits);
+    assert(sbp::lines::sbp_w_cmp(km.adj().det().raw_word(), no16.raw_word()) == 0);
+
+    const sbp::Word s2 = sbp::Word::from_steps(f16, 2);
+    const sbp::Word s5 = sbp::Word::from_steps(f16, 5);
+    assert(sbp::lines::sbp_n09a_is_prime(s5.raw_word()));
+    assert(sbp::lines::sbp_w_cmp(sbp::lines::sbp_n19_hensel_inv_step(
+        sbp::Word::from_steps(f16, 3).raw_word(), s2.raw_word(),
+        sbp::Word::from_steps(f16, 25).raw_word()),
+        sbp::Word::from_steps(f16, 17).raw_word()) == 0);
+
+    const sbp::EisInt ew(z16, o16);
+    assert(ew.is_unit() && (ew * ew.conj()).norm().bits == o16.bits);
+
+    const sbp::Metric2 gm(sbp::Word(f16, f16.one + 2), sbp::Word(f16, f16.one + 1), sbp::Word(f16, f16.one + 3));
+    assert(gm.pos_def());
+    const sbp::Mat2 swap_m(z16, o16, o16, z16);
+    assert(gm.pullback(swap_m).raw.g11.bits == gm.raw.g22.bits);
+
+    const sbp::Word w8(f8_phi, f8_phi.one + 8);
+    assert(sbp::lines::sbp_n09_radial_decay(w8.raw_word(),
+        sbp::Word::from_steps(f8_phi, 1).raw_word(),
+        sbp::Word::from_steps(f8_phi, 2).raw_word()).bits == f8_phi.one - 4);
+    assert(sbp::lines::sbp_n09_radial_decay(w8.raw_word(),
+        sbp::Word::from_steps(f8_phi, 1).raw_word(),
+        sbp::Word::from_steps(f8_phi, 1).raw_word()).bits == f8_phi.one - 8);
+    assert(sbp::lines::sbp_n30_agm_geo(sbp::Word(f16, f16.one + 4).raw_word(),
+        sbp::Word(f16, f16.one + 12).raw_word()).bits == f16.one + 8);
+    const sbp_word_t fin_w[2] = { sbp_w_make(&f8_phi, f8_phi.one + 2), sbp_w_make(&f8_phi, f8_phi.one + 5) };
+    assert(sbp::lines::sbp_n23_idele_norm(sbp_w_make(&f8_phi, f8_phi.one + 7), fin_w, 2).bits == f8_phi.one);
+    assert(sbp::lines::sbp_n24_idele_even(sbp_w_make(&f8_phi, f8_phi.one + 7)).bits == f8_phi.zero);
+    assert(sbp::lines::sbp_n28_sinh_offset(sbp_w_one(&f8_phi)).bits == f8_phi.zero);
+    assert(sbp::lines::sbp_n32_dual_reading_step(sbp_w_make(&f8_phi, 0x85), sbp_w_make(&f8_phi, 0x8A)).bits == 0x8A);
+    assert(sbp::lines::sbp_n32_geo_reading_step(sbp_w_make(&f8_phi, f8_phi.one + 3), sbp_w_make(&f8_phi, f8_phi.one + 8)).bits == f8_phi.one + 8);
+
+    std::printf("C++17 SDK (sbp.hpp): all Word, Polar, Complex & N01-N33 tests PASSED\n");
     return 0;
 }

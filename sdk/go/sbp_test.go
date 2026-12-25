@@ -69,8 +69,8 @@ func TestCoreUnitsAndLayers(t *testing.T) {
 	f8 := MakeFormat(SBP8, BaseE)
 	f16 := MakeFormat(SBP16, BaseE)
 	sum := f8.Word(0xC3).Add(f8.Word(0xC5)).Add(f8.Word(0x8A))
-	if sum.Bits != 0xC9 || sum.Fmt.Base.ScaleNum.Int64() != 2 {
-		t.Fatalf("chained Word auto-rebase failed: bits=0x%X scale=%s", sum.Bits, sum.Fmt.Base.ScaleNum)
+	if sum.Bits != 0xC9 || sum.Fmt().Base.ScaleNum.Int64() != 2 {
+		t.Fatalf("chained Word auto-rebase failed: bits=0x%X scale=%s", sum.Bits, sum.Fmt().Base.ScaleNum)
 	}
 	if !f8.Word(f8.One).Equals(f16.Word(f16.One)) || !f8.Word(f8.One).EqualsGeo(f16.Word(f16.One)) ||
 		f8.Word(f8.One).EqualsOffset(f16.Word(f16.One)) {

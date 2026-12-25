@@ -630,3 +630,544 @@ fn k_p06_rebase(@builtin(global_invocation_id) gid: vec3<u32>) {
     let f = sbp_make_format(params.preset);
     out_w[i] = sbp_p06_rebase_word(f, params.arg0, params.arg1, in_a[i]);
 }
+
+// ============================================================================
+// 7. PURE-SBP-WORD u32/i32 N01-N33 LINE FUNCTIONS & COMPUTE KERNELS (P00F-ONLY)
+// ============================================================================
+
+fn popcount_u32(x_in: u32) -> u32 {
+    var x = x_in;
+    var c: u32 = 0u;
+    loop {
+        if (x == 0u) { break; }
+        x = x & (x - 1u);
+        c = c + 1u;
+    }
+    return c;
+}
+
+fn floor_div_i32(num_in: i32, den_in: i32) -> i32 {
+    var num = num_in;
+    var den = den_in;
+    if (den < 0) { num = -num; den = -den; }
+    if (num >= 0) { return num / den; }
+    return -((-num + den - 1) / den);
+}
+
+fn w_zero(f: SbpFormat) -> u32    { return 0u; }
+fn w_one(f: SbpFormat) -> u32     { return f.one; }
+fn w_neg_one(f: SbpFormat) -> u32 { return f.neg_one; }
+fn w_step(f: SbpFormat) -> u32    { return f.msb + 1u; }
+fn w_nan(f: SbpFormat) -> u32     { return f.nan; }
+
+fn w_add(f: SbpFormat, a: u32, b: u32) -> u32 { return sbp_log_offset_add(f, a, b).word; }
+fn w_sub(f: SbpFormat, a: u32, b: u32) -> u32 { return sbp_log_offset_sub(f, a, b).word; }
+fn w_mul(f: SbpFormat, a: u32, b: u32) -> u32 { return sbp_unit_mul(f, a, b).word; }
+fn w_div(f: SbpFormat, a: u32, b: u32) -> u32 { return sbp_unit_div(f, a, b).word; }
+fn w_neg(f: SbpFormat, a: u32) -> u32         { return sbp_neg(f, a); }
+fn w_recip(f: SbpFormat, a: u32) -> u32       { return sbp_unit_recip(f, a).word; }
+
+fn w_is_zero(f: SbpFormat, a: u32) -> bool { return sbp_classify(f, a) == 0u; }
+fn w_is_pos(f: SbpFormat, a: u32) -> bool  { return sbp_classify(f, a) == 3u; }
+fn w_is_neg(f: SbpFormat, a: u32) -> bool  { return sbp_classify(f, a) == 2u; }
+fn w_is_finite(f: SbpFormat, a: u32) -> bool {
+    let c = sbp_classify(f, a);
+    return c == 0u || c == 2u || c == 3u;
+}
+
+fn wl_to_step(f: SbpFormat, a: u32) -> i32 {
+    let c = sbp_classify(f, a);
+    let v = a & f.mask;
+    if (c == 3u) { return bitcast<i32>(sbp_wline_sub(f.width, 0u, v, f.msb)); }
+    if (c == 2u) { return -bitcast<i32>(sbp_wline_sub(f.width, 0u, f.msb - 1u, v)); }
+    return 0;
+}
+
+fn wl_from_step(f: SbpFormat, k: i32) -> u32 {
+    if (k == 0) { return 0u; }
+    if (k > 0) { return sbp_wline_add(f.width, 0u, f.msb, u32(k)); }
+    return sbp_wline_sub(f.width, 0u, f.msb - 1u, abs_i32(k));
+}
+
+fn wl_mod_euc_i32(a: i32, m: i32) -> i32 {
+    let r = a % m;
+    if (r < 0) { return r + m; }
+    return r;
+}
+
+fn wl_sdiv_i32(a: i32, b: i32) -> i32 {
+    if (b == 0) { return 0; }
+    if (b > 0) { return floor_div_i32(2 * a + b, 2 * b); }
+    return -floor_div_i32(2 * a - b, -2 * b);
+}
+
+fn w_cmp(f: SbpFormat, a: u32, b: u32) -> i32 {
+    let ca = sbp_classify(f, a);
+    let cb = sbp_classify(f, b);
+    if (ca == 5u || cb == 5u) { return 0; }
+    if (ca != cb) {
+        var ra: i32 = 0; var rb: i32 = 0;
+        if (ca == 1u) { ra = -2; } else if (ca == 2u) { ra = -1; } else if (ca == 3u) { ra = 1; } else if (ca == 4u) { ra = 2; }
+        if (cb == 1u) { rb = -2; } else if (cb == 2u) { rb = -1; } else if (cb == 3u) { rb = 1; } else if (cb == 4u) { rb = 2; }
+        if (ra < rb) { return -1; }
+        return 1;
+    }
+    let va = a & f.mask; let vb = b & f.mask;
+    if (va < vb) { return -1; }
+    if (va > vb) { return 1; }
+    return 0;
+}
+
+fn w_abs(f: SbpFormat, a: u32) -> u32 {
+    let c = sbp_classify(f, a);
+    if (c == 2u || c == 1u) { return w_neg(f, a); }
+    return a & f.mask;
+}
+
+fn w_scale_nat(f: SbpFormat, a: u32, n: u32) -> u32 {
+    if (n == 0u || w_is_zero(f, a)) { return 0u; }
+    if (n == 1u) { return a & f.mask; }
+    return wl_from_step(f, wl_to_step(f, a) * i32(n));
+}
+
+fn w_from_steps(f: SbpFormat, k: i32) -> u32 { return wl_from_step(f, k); }
+
+struct SbpWDiv {
+    q: u32,
+    r: u32,
+}
+
+fn w_divmod_pos(f: SbpFormat, a: u32, b: u32) -> SbpWDiv {
+    if (!w_is_finite(f, a) || !w_is_pos(f, b)) { return SbpWDiv(0u, 0u); }
+    let x = wl_to_step(f, a);
+    let y = wl_to_step(f, b);
+    if (y <= 0) { return SbpWDiv(0u, 0u); }
+    let q = floor_div_i32(x, y);
+    let r = x - q * y;
+    return SbpWDiv(wl_from_step(f, q), wl_from_step(f, r));
+}
+
+fn w_divmod(f: SbpFormat, a: u32, b: u32) -> SbpWDiv { return w_divmod_pos(f, a, b); }
+
+fn w_mod_euc(f: SbpFormat, a: u32, m: u32) -> u32 {
+    if (!w_is_finite(f, a) || !w_is_pos(f, m)) { return 0u; }
+    let mv = wl_to_step(f, m);
+    if (mv <= 0) { return 0u; }
+    return wl_from_step(f, wl_mod_euc_i32(wl_to_step(f, a), mv));
+}
+
+fn w_ring_mul(f: SbpFormat, a: u32, b: u32) -> u32 {
+    if (!w_is_finite(f, a) || !w_is_finite(f, b)) { return f.nan; }
+    return wl_from_step(f, wl_to_step(f, a) * wl_to_step(f, b));
+}
+
+fn w_ring_mul_mod(f: SbpFormat, a: u32, b: u32, m: u32) -> u32 {
+    if (!w_is_pos(f, m)) { return 0u; }
+    let mv = wl_to_step(f, m);
+    if (mv <= 0) { return 0u; }
+    let xv = u32(wl_mod_euc_i32(wl_to_step(f, a), mv));
+    let yv = u32(wl_mod_euc_i32(wl_to_step(f, b), mv));
+    let pr = mul_u32_wide(xv, yv);
+    var rem = pr.y % u32(mv);
+    for (var i: i32 = 31; i >= 0; i = i - 1) {
+        let top = (rem >> 31u) != 0u;
+        rem = (rem << 1u) | ((pr.x >> u32(i)) & 1u);
+        if (top || rem >= u32(mv)) { rem = rem - u32(mv); }
+    }
+    return wl_from_step(f, i32(rem));
+}
+
+fn w_ring_pow_mod(f: SbpFormat, base: u32, exp_w: u32, m: u32) -> u32 {
+    if (!w_is_pos(f, m)) { return 0u; }
+    let mv = wl_to_step(f, m);
+    if (mv <= 0) { return 0u; }
+    var res = wl_from_step(f, 1 % mv);
+    var cur = wl_from_step(f, wl_mod_euc_i32(wl_to_step(f, base), mv));
+    var e = abs_i32(wl_to_step(f, exp_w));
+    loop {
+        if (e == 0u) { break; }
+        if ((e & 1u) != 0u) { res = w_ring_mul_mod(f, res, cur, m); }
+        e = e >> 1u;
+        if (e != 0u) { cur = w_ring_mul_mod(f, cur, cur, m); }
+    }
+    return res;
+}
+
+fn w_sdiv(f: SbpFormat, a: u32, b: u32) -> u32 {
+    if (w_is_zero(f, b) || !w_is_finite(f, a) || !w_is_finite(f, b)) { return 0u; }
+    return wl_from_step(f, wl_sdiv_i32(wl_to_step(f, a), wl_to_step(f, b)));
+}
+
+fn w_srem(f: SbpFormat, a: u32, b: u32) -> u32 {
+    if (w_is_zero(f, b) || !w_is_finite(f, a) || !w_is_finite(f, b)) { return 0u; }
+    let x = wl_to_step(f, a);
+    let y = wl_to_step(f, b);
+    return wl_from_step(f, x - wl_sdiv_i32(x, y) * y);
+}
+
+fn w_gcd(f: SbpFormat, a: u32, b: u32) -> u32 {
+    var x = abs_i32(wl_to_step(f, a));
+    var y = abs_i32(wl_to_step(f, b));
+    loop {
+        if (y == 0u) { break; }
+        let t = x % y;
+        x = y;
+        y = t;
+    }
+    return wl_from_step(f, i32(x));
+}
+
+fn wl_radical(f: SbpFormat, n: u32) -> u32 {
+    var x = wl_to_step(f, n);
+    if (x <= 1) { return w_step(f); }
+    var rad: i32 = 1;
+    var d: i32 = 2;
+    loop {
+        if (d > x / d) { break; }
+        if (x % d == 0) {
+            rad = rad * d;
+            loop {
+                if (x % d != 0) { break; }
+                x = x / d;
+            }
+        }
+        d = d + 1;
+    }
+    if (x > 1) { rad = rad * x; }
+    return wl_from_step(f, rad);
+}
+
+fn wl_von_mangoldt_base(f: SbpFormat, n: u32) -> u32 {
+    var x = wl_to_step(f, n);
+    if (x <= 1) { return w_step(f); }
+    var d: i32 = 2;
+    loop {
+        if (d > x / d) { break; }
+        if (x % d == 0) {
+            loop {
+                if (x % d != 0) { break; }
+                x = x / d;
+            }
+            if (x == 1) { return wl_from_step(f, d); }
+            return w_step(f);
+        }
+        d = d + 1;
+    }
+    return wl_from_step(f, x);
+}
+
+// N01: Sign Mirror & Signed Word Bijection
+fn n01_not_sign(f: SbpFormat, c: u32) -> u32 { return (c & f.mask) ^ f.mask; }
+fn n01_not_mult(f: SbpFormat, c: u32) -> u32 { return (c & f.mask) ^ (f.msb - 1u); }
+fn n01_not_msb(f: SbpFormat, c: u32) -> u32  { return (c & f.mask) ^ f.msb; }
+fn n01_disp2(f: SbpFormat, c: u32) -> SbpOpResult { return sbp_log_offset_add(f, c, c); }
+fn n01_chamber2(f: SbpFormat, c: u32) -> u32 { if (f.width < 2u) { return 0u; } return ((c & f.mask) >> (f.width - 2u)) & 3u; }
+fn n01_quarter_shift(f: SbpFormat, c: u32) -> u32 {
+    if (f.width < 2u) { return 0u; }
+    return sbp_wline_add(f.width, 0u, c & f.mask, 1u << (f.width - 2u));
+}
+fn n01_signed_word(f: SbpFormat, c: u32) -> u32 {
+    let v = c & f.mask;
+    if (v < f.msb) { return v; }
+    let mag_off = sbp_wline_sub(f.width, 0u, v, f.msb);
+    return w_add(f, f.msb + mag_off, w_step(f));
+}
+fn n01_of_signed_word(f: SbpFormat, k: u32) -> u32 {
+    if (w_is_neg(f, k)) { return k & f.mask; }
+    let adj = w_sub(f, k, w_step(f));
+    return (adj & f.mask) | f.msb;
+}
+
+// N02 / N03 / N04 / N05 / N06 / N07
+fn n02_is_disk(f: SbpFormat, r: u32) -> bool     { return w_is_pos(f, r) && w_cmp(f, r, w_one(f)) < 0; }
+fn n02_is_exterior(f: SbpFormat, r: u32) -> bool { return w_is_pos(f, r) && w_cmp(f, r, w_one(f)) >= 0; }
+fn n02_rad_recip(f: SbpFormat, r: u32) -> SbpOpResult { return sbp_unit_recip(f, r); }
+fn n02_scalar_to_rho(f: SbpFormat, wv: u32) -> u32 {
+    if (f.width < 2u) { return 0u; }
+    return sbp_wline_sub(f.width, 0u, wv & f.mask, 1u << (f.width - 2u));
+}
+fn n03_phase_rot90(f: SbpFormat, t: u32) -> u32 { return n01_quarter_shift(f, t); }
+fn n03_phase_conj(f: SbpFormat, t: u32) -> u32  { return n01_not_sign(f, t); }
+fn n03_phase_neg(f: SbpFormat, t: u32) -> u32   { return n01_not_msb(f, t); }
+fn n03_phase_imag(f: SbpFormat, t: u32) -> u32  { return n01_not_mult(f, t); }
+fn n04_gray_not_sign(f: SbpFormat, g: u32) -> u32 { if (f.width < 1u) { return 0u; } return (g & f.mask) ^ f.msb; }
+fn n04_gray_not_mult(f: SbpFormat, g: u32) -> u32 { if (f.width < 2u) { return 0u; } return (g & f.mask) ^ (1u << (f.width - 2u)); }
+fn n04_gray_not_msb(f: SbpFormat, g: u32) -> u32  { if (f.width < 2u) { return 0u; } return (g & f.mask) ^ (f.msb | (1u << (f.width - 2u))); }
+fn n05_crebase(f: SbpFormat, m: u32, x: u32, num: u32, den: u32) -> SbpOpResult {
+    if (w_is_zero(f, den)) { return SbpOpResult(m & f.mask, 1u); }
+    return sbp_log_offset_add(f, m, w_div(f, w_mul(f, w_sub(f, x, m), num), den));
+}
+fn n05_lerp(f: SbpFormat, a: u32, b: u32, num: u32, den: u32) -> SbpOpResult { return n05_crebase(f, a, b, num, den); }
+fn n06_rebase_compose(f: SbpFormat, b1: u32, b2: u32) -> SbpOpResult { return sbp_unit_mul(f, b1, b2); }
+fn n06_rebase_ratio(f: SbpFormat, b1: u32, b2: u32) -> SbpOpResult   { return sbp_unit_div(f, b1, b2); }
+fn n07_cx_spiral_step(wr: u32, wt: u32, w: u32) -> u32 { return sbp_wline_add(wr + wt, 0u, w, 1u); }
+fn n07_cx_gray_recip(wr: u32, wt: u32, g: u32) -> u32  { let w = wr + wt; if (w < 1u) { return 0u; } return (g & mask_bits(w)) ^ (1u << (w - 1u)); }
+
+// N08: 2-Bit Sentinel Algebra
+fn n08_sent_neg(s: u32) -> u32 { return sbp_sentinel2_neg(s & 3u); }
+fn n08_sent_add(a: u32, b: u32) -> u32 {
+    let x = a & 3u; let y = b & 3u;
+    if (x == 3u || y == 3u) { return 3u; }
+    if (x == 0u) { return y; }
+    if (y == 0u) { return x; }
+    if (x == y) { return x; }
+    return 3u;
+}
+fn n08_sent_mul(a: u32, b: u32) -> u32 {
+    let x = a & 3u; let y = b & 3u;
+    if (x == 3u || y == 3u) { return 3u; }
+    if (x == 0u && y == 0u) { return 0u; }
+    if (x == 0u || y == 0u) { return 3u; }
+    if (x == y) { return 2u; }
+    return 1u;
+}
+fn n08_sent_recip(s: u32) -> u32 {
+    let v = s & 3u;
+    if (v == 0u) { return 2u; }
+    if (v == 1u || v == 2u) { return 0u; }
+    return 3u;
+}
+
+// N09 / N09a / N10 / N11
+fn n09_radial_decay_word(f: SbpFormat, log_word: u32, sn: u32, sd: u32) -> SbpOpResult {
+    if (w_is_zero(f, sd) || !w_is_pos(f, log_word)) { return SbpOpResult(f.nan, 1u); }
+    if (w_cmp(f, sn, sd) == 0) { return sbp_unit_recip(f, log_word); }
+    if (w_is_zero(f, sn)) { return SbpOpResult(f.one, 1u); }
+    if (w_cmp(f, sn, w_neg(f, sd)) == 0) { return SbpOpResult(log_word & f.mask, 1u); }
+    let inv = w_recip(f, log_word);
+    let one = w_one(f);
+    let d_inv = w_sub(f, inv, one);
+    let scaled = w_sdiv(f, w_ring_mul(f, d_inv, sn), sd);
+    return sbp_log_offset_add(f, one, scaled);
+}
+
+fn n09a_spf(f: SbpFormat, n: u32) -> u32 {
+    let step = w_step(f);
+    if (!w_is_pos(f, n)) { return 0u; }
+    if (w_cmp(f, n, step) == 0) { return step; }
+    var d = w_add(f, step, step);
+    for (var i: u32 = 0u; i < 256u; i = i + 1u) {
+        if (w_cmp(f, w_ring_mul(f, d, d), n) > 0) { break; }
+        if (w_is_zero(f, w_mod_euc(f, n, d))) { return d; }
+        d = w_add(f, d, step);
+    }
+    return n & f.mask;
+}
+fn n09a_is_prime(f: SbpFormat, n: u32) -> bool {
+    let step = w_step(f);
+    let two = w_add(f, step, step);
+    return w_cmp(f, n, two) >= 0 && w_cmp(f, n09a_spf(f, n), n) == 0;
+}
+
+fn n10_phase_osc_polar(f: SbpFormat, rho_disp: u32, sn: u32, sd: u32, tn: u32, td: u32) -> vec2<u32> {
+    let dr = select(0u, w_sdiv(f, w_ring_mul(f, rho_disp, sn), sd), !w_is_zero(f, sd));
+    let dt = select(0u, w_sdiv(f, w_ring_mul(f, rho_disp, tn), td), !w_is_zero(f, td));
+    return vec2<u32>(w_sub(f, w_one(f), dr), w_neg(f, dt));
+}
+
+// N12-N16: Quadratic, Kuttaka, Divisor, Von Mangoldt, Radical
+fn n12_qleg(f: SbpFormat, p: u32, n: u32) -> u32 {
+    let step = w_step(f);
+    let two = w_add(f, step, step);
+    if (w_cmp(f, p, two) <= 0) { return 0u; }
+    let r = w_mod_euc(f, n, p);
+    if (w_is_zero(f, r)) { return 0u; }
+    let half_pm1 = w_divmod_pos(f, w_sub(f, p, step), two).q;
+    if (w_cmp(f, w_ring_pow_mod(f, r, half_pm1, p), step) == 0) { return f.one; }
+    return f.neg_one;
+}
+fn n13_sdiv(f: SbpFormat, a: u32, b: u32) -> u32 { return w_sdiv(f, a, b); }
+fn n13_srem(f: SbpFormat, a: u32, b: u32) -> u32 { return w_srem(f, a, b); }
+fn n13_kuttaka_gcd(f: SbpFormat, a: u32, b: u32) -> u32 { return w_gcd(f, a, b); }
+fn n15_von_mangoldt_sbp(f: SbpFormat, base_log_word: u32, n: u32) -> u32 {
+    if (w_cmp(f, wl_von_mangoldt_base(f, n), w_step(f)) > 0) { return base_log_word & f.mask; }
+    return f.one;
+}
+fn n16_radical(f: SbpFormat, n: u32) -> u32 { return wl_radical(f, n); }
+
+// N17-N33: Lattice, Hensel, Cohomology, Eisenstein, Walsh, Ray, Chi5, Pell, Curve, AGM, Shtuka, Solver, Tensor
+fn n19_hensel_inv_step(f: SbpFormat, a: u32, u: u32, m_sq: u32) -> u32 {
+    let step = w_step(f);
+    let two = w_add(f, step, step);
+    return w_mod_euc(f, w_ring_mul(f, u, w_sub(f, two, w_ring_mul(f, a, u))), m_sq);
+}
+fn n20_coboundary(f: SbpFormat, m: u32, chi_g: u32, u: u32) -> u32 {
+    return w_mod_euc(f, w_ring_mul(f, w_sub(f, chi_g, w_step(f)), u), m);
+}
+fn n21_eisenstein_norm(f: SbpFormat, a: u32, b: u32) -> u32 {
+    return w_add(f, w_sub(f, w_mul(f, a, a), w_mul(f, a, b)), w_mul(f, b, b));
+}
+fn n22_walsh_char(f: SbpFormat, k: u32, x: u32) -> u32 {
+    if ((popcount_u32((k & x) & f.mask) & 1u) != 0u) { return f.neg_one; }
+    return f.one;
+}
+fn n22_hadamard_sequency(f: SbpFormat, k: u32, x: u32) -> u32 {
+    return n22_walsh_char(f, sbp_gray_encode(k & f.mask), x);
+}
+fn n23_idele_norm_word2(f: SbpFormat, arch: u32, f0: u32, f1: u32) -> SbpOpResult {
+    let p_res = sbp_unit_mul(f, f0, f1);
+    let q_res = sbp_unit_div(f, arch, p_res.word);
+    return SbpOpResult(q_res.word, p_res.scale_factor * q_res.scale_factor);
+}
+fn n24_idele_even_word(f: SbpFormat, w: u32) -> SbpOpResult {
+    return sbp_log_offset_add(f, w, sbp_neg(f, w));
+}
+fn n25_ray_norm2_word(f: SbpFormat, lr: u32, li: u32) -> SbpOpResult {
+    let r2 = sbp_unit_mul(f, lr, lr);
+    let i2 = sbp_unit_mul(f, li, li);
+    let sum = sbp_log_offset_add(f, r2.word, i2.word);
+    return SbpOpResult(sum.word, r2.scale_factor * i2.scale_factor * sum.scale_factor);
+}
+fn n28_pell_norm(f: SbpFormat, d: u32, p: u32, q: u32) -> u32 {
+    return w_sub(f, w_mul(f, p, p), w_mul(f, d, w_mul(f, q, q)));
+}
+fn n28_sinh_offset_word(f: SbpFormat, w: u32) -> SbpOpResult {
+    let inv = sbp_unit_recip(f, w);
+    let diff = sbp_log_offset_sub(f, w, inv.word);
+    return SbpOpResult(diff.word, inv.scale_factor * diff.scale_factor);
+}
+fn n29_curve_genus(f: SbpFormat, d: u32) -> u32 {
+    let step = w_step(f);
+    let two = w_add(f, step, step);
+    if (w_cmp(f, d, step) < 0) { return 0u; }
+    return w_divmod_pos(f, w_ring_mul(f, w_sub(f, d, step), w_sub(f, d, two)), two).q;
+}
+fn n30_agm_geo_sbp(f: SbpFormat, a: u32, b: u32) -> u32 {
+    if (!w_is_pos(f, a) || !w_is_pos(f, b)) { return f.nan; }
+    let prod_pos = sbp_wline_add(f.width, f.one, a & f.mask, b & f.mask);
+    let d = bitcast<i32>(sbp_wline_sub(f.width, 0u, prod_pos, f.one));
+    return (f.one + bitcast<u32>(floor_div_i32(d, 2))) & f.mask;
+}
+fn n31_mat2_rank_mod(f: SbpFormat, p: u32, a: u32, b: u32, c: u32, d: u32) -> u32 {
+    if (w_cmp(f, p, w_step(f)) <= 0) { return 0u; }
+    if (w_is_zero(f, w_mod_euc(f, a, p)) && w_is_zero(f, w_mod_euc(f, b, p)) &&
+        w_is_zero(f, w_mod_euc(f, c, p)) && w_is_zero(f, w_mod_euc(f, d, p))) { return 0u; }
+    let det = w_sub(f, w_ring_mul(f, a, d), w_ring_mul(f, b, c));
+    if (w_is_zero(f, w_mod_euc(f, det, p))) { return 1u; }
+    return 2u;
+}
+fn n32_dual_reading_step_word(f: SbpFormat, state: u32, target: u32) -> SbpOpResult {
+    let res = sbp_log_offset_sub(f, target, state);
+    let out = sbp_log_offset_add(f, state, res.word);
+    return SbpOpResult(out.word, res.scale_factor * out.scale_factor);
+}
+fn n32_geo_reading_step_word(f: SbpFormat, state: u32, target: u32) -> SbpOpResult {
+    let ratio = sbp_unit_div(f, target, state);
+    let out = sbp_unit_mul(f, state, ratio.word);
+    return SbpOpResult(out.word, ratio.scale_factor * out.scale_factor);
+}
+fn n33_m2_pos_def(f: SbpFormat, g11: u32, g12: u32, g22: u32) -> bool {
+    if (!w_is_pos(f, g11)) { return false; }
+    return w_is_pos(f, w_sub(f, w_mul(f, g11, g22), w_mul(f, g12, g12)));
+}
+fn n33_einstein_4d_trace(f: SbpFormat, r: u32, lam: u32) -> u32 {
+    return w_sub(f, w_scale_nat(f, lam, 4u), r);
+}
+
+// Batched @compute kernels for N01-N33 pure-SBP-word lines
+@compute @workgroup_size(64)
+fn k_n01_quarter_shift(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let i = gid.x; if (i >= params.count) { return; }
+    let f = sbp_make_format(params.preset);
+    out_w[i] = n01_quarter_shift(f, in_a[i]);
+}
+
+@compute @workgroup_size(64)
+fn k_n08_sent_add(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let i = gid.x; if (i >= params.count) { return; }
+    out_w[i] = n08_sent_add(in_a[i], in_b[i]);
+}
+
+@compute @workgroup_size(64)
+fn k_n08_sent_mul(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let i = gid.x; if (i >= params.count) { return; }
+    out_w[i] = n08_sent_mul(in_a[i], in_b[i]);
+}
+
+@compute @workgroup_size(64)
+fn k_n09_radial_decay(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let i = gid.x; if (i >= params.count) { return; }
+    let f = sbp_make_format(params.preset);
+    let r = n09_radial_decay_word(f, in_a[i], params.arg0, params.arg1);
+    out_w[i] = r.word;
+    out_sf[i] = r.scale_factor;
+}
+
+@compute @workgroup_size(64)
+fn k_n10_phase_osc_polar(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let i = gid.x; if (i >= params.count) { return; }
+    let f = sbp_make_format(params.preset);
+    let step = w_step(f);
+    let rt = n10_phase_osc_polar(f, in_a[i], in_b[i], step, params.arg0, step);
+    out_w[i] = rt.x;
+    out_sf[i] = rt.y;
+}
+
+@compute @workgroup_size(64)
+fn k_n12_qleg(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let i = gid.x; if (i >= params.count) { return; }
+    let f = sbp_make_format(params.preset);
+    out_w[i] = n12_qleg(f, params.arg0, in_a[i]);
+}
+
+@compute @workgroup_size(64)
+fn k_n13_srem(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let i = gid.x; if (i >= params.count) { return; }
+    let f = sbp_make_format(params.preset);
+    out_w[i] = n13_srem(f, in_a[i], in_b[i]);
+}
+
+@compute @workgroup_size(64)
+fn k_n16_radical(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let i = gid.x; if (i >= params.count) { return; }
+    let f = sbp_make_format(params.preset);
+    out_w[i] = n16_radical(f, in_a[i]);
+}
+
+@compute @workgroup_size(64)
+fn k_n21_eisenstein_norm(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let i = gid.x; if (i >= params.count) { return; }
+    let f = sbp_make_format(params.preset);
+    out_w[i] = n21_eisenstein_norm(f, in_a[i], in_b[i]);
+}
+
+@compute @workgroup_size(64)
+fn k_n22_walsh_char(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let i = gid.x; if (i >= params.count) { return; }
+    let f = sbp_make_format(params.preset);
+    out_w[i] = n22_walsh_char(f, in_a[i], in_b[i]);
+}
+
+@compute @workgroup_size(64)
+fn k_n30_agm_geo(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let i = gid.x; if (i >= params.count) { return; }
+    let f = sbp_make_format(params.preset);
+    out_w[i] = n30_agm_geo_sbp(f, in_a[i], in_b[i]);
+}
+
+@compute @workgroup_size(64)
+fn k_n25_ray_norm2_word(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let i = gid.x; if (i >= params.count) { return; }
+    let f = sbp_make_format(params.preset);
+    let r = n25_ray_norm2_word(f, in_a[i], in_b[i]);
+    out_w[i] = r.word;
+    out_sf[i] = r.scale_factor;
+}
+
+@compute @workgroup_size(64)
+fn k_n32_dual_reading_word(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let i = gid.x; if (i >= params.count) { return; }
+    let f = sbp_make_format(params.preset);
+    let r = n32_dual_reading_step_word(f, in_a[i], in_b[i]);
+    out_w[i] = r.word;
+    out_sf[i] = r.scale_factor;
+}
+
+@compute @workgroup_size(64)
+fn k_n32_geo_reading_word(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let i = gid.x; if (i >= params.count) { return; }
+    let f = sbp_make_format(params.preset);
+    let r = n32_geo_reading_step_word(f, in_a[i], in_b[i]);
+    out_w[i] = r.word;
+    out_sf[i] = r.scale_factor;
+}

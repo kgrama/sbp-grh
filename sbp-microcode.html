@@ -1,0 +1,349 @@
+<!doctype html>
+<!-- License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+     Copyright (c) 2026 kgrama. No patent license is granted. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SBP Microcode Sequencer — Formally Verified Coq → Verilog</title>
+<link rel="stylesheet" href="papers/cards/assets/card.css">
+<link rel="stylesheet" href="assets/shell.css">
+<style>
+  body { margin: 0; background: var(--bg); color: var(--ink); }
+  .shell > main { display: grid; gap: 20px; align-content: start; }
+  .shell > main > * { max-width: 1320px; }
+  .panel { background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .panel h2 { margin: 0 0 10px; font-size: 17px; }
+  .panel h3 { margin: 14px 0 6px; font-size: 14.5px; }
+  .panel p.sub { margin: 0 0 12px; color: var(--ink2); font-size: 13.5px; line-height: 1.5; }
+  .dl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 6px 18px; font-size: 14px; }
+  .layer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .layer-card { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .layer-card h3 { margin: 0 0 6px; font-size: 14.5px; }
+  .layer-card p { margin: 0; font-size: 13px; color: var(--ink2); line-height: 1.45; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .kv { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+  .kv .k { color: var(--ink2); font-size: 12px; margin-bottom: 3px; }
+  .kv .v { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--ink2); font-weight: 600; font-size: 12.5px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  pre.code-view { margin: 8px 0 0; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px; line-height: 1.45; overflow: auto; white-space: pre; }
+  .badge-ok { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: var(--ok-bg, #f0fdf4); color: var(--ok-ink, #166534); border: 1px solid var(--ok-bd, #86efac); }
+  .badge-rep { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    background: #eff6ff; color: #1d4ed8; border: 1px solid #93c5fd; }
+  .badge-c0 { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
+  .badge-c1 { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html#home">SBP</a>
+  <nav class="tabs" aria-label="Sections">
+    <a href="index.html#home" data-top="home">Home</a>
+    <a href="index.html#sbp" data-top="sbp">SBP</a>
+    <a href="index.html#engine" data-top="engine">Analytic Engine</a>
+    <a href="sdk.html" data-top="sdk">SDK</a>
+    <a href="sbp-microcode.html" data-top="sbp-microcode" aria-current="page">SBP Microcode</a>
+    <a href="index.html#pubs" data-top="pubs">Publications</a>
+  </nav>
+  <a class="help-link" href="index.html#help">Help</a>
+</header>
+<div class="shell" id="shell">
+<aside class="side" id="side">
+  <nav id="side-nav" aria-label="SBP Microcode sections">
+    <div class="side-h">SBP Microcode</div>
+    <a href="#overview">Overview</a>
+    <a href="#architecture">Singleton Architecture</a>
+    <a href="#phases">Sequencer Phases &amp; Cycles</a>
+    <a href="#ucode-seqs">Microcode Sequences</a>
+    <a href="#isa">34-Op Split RV32 Encoding</a>
+    <a href="#lowering">Coq → Verilog Lowering</a>
+    <a href="#synth">FPGA Size &amp; Logic Depth</a>
+    <a href="#verify">Verification &amp; Testbench</a>
+  </nav>
+</aside>
+
+<main>
+  <section class="panel" id="overview" data-title="Overview">
+    <h2>SBP Microcode Sequencer <span class="badge-ok">Coq/Rocq 9.1.1 · 0 Admitted · 32/32 TB</span></h2>
+    <div class="controls" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px">
+      <a class="btn primary" style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid #93c5fd;background:#eff6ff;color:#1d4ed8;font-size:13px;font-weight:600" href="papers/sbp-microcode-datasheet.pdf" target="_blank" rel="noopener">Datasheet (PDF)</a>
+      <a class="btn" style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:600" href="papers/sbp-microcode-datasheet.tex" download>Datasheet LaTeX (.tex)</a>
+    </div>
+    <p class="sub">
+      A formally verified, arbitrary-bitwidth (<code>4 &le; W</code>) RISC-V / Ibex microcode sequencer built strictly on
+      <strong>unsigned SBP words</strong>, <strong>zero carry bits</strong>, <strong>zero shifters</strong>,
+      <strong>XNOR structural sign testing</strong>, and <strong>separated sentinels</strong>.
+      All 34 SBP instructions across the N-series number lines (<code>N01</code>–<code>N33</code>, excluding <code>N04</code>)
+      dispatch through a single shared mirror adder (<code>u_the_alu</code>) and a single shared rebasing mirror adder (<code>u_the_ralu</code>),
+      then lower directly from Coq to Verilog-2001 via OCaml extraction.
+    </p>
+    <div class="kpi-grid">
+      <div class="kv"><div class="k">Instructions (34 / 34)</div><div class="v">4 repl + 22 c0 + 8 c1</div></div>
+      <div class="kv"><div class="k">N-Series Wrapper Coverage</div><div class="v">124 / 124 ops</div></div>
+      <div class="kv"><div class="k">Cycles per Instruction</div><div class="v">7 std · 8 complex</div></div>
+      <div class="kv"><div class="k">Artix-7 (W=32)</div><div class="v">2,199 LUT · 1,350 FF</div></div>
+      <div class="kv"><div class="k">ECP5 (W=32)</div><div class="v">3,501 LUT4 · 1,350 FF</div></div>
+      <div class="kv"><div class="k">Comb. Logic Depth</div><div class="v">34 levels (FF-to-FF)</div></div>
+    </div>
+    <div class="dl-list">
+      <a href="riscv/sbp_semantics/SBP_MirrorAdder.v">SBP_MirrorAdder.v</a>
+      <a href="riscv/sbp_semantics/SBP_RebasingMirrorAdder.v">SBP_RebasingMirrorAdder.v</a>
+      <a href="riscv/sbp_semantics/SBP_SingletonALU.v">SBP_SingletonALU.v</a>
+      <a href="riscv/sbp_semantics/SBP_ALU_ISA.v">SBP_ALU_ISA.v</a>
+      <a href="riscv/sbp_semantics/SBP_ALU_Encoding.v">SBP_ALU_Encoding.v</a>
+      <a href="riscv/sbp_semantics/SBP_Ibex.v">SBP_Ibex.v</a>
+      <a href="riscv/sbp_semantics/SBP_Ibex_Microcode.v">SBP_Ibex_Microcode.v</a>
+      <a href="riscv/sbp_semantics/SBP_Ibex_UcodeSeqs.v">SBP_Ibex_UcodeSeqs.v</a>
+      <a href="riscv/sbp_semantics/SBP_VerilogLower.v">SBP_VerilogLower.v</a>
+      <a href="riscv/sbp_rtl/sbp_mirror_adder_lowered.v">sbp_mirror_adder_lowered.v</a>
+      <a href="riscv/sbp_rtl/sbp_rebasing_mirror_adder_lowered.v">sbp_rebasing_mirror_adder_lowered.v</a>
+      <a href="riscv/sbp_rtl/sbp_alu_decoder_lowered.v">sbp_alu_decoder_lowered.v</a>
+      <a href="riscv/sbp_rtl/sbp_ibex_ucode_top.v">sbp_ibex_ucode_top.v</a>
+      <a href="riscv/sbp_rtl/tb_sbp_ibex_ucode.v">tb_sbp_ibex_ucode.v</a>
+      <a href="riscv/sbp_rtl/synth_yosys.sh">synth_yosys.sh</a>
+    </div>
+  </section>
+
+  <section class="panel" id="architecture" data-title="Singleton Architecture">
+    <h2>Singleton Hardware Architecture</h2>
+    <p class="sub">
+      The entire core contains exactly <strong>one</strong> decoder, <strong>one</strong> carry-free mirror adder,
+      and <strong>one</strong> shifter-free rebasing mirror adder — time-multiplexed across ALU ops, polar complex
+      lanes, PC increments, and hardware performance counters.
+    </p>
+    <div class="layer-grid">
+      <div class="layer-card">
+        <h3>Unsigned <code>SbpWord W</code></h3>
+        <p>Bounded integer code in <code>[0, 2^W)</code> with decidable boolean range proof and axiom-free extensionality (<code>sw_eq</code>). No sign bit, no signed-integer bridge, and no carry bits.</p>
+      </div>
+      <div class="layer-card">
+        <h3>Sentinels Separated Out</h3>
+        <p><code>sw_classify</code> peels off <code>0</code> (zero), <code>1</code> (-&infin;), <code>2^W - 2</code> (+&infin;), and <code>2^W - 1</code> (NaN) first. <code>sw_sign</code> returns <code>None</code> on sentinels and <code>Some SignNeg / Some SignPos</code> on finite words only.</p>
+      </div>
+      <div class="layer-card">
+        <h3>XNOR Structural Sign</h3>
+        <p>Same-sign comparison uses <code>bit_xnor (MSB a) (MSB b)</code> (<code>~(a[W-1] ^ b[W-1])</code>), driving multiplicative-mirror sign, quadratic Legendre sign (<code>N12</code>), and <code>CANCEL_ZERO</code>.</p>
+      </div>
+      <div class="layer-card">
+        <h3>Shifter-Free Rebasing</h3>
+        <p>On saturation, <code>u_the_ralu</code> adds/subtracts a fixed mirror-anchored step (<code>&plusmn;Q</code> on <code>AxMult</code>, <code>&plusmn;H</code> on <code>AxSign</code>) and steps <code>beta</code> finer/coarser by 1 — zero shifts, 0-LSB exact conservation.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="phases" data-title="Sequencer Phases &amp; Cycles">
+    <h2>Microcode Sequencer Phases &amp; Cycle Counts</h2>
+    <p class="sub">
+      In Coq (<a href="riscv/sbp_semantics/SBP_Ibex_Microcode.v">SBP_Ibex_Microcode.v</a>), <code>microcode_refines_ibex_step</code>
+      proves exact architectural equivalence against the single-cycle <code>ibex_step</code> spec across all 11 instruction
+      classes and invalid encodings. In the time-multiplexed RTL (<a href="riscv/sbp_rtl/sbp_ibex_ucode_top.v">sbp_ibex_ucode_top.v</a>),
+      the single <code>u_the_alu</code> instance also handles <code>pc += 4</code>, <code>mcycle += 1</code>, and <code>minstret += 1</code>.
+    </p>
+    <table>
+      <thead>
+        <tr><th>Cycle</th><th>Phase</th><th>Action (RTL <code>sbp_ibex_ucode_top.v</code>)</th><th>Singleton Unit Used</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td><code>PH_FETCH</code></td><td>Latch <code>instr_i</code> into <code>ir_q</code>, clear write-enable flags</td><td>—</td></tr>
+        <tr><td>2</td><td><code>PH_READ1</code></td><td>Read <code>rs1</code> (with <code>x0 = 0</code>) into <code>u_a_q</code></td><td>Regfile</td></tr>
+        <tr><td>3</td><td><code>PH_READ2</code></td><td>Read <code>rs2</code> (with <code>x0 = 0</code>) into <code>u_b_q</code></td><td>Regfile</td></tr>
+        <tr><td>4</td><td><code>PH_EXEC</code></td><td>Decode &amp; execute op; for <code>CMUL</code>/<code>CDIV</code> run radial lane (<code>MUL</code>/<code>DIV</code>)</td><td><code>u_dec</code>, <code>u_the_alu</code> / <code>u_the_ralu</code></td></tr>
+        <tr><td>5*</td><td><code>PH_EXEC2</code></td><td><em>Only for <code>CMUL</code>/<code>CDIV</code>:</em> execute phase lane (<code>ADD</code>/<code>SUB</code>)</td><td><code>u_the_alu</code></td></tr>
+        <tr><td>5 / 6</td><td><code>PH_PC_INC</code></td><td>Compute <code>pc_q &larr; pc_q + (H + 4) - H</code></td><td><code>u_the_alu</code> (<code>AxSign</code>)</td></tr>
+        <tr><td>6 / 7</td><td><code>PH_CYC_INC</code></td><td>Compute <code>mcycle_q &larr; mcycle_q + (H + 1) - H</code></td><td><code>u_the_alu</code> (<code>AxSign</code>)</td></tr>
+        <tr><td>7 / 8</td><td><code>PH_INS_WB</code></td><td>Compute <code>minstret_q + 1</code> (if valid); commit <code>rd</code>, <code>acc_q</code>, <code>beta_q</code>; return to <code>PH_FETCH</code></td><td><code>u_the_alu</code> (<code>AxSign</code>), Regfile</td></tr>
+      </tbody>
+    </table>
+    <p class="sub" style="margin-top:10px;margin-bottom:0">
+      <strong>Total latency:</strong> <strong>7 cycles</strong> for standard <code>0x33</code> replacements, unary/3-word/predicate/sentinel <code>0x0B</code> ops, <code>0x2B</code> rebasing ops, and invalid opcodes;
+      <strong>8 cycles</strong> for polar complex <code>CMUL</code> / <code>CDIV</code>.
+    </p>
+  </section>
+
+  <section class="panel" id="ucode-seqs" data-title="Microcode Sequences">
+    <h2>Microcode Sequences (<code>SBP_Ibex_UcodeSeqs.v</code>)</h2>
+    <p class="sub">
+      18 multi-instruction microcode programs encoded strictly as <code>list (SbpWord 32)</code> and executed through the
+      verified 5-phase <code>urun_instr</code> sequencer using only the 34 SBP opcodes. Proved:
+      <code>exec_seq_app</code>, <code>exec_seq_refines_ibex_step</code>, <code>exec_seq_preserves_x0</code>, and <code>ucode_seq_lengths</code>.
+    </p>
+    <table>
+      <thead>
+        <tr><th>Sequence</th><th>N-Series</th><th>Macro-op Sequence</th><th>Macro-ops</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>seq_det2</code></td><td><code>N13</code> / <code>N17</code> / <code>N31</code></td><td><code>MUL</code>, <code>MUL</code>, <code>SUB</code></td><td>3</td></tr>
+        <tr><td><code>seq_hadamard_bfly</code></td><td><code>N22</code></td><td><code>ADD</code>, <code>SUB</code></td><td>2</td></tr>
+        <tr><td><code>seq_hadamard_rbfly</code></td><td><code>N22</code></td><td><code>RADD</code>, <code>RSUB</code></td><td>2</td></tr>
+        <tr><td><code>seq_cmul_div</code></td><td><code>N07</code> / <code>N10</code> / <code>N26</code></td><td><code>CMUL</code>, <code>CDIV</code></td><td>2</td></tr>
+        <tr><td><code>seq_kuttaka_step</code></td><td><code>N13</code> / <code>N13a</code>–<code>f</code></td><td><code>SUB</code>, <code>RECIP</code>, <code>SUB3</code></td><td>3</td></tr>
+        <tr><td><code>seq_gaussian_eval</code></td><td><code>N11</code></td><td><code>MUL3</code>, <code>RMUL3</code></td><td>2</td></tr>
+        <tr><td><code>seq_conv_acc</code></td><td><code>N09b</code> / <code>N14</code> / <code>N15</code></td><td><code>RMUL</code>, <code>RADD</code></td><td>2</td></tr>
+        <tr><td><code>seq_minkowski_boost</code></td><td><code>N28</code> / <code>N29</code></td><td><code>ADD</code>, <code>SUB</code>, <code>MUL</code></td><td>3</td></tr>
+        <tr><td><code>seq_elliptic_chord</code></td><td><code>N30</code></td><td><code>RSUB</code>, <code>RSUB</code>, <code>RDIV</code></td><td>3</td></tr>
+        <tr><td><code>seq_tensor_tracefree</code></td><td><code>N33</code></td><td><code>RADD</code>, <code>RSUB</code>, <code>RMUL</code>, <code>RSUB3</code></td><td>4</td></tr>
+        <tr><td><code>seq_qleg_pair</code></td><td><code>N12</code></td><td><code>XNOR_SIGN</code>, <code>CANCEL_ZERO</code></td><td>2</td></tr>
+        <tr><td><code>seq_sentinel_guard</code></td><td><code>N08</code></td><td><code>CLASSIFY</code>, <code>IS_SENTINEL</code>, <code>IS_FINITE</code>, <code>SIGN</code></td><td>4</td></tr>
+        <tr><td><code>seq_idele_norm3</code></td><td><code>N23</code></td><td><code>RMUL3</code>, <code>RDIV</code></td><td>2</td></tr>
+        <tr><td><code>seq_cocycle_cup</code></td><td><code>N20</code> / <code>N20a</code></td><td><code>ADD3</code>, <code>SUB</code>, <code>MUL</code></td><td>3</td></tr>
+        <tr><td><code>seq_eisenstein_norm</code></td><td><code>N21</code> / <code>N21a</code></td><td><code>ADD3</code>, <code>RADD</code></td><td>2</td></tr>
+        <tr><td><code>seq_cordic_rotate</code></td><td>CORDIC (<code>N03</code>/<code>N07</code>)</td><td><code>ADD</code> (table-free, shifter-free)</td><td>1</td></tr>
+        <tr><td><code>seq_cordic_scale_rotate</code></td><td>CORDIC (<code>N07</code>)</td><td><code>CMUL</code> (8 cycles, no atan ROM)</td><td>1</td></tr>
+        <tr><td><code>seq_cordic_vector</code></td><td>CORDIC (<code>N07</code>)</td><td><code>CDIV</code> (8 cycles, no atan ROM)</td><td>1</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel" id="isa" data-title="34-Op Split RV32 Encoding">
+    <h2>Split RV32 Instruction Encoding (<code>SbpWord 32</code>)</h2>
+    <p class="sub">
+      Standard R-type layout: <code>[31:25] funct7 | [24:20] rs2 | [19:15] rs1 | [14:12] funct3 | [11:7] rd | [6:0] opcode</code>.
+      Encoded strictly as <code>SbpWord 32</code> in <a href="riscv/sbp_semantics/SBP_ALU_Encoding.v">SBP_ALU_Encoding.v</a> with
+      proved round-trip (<code>decode_encode_roundtrip</code>) and collision freedom (<code>instr_key_injective</code>).
+    </p>
+    <table>
+      <thead>
+        <tr><th>Space</th><th>Opcode</th><th><code>funct3</code></th><th><code>funct7</code></th><th>Instructions</th><th>Cycles</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge-rep">Ibex Replacement</span></td>
+          <td><code>0x33</code></td><td><code>0x0</code></td><td><code>0x00</code>, <code>0x20</code>, <code>0x01</code></td>
+          <td><code>ADD</code> (sign half-add), <code>SUB</code> (sign half-sub), <code>MUL</code> (mult half-add)</td><td>7</td>
+        </tr>
+        <tr>
+          <td><span class="badge-rep">Ibex Replacement</span></td>
+          <td><code>0x33</code></td><td><code>0x4</code></td><td><code>0x01</code></td>
+          <td><code>DIV</code> (mult half-sub)</td><td>7</td>
+        </tr>
+        <tr>
+          <td><span class="badge-c0">New custom-0</span></td>
+          <td><code>0x0B</code></td><td><code>0x0</code></td><td><code>0x00</code></td>
+          <td><code>CANCEL_ZERO</code> (XNOR-guarded mirror cancel &rarr; <code>0</code>)</td><td>7</td>
+        </tr>
+        <tr>
+          <td><span class="badge-c0">New custom-0</span></td>
+          <td><code>0x0B</code></td><td><code>0x1</code></td><td><code>0x00</code>–<code>0x03</code></td>
+          <td><code>ADD3</code>, <code>SUB3</code>, <code>MUL3</code>, <code>DIV3</code> (3-word full adders via <code>acc_q</code>)</td><td>7</td>
+        </tr>
+        <tr>
+          <td><span class="badge-c0">New custom-0</span></td>
+          <td><code>0x0B</code></td><td><code>0x2</code></td><td><code>0x00</code>–<code>0x04</code></td>
+          <td><code>NEG</code>, <code>RECIP</code>, <code>FLIP_MSB</code>, <code>BETA_UP</code>, <code>BETA_DN</code></td><td>7</td>
+        </tr>
+        <tr>
+          <td><span class="badge-c0">New custom-0</span></td>
+          <td><code>0x0B</code></td><td><code>0x3</code></td><td><code>0x00</code>–<code>0x01</code></td>
+          <td><code>CMUL</code>, <code>CDIV</code> (polar complex: radial + phase lane)</td><td>8</td>
+        </tr>
+        <tr>
+          <td><span class="badge-c0">New custom-0</span></td>
+          <td><code>0x0B</code></td><td><code>0x4</code></td><td><code>0x00</code>–<code>0x05</code></td>
+          <td><code>IS_EXT</code>, <code>IS_SENTINEL</code>, <code>IS_FINITE</code>, <code>XNOR_SIGN</code>, <code>CLASSIFY</code>, <code>SIGN</code></td><td>7</td>
+        </tr>
+        <tr>
+          <td><span class="badge-c0">New custom-0</span></td>
+          <td><code>0x0B</code></td><td><code>0x5</code></td><td><code>0x00</code>–<code>0x03</code></td>
+          <td><code>CONST_ZERO</code>, <code>CONST_NEG_INF</code>, <code>CONST_POS_INF</code>, <code>CONST_NAN</code></td><td>7</td>
+        </tr>
+        <tr>
+          <td><span class="badge-c1">New custom-1</span></td>
+          <td><code>0x2B</code></td><td><code>0x0</code></td><td><code>0x00</code>–<code>0x03</code></td>
+          <td><code>RADD</code>, <code>RSUB</code>, <code>RMUL</code>, <code>RDIV</code> (rebasing 2-word mirror ops)</td><td>7</td>
+        </tr>
+        <tr>
+          <td><span class="badge-c1">New custom-1</span></td>
+          <td><code>0x2B</code></td><td><code>0x1</code></td><td><code>0x00</code>–<code>0x03</code></td>
+          <td><code>RADD3</code>, <code>RSUB3</code>, <code>RMUL3</code>, <code>RDIV3</code> (rebasing 3-word mirror ops)</td><td>7</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel" id="lowering" data-title="Coq → Verilog Lowering">
+    <h2>Coq &rarr; OCaml Extraction &rarr; Verilog-2001 Pipeline</h2>
+    <p class="sub">
+      The three core combinational modules are <strong>not hand-written</strong> — they are lowered from a typed structural RTL AST
+      (<code>RtlExpr</code>, <code>RtlModule</code>) inside <a href="riscv/sbp_semantics/SBP_VerilogLower.v">SBP_VerilogLower.v</a>,
+      extracted to OCaml (<code>sbp_verilog_gen.ml</code>), and emitted into <code>riscv/sbp_rtl/</code> at any bitwidth <code>W</code>.
+    </p>
+    <pre class="code-view"># Build &amp; check all 14 Coq files (0 Admitted, 0 custom Axioms)
+make -C riscv/sbp_semantics all check
+
+# Lower Verilog-2001 straight from Coq into riscv/sbp_rtl/
+make -C riscv/sbp_semantics verilog W=32
+
+# Synthesize sbp_ibex_ucode_top for Artix-7 &amp; Lattice ECP5 into _build/sbp_synth/
+./riscv/sbp_rtl/synth_yosys.sh</pre>
+  </section>
+
+  <section class="panel" id="synth" data-title="FPGA Size &amp; Logic Depth">
+    <h2>Yosys 0.66 Synthesis Size &amp; Logic Depth (<code>W = 32</code>, All 34 Ops)</h2>
+    <p class="sub">
+      Synthesized with <code>synth_xilinx -family xc7</code> (Artix-7) and <code>synth_ecp5</code> (Lattice ECP5),
+      outputting logs and JSON netlists to the gitignored <code>_build/sbp_synth/</code> directory.
+      Zero BRAM and zero DSP blocks used on either target.
+    </p>
+    <table>
+      <thead>
+        <tr><th>Resource</th><th>Artix-7 (<code>xc7</code>)</th><th>Lattice ECP5</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Total cells</strong></td><td><strong>5,588</strong></td><td><strong>6,145</strong></td></tr>
+        <tr><td><strong>Flip-flops</strong></td><td><strong>1,350</strong> (<code>1,344</code> FDCE + <code>6</code> FDPE)</td><td><strong>1,350</strong> (<code>TRELLIS_FF</code>)</td></tr>
+        <tr><td><strong>LUTs</strong></td><td><strong>2,199</strong> (LUT1: 9, LUT2: 436, LUT3: 455, LUT4: 176, LUT5: 134, LUT6: 989)</td><td><strong>3,501</strong> (<code>LUT4</code>)</td></tr>
+        <tr><td><strong>Muxes</strong></td><td><code>99</code> MUXF7, <code>21</code> MUXF8</td><td><code>576</code> PFUMX, <code>244</code> L6MUX21</td></tr>
+        <tr><td><strong>Carry cells</strong></td><td><code>232</code> CARRY4</td><td><code>471</code> CCU2C</td></tr>
+        <tr><td><strong>Inverters</strong></td><td><code>1,489</code> INV</td><td>—</td></tr>
+        <tr><td><strong>BRAM / DSP</strong></td><td><strong>0 / 0</strong></td><td><strong>0 / 0</strong></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Per-Submodule Size &amp; Combinational Logic Depth (Artix-7, <code>W = 32</code>)</h3>
+    <table>
+      <thead>
+        <tr><th>Module</th><th>Instances</th><th>Cells (each)</th><th>Logic Depth</th><th>Critical Path</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>sbp_alu_decoder_lowered</code></td><td>1</td><td>25</td><td><strong>5</strong></td><td><code>instr[6]</code> &rarr; LUT &rarr; <code>MUXF7</code>/<code>MUXF8</code></td></tr>
+        <tr><td><code>sbp_mirror_adder_lowered</code></td><td>1</td><td>538</td><td><strong>20</strong></td><td><code>is_sub</code> &rarr; 32-bit add/sub &rarr; compare &rarr; clamp</td></tr>
+        <tr><td><code>sbp_rebasing_mirror_adder_lowered</code></td><td>1</td><td>791</td><td><strong>32</strong></td><td><code>is_sub</code> &rarr; 2&times; cascaded add/sub + compare + <code>&plusmn;Q</code>/<code>&plusmn;H</code> step</td></tr>
+        <tr><td><code>sbp_ibex_ucode_top</code> (flattened FF-to-FF)</td><td>1</td><td>5,588 total</td><td><strong>34</strong></td><td>Pre-techmap <code>ltp -noff</code></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel" id="verify" data-title="Verification &amp; Testbench">
+    <h2>Verification &amp; Simulation Testbench</h2>
+    <p class="sub">
+      Verified in both <strong>Coq / Rocq 9.1.1</strong> (all 14 files compile with zero <code>Admitted</code>, zero custom <code>Axiom</code>,
+      zero <code>Parameter</code>, zero <code>Conjecture</code>) and <strong>Icarus Verilog</strong> (<code>tb_sbp_ibex_ucode.v</code>):
+    </p>
+    <pre class="code-view">iverilog -g2005 -o _build/sbp_synth/tb_sbp_ibex_ucode.vvp \
+  riscv/sbp_rtl/sbp_mirror_adder_lowered.v \
+  riscv/sbp_rtl/sbp_rebasing_mirror_adder_lowered.v \
+  riscv/sbp_rtl/sbp_alu_decoder_lowered.v \
+  riscv/sbp_rtl/sbp_ibex_ucode_top.v \
+  riscv/sbp_rtl/tb_sbp_ibex_ucode.v
+vvp _build/sbp_synth/tb_sbp_ibex_ucode.vvp
+# TB DONE: 32 passed, 0 failed</pre>
+    <p class="sub" style="margin-top:10px;margin-bottom:0">
+      Testbench checks reset state, <code>ADD</code>/<code>SUB</code>/<code>MUL</code>/<code>DIV</code> (<code>0x33</code>),
+      exact cycle counts (7 standard / 8 complex), <code>pc</code>/<code>mcycle</code>/<code>minstret</code> updates,
+      <code>XNOR_SIGN</code>, <code>CANCEL_ZERO</code>, <code>CONST_*</code>, <code>IS_SENTINEL</code>/<code>SIGN</code>,
+      <code>NEG</code>/<code>RECIP</code>, saturating <code>RADD</code> rebasing <code>beta</code> (<code>H &rarr; H + 1</code>),
+      <code>x0 = 0</code>, and invalid-opcode handling.
+    </p>
+  </section>
+</main>
+</div>
+</body>
+</html>
