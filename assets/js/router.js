@@ -55,6 +55,7 @@ function sideNav(r) {
       sideLink("#riscv/overview", "", "3 Standalone Options", !r.view || r.view === "overview") +
       sideLink("#riscv/compare", "", "Options Comparison", r.view === "compare") +
       sideLink("#riscv/matrix", "", "34-Op Support Matrix", r.view === "matrix") +
+      sideLink("#riscv/bench", "", "Stock vs SBP Bench", r.view === "bench") +
       sideLink("#riscv/artifacts", "", "Artifacts & Docs", r.view === "artifacts");
   }
   if (r.tab === "pubs") {
