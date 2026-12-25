@@ -70,7 +70,7 @@
   \item \textbf{Unsigned \texttt{SbpWord W} only:} bounded integer code in $[0, 2^W)$ with no sign bit, no signed-integer bridge, and no carry bits.
   \item \textbf{Separated sentinels:} \texttt{0} (zero), \texttt{1} ($-\infty$), $2^W-2$ ($+\infty$), and $2^W-1$ (NaN) are peeled off before positional sign classification.
   \item \textbf{XNOR structural sign:} same-sign testing uses \texttt{bit\_xnor(MSB(a), MSB(b))}, driving multiplicative-mirror sign, Legendre sign (\texttt{N12}), and \texttt{CANCEL\_ZERO}.
-  \item \textbf{Shifter-free rebasing on saturation:} fixed mirror-anchored steps ($\pm Q$ on $A_{\text{mult}}$, $\pm H$ on $A_{\text{sign}}$) with symmetric \texttt{beta} updates ($+1$ coarser / $-1$ finer) and 0-LSB exact conservation.
+  \item \textbf{Self-Scaling Ops (\texttt{0x2B}):} when a result leaves the word window, fixed mirror-anchored steps ($\pm Q$ on $A_{\text{mult}}$, $\pm H$ on $A_{\text{sign}}$) and symmetric \texttt{beta} updates ($+1$ coarser / $-1$ finer) preserve 0-LSB exactness with zero shifts and zero overflow wrap.
   \item \textbf{Zero BRAM / Zero DSP:} pure LUT/FF/carry fabric on both Xilinx Artix-7 (\texttt{xc7}) and Lattice ECP5.
 \end{itemize}
 
@@ -161,8 +161,70 @@ New c0     & \texttt{0x0B} & \texttt{3} & \texttt{0x00--0x01}       & \texttt{CM
 New c0     & \texttt{0x0B} & \texttt{4} & \texttt{0x00--0x05}       & \texttt{IS\_EXT}, \texttt{IS\_SENTINEL}, \texttt{IS\_FINITE}, \texttt{XNOR\_SIGN}, \texttt{CLASSIFY}, \texttt{SIGN} & 7 \\
 New c0     & \texttt{0x0B} & \texttt{5} & \texttt{0x00--0x03}       & \texttt{CONST\_ZERO}, \texttt{CONST\_NEG\_INF}, \texttt{CONST\_POS\_INF}, \texttt{CONST\_NAN} & 7 \\
 \midrule
-New c1     & \texttt{0x2B} & \texttt{0} & \texttt{0x00--0x03}       & \texttt{RADD}, \texttt{RSUB}, \texttt{RMUL}, \texttt{RDIV} (rebasing 2-word ops) & 7 \\
-New c1     & \texttt{0x2B} & \texttt{1} & \texttt{0x00--0x03}       & \texttt{RADD3}, \texttt{RSUB3}, \texttt{RMUL3}, \texttt{RDIV3} (rebasing 3-word ops) & 7 \\
+Self-Sc.\ c1 & \texttt{0x2B} & \texttt{0} & \texttt{0x00--0x03}       & \texttt{RADD}, \texttt{RSUB}, \texttt{RMUL}, \texttt{RDIV} (self-scaling 2-word ops) & 7 \\
+Self-Sc.\ c1 & \texttt{0x2B} & \texttt{1} & \texttt{0x00--0x03}       & \texttt{RADD3}, \texttt{RSUB3}, \texttt{RMUL3}, \texttt{RDIV3} (self-scaling 3-word ops) & 7 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{5a.\quad Self-Scaling Ops Dynamic Range (\texttt{0x2B}, \texttt{u\_the\_ralu})}
+Each self-scaling op pairs \texttt{rb\_word} with the rebase coordinate \texttt{beta} in $[0, \text{TOP}]$ ($\text{TOP} = 2^W - 3$). On underflow/overflow, it applies one fixed mirror step ($Q = 2^{W-2}$ on $A_{\text{mult}}$, $H = 2^{W-1}$ on $A_{\text{sign}}$) and adjusts \texttt{beta} by $\mp 1$ with 0-LSB exact conservation: $\text{raw} = \text{word}' + (\text{beta}' - \text{beta}) \cdot S$.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}cXXXX@{}}
+\toprule
+\textbf{$W$} & \textbf{Single-Word $A_{\text{mult}}$} & \textbf{Step $Q$} & \textbf{Effective $A_{\text{mult}}$ (w/ \texttt{beta})} & \textbf{Effective $A_{\text{sign}}$ (step $H$)} \\
+\midrule
+8  & 128 codes ($[\text{0x80},\text{0xFD}]$) & $2^6 = 64$     & $\pm 253 \times 64 \approx \pm 2^{14}$ steps & $\approx 2^{15}$ positions \\
+16 & 32,768 codes & $2^{14}$       & $\pm 65{,}533 \times 2^{14} \approx \pm 2^{30}$ steps & $\approx 2^{31}$ positions \\
+32 & $2^{31}-2$ codes & $2^{30}$   & $\pm (2^{32}-3)\times 2^{30} \approx \pm 2^{62}$ steps & $\approx 2^{63}$ positions \\
+64 & $2^{63}-2$ codes & $2^{62}$   & $\pm (2^{64}-3)\times 2^{62} \approx \pm 2^{126}$ steps & $\approx 2^{127}$ positions \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{5b.\quad Native Log-Domain Operations ($A_{\text{mult}}$, Zero Tables / Zero Shifters)}
+Because the positive SBP word encodes value geometrically as $\text{val}(w) = e^{(w - \text{ONE})/2^L}$, logarithmic arithmetic maps directly to single-instruction mirror ops with no lookup tables, polynomial series, or iterative loops:
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lXccc@{}}
+\toprule
+\textbf{Log Operation} & \textbf{Instruction / Formula} & \textbf{Opcode} & \textbf{Cyc} \\
+\midrule
+$\log(a \cdot b)$          & \texttt{MUL}: $a + b - \text{ONE}$ & \texttt{0x33} & 7 \\
+$\log(a / b)$              & \texttt{DIV}: $a + \text{not\_mult}(b) - \text{ONE} + 1$ & \texttt{0x33} & 7 \\
+$\log(a \cdot b \cdot c)$  & \texttt{MUL3}: $a + b + c - 2\cdot\text{ONE}$ & \texttt{0x0B} & 7 \\
+$\log(a / (b \cdot c))$    & \texttt{DIV3}: $a + \text{not\_mult}(b) + \text{not\_mult}(c) - 2\cdot\text{ONE} + 2$ & \texttt{0x0B} & 7 \\
+$\log(1/a) = -\log(a)$     & \texttt{RECIP}: $\{a[W{-}1], \sim a[W{-}2:0]\}$ (carry-free NOT) & \texttt{0x0B} & 7 \\
+$\ln(\text{val}(a))$       & \texttt{SUB a, ONE}: $a - \text{ONE}$ (scaled by $1/2^L$) & \texttt{0x33} & 7 \\
+$\exp(d)$                  & \texttt{ADD d, ONE}: $d + \text{ONE}$ & \texttt{0x33} & 7 \\
+Self-scaling log ops       & \texttt{RMUL}/\texttt{RDIV}/\texttt{RMUL3}/\texttt{RDIV3}: $\pm Q$ + \texttt{beta} $\pm 1$ & \texttt{0x2B} & 7 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{5c.\quad Comparison: SBP Microcode ALU vs Standard Ibex RV32I/M}
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Property} & \textbf{Standard Ibex RV32I/M} & \textbf{SBP Microcode (\texttt{sbp\_ibex\_ucode\_top})} \\
+\midrule
+Representation  & Two's-complement / unsigned int & Unsigned \texttt{SbpWord W}, dual mirrors ($H{-}\tfrac{1}{2}$, $3Q$) \\
+Sign handling   & Sign bit / sign extension       & Positional; same-sign via \textbf{XNOR} on MSB \\
+Sentinels       & None in integer ALU             & \texttt{0}, \texttt{1} ($-\infty$), $2^W{-}2$ ($+\infty$), $2^W{-}1$ (NaN) separated \\
+Subtraction     & $a + \sim b + 1$                & $a + \text{axis\_not}(b) + 1$ (\texttt{not\_sign}/\texttt{not\_mult}) \\
+Mul / Div       & Separate mult/div / DSP         & Same singleton mirror adder on $A_{\text{mult}}$ \\
+Shifters        & Barrel shifter                  & \textbf{None} (zero shifters) \\
+Overflow        & Silent mod-$2^W$ wrap           & Clamp (\texttt{0x33}/\texttt{0x0B}) or \textbf{self-scaling} (\texttt{0x2B}) \\
+Carry bits      & Explicit carry/borrow flags     & \textbf{None} \\
+Complex / CORDIC& Software loop + ROM/shifts      & Native \texttt{CMUL}/\texttt{CDIV} (8 cyc), \texttt{ADD} rot (7 cyc) \\
+PC / counters   & Dedicated incrementers          & Time-multiplexed on singleton \texttt{u\_the\_alu} \\
+DSP / BRAM      & Optional DSP48                  & \textbf{0 DSP, 0 BRAM} (Artix-7 \& ECP5) \\
+Verification    & SV assertions / DV cosim        & 14 Coq modules (0 admits) + Coq$\to$Verilog \\
+Latency         & 1 cyc ALU, multi-cyc mul/div    & 7 cyc standard/self-scaling, 8 cyc complex \\
 \bottomrule
 \end{tabularx}
 \end{center}

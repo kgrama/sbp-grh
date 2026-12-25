@@ -64,6 +64,9 @@
     <a href="#phases">Sequencer Phases &amp; Cycles</a>
     <a href="#ucode-seqs">Microcode Sequences</a>
     <a href="#isa">34-Op Split RV32 Encoding</a>
+    <a href="#selfscaling">Self-Scaling Dynamic Range</a>
+    <a href="#log-ops">Native Log-Domain Ops</a>
+    <a href="#vs-ibex">SBP vs Standard Ibex ALU</a>
     <a href="#lowering">Coq → Verilog Lowering</a>
     <a href="#synth">FPGA Size &amp; Logic Depth</a>
     <a href="#verify">Verification &amp; Testbench</a>
@@ -82,7 +85,7 @@
       <strong>unsigned SBP words</strong>, <strong>zero carry bits</strong>, <strong>zero shifters</strong>,
       <strong>XNOR structural sign testing</strong>, and <strong>separated sentinels</strong>.
       All 34 SBP instructions across the N-series number lines (<code>N01</code>–<code>N33</code>, excluding <code>N04</code>)
-      dispatch through a single shared mirror adder (<code>u_the_alu</code>) and a single shared rebasing mirror adder (<code>u_the_ralu</code>),
+      dispatch through a single shared mirror adder (<code>u_the_alu</code>) and a single shared <strong>self-scaling</strong> mirror adder (<code>u_the_ralu</code>),
       then lower directly from Coq to Verilog-2001 via OCaml extraction.
     </p>
     <div class="kpi-grid">
@@ -116,7 +119,7 @@
     <h2>Singleton Hardware Architecture</h2>
     <p class="sub">
       The entire core contains exactly <strong>one</strong> decoder, <strong>one</strong> carry-free mirror adder,
-      and <strong>one</strong> shifter-free rebasing mirror adder — time-multiplexed across ALU ops, polar complex
+      and <strong>one</strong> shifter-free <strong>self-scaling</strong> mirror adder — time-multiplexed across ALU ops, polar complex
       lanes, PC increments, and hardware performance counters.
     </p>
     <div class="layer-grid">
@@ -133,8 +136,8 @@
         <p>Same-sign comparison uses <code>bit_xnor (MSB a) (MSB b)</code> (<code>~(a[W-1] ^ b[W-1])</code>), driving multiplicative-mirror sign, quadratic Legendre sign (<code>N12</code>), and <code>CANCEL_ZERO</code>.</p>
       </div>
       <div class="layer-card">
-        <h3>Shifter-Free Rebasing</h3>
-        <p>On saturation, <code>u_the_ralu</code> adds/subtracts a fixed mirror-anchored step (<code>&plusmn;Q</code> on <code>AxMult</code>, <code>&plusmn;H</code> on <code>AxSign</code>) and steps <code>beta</code> finer/coarser by 1 — zero shifts, 0-LSB exact conservation.</p>
+        <h3>Self-Scaling Ops (<code>0x2B</code>)</h3>
+        <p>When a result leaves the word window, <code>u_the_ralu</code> applies a fixed mirror-anchored step (<code>&plusmn;Q</code> on <code>AxMult</code>, <code>&plusmn;H</code> on <code>AxSign</code>) and steps <code>beta</code> finer/coarser by 1 — zero shifts, zero overflow wrap, 0-LSB exact conservation.</p>
       </div>
     </div>
   </section>
@@ -163,7 +166,7 @@
       </tbody>
     </table>
     <p class="sub" style="margin-top:10px;margin-bottom:0">
-      <strong>Total latency:</strong> <strong>7 cycles</strong> for standard <code>0x33</code> replacements, unary/3-word/predicate/sentinel <code>0x0B</code> ops, <code>0x2B</code> rebasing ops, and invalid opcodes;
+      <strong>Total latency:</strong> <strong>7 cycles</strong> for standard <code>0x33</code> replacements, unary/3-word/predicate/sentinel <code>0x0B</code> ops, <code>0x2B</code> self-scaling ops, and invalid opcodes;
       <strong>8 cycles</strong> for polar complex <code>CMUL</code> / <code>CDIV</code>.
     </p>
   </section>
@@ -255,15 +258,97 @@
           <td><code>CONST_ZERO</code>, <code>CONST_NEG_INF</code>, <code>CONST_POS_INF</code>, <code>CONST_NAN</code></td><td>7</td>
         </tr>
         <tr>
-          <td><span class="badge-c1">New custom-1</span></td>
+          <td><span class="badge-c1">Self-Scaling c1</span></td>
           <td><code>0x2B</code></td><td><code>0x0</code></td><td><code>0x00</code>–<code>0x03</code></td>
-          <td><code>RADD</code>, <code>RSUB</code>, <code>RMUL</code>, <code>RDIV</code> (rebasing 2-word mirror ops)</td><td>7</td>
+          <td><code>RADD</code>, <code>RSUB</code>, <code>RMUL</code>, <code>RDIV</code> (self-scaling 2-word ops)</td><td>7</td>
         </tr>
         <tr>
-          <td><span class="badge-c1">New custom-1</span></td>
+          <td><span class="badge-c1">Self-Scaling c1</span></td>
           <td><code>0x2B</code></td><td><code>0x1</code></td><td><code>0x00</code>–<code>0x03</code></td>
-          <td><code>RADD3</code>, <code>RSUB3</code>, <code>RMUL3</code>, <code>RDIV3</code> (rebasing 3-word mirror ops)</td><td>7</td>
+          <td><code>RADD3</code>, <code>RSUB3</code>, <code>RMUL3</code>, <code>RDIV3</code> (self-scaling 3-word ops)</td><td>7</td>
         </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel" id="selfscaling" data-title="Self-Scaling Dynamic Range">
+    <h2>Self-Scaling Ops Dynamic Range (<code>0x2B</code>, <code>u_the_ralu</code>)</h2>
+    <p class="sub">
+      Each self-scaling op pairs the unsigned word <code>rb_word</code> with the rebase coordinate <code>beta</code>
+      spanning <code>[0, TOP]</code> where <code>TOP = 2^W - 3</code>. On underflow/overflow, it applies one fixed
+      mirror step (<code>Q = 2^(W-2)</code> on <code>AxMult</code>, <code>H = 2^(W-1)</code> on <code>AxSign</code>)
+      and adjusts <code>beta</code> by <code>&mp;1</code> with <strong>0-LSB exact conservation</strong>:
+      <code>raw = word' + (beta' - beta) &middot; S</code>.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Width <code>W</code></th>
+          <th>Single-Word <code>AxMult</code> Span (<code>[H, TOP]</code>)</th>
+          <th>Self-Scaling <code>AxMult</code> Step <code>Q</code></th>
+          <th>Effective <code>AxMult</code> Span (with <code>beta</code>)</th>
+          <th>Effective <code>AxSign</code> Span (step <code>H</code>, with <code>beta</code>)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>8</code></td><td><code>128</code> codes (<code>[0x80, 0xFD]</code>)</td><td><code>2^6 = 64</code></td><td>&plusmn;<code>253 &times; 64</code> &approx; &plusmn;<code>2^14</code> steps</td><td>&approx; <code>2^15</code> positions</td></tr>
+        <tr><td><code>16</code></td><td><code>32,768</code> codes (<code>[0x8000, 0xFFFD]</code>)</td><td><code>2^14 = 16,384</code></td><td>&plusmn;<code>65,533 &times; 2^14</code> &approx; &plusmn;<code>2^30</code> steps</td><td>&approx; <code>2^31</code> positions</td></tr>
+        <tr><td><code>32</code></td><td><code>2^31 - 2</code> codes (<code>[0x80000000, 0xFFFFFFFD]</code>)</td><td><code>2^30</code></td><td>&plusmn;<code>(2^32-3) &times; 2^30</code> &approx; &plusmn;<code>2^62</code> steps</td><td>&approx; <code>2^63</code> positions</td></tr>
+        <tr><td><code>64</code></td><td><code>2^63 - 2</code> codes</td><td><code>2^62</code></td><td>&plusmn;<code>(2^64-3) &times; 2^62</code> &approx; &plusmn;<code>2^126</code> steps</td><td>&approx; <code>2^127</code> positions</td></tr>
+      </tbody>
+    </table>
+    <p class="sub" style="margin-top:10px;margin-bottom:0">
+      <strong>Value-space note (<code>I:L</code> split):</strong> For an SBP layout with <code>L</code> fractional bits
+      (e.g., SBP32 <code>9:23</code>), each code step is <code>e^(1/2^L)</code>, so the single-word positive half covers
+      <code>e^(-2^(I-2))</code> to <code>e^(2^(I-2))</code> (covering IEEE f32 subnormals to max). Self-scaling multiplies
+      the exponent budget by <code>~2^W</code> before <code>beta</code> itself saturates at <code>0</code> or <code>TOP</code>.
+    </p>
+  </section>
+
+  <section class="panel" id="log-ops" data-title="Native Log-Domain Ops">
+    <h2>Native Log-Domain Operations (<code>AxMult</code>, Zero Tables / Zero Shifters)</h2>
+    <p class="sub">
+      Because the positive SBP word encodes value geometrically as <code>val(w) = e^((w - ONE) / 2^L)</code>,
+      logarithmic operations are native single-instruction mirror ops — no lookup tables, no polynomial series,
+      and no iterative refinement loops.
+    </p>
+    <table>
+      <thead>
+        <tr><th>Log Operation</th><th>SBP Instruction</th><th>Mirror Formula</th><th>Opcode</th><th>Cycles</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong><code>log(a &middot; b)</code></strong> (product)</td><td><code>MUL</code></td><td><code>a + b - ONE</code></td><td><code>0x33</code></td><td>7</td></tr>
+        <tr><td><strong><code>log(a / b)</code></strong> (quotient)</td><td><code>DIV</code></td><td><code>a + not_mult(b) - ONE + 1</code></td><td><code>0x33</code></td><td>7</td></tr>
+        <tr><td><strong><code>log(a &middot; b &middot; c)</code></strong> (triple product)</td><td><code>MUL3</code></td><td><code>a + b + c - 2&middot;ONE</code></td><td><code>0x0B</code></td><td>7</td></tr>
+        <tr><td><strong><code>log(a / (b &middot; c))</code></strong></td><td><code>DIV3</code></td><td><code>a + not_mult(b) + not_mult(c) - 2&middot;ONE + 2</code></td><td><code>0x0B</code></td><td>7</td></tr>
+        <tr><td><strong><code>log(1 / a) = -log(a)</code></strong></td><td><code>RECIP</code></td><td><code>{a[W-1], ~a[W-2:0]}</code> (carry-free NOT)</td><td><code>0x0B</code></td><td>7</td></tr>
+        <tr><td><strong><code>ln(v(a))</code></strong> (log displacement)</td><td><code>SUB a, ONE</code></td><td><code>a - ONE</code> (scaled by <code>1/2^L</code>)</td><td><code>0x33</code></td><td>7</td></tr>
+        <tr><td><strong><code>exp(d)</code></strong> (inverse map)</td><td><code>ADD d, ONE</code></td><td><code>d + ONE</code></td><td><code>0x33</code></td><td>7</td></tr>
+        <tr><td><strong>Self-scaling log ops</strong></td><td><code>RMUL</code> / <code>RDIV</code> / <code>RMUL3</code> / <code>RDIV3</code></td><td><code>&plusmn;Q</code> step + <code>beta &plusmn; 1</code> (0-LSB exact)</td><td><code>0x2B</code></td><td>7</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel" id="vs-ibex" data-title="SBP vs Standard Ibex ALU">
+    <h2>How SBP Microcode ALU Differs from Standard Ibex RV32I/M</h2>
+    <table>
+      <thead>
+        <tr><th>Property</th><th>Standard Ibex RV32I/M ALU</th><th>SBP Microcode ALU (<code>sbp_ibex_ucode_top</code>)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Number representation</strong></td><td>Two's-complement signed / unsigned integers</td><td>Unsigned <code>SbpWord W</code> with dual mirrors (<code>H-1/2</code>, <code>ONE = 3Q</code>)</td></tr>
+        <tr><td><strong>Sign handling</strong></td><td>Separate sign bit / sign-extension paths</td><td>Positional against mirror; same-sign test via <strong>XNOR</strong> on MSB</td></tr>
+        <tr><td><strong>Sentinels</strong></td><td>No native zero/Inf/NaN in integer ALU</td><td><code>0</code>, <code>1</code> (-&infin;), <code>2^W-2</code> (+&infin;), <code>2^W-1</code> (NaN) separated before sign check</td></tr>
+        <tr><td><strong>Subtraction</strong></td><td><code>a + ~b + 1</code> (two's complement)</td><td><code>a + axis_not(b) + 1</code> using <code>not_sign</code> or <code>not_mult</code></td></tr>
+        <tr><td><strong>Multiply / Divide</strong></td><td>Separate iterative / DSP multiplier &amp; divider</td><td>Same singleton mirror adder on <code>AxMult</code> (add/sub about <code>ONE</code>)</td></tr>
+        <tr><td><strong>Shifters</strong></td><td>Barrel shifter (<code>SLL</code>/<code>SRL</code>/<code>SRA</code>)</td><td><strong>None</strong> (zero shifters anywhere in core or self-scaling unit)</td></tr>
+        <tr><td><strong>Overflow behavior</strong></td><td>Silent mod-<code>2^W</code> wraparound</td><td>Carry-free clamp (<code>0x33</code>/<code>0x0B</code>) or <strong>self-scaling</strong> <code>&plusmn;Q</code>/<code>&plusmn;H</code> + <code>beta</code> (<code>0x2B</code>)</td></tr>
+        <tr><td><strong>Carry flags / chains</strong></td><td>Explicit carry/borrow out for compare &amp; branch</td><td><strong>No carry bits</strong> in SBP word / ALU interface</td></tr>
+        <tr><td><strong>Polar complex &amp; CORDIC</strong></td><td>Multi-cycle software routines + ROM/shifts</td><td>Native <code>CMUL</code>/<code>CDIV</code> (8 cyc) &amp; table-free <code>ADD</code> rotation (7 cyc)</td></tr>
+        <tr><td><strong>PC &amp; counters</strong></td><td>Dedicated incrementer adders</td><td>Time-multiplexed through the <strong>same singleton</strong> <code>u_the_alu</code></td></tr>
+        <tr><td><strong>DSP / BRAM usage</strong></td><td>Optional DSP48 for fast multiplier</td><td><strong>0 DSP, 0 BRAM</strong> on both Artix-7 and ECP5</td></tr>
+        <tr><td><strong>Formal verification</strong></td><td>SystemVerilog assertions / DV cosim</td><td>14 Coq/Rocq 9.1.1 modules (0 admits) + Coq &rarr; Verilog lowering</td></tr>
+        <tr><td><strong>Instruction latency</strong></td><td>1 cycle (ALU), multi-cycle (mul/div)</td><td>Deterministic <strong>7 cycles</strong> (standard/self-scaling), <strong>8 cycles</strong> (<code>CMUL</code>/<code>CDIV</code>)</td></tr>
       </tbody>
     </table>
   </section>
