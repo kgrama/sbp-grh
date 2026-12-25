@@ -90,39 +90,39 @@
 <section id="v-microcode" hidden><iframe class="tab-frame" src="sbp-microcode.html" title="SBP Microcode Sequencer" loading="lazy"></iframe></section>
 <section id="v-riscv" hidden>
   <article class="doc">
-    <div class="kicker">SBP Hardware Roadmap · 3 Integration Stages</div>
+    <div class="kicker">SBP Hardware · 3 Standalone Integration Options</div>
     <h1>SBP RISCV Integration</h1>
-    <p class="lead">Progressive adoption path for replacing stock RISC-V (Ibex RV32I/M) arithmetic with the formally verified SBP mirror adder and self-scaling engine — from zero-risk sidecar coprocessor to full ALU + PC + CSR replacement.</p>
+    <p class="lead">Three independent ways to pair the formally verified SBP mirror adder and self-scaling engine with a RISC-V (Ibex RV32I/M) core — choose the option that matches your SoC constraints.</p>
 
     <div class="entries">
       <div class="entry">
-        <div class="kicker">Stage 1 · Lowest Risk</div>
-        <h3>1. External FPU / Coprocessor</h3>
+        <div class="kicker">Standalone Option</div>
+        <h3>External FPU / Coprocessor</h3>
         <p>Stock Ibex RV32I/M core stays untouched. SBP attaches externally on custom opcodes <code>0x0B</code> (<code>custom-0</code>) and <code>0x2B</code> (<code>custom-1</code> self-scaling) to replace software float/<code>libm</code> and optional DSP FPU with <code>u_the_alu</code> + <code>u_the_ralu</code>.</p>
         <p><strong>Opcodes:</strong> <code>0x0B</code>, <code>0x2B</code> · <strong>Kept stock:</strong> ALU, PC, CSRs, regfile · <strong>Status:</strong> RTL &amp; TB ready (<code>sbp_ibex_ucode_top.v</code>)</p>
       </div>
       <div class="entry">
-        <div class="kicker">Stage 2 · Drop-In Arithmetic</div>
-        <h3>2. ALU Replacement</h3>
+        <div class="kicker">Standalone Option</div>
+        <h3>ALU Replacement</h3>
         <p>Replaces Ibex's native <code>ibex_alu</code> (adder, multiplier, divider, barrel shifter) with the Coq-lowered singleton SBP ALU + decoder. Standard RV32 <code>0x33</code> ops (<code>ADD</code>, <code>SUB</code>, <code>MUL</code>, <code>DIV</code>) execute directly on the mirror adder alongside <code>0x0B</code> / <code>0x2B</code>.</p>
         <p><strong>Opcodes:</strong> <code>0x33</code> + <code>0x0B</code> + <code>0x2B</code> · <strong>Kept stock:</strong> PC, CSRs, regfile · <strong>Status:</strong> Coq lowered &amp; proved (<code>SBP_SingletonALU.v</code>)</p>
       </div>
       <div class="entry">
-        <div class="kicker">Stage 3 · Full SBP Core</div>
-        <h3>3. ALU + PC + CSR Replacement</h3>
+        <div class="kicker">Standalone Option</div>
+        <h3>ALU + PC + CSR Replacement</h3>
         <p>Time-multiplexes the entire core through <strong>one</strong> <code>u_the_alu</code> + <strong>one</strong> <code>u_the_ralu</code>: ALU, PC (<code>pc_inc4</code>/<code>inc2</code>/<code>branch</code>/<code>jalr</code>), CSR counters (<code>mcycle</code>, <code>minstret</code>, <code>st_acc</code>, <code>st_beta</code>), and unsigned <code>SbpWord 32</code> regfile (<code>x0 = 0</code>).</p>
         <p><strong>Opcodes:</strong> 34/34 · <strong>Kept stock:</strong> None (no dedicated incrementers) · <strong>Status:</strong> 32/32 TB, Artix-7 <code>5,588</code> cells / <code>0</code> DSP / <code>0</code> BRAM</p>
       </div>
     </div>
 
-    <h2>Stage-by-Stage Comparison</h2>
+    <h2>Options Comparison</h2>
     <table>
       <thead>
         <tr>
           <th>Property</th>
-          <th>Stage 1: External FPU</th>
-          <th>Stage 2: ALU Replace</th>
-          <th>Stage 3: ALU + PC + CSR Replace</th>
+          <th>External FPU</th>
+          <th>ALU Replace</th>
+          <th>ALU + PC + CSR Replace</th>
         </tr>
       </thead>
       <tbody>
