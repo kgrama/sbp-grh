@@ -309,7 +309,28 @@
     </table>
     <p class="sub" style="margin-top:8px;margin-bottom:0;font-size:12.5px">
       * <code>gcc -O2</code> pipelines the pure integer add/sub/shift ops across loop iterations with constant link words <code>rho1</code>, <code>rho2</code>.
-      No AVR/Xtensa cross-compiler is installed on this host, so embedded MCU cycle counts are not fabricated.
+    </p>
+
+    <h3 style="margin-top:18px">Cross-Compiled RV32IMC (ESP32-C3 / ESP32-C6 / Ibex, <code>riscv64-unknown-elf-gcc -march=rv32imc -mabi=ilp32 -Os</code>)</h3>
+    <p class="sub">
+      Measured directly inside Docker <code>sbp/riscv-gcc:latest</code> with <code>-Os -ffreestanding -ffunction-sections</code>.
+      Even <em>before</em> linking <code>libm</code> or <code>libgcc</code> soft-float, SBP-16 is smaller and pulls in zero math/FP libraries:
+    </p>
+    <table>
+      <thead>
+        <tr><th>RV32IMC Metric (<code>-Os</code>)</th><th>SBP-16 (<code>sbp_kinematics.h</code>)</th><th>Standard <code>float</code> + <code>libm</code></th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>2-Link Arm FK (<code>.text</code>)</strong></td><td><strong>62 bytes</strong> (26 insns)</td><td>160 bytes glue <em>+ soft-float &amp; trig</em></td></tr>
+        <tr><td><strong>2-Link Arm IK (<code>.text</code>)</strong></td><td><strong>218 bytes</strong> (incl. sentinel guard)</td><td>386 bytes glue <em>+ soft-float &amp; trig</em></td></tr>
+        <tr><td><strong>Polar <code>mul</code> / <code>add</code></strong></td><td><strong>48 B</strong> (20 insns) / <strong>62 B</strong> (24 insns)</td><td><code>__mulsf3</code>, <code>__addsf3</code>, <code>atan2f</code>, ...</td></tr>
+        <tr><td><strong>Dual-Arm SCARA / 3-DOF Delta IK</strong></td><td><strong>254 B</strong> / <strong>276 B</strong></td><td>2&times; / 3&times; full soft-float + <code>libm</code></td></tr>
+        <tr><td><strong>Total <code>.text</code> (all 6 APIs)</strong></td><td><strong>1,120 bytes</strong> (<code>.data=0, .bss=0</code>)</td><td>554 B glue (2-link only, <em>excl. libm</em>)</td></tr>
+        <tr><td><strong>External math / FP symbols (<code>nm -u</code>)</strong></td><td><strong>0</strong> <small>(only struct-copy <code>memcpy</code>)</small></td><td><strong>11 symbols</strong>: <code>__addsf3</code>, <code>__divsf3</code>, <code>__gtsf2</code>, <code>__ltsf2</code>, <code>__mulsf3</code>, <code>__subsf3</code>, <code>atan2f</code>, <code>cosf</code>, <code>fmaxf</code>, <code>sinf</code>, <code>sqrtf</code></td></tr>
+      </tbody>
+    </table>
+    <p class="sub" style="margin-top:8px;margin-bottom:0;font-size:12.5px">
+      AVR (<code>ATmega328P</code>) and Xtensa (<code>ESP8266</code>/<code>ESP32</code>) cross-compilers are not installed on this host, so only verified x86-64 and RV32IMC metrics are reported.
     </p>
   </section>
 
