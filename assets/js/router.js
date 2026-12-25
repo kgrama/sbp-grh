@@ -50,6 +50,13 @@ function sideNav(r) {
       sideLink("#engine/decls", "", "Declarations", r.view === "decls") +
       sideLink("#engine/modules", "", "Coq modules", r.view === "modules");
   }
+  if (r.tab === "riscv") {
+    return `<div class="side-h">SBP RISCV</div>` +
+      sideLink("#riscv/overview", "", "3 Standalone Options", !r.view || r.view === "overview") +
+      sideLink("#riscv/compare", "", "Options Comparison", r.view === "compare") +
+      sideLink("#riscv/matrix", "", "34-Op Support Matrix", r.view === "matrix") +
+      sideLink("#riscv/artifacts", "", "Artifacts & Docs", r.view === "artifacts");
+  }
   if (r.tab === "pubs") {
     return PAPER_GROUPS.map((g) => {
       const list = PAPER_CATALOG.filter((p) => p.group === g.id);
@@ -95,5 +102,9 @@ export function routeApply() {
   d3State.active = r.tab === "engine" && r.view === "fractal";
   if (d3State.active) engineShow(r.arg);
   if (r.tab === "engine" && r.view === "modules" && r.arg) showMod(r.arg);
+  if (r.tab === "riscv" && r.view) {
+    const target = document.getElementById("riscv-" + r.view);
+    if (target) { target.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  }
   window.scrollTo(0, 0);
 }
