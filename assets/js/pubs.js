@@ -191,8 +191,44 @@ const PUB_SHORT = {
 export const pubId = (p) => p.pdf.split("/").pop().replace(/\.pdf$/, "");
 export const pubShort = (p) => PUB_SHORT[p.pdf] || pubId(p);
 
+/** Render the Publications catalog overview when visiting #pubs with no paper id. */
+export function renderPubCatalog() {
+  const host = $("#v-pub");
+  const flagship = PAPER_CATALOG[0];
+  let html = `<article class="doc">` +
+    `<div class="sub-hero">` +
+    `<div>` +
+    `<div class="kicker">Publications · ${PAPER_CATALOG.length} Monographs &amp; Papers</div>` +
+    `<h1>The Papers Behind the Arithmetic.</h1>` +
+    `<p class="lead">Start with the flagship monograph (<em>A Sign Is a Wasted Bit</em>) for the complete number-system story, or browse our formal-math research program — every paper ships with PDF, LaTeX source, and Coq links.</p>` +
+    `<div class="sub-hero-acts">` +
+    `<a class="pdf-go" href="#pubs/${esc(pubId(flagship))}">Read Flagship Monograph →</a>` +
+    `<a class="paper-pill" href="${esc(flagship.pdf)}" target="_blank" rel="noopener">Direct PDF${esc(pdfSizeLabel(flagship.pdf))}</a>` +
+    `</div>` +
+    `</div>` +
+    `<div class="sub-hero-vis"><img src="assets/img/hero-pubs.jpg" alt="Technical monographs, mirrored number line, and proof graph"></div>` +
+    `</div>`;
+  for (const g of PAPER_GROUPS) {
+    const list = PAPER_CATALOG.filter((p) => p.group === g.id);
+    if (!list.length) continue;
+    html += `<h2>${esc(g.label)}</h2><div class="entries">`;
+    for (const p of list) {
+      html += `<a class="entry" href="#pubs/${esc(pubId(p))}">` +
+        `<h3>${esc(pubShort(p))}</h3>` +
+        `<p>${prose(p.summary.slice(0, 155))}${p.summary.length > 155 ? "…" : ""}</p>` +
+        `</a>`;
+    }
+    html += `</div>`;
+  }
+  html += `<p class="legend">All papers are licensed under <a href="LICENSE.md">PolyForm Noncommercial 1.0.0 (modified: no patent license)</a> · <a href="https://github.com/kgrama/sbp-grh/issues" target="_blank" rel="noopener">Commercial licensing &amp; inquiries</a>.</p></article>`;
+  host.innerHTML = html;
+  math(host);
+  return true;
+}
+
 /** Render one paper into #v-pub; returns false when the id is unknown. */
 export function renderPub(id) {
+  if (!id || id === "catalog") return renderPubCatalog();
   const p = PAPER_CATALOG.find((x) => pubId(x) === id);
   const host = $("#v-pub");
   if (!p) return false;
@@ -200,13 +236,16 @@ export function renderPub(id) {
   const sp = p.specialSlug ? SPECIAL.find((c) => c.slug === p.specialSlug) : null;
   const mods = p.modules || (sp ? sp.modules : []);
   host.innerHTML = `<article class="doc">` +
-    `<div class="kicker">${esc(g ? g.label : "Paper")}</div>` +
+    `<div class="kicker">${esc(g ? g.label : "Paper")} · <a href="#pubs">← All Publications</a></div>` +
     `<h1>${prose(p.title)}</h1>` +
     (sp ? `<div><span class="chip st-${sp.status}">${STATUS[sp.status]}</span></div>` : "") +
     `<p class="lead">${prose(p.summary)}</p>` +
     `<div class="paper-acts">` +
     `<a class="pdf-go" href="${esc(p.pdf)}" target="_blank" rel="noopener">PDF${esc(pdfSizeLabel(p.pdf))}</a>` +
     (p.tex ? `<a class="paper-pill" href="${esc(p.tex)}">LaTeX source (.tex)</a>` : "") +
+    (p.wb ? `<a class="paper-pill" href="${esc(p.wb)}">Workbook</a>` : "") +
+    (p.fc ? `<a class="paper-pill" href="${esc(p.fc)}">Flowchart</a>` : "") +
+    (p.visual ? `<a class="paper-pill" href="${esc(p.visual)}">Visual map</a>` : "") +
     `</div>` +
     (mods.length ? `<h2>Coq modules</h2><p>${mods.map(modLink).join(" ")}</p>` : "") +
     `</article>`;

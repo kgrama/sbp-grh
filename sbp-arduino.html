@@ -6,6 +6,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SBP Microcontroller &amp; SBC — Pure Offset-Int Kinematics</title>
+<meta name="description" content="Exact robotics kinematics (2-Link Arm, Dual-Arm SCARA, 3-DOF Delta, Quadcopter mixer) in pure unsigned integer SBP-16. Zero FPU, zero trig LUTs, zero libm.">
+<meta property="og:title" content="SBP Microcontroller &amp; SBC — Exact Robotics Kinematics">
+<meta property="og:description" content="Zero FPU, zero trig tables, zero libm: 2-Link Arm, Dual SCARA, 3-DOF Delta, and Quadcopter mixer on ATtiny85 to Raspberry Pi.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kgrama.github.io/sbp-grh/sbp-arduino.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SBP Microcontroller &amp; SBC — Exact Robotics Kinematics">
+<meta name="twitter:description" content="Pure unsigned offset-int kinematics for microcontrollers and SBCs. 0 LUT, 0 CORDIC, 0 float.">
 <link rel="stylesheet" href="papers/cards/assets/card.css">
 <link rel="stylesheet" href="assets/shell.css">
 <script>if (window.parent !== window) document.documentElement.classList.add('embedded');</script>
@@ -57,7 +65,7 @@
   .mode-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .btn-toggle { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg);
     color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; }
-  .btn-toggle.active { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+  .btn-toggle.active { background: var(--accent-bg, #eff6ff); border-color: var(--accent-bd, #93c5fd); color: var(--accent, #1d4ed8); }
   .readout { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .readout .kv .v { font-size: 12.8px; }
 </style>
@@ -68,13 +76,17 @@
   <nav class="tabs" aria-label="Sections">
     <a href="index.html#home" data-top="home">Home</a>
     <a href="index.html#sbp" data-top="sbp">SBP</a>
+    <a href="sdk.html" data-top="sdk">SDK</a>
     <a href="sbp-arduino.html" data-top="arduino" aria-current="page">Microcontroller</a>
     <a href="index.html#microcode" data-top="microcode">Micro Seq</a>
     <a href="index.html#riscv" data-top="riscv">SBP RISCV</a>
     <a href="index.html#llm" data-top="llm">LLM</a>
     <a href="index.html#engine" data-top="engine">Analytic</a>
   </nav>
-  <a class="help-link" href="index.html#help">Help</a>
+  <div class="right-links">
+    <a class="help-link" href="index.html#pubs" data-top="pubs">Publications</a>
+    <a class="help-link" href="index.html#help">Help</a>
+  </div>
 </header>
 <div class="shell" id="shell">
 <aside class="side" id="side">
@@ -94,9 +106,24 @@
 </aside>
 
 <main>
+  <div class="sub-hero">
+    <div>
+      <div class="kicker">Embedded Robotics · 19 MCU &amp; SBC Families</div>
+      <h1>Exact Robotics Kinematics. Zero FPU. Zero Trig Tables.</h1>
+      <p class="lead">Run 2-link arm, dual SCARA, 3-DOF Delta, and quadcopter mixer math on everything from an 8 KB ATtiny85 to a Raspberry Pi using pure unsigned integer SBP-16 — zero <code>libm</code>, zero LUTs, and zero <code>NaN</code> singularities.</p>
+      <div class="sub-hero-acts">
+        <a class="dl-btn primary" href="#arm2">Try 2-Link Arm →</a>
+        <a class="dl-btn" href="arduino/sbp_kinematics/sbp_kinematics.h" download>sbp_kinematics.h</a>
+      </div>
+    </div>
+    <div class="sub-hero-vis">
+      <img src="assets/img/hero-mcu.jpg" alt="Technical blueprint illustration of a robotic arm, Delta mechanism, and quadcopter driven by integer microcontroller logic">
+    </div>
+  </div>
+
   <section class="panel" id="arm2" data-title="2-Link Planar Arm">
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
-      <h2 style="margin:0">2-Link Planar Arm (FK / IK) <span class="badge-ok">0 LUT · 0 CORDIC · 0 float · 0 libm</span></h2>
+      <h2 style="margin:0">2-Link Planar Arm (FK / IK) <span class="badge-ok">Header: 0 LUT · 0 CORDIC · 0 float</span></h2>
       <div class="dl-list" style="margin:0">
         <a class="dl-btn primary" href="arduino/sbp_kinematics/sbp_kinematics.h" download>sbp_kinematics.h</a>
         <a class="dl-btn" href="arduino/sbp_kinematics/sbp_arm_fk_ik.ino" download>sbp_arm_fk_ik.ino</a>
@@ -300,7 +327,7 @@
         <p>
           Standard C99/C11 <code>&lt;stdint.h&gt;</code> only — <strong>0 bytes Flash LUT, 0 bytes SRAM, 0 dynamic allocation,
           0 CORDIC loops, 0 <code>isqrt</code>, 0 <code>libm</code></strong>. Identical word model as the formally verified
-          <a href="sbp-microcode.html">SBP Ibex RV32 microcode core</a>.
+          <a href="index.html#microcode" target="_top">SBP Ibex RV32 microcode core</a>.
         </p>
       </div>
     </div>
@@ -450,6 +477,9 @@ void loop() {
   const K_Q14 = 9949;
   const HALF = 0x8000;
   const QUARTER = 0x4000;
+  const cInk  = () => (matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? '#e2e8f0' : '#0f172a';
+  const cInk2 = () => (matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? '#94a3b8' : '#475569';
+  const cArm  = () => (matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? '#64748b' : '#334155';
 
   const toU16 = (v) => v & 0xFFFF;
   const toI16 = (v) => ((v & 0xFFFF) << 16) >> 16;
@@ -686,7 +716,7 @@ void loop() {
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(sjxp, sjyp); ctx.lineTo(sxp, syp); ctx.stroke();
 
     // Joints
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = cInk();
     ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#1d4ed8';
     ctx.beginPath(); ctx.arc(sjxp, sjyp, 6, 0, Math.PI * 2); ctx.fill();
@@ -792,7 +822,7 @@ void loop() {
       scCtx.lineCap = 'round';
       scCtx.lineJoin = 'round';
       scCtx.beginPath(); scCtx.moveTo(bx, by); scCtx.lineTo(jxP, jyP); scCtx.lineTo(exP, eyP); scCtx.stroke();
-      scCtx.fillStyle = '#0f172a';
+      scCtx.fillStyle = cInk();
       scCtx.beginPath(); scCtx.arc(bx, by, 6, 0, Math.PI * 2); scCtx.fill();
       scCtx.fillStyle = color;
       scCtx.beginPath(); scCtx.arc(jxP, jyP, 4.5, 0, Math.PI * 2); scCtx.fill();
@@ -897,7 +927,7 @@ void loop() {
       dtCtx.lineCap = 'round';
       dtCtx.beginPath(); dtCtx.moveTo(bp[0], bp[1]); dtCtx.lineTo(jp[0], jp[1]); dtCtx.stroke();
       // Forearm rod
-      dtCtx.strokeStyle = valid ? '#475569' : '#dc2626';
+      dtCtx.strokeStyle = valid ? cInk2() : '#dc2626';
       dtCtx.lineWidth = 2.5;
       dtCtx.beginPath(); dtCtx.moveTo(jp[0], jp[1]); dtCtx.lineTo(ep[0], ep[1]); dtCtx.stroke();
       dtCtx.fillStyle = colors[i];
@@ -905,7 +935,7 @@ void loop() {
     }
 
     // Base & effector triangles
-    dtCtx.strokeStyle = '#0f172a'; dtCtx.lineWidth = 2;
+    dtCtx.strokeStyle = cInk(); dtCtx.lineWidth = 2;
     dtCtx.beginPath();
     dtCtx.moveTo(basePts[0][0], basePts[0][1]);
     dtCtx.lineTo(basePts[1][0], basePts[1][1]);
@@ -935,9 +965,6 @@ void loop() {
   const slQy = document.getElementById('sl-qy');
   const TOP16 = 0xFFFD;
 
-  const cInk  = () => (matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? '#e2e8f0' : '#0f172a';
-  const cInk2 = () => (matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? '#94a3b8' : '#475569';
-  const cArm  = () => (matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? '#64748b' : '#334155';
   const qdHover = document.getElementById('qd-hover');
   if (qdHover) qdHover.addEventListener('click', () => {
     slQt.value = 32768; slQr.value = 0; slQp.value = 0; slQy.value = 0;

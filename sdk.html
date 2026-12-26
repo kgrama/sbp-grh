@@ -5,7 +5,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SBP 4–64-bit Number System SDK (C11/C++17, Rust, Go, Java, JS, WASM, WebGPU)</title>
+<title>SBP SDK — C11, Rust, Go, Java, JS, WASM &amp; WebGPU</title>
+<meta name="description" content="Run SBP 4–64-bit exact integer arithmetic in C11/C++17, Rust, Go, Java, JavaScript, WebAssembly, and WebGPU WGSL. Zero floats, live browser playground, Rocq 9.1.1 verified vectors.">
+<meta property="og:title" content="SBP SDK — 7 Languages, Zero Floats">
+<meta property="og:description" content="Drop-in 4–64-bit SBP number system SDK with live interactive playground, AVX2 SIMD kernels, WASM, and WebGPU backends.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kgrama.github.io/sbp-grh/sdk.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SBP SDK — 7 Languages, Zero Floats">
+<meta name="twitter:description" content="C11/C++17, Rust, Go, Java, JS, WASM, and WebGPU WGSL implementations of SBP arithmetic with live browser verification.">
 <link rel="stylesheet" href="papers/cards/assets/card.css">
 <link rel="stylesheet" href="assets/shell.css">
 <style>
@@ -39,7 +47,7 @@
   .badge-ok { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700;
     background: var(--ok-bg, #f0fdf4); color: var(--ok-ink, #166534); border: 1px solid var(--ok-bd, #86efac); }
   .badge-reb { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 700;
-    background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; margin-left: 4px; }
+    background: var(--warn-bg, #fef3c7); color: var(--warn-ink, #92400e); border: 1px solid var(--warn-bd, #fcd34d); margin-left: 4px; }
   .layer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
   .layer-card { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
   .layer-card h3 { margin: 0 0 6px; font-size: 14.5px; }
@@ -52,42 +60,49 @@
   <nav class="tabs" aria-label="Sections">
     <a href="index.html#home" data-top="home">Home</a>
     <a href="index.html#sbp" data-top="sbp">SBP</a>
+    <a href="sdk.html" data-top="sdk" aria-current="page">SDK</a>
     <a href="index.html#arduino" data-top="arduino">Microcontroller</a>
     <a href="index.html#microcode" data-top="microcode">Micro Seq</a>
     <a href="index.html#riscv" data-top="riscv">SBP RISCV</a>
     <a href="index.html#llm" data-top="llm">LLM</a>
     <a href="index.html#engine" data-top="engine">Analytic</a>
   </nav>
-  <a class="help-link" href="index.html#help">Help</a>
+  <div class="right-links">
+    <a class="help-link" href="index.html#pubs" data-top="pubs">Publications</a>
+    <a class="help-link" href="index.html#help">Help</a>
+  </div>
 </header>
 <div class="shell" id="shell">
 <aside class="side" id="side"><nav id="side-nav" aria-label="SDK sections"></nav></aside>
 
 <main>
-  <section class="panel" id="overview" data-title="Overview &amp; downloads">
-    <div class="kicker">A sign is a wasted bit — meet the integers</div>
-    <h2>SBP 4–64-bit Number System SDK</h2>
-    <p class="sub">Base-agnostic &amp; format-agnostic pure unit-offset arithmetic (<code>P00E</code> / <code>P00F</code>) across all 33 N-series axes (<code>N01</code>–<code>N33</code>) and cylinder layers — implemented in <strong>C11 / C++17</strong>, <strong>Rust</strong>, <strong>Go 1.22+</strong>, <strong>Java 21+</strong>, and <strong>JavaScript</strong>, plus freestanding 4/8/16/32-bit pure-integer <strong>WASM</strong> and <strong>WebGPU WGSL</strong> backends.</p>
-    <div class="dl-list">
-      <a href="sdk/c/sbp.h" download>Download C11 (sbp.h)</a>
-      <a href="sdk/c/sbp.c" download>Download C11 Core (sbp.c)</a>
-      <a href="sdk/c/sbp_ieee.c" download>Download C11 IEEE (sbp_ieee.c)</a>
-      <a href="sdk/c/sbp_layers23.c" download>Download C11 Layers 2–3 (sbp_layers23.c)</a>
-      <a href="sdk/c/sbp.hpp" download>Download C++17 (sbp.hpp)</a>
-      <a href="sdk/rust/src/lib.rs" download>Download Rust (lib.rs)</a>
-      <a href="sdk/rust/Cargo.toml" download>Download Cargo.toml</a>
-      <a href="sdk/go/sbp.go" download>Download Go (sbp.go)</a>
-      <a href="sdk/go/go.mod" download>Download go.mod</a>
-      <a href="sdk/java/sbp/Sbp.java" download>Download Java (Sbp.java)</a>
-      <a href="sdk/js/sbp.js" download>Download JS (sbp.js)</a>
-      <a href="sdk/wasm/sbp.wasm" download>Download WASM (sbp.wasm)</a>
-      <a href="sdk/wasm/sbp_wasm.c" download>Download WASM C (sbp_wasm.c)</a>
-      <a href="sdk/wasm/sbp_wasm.js" download>Download WASM JS (sbp_wasm.js)</a>
-      <a href="sdk/wgsl/sbp.wgsl" download>Download WGSL (sbp.wgsl)</a>
-      <a href="sdk/wgsl/sbp_webgpu.js" download>Download WebGPU JS (sbp_webgpu.js)</a>
-      <a href="sdk/vectors.json" download>Rocq 9.1.1 Vectors (vectors.json)</a>
+  <div class="sub-hero">
+    <div>
+      <div class="kicker">Multi-Language SDK · C11 · Rust · Go · Java · JS · WASM · WGSL</div>
+      <h1>Run SBP in Your Language in 30 Seconds.</h1>
+      <p class="lead">Drop-in 4–64-bit unsigned integer arithmetic with 1-to-1 rounding parity verified against Rocq 9.1.1 vectors — plus zero-float WASM, WebGPU WGSL, and AVX2 SIMD kernels.</p>
+      <div class="sub-hero-acts">
+        <a class="btn primary" style="text-decoration:none" href="#playground">Jump to Playground →</a>
+        <a class="btn" style="text-decoration:none" href="LICENSE.md">Noncommercial License</a>
+        <a class="btn" style="text-decoration:none" href="https://github.com/kgrama/sbp-grh/issues" target="_blank" rel="noopener">Commercial Inquiry</a>
+      </div>
     </div>
-  </section>
+    <div class="sub-hero-vis">
+      <svg viewBox="0 0 360 150" role="img" aria-label="Multi-language SBP SDK stack targeting one integer core">
+        <rect x="20" y="16" width="320" height="32" rx="7" fill="var(--page)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="180" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">C11 / C++17 · Rust · Go 1.22+ · Java 21+ · JS</text>
+        <rect x="44" y="58" width="128" height="30" rx="7" fill="var(--accent-bg)" stroke="var(--accent-bd)" stroke-width="1.5"/>
+        <text x="108" y="77" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--accent)">WASM (0 imports)</text>
+        <rect x="188" y="58" width="128" height="30" rx="7" fill="var(--accent-bg)" stroke="var(--accent-bd)" stroke-width="1.5"/>
+        <text x="252" y="77" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--accent)">WebGPU WGSL</text>
+        <line x1="180" y1="48" x2="180" y2="58" stroke="var(--line)" stroke-width="1.5"/>
+        <line x1="108" y1="88" x2="150" y2="104" stroke="var(--accent)" stroke-width="1.5"/>
+        <line x1="252" y1="88" x2="210" y2="104" stroke="var(--accent)" stroke-width="1.5"/>
+        <rect x="52" y="102" width="256" height="34" rx="8" fill="var(--accent)"/>
+        <text x="180" y="123" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">Rocq 9.1.1 Verified Vectors · 0 Floats</text>
+      </svg>
+    </div>
+  </div>
   <!-- 1. Interactive Playground -->
   <section class="panel" id="playground" data-title="Playground">
     <h2>1. Interactive SBP Playground (Live <code>sdk/js/sbp.js</code>)</h2>
@@ -130,6 +145,32 @@
       <button class="btn primary" id="pg-run">Compute</button>
     </div>
     <div class="out-grid" id="pg-out"></div>
+  </section>
+
+  <section class="panel" id="overview" data-title="Downloads">
+    <details>
+      <summary style="cursor:pointer;font-size:15px;font-weight:700;color:var(--ink)">Direct SDK Downloads (17 source, WASM, WGSL &amp; vector files)</summary>
+      <p class="sub" style="margin-top:8px">Base-agnostic &amp; format-agnostic pure unit-offset arithmetic (<code>P00E</code> / <code>P00F</code>) across all 33 N-series axes (<code>N01</code>–<code>N33</code>) and cylinder layers.</p>
+      <div class="dl-list">
+        <a href="sdk/c/sbp.h" download>Download C11 (sbp.h)</a>
+        <a href="sdk/c/sbp.c" download>Download C11 Core (sbp.c)</a>
+        <a href="sdk/c/sbp_ieee.c" download>Download C11 IEEE (sbp_ieee.c)</a>
+        <a href="sdk/c/sbp_layers23.c" download>Download C11 Layers 2–3 (sbp_layers23.c)</a>
+        <a href="sdk/c/sbp.hpp" download>Download C++17 (sbp.hpp)</a>
+        <a href="sdk/rust/src/lib.rs" download>Download Rust (lib.rs)</a>
+        <a href="sdk/rust/Cargo.toml" download>Download Cargo.toml</a>
+        <a href="sdk/go/sbp.go" download>Download Go (sbp.go)</a>
+        <a href="sdk/go/go.mod" download>Download go.mod</a>
+        <a href="sdk/java/sbp/Sbp.java" download>Download Java (Sbp.java)</a>
+        <a href="sdk/js/sbp.js" download>Download JS (sbp.js)</a>
+        <a href="sdk/wasm/sbp.wasm" download>Download WASM (sbp.wasm)</a>
+        <a href="sdk/wasm/sbp_wasm.c" download>Download WASM C (sbp_wasm.c)</a>
+        <a href="sdk/wasm/sbp_wasm.js" download>Download WASM JS (sbp_wasm.js)</a>
+        <a href="sdk/wgsl/sbp.wgsl" download>Download WGSL (sbp.wgsl)</a>
+        <a href="sdk/wgsl/sbp_webgpu.js" download>Download WebGPU JS (sbp_webgpu.js)</a>
+        <a href="sdk/vectors.json" download>Rocq 9.1.1 Vectors (vectors.json)</a>
+      </div>
+    </details>
   </section>
 
   <!-- 2. Conformance Status -->
