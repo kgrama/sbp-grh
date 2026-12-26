@@ -6,6 +6,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SBP Microcode Sequencer — Formally Verified Coq → Verilog</title>
+<meta name="description" content="A formally verified, arbitrary-bitwidth RISC-V / Ibex microcode sequencer built on one mirror adder, 34 SBP instructions, zero shifters, and zero architectural carry flags.">
+<meta property="og:title" content="SBP Microcode Sequencer — One Adder, 34 Instructions">
+<meta property="og:description" content="Coq/Rocq 9.1.1 verified microcode sequencer lowered directly to Verilog-2001. 0 Admitted, 32/32 TB, 0 DSP, 0 BRAM.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kgrama.github.io/sbp-grh/sbp-microcode.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SBP Microcode Sequencer — One Adder, 34 Instructions">
+<meta name="twitter:description" content="Formally verified Coq to Verilog-2001 microcode sequencer with 34 SBP ops and zero shifters.">
 <link rel="stylesheet" href="papers/cards/assets/card.css">
 <link rel="stylesheet" href="assets/shell.css">
 <script>if (window.parent !== window) document.documentElement.classList.add('embedded');</script>
@@ -52,13 +60,17 @@
   <nav class="tabs" aria-label="Sections">
     <a href="index.html#home" data-top="home">Home</a>
     <a href="index.html#sbp" data-top="sbp">SBP</a>
+    <a href="sdk.html" data-top="sdk">SDK</a>
     <a href="index.html#arduino" data-top="arduino">Microcontroller</a>
     <a href="sbp-microcode.html" data-top="microcode" aria-current="page">Micro Seq</a>
     <a href="index.html#riscv" data-top="riscv">SBP RISCV</a>
     <a href="index.html#llm" data-top="llm">LLM</a>
     <a href="index.html#engine" data-top="engine">Analytic</a>
   </nav>
-  <a class="help-link" href="index.html#help">Help</a>
+  <div class="right-links">
+    <a class="help-link" href="index.html#pubs" data-top="pubs">Publications</a>
+    <a class="help-link" href="index.html#help">Help</a>
+  </div>
 </header>
 <div class="shell" id="shell">
 <aside class="side" id="side">
@@ -79,10 +91,42 @@
 </aside>
 
 <main>
+  <div class="sub-hero">
+    <div>
+      <div class="kicker">Formally Verified Hardware · Coq/Rocq 9.1.1 → Verilog-2001</div>
+      <h1>One Adder. 34 Instructions. Zero Shifters.</h1>
+      <p class="lead">Every arithmetic op, polar complex lane, PC increment, and CSR counter runs through a single shared mirror adder and one self-scaling unit — zero <code>Admitted</code> lemmas, <code>32/32</code> testbench pass, <code>0</code> DSP, <code>0</code> BRAM.</p>
+      <div class="sub-hero-acts">
+        <a style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--accent-bd, #93c5fd);background:var(--accent-bg, #eff6ff);color:var(--accent, #1d4ed8);font-size:13px;font-weight:600" href="papers/sbp-microcode-datasheet.pdf" target="_blank" rel="noopener">Datasheet (PDF)</a>
+        <a style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:600" href="index.html#riscv" target="_top">Open RISCV Options →</a>
+      </div>
+    </div>
+    <div class="sub-hero-vis">
+      <svg viewBox="0 0 360 150" role="img" aria-label="8-phase singleton microcode sequencer loop">
+        <rect x="14" y="54" width="66" height="42" rx="7" fill="var(--page)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="47" y="72" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)">FETCH / RD</text>
+        <text x="47" y="86" text-anchor="middle" font-size="8.5" fill="var(--ink2)">PH 1–3</text>
+        <line x1="80" y1="75" x2="108" y2="75" stroke="var(--accent)" stroke-width="2"/>
+        <rect x="108" y="28" width="122" height="94" rx="10" fill="var(--accent-bg)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="169" y="50" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">SINGLETON CORE</text>
+        <rect x="122" y="58" width="94" height="24" rx="5" fill="var(--page)" stroke="var(--accent-bd)"/>
+        <text x="169" y="74" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--ink)">u_the_alu (AxSign/Mult)</text>
+        <rect x="122" y="88" width="94" height="24" rx="5" fill="var(--page)" stroke="var(--accent-bd)"/>
+        <text x="169" y="104" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--ink)">u_the_ralu (±Q / ±H)</text>
+        <line x1="230" y1="75" x2="258" y2="75" stroke="var(--accent)" stroke-width="2"/>
+        <rect x="258" y="54" width="88" height="42" rx="7" fill="var(--page)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="302" y="72" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)">PC · CYC · WB</text>
+        <text x="302" y="86" text-anchor="middle" font-size="8.5" fill="var(--ink2)">PH 5–8 (7–8 cyc)</text>
+        <path d="M 302 96 L 302 136 L 47 136 L 47 96" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="175" y="146" text-anchor="middle" font-size="8.5" fill="var(--ink2)">Time-multiplexed loop · 0 shifters · 0 DSP · 0 BRAM</text>
+      </svg>
+    </div>
+  </div>
+
   <section class="panel" id="overview" data-title="Overview">
     <h2>SBP Microcode Sequencer <span class="badge-ok">Coq/Rocq 9.1.1 · 0 Admitted · 32/32 TB</span></h2>
     <div class="controls" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px">
-      <a class="btn primary" style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid #93c5fd;background:#eff6ff;color:#1d4ed8;font-size:13px;font-weight:600" href="papers/sbp-microcode-datasheet.pdf" target="_blank" rel="noopener">Datasheet (PDF)</a>
+      <a class="btn primary" style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--accent-bd, #93c5fd);background:var(--accent-bg, #eff6ff);color:var(--accent, #1d4ed8);font-size:13px;font-weight:600" href="papers/sbp-microcode-datasheet.pdf" target="_blank" rel="noopener">Datasheet (PDF)</a>
       <a class="btn" style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:600" href="papers/sbp-microcode-datasheet.tex" download>Datasheet LaTeX (.tex)</a>
     </div>
     <p class="sub">
@@ -101,7 +145,9 @@
       <div class="kv"><div class="k">ECP5 (W=32)</div><div class="v">3,501 LUT4 · 1,350 FF</div></div>
       <div class="kv"><div class="k">Comb. Logic Depth</div><div class="v">34 levels (FF-to-FF)</div></div>
     </div>
-    <div class="dl-list">
+    <details style="margin-top:8px">
+      <summary style="cursor:pointer;font-size:13.5px;font-weight:600;color:var(--accent)">Browse 15 Coq, Verilog &amp; Synthesis Files</summary>
+      <div class="dl-list" style="margin-top:10px">
       <a href="riscv/sbp_semantics/SBP_MirrorAdder.v">SBP_MirrorAdder.v</a>
       <a href="riscv/sbp_semantics/SBP_RebasingMirrorAdder.v">SBP_RebasingMirrorAdder.v</a>
       <a href="riscv/sbp_semantics/SBP_SingletonALU.v">SBP_SingletonALU.v</a>
@@ -117,13 +163,14 @@
       <a href="riscv/sbp_rtl/sbp_ibex_ucode_top.v">sbp_ibex_ucode_top.v</a>
       <a href="riscv/sbp_rtl/tb_sbp_ibex_ucode.v">tb_sbp_ibex_ucode.v</a>
       <a href="riscv/sbp_rtl/synth_yosys.sh">synth_yosys.sh</a>
-    </div>
+      </div>
+    </details>
   </section>
 
   <section class="panel" id="architecture" data-title="Singleton Architecture">
     <h2>Singleton Hardware Architecture</h2>
     <p class="sub">
-      The entire core contains exactly <strong>one</strong> decoder, <strong>one</strong> carry-free mirror adder,
+      The entire core contains exactly <strong>one</strong> decoder, <strong>one</strong> mirror adder (zero architectural carry flags),
       and <strong>one</strong> shifter-free <strong>self-scaling</strong> mirror adder — time-multiplexed across ALU ops, polar complex
       lanes, PC increments, and hardware performance counters.
     </p>
@@ -360,8 +407,8 @@
         <tr><td><strong>Subtraction</strong></td><td><code>a + ~b + 1</code> (two's complement)</td><td><code>a + axis_not(b) + 1</code> using <code>not_sign</code> or <code>not_mult</code></td></tr>
         <tr><td><strong>Multiply / Divide</strong></td><td>Separate iterative / DSP multiplier &amp; divider</td><td>Same singleton mirror adder on <code>AxMult</code> (add/sub about <code>ONE</code>)</td></tr>
         <tr><td><strong>Shifters</strong></td><td>Barrel shifter (<code>SLL</code>/<code>SRL</code>/<code>SRA</code>)</td><td><strong>None</strong> (zero shifters anywhere in core or self-scaling unit)</td></tr>
-        <tr><td><strong>Overflow behavior</strong></td><td>Silent mod-<code>2^W</code> wraparound</td><td>Carry-free clamp (<code>0x33</code>/<code>0x0B</code>) or <strong>self-scaling</strong> <code>&plusmn;Q</code>/<code>&plusmn;H</code> + <code>beta</code> (<code>0x2B</code>)</td></tr>
-        <tr><td><strong>Carry flags / chains</strong></td><td>Explicit carry/borrow out for compare &amp; branch</td><td><strong>No carry bits</strong> in SBP word / ALU interface</td></tr>
+        <tr><td><strong>Overflow behavior</strong></td><td>Silent mod-<code>2^W</code> wraparound</td><td>Sentinel clamp (<code>0x33</code>/<code>0x0B</code>) or <strong>self-scaling</strong> <code>&plusmn;Q</code>/<code>&plusmn;H</code> + <code>beta</code> (<code>0x2B</code>)</td></tr>
+        <tr><td><strong>Carry flags / chains</strong></td><td>Explicit carry/borrow out for compare &amp; branch</td><td><strong>Zero architectural carry flags</strong> in SBP word / ALU interface</td></tr>
         <tr><td><strong>Polar complex &amp; CORDIC</strong></td><td>Multi-cycle software routines + ROM/shifts</td><td>Native <code>CMUL</code>/<code>CDIV</code> (8 cyc) &amp; table-free <code>ADD</code> rotation (7 cyc)</td></tr>
         <tr><td><strong>PC &amp; counters</strong></td><td>Dedicated incrementer adders</td><td>Time-multiplexed through the <strong>same singleton</strong> <code>u_the_alu</code></td></tr>
         <tr><td><strong>DSP / BRAM usage</strong></td><td>Optional DSP48 for fast multiplier</td><td><strong>0 DSP, 0 BRAM</strong> on both Artix-7 and ECP5</td></tr>

@@ -308,18 +308,40 @@ export function sbpEntries() {
     ...EXPLAINERS.map((c) => ({ id: c.slug, num: ePad(c), label: c.title.split(":")[0] }))];
 }
 
+function svgCoreHero() {
+  return `<svg viewBox="0 0 360 150" role="img" aria-label="SBP virtual sign mirror diagram">` +
+    `<rect x="18" y="54" width="142" height="36" rx="6" fill="var(--warn-bg)" stroke="var(--warn-bd)" stroke-width="1.3"/>` +
+    `<rect x="200" y="54" width="142" height="36" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)" stroke-width="1.3"/>` +
+    `<line x1="180" y1="30" x2="180" y2="114" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/>` +
+    `<path d="M 92 54 Q 180 10 268 54" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 3"/>` +
+    `<text x="180" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">~x reflects every partner</text>` +
+    `<text x="89" y="76" text-anchor="middle" font-size="12" font-weight="600" fill="var(--warn-ink)">negative codes</text>` +
+    `<text x="271" y="76" text-anchor="middle" font-size="12" font-weight="600" fill="var(--accent)">positive codes</text>` +
+    `<text x="180" y="128" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink2)">virtual mirror · no sign bit · no −0</text>` +
+    `</svg>`;
+}
+
 function renderP00() {
   const mods = P00_MODS();
   return `<article class="doc">` +
-    `<div class="kicker">SBP · Layer 00</div>` +
-    `<h1>P00 Core Foundations</h1>` +
-    `<p class="lead">Virtual half-integer sign mirror, geometric <code>lin</code> without subnormals, two readings on one displacement, and reflected Gray coordinates (<code>P00_NumberLine.v</code>, <code>P00A</code>–<code>P00G</code>).</p>` +
+    `<div class="sub-hero">` +
+    `<div>` +
+    `<div class="kicker">SBP · Start Here</div>` +
+    `<h1>How One Integer Replaces Float, Sign, and Division.</h1>` +
+    `<p class="lead">Start here to learn Sign By Position from first principles — no proofs required. Read the plain-English overview below, then walk through the E01–E08 explainers in order.</p>` +
+    `<div class="sub-hero-acts">` +
+    `<a class="pdf-go" href="#sbp/explainer-01-sbp-word">Start E01: The SBP Word →</a>` +
+    `<a class="paper-pill" href="sdk.html">Try Live SDK</a>` +
+    `</div>` +
+    `</div>` +
+    `<div class="sub-hero-vis">${svgCoreHero()}</div>` +
+    `</div>` +
     `<div class="paper-acts">` +
-    `<a class="pdf-go" href="papers/cards/explainer-01-sbp-word-workbook.html">E01 SBP word workbook</a>` +
-    `<a class="paper-pill" href="#engine/fractal/P00_NumberLine">Open in the Analytic Engine</a>` +
+    `<a class="paper-pill" href="papers/cards/explainer-01-sbp-word-workbook.html">E01 Workbook</a>` +
+    `<a class="paper-pill" href="#engine/fractal/P00_NumberLine">Open in Proof Map</a>` +
     `<button type="button" class="hw-btn" data-hw="explainer-01-sbp-word">&#9889; Run on hardware</button>` +
     `</div>` +
-    `<h2>Modules (${mods.length})</h2>` +
+    `<h2>Core Foundation Modules (${mods.length})</h2>` +
     `<ul class="mod-list">${mods.map((m) => `<li>${modLink(m.name)}<br><span>${esc(m.title)}</span></li>`).join("")}</ul>` +
     `</article>`;
 }
@@ -327,17 +349,24 @@ function renderP00() {
 function renderExplainer(c) {
   const paras = (c.detailed_overview || []).map((t) => `<p>${prose(t)}</p>`).join("");
   return `<article class="doc">` +
+    `<div class="sub-hero">` +
+    `<div>` +
     `<div class="kicker">SBP Explainer ${ePad(c)} · ${esc(c.cluster)}</div>` +
     `<h1>${esc(c.title)}</h1>` +
-    `<div><span class="chip st-${c.status}">${STATUS[c.status]}</span></div>` +
     `<p class="lead">${prose(c.coq_summary)}</p>` +
-    `<div class="paper-acts">` +
-    `<a class="pdf-go" href="${page(c, "-workbook.html")}">Workbook (${c.n_ex} exercises)</a>` +
-    `<a class="paper-pill" href="${page(c, "-flowchart.html")}">Flowchart</a>` +
+    `<div class="sub-hero-acts">` +
+    `<a class="pdf-go" href="${page(c, "-workbook.html")}">Open Workbook (${c.n_ex} exercises)</a>` +
     `<a class="paper-pill" href="${page(c, ".pdf")}" target="_blank" rel="noopener">PDF</a>` +
+    `</div>` +
+    `</div>` +
+    `<div class="sub-hero-vis">${svgCoreHero()}</div>` +
+    `</div>` +
+    `<div><span class="chip st-${c.status}">${STATUS[c.status]}</span></div>` +
+    paras +
+    `<div class="paper-acts">` +
+    `<a class="paper-pill" href="${page(c, "-flowchart.html")}">Flowchart</a>` +
     `<button type="button" class="hw-btn" data-hw="${esc(c.slug)}">&#9889; Run on hardware</button>` +
     `</div>` +
-    paras +
     noteBlock(c.status_note) +
     coqDeclBlock(c) +
     `<h2>Coq modules</h2><p>${c.modules.map(modLink).join(" ")}</p>` +

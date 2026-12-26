@@ -24,7 +24,7 @@ export function routeParse(hash) {
   let view = parts[1] || "", arg = parts.slice(2).join("/");
   if (tab === "sbp" && !view) view = P00_ID;
   if (tab === "engine" && !["fractal", "decls", "modules"].includes(view)) { arg = ""; view = "fractal"; }
-  if (tab === "pubs" && !view) view = pubId(PAPER_CATALOG[0]);
+  if (tab === "pubs" && !view) view = "catalog";
   return { tab, view, arg };
 }
 
@@ -93,10 +93,12 @@ function sideNav(r) {
       sideLink("#llm/artifacts", "", "Artifacts & Docs", r.view === "artifacts");
   }
   if (r.tab === "pubs") {
-    return PAPER_GROUPS.map((g) => {
-      const list = PAPER_CATALOG.filter((p) => p.group === g.id);
-      return list.length ? `<div class="side-h">${esc(g.label)}</div>` + list.map((p) => sideLink("#pubs/" + pubId(p), "", pubShort(p), r.view === pubId(p))).join("") : "";
-    }).join("") +
+    return `<div class="side-h">Publications</div>` +
+      sideLink("#pubs", "", "All Publications", r.view === "catalog") +
+      PAPER_GROUPS.map((g) => {
+        const list = PAPER_CATALOG.filter((p) => p.group === g.id);
+        return list.length ? `<div class="side-h">${esc(g.label)}</div>` + list.map((p) => sideLink("#pubs/" + pubId(p), "", pubShort(p), r.view === pubId(p))).join("") : "";
+      }).join("") +
       `<div class="side-h">Releases</div>` +
       sideLink("#pubs/openai", "", "OpenAI, Dec 2026", r.view === "openai") +
       sideLink("#pubs/anthropic", "", "Anthropic, Nov–Dec 2026", r.view === "anthropic");
