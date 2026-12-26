@@ -321,6 +321,9 @@
         </tr>
       </tbody>
     </table>
+    <p class="sub" style="margin-top:10px;margin-bottom:0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)">
+      <strong>RV32I/M Compatibility Boundary:</strong> This core executes an <strong>SBP-specific 34-op instruction &amp; data model</strong> inside an RV32-shaped R-type encoding — it is <strong>not</strong> yet binary-compatible with unmodified two's-complement RV32I/M software. Full compatibility (integer loads/stores, signed/unsigned comparisons, branches, shifts, ABI, compiler backend, and privileged CSRs) is separate future work.
+    </p>
   </section>
 
   <section class="panel" id="selfscaling" data-title="Self-Scaling Dynamic Range">
@@ -377,7 +380,7 @@
         <tr><td><strong>Product (geometric reading)</strong><br><small><code>geo(da + db) = geo(da) &middot; geo(db)</code></small></td><td><code>MUL</code></td><td><code>a + b - ONE</code> (<code>AxMult</code>)</td><td><code>mult_mirror_add_is_product</code></td><td><code>0x33</code></td><td>7</td></tr>
         <tr><td><strong>Quotient (geometric reading)</strong><br><small><code>geo(da - db) = geo(da) / geo(db)</code></small></td><td><code>DIV</code></td><td><code>a + not_mult(b) - ONE + 1</code></td><td><code>mult_mirror_sub_is_quotient</code></td><td><code>0x33</code></td><td>7</td></tr>
         <tr><td><strong>Triple product / quotient</strong></td><td><code>MUL3</code> / <code>DIV3</code></td><td><code>a + b + c - 2&middot;ONE</code></td><td><code>mult_mirror_add_is_product</code></td><td><code>0x0B</code></td><td>7</td></tr>
-        <tr><td><strong>Reflection (dual reading)</strong><br><small><code>geo(-d) = 1/geo(d)</code> &amp; <code>off(-d) = -off(d)</code></small></td><td><code>NEG</code> / <code>RECIP</code></td><td><code>{a[W-1], ~a[W-2:0]}</code> (carry-free NOT)</td><td><code>one_neg_two_readings</code></td><td><code>0x0B</code></td><td>7</td></tr>
+        <tr><td><strong>Reflection (dual reading)</strong><br><small><code>geo(-d) = 1/geo(d)</code> &amp; <code>off(-d) = -off(d)</code></small></td><td><code>NEG</code> / <code>RECIP</code></td><td><code>{a[W-1], ~a[W-2:0]}</code> (bitwise NOT, 0 carry)</td><td><code>one_neg_two_readings</code></td><td><code>0x0B</code></td><td>7</td></tr>
         <tr><td><strong>Self-scaling log sum / product</strong></td><td><code>RADD</code> / <code>RSUB</code> / <code>RMUL</code> / <code>RDIV</code></td><td><code>&plusmn;H</code> / <code>&plusmn;Q</code> step + <code>beta &plusmn; 1</code></td><td><code>rebase_preserves_offset_reading</code></td><td><code>0x2B</code></td><td>7</td></tr>
       </tbody>
     </table>
@@ -451,7 +454,7 @@ make -C riscv/sbp_semantics verilog W=32
         <tr><td><strong>Flip-flops</strong></td><td><strong>1,350</strong> (<code>1,344</code> FDCE + <code>6</code> FDPE)</td><td><strong>1,350</strong> (<code>TRELLIS_FF</code>)</td></tr>
         <tr><td><strong>LUTs</strong></td><td><strong>2,199</strong> (LUT1: 9, LUT2: 436, LUT3: 455, LUT4: 176, LUT5: 134, LUT6: 989)</td><td><strong>3,501</strong> (<code>LUT4</code>)</td></tr>
         <tr><td><strong>Muxes</strong></td><td><code>99</code> MUXF7, <code>21</code> MUXF8</td><td><code>576</code> PFUMX, <code>244</code> L6MUX21</td></tr>
-        <tr><td><strong>Carry cells</strong></td><td><code>232</code> CARRY4</td><td><code>471</code> CCU2C</td></tr>
+        <tr><td><strong>Carry cells</strong></td><td><code>232</code> CARRY4 (physical adder synthesis)</td><td><code>471</code> CCU2C (physical adder synthesis)</td></tr>
         <tr><td><strong>Inverters</strong></td><td><code>1,489</code> INV</td><td>—</td></tr>
         <tr><td><strong>BRAM / DSP</strong></td><td><strong>0 / 0</strong></td><td><strong>0 / 0</strong></td></tr>
       </tbody>

@@ -276,6 +276,16 @@ export function renderHome() {
     `<figure class="sbp-hero-fig">${svgSbpLine()}` +
     `<figcaption><strong>Figure 1.</strong> One fixed-width W-bit word (<code>H = 2^(W−1)</code>, <code>F = 2^W</code>). Bitwise complement <code>~x = F − 1 − x</code> swaps negative and positive mirror partners and <code>−∞ ↔ +∞</code> while fixing the two unsigned sentinels <code>0</code> and <code>NaN</code>. One displacement carries both offset (linear) and geometric (log) readings.</figcaption>` +
     `</figure>` +
+    `<div class="nl-list" style="margin:12px 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg)">` +
+    `<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin-bottom:6px">Worked 8-Bit Example — Before the Terminology (<code>W = 8</code>, <code>H = 0x80 = 128</code>, <code>ONE = 0xC0 = 192</code>, <code>Q = 0x40 = 64</code>)</div>` +
+    `<p style="margin:0;font-size:13.5px;line-height:1.55;color:var(--ink)">` +
+    `<strong>1. Encode:</strong> Positive values sit above <code>H = 128</code>; unit <code>1.0</code> sits at <code>ONE = 192</code>. Take <code>a = 200</code> (offset <code>+8</code> above <code>1.0</code>) and <code>b = 208</code> (offset <code>+16</code>). ` +
+    `<strong>2. Multiply (geometric reading, mirror = <code>ONE</code>):</strong> <code>a + b − ONE = 200 + 208 − 192 = 216</code> (offset <code>+24</code> = <code>8 + 16</code> — exact in log space, zero DSPs). ` +
+    `<strong>3. Offset add (linear reading, mirror = <code>H</code>):</strong> <code>a + b − H = 200 + 208 − 128 = 280</code> → exceeds 8-bit <code>TOP = 253</code>. ` +
+    `<strong>4. Self-scale (rebase <code>β</code>):</strong> Subtract one fixed step <code>H = 128</code> and increment <code>β</code> by <code>1</code>: <code>word' = 152</code>, <code>β' = β + 1</code>. ` +
+    `Conservation is exact: <code>152 + 1 · 128 = 280</code> (<strong>0-LSB displacement error</strong>). ` +
+    `<span style="color:var(--ink2)">Note: exact displacement conservation is separate from real-number quantization error when encoding/decoding ordinary floats.</span></p>` +
+    `</div>` +
     `<h2>Pick Your Track</h2>` +
     `<div class="entries">` +
     entry("sdk.html", "Developers &amp; ML", "4–64-bit C/C++/Rust/Go/Java/JS/WASM/WebGPU SDK, live playground, and <a href='#llm'>LLM kernels</a> (RoPE, FWHT, GLU/SwiGLU).") +
