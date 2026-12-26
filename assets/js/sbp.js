@@ -246,7 +246,13 @@ function svgHomeBenchSummary() {
     `<text x="488" y="155" font-size="10.5" font-weight="700" fill="var(--accent)">1.06× faster</text>` +
     `<text x="476" y="166" font-size="9.5" fill="var(--ink2)">standard float</text>` +
     `</svg>` +
-    `<p class="sc-cap">These four checks test accuracy, stability under huge growth, complex division speed, and simple addition speed. Open the drawer below for every baseline, method, and chart.</p>` +
+    `<p class="sc-cap"><strong>What these four bars show:</strong></p>` +
+    `<ul class="sc-cap" style="margin:6px 0 0;padding-left:18px;display:grid;gap:3px">` +
+    `<li><strong>Accuracy:</strong> 8-bit SBP avoids silent rounding errors by shifting its scale step.</li>` +
+    `<li><strong>Stability:</strong> All 1,000 long random walks finish cleanly (16-bit floats break 936).</li>` +
+    `<li><strong>Complex math speed:</strong> Rotating wave division runs up to 91.7× faster via subtraction.</li>` +
+    `<li><strong>Everyday speed:</strong> Even plain addition slightly beats built-in hardware floats (1.06×).</li>` +
+    `</ul>` +
     `</div>`;
 }
 
@@ -292,38 +298,34 @@ export function renderHome() {
   ).join("");
   const host = $("#v-home");
   host.innerHTML = `<article class="doc">` +
-    `<div class="kicker">Float-free, subnormal-free integer arithmetic · Verified in Rocq/Coq 9.1.1</div>` +
+    `<div class="kicker">Simple Whole-Number Math · Checked by Computer Proofs</div>` +
     `<h1>A Sign Is a Wasted Bit.</h1>` +
-    `<p class="lead">Ordinary computer numbers spend a whole bit just to remember whether a value is positive or negative, and rely on fragile floating-point formats to handle very large or very small scales. SBP (Sign By Position) uses where a number sits on the number line instead, letting a single plain integer support both ordinary addition and logarithmic multiplication. When a calculation grows past the width of the word, a separate scale counter absorbs the overflow automatically rather than clipping to infinity. Below, you can walk through a concrete 8-bit example, try the interactive playground, explore hardware and robotics builds, or inspect the machine-checked proofs.</p>` +
+    `<p class="lead">One simple list of whole numbers replaces bulky computer decimals—making math simpler, faster, and way less likely to crash. When answers grow huge or tiny, a small scale step adjusts automatically instead of breaking.</p>` +
     `<div class="paper-acts">` +
-    `<a class="pdf-go" href="sdk.html">Try It Live →</a>` +
-    `<a class="paper-pill" href="#pubs/a-sign-is-a-wasted-bit">Read the Main Paper</a>` +
+    `<a class="pdf-go" href="try.html">Try It Live →</a>` +
+    `<a class="paper-pill" href="#sbp">Why It Matters</a>` +
     `<a class="paper-pill" href="#home-benchmarks">See How It Performs</a>` +
     `</div>` +
     `<div class="stats bench-kpis">` +
-    kpi("0% lost", "No 8-bit rounding error", "Checked across all 65,536 number pairs") +
-    kpi("Auto-scaling", "No sudden overflow wall", "Grows past normal 32-bit limits safely") +
-    kpi("1.06× faster", "8-bit integer addition", "Compared to standard hardware float add") +
-    kpi("91.7× faster", "Complex number division", "Measured with 32-bit vector instructions") +
+    kpi("0% lost", "No rounding errors", "All 65,536 8-bit number pairs") +
+    kpi("Auto-scaling", "No crash at limits", "Expands smoothly past 32-bit bounds") +
+    kpi("1.06× faster", "Everyday adding", "Beats standard hardware float add") +
+    kpi("91.7× faster", "Wave / angle divide", "Uses simple subtraction instead") +
     `</div>` +
     `<figure class="sbp-hero-fig">${svgSbpLine()}` +
     `<figcaption><strong>Figure 1.</strong> One fixed-width number line. Flipping every bit swaps negative and positive partners (and −∞ with +∞), while leaving 0 and NaN fixed. The same spacing supports both regular addition and multiplication.</figcaption>` +
     `</figure>` +
-    `<div class="nl-list" style="margin:12px 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg)">` +
-    `<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin-bottom:6px">Worked 8-Bit Example — Before the Terminology (values <code>0–255</code>, midpoint <code>128</code>, unit <code>1.0</code> at <code>192</code>)</div>` +
-    `<p style="margin:0;font-size:13.5px;line-height:1.55;color:var(--ink)">` +
-    `<strong>1. Pick two numbers:</strong> Positive values sit above the midpoint <code>128</code>, and <code>1.0</code> sits at <code>192</code>. Take <code>a = 200</code> (<code>8</code> steps above <code>1.0</code>) and <code>b = 208</code> (<code>16</code> steps above <code>1.0</code>). ` +
-    `<strong>2. Multiply by adding offsets:</strong> Using <code>192</code> as the reference, <code>a + b − 192 = 200 + 208 − 192 = 216</code> (<code>24</code> steps above <code>1.0</code>, since <code>8 + 16 = 24</code> — exact multiplication with one addition). ` +
-    `<strong>3. Add past the top of 8 bits:</strong> Using the midpoint <code>128</code> instead, <code>a + b − 128 = 200 + 208 − 128 = 280</code>, which does not fit inside an 8-bit word (top finite code <code>253</code>). ` +
-    `<strong>4. Auto-scale instead of overflowing:</strong> Subtract one fixed step of <code>128</code> and bump the separate scale counter <code>β</code> by <code>1</code>, leaving <code>word' = 152</code> and <code>β' = β + 1</code>. ` +
-    `Nothing is lost: <code>152 + 1 · 128 = 280</code> (<strong>exact step conservation</strong>). ` +
-    `<span style="color:var(--ink2)">Note: exact integer-step conservation is separate from rounding error when converting ordinary decimal or floating-point numbers in and out.</span></p>` +
-    `</div>` +
-    `<h2>Where Would You Like to Go?</h2>` +
+    `<h2 id="why-three">Why This Matters in Three Steps</h2>` +
     `<div class="entries">` +
-    entry("sdk.html", "Try It &amp; AI Experiments", "Test numbers live in your browser, download code for popular languages, or explore <a href='#llm'>AI &amp; Models</a>.") +
-    entry("#riscv", "Robots, Chips &amp; Processors", "See how tiny <a href='#arduino'>Robots &amp; Chips</a>, a single-adder <a href='#microcode'>Hardware Core</a>, and three <a href='#riscv'>Processor</a> designs use SBP.") +
-    entry("#engine", "Proof Map &amp; Papers", `Explore how every machine-checked proof connects back to the core (${DATA.modules.length} modules), plus readable <a href='#pubs'>Papers</a>.`) +
+    `<div class="entry"><div class="kicker">Step 1 · What</div><h3>Start With Ordinary Numbers</h3><p>Computers usually need separate formats for whole numbers, decimals, and scientific notation. SBP uses <strong>one plain list of whole numbers</strong> for all of them — positive and negative sit on opposite sides of the middle.</p></div>` +
+    `<div class="entry"><div class="kicker">Step 2 · What It Changes</div><h3>One Simple Operation, Not Four</h3><p>Multiply and divide become simple offsets — the same basic step as adding and subtracting. Flipping a number's bits gives you its negative or its reciprocal (<code>1 ÷ x</code>) without slow extra circuits.</p></div>` +
+    `<div class="entry"><div class="kicker">Step 3 · Why Care</div><h3>No Sudden Crashes at the Limits</h3><p>When a normal calculation gets too big or too small, it turns into infinity, zero, or an error. SBP keeps a tiny separate scale counter so calculations keep running smoothly instead of breaking.</p></div>` +
+    `</div>` +
+    `<h2>What Stakeholders Get</h2>` +
+    `<div class="entries">` +
+    entry("try.html", "Fewer Bugs &amp; Safer Software", "Eliminates silent rounding cliffs, negative-zero bugs, and sudden overflow crashes across phones, servers, and embedded code. <br><em>→ Try two numbers live</em>") +
+    entry("#riscv", "Simpler, Cheaper Hardware", "Replaces bulky floating-point and multiplier blocks with one small shared adder — less chip area, lower power, and lower cost for <a href='#arduino'>robots</a> and <a href='#microcode'>custom chips</a>.") +
+    entry("#pubs", "Independently Checked &amp; Documented", `Every core claim is backed by computer-verified mathematical proofs (${DATA.modules.length} modules) and published papers — ready for technical review and due diligence.`) +
     `</div>` +
     `<details class="tech-drawer"><summary>Show technical details: 3 visual primitives &amp; all 7 number-line families</summary>` +
     `<div class="sbp-fig-grid" style="margin-top:12px">` +
@@ -334,21 +336,117 @@ export function renderHome() {
     `<div class="nl-list">${nlRows}</div>` +
     `</details>` +
     renderHomeBenchmarks() +
-    `<div class="stats">` +
+    `<details class="tech-drawer"><summary>Show technical details &amp; project links</summary>` +
+    `<div class="stats" style="margin-top:10px">` +
     stat(DATA.modules.length, "Coq modules") + stat(nDecls, "declarations cited") +
     stat(EXPLAINERS.length, "SBP explainers") + stat(CARDS.length, "statement cards") +
     stat(PAPER_CATALOG.length, "monographs and papers") +
     `</div>` +
-    `<p class="legend"><strong>License &amp; Evaluation:</strong> Free for noncommercial research and evaluation under <a href="LICENSE.md">PolyForm Noncommercial 1.0.0 (modified: no patent license)</a>. Commercial use, patent rights, and AI/ML model training or retrieval indexing require a separate written license from the author (K.&nbsp;Grama).</p>` +
     `<p class="legend"><a href="sdk.html">SDK &amp; Playground</a> · <a href="#pubs">Publications &amp; Monographs</a> · <a href="#sbp">SBP Explainers</a> · <a href="papers/sbp-p00-ns-erh-map.html">P00 → NS → ERH visual map</a> · <a href="engine/README.md">Engine README</a></p>` +
+    `</details>` +
+    `<p class="legend"><strong>License &amp; Evaluation:</strong> Free for noncommercial research and evaluation under <a href="LICENSE.md">PolyForm Noncommercial 1.0.0 (modified: no patent license)</a>. Commercial use, patent rights, and AI/ML model training or retrieval indexing require a separate written license from the author (K.&nbsp;Grama).</p>` +
     `</article>`;
   math(host);
 }
 
-/** SBP sidebar entries: P00 first, then E01–E08. */
+const EXPLAINER_GUIDES = {
+  "explainer-01-sbp-word": {
+    label: "1. The Mirror Ruler",
+    title: "The Mirror Number Line",
+    hook: "One row of counting numbers with a mirror in the middle does the job of positive and negative stickers.",
+    svg: svgRulerMirror,
+    steps: [
+      ["What it is", "Every number lives on a simple ruler starting at zero. One half holds smaller numbers and the other half holds bigger numbers — separated by an invisible mirror."],
+      ["Simple example", "On a 0–10 ruler with the mirror at 5, spot 3 and spot 7 are twins. Hop across the mirror to turn +2 into −2 — no extra minus sign needed!"],
+      ["Why it matters", "Computers stop wasting a bit on every number and stop tripping over weird edge cases like “negative zero.”"]
+    ]
+  },
+  "explainer-02-complex-numberline": {
+    label: "2. Spiraling Numbers",
+    title: "One Spiral Covers a Whole Map",
+    hook: "Imagine winding a number line outward like a snail shell so one single list names every spot on a flat map.",
+    svg: svgComplexSpiral,
+    steps: [
+      ["What it is", "Normally you need two separate numbers (left-right and up-down) to point at a spot on a map. SBP coils distance and angle into one neat spiral."],
+      ["Simple example", "Every step outward along the spiral turns a little bit and grows a little bit — just like walking up a winding staircase."],
+      ["Why it matters", "Flipping every bit swaps any spot on the spiral directly with its opposite (1 ÷ spot) in a single step."]
+    ]
+  },
+  "explainer-03-continuous-complex-lines": {
+    label: "3. Stretching Forever",
+    title: "Stretching a Short Ruler Forever",
+    hook: "Just like zooming into a map reveals more streets, a short segment can smoothly hold every real number.",
+    svg: svgRulerMirror,
+    steps: [
+      ["What it is", "The same mirror trick that works for whole counting numbers also works smoothly when you allow infinitely tiny steps between them."],
+      ["Simple example", "Stand inside a room between 0 and 1. As you walk toward the right wall, the markings stretch out smoothly to represent bigger and bigger numbers all the way to infinity."],
+      ["Why it matters", "No abrupt edges or broken corners when scientists analyze smooth waves, curves, and motion."]
+    ]
+  },
+  "explainer-04-polar-rebase-cylinders": {
+    label: "4. Clock + Notebook",
+    title: "Turning & Stepping Together",
+    hook: "Combine the clock hand (direction) with the notebook page trick (size) to handle spinning and huge growth at once.",
+    svg: svgPolarClock,
+    steps: [
+      ["What it is", "Many real machines — robot arms, drones, speakers, and radios — spin around while growing or shrinking. Pairing a clock angle with a doubling ruler makes both effortless."],
+      ["Simple example", "To double a spinning arm’s reach and turn it a quarter-turn, just add 1 jump on the ruler and 3 hours on the clock."],
+      ["Why it matters", "Zero big angle tables, zero sudden jumps past 12 o’clock, and no crashes when the numbers get huge."]
+    ]
+  },
+  "explainer-05-master-prime-cylinders": {
+    label: "5. Prime Recipes",
+    title: "Building Numbers From Prime Bricks",
+    hook: "Every whole number has one secret recipe made of prime numbers — like colors mixed from primary paints.",
+    svg: svgNotebookTrick,
+    steps: [
+      ["What it is", "Primes (2, 3, 5, 7, 11…) can’t be broken into smaller equal pieces. SBP lets computers line up each prime’s count on its own neat track."],
+      ["Simple example", "12 is always 2×2×3 — two “2” bricks and one “3” brick. Multiplying two numbers just stacks their bricks together!"],
+      ["Why it matters", "Checking how numbers factor, share patterns, and stay balanced becomes visual and simple to verify."]
+    ]
+  },
+  "explainer-06-arithmetic-tensor-cylinders": {
+    label: "6. Stacking Lego Rules",
+    title: "Stacking Simple Rules Like Lego Bricks",
+    hook: "Once you know one mirror-line rule, you can stack copies side by side to handle grids, shapes, and physics.",
+    svg: svgCylinderStack,
+    steps: [
+      ["What it is", "Instead of inventing brand-new math for every big problem, SBP stacks identical simple lines into grids and bundles."],
+      ["Simple example", "Just as a flat photo is made of rows and columns of tiny dots, complex grids and 3D transforms are built from rows of simple mirror numbers."],
+      ["Why it matters", "One tiny, verified rulebook powers everything from tiny gadgets up to heavy math."]
+    ]
+  },
+  "explainer-07-polyhedra-universal-solver": {
+    label: "7. Rule-Checking Shapes",
+    title: "Shapes That Check Rules Automatically",
+    hook: "Draw a fence around all the allowed answers — if your dot lands inside the fence, every rule passes!",
+    svg: svgCoreHero,
+    steps: [
+      ["What it is", "Hard math problems often boil down to checking dozens of “must be bigger than” rules at once. Each rule draws one flat wall."],
+      ["Simple example", "Three walls form a triangle; six walls form a box. Any spot inside the box obeys all six rules at the exact same time."],
+      ["Why it matters", "Turns tangled checklists into one simple geometric yes/no check that a computer can verify reliably."]
+    ]
+  },
+  "explainer-08-log-logpolar-complex-irrational": {
+    label: "8. Doubling Rulers",
+    title: "Doubling Rulers & Unfinished Decimals",
+    hook: "When numbers double at every step, multiplying feels like adding — and even endless decimals fit cleanly.",
+    svg: svgDoublingRuler,
+    steps: [
+      ["What it is", "On a doubling ruler (1, 2, 4, 8, 16…), every equal step multiplies instead of adding. That works for normal numbers and endless decimals like √2 too."],
+      ["Simple example", "4 is 2 jumps from 1, and 8 is 3 jumps from 1. Put them together: 2 + 3 = 5 jumps → 32 (4 × 8)."],
+      ["Why it matters", "Huge and tiny numbers share the same smooth spacing, so detail doesn’t vanish near zero."]
+    ]
+  }
+};
+
+/** SBP sidebar entries: P00 first, then friendly E01–E08. */
 export function sbpEntries() {
-  return [{ id: P00_ID, num: "P00", label: "Core foundations" },
-    ...EXPLAINERS.map((c) => ({ id: c.slug, num: ePad(c), label: c.title.split(":")[0] }))];
+  return [{ id: P00_ID, num: "Start", label: "The Big Picture" },
+    ...EXPLAINERS.map((c) => {
+      const g = EXPLAINER_GUIDES[c.slug];
+      return { id: c.slug, num: ePad(c), label: g ? g.label.replace(/^\d+\.\s*/, "") : c.title.split(":")[0] };
+    })];
 }
 
 function svgCoreHero() {
@@ -364,56 +462,307 @@ function svgCoreHero() {
     `</svg>`;
 }
 
+function svgRulerMirror() {
+  const nums = [0,1,2,3,4,5,6,7,8,9,10];
+  const xOf = (n) => 30 + n * 64;
+  return `<svg viewBox="0 0 700 132" role="img" aria-label="A simple 0 to 10 ruler with a mirror at 5 showing twin numbers">` +
+    `<line x1="30" y1="68" x2="670" y2="68" stroke="var(--ink2)" stroke-width="2.5"/>` +
+    `<line x1="${xOf(5)}" y1="26" x2="${xOf(5)}" y2="108" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="5 4"/>` +
+    `<text x="${xOf(5)}" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">MIRROR (middle)</text>` +
+    `<path d="M ${xOf(3)} 56 Q ${xOf(5)} 22 ${xOf(7)} 56" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="4 3"/>` +
+    `<path d="M ${xOf(1)} 56 Q ${xOf(5)} 6 ${xOf(9)} 56" fill="none" stroke="var(--warn-ink, #92400e)" stroke-width="1.6" stroke-dasharray="4 3"/>` +
+    nums.map((n) => {
+      const xp = xOf(n);
+      const fill = n < 5 ? "var(--warn-ink, #92400e)" : (n > 5 ? "var(--accent)" : "var(--ink)");
+      const lbl = n < 5 ? `${n - 5}` : (n > 5 ? `+${n - 5}` : "0");
+      return `<circle cx="${xp}" cy="68" r="${n===5?6:4.5}" fill="${fill}"/>` +
+        `<text x="${xp}" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${n}</text>` +
+        `<text x="${xp}" y="108" text-anchor="middle" font-size="10.5" fill="${fill}">(${lbl})</text>`;
+    }).join("") +
+    `<text x="350" y="126" text-anchor="middle" font-size="10.5" fill="var(--ink2)">Top number = plain spot on the ruler · Bottom number in ( ) = distance from the mirror</text>` +
+    `</svg>`;
+}
+
+function svgDoublingRuler() {
+  const vals = ["1/8", "1/4", "1/2", "1", "2", "4", "8", "16", "32"];
+  const steps = [-3, -2, -1, 0, 1, 2, 3, 4, 5];
+  const xOf = (i) => 52 + i * 74;
+  return `<svg viewBox="0 0 700 132" role="img" aria-label="A doubling ruler where jumping steps multiplies numbers">` +
+    `<line x1="52" y1="74" x2="644" y2="74" stroke="var(--ink2)" stroke-width="2.5"/>` +
+    `<line x1="${xOf(3)}" y1="28" x2="${xOf(3)}" y2="108" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="5 4"/>` +
+    `<text x="${xOf(3)}" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">START AT 1</text>` +
+    // Show 4 (step +2) + 3 jumps = 32 (step +5)
+    `<path d="M ${xOf(5)} 62 Q ${xOf(6.5)} 30 ${xOf(8)} 62" fill="none" stroke="var(--accent)" stroke-width="2"/>` +
+    `<text x="${xOf(6.5)}" y="39" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">+3 jumps → 4 × 8 = 32!</text>` +
+    // Show flip 8 <-> 1/8
+    `<path d="M ${xOf(0)} 86 Q ${xOf(3)} 120 ${xOf(6)} 86" fill="none" stroke="var(--warn-ink, #92400e)" stroke-width="1.8" stroke-dasharray="4 3"/>` +
+    `<text x="${xOf(3)}" y="118" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--warn-ink, #92400e)">same 3 jumps, opposite side: 8 ↔ 1/8</text>` +
+    vals.map((v, i) => {
+      const xp = xOf(i);
+      const fill = i < 3 ? "var(--warn-ink, #92400e)" : (i > 3 ? "var(--accent)" : "var(--ink)");
+      return `<circle cx="${xp}" cy="74" r="${i===3?6:4.5}" fill="${fill}"/>` +
+        `<text x="${xp}" y="62" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">${v}</text>` +
+        `<text x="${xp}" y="94" text-anchor="middle" font-size="9.5" fill="${fill}">${steps[i]===0?"0":(steps[i]>0?"+"+steps[i]:steps[i])}</text>`;
+    }).join("") +
+    `</svg>`;
+}
+
+function svgNotebookTrick() {
+  return `<svg viewBox="0 0 700 100" role="img" aria-label="Turning to page 2 when counting past 9 so you never run out of room">` +
+    `<rect x="24" y="18" width="290" height="64" rx="10" fill="var(--page)" stroke="var(--line)" stroke-width="1.5"/>` +
+    `<text x="169" y="38" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Page 1 (spots 0–9)</text>` +
+    `<text x="169" y="60" text-anchor="middle" font-size="12" fill="var(--ink2)">0 · 1 · 2 · 3 · 4 · 5 · 6 · 7 · 8 · <tspan font-weight="700" fill="var(--warn-ink, #92400e)">9 (full!)</tspan></text>` +
+    `<path d="M 322 50 L 372 50" stroke="var(--accent)" stroke-width="2.5"/>` +
+    `<polygon points="376,50 367,44 367,56" fill="var(--accent)"/>` +
+    `<text x="348" y="40" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">turn page</text>` +
+    `<rect x="386" y="18" width="290" height="64" rx="10" fill="var(--accent-bg)" stroke="var(--accent-bd)" stroke-width="1.5"/>` +
+    `<text x="531" y="38" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">Page 2 (spots 10–19)</text>` +
+    `<text x="531" y="60" text-anchor="middle" font-size="12" fill="var(--ink)">spot <tspan font-weight="700" fill="var(--accent)">2</tspan> on Page 2 = <tspan font-weight="700" fill="var(--accent)">12</tspan> (nothing lost!)</text>` +
+    `</svg>`;
+}
+
+function svgPolarClock() {
+  return `<svg viewBox="0 0 700 144" role="img" aria-label="Polar math as a clock hand direction plus a distance arrow">` +
+    // Left clock circle
+    `<circle cx="150" cy="72" r="52" fill="var(--page)" stroke="var(--line)" stroke-width="2"/>` +
+    `<circle cx="150" cy="72" r="4" fill="var(--ink)"/>` +
+    // Ticks 12, 3, 6, 9
+    `<text x="150" y="34" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink2)">12</text>` +
+    `<text x="190" y="76" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink2)">3</text>` +
+    `<text x="150" y="116" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink2)">6</text>` +
+    `<text x="110" y="76" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink2)">9</text>` +
+    // Start hand (1 o'clock-ish)
+    `<line x1="150" y1="72" x2="173" y2="40" stroke="var(--ink2)" stroke-width="2.5" stroke-dasharray="3 2"/>` +
+    // End hand (4 o'clock-ish)
+    `<line x1="150" y1="72" x2="192" y2="90" stroke="var(--accent)" stroke-width="3"/>` +
+    `<path d="M 176 46 A 34 34 0 0 1 186 84" fill="none" stroke="var(--accent)" stroke-width="2"/>` +
+    `<text x="220" y="68" font-size="11" font-weight="700" fill="var(--accent)">+ turn</text>` +
+    // Right simple formula cards
+    `<rect x="295" y="24" width="380" height="42" rx="8" fill="var(--accent-bg)" stroke="var(--accent-bd)" stroke-width="1.4"/>` +
+    `<text x="315" y="42" font-size="11.5" font-weight="700" fill="var(--accent)">Direction = clock hand (just add hours!)</text>` +
+    `<text x="315" y="57" font-size="11" fill="var(--ink)">Start at 2 o’clock, turn +3 → 5 o’clock (past 12 wraps cleanly)</text>` +
+    `<rect x="295" y="76" width="380" height="42" rx="8" fill="var(--page)" stroke="var(--line)" stroke-width="1.4"/>` +
+    `<text x="315" y="94" font-size="11.5" font-weight="700" fill="var(--ink)">Distance = jumps on the doubling ruler</text>` +
+    `<text x="315" y="109" font-size="11" fill="var(--ink2)">Stretch or shrink by adding or subtracting jumps</text>` +
+    `</svg>`;
+}
+
+function svgRangeVsPrecision() {
+  return `<svg viewBox="0 0 880 412" style="display:block;width:100%;max-width:980px;height:auto;margin:0 auto" role="img" aria-label="Dynamic range versus precision showing SBP default curve, shaded shadow of tighter and wider bases, and standard computer floats">` +
+    `<defs>` +
+    `<clipPath id="rvp-clip"><rect x="92" y="44" width="746" height="294" rx="2"/></clipPath>` +
+    `<linearGradient id="rvp-band" x1="0" y1="0" x2="1" y2="1">` +
+    `<stop offset="0%" stop-color="var(--accent)" stop-opacity="0.22"/>` +
+    `<stop offset="100%" stop-color="var(--accent)" stop-opacity="0.09"/>` +
+    `</linearGradient>` +
+    `</defs>` +
+    // Soft plot background frame
+    `<rect x="92" y="44" width="746" height="294" fill="var(--page)" stroke="var(--line)" stroke-width="1.2"/>` +
+    // Vertical gridlines & X labels (decades, log10)
+    `<line x1="158.3" y1="44" x2="158.3" y2="338" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>` +
+    `<text x="158.3" y="357" text-anchor="middle" font-size="11.5" fill="var(--ink2)">1</text>` +
+    `<line x1="268.8" y1="44" x2="268.8" y2="338" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>` +
+    `<text x="268.8" y="357" text-anchor="middle" font-size="11.5" fill="var(--ink2)">10</text>` +
+    `<line x1="379.3" y1="44" x2="379.3" y2="338" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>` +
+    `<text x="379.3" y="357" text-anchor="middle" font-size="11.5" fill="var(--ink2)">100</text>` +
+    `<line x1="489.9" y1="44" x2="489.9" y2="338" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>` +
+    `<text x="489.9" y="357" text-anchor="middle" font-size="11.5" fill="var(--ink2)">1,000</text>` +
+    `<line x1="600.4" y1="44" x2="600.4" y2="338" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>` +
+    `<text x="600.4" y="357" text-anchor="middle" font-size="11.5" fill="var(--ink2)">10k</text>` +
+    `<line x1="710.9" y1="44" x2="710.9" y2="338" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>` +
+    `<text x="710.9" y="357" text-anchor="middle" font-size="11.5" fill="var(--ink2)">100k</text>` +
+    `<line x1="821.4" y1="44" x2="821.4" y2="338" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>` +
+    `<text x="821.4" y="357" text-anchor="middle" font-size="11.5" fill="var(--ink2)">1M</text>` +
+    // Horizontal gridlines & Y labels (bits)
+    `<line x1="92" y1="319.0" x2="838" y2="319.0" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>` +
+    `<text x="82" y="323" text-anchor="end" font-size="11.5" fill="var(--ink2)">0</text>` +
+    `<line x1="92" y1="281.1" x2="838" y2="281.1" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>` +
+    `<text x="82" y="285" text-anchor="end" font-size="11.5" fill="var(--ink2)">8</text>` +
+    `<line x1="92" y1="243.2" x2="838" y2="243.2" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>` +
+    `<text x="82" y="247" text-anchor="end" font-size="11.5" fill="var(--ink2)">16</text>` +
+    `<line x1="92" y1="205.2" x2="838" y2="205.2" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>` +
+    `<text x="82" y="209" text-anchor="end" font-size="11.5" fill="var(--ink2)">24</text>` +
+    `<line x1="92" y1="167.3" x2="838" y2="167.3" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>` +
+    `<text x="82" y="171" text-anchor="end" font-size="11.5" fill="var(--ink2)">32</text>` +
+    `<line x1="92" y1="129.4" x2="838" y2="129.4" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>` +
+    `<text x="82" y="133" text-anchor="end" font-size="11.5" fill="var(--ink2)">40</text>` +
+    `<line x1="92" y1="91.4" x2="838" y2="91.4" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>` +
+    `<text x="82" y="95" text-anchor="end" font-size="11.5" fill="var(--ink2)">48</text>` +
+    `<line x1="92" y1="53.5" x2="838" y2="53.5" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>` +
+    `<text x="82" y="57" text-anchor="end" font-size="11.5" fill="var(--ink2)">56</text>` +
+    // Axis titles & chart title
+    `<text x="465" y="24" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">Range vs. Detail — Picking a Number Size (and Changing the Base)</text>` +
+    `<text x="465" y="381" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">How Wide the Range Is (digits from smallest to largest, log scale)</text>` +
+    `<text x="28" y="191" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)" transform="rotate(-90 28 191)">Bits of Detail Kept</text>` +
+    // Clipped curves & shaded shadow band
+    `<g clip-path="url(#rvp-clip)">` +
+    `<polygon points="67.8,300.9 86.1,291.4 122.9,286.6 190.5,258.2 323.5,201.3 423.3,139.6 556.4,82.7 809.4,118.8 676.4,175.7 576.6,237.4 443.5,294.3 375.9,322.7 339.1,327.4 320.9,336.9" fill="url(#rvp-band)"/>` +
+    `<polyline points="67.8,300.9 86.1,291.4 122.9,286.6 190.5,258.2 323.5,201.3 423.3,139.6 556.4,82.7" fill="none" stroke="var(--accent)" stroke-opacity="0.5" stroke-width="1.5" stroke-dasharray="5 4"/>` +
+    `<polyline points="168.8,315.3 187.0,305.8 223.8,301.0 291.4,272.6 424.5,215.7 524.3,154.0 657.4,97.1" fill="none" stroke="var(--accent)" stroke-opacity="0.3" stroke-width="1.3" stroke-dasharray="2 4"/>` +
+    `<polyline points="320.9,336.9 339.1,327.4 375.9,322.7 443.5,294.3 576.6,237.4 676.4,175.7 809.4,118.8" fill="none" stroke="var(--accent)" stroke-opacity="0.5" stroke-width="1.5" stroke-dasharray="5 4"/>` +
+    // Main SBP base e curve
+    `<polyline points="128.7,309.5 147.0,300.1 183.8,295.3 251.4,266.9 384.4,210.0 484.2,148.3 617.3,91.4" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `</g>` +
+    // Shadow edge labels (cleanly positioned outside curves with subtle halo)
+    `<text x="546" y="71" text-anchor="end" font-size="10.5" font-weight="600" fill="var(--accent)" stroke="var(--page)" stroke-width="3" paint-order="stroke">tighter base (plastic: +1.8 bits)</text>` +
+    `<text x="822" y="138" text-anchor="end" font-size="10.5" font-weight="600" fill="var(--accent)" stroke="var(--page)" stroke-width="3" paint-order="stroke">extreme base (N_A: ~779k digits)</text>` +
+    // SBP points (clean ringed circles)
+    `<circle cx="128.7" cy="309.5" r="5.2" fill="var(--accent)" stroke="var(--page)" stroke-width="1.8"/>` +
+    `<circle cx="147.0" cy="300.1" r="4.6" fill="var(--accent)" stroke="var(--page)" stroke-width="1.6"/>` +
+    `<circle cx="183.8" cy="295.3" r="5.2" fill="var(--accent)" stroke="var(--page)" stroke-width="1.8"/>` +
+    `<circle cx="251.4" cy="266.9" r="5.5" fill="var(--accent)" stroke="var(--page)" stroke-width="1.8"/>` +
+    `<circle cx="384.4" cy="210.0" r="5.8" fill="var(--accent)" stroke="var(--page)" stroke-width="1.8"/>` +
+    `<circle cx="484.2" cy="148.3" r="5.8" fill="var(--accent)" stroke="var(--page)" stroke-width="1.8"/>` +
+    `<circle cx="617.3" cy="91.4" r="6" fill="var(--accent)" stroke="var(--page)" stroke-width="2"/>` +
+    // SBP labels (zero overlaps)
+    `<text x="120" y="324" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)" stroke="var(--page)" stroke-width="3" paint-order="stroke">SBP4</text>` +
+    `<text x="176" y="282" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)" stroke="var(--page)" stroke-width="3" paint-order="stroke">SBP8</text>` +
+    `<text x="241" y="253" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)" stroke="var(--page)" stroke-width="3" paint-order="stroke">SBP16</text>` +
+    `<text x="394" y="199" text-anchor="start" font-size="11" font-weight="700" fill="var(--accent)" stroke="var(--page)" stroke-width="3" paint-order="stroke">SBP32</text>` +
+    `<text x="494" y="140" text-anchor="start" font-size="11" font-weight="700" fill="var(--accent)" stroke="var(--page)" stroke-width="3" paint-order="stroke">SBP48</text>` +
+    `<text x="629" y="95" text-anchor="start" font-size="11.5" font-weight="700" fill="var(--accent)" stroke="var(--page)" stroke-width="3" paint-order="stroke">SBP64</text>` +
+    // Standard float markers (amber squares)
+    `<rect x="201.5" y="300.3" width="9" height="9" rx="1.5" fill="var(--warn-ink, #92400e)" stroke="var(--page)" stroke-width="1.5"/>` +
+    `<text x="214" y="317" text-anchor="start" font-size="10" font-weight="600" fill="var(--ink2)" stroke="var(--page)" stroke-width="3" paint-order="stroke">FP8</text>` +
+    `<rect x="260.8" y="267.1" width="9" height="9" rx="1.5" fill="var(--warn-ink, #92400e)" stroke="var(--page)" stroke-width="1.5"/>` +
+    `<text x="275" y="276" text-anchor="start" font-size="10" font-weight="600" fill="var(--ink2)" stroke="var(--page)" stroke-width="3" paint-order="stroke">FP16</text>` +
+    `<rect x="361.7" y="281.3" width="9" height="9" rx="1.5" fill="var(--warn-ink, #92400e)" stroke="var(--page)" stroke-width="1.5"/>` +
+    `<text x="357" y="290" text-anchor="end" font-size="10" font-weight="600" fill="var(--ink2)" stroke="var(--page)" stroke-width="3" paint-order="stroke">BF16</text>` +
+    `<rect x="362.0" y="205.5" width="9" height="9" rx="1.5" fill="var(--warn-ink, #92400e)" stroke="var(--page)" stroke-width="1.5"/>` +
+    `<text x="356" y="214" text-anchor="end" font-size="10.5" font-weight="600" fill="var(--ink2)" stroke="var(--page)" stroke-width="3" paint-order="stroke">f32</text>` +
+    `<rect x="462.1" y="68.0" width="9" height="9" rx="1.5" fill="var(--warn-ink, #92400e)" stroke="var(--page)" stroke-width="1.5"/>` +
+    `<text x="456" y="76" text-anchor="end" font-size="10.5" font-weight="600" fill="var(--ink2)" stroke="var(--page)" stroke-width="3" paint-order="stroke">f64</text>` +
+    // f128 off-top callout arrow
+    `<line x1="599.7" y1="68" x2="599.7" y2="51" stroke="var(--warn-ink, #92400e)" stroke-width="2" stroke-dasharray="3 2"/>` +
+    `<polygon points="599.7,46 594.7,55 604.7,55" fill="var(--warn-ink, #92400e)"/>` +
+    `<text x="611" y="59" text-anchor="start" font-size="10.2" font-weight="600" fill="var(--ink2)" stroke="var(--page)" stroke-width="3" paint-order="stroke">f128 ↑ (9.9k digits, 112 bits)</text>` +
+    // Clean bottom legend bar
+    `<circle cx="152" cy="401" r="4.8" fill="var(--accent)"/>` +
+    `<text x="163" y="405" font-size="10.8" font-weight="600" fill="var(--ink)">SBP default (base e)</text>` +
+    `<rect x="315" y="395.5" width="18" height="10" rx="2" fill="var(--accent)" fill-opacity="0.18" stroke="var(--accent)" stroke-dasharray="3 2"/>` +
+    `<text x="340" y="405" font-size="10.8" font-weight="600" fill="var(--accent)">Base shadow (tight plastic ↔ extreme N_A)</text>` +
+    `<rect x="614" y="396" width="9.5" height="9.5" rx="1.5" fill="var(--warn-ink, #92400e)"/>` +
+    `<text x="630" y="405" font-size="10.8" font-weight="600" fill="var(--ink2)">Standard computer floats (fixed)</text>` +
+    `</svg>`;
+}
+
 function renderP00() {
   const mods = P00_MODS();
+  const lessonLinks = EXPLAINERS.map((c) =>
+    `<a class="paper-pill" href="#sbp/${esc(c.slug)}">${esc(ePad(c))}: ${esc(c.title.split(":")[0])}</a>`
+  ).join("");
   return `<article class="doc">` +
     `<div class="sub-hero">` +
     `<div>` +
-    `<div class="kicker">SBP · Start Here</div>` +
-    `<h1>How One Integer Replaces Float, Sign, and Division.</h1>` +
-    `<p class="lead">This section introduces Sign By Position from scratch, with no formal-methods background required. It explains how a single plain integer can store a sign by its position on the line, invert itself by flipping its bits, and handle multiplication and scaling without floating-point hardware. Read the overview here, then work through the eight short explainers in order, each paired with an interactive workbook and diagram.</p>` +
+    `<div class="kicker">How It Works · A Real Walkthrough</div>` +
+    `<h1>The Stepping-Stone Guide to SBP</h1>` +
+    `<p class="lead">Let’s walk through five concrete examples using ordinary rulers and a notebook. In two minutes, you’ll see exactly how SBP replaces signs, slows-downs, and crashes — without a single fancy math word.</p>` +
     `<div class="sub-hero-acts">` +
-    `<a class="pdf-go" href="#sbp/explainer-01-sbp-word">Start E01: The SBP Word →</a>` +
-    `<a class="paper-pill" href="sdk.html">Try Live SDK</a>` +
+    `<a class="pdf-go" href="#lesson-1">Start Lesson 1 ↓</a>` +
+    `<a class="paper-pill" href="try.html">Try Live Calculator</a>` +
     `</div>` +
     `</div>` +
     `<div class="sub-hero-vis">${svgCoreHero()}</div>` +
     `</div>` +
+
+    `<h2 id="lesson-1">1. A Mirror Ruler Replaces “Plus” and “Minus”</h2>` +
+    `<p style="font-size:15px;line-height:1.6;max-width:72ch">Picture a plain ruler numbered <strong>0 to 10</strong>, with a mirror sitting right at <strong>5</strong>. Every number below 5 has a twin the exact same distance above 5: <strong>3 and 7</strong> are each 2 steps from the mirror, and <strong>1 and 9</strong> are each 4 steps away. Because the ruler already tells you which side you’re on, computers don’t need an extra “+” or “−” sticker on every number.</p>` +
+    `<div class="summary-chart">${svgRulerMirror()}</div>` +
+
+    `<h2>2. Adding and Subtracting Is Just Walking</h2>` +
+    `<p style="font-size:15px;line-height:1.6;max-width:72ch">Say you want to compute <strong>+2 plus +3</strong>. On the mirror ruler, <strong>+2</strong> lives at spot <strong>7</strong> (two steps right of the mirror). Walk 3 steps right and you land on spot <strong>10</strong> — which is <strong>+5</strong>! Want to add <strong>−2</strong> instead? Just hop to its twin on the left side (spot <strong>3</strong>) and walk the same way. One simple walking rule handles both positive and negative numbers without switching modes.</p>` +
+
+    `<h2>3. Multiplying Becomes Jumping on a Doubling Ruler</h2>` +
+    `<p style="font-size:15px;line-height:1.6;max-width:72ch">Now imagine writing numbers that <strong>double</strong> at each step instead of going up by one: <strong>1, 2, 4, 8, 16, 32</strong>. Look what happens when you count jumps from <strong>1</strong>: <strong>4</strong> is <strong>2 jumps</strong> right, and <strong>8</strong> is <strong>3 jumps</strong> right. Add the jumps (<strong>2 + 3 = 5 jumps</strong>) and you land right on <strong>32</strong> — which is <strong>4 × 8</strong>! You multiplied just by adding jumps.</p>` +
+    `<div class="summary-chart">${svgDoublingRuler()}</div>` +
+
+    `<h2>4. Dividing and Flipping Uses the Mirror Too</h2>` +
+    `<p style="font-size:15px;line-height:1.6;max-width:72ch">Look at the bottom arc in the picture above. <strong>8</strong> is <strong>3 jumps right</strong> of 1. Jump <strong>3 jumps left</strong> of 1 instead, and you land on <strong>1/8</strong>. Dividing by 8 is just going 3 steps the other way — the exact same trick that swapped <strong>+2</strong> and <strong>−2</strong> on the first ruler. That’s why flipping a number upside down in SBP feels like flicking a light switch instead of doing long division.</p>` +
+
+    `<h2>5. The Notebook Page Trick (Never Running Out of Room)</h2>` +
+    `<p style="font-size:15px;line-height:1.6;max-width:72ch">Every computer number has a limit, like a ruler that stops at <strong>9</strong>. Ordinary computer math often gives up or breaks when you count past the end. SBP acts like a notebook: when you count past <strong>9</strong> to get <strong>12</strong>, it simply turns to <strong>Page 2</strong> and points to spot <strong>2</strong>. You keep your exact spot, and the tiny page number remembers how far you climbed.</p>` +
+    `<div class="summary-chart">${svgNotebookTrick()}</div>` +
+
+    `<h2>6. Turning &amp; Distance (Polar Math) — The Clock Trick</h2>` +
+    `<p style="font-size:15px;line-height:1.6;max-width:72ch">Instead of saying “walk 3 steps sideways and 4 steps up,” you can describe any spot with just <strong>two simple numbers</strong>: <strong>which way to point</strong> (like a clock hand) and <strong>how far to walk</strong> (on the doubling ruler). To spin a robot arm or a wave, you just <strong>add hours on the clock</strong>. When the hand passes 12, it wraps right back around to 1 — no tricky jumps, no big angle tables.</p>` +
+    `<div class="summary-chart">${svgPolarClock()}</div>` +
+
+    `<h2 id="range-vs-prec">7. How Big vs. How Detailed (Picking the Right Size)</h2>` +
+    `<p style="font-size:15px;line-height:1.6;max-width:72ch">Every number size makes a simple trade: <strong>how wide a range</strong> it covers (tiny to gigantic) versus <strong>how fine the detail</strong> is (how many decimal places you keep). Small sizes like <strong>4–16 bit</strong> fit tiny sensors and robots. Bigger sizes like <strong>32–64 bit</strong> cover everyday apps and huge scientific numbers — and with <strong>64 bits</strong>, SBP reaches even wider than standard 128-bit computer floats.</p>` +
+    `<div class="summary-chart">${svgRangeVsPrecision()}<p class="sc-cap"><strong>What the shaded shadow means:</strong> Changing SBP’s counting step (its “base”) slides the whole line diagonally. A smaller step (<code>plastic</code>) zooms in for <strong>+1.8 extra bits of detail</strong>; a giant step (<code>N_A</code>) stretches reach all the way out to <strong>~779,000 decades</strong> in just 64 bits. Standard floats are locked to one spot.</p></div>` +
+
+    `<h2>Side-by-Side: Everyday Computer Math vs. SBP</h2>` +
+    `<div class="tbl-wrap"><table style="width:100%;border-collapse:collapse;font-size:14.5px;margin:8px 0 18px">` +
+    `<thead><tr><th style="text-align:left;padding:8px 10px;border-bottom:2px solid var(--line)">Job</th><th style="text-align:left;padding:8px 10px;border-bottom:2px solid var(--line)">Ordinary Computer Math</th><th style="text-align:left;padding:8px 10px;border-bottom:2px solid var(--line)">SBP Ruler</th></tr></thead>` +
+    `<tbody>` +
+    `<tr><td style="padding:8px 10px;border-bottom:1px solid var(--line)"><strong>Knowing + or −</strong></td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Spends an extra label on every number</td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Left or right side of the mirror</td></tr>` +
+    `<tr><td style="padding:8px 10px;border-bottom:1px solid var(--line)"><strong>Multiplying</strong></td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Needs a big separate multiplier circuit</td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Just adds jumps on the doubling ruler</td></tr>` +
+    `<tr><td style="padding:8px 10px;border-bottom:1px solid var(--line)"><strong>Flipping (1 ÷ x)</strong></td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Many slow division steps</td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">One hop across the mirror</td></tr>` +
+    `<tr><td style="padding:8px 10px;border-bottom:1px solid var(--line)"><strong>Growing too big</strong></td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Turns into “infinity” or crashes</td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Turns to the next notebook page</td></tr>` +
+    `<tr><td style="padding:8px 10px;border-bottom:1px solid var(--line)"><strong>Turning &amp; waves (polar)</strong></td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Needs slow angle tables &amp; extra multiplies</td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Adds clock hours + ruler jumps</td></tr>` +
+    `</tbody></table></div>` +
+
+    `<h2>Want to Practice? (Completely Optional)</h2>` +
+    `<p style="color:var(--ink2);font-size:14.5px;margin:0 0 12px">Now that you know how the two rulers and the notebook work, try plugging in real numbers or open a practice workbook if you like hands-on puzzles.</p>` +
     `<div class="paper-acts">` +
-    `<a class="paper-pill" href="papers/cards/explainer-01-sbp-word-workbook.html">E01 Workbook</a>` +
+    `<a class="pdf-go" href="try.html">Try Two Numbers Live →</a>` +
+    `<a class="paper-pill" href="papers/cards/explainer-01-sbp-word-workbook.html">Optional: Practice Workbook</a>` +
+    `<a class="paper-pill" href="#arduino">See It Move a Robot</a>` +
+    `</div>` +
+
+    `<details class="tech-drawer"><summary>Show all 8 lessons &amp; technical details (for engineers)</summary>` +
+    `<div class="paper-acts" style="margin:8px 0 12px">${lessonLinks}</div>` +
+    `<div class="paper-acts" style="margin:0 0 12px">` +
     `<a class="paper-pill" href="#engine/fractal/P00_NumberLine">Open in Proof Map</a>` +
     `<button type="button" class="hw-btn" data-hw="explainer-01-sbp-word">&#9889; Run on hardware</button>` +
     `</div>` +
-    `<h2>Core Foundation Modules (${mods.length})</h2>` +
     `<ul class="mod-list">${mods.map((m) => `<li>${modLink(m.name)}<br><span>${esc(m.title)}</span></li>`).join("")}</ul>` +
+    `</details>` +
     `</article>`;
 }
 
 function renderExplainer(c) {
+  const g = EXPLAINER_GUIDES[c.slug];
   const paras = (c.detailed_overview || []).map((t) => `<p>${prose(t)}</p>`).join("");
+  const title = g ? g.title : c.title;
+  const hook = g ? g.hook : "This short lesson explores one building block of SBP in plain language.";
+  const fig = g ? g.svg() : svgCoreHero();
+  const cards = g
+    ? `<div class="entries">` + g.steps.map(([k, v]) =>
+        `<div class="entry"><div class="kicker">${esc(k)}</div><p style="margin:4px 0 0;font-size:14.5px;line-height:1.55">${esc(v)}</p></div>`
+      ).join("") + `</div>`
+    : "";
   return `<article class="doc">` +
     `<div class="sub-hero">` +
     `<div>` +
-    `<div class="kicker">SBP Explainer ${ePad(c)} · ${esc(c.cluster)}</div>` +
-    `<h1>${esc(c.title)}</h1>` +
-    `<p class="lead">This explainer walks through one building block of Sign By Position in plain language, paired with an interactive workbook and flowchart so you can test the idea yourself. No formal-methods background is needed to follow along — the detailed technical summary and machine-checked declarations appear right below.</p>` +
+    `<div class="kicker">Lesson ${ePad(c)} · Plain English</div>` +
+    `<h1>${esc(title)}</h1>` +
+    `<p class="lead">${esc(hook)}</p>` +
     `<div class="sub-hero-acts">` +
-    `<a class="pdf-go" href="${page(c, "-workbook.html")}">Open Workbook (${c.n_ex} exercises)</a>` +
-    `<a class="paper-pill" href="${page(c, ".pdf")}" target="_blank" rel="noopener">PDF</a>` +
+    `<a class="pdf-go" href="try.html">Try Two Numbers Live →</a>` +
+    `<a class="paper-pill" href="#sbp">← Back to Big Picture</a>` +
     `</div>` +
     `</div>` +
     `<div class="sub-hero-vis">${svgCoreHero()}</div>` +
     `</div>` +
-    `<div><span class="chip st-${c.status}">${STATUS[c.status]}</span></div>` +
-    `<p>${prose(c.coq_summary)}</p>` +
-    paras +
+    `<div class="summary-chart">${fig}</div>` +
+    cards +
+    `<h2>Want to Practice? (Optional)</h2>` +
+    `<p style="color:var(--ink2);font-size:14.5px;margin:0 0 12px">If you’d like hands-on exercises or a printable guide for this lesson, choose an option below.</p>` +
     `<div class="paper-acts">` +
-    `<a class="paper-pill" href="${page(c, "-flowchart.html")}">Flowchart</a>` +
+    `<a class="paper-pill" href="${page(c, "-workbook.html")}">Optional: Practice Workbook (${c.n_ex} exercises)</a>` +
+    `<a class="paper-pill" href="${page(c, "-flowchart.html")}">Visual Flowchart</a>` +
+    `<a class="paper-pill" href="${page(c, ".pdf")}" target="_blank" rel="noopener">Printable PDF</a>` +
     `<button type="button" class="hw-btn" data-hw="${esc(c.slug)}">&#9889; Run on hardware</button>` +
     `</div>` +
+    `<details class="tech-drawer"><summary>Show technical details (proofs, status &amp; modules)</summary>` +
+    `<div style="margin-bottom:8px"><span class="chip st-${c.status}">${STATUS[c.status]}</span></div>` +
+    `<p>${prose(c.coq_summary)}</p>` +
+    paras +
     noteBlock(c.status_note) +
     coqDeclBlock(c) +
     `<h2>Coq modules</h2><p>${c.modules.map(modLink).join(" ")}</p>` +
+    `</details>` +
     `</article>`;
 }
 

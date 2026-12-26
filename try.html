@@ -1,0 +1,205 @@
+<!doctype html>
+<!-- License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+     Copyright (c) 2026 kgrama. No patent license is granted. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try SBP Live — Simple Calculator</title>
+<meta name="description" content="Try Sign By Position with ordinary numbers. Compare regular arithmetic against SBP side by side with zero setup.">
+<link rel="stylesheet" href="papers/cards/assets/card.css">
+<link rel="stylesheet" href="assets/shell.css?v=4865d82176">
+<style>
+  body { margin: 0; background: var(--bg); color: var(--ink); }
+  .try-wrap { max-width: 900px; margin: 28px auto 56px; padding: 0 20px; display: grid; gap: 20px; }
+  .panel { background: var(--page); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; }
+  .panel h1 { margin: 0 0 8px; font-size: clamp(24px, 3vw, 32px); line-height: 1.15; }
+  .panel h2 { margin: 0 0 10px; font-size: 18px; }
+  .panel p.lead { margin: 0; font-size: 15.5px; line-height: 1.55; color: var(--ink2); max-width: 65ch; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .preset-btn { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .calc-row { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 12px; align-items: end; }
+  @media (max-width: 700px) { .calc-row { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: var(--ink2); }
+  .field input, .field select { font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .go-btn { font: inherit; font-size: 15px; font-weight: 700; padding: 11px 22px; border-radius: 8px;
+    border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
+  .go-btn:hover { opacity: 0.92; }
+  .res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+  @media (max-width: 700px) { .res-grid { grid-template-columns: 1fr; } }
+  .res-card { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .res-card.sbp { border-color: var(--accent-bd); background: var(--accent-bg); }
+  .res-card .lbl { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ink2); margin-bottom: 6px; }
+  .res-card.sbp .lbl { color: var(--accent); }
+  .res-card .big { font-size: 26px; font-weight: 700; color: var(--ink); margin-bottom: 4px; word-break: break-word; }
+  .res-card .meta { font-size: 13px; color: var(--ink2); line-height: 1.45; }
+  .explain-box { margin-top: 14px; padding: 14px 16px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); font-size: 14.5px; line-height: 1.55; color: var(--ink); }
+  .next-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--page); font-size: 14px; color: var(--ink2); }
+  .next-row a { color: var(--accent); font-weight: 600; text-decoration: none; }
+  .next-row a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html#home">SBP</a>
+  <nav class="tabs" aria-label="Sections">
+    <a href="index.html#home" data-top="home">Home</a>
+    <a href="index.html#sbp" data-top="sbp">How It Works</a>
+    <a href="try.html" data-top="sdk" aria-current="page">Try It</a>
+    <a href="index.html#arduino" data-top="arduino">Robots &amp; Chips</a>
+    <a href="index.html#microcode" data-top="microcode">Hardware Core</a>
+    <a href="index.html#riscv" data-top="riscv">Processors</a>
+    <a href="index.html#llm" data-top="llm">AI &amp; Models</a>
+    <a href="index.html#engine" data-top="engine">Proof Map</a>
+  </nav>
+  <div class="right-links">
+    <a class="help-link" href="index.html#pubs" data-top="pubs">Papers</a>
+    <a class="help-link" href="index.html#help">Help</a>
+  </div>
+</header>
+
+<main class="try-wrap">
+  <section class="panel">
+    <h1>Try Sign By Position With Ordinary Numbers</h1>
+    <p class="lead">Type any two everyday numbers below and pick an operation. Behind the scenes, your browser runs the real SBP integer math and compares it side by side with normal computer arithmetic — no jargon, no setup.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Quick Examples</h2>
+    <div class="presets">
+      <button type="button" class="preset-btn" data-a="6" data-b="4" data-op="mul">Multiply: 6 × 4</button>
+      <button type="button" class="preset-btn" data-a="100" data-b="0.25" data-op="div">Divide: 100 ÷ 0.25</button>
+      <button type="button" class="preset-btn" data-a="8" data-b="1" data-op="recip">Flip: 1 ÷ 8</button>
+      <button type="button" class="preset-btn" data-a="12" data-b="5" data-op="add">Add: 12 + 5</button>
+      <button type="button" class="preset-btn" data-a="1000000" data-b="1000000" data-op="mul">Grow Huge: 1M × 1M</button>
+    </div>
+
+    <div class="calc-row">
+      <label class="field">First number
+        <input id="in-a" type="number" step="any" value="6">
+      </label>
+      <label class="field">Action
+        <select id="in-op">
+          <option value="mul" selected>Multiply (×)</option>
+          <option value="div">Divide (÷)</option>
+          <option value="add">Add (+)</option>
+          <option value="sub">Subtract (−)</option>
+          <option value="recip">Flip (1 ÷ first)</option>
+        </select>
+      </label>
+      <label class="field" id="b-wrap">Second number
+        <input id="in-b" type="number" step="any" value="4">
+      </label>
+      <button type="button" class="go-btn" id="btn-go">Calculate</button>
+    </div>
+
+    <div class="res-grid">
+      <div class="res-card">
+        <div class="lbl">Standard Computer Answer</div>
+        <div class="big" id="out-std">—</div>
+        <div class="meta" id="out-std-meta">Ordinary floating-point arithmetic.</div>
+      </div>
+      <div class="res-card sbp">
+        <div class="lbl">SBP Integer Answer</div>
+        <div class="big" id="out-sbp">—</div>
+        <div class="meta" id="out-sbp-meta">Computed using plain whole numbers (no floats).</div>
+      </div>
+    </div>
+
+    <div class="explain-box" id="out-why">Pick an example above or press <strong>Calculate</strong> to see what happened and why it matters.</div>
+  </section>
+
+  <div class="next-row">
+    <span><strong>Want to see the developer tools?</strong> Inspect code downloads, benchmarks, and developer tools.</span>
+    <a href="sdk.html">Open Full Developer SDK →</a>
+  </div>
+</main>
+
+<script type="module">
+  import {
+    BASES, makeFormat, doubleToSbp, sbpToDouble,
+    unitMul, unitDiv, unitRecip, logOffsetAdd, logOffsetSub
+  } from "./sdk/js/sbp.js";
+
+  const fmt = makeFormat("SBP32", BASES.E);
+  const $ = (id) => document.getElementById(id);
+  const inA = $("in-a"), inB = $("in-b"), inOp = $("in-op"), bWrap = $("b-wrap");
+
+  function fmtNum(v) {
+    if (!Number.isFinite(v)) return String(v);
+    if (v === 0) return "0";
+    const av = Math.abs(v);
+    if (av >= 1e9 || av < 1e-4) return v.toExponential(4);
+    return Number(v.toPrecision(6)).toString();
+  }
+
+  function run() {
+    const a = parseFloat(inA.value);
+    const b = parseFloat(inB.value);
+    const op = inOp.value;
+    bWrap.style.opacity = op === "recip" ? "0.45" : "1";
+    inB.disabled = op === "recip";
+
+    if (!Number.isFinite(a) || (op !== "recip" && !Number.isFinite(b))) {
+      $("out-std").textContent = "—";
+      $("out-sbp").textContent = "—";
+      $("out-why").textContent = "Please enter valid ordinary numbers.";
+      return;
+    }
+
+    let stdVal, sbpRes, effFmt = fmt, why;
+    const wa = doubleToSbp(fmt, a);
+    const wb = doubleToSbp(fmt, op === "recip" ? 1 : b);
+
+    if (op === "mul") {
+      stdVal = a * b;
+      sbpRes = unitMul(fmt, wa, wb);
+      why = "Instead of running a bulky multiplier circuit, SBP simply adds the two numbers' positions relative to 1.0. If the answer grows too big for one word, it automatically adjusts the scale counter instead of turning into infinity.";
+    } else if (op === "div") {
+      stdVal = a / b;
+      sbpRes = unitDiv(fmt, wa, wb);
+      why = "Division normally takes many slow hardware steps. In SBP, it is just a subtraction of positions relative to 1.0 — the same simple hardware used for addition.";
+    } else if (op === "recip") {
+      stdVal = 1 / a;
+      sbpRes = unitRecip(fmt, wa);
+      why = "Flipping a number to 1 ÷ x normally requires a slow division. Because SBP places numbers symmetrically around 1.0, flipping a number is a simple mirror reflection — no division needed.";
+    } else if (op === "add") {
+      stdVal = a + b;
+      sbpRes = logOffsetAdd(fmt, wa, wb);
+      why = "Here SBP uses the exact same integer adder, just measured from the midpoint instead of 1.0. Notice how SBP compares the displacement directly — and if you push past the top, it adjusts the scale counter cleanly instead of crashing.";
+    } else {
+      stdVal = a - b;
+      sbpRes = logOffsetSub(fmt, wa, wb);
+      why = "Subtraction is the exact mirror of addition on the SBP number line. There is no special negative-zero edge case to trip over.";
+    }
+
+    const sbpWord = (sbpRes && typeof sbpRes === "object") ? sbpRes.word : sbpRes;
+    const scaleK  = (sbpRes && typeof sbpRes === "object" && "scale" in sbpRes) ? sbpRes.scale : 1;
+    const sbpOut  = (sbpRes && typeof sbpRes === "object" && sbpRes.fmt) ? sbpToDouble(sbpRes.fmt, sbpWord) : sbpToDouble(effFmt, sbpWord);
+
+    $("out-std").textContent = fmtNum(stdVal);
+    $("out-sbp").textContent = fmtNum(sbpOut);
+    $("out-std-meta").textContent = "Computed using normal computer decimal math.";
+    $("out-sbp-meta").textContent = `Stored as plain whole number ${sbpWord.toString()} (scale step: ${scaleK}).`;
+    $("out-why").innerHTML = `<strong>Why it matters:</strong> ${why}`;
+  }
+
+  document.querySelectorAll(".preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      inA.value = btn.dataset.a;
+      inB.value = btn.dataset.b;
+      inOp.value = btn.dataset.op;
+      run();
+    });
+  });
+  $("btn-go").addEventListener("click", run);
+  inOp.addEventListener("change", run);
+  run();
+</script>
+</body>
+</html>
