@@ -340,6 +340,7 @@ export function renderHome() {
     entry("#riscv", "Simpler, Cheaper Hardware", "Replaces bulky floating-point and multiplier blocks with one small shared adder — less chip area, lower power, and lower cost for <a href='#arduino'>robots</a> and <a href='#microcode'>custom chips</a>.") +
     entry("#pubs", "Independently Checked &amp; Documented", `Every core claim is backed by computer-verified mathematical proofs (${DATA.modules.length} modules) and published papers — ready for technical review and due diligence.`) +
     `</div>` +
+    `<div class="why-hero"><div class="kicker">Why Choose SBP</div><h2>Exact Math With Less Silicon and Drift</h2><p>SBP replaces fragile decimal arithmetic with one computer-checked whole-number rule that eliminates 8-bit rounding errors and finishes 1,000 of 1,000 stress walks. Teams gain identical answers across seven languages and simpler hardware, with research use free and commercial licensing available via <a href="https://github.com/kgrama/sbp-grh/issues" target="_blank" rel="noopener">GitHub Issues</a>.</p></div>` +
     nextChapterBox(
       `How It Works`,
       `See step by step how one row of whole numbers replaces four separate math systems — with zero wasted bits.`,
@@ -732,6 +733,7 @@ function renderP00() {
     `<p style="font-size:15px;line-height:1.6;max-width:72ch;margin-top:16px">And when you pick a number size, you control the balance between reach and fine detail: compact sizes keep edge sensors small and efficient, while larger sizes handle heavy workloads with far wider reach than standard computer decimals.</p>` +
     `<div class="summary-chart">${svgRangeVsPrecision()}<p class="sc-cap"><strong>Adjustable trade-off:</strong> Choosing a tighter spacing adds extra fine detail; choosing a wider spacing dramatically expands reach. Standard computer decimals are locked to a single fixed setting.</p></div>` +
 
+    `<div class="why-hero"><div class="kicker">Why Choose SBP</div><h2>One Simple Rule Replaces Four Separate Systems</h2><p>By deriving sign from order, multiplying through addition, dividing with a single flip, and rescaling automatically, SBP removes duplicate-zero bugs and sudden overflow crashes. Your engineers maintain a smaller, clearer foundation that stays predictable from software prototypes through finished chips.</p></div>` +
     nextChapterBox(
       `Try It Live`,
       `Don't take our word for it — enter any two numbers and watch SBP whole-number math run side by side against standard computer math.`,
