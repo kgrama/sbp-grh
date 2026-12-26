@@ -356,6 +356,47 @@ static inline sbp16_delta_fk_t sbp16_delta_fk(
     return out;
 }
 
+/* ========================================================================= */
+/* 7. QUADCOPTER X-FRAME ATTITUDE MIXER (PURE OFFSET-INT, 0 FLOAT, 0 NaN)    */
+/* ========================================================================= */
+
+typedef struct {
+    uint16_t motor[4]; /* M1 (FR), M2 (RR), M3 (RL), M4 (FL) in [0, 65533] */
+    uint8_t  sat_mask; /* bit i = 1 if motor i clamped at 0 or TOP */
+} sbp16_quad_mix_t;
+
+/*
+ * Offset-int X-frame mixer:
+ *   Inputs throttle in [0, TOP], roll/pitch/yaw as SBP-16 words centered at H (0x8000).
+ *   Zero float, zero NaN, guaranteed finite output in [0, TOP] on every motor.
+ */
+static inline sbp16_quad_mix_t sbp16_quad_mix(
+    uint16_t throttle, uint16_t roll, uint16_t pitch, uint16_t yaw)
+{
+    sbp16_quad_mix_t out = { { 0u, 0u, 0u, 0u }, 0u };
+    int32_t t = (int32_t)throttle;
+    int32_t r = (int32_t)roll  - (int32_t)SBP16_HALF;
+    int32_t p = (int32_t)pitch - (int32_t)SBP16_HALF;
+    int32_t y = (int32_t)yaw   - (int32_t)SBP16_HALF;
+    int32_t m[4];
+    m[0] = t - r - p + y; /* M1: Front-Right (CCW) */
+    m[1] = t - r + p - y; /* M2: Rear-Right  (CW)  */
+    m[2] = t + r + p + y; /* M3: Rear-Left   (CCW) */
+    m[3] = t + r - p - y; /* M4: Front-Left  (CW)  */
+    for (uint8_t i = 0u; i < 4u; ++i) {
+        if (m[i] < 0) {
+            out.motor[i] = 0u;
+            out.sat_mask |= (uint8_t)(1u << i);
+        } else if (m[i] > (int32_t)(SBP16_POS_INF - 1u)) {
+            out.motor[i] = (uint16_t)(SBP16_POS_INF - 1u);
+            out.sat_mask |= (uint8_t)(1u << i);
+        } else {
+            out.motor[i] = (uint16_t)m[i];
+        }
+    }
+    return out;
+}
+
 #ifdef __cplusplus
 }
 #endif

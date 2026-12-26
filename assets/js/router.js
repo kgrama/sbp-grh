@@ -46,11 +46,11 @@ function sideNav(r) {
   }
   if (r.tab === "arduino") {
     return `<div class="side-h">Microcontroller</div>` +
-      sideLink("#arduino/overview", "", "Overview & Downloads", !r.view || r.view === "overview") +
-      sideLink("#arduino/live-demo", "", "Interactive FK / IK Arm", r.view === "live-demo") +
-      sideLink("#arduino/dual-delta", "", "Dual-Arm SCARA & Delta", r.view === "dual-delta") +
+      sideLink("#arduino/arm2", "", "2-Link Planar Arm", !r.view || r.view === "arm2") +
+      sideLink("#arduino/dual-scara", "", "Dual-Arm SCARA", r.view === "dual-scara") +
+      sideLink("#arduino/delta", "", "3-DOF Parallel Delta", r.view === "delta") +
+      sideLink("#arduino/quadcopter", "", "Quadcopter Controller", r.view === "quadcopter") +
       sideLink("#arduino/singularities", "", "Virtual Singularities", r.view === "singularities") +
-      sideLink("#arduino/why-sbp", "", "Why SBP Fits Tiny MCUs", r.view === "why-sbp") +
       sideLink("#arduino/boards", "", "Supported Boards & SBCs", r.view === "boards") +
       sideLink("#arduino/benchmarks", "", "Verified Host Metrics", r.view === "benchmarks") +
       sideLink("#arduino/polar-vs-cart", "", "Native Polar vs Bridge", r.view === "polar-vs-cart") +
