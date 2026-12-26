@@ -77,7 +77,7 @@
     <div>
       <div class="kicker">Formal Proof Map · Rocq / Coq 9.1.1</div>
       <h1>Every Proof, Mapped. Zero Hand-Waving.</h1>
-      <p class="lead">This interactive proof map shows how every machine-checked theorem in the project builds on the same small core of integer number-line rules. Use the fractal view on the left to trace which files depend on one another, or switch to the 3D view on the right to see how the work stacks from basic foundations up to applications. Clicking any node lets you inspect the verified statements behind it without hunting through source files.</p>
+      <p class="lead">See how every machine-checked proof builds on the same tiny set of number-line rules. Click any dot to trace how the ideas connect from basic building blocks up to big results.</p>
       <div class="sub-hero-acts">
         <a class="pdf-go" href="#engine/fractal/P00_NumberLine">Start at P00_NumberLine →</a>
         <a class="paper-pill" href="#engine/decls">Browse Declarations</a>
@@ -116,21 +116,24 @@
     <div id="eng-cards"></div>
     <details id="eng-details"><summary>Module details</summary><div id="fr-panel"></div></details>
   </div>
+  <p class="legend">Click a dot on the left to explore what it uses, or click a glowing node on the right to jump straight to that proof.</p>
+  <details class="tech-drawer"><summary>Show technical details: how to read the fractal &amp; 3D views</summary>
   <p class="legend">Fractal (left): the core (P00 foundations, N number lines, P01–P10 cylinders &amp; polyhedra) is the seed, one dot per core module on three rings. Every module above the core is a copy of the seed: a dot is solid when the module imports that core module directly, faded when it reaches it through other modules, grey when unused. Click a copy to open it; click a core dot to highlight that module; click empty space to go up. 3D (right): every Coq module by layer; the modules shown in the fractal are lit. Click a 3D node to open it in the fractal.</p>
+  </details>
 </section>
 <section id="v-decls" hidden><div id="dtable"></div></section>
 <section id="v-modules" hidden>
   <div class="split"><div class="box" id="mlist"></div><div class="box" id="mdetail"><p class="legend">Select a module.</p></div></div>
 </section>
-<section id="v-arduino" hidden><iframe class="tab-frame" src="sbp-arduino.html?v=4865d82177" title="Robots &amp; Chips" loading="lazy"></iframe></section>
-<section id="v-microcode" hidden><iframe class="tab-frame" src="sbp-microcode.html?v=4865d82178" title="Hardware Core" loading="lazy"></iframe></section>
+<section id="v-arduino" hidden><iframe class="tab-frame" src="sbp-arduino.html?v=4865d82180" title="Robots &amp; Chips" loading="lazy"></iframe></section>
+<section id="v-microcode" hidden><iframe class="tab-frame" src="sbp-microcode.html?v=4865d82180" title="Hardware Core" loading="lazy"></iframe></section>
 <section id="v-riscv" hidden>
   <article class="doc">
     <div class="sub-hero">
       <div>
         <div class="kicker">SBP Hardware · 3 Standalone Options</div>
         <h1>Drop Exact Float-Free Math Into Any RISC-V Core.</h1>
-        <p class="lead">This page lays out three independent ways to add Sign By Position math to an open-source RISC-V processor core, depending on how deeply you want to change the chip. You can attach it as a sidecar math unit alongside standard instructions, swap out the existing arithmetic unit to remove dedicated multipliers, or replace the entire arithmetic and counter path with a single shared adder. Each option stands on its own, with hardware diagrams and links to the datasheet and sequencer.</p>
+        <p class="lead">Pick one of three ways to add SBP's simpler math to a computer chip—from a bolt-on helper to a full brain swap. Each option saves chip space without extra bulky parts.</p>
         <div class="sub-hero-acts">
           <a class="pdf-go" href="papers/sbp-microcode-datasheet.pdf" target="_blank" rel="noopener">Datasheet (PDF)</a>
           <a class="paper-pill" href="#microcode">Open Microcode Sequencer</a>
@@ -154,6 +157,7 @@
       </div>
     </div>
 
+    <p class="sub" style="margin:0 0 12px">Choose how much of the processor you want to upgrade—from zero changes to a full SBP-native core.</p>
     <div class="entries" id="riscv-overview">
       <div class="entry">
         <div class="kicker">Standalone Option</div>
@@ -305,7 +309,10 @@
       </tbody>
     </table></div></details>
 
-    <p class="legend" style="margin:12px 0 0"><strong>RV32I/M Compatibility Boundary:</strong> Option 3 (<code>sbp_ibex_ucode_top</code>) executes an <strong>SBP-specific 34-op instruction &amp; data model</strong> in an RV32-shaped R-type encoding — <strong>not</strong> unmodified binary-compatible RV32I/M software. Integer loads/stores, branches, shifts, ABI, compiler backend, and privileged CSR interop remain open engineering work. FPGA synthesis uses <code>232</code> CARRY4 (Artix-7) / <code>471</code> CCU2C (ECP5): <em>zero architectural carry flags</em>, not zero physical carry cells.</p>
+    <p class="legend" style="margin:12px 0 4px">Note: Option 3 uses SBP's own custom math commands rather than running off-the-shelf software unchanged.</p>
+    <details class="tech-drawer"><summary>Show technical details: RV32I/M compatibility boundary</summary>
+    <p class="legend" style="margin:8px 0 0"><strong>RV32I/M Compatibility Boundary:</strong> Option 3 (<code>sbp_ibex_ucode_top</code>) executes an <strong>SBP-specific 34-op instruction &amp; data model</strong> in an RV32-shaped R-type encoding — <strong>not</strong> unmodified binary-compatible RV32I/M software. Integer loads/stores, branches, shifts, ABI, compiler backend, and privileged CSR interop remain open engineering work. FPGA synthesis uses <code>232</code> CARRY4 (Artix-7) / <code>471</code> CCU2C (ECP5): <em>zero architectural carry flags</em>, not zero physical carry cells.</p>
+    </details>
 
     <h2 id="riscv-artifacts">Explore Existing Artifacts</h2>
     <div class="entries">
@@ -321,7 +328,7 @@
       <div>
         <div class="kicker">Experimental · Exact Integer-Native Kernels</div>
         <h1>LLM Inference Without Floats, Tables, or Overflow Cliffs.</h1>
-        <p class="lead">Modern language models spend much of their time on floating-point rotations, scaling passes, and activation curves that can drift, saturate, or require lookup tables. This page explores replacing those building blocks with simpler, self-scaling integer operations that keep their accuracy across very long sequences. These are early kernel-level experiments rather than full language-model evaluations, so treat the benchmarks below as a first look at what integer-native inference could achieve.</p>
+        <p class="lead">AI models do millions of tiny rotations and scaling steps that can drift or crash with normal computer decimals. Here we test replacing those building blocks with faster, self-scaling whole numbers.</p>
         <div class="sub-hero-acts">
           <a class="pdf-go" href="llm/bench_sbp_llm.c" download>Download bench_sbp_llm.c</a>
           <a class="paper-pill" href="https://github.com/kgrama/sbp-grh/issues" target="_blank" rel="noopener">AI License / Evaluation</a>
@@ -331,6 +338,7 @@
     </div>
     <p class="legend" style="margin:0 0 14px"><strong>Status &amp; License:</strong> Early kernel benchmarks (scalar C <code>gcc -O2</code> vs <code>sinf</code>/<code>expf</code>; end-to-end model perplexity/GPU GEMM not yet benchmarked). AI/ML model training and retrieval indexing require a separate written license — see <a href="LICENSE.md">LICENSE.md</a>.</p>
 
+    <p class="sub" style="margin:0 0 12px">Three core AI building blocks that run cleaner and faster with whole-number math.</p>
     <div class="entries" id="llm-overview">
       <div class="entry">
         <div class="kicker">N03 + N07 · 6.2&times; Faster</div>

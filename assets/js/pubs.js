@@ -200,7 +200,7 @@ export function renderPubCatalog() {
     `<div>` +
     `<div class="kicker">Publications · ${PAPER_CATALOG.length} Monographs &amp; Papers</div>` +
     `<h1>The Papers Behind the Arithmetic.</h1>` +
-    `<p class="lead">These monographs and research papers tell the complete story behind Sign By Position, from the core number-line design to hardware layouts and open mathematical problems. If you are new here, start with the flagship monograph (<em>A Sign Is a Wasted Bit</em>) for a self-contained introduction before branching into the specialized papers. Each entry links directly to a readable PDF, source files, and the matching machine-checked proofs.</p>` +
+    `<p class="lead">The full library of books and papers explaining how SBP works—start with the main one first. Every entry links straight to a readable PDF and its source files.</p>` +
     `<div class="sub-hero-acts">` +
     `<a class="pdf-go" href="#pubs/${esc(pubId(flagship))}">Read Flagship Monograph →</a>` +
     `<a class="paper-pill" href="${esc(flagship.pdf)}" target="_blank" rel="noopener">Direct PDF${esc(pdfSizeLabel(flagship.pdf))}</a>` +
@@ -213,9 +213,11 @@ export function renderPubCatalog() {
     if (!list.length) continue;
     html += `<h2>${esc(g.label)}</h2><div class="entries">`;
     for (const p of list) {
+      const clean = p.summary.replace(/\$[^$]*\$/g, "").replace(/`[^`]*`/g, "").replace(/\s+/g, " ").trim();
+      const short = clean.length > 140 ? clean.slice(0, 140).replace(/\s+\S*$/, "") + "…" : clean;
       html += `<a class="entry" href="#pubs/${esc(pubId(p))}">` +
         `<h3>${esc(pubShort(p))}</h3>` +
-        `<p>${prose(p.summary.slice(0, 155))}${p.summary.length > 155 ? "…" : ""}</p>` +
+        `<p>${esc(short)}</p>` +
         `</a>`;
     }
     html += `</div>`;

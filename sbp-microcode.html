@@ -93,9 +93,9 @@
 <main>
   <div class="sub-hero">
     <div>
-      <div class="kicker">Formally Verified Hardware · Coq/Rocq 9.1.1 → Verilog-2001</div>
-      <h1>One Adder. 34 Instructions. Zero Shifters.</h1>
-      <p class="lead">Most processors devote separate, bulky circuits to addition, multiplication, division, and counting program steps. This microcode sequencer is a compact, machine-checked hardware controller that routes all of those operations through one shared adder and a simple scale counter instead. By trading extra clock cycles for dramatically simpler wiring, it shows how a complete arithmetic core can fit into very little chip area without multipliers or block memory.</p>
+      <div class="kicker">Simple Chip Brain · One Shared Adder</div>
+      <h1>One Adder. 34 Math Jobs. Zero Bulky Parts.</h1>
+      <p class="lead">This tiny chip brain does 34 different math jobs using just one shared adder instead of lots of bulky parts. It trades a few extra tiny ticks for much simpler wiring inside the chip.</p>
       <div class="sub-hero-acts">
         <a style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--accent-bd, #93c5fd);background:var(--accent-bg, #eff6ff);color:var(--accent, #1d4ed8);font-size:13px;font-weight:600" href="papers/sbp-microcode-datasheet.pdf" target="_blank" rel="noopener">Datasheet (PDF)</a>
         <a style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:600" href="index.html#riscv" target="_top">Open RISCV Options →</a>
@@ -129,14 +129,7 @@
       <a class="btn primary" style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--accent-bd, #93c5fd);background:var(--accent-bg, #eff6ff);color:var(--accent, #1d4ed8);font-size:13px;font-weight:600" href="papers/sbp-microcode-datasheet.pdf" target="_blank" rel="noopener">Datasheet (PDF)</a>
       <a class="btn" style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:600" href="papers/sbp-microcode-datasheet.tex" download>Datasheet LaTeX (.tex)</a>
     </div>
-    <p class="sub">
-      A formally verified, arbitrary-bitwidth (<code>4 &le; W</code>) RISC-V / Ibex microcode sequencer built strictly on
-      <strong>unsigned SBP words</strong>, <strong>zero architectural carry flags</strong>, <strong>zero shifters</strong>,
-      <strong>XNOR structural sign testing</strong>, and <strong>separated sentinels</strong>.
-      All 34 SBP instructions across the N-series number lines (<code>N01</code>–<code>N33</code>, excluding <code>N04</code>)
-      dispatch through a single shared mirror adder (<code>u_the_alu</code>) and a single shared <strong>self-scaling</strong> mirror adder (<code>u_the_ralu</code>),
-      then lower directly from Coq to Verilog-2001 via OCaml extraction.
-    </p>
+    <p class="sub">One small controller runs all 34 math jobs through a single shared adder and scale counter—no separate multiplier or shifter blocks.</p>
     <div class="kpi-grid">
       <div class="kv"><div class="k">Instructions (34 / 34)</div><div class="v">4 repl + 22 c0 + 8 c1</div></div>
       <div class="kv"><div class="k">N-Series Wrapper Coverage</div><div class="v">124 / 124 ops</div></div>
@@ -145,8 +138,16 @@
       <div class="kv"><div class="k">ECP5 (W=32)</div><div class="v">3,501 LUT4 · 1,350 FF</div></div>
       <div class="kv"><div class="k">Comb. Logic Depth</div><div class="v">34 levels (FF-to-FF)</div></div>
     </div>
-    <details style="margin-top:8px">
-      <summary style="cursor:pointer;font-size:13.5px;font-weight:600;color:var(--accent)">Browse 15 Coq, Verilog &amp; Synthesis Files</summary>
+    <details class="tech-drawer" style="margin-top:8px">
+      <summary>Show technical details &amp; 15 Coq, Verilog &amp; Synthesis Files</summary>
+      <p class="sub" style="margin-top:8px">
+        A formally verified, arbitrary-bitwidth (<code>4 &le; W</code>) RISC-V / Ibex microcode sequencer built strictly on
+        <strong>unsigned SBP words</strong>, <strong>zero architectural carry flags</strong>, <strong>zero shifters</strong>,
+        <strong>XNOR structural sign testing</strong>, and <strong>separated sentinels</strong>.
+        All 34 SBP instructions across the N-series number lines (<code>N01</code>–<code>N33</code>, excluding <code>N04</code>)
+        dispatch through a single shared mirror adder (<code>u_the_alu</code>) and a single shared <strong>self-scaling</strong> mirror adder (<code>u_the_ralu</code>),
+        then lower directly from Coq to Verilog-2001 via OCaml extraction.
+      </p>
       <div class="dl-list" style="margin-top:10px">
       <a href="riscv/sbp_semantics/SBP_MirrorAdder.v">SBP_MirrorAdder.v</a>
       <a href="riscv/sbp_semantics/SBP_RebasingMirrorAdder.v">SBP_RebasingMirrorAdder.v</a>
@@ -196,14 +197,15 @@
 
   <section class="panel" id="phases" data-title="Sequencer Phases &amp; Cycles">
     <h2>Microcode Sequencer Phases &amp; Cycle Counts</h2>
+    <p class="sub">Every job takes a steady, predictable number of tiny clock ticks: 7 ticks for normal math and 8 ticks for rotating wave math.</p>
+    <div class="summary-chart"><svg viewBox="0 0 720 82" role="img" aria-label="7 cycles for standard ops and 8 cycles for complex ops through one shared adder"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">How Long One Instruction Takes (fixed, predictable timing)</text><text x="14" y="46" font-size="10.5" fill="var(--ink2)">Standard ops</text><rect x="130" y="35" width="350" height="13" rx="4" fill="var(--accent)"/><text x="490" y="45" font-size="10.5" font-weight="700" fill="var(--accent)">7 clock cycles</text><text x="14" y="68" font-size="10.5" fill="var(--ink2)">Complex mul / div</text><rect x="130" y="57" width="400" height="13" rx="4" fill="var(--accent-bd)" stroke="var(--accent)"/><text x="540" y="67" font-size="10.5" font-weight="700" fill="var(--ink)">8 clock cycles</text></svg></div>
+    <details class="tech-drawer"><summary>Show technical details: cycle-by-cycle sequencer phase table</summary>
     <p class="sub">
       In Coq (<a href="riscv/sbp_semantics/SBP_Ibex_Microcode.v">SBP_Ibex_Microcode.v</a>), <code>microcode_refines_ibex_step</code>
       proves exact architectural equivalence against the single-cycle <code>ibex_step</code> spec across all 11 instruction
       classes and invalid encodings. In the time-multiplexed RTL (<a href="riscv/sbp_rtl/sbp_ibex_ucode_top.v">sbp_ibex_ucode_top.v</a>),
       the single <code>u_the_alu</code> instance also handles <code>pc += 4</code>, <code>mcycle += 1</code>, and <code>minstret += 1</code>.
     </p>
-    <div class="summary-chart"><svg viewBox="0 0 720 82" role="img" aria-label="7 cycles for standard ops and 8 cycles for complex ops through one shared adder"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">How Long One Instruction Takes (fixed, predictable timing)</text><text x="14" y="46" font-size="10.5" fill="var(--ink2)">Standard ops</text><rect x="130" y="35" width="350" height="13" rx="4" fill="var(--accent)"/><text x="490" y="45" font-size="10.5" font-weight="700" fill="var(--accent)">7 clock cycles</text><text x="14" y="68" font-size="10.5" fill="var(--ink2)">Complex mul / div</text><rect x="130" y="57" width="400" height="13" rx="4" fill="var(--accent-bd)" stroke="var(--accent)"/><text x="540" y="67" font-size="10.5" font-weight="700" fill="var(--ink)">8 clock cycles</text></svg></div>
-    <details class="tech-drawer"><summary>Show technical details: cycle-by-cycle sequencer phase table</summary>
     <table>
       <thead>
         <tr><th>Cycle</th><th>Phase</th><th>Action (RTL <code>sbp_ibex_ucode_top.v</code>)</th><th>Singleton Unit Used</th></tr>
@@ -228,13 +230,14 @@
 
   <section class="panel" id="ucode-seqs" data-title="Microcode Sequences">
     <h2>Microcode Sequences (<code>SBP_Ibex_UcodeSeqs.v</code>)</h2>
+    <p class="sub">18 built-in mini-programs chain these 34 simple steps together to handle geometry, matrices, safety checks, and rotations.</p>
+    <div class="summary-chart"><svg viewBox="0 0 720 74" role="img" aria-label="18 verified multi-step programs built from the same 34 operations"><text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">18 Built-In Programs — Every One Runs on the Same Shared Adder</text><rect x="14" y="34" width="164" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="96" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Math &amp; Matrices (8)</text><rect x="188" y="34" width="164" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="270" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Geometry &amp; Curves (4)</text><rect x="362" y="34" width="164" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="444" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Safety &amp; Guards (3)</text><rect x="536" y="34" width="170" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="621" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Rotations / CORDIC (3)</text></svg></div>
+    <details class="tech-drawer"><summary>Show technical details: all 18 microcode sequences</summary>
     <p class="sub">
       18 multi-instruction microcode programs encoded strictly as <code>list (SbpWord 32)</code> and executed through the
       verified 5-phase <code>urun_instr</code> sequencer using only the 34 SBP opcodes. Proved:
       <code>exec_seq_app</code>, <code>exec_seq_refines_ibex_step</code>, <code>exec_seq_preserves_x0</code>, and <code>ucode_seq_lengths</code>.
     </p>
-    <div class="summary-chart"><svg viewBox="0 0 720 74" role="img" aria-label="18 verified multi-step programs built from the same 34 operations"><text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">18 Built-In Programs — Every One Runs on the Same Shared Adder</text><rect x="14" y="34" width="164" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="96" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Math &amp; Matrices (8)</text><rect x="188" y="34" width="164" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="270" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Geometry &amp; Curves (4)</text><rect x="362" y="34" width="164" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="444" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Safety &amp; Guards (3)</text><rect x="536" y="34" width="170" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="621" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Rotations / CORDIC (3)</text></svg></div>
-    <details class="tech-drawer"><summary>Show technical details: all 18 microcode sequences</summary>
     <table>
       <thead>
         <tr><th>Sequence</th><th>N-Series</th><th>Macro-op Sequence</th><th>Macro-ops</th></tr>
@@ -265,13 +268,14 @@
 
   <section class="panel" id="isa" data-title="34-Op Split RV32 Encoding">
     <h2>Split RV32 Instruction Encoding (<code>SbpWord 32</code>)</h2>
+    <p class="sub">All 34 commands fit neatly into three familiar groups inside a standard 32-bit chip instruction format.</p>
+    <div class="summary-chart"><svg viewBox="0 0 720 74" role="img" aria-label="34 total instructions: 4 core replacements, 22 custom ops, and 8 self-scaling ops"><text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">34 Total Instructions — Organized Into 3 Clean Groups</text><rect x="14" y="34" width="82" height="26" rx="6" fill="var(--accent)"/><text x="55" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">4 Core</text><rect x="104" y="34" width="430" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="319" y="51" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">22 Custom (Complex, Predicates, Sentinels, 3-Input)</text><rect x="542" y="34" width="164" height="26" rx="6" fill="var(--warn-bg)" stroke="var(--warn-bd)"/><text x="624" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--warn-ink)">8 Self-Scaling</text></svg></div>
+    <details class="tech-drawer"><summary>Show technical details: 34-op split RV32 encoding table</summary>
     <p class="sub">
       Standard R-type layout: <code>[31:25] funct7 | [24:20] rs2 | [19:15] rs1 | [14:12] funct3 | [11:7] rd | [6:0] opcode</code>.
       Encoded strictly as <code>SbpWord 32</code> in <a href="riscv/sbp_semantics/SBP_ALU_Encoding.v">SBP_ALU_Encoding.v</a> with
       proved round-trip (<code>decode_encode_roundtrip</code>) and collision freedom (<code>instr_key_injective</code>).
     </p>
-    <div class="summary-chart"><svg viewBox="0 0 720 74" role="img" aria-label="34 total instructions: 4 core replacements, 22 custom ops, and 8 self-scaling ops"><text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">34 Total Instructions — Organized Into 3 Clean Groups</text><rect x="14" y="34" width="82" height="26" rx="6" fill="var(--accent)"/><text x="55" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">4 Core</text><rect x="104" y="34" width="430" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="319" y="51" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">22 Custom (Complex, Predicates, Sentinels, 3-Input)</text><rect x="542" y="34" width="164" height="26" rx="6" fill="var(--warn-bg)" stroke="var(--warn-bd)"/><text x="624" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--warn-ink)">8 Self-Scaling</text></svg></div>
-    <details class="tech-drawer"><summary>Show technical details: 34-op split RV32 encoding table</summary>
     <table>
       <thead>
         <tr><th>Space</th><th>Opcode</th><th><code>funct3</code></th><th><code>funct7</code></th><th>Instructions</th><th>Cycles</th></tr>
@@ -337,6 +341,9 @@
 
   <section class="panel" id="selfscaling" data-title="Self-Scaling Dynamic Range">
     <h2>Self-Scaling Ops Dynamic Range (<code>0x2B</code>, <code>u_the_ralu</code>)</h2>
+    <p class="sub">When a number gets too huge or tiny, the chip bumps a tiny scale step instead of crashing or losing precision.</p>
+    <div class="summary-chart"><svg viewBox="0 0 720 82" role="img" aria-label="Self-scaling expands range roughly by 2 to the W"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">How Self-Scaling Expands Range Without Widening the Number Word</text><text x="14" y="46" font-size="10.2" fill="var(--ink2)">16-bit single word</text><rect x="150" y="36" width="120" height="11" rx="3" fill="var(--ink2)" opacity="0.45"/><text x="278" y="45" font-size="10" fill="var(--ink2)">32,768 steps</text><text x="14" y="68" font-size="10.2" fill="var(--ink2)">16-bit + scale β</text><rect x="150" y="58" width="430" height="11" rx="3" fill="var(--accent)"/><text x="590" y="67" font-size="10" font-weight="700" fill="var(--accent)">~1 billion steps (exact)</text></svg></div>
+    <details class="tech-drawer"><summary>Show technical details: dynamic range table by bit width</summary>
     <p class="sub">
       Each self-scaling op pairs the unsigned word <code>rb_word</code> with the rebase coordinate <code>beta</code>
       spanning <code>[0, TOP]</code> where <code>TOP = 2^W - 3</code>. On underflow/overflow, it applies one fixed
@@ -344,8 +351,6 @@
       and adjusts <code>beta</code> by <code>&mp;1</code> with <strong>0-LSB exact conservation</strong>:
       <code>raw = word' + (beta' - beta) &middot; S</code>.
     </p>
-    <div class="summary-chart"><svg viewBox="0 0 720 82" role="img" aria-label="Self-scaling expands range roughly by 2 to the W"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">How Self-Scaling Expands Range Without Widening the Number Word</text><text x="14" y="46" font-size="10.2" fill="var(--ink2)">16-bit single word</text><rect x="150" y="36" width="120" height="11" rx="3" fill="var(--ink2)" opacity="0.45"/><text x="278" y="45" font-size="10" fill="var(--ink2)">32,768 steps</text><text x="14" y="68" font-size="10.2" fill="var(--ink2)">16-bit + scale β</text><rect x="150" y="58" width="430" height="11" rx="3" fill="var(--accent)"/><text x="590" y="67" font-size="10" font-weight="700" fill="var(--accent)">~1 billion steps (exact)</text></svg></div>
-    <details class="tech-drawer"><summary>Show technical details: dynamic range table by bit width</summary>
     <table>
       <thead>
         <tr>
@@ -374,6 +379,9 @@
 
   <section class="panel" id="log-ops" data-title="Native Log-Domain Ops">
     <h2>Native Log-Domain Operations (Two Readings, Zero Tables / Zero Shifters)</h2>
+    <p class="sub">The same single adder does both regular adding and log multiplying just by picking which reference point to compare against.</p>
+    <div class="summary-chart"><svg viewBox="0 0 720 74" role="img" aria-label="One adder with two reference points performs both addition and multiplication"><text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">One Shared Adder, Two Readings — No Log Tables Needed</text><rect x="14" y="34" width="330" height="28" rx="6" fill="var(--bg)" stroke="var(--line)"/><text x="179" y="52" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Compare to midpoint → Linear Add / Subtract</text><rect x="374" y="34" width="332" height="28" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="540" y="52" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">Compare to 1.0 → Log Multiply / Divide</text></svg></div>
+    <details class="tech-drawer"><summary>Show technical details: native log-domain operations &amp; error bounds</summary>
     <p class="sub">
       Per <a href="engine/P00F_TwoReadings.v">P00F_TwoReadings.v</a>, the SBP mirror adder has <strong>one integer add with two readings</strong> —
       <strong>no <code>exp</code>/<code>ln</code> evaluation and no <code>remap</code> table</strong> is required.
@@ -382,8 +390,6 @@
       <strong>geometric reading</strong> (product/quotient). The two adds differ only by the fixed mirror gap:
       <code>madd a b = sadd msb a b - (ONE - msb)</code>, where <code>ONE - msb = quarter &middot; rdx</code>.
     </p>
-    <div class="summary-chart"><svg viewBox="0 0 720 74" role="img" aria-label="One adder with two reference points performs both addition and multiplication"><text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">One Shared Adder, Two Readings — No Log Tables Needed</text><rect x="14" y="34" width="330" height="28" rx="6" fill="var(--bg)" stroke="var(--line)"/><text x="179" y="52" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Compare to midpoint → Linear Add / Subtract</text><rect x="374" y="34" width="332" height="28" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="540" y="52" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">Compare to 1.0 → Log Multiply / Divide</text></svg></div>
-    <details class="tech-drawer"><summary>Show technical details: native log-domain operations table</summary>
     <table>
       <thead>
         <tr><th>Log Operation / Reading</th><th>SBP Instruction</th><th>Mirror Formula</th><th>P00F Theorem</th><th>Opcode</th><th>Cycles</th></tr>
@@ -398,7 +404,6 @@
         <tr><td><strong>Self-scaling log sum / product</strong></td><td><code>RADD</code> / <code>RSUB</code> / <code>RMUL</code> / <code>RDIV</code></td><td><code>&plusmn;H</code> / <code>&plusmn;Q</code> step + <code>beta &plusmn; 1</code></td><td><code>rebase_preserves_offset_reading</code></td><td><code>0x2B</code></td><td>7</td></tr>
       </tbody>
     </table>
-    </details>
     <p class="sub" style="margin-top:10px;margin-bottom:0">
       <strong>Reading-gap &amp; precision bounds (no table needed):</strong>
       Comparing offset vs. geometric readings directly, the exact sum error is
@@ -410,6 +415,7 @@
       The reading switch itself is exact: <code>geo(n) - 1 = (geo(1) - 1) &middot; &Sigma;<sub>j&lt;n</sub> geo(j)</code> (<code>switch_is_integral</code>).
       Across all four sign/magnitude cases, <code>vadd(a, b_eff, cin) = a + b_eff - mp_pos + cin</code> yields the exact displacement on the active flank (<code>virtual_sign_mirror_four_cases</code>).
     </p>
+    </details>
   </section>
 
   <section class="panel" id="vs-ibex" data-title="SBP vs Standard Ibex ALU">

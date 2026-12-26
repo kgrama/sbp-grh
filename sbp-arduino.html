@@ -108,9 +108,9 @@
 <main>
   <div class="sub-hero">
     <div>
-      <div class="kicker">Embedded Robotics · 19 MCU &amp; SBC Families</div>
-      <h1>Exact Robotics Kinematics. Zero FPU. Zero Trig Tables.</h1>
-      <p class="lead">Tiny, low-cost microcontrollers rarely include floating-point hardware, which makes the trigonometry and division behind robot arms, Delta mechanisms, and quadcopters slow, memory-hungry, and prone to error-causing edge cases. This page shows how Sign By Position runs that same kinematics math using small, plain integer arithmetic with no heavy math libraries or giant lookup tables. You can experiment with interactive simulators below and download ready-to-compile headers for boards ranging from tiny 8-bit chips to Raspberry Pi systems.</p>
+      <div class="kicker">Small Chips &amp; Robots · 19 Starter Boards</div>
+      <h1>Run Robots on Tiny, Cheap Computer Chips.</h1>
+      <p class="lead">Run robot arms, Delta bots, and drones on tiny, cheap computer chips without heavy math libraries. Play with the live robot demos below and grab ready-to-use code for your board.</p>
       <div class="sub-hero-acts">
         <a class="dl-btn primary" href="#arm2">Try 2-Link Arm →</a>
         <a class="dl-btn" href="arduino/sbp_kinematics/sbp_kinematics.h" download>sbp_kinematics.h</a>
@@ -277,14 +277,7 @@
 
   <section class="panel" id="singularities" data-title="Virtual Singularities">
     <h2>Why Virtual Singularities Are Not a Problem in SBP</h2>
-    <p class="sub">
-      In standard IEEE-754 floating-point kinematics, "virtual" singularities happen numerically even when the
-      physical arm is simply reaching a boundary, folding straight, or crossing <code>&plusmn;&pi;</code>.
-      SBP eliminates them by construction using three invariants already proved in
-      <a href="riscv/sbp_semantics/SBP_MirrorAdder.v">SBP_MirrorAdder.v</a> and <a href="engine/P00F_TwoReadings.v">P00F_TwoReadings.v</a>:
-      <strong>separated sentinels</strong> (<code>0x0000</code>, <code>0x0001</code>, <code>0xFFFE</code>, <code>0xFFFF</code>),
-      a <strong>wrap-free unsigned circle</strong> (<code>uint16_t</code>), and a <strong>virtual sign mirror</strong> (<code>H - 1/2</code> with no zero-code pole).
-    </p>
+    <p class="sub">When a robot arm stretches straight out or folds tightly, normal computer math can crash with broken error numbers. SBP keeps every joint safe and moving smoothly.</p>
     <div class="summary-chart">
       <svg viewBox="0 0 720 92" role="img" aria-label="All 5 edge-case singularity tests pass without NaN crashes in SBP-16">
         <text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">Edge-Case Survival (5 tricky arm positions: full reach, inner fold, origin, branch cut, Delta limit)</text>
@@ -293,6 +286,14 @@
       </svg>
     </div>
     <details class="tech-drawer"><summary>Show technical details: all 5 singularity edge cases</summary>
+    <p class="sub">
+      In standard IEEE-754 floating-point kinematics, "virtual" singularities happen numerically even when the
+      physical arm is simply reaching a boundary, folding straight, or crossing <code>&plusmn;&pi;</code>.
+      SBP eliminates them by construction using three invariants already proved in
+      <a href="riscv/sbp_semantics/SBP_MirrorAdder.v">SBP_MirrorAdder.v</a> and <a href="engine/P00F_TwoReadings.v">P00F_TwoReadings.v</a>:
+      <strong>separated sentinels</strong> (<code>0x0000</code>, <code>0x0001</code>, <code>0xFFFE</code>, <code>0xFFFF</code>),
+      a <strong>wrap-free unsigned circle</strong> (<code>uint16_t</code>), and a <strong>virtual sign mirror</strong> (<code>H - 1/2</code> with no zero-code pole).
+    </p>
     <table>
       <thead>
         <tr><th>Failure Mode / Singularity</th><th>What Breaks in IEEE <code>float</code> + <code>libm</code></th><th>What SBP-16 Does (<code>sbp16_arm2_ik_safe</code> / <code>sbp16_delta_ik</code>)</th></tr>
