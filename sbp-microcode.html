@@ -202,6 +202,8 @@
       classes and invalid encodings. In the time-multiplexed RTL (<a href="riscv/sbp_rtl/sbp_ibex_ucode_top.v">sbp_ibex_ucode_top.v</a>),
       the single <code>u_the_alu</code> instance also handles <code>pc += 4</code>, <code>mcycle += 1</code>, and <code>minstret += 1</code>.
     </p>
+    <div class="summary-chart"><svg viewBox="0 0 720 82" role="img" aria-label="7 cycles for standard ops and 8 cycles for complex ops through one shared adder"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">How Long One Instruction Takes (fixed, predictable timing)</text><text x="14" y="46" font-size="10.5" fill="var(--ink2)">Standard ops</text><rect x="130" y="35" width="350" height="13" rx="4" fill="var(--accent)"/><text x="490" y="45" font-size="10.5" font-weight="700" fill="var(--accent)">7 clock cycles</text><text x="14" y="68" font-size="10.5" fill="var(--ink2)">Complex mul / div</text><rect x="130" y="57" width="400" height="13" rx="4" fill="var(--accent-bd)" stroke="var(--accent)"/><text x="540" y="67" font-size="10.5" font-weight="700" fill="var(--ink)">8 clock cycles</text></svg></div>
+    <details class="tech-drawer"><summary>Show technical details: cycle-by-cycle sequencer phase table</summary>
     <table>
       <thead>
         <tr><th>Cycle</th><th>Phase</th><th>Action (RTL <code>sbp_ibex_ucode_top.v</code>)</th><th>Singleton Unit Used</th></tr>
@@ -217,6 +219,7 @@
         <tr><td>7 / 8</td><td><code>PH_INS_WB</code></td><td>Compute <code>minstret_q + 1</code> (if valid); commit <code>rd</code>, <code>acc_q</code>, <code>beta_q</code>; return to <code>PH_FETCH</code></td><td><code>u_the_alu</code> (<code>AxSign</code>), Regfile</td></tr>
       </tbody>
     </table>
+    </details>
     <p class="sub" style="margin-top:10px;margin-bottom:0">
       <strong>Total latency:</strong> <strong>7 cycles</strong> for standard <code>0x33</code> replacements, unary/3-word/predicate/sentinel <code>0x0B</code> ops, <code>0x2B</code> self-scaling ops, and invalid opcodes;
       <strong>8 cycles</strong> for polar complex <code>CMUL</code> / <code>CDIV</code>.
@@ -230,6 +233,8 @@
       verified 5-phase <code>urun_instr</code> sequencer using only the 34 SBP opcodes. Proved:
       <code>exec_seq_app</code>, <code>exec_seq_refines_ibex_step</code>, <code>exec_seq_preserves_x0</code>, and <code>ucode_seq_lengths</code>.
     </p>
+    <div class="summary-chart"><svg viewBox="0 0 720 74" role="img" aria-label="18 verified multi-step programs built from the same 34 operations"><text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">18 Built-In Programs — Every One Runs on the Same Shared Adder</text><rect x="14" y="34" width="164" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="96" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Math &amp; Matrices (8)</text><rect x="188" y="34" width="164" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="270" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Geometry &amp; Curves (4)</text><rect x="362" y="34" width="164" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="444" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Safety &amp; Guards (3)</text><rect x="536" y="34" width="170" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="621" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Rotations / CORDIC (3)</text></svg></div>
+    <details class="tech-drawer"><summary>Show technical details: all 18 microcode sequences</summary>
     <table>
       <thead>
         <tr><th>Sequence</th><th>N-Series</th><th>Macro-op Sequence</th><th>Macro-ops</th></tr>
@@ -255,6 +260,7 @@
         <tr><td><code>seq_cordic_vector</code></td><td>CORDIC (<code>N07</code>)</td><td><code>CDIV</code> (8 cycles, no atan ROM)</td><td>1</td></tr>
       </tbody>
     </table>
+    </details>
   </section>
 
   <section class="panel" id="isa" data-title="34-Op Split RV32 Encoding">
@@ -264,6 +270,8 @@
       Encoded strictly as <code>SbpWord 32</code> in <a href="riscv/sbp_semantics/SBP_ALU_Encoding.v">SBP_ALU_Encoding.v</a> with
       proved round-trip (<code>decode_encode_roundtrip</code>) and collision freedom (<code>instr_key_injective</code>).
     </p>
+    <div class="summary-chart"><svg viewBox="0 0 720 74" role="img" aria-label="34 total instructions: 4 core replacements, 22 custom ops, and 8 self-scaling ops"><text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">34 Total Instructions — Organized Into 3 Clean Groups</text><rect x="14" y="34" width="82" height="26" rx="6" fill="var(--accent)"/><text x="55" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">4 Core</text><rect x="104" y="34" width="430" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="319" y="51" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">22 Custom (Complex, Predicates, Sentinels, 3-Input)</text><rect x="542" y="34" width="164" height="26" rx="6" fill="var(--warn-bg)" stroke="var(--warn-bd)"/><text x="624" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--warn-ink)">8 Self-Scaling</text></svg></div>
+    <details class="tech-drawer"><summary>Show technical details: 34-op split RV32 encoding table</summary>
     <table>
       <thead>
         <tr><th>Space</th><th>Opcode</th><th><code>funct3</code></th><th><code>funct7</code></th><th>Instructions</th><th>Cycles</th></tr>
@@ -321,6 +329,7 @@
         </tr>
       </tbody>
     </table>
+    </details>
     <p class="sub" style="margin-top:10px;margin-bottom:0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)">
       <strong>RV32I/M Compatibility Boundary:</strong> This core executes an <strong>SBP-specific 34-op instruction &amp; data model</strong> inside an RV32-shaped R-type encoding — it is <strong>not</strong> yet binary-compatible with unmodified two's-complement RV32I/M software. Full compatibility (integer loads/stores, signed/unsigned comparisons, branches, shifts, ABI, compiler backend, and privileged CSRs) is separate future work.
     </p>
@@ -335,6 +344,8 @@
       and adjusts <code>beta</code> by <code>&mp;1</code> with <strong>0-LSB exact conservation</strong>:
       <code>raw = word' + (beta' - beta) &middot; S</code>.
     </p>
+    <div class="summary-chart"><svg viewBox="0 0 720 82" role="img" aria-label="Self-scaling expands range roughly by 2 to the W"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">How Self-Scaling Expands Range Without Widening the Number Word</text><text x="14" y="46" font-size="10.2" fill="var(--ink2)">16-bit single word</text><rect x="150" y="36" width="120" height="11" rx="3" fill="var(--ink2)" opacity="0.45"/><text x="278" y="45" font-size="10" fill="var(--ink2)">32,768 steps</text><text x="14" y="68" font-size="10.2" fill="var(--ink2)">16-bit + scale β</text><rect x="150" y="58" width="430" height="11" rx="3" fill="var(--accent)"/><text x="590" y="67" font-size="10" font-weight="700" fill="var(--accent)">~1 billion steps (exact)</text></svg></div>
+    <details class="tech-drawer"><summary>Show technical details: dynamic range table by bit width</summary>
     <table>
       <thead>
         <tr>
@@ -352,6 +363,7 @@
         <tr><td><code>64</code></td><td><code>2^63 - 2</code> codes</td><td><code>2^62</code></td><td>&plusmn;<code>(2^64-3) &times; 2^62</code> &approx; &plusmn;<code>2^126</code> steps</td><td>&approx; <code>2^127</code> positions</td></tr>
       </tbody>
     </table>
+    </details>
     <p class="sub" style="margin-top:10px;margin-bottom:0">
       <strong>Value-space note (<code>I:L</code> split):</strong> For an SBP layout with <code>L</code> fractional bits
       (e.g., SBP32 <code>9:23</code>), each code step is <code>e^(1/2^L)</code>, so the single-word positive half covers
@@ -370,6 +382,8 @@
       <strong>geometric reading</strong> (product/quotient). The two adds differ only by the fixed mirror gap:
       <code>madd a b = sadd msb a b - (ONE - msb)</code>, where <code>ONE - msb = quarter &middot; rdx</code>.
     </p>
+    <div class="summary-chart"><svg viewBox="0 0 720 74" role="img" aria-label="One adder with two reference points performs both addition and multiplication"><text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">One Shared Adder, Two Readings — No Log Tables Needed</text><rect x="14" y="34" width="330" height="28" rx="6" fill="var(--bg)" stroke="var(--line)"/><text x="179" y="52" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Compare to midpoint → Linear Add / Subtract</text><rect x="374" y="34" width="332" height="28" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="540" y="52" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">Compare to 1.0 → Log Multiply / Divide</text></svg></div>
+    <details class="tech-drawer"><summary>Show technical details: native log-domain operations table</summary>
     <table>
       <thead>
         <tr><th>Log Operation / Reading</th><th>SBP Instruction</th><th>Mirror Formula</th><th>P00F Theorem</th><th>Opcode</th><th>Cycles</th></tr>
@@ -384,6 +398,7 @@
         <tr><td><strong>Self-scaling log sum / product</strong></td><td><code>RADD</code> / <code>RSUB</code> / <code>RMUL</code> / <code>RDIV</code></td><td><code>&plusmn;H</code> / <code>&plusmn;Q</code> step + <code>beta &plusmn; 1</code></td><td><code>rebase_preserves_offset_reading</code></td><td><code>0x2B</code></td><td>7</td></tr>
       </tbody>
     </table>
+    </details>
     <p class="sub" style="margin-top:10px;margin-bottom:0">
       <strong>Reading-gap &amp; precision bounds (no table needed):</strong>
       Comparing offset vs. geometric readings directly, the exact sum error is
@@ -399,6 +414,8 @@
 
   <section class="panel" id="vs-ibex" data-title="SBP vs Standard Ibex ALU">
     <h2>How SBP Microcode ALU Differs from Standard Ibex RV32I/M</h2>
+    <div class="summary-chart"><svg viewBox="0 0 720 74" role="img" aria-label="SBP core uses zero multipliers, zero shifters, zero DSP blocks, and zero BRAM"><text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">Hardware Pieces Removed Compared to a Conventional Math Unit</text><rect x="14" y="34" width="164" height="26" rx="6" fill="var(--ok-bg, #f0fdf4)" stroke="var(--ok-bd, #86efac)"/><text x="96" y="51" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--ok-ink, #166534)">0 DSP Multipliers</text><rect x="188" y="34" width="164" height="26" rx="6" fill="var(--ok-bg, #f0fdf4)" stroke="var(--ok-bd, #86efac)"/><text x="270" y="51" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--ok-ink, #166534)">0 Barrel Shifters</text><rect x="362" y="34" width="164" height="26" rx="6" fill="var(--ok-bg, #f0fdf4)" stroke="var(--ok-bd, #86efac)"/><text x="444" y="51" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--ok-ink, #166534)">0 Block Memory</text><rect x="536" y="34" width="170" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="621" y="51" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--accent)">14 Verified Proofs</text></svg></div>
+    <details class="tech-drawer"><summary>Show technical details: side-by-side comparison vs standard Ibex ALU</summary>
     <table>
       <thead>
         <tr><th>Property</th><th>Standard Ibex RV32I/M ALU</th><th>SBP Microcode ALU (<code>sbp_ibex_ucode_top</code>)</th></tr>
@@ -419,6 +436,7 @@
         <tr><td><strong>Instruction latency</strong></td><td>1 cycle (ALU), multi-cycle (mul/div)</td><td>Deterministic <strong>7 cycles</strong> (standard/self-scaling), <strong>8 cycles</strong> (<code>CMUL</code>/<code>CDIV</code>)</td></tr>
       </tbody>
     </table>
+    </details>
   </section>
 
   <section class="panel" id="lowering" data-title="Coq → Verilog Lowering">
@@ -445,6 +463,8 @@ make -C riscv/sbp_semantics verilog W=32
       outputting logs and JSON netlists to the gitignored <code>_build/sbp_synth/</code> directory.
       Zero BRAM and zero DSP blocks used on either target.
     </p>
+    <div class="summary-chart"><svg viewBox="0 0 720 82" role="img" aria-label="FPGA chip size: Artix-7 5,588 cells and ECP5 6,145 cells with 0 DSP and 0 BRAM"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">Measured FPGA Chip Size (32-bit, All 34 Ops — 0 DSP / 0 BRAM)</text><text x="14" y="46" font-size="10.5" fill="var(--ink2)">Xilinx Artix-7</text><rect x="135" y="36" width="380" height="12" rx="4" fill="var(--accent)"/><text x="524" y="46" font-size="10.2" font-weight="700" fill="var(--accent)">5,588 cells (1,350 FF)</text><text x="14" y="68" font-size="10.5" fill="var(--ink2)">Lattice ECP5</text><rect x="135" y="58" width="418" height="12" rx="4" fill="var(--accent-bd)" stroke="var(--accent)"/><text x="562" y="68" font-size="10.2" font-weight="700" fill="var(--ink)">6,145 cells (1,350 FF)</text></svg></div>
+    <details class="tech-drawer"><summary>Show technical details: full FPGA resource &amp; logic-depth tables</summary>
     <table>
       <thead>
         <tr><th>Resource</th><th>Artix-7 (<code>xc7</code>)</th><th>Lattice ECP5</th></tr>
@@ -472,6 +492,7 @@ make -C riscv/sbp_semantics verilog W=32
         <tr><td><code>sbp_ibex_ucode_top</code> (flattened FF-to-FF)</td><td>1</td><td>5,588 total</td><td><strong>34</strong></td><td>Pre-techmap <code>ltp -noff</code></td></tr>
       </tbody>
     </table>
+    </details>
   </section>
 
   <section class="panel" id="verify" data-title="Verification &amp; Testbench">
