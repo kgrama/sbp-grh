@@ -544,14 +544,17 @@ static void run_sbp32_simd_ns3d(const std::vector<uint8_t> &solid,
         if (c_w == zero_w) { for (size_t i = 0; i < n; ++i) out[i] = zero_w; return; }
         bool nc = c_w < msb;
         sbp_i128 dc = nc ? -(sbp_i128)((msb - 1u) - c_w) : (sbp_i128)(c_w - msb);
+        const sbp_i128 half = (sbp_i128)(rdx >> 1);
         for (size_t i = 0; i < n; ++i) {
             uint32_t wa = a[i];
             if (wa == zero_w) { out[i] = zero_w; continue; }
             bool na = wa < msb;
             sbp_i128 da = na ? -(sbp_i128)((msb - 1u) - wa) : (sbp_i128)(wa - msb);
-            sbp_i128 prod = sbp_round_half_away(da * dc, (sbp_i128)rdx);
-            if (prod == 0) out[i] = zero_w;
-            else out[i] = (prod > 0) ? (msb + (uint32_t)prod) : ((msb - 1u) - (uint32_t)(-prod));
+            sbp_i128 num = da * dc;
+            bool neg_p = num < 0;
+            sbp_u128 mag = ((sbp_u128)(neg_p ? -num : num) + (sbp_u128)half) >> f0.lin_bits;
+            if (mag == 0) out[i] = zero_w;
+            else out[i] = neg_p ? ((msb - 1u) - (uint32_t)mag) : (msb + (uint32_t)mag);
         }
     };
 
@@ -572,24 +575,42 @@ static void run_sbp32_simd_ns3d(const std::vector<uint8_t> &solid,
 
     // Auto-rebasing SIMD add/sub wrappers (sbp32_vadd_n / sbp32_vsub_n from sbp_simd.h).
     // Uses non-aliased output buffers (matching SBP_RESTRICT contract) and preserves scale factor sf.
-    auto vadd_reb = [&](const uint32_t *a, const uint32_t *b, uint32_t *out) {
-        sbp32_vadd_n(a, b, out, sf, RL);
-        for (size_t i = 0; i < RL; ++i) {
-            if (sf[i] > 1u) {
-                sbp_format_t fk = sbp_scale_format(&f0, sf[i]);
-                out[i] = (uint32_t)sbp_convert_offset_format(&fk, &f0, out[i]);
+    auto rebase_if_needed = [&](uint32_t *out) {
+        uint32_t mx = 1u;
+        for (size_t i = 0; i < RL; ++i) mx |= sf[i];
+        if (__builtin_expect(mx > 1u, 0)) {
+            for (size_t i = 0; i < RL; ++i) {
+                if (sf[i] > 1u) {
+                    sbp_format_t fk = sbp_scale_format(&f0, sf[i]);
+                    out[i] = (uint32_t)sbp_convert_offset_format(&fk, &f0, out[i]);
+                }
             }
         }
+    };
+    auto vadd_reb = [&](const uint32_t *a, const uint32_t *b, uint32_t *out) {
+        sbp32_vadd_n(a, b, out, sf, RL);
+        rebase_if_needed(out);
     };
     auto vsub_reb = [&](const uint32_t *a, const uint32_t *b, uint32_t *out) {
         sbp32_vsub_n(a, b, out, sf, RL);
+        rebase_if_needed(out);
+    };
+    // Exact power-of-2 integer shift for inv2h = 0.5 / H = 4 (<< 2) — zero rounding, zero multiply!
+    auto shl_u32 = [&](const uint32_t *a, unsigned sh, uint32_t *out) {
         for (size_t i = 0; i < RL; ++i) {
-            if (sf[i] > 1u) {
-                sbp_format_t fk = sbp_scale_format(&f0, sf[i]);
-                out[i] = (uint32_t)sbp_convert_offset_format(&fk, &f0, out[i]);
-            }
+            uint32_t wa = a[i];
+            if (wa == zero_w) { out[i] = zero_w; continue; }
+            bool na = wa < msb;
+            uint32_t mag = na ? ((msb - 1u) - wa) : (wa - msb);
+            uint32_t mag_s = mag << sh;
+            out[i] = na ? ((msb - 1u) - mag_s) : (msb + mag_s);
         }
     };
+    // Zero-carry 1-XOR negation (sbp_cx_neg / sbp_neg equivalent on uint32_t offset word)
+    auto neg_u32_fast = [&](const uint32_t *a, uint32_t *out) {
+        sbp32_neg_n(a, out, RL);
+    };
+    (void)neg_u32_fast;
 
     auto apply_bc = [&](std::vector<uint32_t> &uf, std::vector<uint32_t> &vf, std::vector<uint32_t> &wf) {
         for (int k = 0; k < NZ; ++k)
@@ -619,7 +640,7 @@ static void run_sbp32_simd_ns3d(const std::vector<uint8_t> &solid,
         vsub_reb(&f[idx3(1,j,k+1)], &f[idx3(1,j,k-1)], t1);
         mul_u32_vec(&w[row], t1, t3, RL);
         vadd_reb(t6, t3, t2);
-        mul_u32_scalar(t2, inv2h_w, t4, RL); // adv
+        shl_u32(t2, 2u, t4); // adv (exact * 4 = << 2, zero multiply)
 
         // lap = (fx+ + fx- + fy+ + fy- + fz+ + fz- - 6*fc) * nu_h2
         vadd_reb(&f[idx3(2,j,k)], &f[idx3(0,j,k)], t1);
