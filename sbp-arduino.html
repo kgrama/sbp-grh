@@ -84,6 +84,7 @@
     <a href="#delta">3-DOF Parallel Delta</a>
     <a href="#quadcopter">Quadcopter Controller</a>
     <a href="#singularities">Virtual Singularities</a>
+    <a href="#why-sbp">Offset-Int Architecture</a>
     <a href="#boards">Supported Boards &amp; SBCs</a>
     <a href="#benchmarks">Verified Host Metrics</a>
     <a href="#polar-vs-cart">Native Polar vs Bridge</a>
@@ -104,7 +105,7 @@
     <div class="demo-wrap">
       <div class="canvas-box">
         <h3 style="margin:0 0 8px;font-size:14px">Motion View — Drag Target (IK) or Use Sliders (FK)</h3>
-        <canvas id="arm-canvas" width="520" height="420" style="max-height:380px" aria-label="2-link planar robot arm FK/IK canvas"></canvas>
+        <canvas id="arm-canvas" width="480" height="480" style="max-height:420px" aria-label="2-link planar robot arm FK/IK canvas"></canvas>
       </div>
       <div class="canvas-box ctl-group">
         <h3 style="margin:0 0 4px;font-size:14px">SBP-16 Controls &amp; Offset-Int Readout</h3>
@@ -138,8 +139,8 @@
           <div class="kv"><div class="k">Tool &phi; = &theta;<sub>1</sub>+&theta;<sub>2</sub></div><div class="v" id="ro-phi">—</div></div>
         </div>
         <p class="sub" style="margin:0;font-size:12.5px">
-          Pure unsigned offset-int ops (<code>0 B</code> LUT, <code>0 B</code> SRAM, <code>0</code> external <code>libm</code>).
-          Runs identically on AVR, LilyPad, ESP, Pico, BeagleBone PRU, and Raspberry Pi.
+          <strong>MCU header (<code>sbp_kinematics.h</code>):</strong> pure unsigned offset-int polar ops (<code>0 B</code> LUT, <code>0</code> CORDIC, <code>0</code> <code>isqrt</code>, <code>0</code> float).
+          <strong>Browser canvas preview:</strong> uses a JS Q14 screen-space bridge (28 B atan array + <code>Math.sqrt</code>) solely to plot Cartesian <code>(x, y)</code> pixels against the dashed float reference.
         </p>
       </div>
     </div>
@@ -319,7 +320,7 @@
         <tr><td><strong>Teensy 4.0 / 4.1</strong><br><small><code>i.MX RT1062</code></small></td><td>Cortex-M7 @ 600 MHz</td><td>1 MB / 2–8 MB</td><td><span class="badge-blue">DP FPU</span></td><td>Ultra-high-rate integer robotics loops + exact polar chaining.</td></tr>
         <tr><td><strong>nRF52840 / micro:bit v1 &amp; v2</strong><br><small><code>nRF51822 / nRF52833 / 40</code></small></td><td>M0 @ 16 MHz / M4F @ 64 MHz</td><td>16–256 KB / 256 KB–1 MB</td><td><span class="badge-warn">v1: None</span></td><td>Wearable BLE sensors &amp; classroom bots with deterministic integer math.</td></tr>
         <tr><td><strong>ESP8266</strong><br><small><code>NodeMCU / Wemos D1</code></small></td><td>Xtensa LX106 @ 80 MHz</td><td>~80 KB / 1–4 MB</td><td><span class="badge-warn">None</span></td><td>Deterministic integer latency for servo / stepper PWM loops.</td></tr>
-        <tr><td><strong>ESP32-C3 / C6</strong><br><small><code>Tiny RISC-V</code></small></td><td>RV32IMC @ 160 MHz</td><td>400 KB / 4 MB</td><td><span class="badge-warn">None</span></td><td>Same integer model as verified <a href="index.html#microcode">SBP Ibex RV32 core</a> (<code>1,120 B</code> <code>.text</code>).</td></tr>
+        <tr><td><strong>ESP32-C3 / C6</strong><br><small><code>Tiny RISC-V</code></small></td><td>RV32IMC @ 160 MHz</td><td>400 KB / 4 MB</td><td><span class="badge-warn">None</span></td><td>Same integer model as verified <a href="index.html#microcode" target="_top">SBP Ibex RV32 core</a> (<code>1,120 B</code> <code>.text</code>).</td></tr>
         <tr><td><strong>ESP32 / ESP32-S3</strong><br><small><code>Dual Xtensa LX6 / LX7</code></small></td><td>LX6/LX7 @ 240 MHz</td><td>512–520 KB / 4–16 MB</td><td><span class="badge-blue">SP FPU</span></td><td>Bit-exact integer FK/IK across nodes + 0-LSB polar chaining (<code>CMUL</code>/<code>CDIV</code>).</td></tr>
         <tr><td><strong>Raspberry Pi Pico / Pico 2</strong><br><small><code>RP2040 / RP2350</code></small></td><td>Dual M0+ @ 133 MHz / M33+RV32</td><td>264–520 KB / 2–4 MB</td><td><span class="badge-warn">RP2040: None</span></td><td>Deterministic dual-core motion control with zero soft-float or <code>libm</code> bloat.</td></tr>
         <tr><td><strong>Longan Nano / Milk-V Duo</strong><br><small><code>GD32VF103 / CV1800B</code></small></td><td>RV32IMAC / RV64 @ 108 MHz–1 GHz</td><td>32 KB–64 MB</td><td><span class="badge-warn">Nano: None</span></td><td>Native RISC-V integer target matching our RV32IMC cross-compile benchmarks.</td></tr>
@@ -438,7 +439,8 @@ void loop() {
 
 <script>
 (() => {
-  // Exact JS port of sbp_kinematics.h (integer SBP-16 Q14 CORDIC, 28-byte LUT)
+  // Browser-only Cartesian pixel-plotting bridge (28-byte Q14 atan array + JS Math.sqrt).
+  // The downloadable MCU header sbp_kinematics.h itself is pure offset-int polar math (0 LUT, 0 CORDIC, 0 isqrt, 0 float).
   const ATAN_LUT = [8192, 4836, 2555, 1297, 651, 326, 163, 81, 41, 20, 10, 5, 3, 1];
   const K_Q14 = 9949;
   const HALF = 0x8000;
@@ -557,14 +559,16 @@ void loop() {
     else render();
   }));
 
+  const ARM_SCALE_PX_PER_MM = 1.1;
   function canvasToMm(ev) {
     const rect = canvas.getBoundingClientRect();
-    const scale = 2.0; // px per mm
-    const cx = rect.width / 2;
-    const cy = rect.height / 2;
+    const px = (ev.clientX - rect.left) * (canvas.width / rect.width);
+    const py = (ev.clientY - rect.top) * (canvas.height / rect.height);
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
     return {
-      x: (ev.clientX - rect.left - cx) / scale,
-      y: -(ev.clientY - rect.top - cy) / scale
+      x: (px - cx) / ARM_SCALE_PX_PER_MM,
+      y: -(py - cy) / ARM_SCALE_PX_PER_MM
     };
   }
 
@@ -632,11 +636,11 @@ void loop() {
     document.getElementById('ro-perr').textContent = `${perr.toFixed(4)} mm`;
     document.getElementById('ro-phi').textContent = `${sbpToDeg(sfk.phi).toFixed(1)}° (${hex16(sfk.phi)})`;
 
-    // Draw
+    // Draw (shared scale with canvasToMm so pointer drag matches exactly at any viewport size)
     const w = canvas.width, h = canvas.height;
     const cx = w / 2, cy = h / 2;
-    const sc = w / 520 * 2.0 * (520 / 520);
-    const toPx = (mx, my) => [cx + mx * sc * 1.0, cy - my * sc * 1.0];
+    const sc = ARM_SCALE_PX_PER_MM;
+    const toPx = (mx, my) => [cx + mx * sc, cy - my * sc];
 
     ctx.clearRect(0, 0, w, h);
 
