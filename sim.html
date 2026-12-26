@@ -130,7 +130,90 @@
       <div class="stat-box"><div class="k">3D Grid (Finite-Span Wing)</div><div class="v">28 × 14 × 12</div></div>
       <div class="stat-box"><div class="k">SBP32 Velocity Error vs Double</div><div class="v">3.86 × 10⁻⁷</div></div>
       <div class="stat-box"><div class="k">SBP32 Pressure Error vs Double</div><div class="v">1.07 × 10⁻⁵</div></div>
-      <div class="stat-box"><div class="k">Lift / Drag / Tip Vorticity</div><div class="v">Exact Match</div></div>
+      <div class="stat-box"><div class="k">AVX2 SIMD Speedup</div><div class="v">5.3× (317 ms)</div></div>
+    </div>
+
+    <div style="margin:12px 0 16px">
+      <svg viewBox="0 0 920 265" role="img" aria-label="3D Navier-Stokes NACA-0012 wing benchmark charts: wall time and relative L2 error vs IEEE double" style="width:100%;border-radius:8px;border:1px solid var(--line);background:var(--bg)">
+        <!-- Left panel: Wall Time (ms, log10 scale from 1 to 10,000 ms) -->
+        <g transform="translate(24,20)">
+          <text x="0" y="14" fill="currentColor" font-size="13" font-weight="700">Wall Time (ms, lower is faster · log scale)</text>
+          <text x="0" y="30" fill="currentColor" font-size="10.5" opacity="0.65">80 steps × 24 Jacobi sweeps × 4,704 cells (x86-64 CPU)</text>
+          <!-- Grid lines: 10^0=0, 10^1=95, 10^2=190, 10^3=285, 10^4=380 -->
+          <line x1="0" y1="48" x2="0" y2="206" stroke="currentColor" stroke-opacity="0.14"/>
+          <line x1="95" y1="48" x2="95" y2="206" stroke="currentColor" stroke-opacity="0.14"/>
+          <line x1="190" y1="48" x2="190" y2="206" stroke="currentColor" stroke-opacity="0.14"/>
+          <line x1="285" y1="48" x2="285" y2="206" stroke="currentColor" stroke-opacity="0.14"/>
+          <line x1="380" y1="48" x2="380" y2="206" stroke="currentColor" stroke-opacity="0.14"/>
+          <text x="0" y="222" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">1 ms</text>
+          <text x="95" y="222" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">10 ms</text>
+          <text x="190" y="222" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">100 ms</text>
+          <text x="285" y="222" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">1,000 ms</text>
+          <text x="380" y="222" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">10 s</text>
+
+          <!-- IEEE float: 9.8 ms -> log10=0.991 -> w=94 -->
+          <text x="0" y="64" fill="currentColor" font-size="11" font-weight="600">IEEE float (native FPU)</text>
+          <rect x="0" y="70" width="94" height="16" rx="3" fill="#7c3aed"/>
+          <text x="100" y="82" fill="currentColor" font-size="10.5">9.8 ms</text>
+
+          <!-- IEEE double: 10.5 ms -> log10=1.021 -> w=97 -->
+          <text x="0" y="104" fill="currentColor" font-size="11" font-weight="600">IEEE double (native FPU)</text>
+          <rect x="0" y="110" width="97" height="16" rx="3" fill="#1d4ed8"/>
+          <text x="103" y="122" fill="currentColor" font-size="10.5">10.5 ms</text>
+
+          <!-- SBP32 SIMD AVX2: 317.4 ms -> log10=2.502 -> w=238 -->
+          <text x="0" y="144" fill="currentColor" font-size="11" font-weight="700">SBP32 SIMD (AVX2, rebase)</text>
+          <rect x="0" y="150" width="238" height="16" rx="3" fill="#0f766e"/>
+          <text x="244" y="162" fill="#0f766e" font-size="10.5" font-weight="700">317.4 ms (5.3× faster)</text>
+
+          <!-- SBP32 scalar: 1694.2 ms -> log10=3.229 -> w=307 -->
+          <text x="0" y="184" fill="currentColor" font-size="11" font-weight="600">SBP32 scalar (rho, theta)</text>
+          <rect x="0" y="190" width="307" height="16" rx="3" fill="#14b8a6" opacity="0.65"/>
+          <text x="313" y="202" fill="currentColor" font-size="10.5">1,694.2 ms</text>
+        </g>
+
+        <!-- Divider -->
+        <line x1="454" y1="20" x2="454" y2="245" stroke="currentColor" stroke-opacity="0.14"/>
+
+        <!-- Right panel: Relative L2 Error vs IEEE double (log10 from 10^-8 to 10^-4) -->
+        <g transform="translate(480,20)">
+          <text x="0" y="14" fill="currentColor" font-size="13" font-weight="700">Relative L2 Error vs IEEE double (lower is closer)</text>
+          <text x="0" y="30" fill="currentColor" font-size="10.5" opacity="0.65">SBP32 SIMD is bit-exact to scalar SBP32 &amp; matches Lift/Drag/ωₓ</text>
+          <!-- Grid lines: 10^-8=0, 10^-7=100, 10^-6=200, 10^-5=300, 10^-4=400 -->
+          <line x1="0" y1="48" x2="0" y2="206" stroke="currentColor" stroke-opacity="0.14"/>
+          <line x1="100" y1="48" x2="100" y2="206" stroke="currentColor" stroke-opacity="0.14"/>
+          <line x1="200" y1="48" x2="200" y2="206" stroke="currentColor" stroke-opacity="0.14"/>
+          <line x1="300" y1="48" x2="300" y2="206" stroke="currentColor" stroke-opacity="0.14"/>
+          <line x1="400" y1="48" x2="400" y2="206" stroke="currentColor" stroke-opacity="0.14"/>
+          <text x="0" y="222" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">10⁻⁸</text>
+          <text x="100" y="222" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">10⁻⁷</text>
+          <text x="200" y="222" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">10⁻⁶</text>
+          <text x="300" y="222" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">10⁻⁵</text>
+          <text x="400" y="222" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">10⁻⁴</text>
+
+          <!-- Velocity L2 error -->
+          <text x="0" y="64" fill="currentColor" font-size="11" font-weight="600">Velocity field u — IEEE float</text>
+          <!-- 1.402e-7 -> log10=-6.853 -> (-6.853 - (-8))*100 = 115 -->
+          <rect x="0" y="70" width="115" height="16" rx="3" fill="#7c3aed"/>
+          <text x="121" y="82" fill="currentColor" font-size="10.5">1.40×10⁻⁷</text>
+
+          <text x="0" y="104" fill="currentColor" font-size="11" font-weight="700">Velocity field u — SBP32 (scalar &amp; SIMD)</text>
+          <!-- 3.860e-7 -> log10=-6.413 -> w=159 -->
+          <rect x="0" y="110" width="159" height="16" rx="3" fill="#0f766e"/>
+          <text x="165" y="122" fill="#0f766e" font-size="10.5" font-weight="700">3.86×10⁻⁷</text>
+
+          <!-- Pressure L2 error -->
+          <text x="0" y="144" fill="currentColor" font-size="11" font-weight="600">Pressure field p — IEEE float</text>
+          <!-- 4.046e-6 -> log10=-5.393 -> w=261 -->
+          <rect x="0" y="150" width="261" height="16" rx="3" fill="#7c3aed" opacity="0.82"/>
+          <text x="267" y="162" fill="currentColor" font-size="10.5">4.05×10⁻⁶</text>
+
+          <text x="0" y="184" fill="currentColor" font-size="11" font-weight="700">Pressure field p — SBP32 (scalar &amp; SIMD)</text>
+          <!-- 1.073e-5 -> log10=-4.969 -> w=303 -->
+          <rect x="0" y="190" width="303" height="16" rx="3" fill="#0f766e" opacity="0.85"/>
+          <text x="309" y="202" fill="#0f766e" font-size="10.5" font-weight="700">1.07×10⁻⁵</text>
+        </g>
+      </svg>
     </div>
 
     <div class="tbl-wrap">
