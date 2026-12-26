@@ -123,7 +123,7 @@
   <div class="split"><div class="box" id="mlist"></div><div class="box" id="mdetail"><p class="legend">Select a module.</p></div></div>
 </section>
 <section id="v-arduino" hidden><iframe class="tab-frame" src="sbp-arduino.html?v=4865d82177" title="Robots &amp; Chips" loading="lazy"></iframe></section>
-<section id="v-microcode" hidden><iframe class="tab-frame" src="sbp-microcode.html?v=4865d82176" title="Hardware Core" loading="lazy"></iframe></section>
+<section id="v-microcode" hidden><iframe class="tab-frame" src="sbp-microcode.html?v=4865d82178" title="Hardware Core" loading="lazy"></iframe></section>
 <section id="v-riscv" hidden>
   <article class="doc">
     <div class="sub-hero">
@@ -175,7 +175,9 @@
       </div>
     </div>
 
-    <h2 id="riscv-compare">Options Comparison</h2>
+    <h2 id="riscv-compare">Three Ways to Add SBP to a Chip</h2>
+    <div class="summary-chart"><svg viewBox="0 0 720 88" role="img" aria-label="Three standalone RISC-V integration options compared by size and op coverage"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">Artix-7 Size (cells, 0 DSP / 0 BRAM) — Pick the Option That Fits Your Chip</text><text x="14" y="42" font-size="10.2" fill="var(--ink2)">External FPU (30/34)</text><rect x="170" y="32" width="186" height="11" rx="3" fill="var(--accent)"/><text x="364" y="41" font-size="10" font-weight="700" fill="var(--accent)">2,594 cells · lowest risk</text><text x="14" y="60" font-size="10.2" fill="var(--ink2)">ALU Replace (34/34)</text><rect x="170" y="50" width="163" height="11" rx="3" fill="var(--accent)"/><text x="341" y="59" font-size="10" font-weight="700" fill="var(--accent)">2,276 cells · 0 FF</text><text x="14" y="78" font-size="10.2" fill="var(--ink2)">ALU+PC+CSR (34/34)</text><rect x="170" y="68" width="400" height="11" rx="3" fill="var(--accent-bd)" stroke="var(--accent)"/><text x="578" y="77" font-size="10" font-weight="700" fill="var(--ink)">5,588 cells · full core</text></svg></div>
+    <details class="tech-drawer"><summary>Show technical details: options comparison table</summary>
     <div class="tbl-wrap"><table>
       <thead>
         <tr>
@@ -198,9 +200,10 @@
         <tr><td><strong>Synthesis (ECP5, W=32)</strong></td><td><strong><code>2,634</code> cells</strong>, <code>213</code> FF, <strong>0 DSP / 0 BRAM</strong></td><td><strong><code>2,349</code> cells</strong>, <strong><code>0</code> FF</strong>, <strong>0 DSP / 0 BRAM</strong></td><td><strong><code>6,145</code> cells</strong>, <code>1,350</code> FF, <strong>0 DSP / 0 BRAM</strong></td></tr>
         <tr><td><strong>Best fit</strong></td><td>Drop-in upgrade for existing RV32 SoCs</td><td>Area/DSP-constrained RV32I/M cores</td><td>Minimal formally-verified SBP-native microcontroller</td></tr>
       </tbody>
-    </table></div>
+    </table></div></details>
 
-    <h2 id="riscv-matrix">34-Op Support Matrix (All 3 Standalone Options)</h2>
+    <h2 id="riscv-matrix">Which Operations Each Option Supports</h2>
+    <details class="tech-drawer"><summary>Show technical details: 34-op encoding &amp; support matrix</summary>
     <div class="tbl-wrap"><table>
       <thead>
         <tr>
@@ -226,9 +229,11 @@
         <tr><td><code>0x2B</code> (self-scaling)</td><td><code>1</code></td><td><code>0x00–0x03</code></td><td><code>RADD3</code>, <code>RSUB3</code>, <code>RMUL3</code>, <code>RDIV3</code></td><td><strong>✓</strong> 1 cyc</td><td><strong>✓</strong> comb</td><td><strong>✓</strong> 7 cyc</td></tr>
         <tr><td><strong>Total SBP Ops</strong></td><td colspan="3"><strong>34 / 34 encoded in <code>SBP_ALU_Encoding.v</code></strong></td><td><strong>30 / 34</strong></td><td><strong>34 / 34</strong></td><td><strong>34 / 34</strong></td></tr>
       </tbody>
-    </table></div>
+    </table></div></details>
 
-    <h2 id="riscv-bench">Detailed Comparison: Stock Ibex ALU vs SBP ALU (Synth · TB · QEMU)</h2>
+    <h2 id="riscv-bench">Stock Processor Math vs. SBP (Chip Size, Tests &amp; Emulation)</h2>
+    <div class="summary-chart"><svg viewBox="0 0 720 88" role="img" aria-label="QEMU emulated speedups: square root 16.1x, angle wrap 2.64x"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">Higher-Level Emulated Speedups (QEMU RV32IM — see caveats inside drawer)</text><text x="14" y="44" font-size="10.2" fill="var(--ink2)">Square root (√x)</text><rect x="160" y="34" width="440" height="11" rx="3" fill="var(--accent)"/><text x="608" y="43" font-size="10" font-weight="700" fill="var(--accent)">16.1× faster</text><text x="14" y="64" font-size="10.2" fill="var(--ink2)">Angle wrap + 90°</text><rect x="160" y="54" width="72" height="11" rx="3" fill="var(--accent)"/><text x="240" y="63" font-size="10" font-weight="700" fill="var(--accent)">2.64× faster</text><text x="14" y="82" font-size="10.2" fill="var(--ink2)">Square / Recip / CMUL</text><rect x="160" y="72" width="30" height="10" rx="3" fill="var(--accent-bd)" stroke="var(--accent)"/><text x="198" y="81" font-size="10" fill="var(--ink2)">1.05×–1.07× (0 DSP)</text></svg></div>
+    <details class="tech-drawer"><summary>Show technical details: synthesis, testbench &amp; QEMU tables</summary>
     <p class="sub">
       Stock LowRISC Ibex SystemVerilog (<code>riscv/ibex/rtl/ibex_alu.sv</code> with <code>RV32BNone</code> and
       <code>ibex_multdiv_fast.sv</code>) converted via <code>sv2v</code> and synthesized side-by-side with Yosys 0.66
@@ -298,7 +303,7 @@
         <tr><td><strong>Complex mul</strong> (<code>CMUL</code>)</td><td><code>4&times;mul + 2&times;add</code></td><td>2 adds (<code>rho</code> on <code>AxMult</code>, <code>theta</code> on <code>S<sup>1</sup></code>)</td><td><code>111,757</code> vs <strong><code>106,697</code></strong> (<code>1.05&times;</code>)</td></tr>
         <tr><td><strong>Power</strong> (<code>x<sup>k</sup></code>)</td><td><code>O(log k)</code> <code>MUL</code> loop</td><td><code>k&middot;(x - ONE) + ONE</code> (exact scaling)</td><td>—</td></tr>
       </tbody>
-    </table></div>
+    </table></div></details>
 
     <p class="legend" style="margin:12px 0 0"><strong>RV32I/M Compatibility Boundary:</strong> Option 3 (<code>sbp_ibex_ucode_top</code>) executes an <strong>SBP-specific 34-op instruction &amp; data model</strong> in an RV32-shaped R-type encoding — <strong>not</strong> unmodified binary-compatible RV32I/M software. Integer loads/stores, branches, shifts, ABI, compiler backend, and privileged CSR interop remain open engineering work. FPGA synthesis uses <code>232</code> CARRY4 (Artix-7) / <code>471</code> CCU2C (ECP5): <em>zero architectural carry flags</em>, not zero physical carry cells.</p>
 
@@ -344,7 +349,8 @@
       </div>
     </div>
 
-    <h2 id="llm-lines">N-Series Number Lines Mapped to LLM Kernels</h2>
+    <h2 id="llm-lines">Which Language-Model Steps Map to SBP</h2>
+    <details class="tech-drawer"><summary>Show technical details: N-series mapping table</summary>
     <div class="tbl-wrap"><table>
       <thead>
         <tr><th>Number Line</th><th>LLM Kernel</th><th>Exact SBP Property</th></tr>
@@ -359,9 +365,11 @@
         <tr><td><code>N11</code> GaussianLine</td><td><strong>Gaussian / RBF positional priors</strong></td><td><code>t&middot;x<sup>2</sup></code> in a single 3-word <code>MUL3(t, x, x)</code></td></tr>
         <tr><td><code>N28</code> HyperbolicLine (<code>N28a</code>/<code>N28b</code>)</td><td><strong>Hyperbolic gating (<code>tanh</code> / <code>atanh</code>)</strong></td><td>Native offset &amp; continued-fraction forms without <code>libm</code></td></tr>
       </tbody>
-    </table></div>
+    </table></div></details>
 
-    <h2 id="llm-bench">Measured Kernel Benchmarks — 5-Run Median [min, max]</h2>
+    <h2 id="llm-bench">Measured Building-Block Benchmarks</h2>
+    <div class="summary-chart"><svg viewBox="0 0 720 112" role="img" aria-label="Measured 5-run median speedups for SBP LLM building blocks"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">Speed vs. Standard Float (scalar C, 5-run median — see caveats inside drawer)</text><text x="14" y="42" font-size="10.2" fill="var(--ink2)">RoPE rotation</text><rect x="150" y="32" width="380" height="10" rx="3" fill="var(--accent)"/><text x="538" y="41" font-size="10" font-weight="700" fill="var(--accent)">6.0× faster (0 drift)</text><text x="14" y="60" font-size="10.2" fill="var(--ink2)">LeakyReLU</text><rect x="150" y="50" width="360" height="10" rx="3" fill="var(--accent)"/><text x="518" y="59" font-size="10" font-weight="700" fill="var(--accent)">5.7× faster</text><text x="14" y="78" font-size="10.2" fill="var(--ink2)">ReLU + Abs</text><rect x="150" y="68" width="260" height="10" rx="3" fill="var(--accent)"/><text x="418" y="77" font-size="10" font-weight="700" fill="var(--accent)">4.1× faster</text><text x="14" y="96" font-size="10.2" fill="var(--ink2)">FWHT butterfly</text><rect x="150" y="86" width="146" height="10" rx="3" fill="var(--accent)"/><text x="304" y="95" font-size="10" font-weight="700" fill="var(--accent)">2.3× faster</text><text x="14" y="110" font-size="10" fill="var(--ink2)">Softmax (Q16 Poly2)</text><rect x="150" y="100" width="65" height="9" rx="3" fill="var(--accent-bd)" stroke="var(--accent)"/><text x="223" y="109" font-size="9.8" fill="var(--ink2)">1.02×–1.10× (parity, 0 libm)</text></svg></div>
+    <details class="tech-drawer"><summary>Show technical details: full LLM, activation, Softmax &amp; control-bit tables</summary>
     <p class="sub">
       <strong>Evidence tier:</strong> <em>Measured (scalar C)</em> · <strong>Host:</strong> AMD Ryzen 5 PRO 5675U (x86-64, Linux 7.1.6) · <strong>Compiler:</strong> GCC 16.1.1 <code>-O2 -lm</code> · <strong>Source:</strong> <a href="llm/bench_sbp_llm.c" download>llm/bench_sbp_llm.c</a> (5 runs).
       End-to-end Transformer perplexity, GPU GEMM, and training convergence are <strong>not yet benchmarked</strong>.
@@ -448,7 +456,7 @@
         <tr><td><strong>AdamW / SGD moment update</strong></td><td><code>(1, 0, 0, 1)</code> + <code>(0, 0, 0/1, 1)</code></td><td>Same singleton <code>u_the_alu</code> / <code>u_the_ralu</code></td></tr>
         <tr><td><strong>Gradient sign agreement</strong></td><td>1 <code>XNOR</code> gate</td><td>Direct same-sign test</td></tr>
       </tbody>
-    </table></div>
+    </table></div></details>
 
     <h2 id="llm-artifacts">Explore Related Work</h2>
     <div class="entries">
