@@ -124,7 +124,7 @@ int main(void) {
     printf("=== 2-Link Arm IK Accuracy (N=%d interior waypoints, L1=100, L2=80 mm) ===\n", N_PTS);
     printf("  Mode A float+libm         max_err=%.4f mm  mean_err=%.4f mm  NaN=%d\n", max_f, sum_f / N_PTS, nan_f);
     printf("  Mode B Q14 CORDIC+isqrt   max_err=%.4f mm  mean_err=%.4f mm  NaN=%d\n", max_q, sum_q / N_PTS, nan_q);
-    printf("  Mode C SBP-16 offset-int  max_err=%.4f mm  mean_err=%.4f mm  NaN=%d  (monotonic, NOT law-of-cosines)\n",
+    printf("  Mode C SBP-16 (2-val bridge) max_err=%.4f mm  mean_err=%.4f mm  NaN=%d\n",
            max_s, sum_s / N_PTS, nan_s);
 
     /* 2. Singularity stress suite (5 edge cases) */

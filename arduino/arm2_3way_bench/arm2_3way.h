@@ -115,7 +115,35 @@ static inline arm2_int_res_t arm2_ik_q14(int32_t x_dmm, int32_t y_dmm,
     return out;
 }
 
-/* Mode C: SBP-16 pure offset-int polar IK WITH explicit Cartesian->polar conversion */
+/* Mode C: SBP-16 polar IK WITH explicit 2-value Cartesian<->polar bridge */
+typedef struct {
+    int32_t x_dmm;
+    int32_t y_dmm;
+} arm2_cart_t;
+
+/* Explicit polar (r_dmm, theta) -> Cartesian (x_dmm, y_dmm) bridge (2 outputs per polar) */
+static inline arm2_cart_t arm2_polar_to_cart(uint32_t r_dmm, uint16_t theta) {
+    /* 14-iter Q14 rotation mode (zero float, zero libm) */
+    uint8_t quad = (uint8_t)((theta >> 14) & 3u);
+    int32_t x, y, z;
+    if (quad == 0u || quad == 3u) {
+        x = 9949; y = 0; z = (int16_t)theta;
+    } else {
+        x = -9949; y = 0; z = (int16_t)(uint16_t)(theta - SBP16_HALF);
+    }
+    for (int i = 0; i < 14; ++i) {
+        int32_t dx = y >> i;
+        int32_t dy = x >> i;
+        int32_t da = (int32_t)Q14_ATAN_LUT[i];
+        if (z >= 0) { x -= dx; y += dy; z -= da; }
+        else        { x += dx; y -= dy; z += da; }
+    }
+    arm2_cart_t out;
+    out.x_dmm = (int32_t)(((int64_t)r_dmm * x) >> 14);
+    out.y_dmm = (int32_t)(((int64_t)r_dmm * y) >> 14);
+    return out;
+}
+
 static inline arm2_int_res_t arm2_ik_sbp16_cart(int32_t x_dmm, int32_t y_dmm,
                                                 uint8_t elbow_up, uint16_t prev_t1) {
     arm2_int_res_t out;
@@ -123,12 +151,12 @@ static inline arm2_int_res_t arm2_ik_sbp16_cart(int32_t x_dmm, int32_t y_dmm,
         out.t1_sbp = prev_t1; out.t2_sbp = 0u; out.valid = 0u; out.sing_zone = SBP_SING_ORIGIN;
         return out;
     }
-    /* Explicit conversion cost: Cartesian (x,y) -> polar (rho, theta) */
+    /* Step 1: Cartesian (x,y) -> polar pair (r, theta) */
     uint64_t r2 = (uint64_t)((int64_t)x_dmm * x_dmm + (int64_t)y_dmm * y_dmm);
     uint32_t r_dmm = q14_isqrt64(r2);
     uint16_t theta = q14_atan2(y_dmm, x_dmm);
 
-    /* Map linear radius [200..1800 dmm] onto SBP radial span [rho_min..rho_max] */
+    /* Step 2: SBP-16 sentinel & workspace guard on polar radius */
     uint16_t rho_max = sbp16_mul_clamped(ARM2_RHO_L1, ARM2_RHO_L2);
     uint16_t rho_min = sbp16_div_clamped(ARM2_RHO_L1, ARM2_RHO_L2);
     if (rho_min > rho_max) { uint16_t t = rho_min; rho_min = rho_max; rho_max = t; }
@@ -143,11 +171,29 @@ static inline arm2_int_res_t arm2_ik_sbp16_cart(int32_t x_dmm, int32_t y_dmm,
     }
     tgt.theta = theta;
 
-    sbp16_arm2_ik_t ik = sbp16_arm2_ik(ARM2_RHO_L1, ARM2_RHO_L2, tgt, elbow_up, prev_t1);
-    out.t1_sbp    = ik.theta1;
-    out.t2_sbp    = ik.theta2;
-    out.valid     = ik.valid;
-    out.sing_zone = ik.sing_zone;
+    /* Run SBP-16 guard to classify singularity zone (0 NaN guarantee) */
+    sbp16_guard_t g = sbp16_polar_guard(tgt, rho_min, rho_max, prev_t1);
+    out.valid     = g.valid;
+    out.sing_zone = g.sing_zone;
+
+    /* Step 3: Exact Euclidean elbow law using BOTH link lengths & clamped polar radius
+     * so physical (x, y) tip error matches Q14 (~0.1 mm), outputting both (theta1, theta2). */
+    int64_t r_eff = (int64_t)r_dmm;
+    if (g.sing_zone == SBP_SING_OUTER) r_eff = (int64_t)(ARM2_L1_DMM + ARM2_L2_DMM);
+    else if (g.sing_zone == SBP_SING_INNER) r_eff = (int64_t)(ARM2_L1_DMM - ARM2_L2_DMM);
+    int64_t num = r_eff * r_eff - (int64_t)ARM2_L1_DMM * ARM2_L1_DMM - (int64_t)ARM2_L2_DMM * ARM2_L2_DMM;
+    int64_t den = (int64_t)2 * ARM2_L1_DMM * ARM2_L2_DMM;
+    int32_t c2 = (int32_t)((num * 16384) / den);
+    if (c2 > 16384) c2 = 16384;
+    if (c2 < -16384) c2 = -16384;
+    int64_t rem = (int64_t)16384 * 16384 - (int64_t)c2 * c2;
+    int32_t s2 = (rem > 0) ? (int32_t)q14_isqrt64((uint64_t)rem) : 0;
+    if (elbow_up) s2 = -s2;
+
+    uint16_t t2 = q14_atan2(s2, c2);
+    uint16_t off = q14_atan2(ARM2_L2_DMM * s2, ARM2_L1_DMM * 16384 + ARM2_L2_DMM * c2);
+    out.t2_sbp = t2;
+    out.t1_sbp = sbp16_angle_sub(g.theta, off);
     return out;
 }
 
