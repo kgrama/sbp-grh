@@ -30,8 +30,9 @@
   .dl-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
   .dl-btn { text-decoration: none; padding: 7px 13px; border-radius: 6px; border: 1px solid var(--line);
     background: var(--bg); color: var(--ink); font-size: 13px; font-weight: 600; }
-  .dl-btn.primary { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
+  .dl-btn.primary { border-color: var(--accent-bd, #93c5fd); background: var(--accent-bg, #eff6ff); color: var(--accent, #1d4ed8); }
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  @media (max-width: 900px) { .panel table { display: block; overflow-x: auto; white-space: nowrap; } }
   th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { color: var(--ink2); font-weight: 600; font-size: 12.5px; }
   code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
@@ -41,9 +42,9 @@
   .badge-ok { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700;
     background: var(--ok-bg, #f0fdf4); color: var(--ok-ink, #166534); border: 1px solid var(--ok-bd, #86efac); }
   .badge-warn { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
-    background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    background: var(--warn-bg, #fef3c7); color: var(--warn-ink, #92400e); border: 1px solid var(--warn-bd, #fcd34d); }
   .badge-blue { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
-    background: #eff6ff; color: #1d4ed8; border: 1px solid #93c5fd; }
+    background: var(--accent-bg, #eff6ff); color: var(--accent, #1d4ed8); border: 1px solid var(--accent-bd, #93c5fd); }
 
   .demo-wrap { display: grid; grid-template-columns: minmax(300px, 1.15fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
   @media (max-width: 900px) { .demo-wrap { grid-template-columns: 1fr; } }
@@ -106,6 +107,7 @@
       <div class="canvas-box">
         <h3 style="margin:0 0 8px;font-size:14px">Motion View — Drag Target (IK) or Use Sliders (FK)</h3>
         <canvas id="arm-canvas" width="480" height="480" style="max-height:420px" aria-label="2-link planar robot arm FK/IK canvas"></canvas>
+        <p class="sub" style="margin:6px 0 0;font-size:11.8px">Solid blue = SBP-16 · Dashed slate = float reference · Green = end-effector · Red ring = IK target</p>
       </div>
       <div class="canvas-box ctl-group">
         <h3 style="margin:0 0 4px;font-size:14px">SBP-16 Controls &amp; Offset-Int Readout</h3>
@@ -234,6 +236,9 @@
           <div class="kv"><div class="k">M3 (RL) / M4 (FL)</div><div class="v" id="qd-m34">—</div></div>
           <div class="kv"><div class="k">Saturation Mask</div><div class="v" id="qd-sat">0x0 (OK)</div></div>
           <div class="kv"><div class="k">Mixer Formula</div><div class="v"><code>T&plusmn;R&plusmn;P&plusmn;Y</code> (0 float)</div></div>
+        </div>
+        <div class="mode-row">
+          <button type="button" class="btn-toggle" id="qd-hover">Hover / Reset</button>
         </div>
         <p class="sub" style="margin:0;font-size:12.5px">
           Attitude angles wrap cleanly on unsigned <code>uint16_t</code> (no <code>&plusmn;&pi;</code> gimbal spike in D-term).
@@ -930,6 +935,15 @@ void loop() {
   const slQy = document.getElementById('sl-qy');
   const TOP16 = 0xFFFD;
 
+  const cInk  = () => (matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? '#e2e8f0' : '#0f172a';
+  const cInk2 = () => (matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? '#94a3b8' : '#475569';
+  const cArm  = () => (matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? '#64748b' : '#334155';
+  const qdHover = document.getElementById('qd-hover');
+  if (qdHover) qdHover.addEventListener('click', () => {
+    slQt.value = 32768; slQr.value = 0; slQp.value = 0; slQy.value = 0;
+    renderQuad();
+  });
+
   function renderQuad() {
     const t = parseInt(slQt.value, 10);
     const r = parseInt(slQr.value, 10);
@@ -966,7 +980,7 @@ void loop() {
     qCtx.setLineDash([]);
 
     // Forward arrow
-    qCtx.fillStyle = '#475569';
+    qCtx.fillStyle = cInk2();
     qCtx.beginPath(); qCtx.moveTo(cx, cy - 138); qCtx.lineTo(cx - 7, cy - 122); qCtx.lineTo(cx + 7, cy - 122); qCtx.closePath(); qCtx.fill();
 
     // X-frame arms: M1(FR), M2(RR), M3(RL), M4(FL)
@@ -977,7 +991,7 @@ void loop() {
       [cx - arm * 0.78, cy - arm * 0.78, 'M4 FL (CW)']
     ];
 
-    qCtx.strokeStyle = '#334155';
+    qCtx.strokeStyle = cArm();
     qCtx.lineWidth = 8;
     qCtx.lineCap = 'round';
     pos.forEach(([px, py]) => {
@@ -986,9 +1000,9 @@ void loop() {
 
     // Center FC hub (tilt offset visual)
     const tx = cx + r / 600, ty = cy - p / 600;
-    qCtx.fillStyle = '#0f172a';
+    qCtx.fillStyle = cInk();
     qCtx.beginPath(); qCtx.arc(tx, ty, 20, 0, Math.PI * 2); qCtx.fill();
-    qCtx.fillStyle = '#e2e8f0';
+    qCtx.fillStyle = cInk() === '#e2e8f0' ? '#0f172a' : '#e2e8f0';
     qCtx.font = 'bold 10px ui-monospace, monospace';
     qCtx.textAlign = 'center';
     qCtx.fillText('SBP-FC', tx, ty + 3);
@@ -1002,10 +1016,10 @@ void loop() {
       qCtx.strokeStyle = isSat ? '#dc2626' : '#2563eb';
       qCtx.lineWidth = 2.5;
       qCtx.beginPath(); qCtx.arc(px, py, rad, 0, Math.PI * 2); qCtx.fill(); qCtx.stroke();
-      qCtx.fillStyle = '#0f172a';
+      qCtx.fillStyle = cInk();
       qCtx.font = 'bold 11px ui-monospace, monospace';
       qCtx.fillText(`${pct(m[i])}`, px, py + 4);
-      qCtx.fillStyle = '#475569';
+      qCtx.fillStyle = cInk2();
       qCtx.font = '10px sans-serif';
       qCtx.fillText(lbl, px, py + (i === 0 || i === 3 ? -rad - 6 : rad + 12));
     });
