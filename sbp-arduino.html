@@ -5,7 +5,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SBP Arduino &amp; Tiny ESP — Zero-Float Forward &amp; Inverse Kinematics</title>
+<title>SBP Microcontroller &amp; SBC — Pure Offset-Int Kinematics</title>
 <link rel="stylesheet" href="papers/cards/assets/card.css">
 <link rel="stylesheet" href="assets/shell.css">
 <script>if (window.parent !== window) document.documentElement.classList.add('embedded');</script>
@@ -67,7 +67,7 @@
   <nav class="tabs" aria-label="Sections">
     <a href="index.html#home" data-top="home">Home</a>
     <a href="index.html#sbp" data-top="sbp">SBP</a>
-    <a href="sbp-arduino.html" data-top="arduino" aria-current="page">Arduino</a>
+    <a href="sbp-arduino.html" data-top="arduino" aria-current="page">Microcontroller</a>
     <a href="index.html#microcode" data-top="microcode">Micro Seq</a>
     <a href="index.html#riscv" data-top="riscv">SBP RISCV</a>
     <a href="index.html#llm" data-top="llm">LLM</a>
@@ -77,28 +77,28 @@
 </header>
 <div class="shell" id="shell">
 <aside class="side" id="side">
-  <nav id="side-nav" aria-label="Arduino &amp; ESP sections">
-    <div class="side-h">Arduino &amp; ESP</div>
+  <nav id="side-nav" aria-label="Microcontroller sections">
+    <div class="side-h">Microcontroller</div>
     <a href="#overview">Overview &amp; Downloads</a>
     <a href="#live-demo">Interactive FK / IK Arm</a>
     <a href="#dual-delta">Dual-Arm SCARA &amp; Delta</a>
     <a href="#singularities">Virtual Singularities</a>
     <a href="#why-sbp">Why SBP Fits Tiny MCUs</a>
-    <a href="#boards">Target Boards (No FPU)</a>
+    <a href="#boards">Supported Boards &amp; SBCs</a>
     <a href="#benchmarks">Verified Host Metrics</a>
     <a href="#polar-vs-cart">Native Polar vs Bridge</a>
-    <a href="#sketch">Arduino / ESP Sketch</a>
+    <a href="#sketch">MCU / SBC Quickstart</a>
   </nav>
 </aside>
 
 <main>
   <section class="panel" id="overview" data-title="Overview &amp; Downloads">
-    <h2>SBP-16 for Arduino &amp; Tiny ESP — Pure Offset-Int Kinematics <span class="badge-ok">0 LUT · 0 CORDIC · 0 isqrt · 0 float · 0 libm</span></h2>
+    <h2>SBP-16 for Microcontrollers &amp; SBCs — Pure Offset-Int Kinematics <span class="badge-ok">0 LUT · 0 CORDIC · 0 isqrt · 0 float · 0 libm</span></h2>
     <p class="sub">
       A single-header, zero-dependency <strong>unsigned 16-bit SBP</strong> kinematics library
-      (<a href="arduino/sbp_kinematics/sbp_kinematics.h">sbp_kinematics.h</a>) built for resource-constrained
-      microcontrollers — <strong>Arduino Uno/Nano (ATmega328P, 2 KB SRAM, no FPU)</strong>,
-      <strong>ESP8266</strong>, <strong>ESP32-C3</strong>, and <strong>ESP32</strong>.
+      (<a href="arduino/sbp_kinematics/sbp_kinematics.h">sbp_kinematics.h</a>) built for
+      <strong>Arduino Uno/Nano</strong>, <strong>LilyPad</strong>, <strong>ESP8266 / ESP32-C3 / ESP32</strong>,
+      <strong>Raspberry Pi Pico (RP2040)</strong>, <strong>Raspberry Pi (Linux)</strong>, and <strong>BeagleBone Black (AM335x / PRU)</strong>.
       Every operation on the SBP Polar Mirror Cylinder (<a href="engine/P00J_PolarMirrorCylinder.v">P00J_PolarMirrorCylinder.v</a>,
       <a href="sdk/c/sbp.c">sdk/c/sbp.c</a>) is pure unsigned integer <code>add</code> / <code>sub</code> / <code>NOT</code> / <code>XNOR</code> —
       <strong>0 bytes Flash LUT, 0 bytes static SRAM, 0 CORDIC loops, 0 <code>isqrt</code>, 0 <code>float</code>, 0 <code>libm</code></strong>.
@@ -272,17 +272,32 @@
     </div>
   </section>
 
-  <section class="panel" id="boards" data-title="Target Boards (No FPU)">
-    <h2>Why Eliminating <code>float</code> &amp; <code>libm</code> Matters on Tiny MCUs</h2>
+  <section class="panel" id="boards" data-title="Supported Boards &amp; SBCs">
+    <h2>Supported Microcontrollers, Wearables, Real-Time Cores &amp; SBCs</h2>
     <table>
       <thead>
-        <tr><th>Board / MCU</th><th>Core / Clock</th><th>SRAM / Flash</th><th>Hardware FPU</th><th>Why SBP-16 Helps</th></tr>
+        <tr><th>Board / Platform</th><th>Core / Clock</th><th>RAM / Storage</th><th>Hardware FPU</th><th>Why SBP-16 Fits</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>Arduino Uno / Nano</strong><br><small><code>ATmega328P</code></small></td><td>8-bit AVR @ 16 MHz</td><td>2 KB / 32 KB</td><td><span class="badge-warn">None</span></td><td>Avoids software IEEE-754 float emulation &amp; pulling <code>libm</code> trig routines into 32 KB Flash; 0 B static SRAM.</td></tr>
-        <tr><td><strong>ESP8266</strong><br><small><code>NodeMCU / Wemos D1</code></small></td><td>Xtensa LX106 @ 80 MHz</td><td>~80 KB / 1–4 MB</td><td><span class="badge-warn">None</span></td><td>Deterministic integer latency for tight servo / stepper PWM control loops with zero float emulation overhead.</td></tr>
-        <tr><td><strong>ESP32-C3 / C6</strong><br><small><code>Tiny RISC-V</code></small></td><td>RV32IMC @ 160 MHz</td><td>400 KB / 4 MB</td><td><span class="badge-warn">None</span></td><td>Same integer word model as the formally verified <a href="sbp-microcode.html">SBP Ibex RV32 microcode core</a>.</td></tr>
-        <tr><td><strong>ESP32</strong><br><small><code>Dual Xtensa LX6</code></small></td><td>LX6 @ 240 MHz</td><td>520 KB / 4 MB</td><td><span class="badge-blue">SP FPU</span></td><td>Bit-exact reproducible integer FK/IK across nodes + 0-LSB exact polar chaining (<code>CMUL</code>/<code>CDIV</code>).</td></tr>
+        <tr><td><strong>ATtiny85 / Digispark</strong><br><small><code>ATtiny85</code></small></td><td>8-bit AVR @ 8–16 MHz</td><td><strong>512 B / 8 KB</strong></td><td><span class="badge-warn">None</span></td><td>Zero-LUT, zero-<code>libm</code>, 0 B static SRAM — actually fits in 8 KB Flash.</td></tr>
+        <tr><td><strong>Arduino Uno / Nano</strong><br><small><code>ATmega328P</code></small></td><td>8-bit AVR @ 16 MHz</td><td>2 KB / 32 KB</td><td><span class="badge-warn">None</span></td><td>Avoids software IEEE-754 float emulation &amp; <code>libm</code> trig routines; 0 B static SRAM.</td></tr>
+        <tr><td><strong>Arduino Micro / Pro Micro</strong><br><small><code>ATmega32U4</code></small></td><td>8-bit AVR @ 16 MHz</td><td>2.5 KB / 32 KB</td><td><span class="badge-warn">None</span></td><td>Leaves USB HID stack RAM/Flash intact while running pure-integer kinematics.</td></tr>
+        <tr><td><strong>Arduino Mega 2560</strong><br><small><code>ATmega2560</code></small></td><td>8-bit AVR @ 16 MHz</td><td>8 KB / 256 KB</td><td><span class="badge-warn">None</span></td><td>Multi-axis / CNC / delta step loops without soft-float stalls.</td></tr>
+        <tr><td><strong>LilyPad Arduino</strong><br><small><code>ATmega328P / 32U4</code></small></td><td>8-bit AVR @ 8 MHz</td><td>2–2.5 KB / 16–32 KB</td><td><span class="badge-warn">None</span></td><td>Wearable / battery-powered 8 MHz: zero-float ops cut Flash, cycles, and power.</td></tr>
+        <tr><td><strong>TI MSP430 LaunchPad</strong><br><small><code>MSP430G / F5529</code></small></td><td>16-bit RISC @ 16–25 MHz</td><td>512 B–8 KB / 16–128 KB</td><td><span class="badge-warn">None</span></td><td>Ultra-low-power 16-bit word native match for unsigned <code>uint16_t</code> SBP-16.</td></tr>
+        <tr><td><strong>Trinket M0 / Feather M0 / XIAO</strong><br><small><code>SAMD21G18</code></small></td><td>Cortex-M0+ @ 48 MHz</td><td>32 KB / 256 KB</td><td><span class="badge-warn">None</span></td><td>Fast deterministic integer motion loops on tiny USB-C boards.</td></tr>
+        <tr><td><strong>STM32 Blue Pill</strong><br><small><code>STM32F103C8</code></small></td><td>Cortex-M3 @ 72 MHz</td><td>20 KB / 64 KB</td><td><span class="badge-warn">None</span></td><td>No FPU; SBP avoids soft-float bloat for 3D printer / gimbal control.</td></tr>
+        <tr><td><strong>STM32 Black Pill / Nucleo</strong><br><small><code>STM32F401 / F411 / F446</code></small></td><td>Cortex-M4F @ 84–180 MHz</td><td>64–192 KB / 256–512 KB</td><td><span class="badge-blue">SP FPU</span></td><td>Bit-exact reproducible integer math + zero <code>-0</code>/NaN drift across nodes.</td></tr>
+        <tr><td><strong>Teensy 4.0 / 4.1</strong><br><small><code>i.MX RT1062</code></small></td><td>Cortex-M7 @ 600 MHz</td><td>1 MB / 2–8 MB</td><td><span class="badge-blue">DP FPU</span></td><td>Ultra-high-rate integer robotics loops + exact polar chaining.</td></tr>
+        <tr><td><strong>nRF52840 / micro:bit v1 &amp; v2</strong><br><small><code>nRF51822 / nRF52833 / 40</code></small></td><td>M0 @ 16 MHz / M4F @ 64 MHz</td><td>16–256 KB / 256 KB–1 MB</td><td><span class="badge-warn">v1: None</span></td><td>Wearable BLE sensors &amp; classroom bots with deterministic integer math.</td></tr>
+        <tr><td><strong>ESP8266</strong><br><small><code>NodeMCU / Wemos D1</code></small></td><td>Xtensa LX106 @ 80 MHz</td><td>~80 KB / 1–4 MB</td><td><span class="badge-warn">None</span></td><td>Deterministic integer latency for servo / stepper PWM loops.</td></tr>
+        <tr><td><strong>ESP32-C3 / C6</strong><br><small><code>Tiny RISC-V</code></small></td><td>RV32IMC @ 160 MHz</td><td>400 KB / 4 MB</td><td><span class="badge-warn">None</span></td><td>Same integer model as verified <a href="index.html#microcode">SBP Ibex RV32 core</a> (<code>1,120 B</code> <code>.text</code>).</td></tr>
+        <tr><td><strong>ESP32 / ESP32-S3</strong><br><small><code>Dual Xtensa LX6 / LX7</code></small></td><td>LX6/LX7 @ 240 MHz</td><td>512–520 KB / 4–16 MB</td><td><span class="badge-blue">SP FPU</span></td><td>Bit-exact integer FK/IK across nodes + 0-LSB polar chaining (<code>CMUL</code>/<code>CDIV</code>).</td></tr>
+        <tr><td><strong>Raspberry Pi Pico / Pico 2</strong><br><small><code>RP2040 / RP2350</code></small></td><td>Dual M0+ @ 133 MHz / M33+RV32</td><td>264–520 KB / 2–4 MB</td><td><span class="badge-warn">RP2040: None</span></td><td>Deterministic dual-core motion control with zero soft-float or <code>libm</code> bloat.</td></tr>
+        <tr><td><strong>Longan Nano / Milk-V Duo</strong><br><small><code>GD32VF103 / CV1800B</code></small></td><td>RV32IMAC / RV64 @ 108 MHz–1 GHz</td><td>32 KB–64 MB</td><td><span class="badge-warn">Nano: None</span></td><td>Native RISC-V integer target matching our RV32IMC cross-compile benchmarks.</td></tr>
+        <tr><td><strong>BeagleBone Black / AI</strong><br><small><code>TI AM335x + 2&times; PRU</code></small></td><td>Cortex-A8 @ 1 GHz<br>+ PRU @ 200 MHz</td><td>512 MB (Linux)<br>8 KB PRU RAM</td><td><span class="badge-warn">PRU: None</span><br><span class="badge-blue">A8: VFP</span></td><td>Ideal for deterministic 200 MHz PRU step/PWM loops sharing exact SBP words with Linux.</td></tr>
+        <tr><td><strong>Raspberry Pi Zero / 3 / 4 / 5</strong><br><small><code>ARM Cortex-A (Linux)</code></small></td><td>ARMv6–v8 @ 1–2.4 GHz</td><td>512 MB–8 GB</td><td><span class="badge-blue">VFP / NEON</span></td><td>Compiles directly with <code>gcc -O2</code>; bit-exact parity with attached MCUs.</td></tr>
+        <tr><td><strong>NVIDIA Jetson Nano / Orin</strong><br><small><code>ARM Cortex-A + GPU</code></small></td><td>Cortex-A57/A78AE (Linux)</td><td>4–8 GB</td><td><span class="badge-blue">NEON / FP</span></td><td>Exact SBP-word telemetry &amp; edge control talking directly to MCU/PRU nodes.</td></tr>
       </tbody>
     </table>
   </section>
@@ -354,12 +369,13 @@
     </table>
   </section>
 
-  <section class="panel" id="sketch" data-title="Arduino / ESP Sketch">
-    <h2>Ready-to-Flash Sketch (<a href="arduino/sbp_kinematics/sbp_arm_fk_ik.ino">sbp_arm_fk_ik.ino</a>)</h2>
+  <section class="panel" id="sketch" data-title="MCU / SBC Quickstart">
+    <h2>Quickstart: Arduino / LilyPad / ESP / Pico / Raspberry Pi / BeagleBone</h2>
     <p class="sub">
-      Drop <a href="arduino/sbp_kinematics/sbp_kinematics.h">sbp_kinematics.h</a> and
-      <a href="arduino/sbp_kinematics/sbp_arm_fk_ik.ino">sbp_arm_fk_ik.ino</a> into an Arduino IDE sketch folder
-      named <code>sbp_arm_fk_ik/</code> and flash to Uno, Nano, ESP8266, ESP32-C3, or ESP32.
+      <strong>MCUs (Uno, Nano, LilyPad, ESP8266, ESP32-C3, ESP32, Pico):</strong> drop
+      <a href="arduino/sbp_kinematics/sbp_kinematics.h">sbp_kinematics.h</a> and
+      <a href="arduino/sbp_kinematics/sbp_arm_fk_ik.ino">sbp_arm_fk_ik.ino</a> into an Arduino IDE sketch folder named <code>sbp_arm_fk_ik/</code> and flash.<br>
+      <strong>Linux SBCs (Raspberry Pi, BeagleBone Black) &amp; PRU:</strong> single header, zero dependencies — compile directly with <code>gcc -O2 -Iarduino/sbp_kinematics</code> (no <code>-lm</code> needed for SBP!).
     </p>
     <pre class="code-view">#include "sbp_kinematics.h"
 
