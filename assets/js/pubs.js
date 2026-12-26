@@ -200,7 +200,7 @@ export function renderPubCatalog() {
     `<div>` +
     `<div class="kicker">Publications · ${PAPER_CATALOG.length} Monographs &amp; Papers</div>` +
     `<h1>The Papers Behind the Arithmetic.</h1>` +
-    `<p class="lead">Start with the flagship monograph (<em>A Sign Is a Wasted Bit</em>) for the complete number-system story, or browse our formal-math research program — every paper ships with PDF, LaTeX source, and Coq links.</p>` +
+    `<p class="lead">These monographs and research papers tell the complete story behind Sign By Position, from the core number-line design to hardware layouts and open mathematical problems. If you are new here, start with the flagship monograph (<em>A Sign Is a Wasted Bit</em>) for a self-contained introduction before branching into the specialized papers. Each entry links directly to a readable PDF, source files, and the matching machine-checked proofs.</p>` +
     `<div class="sub-hero-acts">` +
     `<a class="pdf-go" href="#pubs/${esc(pubId(flagship))}">Read Flagship Monograph →</a>` +
     `<a class="paper-pill" href="${esc(flagship.pdf)}" target="_blank" rel="noopener">Direct PDF${esc(pdfSizeLabel(flagship.pdf))}</a>` +
