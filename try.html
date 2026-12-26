@@ -5,8 +5,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Try SBP Live — Simple Calculator</title>
-<meta name="description" content="Try Sign By Position with ordinary numbers. Compare regular arithmetic against SBP side by side with zero setup.">
+<title>Live Demo — SBP Whole-Number Math vs. Standard Computer Math</title>
+<meta name="description" content="Compare SBP whole-number math live against standard computer math directly in your browser.">
 <link rel="stylesheet" href="papers/cards/assets/card.css">
 <link rel="stylesheet" href="assets/shell.css?v=4865d82176">
 <style>
@@ -38,10 +38,23 @@
   .res-card .meta { font-size: 13px; color: var(--ink2); line-height: 1.45; }
   .explain-box { margin-top: 14px; padding: 14px 16px; border-radius: 10px; border: 1px solid var(--line);
     background: var(--bg); font-size: 14.5px; line-height: 1.55; color: var(--ink); }
-  .next-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-    padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--page); font-size: 14px; color: var(--ink2); }
-  .next-row a { color: var(--accent); font-weight: 600; text-decoration: none; }
-  .next-row a:hover { text-decoration: underline; }
+  .stake-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .stake-card { background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 15px 17px; }
+  .stake-card h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--ink); }
+  .stake-card p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink2); }
+  .kicker { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin-bottom: 6px; }
+  .story-lead { font-size: 14.5px; line-height: 1.5; color: var(--ink2); font-style: italic;
+    border-left: 3px solid var(--accent-bd); padding: 4px 0 4px 12px; margin: 2px 0 -6px; max-width: 70ch; }
+  .next-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+    padding: 16px 20px; border: 1px solid var(--accent-bd); border-radius: 12px; background: var(--accent-bg); font-size: 14px; color: var(--ink2); }
+  .next-title { font-size: 15.5px; font-weight: 700; color: var(--ink); margin-bottom: 2px; }
+  .next-links { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .next-go { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 8px;
+    background: var(--accent); color: #fff; font-weight: 700; font-size: 13.5px; text-decoration: none; }
+  .next-go:hover { opacity: 0.92; }
+  .next-pill { display: inline-flex; align-items: center; padding: 7px 13px; border-radius: 8px;
+    border: 1px solid var(--accent-bd); background: var(--page); color: var(--accent); font-weight: 600; font-size: 13.5px; text-decoration: none; }
+  .next-pill:hover { border-color: var(--accent); }
 </style>
 </head>
 <body>
@@ -65,34 +78,37 @@
 
 <main class="try-wrap">
   <section class="panel">
-    <h1>Try Sign By Position With Ordinary Numbers</h1>
-    <p class="lead">Type any two everyday numbers below and pick an operation. Behind the scenes, your browser runs the real SBP integer math and compares it side by side with normal computer arithmetic — no jargon, no setup.</p>
+    <div class="kicker">Live Demo · Whole-Number Math Engine</div>
+    <h1>Don’t Take Our Word for It — Test Two Numbers Right Now.</h1>
+    <p class="lead">Compare SBP side by side against standard computer math directly in your browser. Every result runs locally using simple whole-number steps and automatic rescaling — no separate setup required.</p>
   </section>
 
+  <p class="story-lead">Pick a sample challenge below or type any two numbers to see both answers appear together.</p>
+
   <section class="panel">
-    <h2>Quick Examples</h2>
+    <h2>Live Test</h2>
     <div class="presets">
-      <button type="button" class="preset-btn" data-a="6" data-b="4" data-op="mul">Multiply: 6 × 4</button>
-      <button type="button" class="preset-btn" data-a="100" data-b="0.25" data-op="div">Divide: 100 ÷ 0.25</button>
-      <button type="button" class="preset-btn" data-a="8" data-b="1" data-op="recip">Flip: 1 ÷ 8</button>
-      <button type="button" class="preset-btn" data-a="12" data-b="5" data-op="add">Add: 12 + 5</button>
-      <button type="button" class="preset-btn" data-a="1000000" data-b="1000000" data-op="mul">Grow Huge: 1M × 1M</button>
+      <button type="button" class="preset-btn" data-a="6" data-b="4" data-op="mul">Multiply (6 × 4)</button>
+      <button type="button" class="preset-btn" data-a="100" data-b="0.25" data-op="div">Divide (100 ÷ 0.25)</button>
+      <button type="button" class="preset-btn" data-a="8" data-b="1" data-op="recip">Reciprocal (1 ÷ 8)</button>
+      <button type="button" class="preset-btn" data-a="12" data-b="5" data-op="add">Add (12 + 5)</button>
+      <button type="button" class="preset-btn" data-a="1000000" data-b="1000000" data-op="mul">Extreme Scale (1M × 1M)</button>
     </div>
 
     <div class="calc-row">
-      <label class="field">First number
+      <label class="field">First Value
         <input id="in-a" type="number" step="any" value="6">
       </label>
-      <label class="field">Action
+      <label class="field">Operation
         <select id="in-op">
           <option value="mul" selected>Multiply (×)</option>
           <option value="div">Divide (÷)</option>
           <option value="add">Add (+)</option>
           <option value="sub">Subtract (−)</option>
-          <option value="recip">Flip (1 ÷ first)</option>
+          <option value="recip">Reciprocal (1 ÷ A)</option>
         </select>
       </label>
-      <label class="field" id="b-wrap">Second number
+      <label class="field" id="b-wrap">Second Value
         <input id="in-b" type="number" step="any" value="4">
       </label>
       <button type="button" class="go-btn" id="btn-go">Calculate</button>
@@ -100,24 +116,48 @@
 
     <div class="res-grid">
       <div class="res-card">
-        <div class="lbl">Standard Computer Answer</div>
+        <div class="lbl">Standard Computer Math</div>
         <div class="big" id="out-std">—</div>
-        <div class="meta" id="out-std-meta">Ordinary floating-point arithmetic.</div>
+        <div class="meta" id="out-std-meta">Ordinary computer decimal arithmetic.</div>
       </div>
       <div class="res-card sbp">
-        <div class="lbl">SBP Integer Answer</div>
+        <div class="lbl">SBP Whole-Number Result</div>
         <div class="big" id="out-sbp">—</div>
-        <div class="meta" id="out-sbp-meta">Computed using plain whole numbers (no floats).</div>
+        <div class="meta" id="out-sbp-meta">Stored whole number: — | Scale step: — (no decimals used)</div>
       </div>
     </div>
 
-    <div class="explain-box" id="out-why">Pick an example above or press <strong>Calculate</strong> to see what happened and why it matters.</div>
+    <div class="explain-box" id="out-why">Choose a sample case above or click <strong>Calculate</strong> to see what just happened under the hood — the stored whole number, scale step, and why it matters.</div>
   </section>
 
-  <div class="next-row">
-    <span><strong>Want to see the developer tools?</strong> Inspect code downloads, benchmarks, and developer tools.</span>
-    <a href="sdk.html">Open Full Developer SDK →</a>
-  </div>
+  <p class="story-lead">That single comparison shows what changes across every team that adopts SBP — in software, hardware, and long-term verification.</p>
+
+  <section class="stake-grid" aria-label="Evaluation context">
+    <div class="stake-card">
+      <h3>Predictable &amp; Auditable</h3>
+      <p>Every calculation uses one consistent whole-number rule with no duplicate zero values and no sudden accuracy drops — giving identical answers across all seven supported programming languages.</p>
+    </div>
+    <div class="stake-card">
+      <h3>Lower Chip Cost &amp; Power</h3>
+      <p>Replacing bulky multiplier circuits and slow dividers with simple additions and flips shrinks chip area, shortens calculation delays, and lowers power draw.</p>
+    </div>
+    <div class="stake-card">
+      <h3>What This Demo Covers</h3>
+      <p>This live tool runs a single browser reference configuration for quick evaluation. For full speed and accuracy charts, review the main SDK page; free for research, commercial license available via GitHub Issues.</p>
+    </div>
+  </section>
+
+  <section class="next-row" aria-label="Next chapter">
+    <div>
+      <div class="kicker" style="margin-bottom:3px">Next Chapter</div>
+      <div class="next-title">Explore the SDK or See It on Robots &amp; Chips</div>
+      <div>Run full speed and accuracy benchmarks, download the libraries, or see how the same rule drives real hardware.</div>
+    </div>
+    <div class="next-links">
+      <a class="next-go" href="sdk.html">Next: SDK &amp; Benchmarks →</a>
+      <a class="next-pill" href="index.html#arduino">Robots &amp; Chips →</a>
+    </div>
+  </section>
 </main>
 
 <script type="module">
@@ -131,7 +171,9 @@
   const inA = $("in-a"), inB = $("in-b"), inOp = $("in-op"), bWrap = $("b-wrap");
 
   function fmtNum(v) {
-    if (!Number.isFinite(v)) return String(v);
+    if (Number.isNaN(v)) return "Undefined";
+    if (v === Infinity) return "Above limit (+∞)";
+    if (v === -Infinity) return "Below limit (−∞)";
     if (v === 0) return "0";
     const av = Math.abs(v);
     if (av >= 1e9 || av < 1e-4) return v.toExponential(4);
@@ -159,23 +201,23 @@
     if (op === "mul") {
       stdVal = a * b;
       sbpRes = unitMul(fmt, wa, wb);
-      why = "Instead of running a bulky multiplier circuit, SBP simply adds the two numbers' positions relative to 1.0. If the answer grows too big for one word, it automatically adjusts the scale counter instead of turning into infinity.";
+      why = "Replaces a bulky multiplier circuit with a single whole-number addition. When a result grows past one slot, automatic rescaling keeps the answer valid instead of overflowing to infinity.";
     } else if (op === "div") {
       stdVal = a / b;
       sbpRes = unitDiv(fmt, wa, wb);
-      why = "Division normally takes many slow hardware steps. In SBP, it is just a subtraction of positions relative to 1.0 — the same simple hardware used for addition.";
+      why = "Avoids slow multi-step division hardware. Division uses the exact same simple adder as addition and multiplication — just subtracting positions instead of adding them.";
     } else if (op === "recip") {
       stdVal = 1 / a;
       sbpRes = unitRecip(fmt, wa);
-      why = "Flipping a number to 1 ÷ x normally requires a slow division. Because SBP places numbers symmetrically around 1.0, flipping a number is a simple mirror reflection — no division needed.";
+      why = "Eliminates lookup tables and multi-step division hardware. Because values are paired symmetrically around 1, computing a reciprocal takes a single position inversion — instant, deterministic, and uniform in cost.";
     } else if (op === "add") {
       stdVal = a + b;
       sbpRes = logOffsetAdd(fmt, wa, wb);
-      why = "Here SBP uses the exact same integer adder, just measured from the midpoint instead of 1.0. Notice how SBP compares the displacement directly — and if you push past the top, it adjusts the scale counter cleanly instead of crashing.";
+      why = "Executes signed addition directly on the same unified whole-number adder. When the sum crosses a slot boundary, automatic rescaling increments the scale step so the calculation stays finite and auditable.";
     } else {
       stdVal = a - b;
       sbpRes = logOffsetSub(fmt, wa, wb);
-      why = "Subtraction is the exact mirror of addition on the SBP number line. There is no special negative-zero edge case to trip over.";
+      why = "Runs on the exact same unified adder as addition by inverting the second operand's position first — removing separate sign branches and eliminating duplicate zero edge cases.";
     }
 
     const sbpWord = (sbpRes && typeof sbpRes === "object") ? sbpRes.word : sbpRes;
@@ -184,9 +226,9 @@
 
     $("out-std").textContent = fmtNum(stdVal);
     $("out-sbp").textContent = fmtNum(sbpOut);
-    $("out-std-meta").textContent = "Computed using normal computer decimal math.";
-    $("out-sbp-meta").textContent = `Stored as plain whole number ${sbpWord.toString()} (scale step: ${scaleK}).`;
-    $("out-why").innerHTML = `<strong>Why it matters:</strong> ${why}`;
+    $("out-std-meta").textContent = "Ordinary computer decimal arithmetic.";
+    $("out-sbp-meta").textContent = `Stored whole number: ${sbpWord.toString()} | Scale step: ${scaleK} (no decimals used)`;
+    $("out-why").innerHTML = `<strong>Why It Matters:</strong> ${why}`;
   }
 
   document.querySelectorAll(".preset-btn").forEach((btn) => {

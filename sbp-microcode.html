@@ -52,6 +52,21 @@
     background: var(--cond-bg, #f3e8ff); color: var(--cond-ink, #6b21a8); border: 1px solid var(--cond-bd, #d8b4fe); }
   .badge-c1 { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 700;
     background: var(--warn-bg, #fef3c7); color: var(--warn-ink, #92400e); border: 1px solid var(--warn-bd, #fcd34d); }
+  .story-tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--accent, #1d4ed8); background: var(--accent-bg, #eff6ff); border: 1px solid var(--accent-bd, #93c5fd);
+    border-radius: 999px; padding: 2px 9px; margin-bottom: 8px; }
+  .story-bridge { margin: -6px 0 -4px; padding: 4px 8px 4px 14px; border-left: 3px solid var(--accent-bd, #93c5fd);
+    color: var(--ink2); font-size: 13.5px; line-height: 1.45; }
+  .next-chapter { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    background: var(--accent-bg, #eff6ff); border: 1px solid var(--accent-bd, #93c5fd); border-radius: 10px;
+    padding: 16px 20px; }
+  .next-chapter .nc-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--accent, #1d4ed8); margin-bottom: 3px; }
+  .next-chapter .nc-title { font-size: 16px; font-weight: 700; color: var(--ink); }
+  .next-chapter .nc-sub { font-size: 13.2px; color: var(--ink2); margin-top: 2px; }
+  .next-chapter a.nc-btn { text-decoration: none; font-size: 13.5px; font-weight: 700; padding: 9px 16px;
+    border-radius: 7px; background: var(--accent, #1d4ed8); color: #fff; white-space: nowrap; }
+  .next-chapter a.nc-btn:hover { opacity: 0.92; }
 </style>
 </head>
 <body>
@@ -74,69 +89,70 @@
 </header>
 <div class="shell" id="shell">
 <aside class="side" id="side">
-  <nav id="side-nav" aria-label="SBP Microcode sections">
-    <div class="side-h">SBP Microcode</div>
-    <a href="#overview">Overview</a>
-    <a href="#architecture">Singleton Architecture</a>
-    <a href="#phases">Sequencer Phases &amp; Cycles</a>
-    <a href="#ucode-seqs">Microcode Sequences</a>
-    <a href="#isa">34-Op Split RV32 Encoding</a>
-    <a href="#selfscaling">Self-Scaling Dynamic Range</a>
-    <a href="#log-ops">Native Log-Domain Ops</a>
-    <a href="#vs-ibex">SBP vs Standard Ibex ALU</a>
-    <a href="#lowering">Coq → Verilog Lowering</a>
-    <a href="#synth">FPGA Size &amp; Logic Depth</a>
-    <a href="#verify">Verification &amp; Testbench</a>
+  <nav id="side-nav" aria-label="Hardware Core sections">
+    <div class="side-h">Hardware Core</div>
+    <a href="#overview">Verified Snapshot</a>
+    <a href="#architecture">1. Shared-Unit Design</a>
+    <a href="#phases">2. Timing &amp; Cycles</a>
+    <a href="#ucode-seqs">3. Built-In Programs</a>
+    <a href="#isa">4. 34 Operations</a>
+    <a href="#selfscaling">5. Self-Scaling Range</a>
+    <a href="#log-ops">6. Dual-Mode Math</a>
+    <a href="#vs-ibex">What We Removed</a>
+    <a href="#lowering">Proof-to-Chip Pipeline</a>
+    <a href="#synth">Measured Chip Size</a>
+    <a href="#verify">Verification &amp; Tests</a>
   </nav>
 </aside>
 
 <main>
   <div class="sub-hero">
     <div>
-      <div class="kicker">Simple Chip Brain · One Shared Adder</div>
-      <h1>One Adder. 34 Math Jobs. Zero Bulky Parts.</h1>
-      <p class="lead">This tiny chip brain does 34 different math jobs using just one shared adder instead of lots of bulky parts. It trades a few extra tiny ticks for much simpler wiring inside the chip.</p>
+      <div class="kicker">Compact Hardware Core · The Core Trade-Off</div>
+      <h1>Can One Shared Adder Run a Whole Math Engine?</h1>
+      <p class="lead">Yes — by trading a few extra clock cycles for far fewer parts. Instead of wiring separate multipliers, shifters, and lookup tables, this computer-verified controller routes all 34 math operations through one shared adder and a compact scale counter.</p>
       <div class="sub-hero-acts">
         <a style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--accent-bd, #93c5fd);background:var(--accent-bg, #eff6ff);color:var(--accent, #1d4ed8);font-size:13px;font-weight:600" href="papers/sbp-microcode-datasheet.pdf" target="_blank" rel="noopener">Datasheet (PDF)</a>
-        <a style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:600" href="index.html#riscv" target="_top">Open RISCV Options →</a>
+        <a style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:600" href="index.html#riscv" target="_top">Open Processor Options →</a>
       </div>
     </div>
     <div class="sub-hero-vis">
-      <svg viewBox="0 0 360 150" role="img" aria-label="8-phase singleton microcode sequencer loop">
+      <svg viewBox="0 0 360 150" role="img" aria-label="Shared-adder hardware sequencer loop">
         <rect x="14" y="54" width="66" height="42" rx="7" fill="var(--page)" stroke="var(--line)" stroke-width="1.5"/>
-        <text x="47" y="72" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)">FETCH / RD</text>
-        <text x="47" y="86" text-anchor="middle" font-size="8.5" fill="var(--ink2)">PH 1–3</text>
+        <text x="47" y="72" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">READ INPUTS</text>
+        <text x="47" y="86" text-anchor="middle" font-size="8.5" fill="var(--ink2)">Steps 1–3</text>
         <line x1="80" y1="75" x2="108" y2="75" stroke="var(--accent)" stroke-width="2"/>
         <rect x="108" y="28" width="122" height="94" rx="10" fill="var(--accent-bg)" stroke="var(--accent)" stroke-width="2"/>
-        <text x="169" y="50" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">SINGLETON CORE</text>
-        <rect x="122" y="58" width="94" height="24" rx="5" fill="var(--page)" stroke="var(--accent-bd)"/>
-        <text x="169" y="74" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--ink)">u_the_alu (AxSign/Mult)</text>
-        <rect x="122" y="88" width="94" height="24" rx="5" fill="var(--page)" stroke="var(--accent-bd)"/>
-        <text x="169" y="104" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--ink)">u_the_ralu (±Q / ±H)</text>
+        <text x="169" y="50" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">SHARED MATH CORE</text>
+        <rect x="118" y="58" width="102" height="24" rx="5" fill="var(--page)" stroke="var(--accent-bd)"/>
+        <text x="169" y="74" text-anchor="middle" font-size="9" font-weight="600" fill="var(--ink)">Primary Adder (Add &amp; Mul)</text>
+        <rect x="118" y="88" width="102" height="24" rx="5" fill="var(--page)" stroke="var(--accent-bd)"/>
+        <text x="169" y="104" text-anchor="middle" font-size="9" font-weight="600" fill="var(--ink)">Self-Scaling Adder</text>
         <line x1="230" y1="75" x2="258" y2="75" stroke="var(--accent)" stroke-width="2"/>
         <rect x="258" y="54" width="88" height="42" rx="7" fill="var(--page)" stroke="var(--line)" stroke-width="1.5"/>
-        <text x="302" y="72" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)">PC · CYC · WB</text>
-        <text x="302" y="86" text-anchor="middle" font-size="8.5" fill="var(--ink2)">PH 5–8 (7–8 cyc)</text>
+        <text x="302" y="72" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">UPDATE &amp; SAVE</text>
+        <text x="302" y="86" text-anchor="middle" font-size="8.5" fill="var(--ink2)">Steps 5–8 (7–8 cyc)</text>
         <path d="M 302 96 L 302 136 L 47 136 L 47 96" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 3"/>
-        <text x="175" y="146" text-anchor="middle" font-size="8.5" fill="var(--ink2)">Time-multiplexed loop · 0 shifters · 0 DSP · 0 BRAM</text>
+        <text x="175" y="146" text-anchor="middle" font-size="8.5" fill="var(--ink2)">Shared loop · No shifters · No multiplier blocks · No block memory</text>
       </svg>
     </div>
   </div>
 
   <section class="panel" id="overview" data-title="Overview">
-    <h2>SBP Microcode Sequencer <span class="badge-ok">Coq/Rocq 9.1.1 · 0 Admitted · 32/32 TB</span></h2>
+    <div class="story-tag">Proof-Verified Snapshot</div>
+    <h2>Hardware Core Overview <span class="badge-ok">Formally Verified · 32 / 32 Simulation Checks Passed</span></h2>
     <div class="controls" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px">
       <a class="btn primary" style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--accent-bd, #93c5fd);background:var(--accent-bg, #eff6ff);color:var(--accent, #1d4ed8);font-size:13px;font-weight:600" href="papers/sbp-microcode-datasheet.pdf" target="_blank" rel="noopener">Datasheet (PDF)</a>
-      <a class="btn" style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:600" href="papers/sbp-microcode-datasheet.tex" download>Datasheet LaTeX (.tex)</a>
+      <a class="btn" style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:600" href="papers/sbp-microcode-datasheet.tex" download>Datasheet Source</a>
     </div>
-    <p class="sub">One small controller runs all 34 math jobs through a single shared adder and scale counter—no separate multiplier or shifter blocks.</p>
+    <p class="sub">One compact controller runs all 34 math operations through a single shared adder and scale counter—with no separate multiplier or shifter blocks.</p>
     <div class="kpi-grid">
-      <div class="kv"><div class="k">Instructions (34 / 34)</div><div class="v">4 repl + 22 c0 + 8 c1</div></div>
-      <div class="kv"><div class="k">N-Series Wrapper Coverage</div><div class="v">124 / 124 ops</div></div>
-      <div class="kv"><div class="k">Cycles per Instruction</div><div class="v">7 std · 8 complex</div></div>
-      <div class="kv"><div class="k">Artix-7 (W=32)</div><div class="v">2,199 LUT · 1,350 FF</div></div>
-      <div class="kv"><div class="k">ECP5 (W=32)</div><div class="v">3,501 LUT4 · 1,350 FF</div></div>
-      <div class="kv"><div class="k">Comb. Logic Depth</div><div class="v">34 levels (FF-to-FF)</div></div>
+      <div class="kv"><div class="k">Instructions (34 / 34)</div><div class="v">4 core + 22 custom + 8 scaling</div></div>
+      <div class="kv"><div class="k">Verified Operation Coverage</div><div class="v">124 / 124 operations</div></div>
+      <div class="kv"><div class="k">Cycles per Instruction</div><div class="v">7 standard · 8 complex</div></div>
+      <div class="kv"><div class="k">Xilinx Mid-Range FPGA</div><div class="v">2,199 logic · 1,350 reg</div></div>
+      <div class="kv"><div class="k">Lattice Low-Power FPGA</div><div class="v">3,501 logic · 1,350 reg</div></div>
+      <div class="kv"><div class="k">Logic Path Depth</div><div class="v">34 levels</div></div>
     </div>
     <details class="tech-drawer" style="margin-top:8px">
       <summary>Show technical details &amp; 15 Coq, Verilog &amp; Synthesis Files</summary>
@@ -168,36 +184,42 @@
     </details>
   </section>
 
-  <section class="panel" id="architecture" data-title="Singleton Architecture">
-    <h2>Singleton Hardware Architecture</h2>
+  <p class="story-bridge"><strong>How one unit handles 34 jobs:</strong> Start with the four simple design rules that let a single shared core handle arithmetic, safety checks, and scaling.</p>
+
+  <section class="panel" id="architecture" data-title="Shared-Unit Design">
+    <div class="story-tag">How One Unit Handles 34 Jobs · 1 of 6</div>
+    <h2>Shared-Unit Hardware Architecture</h2>
     <p class="sub">
-      The entire core contains exactly <strong>one</strong> decoder, <strong>one</strong> mirror adder (zero architectural carry flags),
-      and <strong>one</strong> shifter-free <strong>self-scaling</strong> mirror adder — time-multiplexed across ALU ops, polar complex
-      lanes, PC increments, and hardware performance counters.
+      The entire core contains exactly <strong>one</strong> decoder, <strong>one</strong> primary adder,
+      and <strong>one</strong> self-scaling adder — shared across math operations, wave rotations,
+      program stepping, and performance counters.
     </p>
     <div class="layer-grid">
       <div class="layer-card">
-        <h3>Unsigned <code>SbpWord W</code></h3>
-        <p>Bounded integer code in <code>[0, 2^W)</code> with decidable boolean range proof and axiom-free extensionality (<code>sw_eq</code>). No sign bit, no signed-integer bridge, and no architectural carry flag outputs (FPGA synthesis maps integer adds to standard <code>CARRY4</code>/<code>CCU2C</code> primitives).</p>
+        <h3>Simple Unsigned Numbers</h3>
+        <p>Every value is stored as a plain bounded whole number with no separate sign bit, no signed-number conversion layer, and no carry-flag wiring exposed to software.</p>
       </div>
       <div class="layer-card">
-        <h3>Sentinels Separated Out</h3>
-        <p><code>sw_classify</code> peels off <code>0</code> (zero), <code>1</code> (-&infin;), <code>2^W - 2</code> (+&infin;), and <code>2^W - 1</code> (NaN) first. <code>sw_sign</code> returns <code>None</code> on sentinels and <code>Some SignNeg / Some SignPos</code> on finite words only.</p>
+        <h3>Built-In Special Values</h3>
+        <p>Zero, negative infinity, positive infinity, and invalid values are separated cleanly up front before any arithmetic runs, so edge cases never corrupt normal calculations.</p>
       </div>
       <div class="layer-card">
-        <h3>XNOR Structural Sign</h3>
-        <p>Same-sign comparison uses <code>bit_xnor (MSB a) (MSB b)</code> (<code>~(a[W-1] ^ b[W-1])</code>), driving multiplicative-mirror sign, quadratic Legendre sign (<code>N12</code>), and <code>CANCEL_ZERO</code>.</p>
+        <h3>Direct Sign Comparison</h3>
+        <p>Comparing whether two numbers share the same sign requires only a single logic gate on the top bit, keeping cancellation checks and sign tracking fast and minimal.</p>
       </div>
       <div class="layer-card">
-        <h3>Self-Scaling Ops (<code>0x2B</code>)</h3>
-        <p>When a result leaves the word window, <code>u_the_ralu</code> applies a fixed mirror-anchored step (<code>&plusmn;Q</code> on <code>AxMult</code>, <code>&plusmn;H</code> on <code>AxSign</code>) and steps <code>beta</code> finer/coarser by 1 — zero shifts, zero overflow wrap, 0-LSB exact conservation.</p>
+        <h3>Automatic Range Scaling</h3>
+        <p>When a result grows beyond the word window, the second adder shifts a compact scale counter by one step instead of wrapping around or losing precision—no barrel shifter needed.</p>
       </div>
     </div>
   </section>
 
-  <section class="panel" id="phases" data-title="Sequencer Phases &amp; Cycles">
-    <h2>Microcode Sequencer Phases &amp; Cycle Counts</h2>
-    <p class="sub">Every job takes a steady, predictable number of tiny clock ticks: 7 ticks for normal math and 8 ticks for rotating wave math.</p>
+  <p class="story-bridge">Because everything shares that single unit, each operation steps through the loop in a fixed, predictable number of clock cycles.</p>
+
+  <section class="panel" id="phases" data-title="Timing &amp; Cycles">
+    <div class="story-tag">How One Unit Handles 34 Jobs · 2 of 6</div>
+    <h2>Timing &amp; Clock Cycles</h2>
+    <p class="sub">Every operation takes a fixed, predictable number of clock cycles: 7 cycles for standard math and 8 cycles for wave rotations.</p>
     <div class="summary-chart"><svg viewBox="0 0 720 82" role="img" aria-label="7 cycles for standard ops and 8 cycles for complex ops through one shared adder"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">How Long One Instruction Takes (fixed, predictable timing)</text><text x="14" y="46" font-size="10.5" fill="var(--ink2)">Standard ops</text><rect x="130" y="35" width="350" height="13" rx="4" fill="var(--accent)"/><text x="490" y="45" font-size="10.5" font-weight="700" fill="var(--accent)">7 clock cycles</text><text x="14" y="68" font-size="10.5" fill="var(--ink2)">Complex mul / div</text><rect x="130" y="57" width="400" height="13" rx="4" fill="var(--accent-bd)" stroke="var(--accent)"/><text x="540" y="67" font-size="10.5" font-weight="700" fill="var(--ink)">8 clock cycles</text></svg></div>
     <details class="tech-drawer"><summary>Show technical details: cycle-by-cycle sequencer phase table</summary>
     <p class="sub">
@@ -223,15 +245,18 @@
     </table>
     </details>
     <p class="sub" style="margin-top:10px;margin-bottom:0">
-      <strong>Total latency:</strong> <strong>7 cycles</strong> for standard <code>0x33</code> replacements, unary/3-word/predicate/sentinel <code>0x0B</code> ops, <code>0x2B</code> self-scaling ops, and invalid opcodes;
-      <strong>8 cycles</strong> for polar complex <code>CMUL</code> / <code>CDIV</code>.
+      <strong>Total latency:</strong> <strong>7 clock cycles</strong> for standard, custom, self-scaling, and invalid operations;
+      <strong>8 clock cycles</strong> for polar complex multiply and divide.
     </p>
   </section>
 
-  <section class="panel" id="ucode-seqs" data-title="Microcode Sequences">
-    <h2>Microcode Sequences (<code>SBP_Ibex_UcodeSeqs.v</code>)</h2>
-    <p class="sub">18 built-in mini-programs chain these 34 simple steps together to handle geometry, matrices, safety checks, and rotations.</p>
-    <div class="summary-chart"><svg viewBox="0 0 720 74" role="img" aria-label="18 verified multi-step programs built from the same 34 operations"><text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">18 Built-In Programs — Every One Runs on the Same Shared Adder</text><rect x="14" y="34" width="164" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="96" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Math &amp; Matrices (8)</text><rect x="188" y="34" width="164" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="270" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Geometry &amp; Curves (4)</text><rect x="362" y="34" width="164" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="444" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Safety &amp; Guards (3)</text><rect x="536" y="34" width="170" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="621" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Rotations / CORDIC (3)</text></svg></div>
+  <p class="story-bridge">Those predictable cycles let us chain basic steps into 18 built-in programs for geometry, matrices, safety checks, and rotations.</p>
+
+  <section class="panel" id="ucode-seqs" data-title="Built-In Programs">
+    <div class="story-tag">How One Unit Handles 34 Jobs · 3 of 6</div>
+    <h2>Built-In Multi-Step Programs</h2>
+    <p class="sub">18 built-in programs chain these 34 basic operations together to handle geometry, matrices, safety checks, and rotations.</p>
+    <div class="summary-chart"><svg viewBox="0 0 720 74" role="img" aria-label="18 verified multi-step programs built from the same 34 operations"><text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">18 Built-In Programs — Every One Runs on the Same Shared Adder</text><rect x="14" y="34" width="164" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="96" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Math &amp; Matrices (8)</text><rect x="188" y="34" width="164" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="270" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Geometry &amp; Curves (4)</text><rect x="362" y="34" width="164" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="444" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Safety &amp; Guards (3)</text><rect x="536" y="34" width="170" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="621" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Rotations (3)</text></svg></div>
     <details class="tech-drawer"><summary>Show technical details: all 18 microcode sequences</summary>
     <p class="sub">
       18 multi-instruction microcode programs encoded strictly as <code>list (SbpWord 32)</code> and executed through the
@@ -266,9 +291,12 @@
     </details>
   </section>
 
-  <section class="panel" id="isa" data-title="34-Op Split RV32 Encoding">
-    <h2>Split RV32 Instruction Encoding (<code>SbpWord 32</code>)</h2>
-    <p class="sub">All 34 commands fit neatly into three familiar groups inside a standard 32-bit chip instruction format.</p>
+  <p class="story-bridge">Underneath those programs sit 34 simple commands organized neatly into three clean groups.</p>
+
+  <section class="panel" id="isa" data-title="34 Instructions">
+    <div class="story-tag">How One Unit Handles 34 Jobs · 4 of 6</div>
+    <h2>34-Operation Instruction Set</h2>
+    <p class="sub">All 34 commands fit neatly into three clean groups inside a standard 32-bit instruction format.</p>
     <div class="summary-chart"><svg viewBox="0 0 720 74" role="img" aria-label="34 total instructions: 4 core replacements, 22 custom ops, and 8 self-scaling ops"><text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">34 Total Instructions — Organized Into 3 Clean Groups</text><rect x="14" y="34" width="82" height="26" rx="6" fill="var(--accent)"/><text x="55" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">4 Core</text><rect x="104" y="34" width="430" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="319" y="51" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">22 Custom (Complex, Predicates, Sentinels, 3-Input)</text><rect x="542" y="34" width="164" height="26" rx="6" fill="var(--warn-bg)" stroke="var(--warn-bd)"/><text x="624" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="var(--warn-ink)">8 Self-Scaling</text></svg></div>
     <details class="tech-drawer"><summary>Show technical details: 34-op split RV32 encoding table</summary>
     <p class="sub">
@@ -335,14 +363,17 @@
     </table>
     </details>
     <p class="sub" style="margin-top:10px;margin-bottom:0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)">
-      <strong>RV32I/M Compatibility Boundary:</strong> This core executes an <strong>SBP-specific 34-op instruction &amp; data model</strong> inside an RV32-shaped R-type encoding — it is <strong>not</strong> yet binary-compatible with unmodified two's-complement RV32I/M software. Full compatibility (integer loads/stores, signed/unsigned comparisons, branches, shifts, ABI, compiler backend, and privileged CSRs) is separate future work.
+      <strong>Compatibility Boundary:</strong> This core executes a <strong>34-operation SBP instruction and data model</strong> inside a standard 32-bit instruction layout — it is <strong>not</strong> yet a drop-in replacement for unmodified general-purpose processor software. Full software compatibility (memory access, branching, comparisons, shifts, and compiler support) is separate future work.
     </p>
   </section>
 
-  <section class="panel" id="selfscaling" data-title="Self-Scaling Dynamic Range">
-    <h2>Self-Scaling Ops Dynamic Range (<code>0x2B</code>, <code>u_the_ralu</code>)</h2>
-    <p class="sub">When a number gets too huge or tiny, the chip bumps a tiny scale step instead of crashing or losing precision.</p>
-    <div class="summary-chart"><svg viewBox="0 0 720 82" role="img" aria-label="Self-scaling expands range roughly by 2 to the W"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">How Self-Scaling Expands Range Without Widening the Number Word</text><text x="14" y="46" font-size="10.2" fill="var(--ink2)">16-bit single word</text><rect x="150" y="36" width="120" height="11" rx="3" fill="var(--ink2)" opacity="0.45"/><text x="278" y="45" font-size="10" fill="var(--ink2)">32,768 steps</text><text x="14" y="68" font-size="10.2" fill="var(--ink2)">16-bit + scale β</text><rect x="150" y="58" width="430" height="11" rx="3" fill="var(--accent)"/><text x="590" y="67" font-size="10" font-weight="700" fill="var(--accent)">~1 billion steps (exact)</text></svg></div>
+  <p class="story-bridge">When a result grows too big or too small for one number word, the core shifts a tiny scale counter instead of wrapping or crashing.</p>
+
+  <section class="panel" id="selfscaling" data-title="Self-Scaling Range">
+    <div class="story-tag">How One Unit Handles 34 Jobs · 5 of 6</div>
+    <h2>Self-Scaling Dynamic Range</h2>
+    <p class="sub">When a result grows too large or too small for a single word, the core shifts a compact scale counter instead of overflowing or losing precision.</p>
+    <div class="summary-chart"><svg viewBox="0 0 720 82" role="img" aria-label="Self-scaling expands range roughly by 2 to the W"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">How Self-Scaling Expands Range Without Widening the Number Word</text><text x="14" y="46" font-size="10.2" fill="var(--ink2)">16-bit single word</text><rect x="150" y="36" width="120" height="11" rx="3" fill="var(--ink2)" opacity="0.45"/><text x="278" y="45" font-size="10" fill="var(--ink2)">32,768 steps</text><text x="14" y="68" font-size="10.2" fill="var(--ink2)">16-bit + scale counter</text><rect x="150" y="58" width="430" height="11" rx="3" fill="var(--accent)"/><text x="590" y="67" font-size="10" font-weight="700" fill="var(--accent)">~1 billion steps (exact)</text></svg></div>
     <details class="tech-drawer"><summary>Show technical details: dynamic range table by bit width</summary>
     <p class="sub">
       Each self-scaling op pairs the unsigned word <code>rb_word</code> with the rebase coordinate <code>beta</code>
@@ -368,18 +399,21 @@
         <tr><td><code>64</code></td><td><code>2^63 - 2</code> codes</td><td><code>2^62</code></td><td>&plusmn;<code>(2^64-3) &times; 2^62</code> &approx; &plusmn;<code>2^126</code> steps</td><td>&approx; <code>2^127</code> positions</td></tr>
       </tbody>
     </table>
-    </details>
     <p class="sub" style="margin-top:10px;margin-bottom:0">
       <strong>Value-space note (<code>I:L</code> split):</strong> For an SBP layout with <code>L</code> fractional bits
       (e.g., SBP32 <code>9:23</code>), each code step is <code>e^(1/2^L)</code>, so the single-word positive half covers
       <code>e^(-2^(I-2))</code> to <code>e^(2^(I-2))</code> (covering IEEE f32 subnormals to max). Self-scaling multiplies
       the exponent budget by <code>~2^W</code> before <code>beta</code> itself saturates at <code>0</code> or <code>TOP</code>.
     </p>
+    </details>
   </section>
 
-  <section class="panel" id="log-ops" data-title="Native Log-Domain Ops">
-    <h2>Native Log-Domain Operations (Two Readings, Zero Tables / Zero Shifters)</h2>
-    <p class="sub">The same single adder does both regular adding and log multiplying just by picking which reference point to compare against.</p>
+  <p class="story-bridge">Finally, the same shared adder handles both ordinary addition and multiplication simply by switching which reference point it compares against.</p>
+
+  <section class="panel" id="log-ops" data-title="Dual-Mode Math">
+    <div class="story-tag">How One Unit Handles 34 Jobs · 6 of 6</div>
+    <h2>Dual-Mode Math (One Adder, No Lookup Tables)</h2>
+    <p class="sub">The same single adder performs both regular addition and log-domain multiplication simply by choosing which reference point to compare against.</p>
     <div class="summary-chart"><svg viewBox="0 0 720 74" role="img" aria-label="One adder with two reference points performs both addition and multiplication"><text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">One Shared Adder, Two Readings — No Log Tables Needed</text><rect x="14" y="34" width="330" height="28" rx="6" fill="var(--bg)" stroke="var(--line)"/><text x="179" y="52" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Compare to midpoint → Linear Add / Subtract</text><rect x="374" y="34" width="332" height="28" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="540" y="52" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">Compare to 1.0 → Log Multiply / Divide</text></svg></div>
     <details class="tech-drawer"><summary>Show technical details: native log-domain operations &amp; error bounds</summary>
     <p class="sub">
@@ -418,9 +452,12 @@
     </details>
   </section>
 
-  <section class="panel" id="vs-ibex" data-title="SBP vs Standard Ibex ALU">
-    <h2>How SBP Microcode ALU Differs from Standard Ibex RV32I/M</h2>
-    <div class="summary-chart"><svg viewBox="0 0 720 74" role="img" aria-label="SBP core uses zero multipliers, zero shifters, zero DSP blocks, and zero BRAM"><text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">Hardware Pieces Removed Compared to a Conventional Math Unit</text><rect x="14" y="34" width="164" height="26" rx="6" fill="var(--ok-bg, #f0fdf4)" stroke="var(--ok-bd, #86efac)"/><text x="96" y="51" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--ok-ink, #166534)">0 DSP Multipliers</text><rect x="188" y="34" width="164" height="26" rx="6" fill="var(--ok-bg, #f0fdf4)" stroke="var(--ok-bd, #86efac)"/><text x="270" y="51" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--ok-ink, #166534)">0 Barrel Shifters</text><rect x="362" y="34" width="164" height="26" rx="6" fill="var(--ok-bg, #f0fdf4)" stroke="var(--ok-bd, #86efac)"/><text x="444" y="51" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--ok-ink, #166534)">0 Block Memory</text><rect x="536" y="34" width="170" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="621" y="51" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--accent)">14 Verified Proofs</text></svg></div>
+  <p class="story-bridge"><strong>What we removed:</strong> Sharing one adder across all 34 jobs lets us drop entire blocks that conventional math units have to wire in separately.</p>
+
+  <section class="panel" id="vs-ibex" data-title="vs. Conventional Core">
+    <div class="story-tag">What We Removed</div>
+    <h2>How This Core Differs from a Conventional Math Unit</h2>
+    <div class="summary-chart"><svg viewBox="0 0 720 74" role="img" aria-label="SBP core uses zero multipliers, zero shifters, zero DSP blocks, and zero BRAM"><text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">Hardware Pieces Removed Compared to a Conventional Math Unit</text><rect x="14" y="34" width="164" height="26" rx="6" fill="var(--ok-bg, #f0fdf4)" stroke="var(--ok-bd, #86efac)"/><text x="96" y="51" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--ok-ink, #166534)">0 Multipliers</text><rect x="188" y="34" width="164" height="26" rx="6" fill="var(--ok-bg, #f0fdf4)" stroke="var(--ok-bd, #86efac)"/><text x="270" y="51" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--ok-ink, #166534)">0 Shifters</text><rect x="362" y="34" width="164" height="26" rx="6" fill="var(--ok-bg, #f0fdf4)" stroke="var(--ok-bd, #86efac)"/><text x="444" y="51" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--ok-ink, #166534)">0 Block Memory</text><rect x="536" y="34" width="170" height="26" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="621" y="51" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--accent)">14 Formal Proofs</text></svg></div>
     <details class="tech-drawer"><summary>Show technical details: side-by-side comparison vs standard Ibex ALU</summary>
     <table>
       <thead>
@@ -445,11 +482,18 @@
     </details>
   </section>
 
-  <section class="panel" id="lowering" data-title="Coq → Verilog Lowering">
-    <h2>Coq &rarr; OCaml Extraction &rarr; Verilog-2001 Pipeline</h2>
+  <p class="story-bridge"><strong>Measured chip size &amp; verification:</strong> First, the hardware description is generated straight from the verified rules — never hand-edited.</p>
+
+  <section class="panel" id="lowering" data-title="Proof-to-Chip Pipeline">
+    <div class="story-tag">Measured Chip Size &amp; Verification · 1 of 3</div>
+    <h2>Automated Proof-to-Hardware Pipeline</h2>
     <p class="sub">
-      The three core combinational modules are <strong>not hand-written</strong> — they are lowered from a typed structural RTL AST
-      (<code>RtlExpr</code>, <code>RtlModule</code>) inside <a href="riscv/sbp_semantics/SBP_VerilogLower.v">SBP_VerilogLower.v</a>,
+      The three core hardware blocks are generated automatically from mathematically verified specifications — never hand-edited — so the chip design matches its proofs at any bit width.
+    </p>
+    <details class="tech-drawer"><summary>Show technical details: Coq → OCaml extraction → Verilog-2001 commands</summary>
+    <p class="sub" style="margin-top:8px">
+      Lowered from a typed structural RTL AST (<code>RtlExpr</code>, <code>RtlModule</code>) inside
+      <a href="riscv/sbp_semantics/SBP_VerilogLower.v">SBP_VerilogLower.v</a>,
       extracted to OCaml (<code>sbp_verilog_gen.ml</code>), and emitted into <code>riscv/sbp_rtl/</code> at any bitwidth <code>W</code>.
     </p>
     <pre class="code-view"># Build &amp; check all 14 Coq files (0 Admitted, 0 custom Axioms)
@@ -460,17 +504,23 @@ make -C riscv/sbp_semantics verilog W=32
 
 # Synthesize sbp_ibex_ucode_top for Artix-7 &amp; Lattice ECP5 into _build/sbp_synth/
 ./riscv/sbp_rtl/synth_yosys.sh</pre>
+    </details>
   </section>
 
-  <section class="panel" id="synth" data-title="FPGA Size &amp; Logic Depth">
-    <h2>Yosys 0.66 Synthesis Size &amp; Logic Depth (<code>W = 32</code>, All 34 Ops)</h2>
+  <p class="story-bridge">Running that generated design through two independent chip toolchains shows how small it stays with zero multiplier or memory blocks.</p>
+
+  <section class="panel" id="synth" data-title="Chip Size &amp; Depth">
+    <div class="story-tag">Measured Chip Size &amp; Verification · 2 of 3</div>
+    <h2>Measured FPGA Size &amp; Logic Depth (32-bit, All 34 Operations)</h2>
     <p class="sub">
-      Synthesized with <code>synth_xilinx -family xc7</code> (Artix-7) and <code>synth_ecp5</code> (Lattice ECP5),
-      outputting logs and JSON netlists to the gitignored <code>_build/sbp_synth/</code> directory.
-      Zero BRAM and zero DSP blocks used on either target.
+      Synthesized on two independent FPGA toolchains using zero dedicated multiplier blocks and zero block memory.
     </p>
-    <div class="summary-chart"><svg viewBox="0 0 720 82" role="img" aria-label="FPGA chip size: Artix-7 5,588 cells and ECP5 6,145 cells with 0 DSP and 0 BRAM"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">Measured FPGA Chip Size (32-bit, All 34 Ops — 0 DSP / 0 BRAM)</text><text x="14" y="46" font-size="10.5" fill="var(--ink2)">Xilinx Artix-7</text><rect x="135" y="36" width="380" height="12" rx="4" fill="var(--accent)"/><text x="524" y="46" font-size="10.2" font-weight="700" fill="var(--accent)">5,588 cells (1,350 FF)</text><text x="14" y="68" font-size="10.5" fill="var(--ink2)">Lattice ECP5</text><rect x="135" y="58" width="418" height="12" rx="4" fill="var(--accent-bd)" stroke="var(--accent)"/><text x="562" y="68" font-size="10.2" font-weight="700" fill="var(--ink)">6,145 cells (1,350 FF)</text></svg></div>
+    <div class="summary-chart"><svg viewBox="0 0 720 82" role="img" aria-label="FPGA chip size: Artix-7 5,588 cells and ECP5 6,145 cells with 0 multipliers and 0 block memory"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">Measured FPGA Chip Size (32-bit, All 34 Operations — Zero Multipliers / Zero Block Memory)</text><text x="14" y="46" font-size="10.5" fill="var(--ink2)">Xilinx Artix-7</text><rect x="135" y="36" width="380" height="12" rx="4" fill="var(--accent)"/><text x="524" y="46" font-size="10.2" font-weight="700" fill="var(--accent)">5,588 cells (1,350 registers)</text><text x="14" y="68" font-size="10.5" fill="var(--ink2)">Lattice ECP5</text><rect x="135" y="58" width="418" height="12" rx="4" fill="var(--accent-bd)" stroke="var(--accent)"/><text x="562" y="68" font-size="10.2" font-weight="700" fill="var(--ink)">6,145 cells (1,350 registers)</text></svg></div>
     <details class="tech-drawer"><summary>Show technical details: full FPGA resource &amp; logic-depth tables</summary>
+    <p class="sub" style="margin-top:8px">
+      Yosys 0.66 synthesis with <code>synth_xilinx -family xc7</code> (Artix-7) and <code>synth_ecp5</code> (Lattice ECP5),
+      outputting logs and JSON netlists to the gitignored <code>_build/sbp_synth/</code> directory.
+    </p>
     <table>
       <thead>
         <tr><th>Resource</th><th>Artix-7 (<code>xc7</code>)</th><th>Lattice ECP5</th></tr>
@@ -501,9 +551,16 @@ make -C riscv/sbp_semantics verilog W=32
     </details>
   </section>
 
-  <section class="panel" id="verify" data-title="Verification &amp; Testbench">
-    <h2>Verification &amp; Simulation Testbench</h2>
+  <p class="story-bridge">Last, the built hardware matches the mathematical proofs across every simulation test covering timing, scaling, and invalid inputs.</p>
+
+  <section class="panel" id="verify" data-title="Verification &amp; Tests">
+    <div class="story-tag">Measured Chip Size &amp; Verification · 3 of 3</div>
+    <h2>Verification &amp; Simulation Testing</h2>
     <p class="sub">
+      Every core block is mathematically verified with zero unproven gaps and passes all <strong>32 hardware simulation checks</strong> covering arithmetic, exact cycle timing, automatic range scaling, and invalid-input handling.
+    </p>
+    <details class="tech-drawer"><summary>Show technical details: Coq/Rocq 9.1.1 &amp; Icarus Verilog testbench commands</summary>
+    <p class="sub" style="margin-top:8px">
       Verified in both <strong>Coq / Rocq 9.1.1</strong> (all 14 files compile with zero <code>Admitted</code>, zero custom <code>Axiom</code>,
       zero <code>Parameter</code>, zero <code>Conjecture</code>) and <strong>Icarus Verilog</strong> (<code>tb_sbp_ibex_ucode.v</code>):
     </p>
@@ -522,7 +579,17 @@ vvp _build/sbp_synth/tb_sbp_ibex_ucode.vvp
       <code>NEG</code>/<code>RECIP</code>, saturating <code>RADD</code> rebasing <code>beta</code> (<code>H &rarr; H + 1</code>),
       <code>x0 = 0</code>, and invalid-opcode handling.
     </p>
+    </details>
   </section>
+
+  <nav class="next-chapter" aria-label="Next chapter">
+    <div>
+      <div class="nc-label">Next Chapter</div>
+      <div class="nc-title">Processors</div>
+      <div class="nc-sub">See how this verified shared-adder core connects into complete processor designs.</div>
+    </div>
+    <a class="nc-btn" href="index.html#riscv" target="_top">Continue to Processors →</a>
+  </nav>
 </main>
 </div>
 </body>
