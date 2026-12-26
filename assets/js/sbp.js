@@ -220,8 +220,40 @@ function benchPicture(baseName, alt) {
     `</picture>`;
 }
 
+function svgHomeBenchSummary() {
+  return `<div class="summary-chart">` +
+    `<svg viewBox="0 0 760 172" role="img" aria-label="Plain-English summary of four headline SBP results compared to standard computer math">` +
+    `<text x="16" y="22" font-size="12" font-weight="700" fill="var(--ink)">At a Glance — How SBP Compares to Standard Computer Numbers</text>` +
+    // Row 1: 8-bit exactness (no rounding error)
+    `<text x="16" y="54" font-size="11.5" font-weight="600" fill="var(--ink)">8-bit math without rounding errors</text>` +
+    `<rect x="275" y="42" width="380" height="16" rx="4" fill="var(--page)" stroke="var(--line)"/>` +
+    `<rect x="275" y="42" width="380" height="16" rx="4" fill="var(--accent)"/>` +
+    `<text x="665" y="54" font-size="11" font-weight="700" fill="var(--accent)">100% (0% lost)</text>` +
+    // Row 2: Walks that stay finite (no crash/overflow)
+    `<text x="16" y="88" font-size="11.5" font-weight="600" fill="var(--ink)">Long random walks (SBP vs 16-bit float)</text>` +
+    `<rect x="275" y="74" width="380" height="11" rx="3" fill="var(--accent)"/>` +
+    `<text x="665" y="83" font-size="10.5" font-weight="700" fill="var(--accent)">1,000 / 1,000</text>` +
+    `<rect x="275" y="88" width="24" height="9" rx="3" fill="var(--warn-ink, #92400e)"/>` +
+    `<text x="307" y="96" font-size="10" fill="var(--ink2)">64 / 1,000 (FP16 2D)</text>` +
+    // Row 3: 32-bit speed vs complex divide (log-like visual bar)
+    `<text x="16" y="124" font-size="11.5" font-weight="600" fill="var(--ink)">Complex divide speedup (32-bit SIMD)</text>` +
+    `<rect x="275" y="112" width="380" height="16" rx="4" fill="var(--accent)"/>` +
+    `<text x="665" y="124" font-size="11" font-weight="700" fill="var(--accent)">91.7× faster</text>` +
+    // Row 4: 8-bit add vs standard float add
+    `<text x="16" y="156" font-size="11.5" font-weight="600" fill="var(--ink)">8-bit add vs hardware float add</text>` +
+    `<rect x="275" y="144" width="205" height="14" rx="4" fill="var(--accent)"/>` +
+    `<rect x="275" y="160" width="193" height="6" rx="2" fill="var(--warn-ink, #92400e)"/>` +
+    `<text x="488" y="155" font-size="10.5" font-weight="700" fill="var(--accent)">1.06× faster</text>` +
+    `<text x="476" y="166" font-size="9.5" fill="var(--ink2)">standard float</text>` +
+    `</svg>` +
+    `<p class="sc-cap">These four checks test accuracy, stability under huge growth, complex division speed, and simple addition speed. Open the drawer below for every baseline, method, and chart.</p>` +
+    `</div>`;
+}
+
 function renderHomeBenchmarks() {
-  return `<h2 id="home-benchmarks">Benchmark Results — SBP vs IEEE 754, Posit, LNS &amp; Takum</h2>` +
+  return `<h2 id="home-benchmarks">How Does It Perform?</h2>` +
+    svgHomeBenchSummary() +
+    `<details class="tech-drawer"><summary>Show full benchmark table &amp; technical details (SBP vs IEEE 754, Posit, LNS &amp; Takum)</summary>` +
     `<p>Measured inside <code>stillwater/universal:latest</code> (GCC 13.3.0, C++20, <code>-O3 -march=native</code>) using the exact Coq <code>P00F.vadd</code> mirror-offset adder, inline C11 fast paths, and pure-integer AVX2 kernels in <code>sdk/c/sbp_simd.h</code> (zero floating-point instructions inside SBP).</p>` +
     `<div class="bench-table-wrap"><table class="sbp-bench-table">` +
     `<thead><tr><th>Benchmark</th><th>SBP</th><th>Baselines</th><th>Key Result</th></tr></thead>` +
@@ -242,7 +274,8 @@ function renderHomeBenchmarks() {
     `<figure class="sbp-bench-fig">${benchPicture("l96_forced_no_relaxers", "Forced chaotic Lorenz-96 (N=4, F=9..32, no relaxers) with SBP (rho, theta)")}<figcaption><strong>Forced Chaotic Lorenz-96 (<code>N = 4</code>, <code>F = 9..32</code>, No Relaxers).</strong> Zero-conversion SBP <code>(rho, theta)</code> RK4 survives <code>6/6</code> forcing regimes finite (see <a href="sdk.html#lorenz96">L96 benchmark in SDK report</a>).</figcaption></figure>` +
     `<figure class="sbp-bench-fig">${benchPicture("closure_maps_8bit", "8-bit exhaustive arithmetic closure maps matching site theme")}<figcaption><strong>8-bit Arithmetic Closure Maps (256 × 256 pairs).</strong> Both <code>unit_mul</code> and <code>P00F.vadd</code> keep 0.0% rounding error and 0.0% underflow; out-of-range carries auto-rebase.</figcaption></figure>` +
     `</details>` +
-    `<p class="bench-links"><a class="paper-pill" href="sdk.html#universal-report">Full SDK benchmark tables &amp; live browser suites →</a> <a class="paper-pill" href="#pubs/a-sign-is-a-wasted-bit">Monograph: A Sign Is a Wasted Bit →</a></p>`;
+    `<p class="bench-links"><a class="paper-pill" href="sdk.html#universal-report">Full SDK benchmark tables &amp; live browser suites →</a> <a class="paper-pill" href="#pubs/a-sign-is-a-wasted-bit">Monograph: A Sign Is a Wasted Bit →</a></p>` +
+    `</details>`;
 }
 
 /** Landing page: SBP = Sign By Position, hero CTAs, track router, progressive disclosure, license notice. */
@@ -263,18 +296,18 @@ export function renderHome() {
     `<h1>A Sign Is a Wasted Bit.</h1>` +
     `<p class="lead">Ordinary computer numbers spend a whole bit just to remember whether a value is positive or negative, and rely on fragile floating-point formats to handle very large or very small scales. SBP (Sign By Position) uses where a number sits on the number line instead, letting a single plain integer support both ordinary addition and logarithmic multiplication. When a calculation grows past the width of the word, a separate scale counter absorbs the overflow automatically rather than clipping to infinity. Below, you can walk through a concrete 8-bit example, try the interactive playground, explore hardware and robotics builds, or inspect the machine-checked proofs.</p>` +
     `<div class="paper-acts">` +
-    `<a class="pdf-go" href="sdk.html">Try the Live SDK Playground →</a>` +
-    `<a class="paper-pill" href="#pubs/a-sign-is-a-wasted-bit">Read the Monograph</a>` +
-    `<a class="paper-pill" href="#home-benchmarks">Explore Benchmarks</a>` +
+    `<a class="pdf-go" href="sdk.html">Try It Live →</a>` +
+    `<a class="paper-pill" href="#pubs/a-sign-is-a-wasted-bit">Read the Main Paper</a>` +
+    `<a class="paper-pill" href="#home-benchmarks">See How It Performs</a>` +
     `</div>` +
     `<div class="stats bench-kpis">` +
-    kpi("0.0%", "SBP8 rounding &amp; underflow", "65,536 pairs · unit_mul &amp; P00F.vadd") +
-    kpi("111.2 dec → ∞", "SBP32 dynamic range", "24.0b at k=1 · >22.4b past 10±120 (B→Bᵏ)") +
-    kpi("12.39 Gops/s", "SBP8 AVX2 vadd_sat_n", "1.06× HW AVX2 float[] add") +
-    kpi("91.7×", "SBP32 Polar AVX2 div", "11.52 Gops/s vs std::complex&lt;float&gt;[]") +
+    kpi("0% lost", "No 8-bit rounding error", "Checked across all 65,536 number pairs") +
+    kpi("Auto-scaling", "No sudden overflow wall", "Grows past normal 32-bit limits safely") +
+    kpi("1.06× faster", "8-bit integer addition", "Compared to standard hardware float add") +
+    kpi("91.7× faster", "Complex number division", "Measured with 32-bit vector instructions") +
     `</div>` +
     `<figure class="sbp-hero-fig">${svgSbpLine()}` +
-    `<figcaption><strong>Figure 1.</strong> One fixed-width W-bit word (<code>H = 2^(W−1)</code>, <code>F = 2^W</code>). Bitwise complement <code>~x = F − 1 − x</code> swaps negative and positive mirror partners and <code>−∞ ↔ +∞</code> while fixing the two unsigned sentinels <code>0</code> and <code>NaN</code>. One displacement carries both offset (linear) and geometric (log) readings.</figcaption>` +
+    `<figcaption><strong>Figure 1.</strong> One fixed-width number line. Flipping every bit swaps negative and positive partners (and −∞ with +∞), while leaving 0 and NaN fixed. The same spacing supports both regular addition and multiplication.</figcaption>` +
     `</figure>` +
     `<div class="nl-list" style="margin:12px 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg)">` +
     `<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin-bottom:6px">Worked 8-Bit Example — Before the Terminology (values <code>0–255</code>, midpoint <code>128</code>, unit <code>1.0</code> at <code>192</code>)</div>` +
@@ -286,13 +319,13 @@ export function renderHome() {
     `Nothing is lost: <code>152 + 1 · 128 = 280</code> (<strong>exact step conservation</strong>). ` +
     `<span style="color:var(--ink2)">Note: exact integer-step conservation is separate from rounding error when converting ordinary decimal or floating-point numbers in and out.</span></p>` +
     `</div>` +
-    `<h2>Pick Your Track</h2>` +
+    `<h2>Where Would You Like to Go?</h2>` +
     `<div class="entries">` +
-    entry("sdk.html", "Developers &amp; ML", "4–64-bit C/C++/Rust/Go/Java/JS/WASM/WebGPU SDK, live playground, and <a href='#llm'>LLM kernels</a> (RoPE, FWHT, GLU/SwiGLU).") +
-    entry("#riscv", "Hardware &amp; RISC-V", "3 standalone RV32 integration options (External FPU, ALU Replace, ALU+PC+CSR), Coq→Verilog RTL, <a href='#microcode'>microcode sequencer</a> &amp; <a href='#arduino'>MCU kinematics</a>.") +
-    entry("#engine", "Formal Verification &amp; Math", `Machine-checked Rocq/Coq 9.1.1 engine (${DATA.modules.length} modules), explainers, statement cards, and monographs.`) +
+    entry("sdk.html", "Try It &amp; AI Experiments", "Test numbers live in your browser, download code for popular languages, or explore <a href='#llm'>AI &amp; Models</a>.") +
+    entry("#riscv", "Robots, Chips &amp; Processors", "See how tiny <a href='#arduino'>Robots &amp; Chips</a>, a single-adder <a href='#microcode'>Hardware Core</a>, and three <a href='#riscv'>Processor</a> designs use SBP.") +
+    entry("#engine", "Proof Map &amp; Papers", `Explore how every machine-checked proof connects back to the core (${DATA.modules.length} modules), plus readable <a href='#pubs'>Papers</a>.`) +
     `</div>` +
-    `<details class="st-note"><summary>See the 3 visual primitives &amp; all 7 number-line families (irrational CF, elliptic, prime, spectral…)</summary>` +
+    `<details class="tech-drawer"><summary>Show technical details: 3 visual primitives &amp; all 7 number-line families</summary>` +
     `<div class="sbp-fig-grid" style="margin-top:12px">` +
     `<figure class="sbp-mini-fig">${svgLogRebase()}<figcaption><strong>Log &amp; rebase.</strong> Multiplicative spacing removes subnormals; <code>~r</code> inverts magnitude and <code>~β</code> inverts the log base.</figcaption></figure>` +
     `<figure class="sbp-mini-fig">${svgComplexSpiral()}<figcaption><strong>Complex spiral.</strong> One 1D integer covers $\\mathbb{C} \\setminus \\{0\\}$ with exact <code>1/z</code> via <code>~w</code> and 1-bit Gray steps.</figcaption></figure>` +
