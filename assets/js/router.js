@@ -45,16 +45,16 @@ function sideNav(r) {
     return `<div class="side-h">SBP</div>` + sbpEntries().map((e) => sideLink("#sbp/" + e.id, e.num, e.label, r.view === e.id)).join("");
   }
   if (r.tab === "arduino") {
-    return `<div class="side-h">Arduino &amp; ESP</div>` +
+    return `<div class="side-h">Microcontroller</div>` +
       sideLink("#arduino/overview", "", "Overview & Downloads", !r.view || r.view === "overview") +
       sideLink("#arduino/live-demo", "", "Interactive FK / IK Arm", r.view === "live-demo") +
       sideLink("#arduino/dual-delta", "", "Dual-Arm SCARA & Delta", r.view === "dual-delta") +
       sideLink("#arduino/singularities", "", "Virtual Singularities", r.view === "singularities") +
       sideLink("#arduino/why-sbp", "", "Why SBP Fits Tiny MCUs", r.view === "why-sbp") +
-      sideLink("#arduino/boards", "", "Target Boards (No FPU)", r.view === "boards") +
+      sideLink("#arduino/boards", "", "Supported Boards & SBCs", r.view === "boards") +
       sideLink("#arduino/benchmarks", "", "Verified Host Metrics", r.view === "benchmarks") +
       sideLink("#arduino/polar-vs-cart", "", "Native Polar vs Bridge", r.view === "polar-vs-cart") +
-      sideLink("#arduino/sketch", "", "Arduino / ESP Sketch", r.view === "sketch");
+      sideLink("#arduino/sketch", "", "MCU / SBC Quickstart", r.view === "sketch");
   }
   if (r.tab === "microcode") {
     return `<div class="side-h">SBP Microcode</div>` +
