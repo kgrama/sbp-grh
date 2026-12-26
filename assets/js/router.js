@@ -51,6 +51,7 @@ function sideNav(r) {
       sideLink("#arduino/delta", "", "3-DOF Parallel Delta", r.view === "delta") +
       sideLink("#arduino/quadcopter", "", "Quadcopter Controller", r.view === "quadcopter") +
       sideLink("#arduino/singularities", "", "Virtual Singularities", r.view === "singularities") +
+      sideLink("#arduino/why-sbp", "", "Offset-Int Architecture", r.view === "why-sbp") +
       sideLink("#arduino/boards", "", "Supported Boards & SBCs", r.view === "boards") +
       sideLink("#arduino/benchmarks", "", "Verified Host Metrics", r.view === "benchmarks") +
       sideLink("#arduino/polar-vs-cart", "", "Native Polar vs Bridge", r.view === "polar-vs-cart") +
