@@ -122,8 +122,8 @@
 <section id="v-modules" hidden>
   <div class="split"><div class="box" id="mlist"></div><div class="box" id="mdetail"><p class="legend">Select a module.</p></div></div>
 </section>
-<section id="v-arduino" hidden><iframe class="tab-frame" src="sbp-arduino.html?v=4865d82173" title="Microcontroller &amp; SBC Kinematics" loading="lazy"></iframe></section>
-<section id="v-microcode" hidden><iframe class="tab-frame" src="sbp-microcode.html?v=4865d82173" title="SBP Microcode Sequencer" loading="lazy"></iframe></section>
+<section id="v-arduino" hidden><iframe class="tab-frame" src="sbp-arduino.html?v=4865d82174" title="Microcontroller &amp; SBC Kinematics" loading="lazy"></iframe></section>
+<section id="v-microcode" hidden><iframe class="tab-frame" src="sbp-microcode.html?v=4865d82174" title="SBP Microcode Sequencer" loading="lazy"></iframe></section>
 <section id="v-riscv" hidden>
   <article class="doc">
     <div class="sub-hero">
@@ -293,12 +293,14 @@
       <tbody>
         <tr><td><strong>Square + Cube</strong> (<code>x<sup>2</sup>, x<sup>3</sup></code>)</td><td><code>MUL</code> + <code>MUL</code> (<code>DSP48E1</code>)</td><td><code>2x-ONE</code>, <code>MUL3(x,x,x)</code> (0 DSP)</td><td><code>126,638</code> vs <strong><code>120,750</code></strong> (<code>1.05&times;</code>)</td></tr>
         <tr><td><strong>Sqrt</strong> (<code>&radic;x</code>)</td><td><code>isqrt32</code> loop</td><td>Offset midpoint <code>(x + ONE) &gt;&gt; 1</code></td><td><code>1,455,578</code> vs <strong><code>90,666</code></strong> (<strong><code>16.1&times;</code></strong>)</td></tr>
-        <tr><td><strong>Reciprocal</strong> (<code>1/x</code>)</td><td>Multi-cycle <code>DIV</code></td><td>Carry-free NOT <code>{x[31], ~x[30:0]}</code></td><td><code>106,628</code> vs <strong><code>99,245</code></strong> (<code>1.07&times;</code>)</td></tr>
+        <tr><td><strong>Reciprocal</strong> (<code>1/x</code>)</td><td>Multi-cycle <code>DIV</code></td><td>Bitwise NOT <code>{x[31], ~x[30:0]}</code> (0 carry)</td><td><code>106,628</code> vs <strong><code>99,245</code></strong> (<code>1.07&times;</code>)</td></tr>
         <tr><td><strong>Angle wrap + <code>rot90</code></strong></td><td><code>% 3600</code> + branch loop</td><td><code>uint32_t</code> add <code>a + b + Q</code> (no branch)</td><td><code>223,031</code> vs <strong><code>84,433</code></strong> (<strong><code>2.64&times;</code></strong>)</td></tr>
         <tr><td><strong>Complex mul</strong> (<code>CMUL</code>)</td><td><code>4&times;mul + 2&times;add</code></td><td>2 adds (<code>rho</code> on <code>AxMult</code>, <code>theta</code> on <code>S<sup>1</sup></code>)</td><td><code>111,757</code> vs <strong><code>106,697</code></strong> (<code>1.05&times;</code>)</td></tr>
         <tr><td><strong>Power</strong> (<code>x<sup>k</sup></code>)</td><td><code>O(log k)</code> <code>MUL</code> loop</td><td><code>k&middot;(x - ONE) + ONE</code> (exact scaling)</td><td>—</td></tr>
       </tbody>
     </table></div>
+
+    <p class="legend" style="margin:12px 0 0"><strong>RV32I/M Compatibility Boundary:</strong> Option 3 (<code>sbp_ibex_ucode_top</code>) executes an <strong>SBP-specific 34-op instruction &amp; data model</strong> in an RV32-shaped R-type encoding — <strong>not</strong> unmodified binary-compatible RV32I/M software. Integer loads/stores, branches, shifts, ABI, compiler backend, and privileged CSR interop remain open engineering work. FPGA synthesis uses <code>232</code> CARRY4 (Artix-7) / <code>471</code> CCU2C (ECP5): <em>zero architectural carry flags</em>, not zero physical carry cells.</p>
 
     <h2 id="riscv-artifacts">Explore Existing Artifacts</h2>
     <div class="entries">
@@ -333,7 +335,7 @@
       <div class="entry">
         <div class="kicker">N22 · 2.3&times; Faster</div>
         <h3>Self-Scaling FWHT Butterflies</h3>
-        <p>Carry-free, self-scaling Hadamard butterflies (<code>a + b</code>, <code>a - b</code> with <code>beta</code> tracking) for outlier-smoothing rotations (QuaRot / SpinQuant / BitNet) with zero overflow.</p>
+        <p>Zero-arch-carry-flag, self-scaling Hadamard butterflies (<code>a + b</code>, <code>a - b</code> with <code>beta</code> tracking) for outlier-smoothing rotations (QuaRot / SpinQuant / BitNet) with zero overflow.</p>
       </div>
       <div class="entry">
         <div class="kicker">N02 + N06 + P00F</div>
@@ -349,7 +351,7 @@
       </thead>
       <tbody>
         <tr><td><code>N03</code> PhaseCircle + <code>N07</code> Complex</td><td><strong>RoPE (Rotary Position Embedding)</strong></td><td>1 wrap-free integer add on <code>theta</code>; zero trig tables; 0-ULP drift</td></tr>
-        <tr><td><code>N22</code> HadamardLine</td><td><strong>FWHT outlier rotation</strong> (QuaRot / SpinQuant)</td><td>Carry-free &amp; self-scaling <code>(a+b, a-b)</code> butterflies; zero overflow</td></tr>
+        <tr><td><code>N22</code> HadamardLine</td><td><strong>FWHT outlier rotation</strong> (QuaRot / SpinQuant)</td><td>Zero-arch-carry-flag, self-scaling <code>(a+b, a-b)</code> butterflies; zero overflow</td></tr>
         <tr><td><code>N06</code> RebaseLine (<code>beta</code>-tracked)</td><td><strong>Dynamic range / FP8/BF16 replacement</strong></td><td>Self-scaling <code>beta</code> eliminates subnormals, underflow, and loss-scaling hacks</td></tr>
         <tr><td><code>N02</code> RadialLog + <code>P00F</code> Two Readings</td><td><strong>Products, temperature scaling, rebased sums</strong></td><td><code>a+b-ONE</code> (0 DSPs); <code>off(c&middot;d) = c&middot;off(d)</code> shrinks cross-term <code>u&middot;v</code> by <code>c<sup>2</sup></code></td></tr>
         <tr><td><code>N08</code> SentinelLine</td><td><strong>Causal attention mask (<code>-&infin;</code>)</strong></td><td><code>0</code>, <code>-&infin;</code>, <code>+&infin;</code>, <code>NaN</code> separated <em>before</em> sign/arithmetic tests</td></tr>
@@ -359,36 +361,69 @@
       </tbody>
     </table></div>
 
-    <h2 id="llm-bench">Verified Kernel Benchmarks (<code>llm/bench_sbp_llm.c</code>, <code>gcc -O2</code>, x86-64)</h2>
+    <h2 id="llm-bench">Measured Kernel Benchmarks — 5-Run Median [min, max]</h2>
+    <p class="sub">
+      <strong>Evidence tier:</strong> <em>Measured (scalar C)</em> · <strong>Host:</strong> AMD Ryzen 5 PRO 5675U (x86-64, Linux 7.1.6) · <strong>Compiler:</strong> GCC 16.1.1 <code>-O2 -lm</code> · <strong>Source:</strong> <a href="llm/bench_sbp_llm.c" download>llm/bench_sbp_llm.c</a> (5 runs).
+      End-to-end Transformer perplexity, GPU GEMM, and training convergence are <strong>not yet benchmarked</strong>.
+    </p>
     <div class="tbl-wrap"><table>
       <thead>
         <tr><th>Kernel</th><th>SBP-32 (0 float / 0 LUT)</th><th>IEEE <code>float</code> (SSE HW FPU)</th><th>Key Result</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>RoPE (<code>N03</code>/<code>N07</code>)</strong></td><td><strong><code>0.58 ns/elem</code></strong></td><td><code>3.61 ns/elem</code> (<code>sinf</code>/<code>cosf</code>)</td><td><strong>6.2&times; faster</strong>, 0-LSB drift at 1M ctx</td></tr>
-        <tr><td><strong>FWHT butterfly (<code>N22</code>)</strong></td><td><strong><code>1.26 ns/bfly</code></strong></td><td><code>2.93 ns/bfly</code></td><td><strong>2.3&times; faster</strong>, self-scaling (0 overflow)</td></tr>
-        <tr><td><strong><code>RMUL</code> (<code>N02</code>+<code>N06</code>)</strong></td><td><code>0.99 ns/op</code></td><td><code>0.73 ns/op</code></td><td>0 DSPs, exact 0-LSB <code>beta</code> tracking</td></tr>
+        <tr><td><strong>RoPE (<code>N03</code>/<code>N07</code>)</strong></td><td><strong><code>0.62</code></strong> [0.58, 0.75] ns/elem</td><td><code>3.69</code> [3.67, 3.79] ns/elem</td><td><strong>6.0&times; faster</strong>, 0-LSB drift at 1M ctx</td></tr>
+        <tr><td><strong>FWHT butterfly (<code>N22</code>)</strong></td><td><strong><code>1.26</code></strong> [1.24, 1.27] ns/bfly</td><td><code>2.93</code> [2.91, 2.96] ns/bfly</td><td><strong>2.3&times; faster</strong>, self-scaling (0 overflow)</td></tr>
+        <tr><td><strong><code>RMUL</code> (<code>N02</code>+<code>N06</code>)</strong></td><td><strong><code>0.48</code></strong> [0.48, 0.53] ns/op</td><td><code>0.73</code> [0.72, 0.74] ns/op</td><td><strong>1.5&times;</strong>, 0 DSPs, exact 0-LSB <code>beta</code></td></tr>
         <tr><td><strong>128-step repeated squaring</strong></td><td><strong>Finite &amp; exact</strong> (<code>0xC0000000</code>, <code>beta=0x8000000C</code>)</td><td><strong><code>INF</code> at step 6</strong></td><td>Survives extreme dynamic range</td></tr>
       </tbody>
     </table></div>
 
-    <h3>Activations &amp; Gating: ReLU, LeakyReLU, Abs, Sign, GLU, SiLU, SwiGLU, GEGLU (<code>gcc -O2</code>, x86-64)</h3>
+    <h3>Activations &amp; Gating (Structural Mirror Gate — 5-Run Median [min, max])</h3>
     <p class="sub">
-      All activations operate directly on unsigned <code>SbpWord 32</code> words with separated sentinels — zero <code>float</code>, zero <code>expf</code>/<code>erff</code>/<code>tanhf</code>, zero lookup tables:
+      <strong>Equivalence caveat:</strong> <code>ReLU</code>, <code>Abs</code>, <code>LeakyReLU</code>, and <code>Sign</code> act directly on the unsigned sign mirror. For <code>GLU</code>/<code>SiLU</code>/<code>SwiGLU</code>/<code>GEGLU</code>, <code>bench_sbp_llm.c</code> times a <em>structural mirror-bounded linear gate</em> (<code>x &gt;&gt; 2</code>) — it is <strong>not</strong> numerically equivalent to IEEE <code>1/(1+e<sup>&minus;x</sup>)</code>.
     </p>
     <div class="tbl-wrap"><table>
       <thead>
-        <tr><th>Activation / Gate</th><th>SBP-32 Structural Formula</th><th>SBP-32</th><th>IEEE <code>float</code></th><th>Speedup</th></tr>
+        <tr><th>Activation / Gate</th><th>SBP-32 Structural Formula</th><th>SBP-32</th><th>IEEE <code>float</code></th><th>Ratio</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>ReLU + Abs</strong></td><td><code>x[31] ? x : 0</code> · <code>x[31] ? x : ~x</code></td><td><strong><code>0.70 ns/elem</code></strong></td><td><code>2.92 ns/elem</code></td><td><strong>4.2&times;</strong></td></tr>
-        <tr><td><strong>LeakyReLU</strong></td><td><code>x[31] ? x : sbp_rmul(x, &alpha;)</code></td><td><strong><code>0.55 ns/elem</code></strong></td><td><code>2.92 ns/elem</code></td><td><strong>5.3&times;</strong></td></tr>
+        <tr><td><strong>ReLU + Abs</strong></td><td><code>x[31] ? x : 0</code> · <code>x[31] ? x : ~x</code></td><td><strong><code>0.71</code></strong> [0.71, 0.71] ns</td><td><code>2.93</code> [2.92, 3.22] ns</td><td><strong>4.1&times;</strong></td></tr>
+        <tr><td><strong>LeakyReLU</strong></td><td><code>x[31] ? x : sbp_rmul(x, &alpha;)</code></td><td><strong><code>0.51</code></strong> [0.50, 0.56] ns</td><td><code>2.92</code> [2.91, 2.96] ns</td><td><strong>5.7&times;</strong></td></tr>
         <tr><td><strong>Sign</strong></td><td><code>x==0 ? 0 : (x[31] ? ONE : NEG_ONE)</code></td><td>1 MSB check</td><td>float cmp + NaN</td><td>zero <code>-0</code></td></tr>
-        <tr><td><strong>GLU + SiLU</strong></td><td><code>sbp_rmul(x, gate(g))</code> · <code>sbp_rmul(x, gate(x))</code></td><td><strong><code>1.26 ns/elem</code></strong></td><td><code>7.90 ns/elem</code> (<code>expf</code>)</td><td><strong>6.3&times;</strong></td></tr>
-        <tr><td><strong>SwiGLU</strong></td><td><code>sbp_rmul(sbp_rmul(g, gate(g)), x)</code> (fused <code>RMUL3</code>)</td><td><strong><code>1.48 ns/elem</code></strong></td><td><code>3.44 ns/elem</code> (<code>expf</code>)</td><td><strong>2.3&times;</strong></td></tr>
-        <tr><td><strong>GEGLU</strong></td><td><code>sbp_rmul(x, gate(g))</code> (same singleton <code>RMUL</code>)</td><td>same datapath</td><td><code>erff</code> / <code>tanhf</code></td><td>0 LUT / 0 <code>libm</code></td></tr>
+        <tr><td><strong>GLU + SiLU*</strong></td><td><code>sbp_rmul(x, gate(g))</code> · <code>sbp_rmul(x, gate(x))</code></td><td><strong><code>1.25</code></strong> [1.25, 1.50] ns</td><td><code>7.96</code> [7.43, 8.14] ns (<code>expf</code>)</td><td><strong>6.3&times;*</strong></td></tr>
+        <tr><td><strong>SwiGLU*</strong></td><td><code>sbp_rmul(sbp_rmul(g, gate(g)), x)</code> (fused <code>RMUL3</code>)</td><td><strong><code>1.48</code></strong> [1.48, 2.19] ns</td><td><code>3.45</code> [3.43, 3.81] ns (<code>expf</code>)</td><td><strong>2.3&times;*</strong></td></tr>
+        <tr><td><strong>GEGLU*</strong></td><td><code>sbp_rmul(x, gate(g))</code> (same singleton <code>RMUL</code>)</td><td>same datapath</td><td><code>erff</code> / <code>tanhf</code></td><td>0 LUT / 0 <code>libm</code></td></tr>
       </tbody>
     </table></div>
+
+    <h3 id="llm-softmax">Softmax / Log-Sum-Exp Accuracy &amp; Throughput (<code>llm/bench_sbp_softmax.c</code>, <code>L = 512</code>, 7 Runs)</h3>
+    <p class="sub">
+      Crossing from SBP's log domain back to linear attention probabilities is the hardest step for any log-number system.
+      Below we compare <strong>zero-float, zero-LUT, zero-<code>libm</code> Q16 integer Softmax</strong> (Mitchell shift-add and 2nd-order minimax Poly2) directly against <code>double</code> and <code>float expf</code> on identical logit vectors (400 iters &times; 7 runs, GCC 16.1.1 <code>-O2 -lm</code>):
+    </p>
+    <div class="tbl-wrap"><table>
+      <thead>
+        <tr><th>Logit Spread</th><th>Method</th><th>Max Abs Err</th><th>Mean Abs Err</th><th>KL(ref &Vert; got)</th><th>Sum Err</th><th>Non-finite</th></tr>
+      </thead>
+      <tbody>
+        <tr><td rowspan="3"><code>[-4, 4]</code><br><small>normal</small></td><td><code>float expf</code></td><td><code>1.49e-08</code></td><td><code>1.60e-09</code></td><td><code>8.19e-07</code></td><td><code>8.19e-07</code></td><td>0</td></tr>
+        <tr><td>SBP Q16 Mitchell (0 mul)</td><td><code>7.05e-04</code></td><td><code>3.37e-05</code></td><td><code>3.70e-03</code></td><td><code>4.03e-03</code></td><td>0</td></tr>
+        <tr><td><strong>SBP Q16 Poly2</strong> (2 int mul)</td><td><strong><code>4.42e-05</code></strong></td><td><strong><code>9.42e-06</code></strong></td><td><code>3.54e-03</code></td><td><code>3.98e-03</code></td><td>0</td></tr>
+        <tr><td rowspan="3"><code>[-15, 15]</code><br><small>peaked</small></td><td><code>float expf</code></td><td><code>3.46e-08</code></td><td><code>1.22e-09</code></td><td><code>-6.27e-07</code></td><td><code>6.27e-07</code></td><td>0</td></tr>
+        <tr><td>SBP Q16 Mitchell (0 mul)</td><td><code>1.86e-03</code></td><td><code>2.86e-05</code></td><td><code>1.20e-03</code></td><td><code>1.30e-03</code></td><td>0</td></tr>
+        <tr><td><strong>SBP Q16 Poly2</strong> (2 int mul)</td><td><strong><code>9.25e-05</code></strong></td><td><strong><code>5.01e-06</code></strong></td><td><code>1.01e-03</code></td><td><code>1.25e-03</code></td><td>0</td></tr>
+        <tr><td rowspan="3"><code>[-60, 60]</code><br><small>extreme</small></td><td><code>float expf</code></td><td><code>1.84e-07</code></td><td><code>1.31e-09</code></td><td><code>-7.79e-08</code></td><td><code>7.79e-08</code></td><td>0</td></tr>
+        <tr><td>SBP Q16 Mitchell (0 mul)</td><td><code>6.76e-03</code></td><td><code>4.14e-05</code></td><td><code>4.96e-04</code></td><td><code>3.05e-04</code></td><td>0</td></tr>
+        <tr><td><strong>SBP Q16 Poly2</strong> (2 int mul)</td><td><strong><code>3.01e-04</code></strong></td><td><strong><code>2.53e-06</code></strong></td><td><code>2.88e-04</code></td><td><code>3.51e-04</code></td><td>0</td></tr>
+      </tbody>
+    </table></div>
+    <p class="sub" style="margin-top:8px">
+      <strong>7-run Softmax throughput (median [min, max]):</strong>
+      <code>float expf</code> = <code>3.58 [3.35, 5.20] ns/elem</code> ·
+      <code>SBP Q16 Mitchell</code> = <strong><code>3.25 [3.16, 3.45] ns/elem</code> (<code>1.10&times;</code>)</strong> ·
+      <code>SBP Q16 Poly2</code> = <strong><code>3.52 [3.46, 3.89] ns/elem</code> (<code>1.02&times;</code>)</strong>.
+      On scalar x86-64 with a hardware FPU, zero-<code>libm</code> integer Softmax is roughly <strong>at parity</strong> with <code>float expf</code> (1.02&times;–1.10&times;), while Poly2 cuts max probability error <strong>16&times;–22&times;</strong> vs Mitchell with zero lookup tables.
+    </p>
 
     <h3>One Mirror Adder, 4 Control Bits — Inference &amp; Training</h3>
     <p class="sub">
@@ -417,7 +452,8 @@
 
     <h2 id="llm-artifacts">Explore Related Work</h2>
     <div class="entries">
-      <a class="entry" href="llm/bench_sbp_llm.c" download><h3><code>bench_sbp_llm.c</code></h3><p>Standalone C benchmark for exact SBP RoPE, self-scaling FWHT, and 128-step <code>RMUL</code> chain.</p></a>
+      <a class="entry" href="llm/bench_sbp_softmax.c" download><h3><code>bench_sbp_softmax.c</code></h3><p>7-run Softmax / Log-Sum-Exp accuracy &amp; throughput benchmark (Q16 Mitchell &amp; Poly2 vs <code>double</code>/<code>float</code>).</p></a>
+      <a class="entry" href="llm/bench_sbp_llm.c" download><h3><code>bench_sbp_llm.c</code></h3><p>Standalone C benchmark for SBP RoPE, self-scaling FWHT, structural gates, and 128-step <code>RMUL</code> chain.</p></a>
       <a class="entry" href="#riscv"><h3>SBP RISCV</h3><p>3 standalone RV32 hardware integration options (External FPU, ALU Replace, ALU + PC + CSR) with Synth, TB, and QEMU.</p></a>
       <a class="entry" href="sdk.html"><h3>SBP SDK</h3><p>4–64-bit C11/C++17, Rust, Go, Java, JS, WASM, and WebGPU backends.</p></a>
     </div>
