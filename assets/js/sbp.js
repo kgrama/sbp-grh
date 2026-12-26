@@ -221,15 +221,8 @@ function benchPicture(baseName, alt) {
 }
 
 function renderHomeBenchmarks() {
-  const kpi = (v, l, sub) => `<div class="stat"><b>${v}</b><span>${l}</span><small>${sub}</small></div>`;
-  return `<h2>Benchmark Results — SBP vs IEEE 754, Posit, LNS &amp; Takum</h2>` +
+  return `<h2 id="home-benchmarks">Benchmark Results — SBP vs IEEE 754, Posit, LNS &amp; Takum</h2>` +
     `<p>Measured inside <code>stillwater/universal:latest</code> (GCC 13.3.0, C++20, <code>-O3 -march=native</code>) using the exact Coq <code>P00F.vadd</code> mirror-offset adder, inline C11 fast paths, and pure-integer AVX2 kernels in <code>sdk/c/sbp_simd.h</code> (zero floating-point instructions inside SBP).</p>` +
-    `<div class="stats bench-kpis">` +
-    kpi("0.0%", "SBP8 rounding &amp; underflow", "65,536 pairs · unit_mul &amp; P00F.vadd") +
-    kpi("111.2 dec → ∞", "SBP32 dynamic range", "24.0b at k=1 · >22.4b past 10±120 (B→Bᵏ)") +
-    kpi("12.39 Gops/s", "SBP8 AVX2 vadd_sat_n", "1.06× HW AVX2 float[] add") +
-    kpi("91.7×", "SBP32 Polar AVX2 div", "11.52 Gops/s vs std::complex&lt;float&gt;[]") +
-    `</div>` +
     `<div class="bench-table-wrap"><table class="sbp-bench-table">` +
     `<thead><tr><th>Benchmark</th><th>SBP</th><th>Baselines</th><th>Key Result</th></tr></thead>` +
     `<tbody>` +
@@ -239,20 +232,23 @@ function renderHomeBenchmarks() {
     `<tr><td><strong>Repeated squaring <code>4¹²⁸ = 10⁷⁷·⁰⁶</code></strong></td><td>Exact (<code>sf=2</code>, 1 rebase)</td><td><code>float</code> INF/NaN · <code>posit</code> sat <code>10³⁶·¹²</code><br><code>lns</code> sat <code>10³⁸·⁵³</code> · <code>takum</code> sat <code>10⁵⁵·³⁷</code></td><td>Stays finite &amp; exact across overflow</td></tr>` +
     `<tr><td><strong>Fractal MC walks</strong> (JS U32, 0 BigInt)</td><td><code>1000/1000</code> finite (1D 128-step &amp; 2D 96-step)</td><td>FP16: <code>459/1000</code> (1D), <code>64/1000</code> (2D)<br>BF16: <code>471/1000</code> (2D deep <code>step=2¹⁴</code>)</td><td>0 NaNs · <code>0.00°</code> phase error on 8-bit polar</td></tr>` +
     `</tbody></table></div>` +
-    `<figure class="sbp-bench-fig">${benchPicture("precision_profile_16bit", "16-bit precision and rebase dynamic range profile")}<figcaption><strong>16-bit Precision &amp; Rebase Dynamic Range Profile.</strong> Worst-case <code>−log₂(max rel err)</code> across <code>[10⁻¹⁶, 10¹⁶]</code> (32 decades, 128 samples/bin). SBP16 base <code>plastic</code> hits 13.8 bits at <code>k=1</code>; auto-rebasing (<code>B → Bᵏ</code>) keeps SBP16 above 9.7 bits past <code>10±16</code> with zero subnormal cliff.</figcaption></figure>` +
     `<figure class="sbp-bench-fig">${benchPicture("precision_profile_32bit", "32-bit precision and rebase dynamic range profile")}<figcaption><strong>32-bit Precision &amp; Rebase Dynamic Range Profile.</strong> Across <code>[10⁻¹²⁰, 10¹²⁰]</code> (240 decades, 128 samples/bin), every fixed-frame 32-bit format overflows or collapses by <code>10±55</code> while SBP32 base <code>plastic</code> holds 25.8 bits at <code>k=1</code> and &gt;22.8 bits past <code>10±120</code> (base <code>e</code>: &gt;22.4 bits).</figcaption></figure>` +
-    `<figure class="sbp-bench-fig">${benchPicture("precision_profile_64bit", "64-bit precision and rebase dynamic range profile versus IEEE f128")}<figcaption><strong>64-bit Precision &amp; Rebase Dynamic Range Profile (vs. IEEE f128).</strong> Across <code>[10⁻⁸⁰⁰⁰, 10⁸⁰⁰⁰]</code> (16,000 decades), 128-bit <code>IEEE f128</code> holds 113 bits across <code>10±4932</code> before its subnormal cliff and overflow wall. Half-width SBP64 holds 50.8 bits at <code>k=1</code> (base <code>plastic</code>), covers <code>f128</code>'s range with base <code>2</code>, and reaches <code>10±7115</code> at <code>k=1</code> (base <code>e</code>).</figcaption></figure>` +
-    `<figure class="sbp-bench-fig">${benchPicture("triad_width_32", "32-bit mathlib triad: sqrt, exp, and log")}<figcaption><strong>32-bit Mathlib Triad (<code>sqrt</code>, <code>exp</code>, <code>log</code>, strict <code>k=1</code>).</strong> Full 5-panel precision, accuracy, and evaluations-per-second comparison across 8, 16, 32, and 64 bits (see <a href="sdk.html#mathlib-triads">all four widths in SDK report</a>). <code>SBP sqrt</code> is a 1-bit displacement shift at ~<code>10⁹</code> evals/s; <code>SBP log</code> avoids cancellation near <code>x = 1</code>.</figcaption></figure>` +
-    `<figure class="sbp-bench-fig">${benchPicture("triad_complex_ops", "Complex Ops Triad: SBP Polar and L_C offset math versus iterative CORDIC and Cartesian complex")}<figcaption><strong>Complex Ops Triad (Pure SDK Offset Math, Zero Precomputed Tables).</strong> SBP Polar (<code>P00G</code>) and <code>L_C</code> (<code>N07</code>/<code>P00J</code>) run at <code>1.5–4.4×10⁸</code> evals/s with flat accuracy through a 100-step 5-op chain and exact 0-ULP <code>sbp_polar_add</code>/<code>sbp_polar_sub</code> round-trips (see <a href="sdk.html#mathlib-triads">full complex triad in SDK report</a>).</figcaption></figure>` +
-    `<figure class="sbp-bench-fig">${benchPicture("l96_forced_no_relaxers", "Forced chaotic Lorenz-96 (N=4, F=9..32, no relaxers) with SBP (rho, theta)")}<figcaption><strong>Forced Chaotic Lorenz-96 (<code>N = 4</code>, <code>F = 9..32</code>, No Relaxers).</strong> Zero-conversion SBP <code>(rho, theta)</code> RK4 survives <code>6/6</code> forcing regimes finite with exact <code>⟨x, A(x)⟩ = 0</code> skew-symmetry; <code>SBP32</code> outperforms <code>IEEE float</code> past <code>F = 20</code> and <code>SBP64</code> tracks <code>q128</code> through <code>5.0s</code> across every forcing level (see <a href="sdk.html#lorenz96">L96 benchmark in SDK report</a>).</figcaption></figure>` +
-    `<figure class="sbp-bench-fig">${benchPicture("closure_maps_8bit", "8-bit exhaustive arithmetic closure maps matching site theme")}<figcaption><strong>8-bit Arithmetic Closure Maps (256 × 256 pairs).</strong> Both <code>unit_mul</code> and <code>P00F.vadd</code> keep 0.0% rounding error and 0.0% underflow; out-of-range finite carries auto-rebase (cyan/teal) instead of saturating.</figcaption></figure>` +
     `<figure class="sbp-bench-fig">${benchPicture("throughput_32bit", "32-bit scalar and polar throughput comparison matching site theme")}<figcaption><strong>32-bit Scalar &amp; Polar Throughput (log scale, Mops/s).</strong> Inline C11 fast paths and <code>P00F.vadd</code> outperform <code>posit&lt;32,2&gt;</code>, <code>cfloat&lt;32,8&gt;</code>, <code>takum_log&lt;32,3&gt;</code>, and <code>std::complex&lt;float&gt;</code> divide.</figcaption></figure>` +
+    `<details class="st-note"><summary>Show 6 more benchmark charts (16-bit, 64-bit vs f128, Mathlib &amp; Complex Triads, Lorenz-96, 8-bit Closure)</summary>` +
+    `<figure class="sbp-bench-fig">${benchPicture("precision_profile_16bit", "16-bit precision and rebase dynamic range profile")}<figcaption><strong>16-bit Precision &amp; Rebase Dynamic Range Profile.</strong> SBP16 base <code>plastic</code> hits 13.8 bits at <code>k=1</code>; auto-rebasing keeps SBP16 above 9.7 bits past <code>10±16</code> with zero subnormal cliff.</figcaption></figure>` +
+    `<figure class="sbp-bench-fig">${benchPicture("precision_profile_64bit", "64-bit precision and rebase dynamic range profile versus IEEE f128")}<figcaption><strong>64-bit Precision &amp; Rebase Dynamic Range Profile (vs. IEEE f128).</strong> Half-width SBP64 holds 50.8 bits at <code>k=1</code> (base <code>plastic</code>), covers <code>f128</code>'s range with base <code>2</code>, and reaches <code>10±7115</code> at <code>k=1</code> (base <code>e</code>).</figcaption></figure>` +
+    `<figure class="sbp-bench-fig">${benchPicture("triad_width_32", "32-bit mathlib triad: sqrt, exp, and log")}<figcaption><strong>32-bit Mathlib Triad (<code>sqrt</code>, <code>exp</code>, <code>log</code>, strict <code>k=1</code>).</strong> See <a href="sdk.html#mathlib-triads">all four widths in SDK report</a>.</figcaption></figure>` +
+    `<figure class="sbp-bench-fig">${benchPicture("triad_complex_ops", "Complex Ops Triad: SBP Polar and L_C offset math versus iterative CORDIC and Cartesian complex")}<figcaption><strong>Complex Ops Triad (Pure SDK Offset Math, Zero Precomputed Tables).</strong> See <a href="sdk.html#mathlib-triads">full complex triad in SDK report</a>.</figcaption></figure>` +
+    `<figure class="sbp-bench-fig">${benchPicture("l96_forced_no_relaxers", "Forced chaotic Lorenz-96 (N=4, F=9..32, no relaxers) with SBP (rho, theta)")}<figcaption><strong>Forced Chaotic Lorenz-96 (<code>N = 4</code>, <code>F = 9..32</code>, No Relaxers).</strong> Zero-conversion SBP <code>(rho, theta)</code> RK4 survives <code>6/6</code> forcing regimes finite (see <a href="sdk.html#lorenz96">L96 benchmark in SDK report</a>).</figcaption></figure>` +
+    `<figure class="sbp-bench-fig">${benchPicture("closure_maps_8bit", "8-bit exhaustive arithmetic closure maps matching site theme")}<figcaption><strong>8-bit Arithmetic Closure Maps (256 × 256 pairs).</strong> Both <code>unit_mul</code> and <code>P00F.vadd</code> keep 0.0% rounding error and 0.0% underflow; out-of-range carries auto-rebase.</figcaption></figure>` +
+    `</details>` +
     `<p class="bench-links"><a class="paper-pill" href="sdk.html#universal-report">Full SDK benchmark tables &amp; live browser suites →</a> <a class="paper-pill" href="#pubs/a-sign-is-a-wasted-bit">Monograph: A Sign Is a Wasted Bit →</a></p>`;
 }
 
-/** Landing page: SBP = Sign By Position, illustrations, number-line table, benchmarks, counts and tab entries. */
+/** Landing page: SBP = Sign By Position, hero CTAs, track router, progressive disclosure, license notice. */
 export function renderHome() {
   const nDecls = new Set(ALL_CARDS.flatMap((c) => c.decls.map((d) => d.coq))).size;
+  const kpi = (v, l, sub) => `<div class="stat"><b>${v}</b><span>${l}</span><small>${sub}</small></div>`;
   const stat = (n, l) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`;
   const entry = (href, t, d) => `<a class="entry" href="${href}"><h3>${t}</h3><p>${d}</p></a>`;
   const nlRows = NL_FAMILIES.map((f) =>
@@ -263,33 +259,45 @@ export function renderHome() {
   ).join("");
   const host = $("#v-home");
   host.innerHTML = `<article class="doc">` +
-    `<div class="kicker">A sign is a wasted bit — meet the integers</div>` +
-    `<h1>SBP — Sign By Position</h1>` +
-    `<p class="lead"><strong>Sign By Position</strong> is a single structural feature on plain integers: placing a virtual half-integer mirror between adjacent codes so position carries sign, magnitude, and order—and bitwise <code>~x</code> is exact reflection.</p>` +
+    `<div class="kicker">Float-free, subnormal-free integer arithmetic · Verified in Rocq/Coq 9.1.1</div>` +
+    `<h1>A Sign Is a Wasted Bit.</h1>` +
+    `<p class="lead"><strong>SBP (Sign By Position)</strong> puts the sign in an integer's position instead of burning a bit on it. One plain W-bit word handles exact signed, logarithmic, and polar complex math — <strong>zero floats, zero <code>−0</code>, zero subnormals</strong>, and bitwise <code>~x</code> is exact negation or <code>1/x</code>.</p>` +
+    `<div class="paper-acts">` +
+    `<a class="pdf-go" href="sdk.html">Try the Live SDK Playground →</a>` +
+    `<a class="paper-pill" href="#pubs/a-sign-is-a-wasted-bit">Read the Monograph</a>` +
+    `<a class="paper-pill" href="#home-benchmarks">Explore Benchmarks</a>` +
+    `</div>` +
+    `<div class="stats bench-kpis">` +
+    kpi("0.0%", "SBP8 rounding &amp; underflow", "65,536 pairs · unit_mul &amp; P00F.vadd") +
+    kpi("111.2 dec → ∞", "SBP32 dynamic range", "24.0b at k=1 · >22.4b past 10±120 (B→Bᵏ)") +
+    kpi("12.39 Gops/s", "SBP8 AVX2 vadd_sat_n", "1.06× HW AVX2 float[] add") +
+    kpi("91.7×", "SBP32 Polar AVX2 div", "11.52 Gops/s vs std::complex&lt;float&gt;[]") +
+    `</div>` +
     `<figure class="sbp-hero-fig">${svgSbpLine()}` +
     `<figcaption><strong>Figure 1.</strong> One fixed-width W-bit word (<code>H = 2^(W−1)</code>, <code>F = 2^W</code>). Bitwise complement <code>~x = F − 1 − x</code> swaps negative and positive mirror partners and <code>−∞ ↔ +∞</code> while fixing the two unsigned sentinels <code>0</code> and <code>NaN</code>. One displacement carries both offset (linear) and geometric (log) readings.</figcaption>` +
     `</figure>` +
-    `<h2>What Sign By Position Enables Plain Integers to Become</h2>` +
-    `<div class="sbp-fig-grid">` +
+    `<h2>Pick Your Track</h2>` +
+    `<div class="entries">` +
+    entry("sdk.html", "Developers &amp; ML", "4–64-bit C/C++/Rust/Go/Java/JS/WASM/WebGPU SDK, live playground, and <a href='#llm'>LLM kernels</a> (RoPE, FWHT, GLU/SwiGLU).") +
+    entry("#riscv", "Hardware &amp; RISC-V", "3 standalone RV32 integration options (External FPU, ALU Replace, ALU+PC+CSR), Coq→Verilog RTL, <a href='#microcode'>microcode sequencer</a> &amp; <a href='#arduino'>MCU kinematics</a>.") +
+    entry("#engine", "Formal Verification &amp; Math", `Machine-checked Rocq/Coq 9.1.1 engine (${DATA.modules.length} modules), explainers, statement cards, and monographs.`) +
+    `</div>` +
+    `<details class="st-note"><summary>See the 3 visual primitives &amp; all 7 number-line families (irrational CF, elliptic, prime, spectral…)</summary>` +
+    `<div class="sbp-fig-grid" style="margin-top:12px">` +
     `<figure class="sbp-mini-fig">${svgLogRebase()}<figcaption><strong>Log &amp; rebase.</strong> Multiplicative spacing removes subnormals; <code>~r</code> inverts magnitude and <code>~β</code> inverts the log base.</figcaption></figure>` +
     `<figure class="sbp-mini-fig">${svgComplexSpiral()}<figcaption><strong>Complex spiral.</strong> One 1D integer covers $\\mathbb{C} \\setminus \\{0\\}$ with exact <code>1/z</code> via <code>~w</code> and 1-bit Gray steps.</figcaption></figure>` +
     `<figure class="sbp-mini-fig">${svgCylinderStack()}<figcaption><strong>Composition.</strong> Mirrored 1D lines stack into cylinders and half-space polyhedra with shared symmetries.</figcaption></figure>` +
     `</div>` +
     `<div class="nl-list">${nlRows}</div>` +
+    `</details>` +
     renderHomeBenchmarks() +
-    `<p>Everything on this site grows out of that integer feature: the multi-language 4–64-bit <strong>SDK</strong> executes SBP natively with zero floats inside the boundary, the <strong>Analytic Engine</strong> stacks the lines into cylinders and polyhedra and mechanically audits every theorem in Rocq/Coq&nbsp;9.1.1 (<code>Print Assumptions</code>), and <strong>Publications</strong> collects the monographs, statement cards, and interactive workbooks.</p>` +
     `<div class="stats">` +
     stat(DATA.modules.length, "Coq modules") + stat(nDecls, "declarations cited") +
     stat(EXPLAINERS.length, "SBP explainers") + stat(CARDS.length, "statement cards") +
     stat(PAPER_CATALOG.length, "monographs and papers") +
     `</div>` +
-    `<div class="entries">` +
-    entry("#sbp", "SBP", `The P00 core foundations and the ${EXPLAINERS.length} explainers, in reading order.`) +
-    entry("#engine", "Analytic Engine", `Fractal navigator and 3D module graph; the ${CARDS.length} statement cards are reached from the modules they use.`) +
-    entry("sdk.html", "SDK", "SBP 4–64-bit number system SDK: playground, conformance suites, source.") +
-    entry("#pubs", "Publications", `${PAPER_CATALOG.length} monographs and papers, with PDF and LaTeX source.`) +
-    `</div>` +
-    `<p class="legend"><a href="papers/sbp-p00-ns-erh-map.html">P00 → NS → ERH visual map</a> · <a href="engine/README.md">Engine README</a></p>` +
+    `<p class="legend"><strong>License &amp; Evaluation:</strong> Free for noncommercial research and evaluation under <a href="LICENSE.md">PolyForm Noncommercial 1.0.0 (modified: no patent license)</a>. Commercial use, patent rights, and AI/ML model training or retrieval indexing require a separate written license from the author (K.&nbsp;Grama).</p>` +
+    `<p class="legend"><a href="sdk.html">SDK &amp; Playground</a> · <a href="#pubs">Publications &amp; Monographs</a> · <a href="#sbp">SBP Explainers</a> · <a href="papers/sbp-p00-ns-erh-map.html">P00 → NS → ERH visual map</a> · <a href="engine/README.md">Engine README</a></p>` +
     `</article>`;
   math(host);
 }
