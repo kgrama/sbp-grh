@@ -176,7 +176,34 @@ int main(void) {
     printf("  Mode A float+libm          : %6.2f ns/step [%6.2f, %6.2f]  (%.2fx vs float)\n", mf, tf[0], tf[RUNS-1], 1.0);
     printf("  Mode B Q14 CORDIC+isqrt    : %6.2f ns/step [%6.2f, %6.2f]  (%.2fx vs float)\n", mq, tq[0], tq[RUNS-1], mf / mq);
     printf("  Mode C SBP-16 (incl. bridge): %6.2f ns/step [%6.2f, %6.2f]  (%.2fx vs float)\n", mc, ts_c[0], ts_c[RUNS-1], mf / mc);
-    printf("  Mode C SBP-16 (native polar): %6.2f ns/step [%6.2f, %6.2f]  (%.2fx vs float)\n", mn, ts_n[0], ts_n[RUNS-1], mf / mn);
+    printf("  Mode C SBP-16 (full-SDK polar): %6.2f ns/step [%6.2f, %6.2f]  (%.2fx vs float)\n", mn, ts_n[0], ts_n[RUNS-1], mf / mn);
+
+    /* 4. SIMD batch trajectory joint-delta update (sbp16_vadd_n from sbp_simd.h) */
+    static uint16_t j_cur[N_PTS], j_del[N_PTS], j_out[N_PTS], j_sf[N_PTS];
+    for (int i = 0; i < N_PTS; ++i) { j_cur[i] = (uint16_t)(0x8000u + (i & 0x3FF)); j_del[i] = (uint16_t)(0x8000u + 12); }
+    double t_simd[RUNS];
+    for (int r = 0; r < RUNS; ++r) {
+        double t0 = now_ns();
+        for (int it = 0; it < ITERS; ++it) sbp16_vadd_n(j_cur, j_del, j_out, j_sf, N_PTS);
+        t_simd[r] = (now_ns() - t0) / (ITERS * N_PTS);
+        si += j_out[r];
+    }
+    double ms = med(t_simd, RUNS);
+    printf("  SIMD batch sbp16_vadd_n (%s): %6.2f ns/joint [%6.2f, %6.2f]  (%.2fx vs float)\n",
+           SBP_SIMD_ISA_NAME, ms, t_simd[0], t_simd[RUNS-1], mf / ms);
+
+    /* 5. Verify full-SDK robotics primitives (packed FK, (Z2)^3 elbow flip, Gray encoder) */
+    uint64_t l1_w = arm2_sbp16_pack_polar(140, 0x20);
+    uint64_t l2_w = arm2_sbp16_pack_polar(135, 0x10);
+    uint64_t fk_w = arm2_sbp16_fk_packed(l1_w, l2_w);
+    uint64_t fk_flip = arm2_sbp16_elbow_flip(fk_w);
+    uint16_t g0 = arm2_sbp16_to_gray_encoder(0x1000u);
+    uint16_t g1 = arm2_sbp16_to_gray_encoder(0x1001u);
+    int gray_hamming = __builtin_popcount((unsigned)(g0 ^ g1));
+    printf("\n=== Full-SDK Primitives Check ===\n");
+    printf("  Packed polar FK (sbp_polar_mul): 0x%04llX -> elbow-flip (sbp_cx_conj): 0x%04llX -> rot90: 0x%04llX\n",
+           (unsigned long long)fk_w, (unsigned long long)fk_flip, (unsigned long long)arm2_sbp16_rot90(fk_w));
+    printf("  Gray-code encoder step 0x1000->0x1001 Hamming distance: %d bit\n", gray_hamming);
     printf("(sinks: %.2f %u)\n", sf, si);
     return 0;
 }
