@@ -285,6 +285,14 @@
       <strong>separated sentinels</strong> (<code>0x0000</code>, <code>0x0001</code>, <code>0xFFFE</code>, <code>0xFFFF</code>),
       a <strong>wrap-free unsigned circle</strong> (<code>uint16_t</code>), and a <strong>virtual sign mirror</strong> (<code>H - 1/2</code> with no zero-code pole).
     </p>
+    <div class="summary-chart">
+      <svg viewBox="0 0 720 92" role="img" aria-label="All 5 edge-case singularity tests pass without NaN crashes in SBP-16">
+        <text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">Edge-Case Survival (5 tricky arm positions: full reach, inner fold, origin, branch cut, Delta limit)</text>
+        <text x="14" y="48" font-size="10.5" fill="var(--ink2)">SBP-16 (clamped)</text><rect x="160" y="37" width="440" height="14" rx="4" fill="var(--accent)"/><text x="610" y="48" font-size="10.5" font-weight="700" fill="var(--accent)">5 / 5 Safe (0 NaN)</text>
+        <text x="14" y="72" font-size="10.5" fill="var(--ink2)">Unguarded float</text><rect x="160" y="61" width="176" height="14" rx="4" fill="var(--warn-ink, #92400e)"/><text x="346" y="72" font-size="10.5" fill="var(--ink2)">2 / 5 Safe (3 NaN errors)</text>
+      </svg>
+    </div>
+    <details class="tech-drawer"><summary>Show technical details: all 5 singularity edge cases</summary>
     <table>
       <thead>
         <tr><th>Failure Mode / Singularity</th><th>What Breaks in IEEE <code>float</code> + <code>libm</code></th><th>What SBP-16 Does (<code>sbp16_arm2_ik_safe</code> / <code>sbp16_delta_ik</code>)</th></tr>
@@ -297,6 +305,7 @@
         <tr><td><strong>Delta tangent / disc &le; 0</strong><br><small><code>B<sup>2</sup> - AC &le; 0</code></small></td><td><code>sqrtf(disc)</code> returns <code>NaN</code>; parallel platform loses control pose.</td><td>Clamps <code>sd = 0</code> (tangent posture), flags <code>sing_zone = SBP_SING_DELTA_DISC (4)</code>, keeps valid finite angle words. <strong>0 NaN</strong>.</td></tr>
       </tbody>
     </table>
+    </details>
     <p class="sub" style="margin-top:10px;margin-bottom:0">
       <strong>Structural guarantee:</strong> Because SBP sentinels (<code>0</code>, <code>-&infin;</code>, <code>+&infin;</code>, <code>NaN</code>) are separated
       out of the finite number line <em>before</em> any arithmetic or sign test, a singular input can <strong>never</strong> silently corrupt a finite joint angle word.
@@ -335,6 +344,18 @@
 
   <section class="panel" id="boards" data-title="Supported Boards &amp; SBCs">
     <h2>Supported Microcontrollers, Wearables, Real-Time Cores &amp; SBCs</h2>
+    <div class="summary-chart">
+      <svg viewBox="0 0 720 88" role="img" aria-label="19 supported chip families spanning from 512-byte ATtiny85 to 8 GB Jetson">
+        <text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">19 Supported Board Families — From 8-Bit Wearables to Single-Board Computers</text>
+        <line x1="28" y1="50" x2="692" y2="50" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="36" cy="50" r="6" fill="var(--accent)"/><text x="36" y="70" text-anchor="middle" font-size="9.5" fill="var(--ink2)">ATtiny85 (512 B)</text>
+        <circle cx="170" cy="50" r="6" fill="var(--accent)"/><text x="170" y="70" text-anchor="middle" font-size="9.5" fill="var(--ink2)">Uno / LilyPad</text>
+        <circle cx="315" cy="50" r="6" fill="var(--accent)"/><text x="315" y="70" text-anchor="middle" font-size="9.5" fill="var(--ink2)">ESP32 / Pico</text>
+        <circle cx="485" cy="50" r="6" fill="var(--accent)"/><text x="485" y="70" text-anchor="middle" font-size="9.5" fill="var(--ink2)">BeagleBone + PRU</text>
+        <circle cx="670" cy="50" r="6" fill="var(--accent)"/><text x="670" y="70" text-anchor="middle" font-size="9.5" fill="var(--ink2)">Pi 5 / Jetson (8 GB)</text>
+      </svg>
+    </div>
+    <details class="tech-drawer"><summary>Show technical details: all 19 boards, clocks, RAM/Flash, and FPU status</summary>
     <table>
       <thead>
         <tr><th>Board / Platform</th><th>Core / Clock</th><th>RAM / Storage</th><th>Hardware FPU</th><th>Why SBP-16 Fits</th></tr>
@@ -361,10 +382,19 @@
         <tr><td><strong>NVIDIA Jetson Nano / Orin</strong><br><small><code>ARM Cortex-A + GPU</code></small></td><td>Cortex-A57/A78AE (Linux)</td><td>4–8 GB</td><td><span class="badge-blue">NEON / FP</span></td><td>Exact SBP-word telemetry &amp; edge control talking directly to MCU/PRU nodes.</td></tr>
       </tbody>
     </table>
+    </details>
   </section>
 
   <section class="panel" id="benchmarks" data-title="Verified Host Metrics">
     <h2>Verified Host Verification &amp; Object-Size Check (<code>gcc -O2</code>, x86-64)</h2>
+    <div class="summary-chart">
+      <svg viewBox="0 0 720 96" role="img" aria-label="External math library calls: 0 for SBP-16 vs 11 for standard float on RV32IMC">
+        <text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">Extra Math Library Dependencies on Small RISC-V Chips (lower is better)</text>
+        <text x="14" y="48" font-size="10.5" fill="var(--ink2)">SBP-16 header</text><rect x="150" y="38" width="6" height="14" rx="3" fill="var(--accent)"/><text x="164" y="49" font-size="10.5" font-weight="700" fill="var(--accent)">0 math / float symbols (0 B lookup tables)</text>
+        <text x="14" y="74" font-size="10.5" fill="var(--ink2)">Standard float</text><rect x="150" y="64" width="330" height="14" rx="4" fill="var(--warn-ink, #92400e)"/><text x="490" y="75" font-size="10.5" fill="var(--ink2)">11 external symbols (soft-float + trig)</text>
+      </svg>
+    </div>
+    <details class="tech-drawer"><summary>Show technical details: host x86-64 &amp; RV32IMC cross-compile tables</summary>
     <p class="sub">
       Measured directly by compiling and running <a href="arduino/sbp_kinematics/bench_fk_ik.c">bench_fk_ik.c</a>
       on this host (no AVR/Xtensa cross-compiler is installed in this environment, so embedded MCU cycle counts are not fabricated).
@@ -411,10 +441,19 @@
     <p class="sub" style="margin-top:8px;margin-bottom:0;font-size:12.5px">
       AVR (<code>ATmega328P</code>) and Xtensa (<code>ESP8266</code>/<code>ESP32</code>) cross-compilers are not installed on this host, so only verified x86-64 and RV32IMC metrics are reported.
     </p>
+    </details>
   </section>
 
   <section class="panel" id="polar-vs-cart" data-title="Native Polar vs Bridge">
     <h2>Operation Comparison: Per-Step Cost</h2>
+    <div class="summary-chart">
+      <svg viewBox="0 0 720 88" role="img" aria-label="Operations per robot link step: SBP vs standard float">
+        <text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">Simple Steps per 2-Link Forward Kinematics Update (lower is simpler)</text>
+        <text x="14" y="48" font-size="10.5" fill="var(--ink2)">SBP-16 (polar)</text><rect x="150" y="38" width="90" height="12" rx="3" fill="var(--accent)"/><text x="248" y="48" font-size="10.5" font-weight="700" fill="var(--accent)">2 integer adds</text>
+        <text x="14" y="70" font-size="10.5" fill="var(--ink2)">Standard float</text><rect x="150" y="60" width="420" height="12" rx="3" fill="var(--warn-ink, #92400e)"/><text x="578" y="70" font-size="10.5" fill="var(--ink2)">2 sin + 2 cos + 4 mul + 2 add</text>
+      </svg>
+    </div>
+    <details class="tech-drawer"><summary>Show technical details: per-step operation comparison table</summary>
     <table>
       <thead>
         <tr><th>Task</th><th>Standard <code>float</code> + <code>libm</code></th><th>SBP-16 (<code>sbp_kinematics.h</code>)</th></tr>
@@ -428,6 +467,7 @@
         <tr><td><strong>Sign / quadrant check</strong></td><td>float compare + NaN guards</td><td><code>sbp16_xnor_sign(a, b)</code> + top 2 bits</td></tr>
       </tbody>
     </table>
+    </details>
   </section>
 
   <section class="panel" id="sketch" data-title="MCU / SBC Quickstart">

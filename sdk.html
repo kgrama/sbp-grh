@@ -268,6 +268,20 @@
       <button class="btn" id="run-cmp-suite">6. SBP4/8/16 vs BF16 &amp; F16 (SBP-Native)</button>
     </div>
     <div class="out-grid" id="suite-out" style="margin-bottom:14px"></div>
+    <div class="summary-chart">
+      <svg viewBox="0 0 720 90" role="img" aria-label="7 of 7 language backends passing conformance checks">
+        <text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">Language Support — 7 of 7 Targets Verified Against the Same Test Vectors</text>
+        <rect x="14" y="34" width="90" height="32" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="59" y="54" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">C11 / C++17</text>
+        <rect x="112" y="34" width="84" height="32" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="154" y="54" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">Rust</text>
+        <rect x="204" y="34" width="84" height="32" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="246" y="54" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">Go 1.22+</text>
+        <rect x="296" y="34" width="84" height="32" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="338" y="54" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">Java 21+</text>
+        <rect x="388" y="34" width="92" height="32" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="434" y="54" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">JavaScript</text>
+        <rect x="488" y="34" width="104" height="32" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="540" y="54" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">WASM (4–32b)</text>
+        <rect x="600" y="34" width="106" height="32" rx="6" fill="var(--accent-bg)" stroke="var(--accent-bd)"/><text x="653" y="54" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">WebGPU WGSL</text>
+        <text x="14" y="82" font-size="10" fill="var(--ink2)">All seven produce identical answers for the same inputs. Open the drawer below for build commands and file paths.</text>
+      </svg>
+    </div>
+    <details class="tech-drawer"><summary>Show technical details: language paths, precision, and build/test commands</summary>
     <table>
       <thead>
         <tr><th>Language</th><th>Package Path</th><th>Intermediate Precision</th><th>Build / Test Command</th><th>Status</th></tr>
@@ -282,6 +296,7 @@
         <tr><td><strong>WebGPU (WGSL)</strong></td><td><code>sdk/wgsl/sbp.wgsl</code>, <code>sbp_webgpu.js</code></td><td>4/8/16/32-bit only · pure <code>u32</code>/<code>i32</code> (0 IEEE, 0 <code>u64</code>, 9 kernels)</td><td><code>node sdk/wgsl/test_wgsl.mjs</code></td><td><span class="badge-ok">PASS (static + parity)</span></td></tr>
       </tbody>
     </table>
+    </details>
   </section>
 
   <!-- 3. Code Browser -->
@@ -310,6 +325,18 @@
   <!-- 4. Presets & Cylinder API Reference -->
   <section class="panel" id="presets" data-title="Presets &amp; cylinder layers">
     <h2>4. Fixed 4–64-bit Presets &amp; N01–N33 Cylinder Layers</h2>
+    <div class="summary-chart">
+      <svg viewBox="0 0 720 138" role="img" aria-label="How each SBP bit width splits between range bits and precision bits">
+        <text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">How Each Number Size Splits Between Range (orange) and Precision (blue)</text>
+        <text x="14" y="44" font-size="10.5" fill="var(--ink2)">4-bit (2:2)</text><rect x="112" y="34" width="28" height="12" rx="3" fill="var(--warn-ink, #92400e)"/><rect x="142" y="34" width="28" height="12" rx="3" fill="var(--accent)"/>
+        <text x="14" y="61" font-size="10.5" fill="var(--ink2)">8-bit (3:5)</text><rect x="112" y="51" width="38" height="12" rx="3" fill="var(--warn-ink, #92400e)"/><rect x="152" y="51" width="64" height="12" rx="3" fill="var(--accent)"/>
+        <text x="14" y="78" font-size="10.5" fill="var(--ink2)">16-bit (5:11)</text><rect x="112" y="68" width="52" height="12" rx="3" fill="var(--warn-ink, #92400e)"/><rect x="166" y="68" width="114" height="12" rx="3" fill="var(--accent)"/>
+        <text x="14" y="95" font-size="10.5" fill="var(--ink2)">32-bit (9:23)</text><rect x="112" y="85" width="84" height="12" rx="3" fill="var(--warn-ink, #92400e)"/><rect x="198" y="85" width="214" height="12" rx="3" fill="var(--accent)"/>
+        <text x="14" y="112" font-size="10.5" fill="var(--ink2)">64-bit (16:48)</text><rect x="112" y="102" width="144" height="12" rx="3" fill="var(--warn-ink, #92400e)"/><rect x="258" y="102" width="432" height="12" rx="3" fill="var(--accent)"/>
+        <text x="14" y="130" font-size="10" fill="var(--ink2)">Wider sizes add both huge range and fine detail. Open the drawer below for exact hex mirrors and sentinels.</text>
+      </svg>
+    </div>
+    <details class="tech-drawer"><summary>Show technical details: preset hex constants &amp; cylinder API layers</summary>
     <table style="margin-bottom:14px">
       <thead>
         <tr><th>Preset</th><th>Split (I:L)</th><th>Sign Mirror (MSB)</th><th>Unit Anchor (1.0)</th><th>Neg Unit (-1.0)</th><th>Sentinels (0, -inf, +inf, NaN)</th></tr>
@@ -334,11 +361,14 @@
         <p><code>rebaseIntegral</code> (N27), <code>hyperbolicPair</code> (N28), <code>ellipticDiscriminant</code> (N29–N30), <code>shtukaFrobChar</code> (N31), <code>dualReadingStep</code> (N32), <code>tensor2x2Invariants</code> (N33, P00X), <code>halfSpaceDefect</code> &amp; <code>polyhedronOk</code> (P03e).</p>
       </div>
     </div>
+    </details>
   </section>
 
   <!-- 5. Dynamic Range -->
   <section class="panel" id="range" data-title="Dynamic range">
     <h2>5. Verified Dynamic Range (Base <em>e</em>, Zero Subnormal Cliff)</h2>
+    <p class="sub">See the <a href="#dr-vs-prec">Dynamic Range vs. Precision chart above</a> for the visual comparison against IEEE 754. Open the drawer for exact span, decibel, and step-size numbers.</p>
+    <details class="tech-drawer"><summary>Show technical details: dynamic range table (4-bit to 64-bit)</summary>
     <p class="sub">Verified by <code>node sdk/test_dynamic_range.mjs</code>. Every finite code has uniform relative step <code>ε = exp(ln(B)/2^L) - 1</code> from <code>MSB</code> to <code>2^W - 3</code> (no subnormal precision loss). Scaling the base by <code>B → B^k</code> (or using <code>AVOGADRO</code> / <code>LIGHT_MS</code> / <code>INV_ALPHA</code> / Overflow-Recovery Rebase) multiplies the log-span by <code>|ln(B)|</code>.</p>
     <table>
       <thead>
@@ -354,12 +384,26 @@
         <tr><td><strong>SBP64</strong></td><td>16:48</td><td>10<sup>−7115.48</sup></td><td>10<sup>+7115.48</sup></td><td>14,230.96</td><td>284,619.2</td><td>3.55e-15</td><td>Exceeds IEEE <code>f64</code> by &gt;22× decades</td></tr>
       </tbody>
     </table>
+    </details>
   </section>
 
   <!-- 6. Polar vs CORDIC & SBP Complex vs Std Complex -->
   <section class="panel" id="polar" data-title="Polar vs CORDIC &amp; complex">
     <h2>6. Polar vs CORDIC &amp; SBP Complex vs Standard Complex (<code>std::complex</code>)</h2>
     <p class="sub">SBP exposes both the code-anchored Polar Cylinder (<code>P00G</code>, exact identity at <code>(Hr, 0)</code> for <code>z * z⁻¹ = 1</code> and additive identity at <code>(0, 0)</code>) and the virtual-mirror 1D Complex Line <code>L_C</code> (<code>N07</code> / <code>P00J</code>, where all six symmetries are 0-carry single-word bitwise XORs), using pure-integer SDK offset math with zero precomputed CORDIC tables and zero float conversions inside op loops. The benchmark below executes the <strong>identical 5-operation sequence</strong> (<code>mul + div + rot90 + conj + recip</code>) 100,000 times (500,000 complex operations) across native 32-bit SBP Polar words, <code>sdk/js/sbp.js</code> <code>BigInt</code> calls, iterative 16-stage shift-add CORDIC, and IEEE <code>f64</code> Cartesian Complex.</p>
+    <div class="summary-chart">
+      <svg viewBox="0 0 720 112" role="img" aria-label="Work per complex operation: SBP Polar vs standard Cartesian complex">
+        <text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">Simple Operations Needed per Complex Step (lower is simpler)</text>
+        <text x="14" y="48" font-size="10.5" fill="var(--ink2)">Multiply</text>
+        <rect x="120" y="38" width="90" height="10" rx="3" fill="var(--accent)"/><text x="218" y="47" font-size="9.8" font-weight="700" fill="var(--accent)">2 adds (SBP)</text>
+        <rect x="120" y="50" width="270" height="8" rx="3" fill="var(--warn-ink, #92400e)"/><text x="398" y="57" font-size="9.5" fill="var(--ink2)">4 muls + 2 adds (standard)</text>
+        <text x="14" y="80" font-size="10.5" fill="var(--ink2)">Divide</text>
+        <rect x="120" y="70" width="90" height="10" rx="3" fill="var(--accent)"/><text x="218" y="79" font-size="9.8" font-weight="700" fill="var(--accent)">2 subs (SBP)</text>
+        <rect x="120" y="82" width="440" height="8" rx="3" fill="var(--warn-ink, #92400e)"/><text x="568" y="89" font-size="9.5" fill="var(--ink2)">6 muls + 3 adds + 1 div</text>
+        <text x="14" y="106" font-size="10" fill="var(--ink2)">Click below for the full side-by-side operation table, or run the live browser benchmark right underneath.</text>
+      </svg>
+    </div>
+    <details class="tech-drawer"><summary>Show technical details: full Polar vs CORDIC vs Standard Complex table</summary>
     <table style="margin-bottom:14px">
       <thead>
         <tr><th>Operation</th><th>SBP Polar (<code>P00G</code> Code-Anchored)</th><th>SBP 1D Complex <code>L_C</code> (<code>N07</code>/<code>P00J</code>)</th><th>CORDIC (16-Stage Shift-Add)</th><th>Standard Complex (<code>re + i·im</code>)</th></tr>
@@ -374,6 +418,7 @@
         <tr><td><strong>Offset Sum / Diff</strong> <code>z1 ± z2</code></td><td>2 integer adds/subs (<code>M_ρ=0, M_θ=0</code>)</td><td>Domain switch / <code>P00H</code> plane <code>vadd</code></td><td>2 adds (Cartesian)</td><td><strong>2 adds</strong> (native)</td></tr>
       </tbody>
     </table>
+    </details>
     <div class="controls">
       <button class="btn primary" id="bench-run">Run Fair 100k × 5-Op Benchmark (500k Complex Ops)</button>
     </div>
@@ -396,6 +441,7 @@
     <h3 style="margin:18px 0 8px;font-size:15px">7.2 Exhaustive 8-bit Arithmetic Closure Maps (256 × 256 = 65,536 pairs)</h3>
     <p class="sub"><code>SBP8</code> achieves <strong>0.0% rounding error</strong> and <strong>0.0% underflow</strong> on both <code>unit_mul</code> and <code>P00F.vadd</code>: out-of-range finite carries auto-rebase (<code>B → Bᵏ</code>, cyan) instead of overflowing or saturating. The only <code>1.5–1.6%</code> <code>±∞</code> and <code>0.8%</code> <code>NaN</code> cells are sentinel input borders.</p>
     <picture class="zoomable"><source srcset="sdk/docs/plots/closure_maps_8bit_dark.svg" media="(prefers-color-scheme: dark)"><img src="sdk/docs/plots/closure_maps_8bit.svg" alt="8-bit Exhaustive Arithmetic Closure Maps" style="width:100%;border-radius:8px;border:1px solid var(--line);margin:8px 0 12px"></picture>
+    <details class="tech-drawer"><summary>Show technical details: 8-bit closure table (65,536 pairs)</summary>
     <table style="margin-bottom:18px">
       <thead>
         <tr><th>Format / Op</th><th>Exact</th><th>Auto-Rebased (<code>B→Bᵏ</code>)</th><th>Rounded</th><th>Ovf / Sat / <code>±∞</code></th><th>Underflow → 0</th><th>NaN / NaR</th></tr>
@@ -411,9 +457,11 @@
         <tr><td><code>cfloat&lt;8,4&gt; FP8 (add)</code></td><td>18.0%</td><td>0.0%</td><td>77.8%</td><td>2.7%</td><td>0.0%</td><td>1.6%</td></tr>
       </tbody>
     </table>
+    </details>
 
     <h3 style="margin:18px 0 8px;font-size:15px">7.3 32-bit Scalar &amp; Polar Throughput + Accuracy / Drift</h3>
     <picture class="zoomable"><source srcset="sdk/docs/plots/throughput_32bit_dark.svg" media="(prefers-color-scheme: dark)"><img src="sdk/docs/plots/throughput_32bit.svg" alt="32-bit Scalar and Polar Throughput Comparison" style="width:100%;border-radius:8px;border:1px solid var(--line);margin:8px 0 12px"></picture>
+    <details class="tech-drawer"><summary>Show technical details: 32-bit accuracy &amp; overflow table</summary>
     <table style="margin-bottom:18px">
       <thead>
         <tr><th>Benchmark</th><th><code>SBP32 (base 2 / e)</code></th><th><code>IEEE float</code></th><th><code>posit&lt;32,2&gt;</code></th><th><code>lns&lt;32,23&gt;</code></th><th><code>takum_log&lt;32,3&gt;</code></th></tr>
@@ -425,9 +473,20 @@
         <tr><td><strong>Repeated squaring <code>4^128 = 10^77.06</code></strong></td><td><strong>Exact (<code>sf=2</code>, 1 rebase)</strong></td><td><code>INF / NaN</code></td><td>Saturated (<code>10^36.12</code>)</td><td>Saturated (<code>10^38.53</code>)</td><td>Saturated (<code>10^55.37</code>)</td></tr>
       </tbody>
     </table>
-    <p class="sub" style="margin-top:-10px;margin-bottom:14px">*Near <code>1.0</code> tapered zone only; <code>posit&lt;32,2&gt;</code> collapses to <code>2.154e-04</code> across <code>[1e-20, 1e20]</code>.</p>
+    <p class="sub" style="margin-top:-10px;margin-bottom:0">*Near <code>1.0</code> tapered zone only; <code>posit&lt;32,2&gt;</code> collapses to <code>2.154e-04</code> across <code>[1e-20, 1e20]</code>.</p>
+    </details>
 
     <h3 style="margin:18px 0 8px;font-size:15px">7.4 Pure-Integer AVX2 SIMD Vectorized Throughput (<code>sdk/c/sbp_simd.h</code>, N = 4096)</h3>
+    <div class="summary-chart">
+      <svg viewBox="0 0 720 112" role="img" aria-label="Top AVX2 vector throughput highlights in billions of operations per second">
+        <text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">Vector Speed Highlights (billions of operations per second, higher is faster)</text>
+        <text x="14" y="44" font-size="10.2" fill="var(--ink2)">SBP8 negate</text><rect x="160" y="34" width="460" height="11" rx="3" fill="var(--accent)"/><text x="628" y="43" font-size="10" font-weight="700" fill="var(--accent)">78.35</text>
+        <text x="14" y="64" font-size="10.2" fill="var(--ink2)">SBP32 polar mul/div</text><rect x="160" y="54" width="69" height="11" rx="3" fill="var(--accent)"/><text x="237" y="63" font-size="10" font-weight="700" fill="var(--accent)">11.5–11.8</text>
+        <text x="14" y="84" font-size="10.2" fill="var(--ink2)">HW float add/mul</text><rect x="160" y="74" width="68" height="11" rx="3" fill="var(--warn-ink, #92400e)"/><text x="236" y="83" font-size="10" fill="var(--ink2)">11.65–11.66</text>
+        <text x="14" y="104" font-size="10.2" fill="var(--ink2)">std::complex&lt;float&gt; div</text><rect x="160" y="94" width="4" height="11" rx="2" fill="var(--ink2)"/><text x="172" y="103" font-size="10" fill="var(--ink2)">0.13</text>
+      </svg>
+    </div>
+    <details class="tech-drawer"><summary>Show technical details: full AVX2 SIMD throughput table (16 rows)</summary>
     <p class="sub">Bit-exact across AVX2, SSE2, and portable C11 scalar fallbacks (exhaustive <code>65,536 × 10</code> <code>SBP8</code> checks + tail/sentinel/ALPHA/randomized <code>SBP16/32/64</code>, <code>Polar</code>, <code>Gray</code>, and reductions). Zero floating-point types, zero math library, zero lookup tables.</p>
     <table>
       <thead>
@@ -452,6 +511,7 @@
         <tr><td><code>lns&lt;32,23&gt;[]</code> / <code>posit&lt;32,2&gt;[]</code></td><td>mul / div / add</td><td>0.64 / 0.65 / 0.01 · 0.03 / 0.01 / 0.03</td><td>1.55–100.3 · 31.0–82.8</td><td>Universal software baselines</td></tr>
       </tbody>
     </table>
+    </details>
   </section>
 
   <!-- 8. Mathlib & Complex Triads (8/16/32/64-bit sqrt/exp/log + Polar/L_C Complex Ops) -->
