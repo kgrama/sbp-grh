@@ -79,11 +79,11 @@
 <aside class="side" id="side">
   <nav id="side-nav" aria-label="Microcontroller sections">
     <div class="side-h">Microcontroller</div>
-    <a href="#overview">Overview &amp; Downloads</a>
-    <a href="#live-demo">Interactive FK / IK Arm</a>
-    <a href="#dual-delta">Dual-Arm SCARA &amp; Delta</a>
+    <a href="#arm2">2-Link Planar Arm</a>
+    <a href="#dual-scara">Dual-Arm SCARA</a>
+    <a href="#delta">3-DOF Parallel Delta</a>
+    <a href="#quadcopter">Quadcopter Controller</a>
     <a href="#singularities">Virtual Singularities</a>
-    <a href="#why-sbp">Why SBP Fits Tiny MCUs</a>
     <a href="#boards">Supported Boards &amp; SBCs</a>
     <a href="#benchmarks">Verified Host Metrics</a>
     <a href="#polar-vs-cart">Native Polar vs Bridge</a>
@@ -92,50 +92,27 @@
 </aside>
 
 <main>
-  <section class="panel" id="overview" data-title="Overview &amp; Downloads">
-    <h2>SBP-16 for Microcontrollers &amp; SBCs — Pure Offset-Int Kinematics <span class="badge-ok">0 LUT · 0 CORDIC · 0 isqrt · 0 float · 0 libm</span></h2>
-    <p class="sub">
-      A single-header, zero-dependency <strong>unsigned 16-bit SBP</strong> kinematics library
-      (<a href="arduino/sbp_kinematics/sbp_kinematics.h">sbp_kinematics.h</a>) built for
-      <strong>Arduino Uno/Nano</strong>, <strong>LilyPad</strong>, <strong>ESP8266 / ESP32-C3 / ESP32</strong>,
-      <strong>Raspberry Pi Pico (RP2040)</strong>, <strong>Raspberry Pi (Linux)</strong>, and <strong>BeagleBone Black (AM335x / PRU)</strong>.
-      Every operation on the SBP Polar Mirror Cylinder (<a href="engine/P00J_PolarMirrorCylinder.v">P00J_PolarMirrorCylinder.v</a>,
-      <a href="sdk/c/sbp.c">sdk/c/sbp.c</a>) is pure unsigned integer <code>add</code> / <code>sub</code> / <code>NOT</code> / <code>XNOR</code> —
-      <strong>0 bytes Flash LUT, 0 bytes static SRAM, 0 CORDIC loops, 0 <code>isqrt</code>, 0 <code>float</code>, 0 <code>libm</code></strong>.
-    </p>
-    <div class="dl-list">
-      <a class="dl-btn primary" href="arduino/sbp_kinematics/sbp_kinematics.h" download>Download sbp_kinematics.h</a>
-      <a class="dl-btn" href="arduino/sbp_kinematics/sbp_arm_fk_ik.ino" download>Download sbp_arm_fk_ik.ino</a>
-      <a class="dl-btn" href="arduino/sbp_kinematics/bench_fk_ik.c" download>Download bench_fk_ik.c</a>
+  <section class="panel" id="arm2" data-title="2-Link Planar Arm">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+      <h2 style="margin:0">2-Link Planar Arm (FK / IK) <span class="badge-ok">0 LUT · 0 CORDIC · 0 float · 0 libm</span></h2>
+      <div class="dl-list" style="margin:0">
+        <a class="dl-btn primary" href="arduino/sbp_kinematics/sbp_kinematics.h" download>sbp_kinematics.h</a>
+        <a class="dl-btn" href="arduino/sbp_kinematics/sbp_arm_fk_ik.ino" download>sbp_arm_fk_ik.ino</a>
+        <a class="dl-btn" href="arduino/sbp_kinematics/bench_fk_ik.c" download>bench_fk_ik.c</a>
+      </div>
     </div>
-    <div class="kpi-grid">
-      <div class="kv"><div class="k">External <code>libm</code> Symbols (<code>nm -u</code>)</div><div class="v">0 (empty)</div></div>
-      <div class="kv"><div class="k">LUT Flash / Static SRAM</div><div class="v">0 B / 0 B</div></div>
-      <div class="kv"><div class="k">CORDIC / <code>isqrt</code> Loops</div><div class="v">None (0 iterations)</div></div>
-      <div class="kv"><div class="k">Polar <code>mul/div</code> Round-Trip</div><div class="v">0 LSB error</div></div>
-      <div class="kv"><div class="k">SBP Polar Mul (x86-64)</div><div class="v">0.97 ns (62.3&times; vs libm)</div></div>
-      <div class="kv"><div class="k">SBP 3-DOF Delta IK (x86-64)</div><div class="v">1.13 ns (53.4&times; vs libm)</div></div>
-    </div>
-  </section>
-
-  <section class="panel" id="live-demo" data-title="Interactive FK / IK Arm">
-    <h2>Interactive 2-Link Planar Arm — SBP-16 Integer vs IEEE <code>float</code></h2>
-    <p class="sub">
-      Visualizes the 2-link arm on screen while comparing SBP-16 unsigned angle words (<code>0..65535 = [0, 2&pi;)</code>)
-      against IEEE <code>Math.cos</code> / <code>Math.sin</code> / <code>Math.atan2</code>. On the MCU, <a href="arduino/sbp_kinematics/sbp_kinematics.h">sbp_kinematics.h</a>
-      keeps the entire hot path in pure offset-int polar arithmetic (<strong>0 LUT, 0 CORDIC, 0 <code>isqrt</code>, 0 float</strong>).
-    </p>
     <div class="demo-wrap">
       <div class="canvas-box">
-        <canvas id="arm-canvas" width="520" height="520" aria-label="2-link planar robot arm FK/IK canvas"></canvas>
+        <h3 style="margin:0 0 8px;font-size:14px">Motion View — Drag Target (IK) or Use Sliders (FK)</h3>
+        <canvas id="arm-canvas" width="520" height="420" style="max-height:380px" aria-label="2-link planar robot arm FK/IK canvas"></canvas>
       </div>
-      <div class="ctl-group">
+      <div class="canvas-box ctl-group">
+        <h3 style="margin:0 0 4px;font-size:14px">SBP-16 Controls &amp; Offset-Int Readout</h3>
         <div class="mode-row">
           <button type="button" class="btn-toggle active" id="mode-fk">FK (Sliders &rarr; x, y)</button>
           <button type="button" class="btn-toggle" id="mode-ik">IK (Drag Target &rarr; &theta;<sub>1</sub>, &theta;<sub>2</sub>)</button>
           <button type="button" class="btn-toggle" id="elbow-btn">Elbow: Down</button>
         </div>
-
         <div class="slider-row">
           <div class="top"><span>Shoulder <code>&theta;<sub>1</sub></code></span><code id="lbl-t1">30.0&deg; (0x1555)</code></div>
           <input type="range" id="sl-t1" min="-180" max="180" step="0.5" value="30">
@@ -152,49 +129,59 @@
           <div class="top"><span>Link <code>L<sub>2</sub></code></span><code id="lbl-l2">80.0 mm</code></div>
           <input type="range" id="sl-l2" min="30" max="120" step="5" value="80">
         </div>
-
         <div class="readout">
           <div class="kv"><div class="k">SBP-16 FK (x, y)</div><div class="v" id="ro-sfk">—</div></div>
           <div class="kv"><div class="k">Float Ref FK (x, y)</div><div class="v" id="ro-ffk">—</div></div>
           <div class="kv"><div class="k">SBP-16 IK (&theta;<sub>1</sub>, &theta;<sub>2</sub>)</div><div class="v" id="ro-sik">—</div></div>
           <div class="kv"><div class="k">SBP Angle Hex Words</div><div class="v" id="ro-hex">—</div></div>
           <div class="kv"><div class="k">FK Error (mm)</div><div class="v" id="ro-perr">—</div></div>
-          <div class="kv"><div class="k">Tool Orientation &phi; = &theta;<sub>1</sub>+&theta;<sub>2</sub></div><div class="v" id="ro-phi">—</div></div>
+          <div class="kv"><div class="k">Tool &phi; = &theta;<sub>1</sub>+&theta;<sub>2</sub></div><div class="v" id="ro-phi">—</div></div>
         </div>
         <p class="sub" style="margin:0;font-size:12.5px">
-          Note: <code>&phi; = sbp16_angle_add(&theta;<sub>1</sub>, &theta;<sub>2</sub>)</code> is a single wrap-free
-          <code>uint16_t</code> add — no <code>fmod(a, 2*M_PI)</code>, no branch, no precision drift after millions of revolutions.
+          Pure unsigned offset-int ops (<code>0 B</code> LUT, <code>0 B</code> SRAM, <code>0</code> external <code>libm</code>).
+          Runs identically on AVR, LilyPad, ESP, Pico, BeagleBone PRU, and Raspberry Pi.
         </p>
       </div>
     </div>
   </section>
 
-  <section class="panel" id="dual-delta" data-title="Dual-Arm SCARA &amp; Delta">
-    <h2>Dual-Arm SCARA &amp; 3-DOF Parallel Delta Bot (Zero Float / Zero <code>libm</code>)</h2>
-    <p class="sub">
-      Both multi-arm robots run pure unsigned <code>uint16_t</code> SBP offset-int math in <code>sbp_kinematics.h</code>
-      (<strong>0 LUT, 0 CORDIC, 0 <code>isqrt</code>, 0 float</strong>).
-      <strong>Dual-arm SCARA</strong> pairs two cooperative arms at mirror-symmetric bases (<code>0</code> and <code>H = 0x8000</code>).
-      <strong>3-DOF Delta</strong> uses exact 120&deg; phase adds (<code>&plusmn;0x5555</code>) directly on <code>theta</code> — zero trig.
-    </p>
+  <section class="panel" id="dual-scara" data-title="Dual-Arm SCARA">
+    <h2>Dual-Arm SCARA (Cooperative Planar Motion)</h2>
     <div class="demo-wrap">
       <div class="canvas-box">
-        <h3 style="margin:0 0 8px;font-size:14px">Dual-Arm SCARA (drag target, cooperative reach)</h3>
+        <h3 style="margin:0 0 8px;font-size:14px">Motion View — Drag Cooperative Target</h3>
         <canvas id="scara-canvas" width="460" height="320" style="display:block;width:100%;height:auto;cursor:crosshair;touch-action:none" aria-label="Dual-arm SCARA interactive canvas"></canvas>
-        <div class="readout" style="margin-top:8px">
-          <div class="kv"><div class="k">Left Arm (<code>L1=100, L2=80</code>)</div><div class="v" id="sc-left">—</div></div>
-          <div class="kv"><div class="k">Right Arm (<code>L1=100, L2=80</code>)</div><div class="v" id="sc-right">—</div></div>
-        </div>
-        <div class="slider-row" style="margin-top:8px">
+      </div>
+      <div class="canvas-box ctl-group">
+        <h3 style="margin:0 0 4px;font-size:14px">Mirror-Symmetric Bases &amp; Singularity Guards</h3>
+        <p class="sub" style="margin:0">
+          Two cooperative arms share link lengths <code>L1=100, L2=80</code> from mirror-symmetric bases
+          (<code>0</code> and <code>H = 0x8000</code>) with opposite elbow defaults.
+        </p>
+        <div class="slider-row">
           <div class="top"><span>Coop Separation (gap between grippers)</span><code id="lbl-sc-gap">40 mm</code></div>
           <input type="range" id="sl-sc-gap" min="0" max="140" step="5" value="40">
         </div>
+        <div class="readout">
+          <div class="kv"><div class="k">Left Arm (elbow down)</div><div class="v" id="sc-left">—</div></div>
+          <div class="kv"><div class="k">Right Arm (elbow up)</div><div class="v" id="sc-right">—</div></div>
+          <div class="kv"><div class="k">Polar <code>mul/div</code> Round-Trip</div><div class="v">0 LSB error</div></div>
+          <div class="kv"><div class="k">RV32IMC <code>.text</code> (<code>-Os</code>)</div><div class="v">254 bytes</div></div>
+        </div>
       </div>
+    </div>
+  </section>
 
+  <section class="panel" id="delta" data-title="3-DOF Parallel Delta">
+    <h2>3-DOF Parallel Delta Bot (Exact 120&deg; Phase Adds)</h2>
+    <div class="demo-wrap">
       <div class="canvas-box">
-        <h3 style="margin:0 0 8px;font-size:14px">3-DOF Parallel Delta (<code>f=120, e=40, rf=110, re=240 mm</code>)</h3>
+        <h3 style="margin:0 0 8px;font-size:14px">Isometric View (<code>f=120, e=40, rf=110, re=240 mm</code>)</h3>
         <canvas id="delta-canvas" width="460" height="320" style="display:block;width:100%;height:auto" aria-label="3-DOF Delta bot interactive canvas"></canvas>
-        <div class="slider-row" style="margin-top:6px">
+      </div>
+      <div class="canvas-box ctl-group">
+        <h3 style="margin:0 0 4px;font-size:14px">XYZ Target &amp; Tower Phase Controls</h3>
+        <div class="slider-row">
           <div class="top"><span>Target <code>X</code></span><code id="lbl-dx">0 mm</code></div>
           <input type="range" id="sl-dx" min="-110" max="110" step="5" value="0">
         </div>
@@ -206,10 +193,51 @@
           <div class="top"><span>Target <code>Z</code> (below base)</span><code id="lbl-dz">-220 mm</code></div>
           <input type="range" id="sl-dz" min="-290" max="-150" step="5" value="-220">
         </div>
-        <div class="readout" style="margin-top:8px">
+        <div class="readout">
           <div class="kv"><div class="k">Arm Angles <code>&theta;<sub>0</sub>, &theta;<sub>1</sub>, &theta;<sub>2</sub></code></div><div class="v" id="dt-ang">—</div></div>
           <div class="kv"><div class="k">Status / Zone</div><div class="v" id="dt-stat">—</div></div>
+          <div class="kv"><div class="k">120&deg; Tower Offset</div><div class="v"><code>&plusmn;0x5555</code> (0 trig)</div></div>
+          <div class="kv"><div class="k">x86-64 / RV32IMC</div><div class="v">1.13 ns / 276 B</div></div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="quadcopter" data-title="Quadcopter Controller">
+    <h2>Quadcopter Flight Controller (X-Frame PID + Offset-Int Mixer)</h2>
+    <div class="demo-wrap">
+      <div class="canvas-box">
+        <h3 style="margin:0 0 8px;font-size:14px">4-Motor X-Frame Attitude &amp; Thrust View</h3>
+        <canvas id="quad-canvas" width="460" height="320" style="display:block;width:100%;height:auto" aria-label="Quadcopter 4-motor X-frame mixer canvas"></canvas>
+      </div>
+      <div class="canvas-box ctl-group">
+        <h3 style="margin:0 0 4px;font-size:14px">Flight Mixer (<code>sbp16_quad_mix</code>, Zero Float / Zero NaN)</h3>
+        <div class="slider-row">
+          <div class="top"><span>Throttle <code>T</code></span><code id="lbl-qt">32768 (50%)</code></div>
+          <input type="range" id="sl-qt" min="0" max="65533" step="256" value="32768">
+        </div>
+        <div class="slider-row">
+          <div class="top"><span>Roll <code>R</code> (mirror <code>0x8000</code>)</span><code id="lbl-qr">0.0&deg; (0x8000)</code></div>
+          <input type="range" id="sl-qr" min="-12000" max="12000" step="256" value="0">
+        </div>
+        <div class="slider-row">
+          <div class="top"><span>Pitch <code>P</code> (mirror <code>0x8000</code>)</span><code id="lbl-qp">0.0&deg; (0x8000)</code></div>
+          <input type="range" id="sl-qp" min="-12000" max="12000" step="256" value="0">
+        </div>
+        <div class="slider-row">
+          <div class="top"><span>Yaw <code>Y</code> (mirror <code>0x8000</code>)</span><code id="lbl-qy">0.0&deg; (0x8000)</code></div>
+          <input type="range" id="sl-qy" min="-12000" max="12000" step="256" value="0">
+        </div>
+        <div class="readout">
+          <div class="kv"><div class="k">M1 (FR) / M2 (RR)</div><div class="v" id="qd-m12">—</div></div>
+          <div class="kv"><div class="k">M3 (RL) / M4 (FL)</div><div class="v" id="qd-m34">—</div></div>
+          <div class="kv"><div class="k">Saturation Mask</div><div class="v" id="qd-sat">0x0 (OK)</div></div>
+          <div class="kv"><div class="k">Mixer Formula</div><div class="v"><code>T&plusmn;R&plusmn;P&plusmn;Y</code> (0 float)</div></div>
+        </div>
+        <p class="sub" style="margin:0;font-size:12.5px">
+          Attitude angles wrap cleanly on unsigned <code>uint16_t</code> (no <code>&plusmn;&pi;</code> gimbal spike in D-term).
+          Sentinel clamp bounds every motor command to <code>[0, 0xFFFD]</code> — <strong>0 NaN</strong> even at full saturation.
+        </p>
       </div>
     </div>
   </section>
@@ -886,6 +914,100 @@ void loop() {
   }
   [slDx, slDy, slDz].forEach(el => el.addEventListener('input', renderDelta));
   renderDelta();
+
+  // =========================================================================
+  // QUADCOPTER X-FRAME MIXER (exact JS port of sbp16_quad_mix, 0 float)
+  // =========================================================================
+  const qCanvas = document.getElementById('quad-canvas');
+  const qCtx = qCanvas.getContext('2d');
+  const slQt = document.getElementById('sl-qt');
+  const slQr = document.getElementById('sl-qr');
+  const slQp = document.getElementById('sl-qp');
+  const slQy = document.getElementById('sl-qy');
+  const TOP16 = 0xFFFD;
+
+  function renderQuad() {
+    const t = parseInt(slQt.value, 10);
+    const r = parseInt(slQr.value, 10);
+    const p = parseInt(slQp.value, 10);
+    const y = parseInt(slQy.value, 10);
+    const rw = toU16(HALF + r), pw = toU16(HALF + p), yw = toU16(HALF + y);
+
+    document.getElementById('lbl-qt').textContent = `${t} (${Math.round(t * 100 / TOP16)}%)`;
+    document.getElementById('lbl-qr').textContent = `${(r * 180 / 32768).toFixed(1)}° (${hex16(rw)})`;
+    document.getElementById('lbl-qp').textContent = `${(p * 180 / 32768).toFixed(1)}° (${hex16(pw)})`;
+    document.getElementById('lbl-qy').textContent = `${(y * 180 / 32768).toFixed(1)}° (${hex16(yw)})`;
+
+    const raw = [t - r - p + y, t - r + p - y, t + r + p + y, t + r - p - y];
+    let sat = 0;
+    const m = raw.map((v, i) => {
+      if (v < 0) { sat |= (1 << i); return 0; }
+      if (v > TOP16) { sat |= (1 << i); return TOP16; }
+      return v;
+    });
+
+    const pct = (v) => Math.round(v * 100 / TOP16) + '%';
+    document.getElementById('qd-m12').textContent = `${pct(m[0])} / ${pct(m[1])}`;
+    document.getElementById('qd-m34').textContent = `${pct(m[2])} / ${pct(m[3])}`;
+    document.getElementById('qd-sat').textContent = sat === 0 ? '0x0 (OK, 0 NaN)' : `0x${sat.toString(16).toUpperCase()} (CLAMP, 0 NaN)`;
+
+    const w = qCanvas.width, h = qCanvas.height;
+    const cx = w / 2, cy = h / 2, arm = 95;
+    qCtx.clearRect(0, 0, w, h);
+
+    // Horizon ring
+    qCtx.strokeStyle = 'rgba(100,116,139,0.28)';
+    qCtx.setLineDash([4, 4]);
+    qCtx.beginPath(); qCtx.arc(cx, cy, 128, 0, Math.PI * 2); qCtx.stroke();
+    qCtx.setLineDash([]);
+
+    // Forward arrow
+    qCtx.fillStyle = '#475569';
+    qCtx.beginPath(); qCtx.moveTo(cx, cy - 138); qCtx.lineTo(cx - 7, cy - 122); qCtx.lineTo(cx + 7, cy - 122); qCtx.closePath(); qCtx.fill();
+
+    // X-frame arms: M1(FR), M2(RR), M3(RL), M4(FL)
+    const pos = [
+      [cx + arm * 0.78, cy - arm * 0.78, 'M1 FR (CCW)'],
+      [cx + arm * 0.78, cy + arm * 0.78, 'M2 RR (CW)'],
+      [cx - arm * 0.78, cy + arm * 0.78, 'M3 RL (CCW)'],
+      [cx - arm * 0.78, cy - arm * 0.78, 'M4 FL (CW)']
+    ];
+
+    qCtx.strokeStyle = '#334155';
+    qCtx.lineWidth = 8;
+    qCtx.lineCap = 'round';
+    pos.forEach(([px, py]) => {
+      qCtx.beginPath(); qCtx.moveTo(cx, cy); qCtx.lineTo(px, py); qCtx.stroke();
+    });
+
+    // Center FC hub (tilt offset visual)
+    const tx = cx + r / 600, ty = cy - p / 600;
+    qCtx.fillStyle = '#0f172a';
+    qCtx.beginPath(); qCtx.arc(tx, ty, 20, 0, Math.PI * 2); qCtx.fill();
+    qCtx.fillStyle = '#e2e8f0';
+    qCtx.font = 'bold 10px ui-monospace, monospace';
+    qCtx.textAlign = 'center';
+    qCtx.fillText('SBP-FC', tx, ty + 3);
+
+    // Rotors scaled by thrust
+    pos.forEach(([px, py, lbl], i) => {
+      const f = m[i] / TOP16;
+      const isSat = (sat & (1 << i)) !== 0;
+      const rad = 18 + f * 30;
+      qCtx.fillStyle = isSat ? 'rgba(220,38,38,0.28)' : `rgba(37,99,235,${0.12 + f * 0.35})`;
+      qCtx.strokeStyle = isSat ? '#dc2626' : '#2563eb';
+      qCtx.lineWidth = 2.5;
+      qCtx.beginPath(); qCtx.arc(px, py, rad, 0, Math.PI * 2); qCtx.fill(); qCtx.stroke();
+      qCtx.fillStyle = '#0f172a';
+      qCtx.font = 'bold 11px ui-monospace, monospace';
+      qCtx.fillText(`${pct(m[i])}`, px, py + 4);
+      qCtx.fillStyle = '#475569';
+      qCtx.font = '10px sans-serif';
+      qCtx.fillText(lbl, px, py + (i === 0 || i === 3 ? -rad - 6 : rad + 12));
+    });
+  }
+  [slQt, slQr, slQp, slQy].forEach(el => el.addEventListener('input', renderQuad));
+  renderQuad();
 })();
 </script>
 </body>
