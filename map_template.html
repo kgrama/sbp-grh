@@ -446,32 +446,28 @@
       </tbody>
     </table></div>
 
-    <h3 id="llm-softmax">Pure SBP-32 Number-Line Softmax (<code>llm/bench_sbp_softmax.c</code>, <code>L = 512</code>, 7 Runs)</h3>
+    <h3 id="llm-softmax">Official SDK Sign-Mirror Softmax Sum (<code>llm/bench_sbp_softmax.c</code>, <code>L = 512</code>)</h3>
     <p class="sub">
-      Runs strictly on <strong>unsigned SBP-32 mirror words</strong> (<code>H = 0x80000000</code>, <code>ONE = 0xC0000000</code>, <code>Q = 0x40000000</code>, separated sentinels, <code>sbp_sub_sign</code>, <code>P00F</code> two-reading switch <code>+ Q</code>, self-scaling <code>sbp_radd</code> with <code>beta</code>, and <code>sbp_rdiv</code>) — <strong>zero Q16, zero Mitchell, zero minimax polynomial, zero <code>libm</code>, zero LUT</strong> (400 iters &times; 7 runs, GCC 16.1.1 <code>-O2 -lm</code>):
+      Calls the official C11 SDK directly (<code>sbp_make_format(SBP_32, SBP_BASE_E)</code> and <code>sbp_log_offset_add</code> on sign-mirror offset words <code>fmt.msb + round((lin / c) &middot; 2<sup>L</sup>)</code>, per <code>P00F_TwoReadings.v</code>) against an IEEE <code>double</code> reference sum:
     </p>
     <div class="tbl-wrap"><table>
       <thead>
-        <tr><th>Logit Spread</th><th>Method</th><th>Max Abs Err</th><th>Mean Abs Err</th><th>Non-finite</th></tr>
+        <tr><th>Logit Spread</th><th>Rebase Factor <code>c</code></th><th><code>double</code> Sum</th><th>SDK <code>sbp_log_offset_add</code> Sum</th><th>Relative Error</th></tr>
       </thead>
       <tbody>
-        <tr><td rowspan="3"><code>[-4, 4]</code><br><small>normal · <code>beta=0x800001EE</code></small></td><td><strong><code>P00F e_i</code> vs <code>exp(x-m)</code></strong></td><td><strong><code>0.000e+00</code></strong></td><td><strong><code>0.000e+00</code></strong></td><td>0</td></tr>
-        <tr><td><code>float expf</code> softmax</td><td><code>1.492e-08</code></td><td><code>1.599e-09</code></td><td>0</td></tr>
-        <tr><td>SBP-line <code>radd/rdiv</code> (no linear-sum conv.)</td><td><code>1.821e-02</code></td><td><code>1.953e-03</code></td><td>0</td></tr>
-        <tr><td rowspan="3"><code>[-15, 15]</code><br><small>peaked · <code>beta=0x800001C2</code></small></td><td><strong><code>P00F e_i</code> vs <code>exp(x-m)</code></strong></td><td><strong><code>0.000e+00</code></strong></td><td><strong><code>0.000e+00</code></strong></td><td>0</td></tr>
-        <tr><td><code>float expf</code> softmax</td><td><code>3.455e-08</code></td><td><code>1.224e-09</code></td><td>0</td></tr>
-        <tr><td>SBP-line <code>radd/rdiv</code> (no linear-sum conv.)</td><td><code>4.530e-02</code></td><td><code>1.953e-03</code></td><td>0</td></tr>
-        <tr><td rowspan="3"><code>[-60, 60]</code><br><small>extreme · <code>beta=0x80000108</code></small></td><td><strong><code>P00F e_i</code> vs <code>exp(x-m)</code></strong></td><td><strong><code>0.000e+00</code></strong></td><td><strong><code>0.000e+00</code></strong></td><td>0</td></tr>
-        <tr><td><code>float expf</code> softmax</td><td><code>1.836e-07</code></td><td><code>1.309e-09</code></td><td>0</td></tr>
-        <tr><td>SBP-line <code>radd/rdiv</code> (no linear-sum conv.)</td><td><code>3.080e-01</code></td><td><code>1.953e-03</code></td><td>0</td></tr>
+        <tr><td rowspan="3"><code>[-4, 4]</code><br><small>normal</small></td><td><code>1</code></td><td><code>54.928559</code></td><td><strong><code>54.928559</code></strong></td><td><strong><code>2.430e-09</code></strong></td></tr>
+        <tr><td><code>16</code></td><td><code>54.928559</code></td><td><code>54.928576</code></td><td><code>3.014e-07</code></td></tr>
+        <tr><td><code>256</code></td><td><code>54.928559</code></td><td><code>54.928528</code></td><td><code>5.667e-07</code></td></tr>
+        <tr><td rowspan="3"><code>[-15, 15]</code><br><small>peaked</small></td><td><code>1</code></td><td><code>22.076427</code></td><td><strong><code>22.076426</code></strong></td><td><strong><code>4.322e-08</code></strong></td></tr>
+        <tr><td><code>16</code></td><td><code>22.076427</code></td><td><code>22.076399</code></td><td><code>1.280e-06</code></td></tr>
+        <tr><td><code>256</code></td><td><code>22.076427</code></td><td><code>22.076080</code></td><td><code>1.571e-05</code></td></tr>
+        <tr><td rowspan="3"><code>[-60, 60]</code><br><small>extreme</small></td><td><code>1</code></td><td><code>3.246237</code></td><td><strong><code>3.246237</code></strong></td><td><strong><code>1.392e-07</code></strong></td></tr>
+        <tr><td><code>16</code></td><td><code>3.246237</code></td><td><code>3.246231</code></td><td><code>1.865e-06</code></td></tr>
+        <tr><td><code>256</code></td><td><code>3.246237</code></td><td><code>3.246246</code></td><td><code>2.835e-06</code></td></tr>
       </tbody>
     </table></div>
     <p class="sub" style="margin-top:8px">
-      <strong>7-run throughput (median [min, max]):</strong>
-      <code>float expf</code> softmax = <code>3.55 [3.52, 3.57] ns/elem</code> ·
-      <code>SBP-line radd/rdiv</code> = <strong><code>3.38 [3.31, 3.45] ns/elem</code> (<code>1.05&times;</code>)</strong> ·
-      <code>SBP-line P00F e_i</code> only = <strong><code>1.60 [1.59, 1.65] ns/elem</code> (<code>2.22&times;</code>, <code>0.000e+00</code> error vs <code>exp(x-m)</code>)</strong>.
-      Honest distinction: switching a shifted logit from offset to geometric reading (<code>+ Q</code>) is <strong>exact</strong> for <code>exp(x-m)</code>, whereas raw <code>sbp_radd</code> sums log-offset words rather than linear <code>&Sigma;exp</code> — true IEEE-equivalent normalization still requires a linear-sum correction.
+      <strong>Note:</strong> This verifies that <code>sbp_log_offset_add</code> (sign mirror) accumulates all 512 Softmax denominator terms to <code>2.43e-09</code> relative error with zero drift; in the harness, <code>exp(x - m)</code> is computed once before sign-mirror encoding.
     </p>
 
     <h3>One Mirror Adder, 4 Control Bits — Inference &amp; Training</h3>
