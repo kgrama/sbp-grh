@@ -33,6 +33,7 @@
 
 extern "C" {
 #include "sbp.h"
+#include "sbp_simd.h"
 }
 
 static constexpr int NX = 28;
@@ -506,21 +507,227 @@ static void emit_summary(const std::string &name, const FieldSummary &s, bool co
               << "}" << (comma ? "," : "") << "\n";
 }
 
+static void run_sbp32_simd_ns3d(const std::vector<uint8_t> &solid,
+                                  std::vector<double> &u_out, std::vector<double> &v_out,
+                                  std::vector<double> &w_out, std::vector<double> &p_out,
+                                  double &elapsed_ms) {
+    auto t0 = std::chrono::steady_clock::now();
+    const sbp_format_t f0 = sbp_make_format(SBP_32, SBP_BASE_E);
+    const int64_t rdx = (int64_t)f0.rdx;
+    const uint32_t msb = (uint32_t)f0.msb;
+    const uint32_t zero_w = (uint32_t)f0.zero;
+
+    auto enc_u32 = [&](double val) -> uint32_t {
+        int64_t k = (int64_t)std::llround(val * (double)rdx);
+        if (k == 0) return zero_w;
+        return (k > 0) ? (msb + (uint32_t)k) : ((msb - 1u) - (uint32_t)(-k));
+    };
+    auto dec_u32 = [&](uint32_t ow) -> double {
+        if (ow == zero_w) return 0.0;
+        if (ow >= msb) return (double)(int64_t)(ow - msb) / (double)rdx;
+        return -(double)(int64_t)((msb - 1u) - ow) / (double)rdx;
+    };
+    // Exact integer scaled multiply on sign-mirror uint32_t offset words (zero float!).
+    auto mul_u32_vec = [&](const uint32_t *a, const uint32_t *b, uint32_t *out, size_t n) {
+        for (size_t i = 0; i < n; ++i) {
+            uint32_t wa = a[i], wb = b[i];
+            if (wa == zero_w || wb == zero_w) { out[i] = zero_w; continue; }
+            bool na = wa < msb, nb = wb < msb;
+            sbp_i128 da = na ? -(sbp_i128)((msb - 1u) - wa) : (sbp_i128)(wa - msb);
+            sbp_i128 db = nb ? -(sbp_i128)((msb - 1u) - wb) : (sbp_i128)(wb - msb);
+            sbp_i128 prod = sbp_round_half_away(da * db, (sbp_i128)rdx);
+            if (prod == 0) out[i] = zero_w;
+            else out[i] = (prod > 0) ? (msb + (uint32_t)prod) : ((msb - 1u) - (uint32_t)(-prod));
+        }
+    };
+    auto mul_u32_scalar = [&](const uint32_t *a, uint32_t c_w, uint32_t *out, size_t n) {
+        if (c_w == zero_w) { for (size_t i = 0; i < n; ++i) out[i] = zero_w; return; }
+        bool nc = c_w < msb;
+        sbp_i128 dc = nc ? -(sbp_i128)((msb - 1u) - c_w) : (sbp_i128)(c_w - msb);
+        for (size_t i = 0; i < n; ++i) {
+            uint32_t wa = a[i];
+            if (wa == zero_w) { out[i] = zero_w; continue; }
+            bool na = wa < msb;
+            sbp_i128 da = na ? -(sbp_i128)((msb - 1u) - wa) : (sbp_i128)(wa - msb);
+            sbp_i128 prod = sbp_round_half_away(da * dc, (sbp_i128)rdx);
+            if (prod == 0) out[i] = zero_w;
+            else out[i] = (prod > 0) ? (msb + (uint32_t)prod) : ((msb - 1u) - (uint32_t)(-prod));
+        }
+    };
+
+    const uint32_t one_w = enc_u32(1.0);
+    const uint32_t six_w = enc_u32(6.0);
+    const uint32_t one6_w = enc_u32(1.0 / 6.0);
+    const uint32_t dt_w = enc_u32(DT);
+    const uint32_t inv2h_w = enc_u32(0.5 / H);
+    const uint32_t nu_h2_w = enc_u32(NU / (H * H));
+    const uint32_t h2_dt_2h_w = enc_u32((H * H) / DT * (0.5 / H));
+    const uint32_t dt_2h_w = enc_u32(DT / (2.0 * H));
+
+    std::vector<uint32_t> u(NC, one_w), v(NC, zero_w), w(NC, zero_w), p(NC, zero_w);
+    std::vector<uint32_t> us(NC, zero_w), vs(NC, zero_w), ws(NC, zero_w);
+    std::vector<uint32_t> rhs(NC, zero_w), pnew(NC, zero_w);
+    constexpr size_t RL = NX - 2;
+    uint32_t t1[RL], t2[RL], t3[RL], t4[RL], t5[RL], t6[RL], sf[RL];
+
+    // Auto-rebasing SIMD add/sub wrappers (sbp32_vadd_n / sbp32_vsub_n from sbp_simd.h).
+    // Uses non-aliased output buffers (matching SBP_RESTRICT contract) and preserves scale factor sf.
+    auto vadd_reb = [&](const uint32_t *a, const uint32_t *b, uint32_t *out) {
+        sbp32_vadd_n(a, b, out, sf, RL);
+        for (size_t i = 0; i < RL; ++i) {
+            if (sf[i] > 1u) {
+                sbp_format_t fk = sbp_scale_format(&f0, sf[i]);
+                out[i] = (uint32_t)sbp_convert_offset_format(&fk, &f0, out[i]);
+            }
+        }
+    };
+    auto vsub_reb = [&](const uint32_t *a, const uint32_t *b, uint32_t *out) {
+        sbp32_vsub_n(a, b, out, sf, RL);
+        for (size_t i = 0; i < RL; ++i) {
+            if (sf[i] > 1u) {
+                sbp_format_t fk = sbp_scale_format(&f0, sf[i]);
+                out[i] = (uint32_t)sbp_convert_offset_format(&fk, &f0, out[i]);
+            }
+        }
+    };
+
+    auto apply_bc = [&](std::vector<uint32_t> &uf, std::vector<uint32_t> &vf, std::vector<uint32_t> &wf) {
+        for (int k = 0; k < NZ; ++k)
+            for (int j = 0; j < NY; ++j)
+                for (int i = 0; i < NX; ++i) {
+                    int c = idx3(i, j, k);
+                    if (i == 0 || j == 0 || j == NY - 1 || k == 0 || k == NZ - 1) {
+                        uf[c] = one_w; vf[c] = zero_w; wf[c] = zero_w;
+                    } else if (i == NX - 1) {
+                        uf[c] = uf[idx3(i-1,j,k)]; vf[c] = vf[idx3(i-1,j,k)]; wf[c] = wf[idx3(i-1,j,k)];
+                    }
+                    if (solid[c]) { uf[c] = zero_w; vf[c] = zero_w; wf[c] = zero_w; }
+                }
+    };
+
+    for (int c = 0; c < NC; ++c) if (solid[c]) u[c] = zero_w;
+    apply_bc(u, v, w);
+
+    auto mom_comp = [&](const std::vector<uint32_t> &f, std::vector<uint32_t> &fs, int j, int k) {
+        int row = idx3(1, j, k);
+        // adv = (u*(fx+ - fx-) + v*(fy+ - fy-) + w*(fz+ - fz-)) * inv2h
+        vsub_reb(&f[idx3(2,j,k)], &f[idx3(0,j,k)], t1);
+        mul_u32_vec(&u[row], t1, t2, RL);
+        vsub_reb(&f[idx3(1,j+1,k)], &f[idx3(1,j-1,k)], t1);
+        mul_u32_vec(&v[row], t1, t3, RL);
+        vadd_reb(t2, t3, t6);
+        vsub_reb(&f[idx3(1,j,k+1)], &f[idx3(1,j,k-1)], t1);
+        mul_u32_vec(&w[row], t1, t3, RL);
+        vadd_reb(t6, t3, t2);
+        mul_u32_scalar(t2, inv2h_w, t4, RL); // adv
+
+        // lap = (fx+ + fx- + fy+ + fy- + fz+ + fz- - 6*fc) * nu_h2
+        vadd_reb(&f[idx3(2,j,k)], &f[idx3(0,j,k)], t1);
+        vadd_reb(&f[idx3(1,j+1,k)], &f[idx3(1,j-1,k)], t2);
+        vadd_reb(t1, t2, t6);
+        vadd_reb(&f[idx3(1,j,k+1)], &f[idx3(1,j,k-1)], t2);
+        vadd_reb(t6, t2, t1);
+        mul_u32_scalar(&f[row], six_w, t2, RL);
+        vsub_reb(t1, t2, t6);
+        mul_u32_scalar(t6, nu_h2_w, t5, RL); // lap
+
+        // fs = f + dt * (lap - adv)
+        vsub_reb(t5, t4, t1);
+        mul_u32_scalar(t1, dt_w, t2, RL);
+        vadd_reb(&f[row], t2, &fs[row]);
+        for (size_t ii = 0; ii < RL; ++ii) if (solid[row + (int)ii]) fs[row + (int)ii] = zero_w;
+    };
+
+    for (int step = 0; step < N_STEPS; ++step) {
+        // 1. Advection + Viscous Diffusion (SIMD row-by-row via auto-rebasing sbp32_vadd_n / sbp32_vsub_n)
+        for (int k = 1; k < NZ - 1; ++k)
+            for (int j = 1; j < NY - 1; ++j) {
+                mom_comp(u, us, j, k);
+                mom_comp(v, vs, j, k);
+                mom_comp(w, ws, j, k);
+            }
+        apply_bc(us, vs, ws);
+
+        // 2. Pressure-Poisson RHS
+        for (int k = 1; k < NZ - 1; ++k)
+            for (int j = 1; j < NY - 1; ++j) {
+                int row = idx3(1, j, k);
+                vsub_reb(&us[idx3(2,j,k)], &us[idx3(0,j,k)], t1);
+                vsub_reb(&vs[idx3(1,j+1,k)], &vs[idx3(1,j-1,k)], t2);
+                vadd_reb(t1, t2, t6);
+                vsub_reb(&ws[idx3(1,j,k+1)], &ws[idx3(1,j,k-1)], t2);
+                vadd_reb(t6, t2, t1);
+                mul_u32_scalar(t1, h2_dt_2h_w, &rhs[row], RL);
+                for (size_t ii = 0; ii < RL; ++ii) if (solid[row + (int)ii]) rhs[row + (int)ii] = zero_w;
+            }
+
+        // 3. 3D Jacobi pressure-Poisson solve (auto-rebasing SIMD AVX2 rows)
+        for (int it = 0; it < POISSON_ITERS; ++it) {
+            for (int k = 1; k < NZ - 1; ++k)
+                for (int j = 1; j < NY - 1; ++j) {
+                    int row = idx3(1, j, k);
+                    vadd_reb(&p[idx3(2,j,k)], &p[idx3(0,j,k)], t1);
+                    vadd_reb(&p[idx3(1,j+1,k)], &p[idx3(1,j-1,k)], t2);
+                    vadd_reb(t1, t2, t6);
+                    vadd_reb(&p[idx3(1,j,k+1)], &p[idx3(1,j,k-1)], t2);
+                    vadd_reb(t6, t2, t1);
+                    vsub_reb(t1, &rhs[row], t6);
+                    mul_u32_scalar(t6, one6_w, &pnew[row], RL);
+                    for (size_t ii = 0; ii < RL; ++ii) if (solid[row + (int)ii]) pnew[row + (int)ii] = zero_w;
+                }
+            p.swap(pnew);
+            for (int k = 0; k < NZ; ++k)
+                for (int j = 0; j < NY; ++j) {
+                    p[idx3(0,j,k)] = p[idx3(1,j,k)];
+                    p[idx3(NX-1,j,k)] = zero_w;
+                }
+        }
+
+        // 4. Velocity projection (auto-rebasing SIMD AVX2 rows)
+        for (int k = 1; k < NZ - 1; ++k)
+            for (int j = 1; j < NY - 1; ++j) {
+                int row = idx3(1, j, k);
+                vsub_reb(&p[idx3(2,j,k)], &p[idx3(0,j,k)], t1);
+                mul_u32_scalar(t1, dt_2h_w, t2, RL);
+                vsub_reb(&us[row], t2, &u[row]);
+
+                vsub_reb(&p[idx3(1,j+1,k)], &p[idx3(1,j-1,k)], t1);
+                mul_u32_scalar(t1, dt_2h_w, t2, RL);
+                vsub_reb(&vs[row], t2, &v[row]);
+
+                vsub_reb(&p[idx3(1,j,k+1)], &p[idx3(1,j,k-1)], t1);
+                mul_u32_scalar(t1, dt_2h_w, t2, RL);
+                vsub_reb(&ws[row], t2, &w[row]);
+            }
+        apply_bc(u, v, w);
+    }
+
+    auto t1_end = std::chrono::steady_clock::now();
+    elapsed_ms = std::chrono::duration<double, std::milli>(t1_end - t0).count();
+    u_out.resize(NC); v_out.resize(NC); w_out.resize(NC); p_out.resize(NC);
+    for (int c = 0; c < NC; ++c) {
+        u_out[c] = dec_u32(u[c]); v_out[c] = dec_u32(v[c]);
+        w_out[c] = dec_u32(w[c]); p_out[c] = dec_u32(p[c]);
+    }
+}
+
 int main() {
     auto solid = build_wing_mask();
     int n_solid = 0;
     for (uint8_t s : solid) n_solid += s;
 
-    std::vector<double> u_d, v_d, w_d, p_d, u_f, v_f, w_f, p_f, u_s, v_s, w_s, p_s;
-    double ms_d = 0, ms_f = 0, ms_s = 0;
+    std::vector<double> u_d, v_d, w_d, p_d, u_f, v_f, w_f, p_f, u_s, v_s, w_s, p_s, u_v, v_v, w_v, p_v;
+    double ms_d = 0, ms_f = 0, ms_s = 0, ms_v = 0;
 
     run_fp_ns3d<double>(solid, u_d, v_d, w_d, p_d, ms_d);
     run_fp_ns3d<float>(solid, u_f, v_f, w_f, p_f, ms_f);
     run_sbp_ns3d(SBP_32, solid, u_s, v_s, w_s, p_s, ms_s);
+    run_sbp32_simd_ns3d(solid, u_v, v_v, w_v, p_v, ms_v);
 
     auto sd = analyze_field(u_d, v_d, w_d, p_d, u_d, v_d, w_d, p_d, solid, ms_d);
     auto sf = analyze_field(u_f, v_f, w_f, p_f, u_d, v_d, w_d, p_d, solid, ms_f);
     auto ss = analyze_field(u_s, v_s, w_s, p_s, u_d, v_d, w_d, p_d, solid, ms_s);
+    auto sv = analyze_field(u_v, v_v, w_v, p_v, u_d, v_d, w_d, p_d, solid, ms_v);
 
     std::cout << "{\n"
               << "  \"meta\": {\n"
@@ -530,12 +737,13 @@ int main() {
               << "    \"solid_wing_cells\": " << n_solid << ",\n"
               << "    \"h\": " << H << ", \"dt\": " << DT << ", \"Re\": " << RE << ",\n"
               << "    \"alpha_deg\": " << ALPHA_DEG << ", \"steps\": " << N_STEPS << ", \"T\": " << (DT * N_STEPS) << ",\n"
-              << "    \"poisson_iters\": " << POISSON_ITERS << "\n"
+              << "    \"poisson_iters\": " << POISSON_ITERS << ", \"simd_isa\": \"" << SBP_SIMD_ISA_NAME << "\"\n"
               << "  },\n"
               << "  \"results\": [\n";
     emit_summary("IEEE double (ref)", sd, true);
     emit_summary("IEEE float", sf, true);
-    emit_summary("SBP32 (rho,theta)", ss, false);
+    emit_summary("SBP32 scalar (rho,theta)", ss, true);
+    emit_summary("SBP32 SIMD (" SBP_SIMD_ISA_NAME ")", sv, false);
     std::cout << "  ]\n}\n";
     return 0;
 }
