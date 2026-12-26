@@ -261,7 +261,7 @@ export function renderHome() {
   host.innerHTML = `<article class="doc">` +
     `<div class="kicker">Float-free, subnormal-free integer arithmetic · Verified in Rocq/Coq 9.1.1</div>` +
     `<h1>A Sign Is a Wasted Bit.</h1>` +
-    `<p class="lead"><strong>SBP (Sign By Position)</strong> puts the sign in an integer's position instead of burning a bit on it. One plain W-bit word handles exact signed, logarithmic, and polar complex math — <strong>zero floats, zero <code>−0</code>, zero subnormals</strong>, and bitwise <code>~x</code> is exact negation or <code>1/x</code>.</p>` +
+    `<p class="lead">Ordinary computer numbers spend a whole bit just to remember whether a value is positive or negative, and rely on fragile floating-point formats to handle very large or very small scales. SBP (Sign By Position) uses where a number sits on the number line instead, letting a single plain integer support both ordinary addition and logarithmic multiplication. When a calculation grows past the width of the word, a separate scale counter absorbs the overflow automatically rather than clipping to infinity. Below, you can walk through a concrete 8-bit example, try the interactive playground, explore hardware and robotics builds, or inspect the machine-checked proofs.</p>` +
     `<div class="paper-acts">` +
     `<a class="pdf-go" href="sdk.html">Try the Live SDK Playground →</a>` +
     `<a class="paper-pill" href="#pubs/a-sign-is-a-wasted-bit">Read the Monograph</a>` +
@@ -277,14 +277,14 @@ export function renderHome() {
     `<figcaption><strong>Figure 1.</strong> One fixed-width W-bit word (<code>H = 2^(W−1)</code>, <code>F = 2^W</code>). Bitwise complement <code>~x = F − 1 − x</code> swaps negative and positive mirror partners and <code>−∞ ↔ +∞</code> while fixing the two unsigned sentinels <code>0</code> and <code>NaN</code>. One displacement carries both offset (linear) and geometric (log) readings.</figcaption>` +
     `</figure>` +
     `<div class="nl-list" style="margin:12px 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg)">` +
-    `<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin-bottom:6px">Worked 8-Bit Example — Before the Terminology (<code>W = 8</code>, <code>H = 0x80 = 128</code>, <code>ONE = 0xC0 = 192</code>, <code>Q = 0x40 = 64</code>)</div>` +
+    `<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin-bottom:6px">Worked 8-Bit Example — Before the Terminology (values <code>0–255</code>, midpoint <code>128</code>, unit <code>1.0</code> at <code>192</code>)</div>` +
     `<p style="margin:0;font-size:13.5px;line-height:1.55;color:var(--ink)">` +
-    `<strong>1. Encode:</strong> Positive values sit above <code>H = 128</code>; unit <code>1.0</code> sits at <code>ONE = 192</code>. Take <code>a = 200</code> (offset <code>+8</code> above <code>1.0</code>) and <code>b = 208</code> (offset <code>+16</code>). ` +
-    `<strong>2. Multiply (geometric reading, mirror = <code>ONE</code>):</strong> <code>a + b − ONE = 200 + 208 − 192 = 216</code> (offset <code>+24</code> = <code>8 + 16</code> — exact in log space, zero DSPs). ` +
-    `<strong>3. Offset add (linear reading, mirror = <code>H</code>):</strong> <code>a + b − H = 200 + 208 − 128 = 280</code> → exceeds 8-bit <code>TOP = 253</code>. ` +
-    `<strong>4. Self-scale (rebase <code>β</code>):</strong> Subtract one fixed step <code>H = 128</code> and increment <code>β</code> by <code>1</code>: <code>word' = 152</code>, <code>β' = β + 1</code>. ` +
-    `Conservation is exact: <code>152 + 1 · 128 = 280</code> (<strong>0-LSB displacement error</strong>). ` +
-    `<span style="color:var(--ink2)">Note: exact displacement conservation is separate from real-number quantization error when encoding/decoding ordinary floats.</span></p>` +
+    `<strong>1. Pick two numbers:</strong> Positive values sit above the midpoint <code>128</code>, and <code>1.0</code> sits at <code>192</code>. Take <code>a = 200</code> (<code>8</code> steps above <code>1.0</code>) and <code>b = 208</code> (<code>16</code> steps above <code>1.0</code>). ` +
+    `<strong>2. Multiply by adding offsets:</strong> Using <code>192</code> as the reference, <code>a + b − 192 = 200 + 208 − 192 = 216</code> (<code>24</code> steps above <code>1.0</code>, since <code>8 + 16 = 24</code> — exact multiplication with one addition). ` +
+    `<strong>3. Add past the top of 8 bits:</strong> Using the midpoint <code>128</code> instead, <code>a + b − 128 = 200 + 208 − 128 = 280</code>, which does not fit inside an 8-bit word (top finite code <code>253</code>). ` +
+    `<strong>4. Auto-scale instead of overflowing:</strong> Subtract one fixed step of <code>128</code> and bump the separate scale counter <code>β</code> by <code>1</code>, leaving <code>word' = 152</code> and <code>β' = β + 1</code>. ` +
+    `Nothing is lost: <code>152 + 1 · 128 = 280</code> (<strong>exact step conservation</strong>). ` +
+    `<span style="color:var(--ink2)">Note: exact integer-step conservation is separate from rounding error when converting ordinary decimal or floating-point numbers in and out.</span></p>` +
     `</div>` +
     `<h2>Pick Your Track</h2>` +
     `<div class="entries">` +
@@ -338,7 +338,7 @@ function renderP00() {
     `<div>` +
     `<div class="kicker">SBP · Start Here</div>` +
     `<h1>How One Integer Replaces Float, Sign, and Division.</h1>` +
-    `<p class="lead">Start here to learn Sign By Position from first principles — no proofs required. Read the plain-English overview below, then walk through the E01–E08 explainers in order.</p>` +
+    `<p class="lead">This section introduces Sign By Position from scratch, with no formal-methods background required. It explains how a single plain integer can store a sign by its position on the line, invert itself by flipping its bits, and handle multiplication and scaling without floating-point hardware. Read the overview here, then work through the eight short explainers in order, each paired with an interactive workbook and diagram.</p>` +
     `<div class="sub-hero-acts">` +
     `<a class="pdf-go" href="#sbp/explainer-01-sbp-word">Start E01: The SBP Word →</a>` +
     `<a class="paper-pill" href="sdk.html">Try Live SDK</a>` +
@@ -363,7 +363,7 @@ function renderExplainer(c) {
     `<div>` +
     `<div class="kicker">SBP Explainer ${ePad(c)} · ${esc(c.cluster)}</div>` +
     `<h1>${esc(c.title)}</h1>` +
-    `<p class="lead">${prose(c.coq_summary)}</p>` +
+    `<p class="lead">This explainer walks through one building block of Sign By Position in plain language, paired with an interactive workbook and flowchart so you can test the idea yourself. No formal-methods background is needed to follow along — the detailed technical summary and machine-checked declarations appear right below.</p>` +
     `<div class="sub-hero-acts">` +
     `<a class="pdf-go" href="${page(c, "-workbook.html")}">Open Workbook (${c.n_ex} exercises)</a>` +
     `<a class="paper-pill" href="${page(c, ".pdf")}" target="_blank" rel="noopener">PDF</a>` +
@@ -372,6 +372,7 @@ function renderExplainer(c) {
     `<div class="sub-hero-vis">${svgCoreHero()}</div>` +
     `</div>` +
     `<div><span class="chip st-${c.status}">${STATUS[c.status]}</span></div>` +
+    `<p>${prose(c.coq_summary)}</p>` +
     paras +
     `<div class="paper-acts">` +
     `<a class="paper-pill" href="${page(c, "-flowchart.html")}">Flowchart</a>` +
