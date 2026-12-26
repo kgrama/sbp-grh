@@ -410,7 +410,7 @@
 
     <h2 id="llm-bench">Step 2: Early Measured Results</h2>
     <p class="sub" style="margin:0 0 10px">In isolated C runs, rotations and mixing steps pull ahead while probability normalization runs roughly at parity—with zero math libraries.</p>
-    <div class="summary-chart"><svg viewBox="0 0 720 112" role="img" aria-label="Measured 5-run median speedups for SBP AI building blocks"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">Speed vs. Standard Floating-Point (scalar C, 5-run median — see caveats inside drawer)</text><text x="14" y="42" font-size="10.2" fill="var(--ink2)">Position rotation</text><rect x="215" y="32" width="320" height="10" rx="3" fill="var(--accent)"/><text x="543" y="41" font-size="10" font-weight="700" fill="var(--accent)">6.0× faster (zero drift)</text><text x="14" y="60" font-size="10.2" fill="var(--ink2)">LeakyReLU</text><rect x="215" y="50" width="304" height="10" rx="3" fill="var(--accent)"/><text x="527" y="59" font-size="10" font-weight="700" fill="var(--accent)">5.7× faster</text><text x="14" y="78" font-size="10.2" fill="var(--ink2)">ReLU + Abs</text><rect x="215" y="68" width="219" height="10" rx="3" fill="var(--accent)"/><text x="442" y="77" font-size="10" font-weight="700" fill="var(--accent)">4.1× faster</text><text x="14" y="96" font-size="10.2" fill="var(--ink2)">Mixing transform</text><rect x="215" y="86" width="123" height="10" rx="3" fill="var(--accent)"/><text x="346" y="95" font-size="10" font-weight="700" fill="var(--accent)">2.3× faster</text><text x="14" y="110" font-size="10" fill="var(--ink2)">Probability normalization (Softmax)</text><rect x="215" y="100" width="56" height="9" rx="3" fill="var(--accent-bd)" stroke="var(--accent)"/><text x="279" y="109" font-size="9.8" fill="var(--ink2)">1.02×–1.10× (parity, no math library)</text></svg></div>
+    <div class="summary-chart"><svg viewBox="0 0 720 112" role="img" aria-label="Measured 5-run median speedups for SBP AI building blocks"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">Speed vs. Standard Floating-Point (scalar C, 5-run median — see caveats inside drawer)</text><text x="14" y="42" font-size="10.2" fill="var(--ink2)">Position rotation</text><rect x="215" y="32" width="320" height="10" rx="3" fill="var(--accent)"/><text x="543" y="41" font-size="10" font-weight="700" fill="var(--accent)">6.0× faster (zero drift)</text><text x="14" y="60" font-size="10.2" fill="var(--ink2)">LeakyReLU</text><rect x="215" y="50" width="304" height="10" rx="3" fill="var(--accent)"/><text x="527" y="59" font-size="10" font-weight="700" fill="var(--accent)">5.7× faster</text><text x="14" y="78" font-size="10.2" fill="var(--ink2)">ReLU + Abs</text><rect x="215" y="68" width="219" height="10" rx="3" fill="var(--accent)"/><text x="442" y="77" font-size="10" font-weight="700" fill="var(--accent)">4.1× faster</text><text x="14" y="96" font-size="10.2" fill="var(--ink2)">Mixing transform</text><rect x="215" y="86" width="123" height="10" rx="3" fill="var(--accent)"/><text x="346" y="95" font-size="10" font-weight="700" fill="var(--accent)">2.3× faster</text><text x="14" y="110" font-size="10" fill="var(--ink2)">Probability normalization (Softmax)</text><rect x="215" y="100" width="56" height="9" rx="3" fill="var(--accent-bd)" stroke="var(--accent)"/><text x="279" y="109" font-size="9.8" fill="var(--ink2)">1.05× full · 2.22× exp step</text></svg></div>
     <details class="tech-drawer"><summary>Show technical details: full kernel, activation, Softmax &amp; control-bit tables</summary>
     <p class="sub">
       <strong>Evidence tier:</strong> <em>Measured (scalar C)</em> · <strong>Host:</strong> AMD Ryzen 5 PRO 5675U (x86-64, Linux 7.1.6) · <strong>Compiler:</strong> GCC 16.1.1 <code>-O2 -lm</code> · <strong>Source:</strong> <a href="llm/bench_sbp_llm.c" download>llm/bench_sbp_llm.c</a> (5 runs).
@@ -446,33 +446,32 @@
       </tbody>
     </table></div>
 
-    <h3 id="llm-softmax">Softmax / Log-Sum-Exp Accuracy &amp; Throughput (<code>llm/bench_sbp_softmax.c</code>, <code>L = 512</code>, 7 Runs)</h3>
+    <h3 id="llm-softmax">Pure SBP-32 Number-Line Softmax (<code>llm/bench_sbp_softmax.c</code>, <code>L = 512</code>, 7 Runs)</h3>
     <p class="sub">
-      Crossing from SBP's log domain back to linear attention probabilities is the hardest step for any log-number system.
-      Below we compare <strong>zero-float, zero-LUT, zero-<code>libm</code> Q16 integer Softmax</strong> (Mitchell shift-add and 2nd-order minimax Poly2) directly against <code>double</code> and <code>float expf</code> on identical logit vectors (400 iters &times; 7 runs, GCC 16.1.1 <code>-O2 -lm</code>):
+      Runs strictly on <strong>unsigned SBP-32 mirror words</strong> (<code>H = 0x80000000</code>, <code>ONE = 0xC0000000</code>, <code>Q = 0x40000000</code>, separated sentinels, <code>sbp_sub_sign</code>, <code>P00F</code> two-reading switch <code>+ Q</code>, self-scaling <code>sbp_radd</code> with <code>beta</code>, and <code>sbp_rdiv</code>) — <strong>zero Q16, zero Mitchell, zero minimax polynomial, zero <code>libm</code>, zero LUT</strong> (400 iters &times; 7 runs, GCC 16.1.1 <code>-O2 -lm</code>):
     </p>
     <div class="tbl-wrap"><table>
       <thead>
-        <tr><th>Logit Spread</th><th>Method</th><th>Max Abs Err</th><th>Mean Abs Err</th><th>KL(ref &Vert; got)</th><th>Sum Err</th><th>Non-finite</th></tr>
+        <tr><th>Logit Spread</th><th>Method</th><th>Max Abs Err</th><th>Mean Abs Err</th><th>Non-finite</th></tr>
       </thead>
       <tbody>
-        <tr><td rowspan="3"><code>[-4, 4]</code><br><small>normal</small></td><td><code>float expf</code></td><td><code>1.49e-08</code></td><td><code>1.60e-09</code></td><td><code>8.19e-07</code></td><td><code>8.19e-07</code></td><td>0</td></tr>
-        <tr><td>SBP Q16 Mitchell (0 mul)</td><td><code>7.05e-04</code></td><td><code>3.37e-05</code></td><td><code>3.70e-03</code></td><td><code>4.03e-03</code></td><td>0</td></tr>
-        <tr><td><strong>SBP Q16 Poly2</strong> (2 int mul)</td><td><strong><code>4.42e-05</code></strong></td><td><strong><code>9.42e-06</code></strong></td><td><code>3.54e-03</code></td><td><code>3.98e-03</code></td><td>0</td></tr>
-        <tr><td rowspan="3"><code>[-15, 15]</code><br><small>peaked</small></td><td><code>float expf</code></td><td><code>3.46e-08</code></td><td><code>1.22e-09</code></td><td><code>-6.27e-07</code></td><td><code>6.27e-07</code></td><td>0</td></tr>
-        <tr><td>SBP Q16 Mitchell (0 mul)</td><td><code>1.86e-03</code></td><td><code>2.86e-05</code></td><td><code>1.20e-03</code></td><td><code>1.30e-03</code></td><td>0</td></tr>
-        <tr><td><strong>SBP Q16 Poly2</strong> (2 int mul)</td><td><strong><code>9.25e-05</code></strong></td><td><strong><code>5.01e-06</code></strong></td><td><code>1.01e-03</code></td><td><code>1.25e-03</code></td><td>0</td></tr>
-        <tr><td rowspan="3"><code>[-60, 60]</code><br><small>extreme</small></td><td><code>float expf</code></td><td><code>1.84e-07</code></td><td><code>1.31e-09</code></td><td><code>-7.79e-08</code></td><td><code>7.79e-08</code></td><td>0</td></tr>
-        <tr><td>SBP Q16 Mitchell (0 mul)</td><td><code>6.76e-03</code></td><td><code>4.14e-05</code></td><td><code>4.96e-04</code></td><td><code>3.05e-04</code></td><td>0</td></tr>
-        <tr><td><strong>SBP Q16 Poly2</strong> (2 int mul)</td><td><strong><code>3.01e-04</code></strong></td><td><strong><code>2.53e-06</code></strong></td><td><code>2.88e-04</code></td><td><code>3.51e-04</code></td><td>0</td></tr>
+        <tr><td rowspan="3"><code>[-4, 4]</code><br><small>normal · <code>beta=0x800001EE</code></small></td><td><strong><code>P00F e_i</code> vs <code>exp(x-m)</code></strong></td><td><strong><code>0.000e+00</code></strong></td><td><strong><code>0.000e+00</code></strong></td><td>0</td></tr>
+        <tr><td><code>float expf</code> softmax</td><td><code>1.492e-08</code></td><td><code>1.599e-09</code></td><td>0</td></tr>
+        <tr><td>SBP-line <code>radd/rdiv</code> (no linear-sum conv.)</td><td><code>1.821e-02</code></td><td><code>1.953e-03</code></td><td>0</td></tr>
+        <tr><td rowspan="3"><code>[-15, 15]</code><br><small>peaked · <code>beta=0x800001C2</code></small></td><td><strong><code>P00F e_i</code> vs <code>exp(x-m)</code></strong></td><td><strong><code>0.000e+00</code></strong></td><td><strong><code>0.000e+00</code></strong></td><td>0</td></tr>
+        <tr><td><code>float expf</code> softmax</td><td><code>3.455e-08</code></td><td><code>1.224e-09</code></td><td>0</td></tr>
+        <tr><td>SBP-line <code>radd/rdiv</code> (no linear-sum conv.)</td><td><code>4.530e-02</code></td><td><code>1.953e-03</code></td><td>0</td></tr>
+        <tr><td rowspan="3"><code>[-60, 60]</code><br><small>extreme · <code>beta=0x80000108</code></small></td><td><strong><code>P00F e_i</code> vs <code>exp(x-m)</code></strong></td><td><strong><code>0.000e+00</code></strong></td><td><strong><code>0.000e+00</code></strong></td><td>0</td></tr>
+        <tr><td><code>float expf</code> softmax</td><td><code>1.836e-07</code></td><td><code>1.309e-09</code></td><td>0</td></tr>
+        <tr><td>SBP-line <code>radd/rdiv</code> (no linear-sum conv.)</td><td><code>3.080e-01</code></td><td><code>1.953e-03</code></td><td>0</td></tr>
       </tbody>
     </table></div>
     <p class="sub" style="margin-top:8px">
-      <strong>7-run Softmax throughput (median [min, max]):</strong>
-      <code>float expf</code> = <code>3.58 [3.35, 5.20] ns/elem</code> ·
-      <code>SBP Q16 Mitchell</code> = <strong><code>3.25 [3.16, 3.45] ns/elem</code> (<code>1.10&times;</code>)</strong> ·
-      <code>SBP Q16 Poly2</code> = <strong><code>3.52 [3.46, 3.89] ns/elem</code> (<code>1.02&times;</code>)</strong>.
-      On scalar x86-64 with a hardware FPU, zero-<code>libm</code> integer Softmax is roughly <strong>at parity</strong> with <code>float expf</code> (1.02&times;–1.10&times;), while Poly2 cuts max probability error <strong>16&times;–22&times;</strong> vs Mitchell with zero lookup tables.
+      <strong>7-run throughput (median [min, max]):</strong>
+      <code>float expf</code> softmax = <code>3.55 [3.52, 3.57] ns/elem</code> ·
+      <code>SBP-line radd/rdiv</code> = <strong><code>3.38 [3.31, 3.45] ns/elem</code> (<code>1.05&times;</code>)</strong> ·
+      <code>SBP-line P00F e_i</code> only = <strong><code>1.60 [1.59, 1.65] ns/elem</code> (<code>2.22&times;</code>, <code>0.000e+00</code> error vs <code>exp(x-m)</code>)</strong>.
+      Honest distinction: switching a shifted logit from offset to geometric reading (<code>+ Q</code>) is <strong>exact</strong> for <code>exp(x-m)</code>, whereas raw <code>sbp_radd</code> sums log-offset words rather than linear <code>&Sigma;exp</code> — true IEEE-equivalent normalization still requires a linear-sum correction.
     </p>
 
     <h3>One Mirror Adder, 4 Control Bits — Inference &amp; Training</h3>
