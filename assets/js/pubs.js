@@ -254,7 +254,8 @@ export function renderPubCatalog() {
     }
     html += `</div>`;
   }
-  html += `<section style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;padding:16px 20px;margin:26px 0 18px;border:1px solid var(--accent-bd);border-radius:12px;background:var(--accent-bg)">` +
+  html += `<div class="why-hero"><div class="kicker">Why Choose SBP</div><h2>Transparent Evidence Ready for Technical Review</h2><p>Every claim across SBP’s software, robotics, and processor work is backed by open monographs, research notes, and technical datasheets your specialists can review directly. Complete documentation lowers due-diligence risk and keeps commercial licensing evaluations straightforward via <a href="https://github.com/kgrama/sbp-grh/issues" target="_blank" rel="noopener">GitHub Issues</a>.</p></div>` +
+    `<section style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;padding:16px 20px;margin:26px 0 18px;border:1px solid var(--accent-bd);border-radius:12px;background:var(--accent-bg)">` +
     `<div style="min-width:220px;flex:1">` +
     `<div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:3px">Next Chapter</div>` +
     `<div style="font-size:15.5px;font-weight:700;color:var(--ink)">Proof Map</div>` +
