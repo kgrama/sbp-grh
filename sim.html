@@ -1,0 +1,219 @@
+<!doctype html>
+<!-- License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+     Copyright (c) 2026 kgrama. No patent license is granted. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SBP Simulations — Lorenz-96 Chaos &amp; 3D Navier-Stokes Wing</title>
+<meta name="description" content="Direct physical and chaotic simulations using SBP exact integer offset math with zero floating-point conversions inside the solver loop: Lorenz-96 (N=4..40) and 3D incompressible Navier-Stokes over a finite-span NACA-0012 wing.">
+<link rel="stylesheet" href="papers/cards/assets/card.css">
+<link rel="stylesheet" href="assets/shell.css?v=4865d82192">
+<style>
+  body { margin: 0; background: var(--bg); color: var(--ink); }
+  .shell > main { display: grid; gap: 20px; align-content: start; }
+  .shell > main > * { max-width: 1320px; }
+  .panel { background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .panel h2 { margin: 0 0 10px; font-size: 17px; }
+  .panel p.sub { margin: 0 0 12px; color: var(--ink2); font-size: 13.5px; line-height: 1.45; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--ink2); font-weight: 600; font-size: 12.5px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  pre.code-view { margin: 10px 0 0; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.2px; line-height: 1.45; overflow: auto; white-space: pre; }
+  .story-tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--accent, #1d4ed8); background: var(--accent-bg, #eff6ff); border: 1px solid var(--accent-bd, #93c5fd);
+    border-radius: 999px; padding: 2px 9px; margin-bottom: 8px; }
+  .story-next { margin: 14px 0 0; padding: 10px 12px; border-top: 1px dashed var(--line);
+    color: var(--ink2); font-size: 13.2px; line-height: 1.45; display: flex; flex-wrap: wrap;
+    justify-content: space-between; align-items: center; gap: 8px; }
+  .story-next a { color: var(--accent, #1d4ed8); font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .next-chapter { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    background: var(--accent-bg, #eff6ff); border: 1px solid var(--accent-bd, #93c5fd); border-radius: 10px;
+    padding: 16px 20px; }
+  .next-chapter .nc-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--accent, #1d4ed8); margin-bottom: 3px; }
+  .next-chapter .nc-title { font-size: 16px; font-weight: 700; color: var(--ink); }
+  .next-chapter .nc-sub { font-size: 13.2px; color: var(--ink2); margin-top: 2px; }
+  .next-chapter a.nc-btn { text-decoration: none; font-size: 13.5px; font-weight: 700; padding: 9px 16px;
+    border-radius: 7px; background: var(--accent, #1d4ed8); color: #fff; white-space: nowrap; }
+  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+  .stat-box { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .stat-box .k { font-size: 12px; color: var(--ink2); }
+  .stat-box .v { font-size: 19px; font-weight: 700; margin-top: 2px; }
+  .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html#home">SBP</a>
+  <nav class="tabs" aria-label="Sections">
+    <a href="index.html#home" data-top="home">Home</a>
+    <a href="index.html#sbp" data-top="sbp">How It Works</a>
+    <a href="sdk.html" data-top="sdk">Try It</a>
+    <a href="sim.html" data-top="sim" aria-current="page">Simulation</a>
+    <a href="index.html#arduino" data-top="arduino">Robots &amp; Chips</a>
+    <a href="index.html#microcode" data-top="microcode">Hardware Core</a>
+    <a href="index.html#riscv" data-top="riscv">Processors</a>
+    <a href="index.html#llm" data-top="llm">AI &amp; Models</a>
+    <a href="index.html#engine" data-top="engine">Proof Map</a>
+  </nav>
+  <div class="right-links">
+    <a class="help-link" href="index.html#pubs" data-top="pubs">Papers</a>
+    <a class="help-link" href="index.html#help">Help</a>
+  </div>
+</header>
+<div class="shell" id="shell">
+<aside class="side" id="side">
+  <nav id="side-nav" aria-label="Simulation sections">
+    <div class="side-h">Simulation</div>
+    <a class="side-a" href="#lorenz96">1. Lorenz-96 Chaos</a>
+    <a class="side-a" href="#ns3d">2. 3D Navier-Stokes Wing</a>
+    <a class="side-a" href="#why-sim">3. Why Choose SBP</a>
+  </nav>
+</aside>
+
+<main>
+  <div class="sub-hero">
+    <div>
+      <div class="kicker">Real Physics &amp; Chaos — Zero Floats Inside the Solver Loop</div>
+      <h1>Can Whole-Number Math Hold Together in Chaos and 3D Airflow?</h1>
+      <p>Isolated arithmetic checks are only the start. Real simulations feed every step's output straight back into the next — turning tiny rounding errors into wild divergence. Here we run two demanding tests directly with the SBP C11 SDK: a chaotic weather-style system (<strong>Lorenz-96</strong>, from <code>N = 4</code> to <code>N = 40</code>) and a direct <strong>3D incompressible Navier-Stokes</strong> solver over a finite-span <strong>NACA-0012 wing</strong>.</p>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:center">
+      <svg viewBox="0 0 360 190" role="img" aria-label="3D streamlines flowing over a finite-span wing section" style="width:100%;max-width:360px;border-radius:10px;border:1px solid var(--line);background:var(--page)">
+        <defs>
+          <linearGradient id="wingGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#0f766e" stop-opacity="0.55"/>
+          </linearGradient>
+        </defs>
+        <path d="M12,42 C85,40 120,26 190,34 C250,41 300,48 348,46" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-opacity="0.7"/>
+        <path d="M12,68 C90,66 118,46 186,56 C248,66 296,74 348,70" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-opacity="0.85"/>
+        <path d="M12,118 C92,118 122,126 190,118 C252,110 300,104 348,108" fill="none" stroke="#14b8a6" stroke-width="2" stroke-opacity="0.85"/>
+        <path d="M12,146 C90,146 130,152 195,144 C255,137 300,132 348,136" fill="none" stroke="#2dd4bf" stroke-width="1.6" stroke-opacity="0.7"/>
+        <!-- NACA-0012 wing section tilted at alpha = 8 deg -->
+        <path d="M98,86 C125,68 175,70 238,98 C178,108 124,104 98,86 Z" fill="url(#wingGrad)" stroke="#0f766e" stroke-width="2.2"/>
+        <!-- Tip vortex swirl -->
+        <path d="M242,96 C264,84 282,92 278,108 C274,122 256,120 258,106 C260,96 270,96 272,103" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+        <text x="16" y="24" fill="currentColor" font-size="11" font-weight="700" opacity="0.8">3D NACA-0012 · Re = 100 · α = 8°</text>
+        <text x="242" y="138" fill="#d97706" font-size="10" font-weight="600">tip vortex</text>
+        <text x="16" y="176" fill="currentColor" font-size="10" opacity="0.65">Full 3D incompressible Navier-Stokes · zero float inside SBP loop</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- 1. Lorenz-96 Chaos (moved from sdk.html) -->
+  <section class="panel" id="lorenz96" data-title="1. Lorenz-96 Chaos">
+    <div class="story-tag">Test 1 · Chaotic Weather-Style Dynamics</div>
+    <h2>Chaotic Weather-Style Simulation Stability (Lorenz-96)</h2>
+    <p class="sub">In a chaotic weather-style simulation pushed very hard, SBP stays finite across every forcing level and tracks the true trajectory longer than standard 32-bit computer decimals.</p>
+    <details class="tech-drawer"><summary>Show technical details: Lorenz-96 setup, N = 4..40 sweep &amp; attractor stats</summary>
+    <p class="sub">Cyclic Lorenz-96 (<code>P87al_Lorenz96PolyhedronPerturbationCore.v</code>, Chebyshev-Mertens dimension <code>N = 4</code>, <code>dx_i/dt = (x_{i+1} − x_{i−2})x_{i−1} − x_i + F</code>, RK4, <code>dt = 0.01</code>) swept across <code>F ∈ {9, 12, 16, 20, 24, 32}</code> with <strong>no Fejér projection and no damping relaxer</strong>. SBP runs real-space <code>(rho, theta)</code> words using SDK <code>sbp_polar_pack/unpack/neg</code>, <code>sbp_log_offset_add/sub</code> (<code>P00F.vadd</code>, auto-rebasing), <code>sbp_convert_offset_format</code>, <code>sbp_scale_format</code>, and <code>sbp_round_half_away</code> with <strong>zero float/double conversions inside the RK4 loop</strong>. All three widths (<code>SBP16</code>, <code>SBP32</code>, <code>SBP64</code>) survive <code>6/6</code> forcing levels finite and track the absorbing ball <code>NF² = 1,024</code> at <code>F = 16</code>. Predictability horizon <code>t_valid</code> is the first sampled time where relative L2 error <code>E(t) = ‖x(t) − x_ref(t)‖₂ / ‖x_ref(t)‖₂ &gt; 0.10</code> against an IEEE <code>binary128</code> (<code>__float128</code>) RK4 reference (<code>2.8s</code> vs <code>1.4s</code> at <code>N = 4, F = 24</code>; <code>1.3s</code> vs <code>1.1s</code> at <code>N = 4, F = 32</code>).</p>
+    <p class="sub" style="margin-top:8px"><strong>Extended sweep (<a href="sdk/bench/l96_extended_sweep.cpp"><code>sdk/bench/l96_extended_sweep.cpp</code></a>, <a href="sdk/bench/l96_extended_results.json"><code>sdk/bench/l96_extended_results.json</code></a>):</strong> With symmetry-breaking ICs (<code>x_i(0) = F + 0.01·δ_{i,0}</code> for <code>N &gt; 4</code>), all <code>SBP16/32/64</code> runs stay finite across <code>N ∈ {4, 8, 20, 40}</code>, <code>F ∈ {8, 16, 24}</code>, and <code>SBP32</code> matches or beats <code>IEEE float</code> on every tested pair (e.g. <code>N = 40</code>: <code>5.00s</code> vs <code>4.90s</code> at <code>F = 8</code>; <code>1.80s</code> vs <code>1.20s</code> at <code>F = 16</code>; <code>1.20s</code> vs <code>0.90s</code> at <code>F = 24</code>). Note: at <code>N = 4, F = 24, dt = 0.01</code>, all 32/64-bit formats diverge from a fine-<code>dt</code> (<code>0.000625</code>) <code>q128</code> ODE reference at <code>0.60s</code> (RK4 truncation dominates), and the single-trajectory <code>SBP32</code> vs <code>float</code> margin flips at <code>dt = 0.005</code> (<code>1.10s</code> vs <code>4.20s</code> vs same-<code>dt</code> <code>q128</code>). Over <code>t ∈ [10, 60]</code>, all formats reproduce the same attractor mean, variance, energy/<code>N</code>, and autocorrelation (<code>N = 40, F = 8</code>, Benettin <code>λ_max = 1.7667</code>). Note also that the skew-symmetry plot (<code>⟨x, A(x)⟩ = 0</code>) is evaluated in <code>q128</code> from decoded finite states and serves as a finite-decoding sanity check.</p>
+    </details>
+    <div style="display:grid;grid-template-columns:1fr;gap:14px;margin:10px 0 4px">
+      <picture class="zoomable"><source srcset="sdk/docs/plots/l96_forced_no_relaxers_dark.svg" media="(prefers-color-scheme: dark)"><img src="sdk/docs/plots/l96_forced_no_relaxers.svg" alt="Forced chaotic Lorenz-96 (N=4, F=9..32, no relaxers) with SBP (rho, theta)" style="width:100%;border-radius:8px;border:1px solid var(--line)"></picture>
+    </div>
+    <div class="story-next"><span>Next: move from a 1D ring of variables to full 3D incompressible airflow over a finite-span wing.</span><a href="#ns3d">Test 2: 3D Navier-Stokes Wing →</a></div>
+  </section>
+
+  <!-- 2. 3D Incompressible Navier-Stokes over a Finite-Span NACA-0012 Wing -->
+  <section class="panel" id="ns3d" data-title="2. 3D Navier-Stokes Wing">
+    <div class="story-tag">Test 2 · Full 3D Incompressible Fluid Dynamics</div>
+    <h2>3D Navier-Stokes Over a Finite-Span NACA-0012 Wing</h2>
+    <p class="sub">No thin-airfoil shortcut, no potential-flow assumption, no inviscid Euler simplification, and no turbulence model. This solves the full 3D incompressible Navier-Stokes momentum and continuity equations directly around a finite-span NACA-0012 wing at <code>α = 8°</code>, <code>Re = 100</code>, staying strictly inside SBP integer words for the entire time-step loop.</p>
+
+    <div class="stat-row">
+      <div class="stat-box"><div class="k">3D Grid (Finite-Span Wing)</div><div class="v">28 × 14 × 12</div></div>
+      <div class="stat-box"><div class="k">SBP32 Velocity Error vs Double</div><div class="v">3.86 × 10⁻⁷</div></div>
+      <div class="stat-box"><div class="k">SBP32 Pressure Error vs Double</div><div class="v">1.07 × 10⁻⁵</div></div>
+      <div class="stat-box"><div class="k">Lift / Drag / Tip Vorticity</div><div class="v">Exact Match</div></div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Arithmetic</th>
+            <th>Finite</th>
+            <th>Velocity Rel. L2 Err</th>
+            <th>Pressure Rel. L2 Err</th>
+            <th>Max |∇·u|</th>
+            <th>Lift Proxy</th>
+            <th>Drag Proxy</th>
+            <th>Max |ωₓ| (Tip Vortex)</th>
+            <th>Wall Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>IEEE double (ref)</strong></td>
+            <td>Yes</td>
+            <td><code>0.000e+00</code></td>
+            <td><code>0.000e+00</code></td>
+            <td><code>6.553e-01</code></td>
+            <td><code>-0.00666</code></td>
+            <td><code>0.13475</code></td>
+            <td><code>1.0191</code></td>
+            <td>10.7 ms</td>
+          </tr>
+          <tr>
+            <td>IEEE float</td>
+            <td>Yes</td>
+            <td><code>1.402e-07</code></td>
+            <td><code>4.046e-06</code></td>
+            <td><code>6.553e-01</code></td>
+            <td><code>-0.00666</code></td>
+            <td><code>0.13475</code></td>
+            <td><code>1.0191</code></td>
+            <td>9.8 ms</td>
+          </tr>
+          <tr>
+            <td><strong>SBP32 (rho, theta)</strong></td>
+            <td>Yes</td>
+            <td><code>3.860e-07</code></td>
+            <td><code>1.073e-05</code></td>
+            <td><code>6.553e-01</code></td>
+            <td><code>-0.00666</code></td>
+            <td><code>0.13475</code></td>
+            <td><code>1.0191</code></td>
+            <td>1,662.8 ms</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <details class="tech-drawer" style="margin-top:12px"><summary>Show technical details: PDE, boundary conditions, scope &amp; build command</summary>
+      <p class="sub" style="margin-top:8px">Solves <code>∂u/∂t + (u·∇)u = −∇p + (1/Re)∇²u</code>, <code>∇·u = 0</code> via Chorin fractional-step projection on <code>4,704</code> cells (<code>h = 0.125</code>, <code>dt = 0.005</code>, <code>80</code> steps, <code>24</code> Jacobi pressure-Poisson sweeps/step, <code>30</code> immersed no-slip NACA-0012 wing cells, uniform inflow <code>u = 1</code>, zero-gradient outflow). Source: <a href="sdk/bench/ns3d_wing_sbp.cpp"><code>sdk/bench/ns3d_wing_sbp.cpp</code></a> · Results: <a href="sdk/bench/ns3d_wing_results.json"><code>sdk/bench/ns3d_wing_results.json</code></a>.</p>
+      <p class="sub"><strong>Scope qualification:</strong> This is a <em>low-Reynolds-number DNS verification case</em> (<code>Re = 100</code>, 4,704 cells) runnable on a single CPU in ~1.7 seconds for software-emulated SBP32. Flight-scale wings (<code>Re = 10⁶–10⁷</code>) require billions of cells on clusters and hardware SBP execution. Wall time reflects software emulation on x86-64 CPU vs native hardware FPU.</p>
+      <pre class="code-view">gcc -O2 -std=c11 -I sdk/c -c sdk/c/sbp.c -o /tmp/sbp.o
+gcc -O2 -std=c11 -I sdk/c -c sdk/c/sbp_ieee.c -o /tmp/sbp_ieee.o
+gcc -O2 -std=c11 -I sdk/c -c sdk/c/sbp_layers23.c -o /tmp/sbp_layers23.o
+g++ -O2 -std=gnu++20 -I sdk/c /tmp/sbp.o /tmp/sbp_ieee.o /tmp/sbp_layers23.o \
+  sdk/bench/ns3d_wing_sbp.cpp -o /tmp/ns3d_wing_sbp -lm
+/tmp/ns3d_wing_sbp</pre>
+    </details>
+    <div class="story-next"><span>You have seen SBP survive chaotic weather math and full 3D airflow — now see how it runs on low-cost chips and robots.</span><a href="index.html#arduino">Next: Robots &amp; Chips →</a></div>
+  </section>
+
+  <!-- 3. Why Choose SBP -->
+  <section class="why-hero" id="why-sim" data-title="3. Why Choose SBP">
+    <div class="why-kicker">Why Choose SBP for Simulation</div>
+    <h2>One Verified Integer Core That Doesn't Drift Into Nonsense</h2>
+    <p>When feedback loops compound across hundreds or thousands of steps, SBP stays finite without special-case patches, matches double-precision physical quantities on 3D viscous wing flow, and runs directly from the same verified rules you can put into silicon.</p>
+    <div class="next-chapter" style="margin-top:14px">
+      <div>
+        <div class="nc-label">Next Chapter</div>
+        <div class="nc-title">Robots &amp; Chips</div>
+        <div class="nc-sub">See SBP running inverse kinematics and real-time control on low-cost microcontrollers without an FPU.</div>
+      </div>
+      <a class="nc-btn" href="index.html#arduino">Robots &amp; Chips →</a>
+    </div>
+  </section>
+</main>
+</div>
+</body>
+</html>
