@@ -487,11 +487,49 @@ g++ -O2 -mavx2 -std=gnu++20 -I sdk/c /tmp/sbp.o /tmp/sbp_ieee.o /tmp/sbp_layers2
   sdk/bench/ns3d_wing_sbp.cpp -o /tmp/ns3d_wing_sbp -lm
 /tmp/ns3d_wing_sbp</pre>
     </details>
-    <div class="story-next"><span>You have seen SBP survive chaotic weather math and full 3D airflow — now see how it runs on low-cost chips and robots.</span><a href="index.html#arduino">Next: Robots &amp; Chips →</a></div>
+    <div class="story-next"><span>Next: see how polar SBP handles 100,000 continuous rotations with zero drift and beats hardware FPU on complex division.</span><a href="#polar">Test 3: Polar SBP Rotation &amp; Division →</a></div>
   </section>
 
-  <!-- 3. Why Choose SBP -->
-  <section class="why-hero" id="why-sim" data-title="3. Why Choose SBP">
+  <!-- 3. Polar SBP (rho, theta) -->
+  <section class="panel" id="polar" data-title="3. Polar SBP (ρ, θ)">
+    <div class="story-tag">Test 3 · Polar Coordinates &amp; Rotations</div>
+    <h2>Zero-Drift Rotations &amp; Faster Complex Division</h2>
+    <p class="sub">When numbers rotate in two dimensions, standard floating-point math slowly stretches or shrinks their length with every turn. Storing magnitude and angle separately lets SBP spin <strong>100,000 times with zero length drift</strong> — and divide complex numbers <strong>4.8× faster than hardware 32-bit FPU</strong> in plain software.</p>
+
+    <div class="stat-row">
+      <div class="stat-box"><div class="k">Length Drift (100k Turns)</div><div class="v">0.0 LSB</div></div>
+      <div class="stat-box"><div class="k">32-bit Complex Div vs FPU</div><div class="v">4.83× Faster</div></div>
+      <div class="stat-box"><div class="k">64-bit Complex Div vs FPU</div><div class="v">1.75× Faster</div></div>
+      <div class="stat-box"><div class="k">Exact Roundtrip Closure</div><div class="v">Pass (32 &amp; 64)</div></div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Polar SBP32 (16, 16)</th>
+            <th>IEEE float complex</th>
+            <th>Polar SBP64 (32, 32)</th>
+            <th>IEEE double complex</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>|z|</code> drift after 100,000 turns</td><td><strong><code>0.0 LSB</code></strong></td><td><code>2.747e-03</code></td><td><strong><code>0.0 LSB</code></strong></td><td><code>2.225e-12</code></td></tr>
+          <tr><td>Complex multiply (2M ops)</td><td><code>2.944 ns/op</code></td><td><code>1.737 ns/op</code></td><td><code>3.170 ns/op</code></td><td><code>1.743 ns/op</code></td></tr>
+          <tr><td>Complex divide (2M ops)</td><td><strong><code>2.673 ns/op</code></strong></td><td><code>12.909 ns/op</code></td><td><strong><code>3.160 ns/op</code></strong></td><td><code>5.516 ns/op</code></td></tr>
+          <tr><td>Exact <code>mul/div/conj/recip</code> closure</td><td><strong>Exact</strong></td><td>Rounding error</td><td><strong>Exact</strong></td><td>Rounding error</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <details class="tech-drawer" style="margin-top:10px"><summary>Show technical details: Polar API, AVX2 angular ring &amp; build command</summary>
+      <p class="sub" style="margin-top:8px">Source: <a href="sdk/bench/polar_sbp_bench.cpp"><code>sdk/bench/polar_sbp_bench.cpp</code></a> · Results: <a href="sdk/bench/polar_sbp_results.json"><code>sdk/bench/polar_sbp_results.json</code></a>. Uses unmodified <code>sbp_polar_pack</code> / <code>unpack</code> / <code>mul</code> / <code>div</code> / <code>conj</code> / <code>recip</code> from <code>sdk/c/sbp.h</code>. AVX2 8-lane angular ring (<code>sbp32_dom_ang_add_n</code> / <code>sub_n</code>, <code>N = 1,024</code>, <code>50k</code> iters): <strong><code>0.0456 / 0.0454 ns/elem</code></strong>. Note: real-valued Lorenz-96 and Navier-Stokes state variables only use <code>θ ∈ {0, π}</code> (the sign bit); polar <code>(ρ, θ)</code> shines on 2D/3D rotational, RF, and complex-valued workloads.</p>
+    </details>
+    <div class="story-next"><span>You have seen SBP survive chaotic weather math, full 3D airflow, and 100k zero-drift rotations — now see how it runs on low-cost chips and robots.</span><a href="index.html#arduino">Next: Robots &amp; Chips →</a></div>
+  </section>
+
+  <!-- 4. Why Choose SBP -->
+  <section class="why-hero" id="why-sim" data-title="4. Why Choose SBP">
     <div class="why-kicker">Why Choose SBP for Simulation</div>
     <h2>One Verified Integer Core That Doesn't Drift Into Nonsense</h2>
     <p>When feedback loops compound across hundreds or thousands of steps, SBP stays finite without special-case patches, matches double-precision physical quantities on 3D viscous wing flow, and runs directly from the same verified rules you can put into silicon.</p>
