@@ -275,7 +275,7 @@ function renderHomeBenchmarks() {
   return storyLead(`A simpler idea only matters if it holds up under real testing — here is how SBP compares to standard computer numbers.`) +
     `<h2 id="home-benchmarks">How Does It Perform?</h2>` +
     svgHomeBenchSummary() +
-    `<details class="tech-drawer"><summary>Show full benchmark table &amp; technical details (for engineers)</summary>` +
+    `<details class="tech-drawer"><summary>Show full benchmark table &amp; technical details</summary>` +
     `<p>Measured inside <code>stillwater/universal:latest</code> (GCC 13.3.0, C++20, <code>-O3 -march=native</code>) using the exact Coq <code>P00F.vadd</code> mirror-offset adder, inline C11 fast paths, and pure-integer AVX2 kernels in <code>sdk/c/sbp_simd.h</code> (zero floating-point instructions inside SBP).</p>` +
     `<div class="bench-table-wrap"><table class="sbp-bench-table">` +
     `<thead><tr><th>Benchmark</th><th>SBP</th><th>Baselines</th><th>Key Result</th></tr></thead>` +
@@ -742,7 +742,7 @@ function renderP00() {
       `<a class="paper-pill" href="#riscv">Processors (Simulated)</a>`
     ) +
 
-    `<details class="tech-drawer"><summary>Show all 8 lessons &amp; technical details (for engineers)</summary>` +
+    `<details class="tech-drawer"><summary>Show all 8 lessons &amp; technical details</summary>` +
     `<div class="paper-acts" style="margin:8px 0 12px">${lessonLinks}</div>` +
     `<div class="paper-acts" style="margin:0 0 12px">` +
     `<a class="paper-pill" href="#engine/fractal/P00_NumberLine">Open in Proof Map</a>` +
