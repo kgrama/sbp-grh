@@ -82,8 +82,8 @@
   <div class="sub-hero">
     <div>
       <div class="kicker">Many Tiles Working Together · Zero Multipliers, Zero Guesswork</div>
-      <h1>16 Tiny Worker Tiles Wired Into One Heartbeat Grid</h1>
-      <p>Normal science chips burn huge amounts of space and power on giant multiplying circuits, angle cheat-sheet tables, and extra "calm-down" fixes to keep math from exploding. Here we wire <strong>16 tiny, self-contained SBP tiles</strong> into a <strong>4×4 systolic (bucket-brigade) grid</strong>. On every clock beat each tile passes simple whole numbers straight to its neighbors — spinning waves with zero size slip and spreading heat, weather, seismic echoes, and water flow smoothly with zero multipliers.</p>
+      <h1>16 Tiny Worker Tiles Wired Into One Systolic (Bucket-Brigade) Grid</h1>
+      <p>Normal science chips burn huge amounts of space and power on giant multiplying circuits, angle cheat-sheet tables, and extra "calm-down" fixes to keep math from exploding. Here we wire <strong>16 tiny, self-contained SBP tiles</strong> into a <strong>4×4 systolic (bucket-brigade) grid</strong>. On every clock beat each tile passes simple whole numbers straight to its neighbors — spinning waves with zero size slip and spreading heat, weather, earthquake echoes, and water flow smoothly with zero multipliers.</p>
     </div>
     <div style="display:flex;align-items:center;justify-content:center">
       <svg viewBox="0 0 360 220" role="img" aria-label="4x4 neighbor-to-neighbor SBP tile grid passing wave arrows right and sharing values with 4 neighbors" style="width:100%;max-width:360px;border-radius:10px;border:1px solid var(--line);background:var(--page)">
@@ -186,7 +186,7 @@
       </table>
     </div>
 
-    <details class="tech-drawer" style="margin-top:12px"><summary>Show technical details: RTL modules, equations &amp; simulator commands</summary>
+    <details class="tech-drawer" style="margin-top:12px"><summary>Chip design files, formulas &amp; test commands</summary>
       <p class="sub" style="margin-top:8px"><strong>Core 4×4 array (16-bit polar + 16-bit LIN):</strong> <a href="riscv/sbp_rtl/sbp_systolic_pe.v"><code>sbp_systolic_pe.v</code></a> (4-state FSM: <code>UC_IDLE → UC_LOAD → UC_EXEC → UC_WB</code>; Mode 0: <code>ρ_out = ρ_in + w_ρ − MIRROR_LOG</code> with auto-rebase <code>rebase_sf</code>, <code>θ_out = (θ_in + w_θ) mod 2^WT</code>; Mode 1: <code>u_next = u + ((u_N+u_S+u_E+u_W−4u) &gt;&gt;&gt; 3)</code>, zero Fejér projection, zero damping relaxers), <a href="riscv/sbp_rtl/sbp_systolic_array.v"><code>sbp_systolic_array.v</code></a>, <a href="riscv/sbp_rtl/tb_sbp_systolic_array.v"><code>tb_sbp_systolic_array.v</code></a>. Result: <code>0-LSB ρ drift</code>, <code>+16,384</code> counts (<code>90°</code>); PDE 20 steps from north <code>+1024</code>: <code>row0 = +575</code>, <code>row1 = +285</code>.</p>
       <p class="sub"><strong>32-bit real-physics tile:</strong> <a href="riscv/sbp_rtl/sbp_systolic_pde_suite.v"><code>sbp_systolic_pde_suite.v</code></a> &amp; <a href="riscv/sbp_rtl/tb_sbp_systolic_pde_suite.v"><code>tb_sbp_systolic_pde_suite.v</code></a>. SWE (<code>8×8</code> periodic, Coriolis <code>f = 2⁻⁴</code>, 100 steps): <code>mass0 = 65536 → mass1 = 65536 (drift = 0)</code>, <code>h_center = −327169</code>, <code>h_ring = +1386295</code>. Seismic (<code>8×8</code> 2nd-order leapfrog, <code>4:1 c²</code> jump at row 4, 30 steps): <code>upper_echo = −22673</code>, <code>interface = +3778</code>, <code>lower_trans = −3466</code>. Staggered-MAC cavity (<code>6×6</code> compatible <code>D·G = L₅</code>, Neumann walls, 80 integer Gauss-Seidel sweeps): <code>max |∇·u|: 4096 → 72</code> (<code>56×</code> reduction).</p>
       <pre class="code-view">iverilog -Wall -g2001 -o /tmp/tb_sbp_systolic_array \
@@ -213,7 +213,7 @@ vvp /tmp/tb_sbp_systolic_pde_suite</pre>
         <tbody>
           <tr>
             <td><strong>One Core Tile</strong></td>
-            <td>16-bit</td>
+            <td><strong>16-bit</strong> (up to ~65k)</td>
             <td><strong>908</strong></td>
             <td>675</td>
             <td>233</td>
@@ -221,14 +221,14 @@ vvp /tmp/tb_sbp_systolic_pde_suite</pre>
           </tr>
           <tr>
             <td><strong>Full 4×4 Tile Grid</strong> (16 tiles)</td>
-            <td>16-bit</td>
+            <td><strong>16-bit</strong> (up to ~65k)</td>
             <td><strong>14,469</strong></td>
             <td>10,741</td>
             <td>3,728</td>
             <td>16 core tiles wired neighbor-to-neighbor</td>
           </tr>
           <tr>
-            <td><strong>32-Bit Physics Tile</strong> (standalone ALU)</td>
+            <td><strong>32-Bit Physics Tile</strong> (single math unit)</td>
             <td>32-bit</td>
             <td><strong>3,376</strong></td>
             <td>3,376</td>
@@ -258,7 +258,7 @@ vvp /tmp/tb_sbp_systolic_pde_suite</pre>
       <div>
         <div class="nc-label">Next Chapter</div>
         <div class="nc-title">Processors</div>
-        <div class="nc-sub">See these exact same whole-number rules built into a real open-source RISC-V processor.</div>
+        <div class="nc-sub">See these exact same whole-number rules built into an open, free-to-build (RISC-V) computer chip.</div>
       </div>
       <a class="nc-btn" href="index.html#riscv">Next: Processors →</a>
     </div>
