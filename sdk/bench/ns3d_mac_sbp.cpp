@@ -31,7 +31,6 @@ extern "C" {
 #include "sbp_simd.h"
 }
 
-static constexpr double H = 0.125;
 static constexpr double DT = 0.005;
 static constexpr double U_IN = 1.0;
 
@@ -39,6 +38,7 @@ struct Grid {
     int nx, ny, nz;
     int nc;
     int bw;
+    double h;
     std::vector<uint8_t> solid;      // [nx*ny*nz]
     std::vector<int> cell_to_row;    // [nx*ny*nz] -> [0..nu_p-1] or -1
     int nu_p;
@@ -58,29 +58,30 @@ struct Grid {
     bool is_outflow(int i) const { return i == nx; }
 };
 
-static Grid build_grid(int nx, int ny, int nz) {
+static Grid build_grid(int nx, int ny, int nz, double h) {
     Grid g;
     g.nx = nx; g.ny = ny; g.nz = nz;
     g.nc = nx * ny * nz;
     g.bw = nx * ny;
+    g.h = h;
     g.solid.assign(g.nc, 0);
 
     // Finite-span NACA-0012 wing (alpha = 8 deg) centered at (0.38*nx, 0.50*ny, 0.50*nz)
     const double alpha = 8.0 * M_PI / 180.0;
     const double ca = std::cos(alpha), sa = std::sin(alpha);
-    const double x0 = 0.25 * (nx - 1) * H;
-    const double y0 = 0.50 * (ny - 1) * H;
-    const double z0 = 0.50 * (nz - 1) * H;
-    const double chord = 0.30 * (nx - 1) * H;
-    const double half_span = 0.30 * (nz - 1) * H;
+    const double x0 = 0.25 * (nx - 1) * h;
+    const double y0 = 0.50 * (ny - 1) * h;
+    const double z0 = 0.50 * (nz - 1) * h;
+    const double chord = 0.30 * (nx - 1) * h;
+    const double half_span = 0.30 * (nz - 1) * h;
 
     for (int k = 0; k < nz; ++k) {
-        double z = k * H - z0;
+        double z = k * h - z0;
         if (std::fabs(z) > half_span) continue;
         for (int j = 0; j < ny; ++j) {
-            double y = j * H - y0;
+            double y = j * h - y0;
             for (int i = 1; i < nx - 1; ++i) {
-                double x = i * H - x0;
+                double x = i * h - x0;
                 double xc = (x * ca + y * sa) / chord;
                 double yc = (-x * sa + y * ca) / chord;
                 if (xc >= 0.0 && xc <= 1.0) {
@@ -196,7 +197,7 @@ static double compute_max_div(const Grid &g, const std::vector<T> &u,
             if (g.solid[g.cid(i, j, k)]) continue;
             double d = ((double)u[g.uid(i + 1, j, k)] - (double)u[g.uid(i, j, k)]
                       + (double)v[g.vid(i, j + 1, k)] - (double)v[g.vid(i, j, k)]
-                      + (double)w[g.wid(i, j, k + 1)] - (double)w[g.wid(i, j, k)]) / H;
+                      + (double)w[g.wid(i, j, k + 1)] - (double)w[g.wid(i, j, k)]) / g.h;
             if (std::fabs(d) > mx) mx = std::fabs(d);
         }
     return mx;
@@ -217,7 +218,7 @@ static Stats run_fp(const Grid &g, double Re, int steps,
                     const std::vector<double> *uref, const std::vector<double> *pref,
                     const std::string &name) {
     auto t0 = std::chrono::steady_clock::now();
-    const T nu = T(1.0 / Re), dt = T(DT), inv_h = T(1.0 / H), h_dt = T(H / DT), dt_h = T(DT / H);
+    const T nu = T(1.0 / Re), dt = T(DT), inv_h = T(1.0 / g.h), h_dt = T(g.h / DT), dt_h = T(DT / g.h);
     auto L = factor_mac_laplacian<T>(g);
     std::vector<T> u(g.nu(), T(U_IN)), v(g.nv(), T(0)), w(g.nw(), T(0));
     std::vector<T> un(g.nu(), T(0)), vn(g.nv(), T(0)), wn(g.nw(), T(0));
@@ -381,8 +382,8 @@ static Stats run_sbp_mac(const Grid &g, double Re, int steps,
     std::vector<uint64_t> L(Ld.size());
     for (size_t i = 0; i < Ld.size(); ++i) L[i] = enc(Ld[i]);
 
-    const uint64_t nu = enc(1.0 / Re), dt = enc(DT), inv_h = enc(1.0 / H);
-    const uint64_t h_dt = enc(H / DT), dt_h = enc(DT / H), u_in = enc(U_IN), six = enc(6.0);
+    const uint64_t nu = enc(1.0 / Re), dt = enc(DT), inv_h = enc(1.0 / g.h);
+    const uint64_t h_dt = enc(g.h / DT), dt_h = enc(DT / g.h), u_in = enc(U_IN), six = enc(6.0);
     std::vector<uint64_t> u(g.nu(), u_in), v(g.nv(), zero), w(g.nw(), zero);
     std::vector<uint64_t> un(g.nu(), zero), vn(g.nv(), zero), wn(g.nw(), zero);
     std::vector<uint64_t> rhs(N, zero), y(N, zero), p(N, zero);
@@ -522,33 +523,39 @@ static Stats run_sbp_mac(const Grid &g, double Re, int steps,
 }
 
 int main() {
-    const int steps = 40;
-    const double Re = 100.0;
-    Grid g = build_grid(18, 10, 8);
-    std::vector<double> uref, pref, uf, pf;
-    auto s_d  = run_fp<double>(g, Re, steps, uref, pref, nullptr, nullptr, "IEEE double (MAC ref)");
-    auto s_f  = run_fp<float>(g, Re, steps, uf, pf, &uref, &pref, "IEEE float (MAC f32)");
-    auto s_32 = run_sbp_mac<SBP_32>(g, Re, steps, uref, pref, "SBP32 (MAC sign-mirror I=9 L=23, 0 float)");
-    auto s_64 = run_sbp_mac<SBP_64>(g, Re, steps, uref, pref, "SBP64 (MAC sign-mirror I=12 L=52, 0 float)");
-
-    std::cout << "{\n  \"meta\": {\n"
-              << "    \"scheme\": \"Compatible staggered MAC grid (exact D*G = L_7pt, Neumann walls/wing, Dirichlet p=0 outflow)\",\n"
-              << "    \"nx\": " << g.nx << ", \"ny\": " << g.ny << ", \"nz\": " << g.nz
-              << ", \"cells\": " << g.nc << ", \"fluid_unknowns\": " << g.nu_p
-              << ", \"half_bandwidth\": " << g.bw << ", \"Re\": " << (int)Re << ", \"steps\": " << steps << "\n"
-              << "  },\n  \"results\": [\n";
     auto emit = [](const Stats &s, bool comma) {
-        std::cout << "    {\"name\": \"" << s.name
+        std::cout << "        {\"name\": \"" << s.name
                   << "\", \"elapsed_ms\": " << std::fixed << std::setprecision(1) << s.elapsed_ms
                   << ", \"poisson_res\": " << std::scientific << std::setprecision(3) << s.poisson_res
                   << ", \"max_div\": " << s.max_div
                   << ", \"u_rel_err\": " << s.u_rel_err
                   << ", \"p_rel_err\": " << s.p_rel_err << "}" << (comma ? "," : "") << "\n";
     };
-    emit(s_d, true);
-    emit(s_f, true);
-    emit(s_32, true);
-    emit(s_64, false);
+    auto run_suite = [&](int nx, int ny, int nz, double h, double Re, int steps, bool comma) {
+        Grid g = build_grid(nx, ny, nz, h);
+        std::vector<double> uref, pref, uf, pf;
+        auto s_d  = run_fp<double>(g, Re, steps, uref, pref, nullptr, nullptr, "IEEE double (MAC ref)");
+        auto s_f  = run_fp<float>(g, Re, steps, uf, pf, &uref, &pref, "IEEE float (MAC f32)");
+        auto s_32 = run_sbp_mac<SBP_32>(g, Re, steps, uref, pref, "SBP32 (MAC sign-mirror I=9 L=23, 0 float)");
+        auto s_64 = run_sbp_mac<SBP_64>(g, Re, steps, uref, pref, "SBP64 (MAC sign-mirror I=12 L=52, 0 float)");
+        std::cout << "    {\"nx\": " << nx << ", \"ny\": " << ny << ", \"nz\": " << nz
+                  << ", \"h\": " << std::fixed << std::setprecision(4) << h
+                  << ", \"cells\": " << g.nc << ", \"fluid_unknowns\": " << g.nu_p
+                  << ", \"half_bandwidth\": " << g.bw << ", \"Re\": " << (int)Re << ", \"steps\": " << steps
+                  << ", \"results\": [\n";
+        emit(s_d, true); emit(s_f, true); emit(s_32, true); emit(s_64, false);
+        std::cout << "    ]}" << (comma ? "," : "") << "\n";
+    };
+
+    std::cout << "{\n  \"meta\": {\n"
+              << "    \"scheme\": \"Compatible staggered MAC grid (exact D*G = L_7pt, Neumann walls/wing, Dirichlet p=0 outflow)\",\n"
+              << "    \"note_72x40x32\": \"92,160 cells x BW=2,880 requires ~2.1 GB dense banded Cholesky factor and ~7.6e11 ops\"\n"
+              << "  },\n  \"runs\": [\n";
+    // Priority 2 & 3: grid refinement (18x10x8, 36x20x16) + Re sweep (100, 500, 1000)
+    run_suite(18, 10, 8,  0.1250,  100.0, 40, true);
+    run_suite(18, 10, 8,  0.1250,  500.0, 40, true);
+    run_suite(18, 10, 8,  0.1250, 1000.0, 40, true);
+    run_suite(36, 20, 16, 0.0625,  100.0, 20, false);
     std::cout << "  ]\n}\n";
     return 0;
 }
