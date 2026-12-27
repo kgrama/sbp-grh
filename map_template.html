@@ -362,35 +362,53 @@
   <article class="doc">
     <div class="sub-hero">
       <div>
-        <div class="kicker">Sign By Position (SBP) · Exact Whole-Number Math Building Blocks</div>
-        <h1>Where Exact Whole-Number Math Accelerates AI.</h1>
-        <p class="lead">AI models run millions of tiny rotations and scaling steps that pile up rounding errors or overflow under standard decimals. SBP replaces those building blocks with exact, self-scaling whole-number math.</p>
+        <div class="kicker">PolarLLM Cylinder Engine · 1 Byte / Weight</div>
+        <h1>One 1-Byte Polar8 Cylinder Runs the Whole AI Stack.</h1>
+        <p class="lead">With one shared <code>(β, θ₀)</code> rebase header per row or tensor, the exact same <strong>8-bit Polar8 word</strong> (<code>4×</code> smaller than FP32, <code>2×</code> smaller than FP16) switches between two pure-integer readings: <strong><code>4:4</code></strong> for zero-drift rotations and exponential scaling, and <strong><code>7:1 θ₀=k·π</code></strong> for real weights, GEMV/GEMM, 2D convolution, and Radix KV cache.</p>
         <div class="sub-hero-acts">
-          <a class="pdf-go" href="llm/bench_sbp_llm.c" download>Download C Benchmark</a>
+          <a class="pdf-go" href="llm/bench_polar8_master.c" download>Polar8 9-Workload (C)</a>
+          <a class="paper-pill" href="llm/bench_polar_gemm.c" download>GEMV / GEMM Bench (C)</a>
         </div>
       </div>
       <div class="sub-hero-vis"><img src="assets/img/hero-llm.jpg" alt="Abstract illustration of rotary phase rings, butterfly mixing lattice, and layered tensor planes"></div>
     </div>
 
-    <h2>Step 1: Three Promising Bright Spots</h2>
-    <p class="sub" style="margin:0 0 12px">Three everyday model building blocks stand out where whole-number math avoids lookup tables, drift, and overflow.</p>
+    <h2>Step 1: Two Readings of One 8-Bit Word (<code>4:4</code> ↔ <code>7:1 θ₀=k·π</code>)</h2>
+    <p class="sub" style="margin:0 0 12px">Both layouts occupy strictly <strong>1 byte</strong> (<code>0</code> multipliers, <code>0</code> trig tables, <code>0</code> floats). Switching between them along the real/rebased <code>θ₀ = k·π</code> axis is a single integer bit-shift plus rebase.</p>
     <div class="entries" id="llm-overview">
       <div class="entry">
-        <div class="kicker">Position Rotation · 6.0&times; Faster</div>
-        <h3>Exact Rotary Embeddings</h3>
-        <p>Position rotations become a single wrap-free whole-number addition—no sine/cosine lookup tables, no extra multiplies, and zero drift even at million-token context lengths.</p>
+        <div class="kicker">Polar8 4:4 · 4-bit ρ + 4-bit θ</div>
+        <h3>Rotations, Scaling &amp; Optimizers</h3>
+        <p>16 radial steps × 16 exact angles (<code>22.5°</code>/step). Delivers <strong><code>0.000e+00</code> drift</strong> on Transformer RoPE (<code>4,096</code> tokens) and SSM/Mamba (<code>10,000</code> steps), survives <code>200</code> Diffusion halving steps down to <strong><code>6.223e-61</code></strong> (<code>24</code> rebases), and keeps AdamW <code>v_t</code> finite where FP8 zeros <code>500/500</code> steps.</p>
       </div>
       <div class="entry">
-        <div class="kicker">Mixing Transform · 2.3&times; Faster</div>
-        <h3>Self-Scaling Mixing Butterflies</h3>
-        <p>Carry-flag-free, self-scaling add-and-subtract butterfly steps for outlier-smoothing rotations in modern quantization workflows, without overflow.</p>
+        <div class="kicker">Polar8 7:1 · 7-bit ρ + 1-bit k·π</div>
+        <h3>Weights, GEMV/GEMM, Conv &amp; Radix KV</h3>
+        <p>Rebasing <code>θ</code> by <code>k·π</code> frees 7 bits for magnitude (<code>~3.2%</code> step, <code>r=0</code> zero sentinel). Delivers <strong><code>3.38×</code> faster GEMV</strong> (<code>5.04 GMAC/s</code>, <code>1.26%</code> err), <strong><code>1.25%</code> tiled GEMM err</strong>, <strong><code>1.43%</code> 2D conv err</strong> (<code>2.27×</code> vs FP8), <strong><code>3.77%</code> Radix KV err</strong> at <code>8.59 GB</code>, and <strong><code>7.864e-41</code></strong> Gradient Descent.</p>
       </div>
       <div class="entry">
-        <div class="kicker">Exact Scaling · Zero Overflow</div>
-        <h3>Self-Scaling Exact Products</h3>
-        <p>Log-domain multiplication and automatic scale tracking keep 128 consecutive squarings finite and exact, whereas standard floating-point math overflows to infinity at step 6.</p>
+        <div class="kicker">Tensor Geometry · Verified in Coq</div>
+        <h3>Rebase-Invariant Angles &amp; 0-LSB Symmetries</h3>
+        <p><code>m2_rebase_is_conformal</code> and <code>conformal_angle_invariant</code> keep <code>cos(θ)</code> error at <strong><code>0.00e+00</code></strong> across an 80-decade rebase (<code>10⁻⁴⁰ .. 10⁺⁴⁰</code>) where FP32 hits <code>NaN</code>. Polar bit-flip symmetries (<code>conj</code>, <code>neg</code>, <code>rot90</code>) preserve norm with <strong><code>0 LSB</code> drift</strong>.</p>
       </div>
     </div>
+
+    <h2 id="llm-gemm">Step 2: Tensor Geometry — GEMV, Tiled GEMM &amp; Conformal Invariance</h2>
+    <p class="sub" style="margin:0 0 10px">Measured directly with <a href="llm/bench_polar_gemm.c" download><code>llm/bench_polar_gemm.c</code></a> (<code>gcc -O2 -Wall -Wextra -lm</code>, 0 warnings), implementing <code>N33_TensorGeometryLineCore.v</code>, <code>N33_TensorGeometryLineCovariance.v</code>, <code>P00X_TensorGeometryCylinder.v</code>, and <code>P125e3_SbpTensorFacade.v</code>.</p>
+    <div class="tbl-wrap"><table>
+      <thead>
+        <tr><th>Test</th><th>Metric</th><th>Polar8 (<code>7:1 θ₀=k·π</code>, 1 B/w)</th><th>FP32 (4 B/w)</th><th>INT8 (1 B/w)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>1. GEMV</strong> (<code>512×512</code> = <code>262k</code> MACs)</td><td>Throughput</td><td><strong><code>5.04 GMAC/s</code> (<code>0.052 ms</code>) — <code>3.38×</code> faster</strong></td><td><code>1.49 GMAC/s</code> (<code>0.176 ms</code>)</td><td>—</td></tr>
+        <tr><td></td><td>Footprint</td><td><strong><code>256.0 KB</code></strong> (<strong><code>4.0×</code> smaller</strong>)</td><td><code>1,024.0 KB</code></td><td><code>256.0 KB</code></td></tr>
+        <tr><td></td><td>Mean rel err</td><td><strong><code>1.26%</code></strong></td><td>—</td><td><code>0.63%</code></td></tr>
+        <tr><td><strong>2. Tiled GEMM</strong> (<code>128³</code>, <code>16×16</code> tiles)</td><td>Throughput</td><td><strong><code>3.53 GMAC/s</code> (<code>0.594 ms</code>)</strong></td><td><code>7.30 GMAC/s</code> (<code>0.287 ms</code>)</td><td>—</td></tr>
+        <tr><td></td><td>Mean rel err</td><td><strong><code>1.25%</code></strong></td><td>—</td><td><code>0.65%</code></td></tr>
+        <tr><td><strong>3. Conformal Angle Invariance</strong></td><td><code>cos(θ)</code> @ <code>10⁻⁴⁰ .. 10⁺⁴⁰</code></td><td><strong><code>0.00e+00</code> err</strong> (both ends)</td><td><code>-nan</code> (both ends)</td><td>—</td></tr>
+        <tr><td><strong>4. Polar Cylinder Isometries</strong></td><td><code>conj</code> / <code>neg</code> / <code>rot90</code></td><td><strong><code>0 / 0 / 0 LSB</code> norm drift</strong></td><td>—</td><td>—</td></tr>
+      </tbody>
+    </table></div>
 
     <h2 id="llm-lines">Which Model Steps Map to Whole-Number Math</h2>
     <p class="sub" style="margin:0 0 10px">Open the mapping table to see how each part of a language model connects to an exact whole-number line.</p>
@@ -535,6 +553,7 @@ uint8_t w44 = (uint8_t)(((rho &amp; 0xF) &lt;&lt; 4) | theta);</pre>
 
     <h2 id="llm-artifacts">Explore Related Work</h2>
     <div class="entries">
+      <a class="entry" href="llm/bench_polar_gemm.c" download><h3>Tensor Geometry GEMV / GEMM (C)</h3><p><code>512×512</code> GEMV (<code>5.04 GMAC/s</code>), <code>128³</code> tiled GEMM, 80-decade conformal angle invariance, and <code>0-LSB</code> cylinder symmetries.</p></a>
       <a class="entry" href="llm/bench_polar8_master.c" download><h3>PolarLLM Cylinder Benchmark (C)</h3><p>9-workload Polar8 (<code>4:4</code> ↔ <code>7:1 θ₀=k·π</code>) benchmark across Transformer, ViT, Diffusion, SSM, AdamW, GD, SGD, Radix KV, and 2D Conv.</p></a>
       <a class="entry" href="llm/bench_sbp_softmax.c" download><h3>Softmax Benchmark (C)</h3><p>7-run probability normalization accuracy and throughput comparison against double and single precision.</p></a>
       <a class="entry" href="llm/bench_sbp_llm.c" download><h3>Core Kernel Benchmark (C)</h3><p>Standalone C benchmark for position rotation, self-scaling mixing, structural gates, and 128-step squaring.</p></a>
@@ -543,9 +562,9 @@ uint8_t w44 = (uint8_t)(((rho &amp; 0xF) &lt;&lt; 4) | theta);</pre>
     </div>
 
     <div class="why-hero">
-      <div class="kicker">Why Choose SBP</div>
-      <h2>Exact Whole-Number Building Blocks for AI</h2>
-      <p>SBP delivers 6.0× faster drift-free position rotations, 5.7× faster LeakyReLU, 4.1× faster ReLU + Abs, 2.3× faster self-scaling mixing, and 128 consecutive squarings that stay exact where standard decimals overflow at step 6.</p>
+      <div class="kicker">Why Choose PolarLLM Cylinder</div>
+      <h2>One 1-Byte Format Across Rotations, Linear Algebra &amp; Extreme Scaling</h2>
+      <p><strong>Polar8 (<code>4:4</code>)</strong> holds <code>0.000e+00</code> drift across <code>4,096</code> RoPE tokens and <code>10,000</code> SSM steps, survives <code>200</code> Diffusion halving steps to <code>6.223e-61</code>, and preserves AdamW <code>v_t</code> where FP8 zeros <code>500/500</code> steps. <strong>Polar8 (<code>7:1 θ₀=k·π</code>)</strong> hits <code>3.38×</code> faster GEMV (<code>5.04 GMAC/s</code>), <code>1.25%</code> tiled GEMM error, <code>1.43%</code> 2D Conv error (<code>2.27×</code> vs FP8), <code>3.77%</code> Radix KV error at <code>8.59 GB</code>, and <code>7.864e-41</code> Gradient Descent — all in 1 byte/weight with <code>0.00e+00</code> angle error across 80 decades.</p>
     </div>
     <div style="margin:24px 0 6px;padding:16px 20px;border:1px solid var(--accent-bd);border-radius:10px;background:var(--accent-bg);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
       <div>
