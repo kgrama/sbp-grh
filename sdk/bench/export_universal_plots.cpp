@@ -474,6 +474,7 @@ int main() {
     emit_num_array("SBP16 (base e, rebase)",       profile_sbp_rebase(SBP_16, SBP_BASE_E, LO16, HI16, N16), true);
     emit_num_array("SBP16 (base 2, k=1)",          profile_sbp(SBP_16, SBP_BASE_2, LO16, HI16, N16), true);
     emit_num_array("SBP16 (base e, k=1)",          profile_sbp(SBP_16, SBP_BASE_E, LO16, HI16, N16), true);
+    emit_num_array("Polar16 rho (8-bit, rebase)",  profile_sbp_rebase(SBP_8, SBP_BASE_E, LO16, HI16, N16), true);
     emit_num_array("posit<16,2>",                  profile_univ<Posit16_2>(LO16, HI16, N16), true);
     emit_num_array("lns<16,8>",                    profile_univ<Lns16_8>(LO16, HI16, N16), true);
     emit_num_array("takum_log<16,3>",              profile_univ<TakumLog16>(LO16, HI16, N16), true);
@@ -488,6 +489,7 @@ int main() {
     emit_num_array("SBP32 (base e, rebase)",       profile_sbp_rebase(SBP_32, SBP_BASE_E, LO32, HI32, N32), true);
     emit_num_array("SBP32 (base 2, k=1)",          profile_sbp(SBP_32, SBP_BASE_2, LO32, HI32, N32), true);
     emit_num_array("SBP32 (base e, k=1)",          profile_sbp(SBP_32, SBP_BASE_E, LO32, HI32, N32), true);
+    emit_num_array("Polar32 rho (16-bit, rebase)", profile_sbp_rebase(SBP_16, SBP_BASE_E, LO32, HI32, N32), true);
     emit_num_array("posit<32,2>",                  profile_univ<Posit32_2>(LO32, HI32, N32), true);
     emit_num_array("lns<32,23>",                   profile_univ<Lns32_23>(LO32, HI32, N32), true);
     emit_num_array("takum_log<32,3>",              profile_univ<TakumLog32>(LO32, HI32, N32), true);
@@ -500,6 +502,7 @@ int main() {
     emit_num_array("SBP64 (base 2, rebase)",       profile_sbp64_rebase(SBP_BASE_2, LO64, HI64, N64), true);
     emit_num_array("SBP64 (base e, rebase)",       profile_sbp64_rebase(SBP_BASE_E, LO64, HI64, N64), true);
     emit_num_array("SBP64 (base e, k=1)",          profile_sbp64(SBP_BASE_E, LO64, HI64, N64), true);
+    emit_num_array("Polar64 rho (32-bit, rebase)", profile_sbp_rebase(SBP_32, SBP_BASE_E, LO64, HI64, N64), true);
     emit_num_array("IEEE f128 (binary128)",        profile_f128(LO64, HI64, N64), true);
     emit_num_array("IEEE double",                  profile_univ_ld<double>(LO64, HI64, N64), true);
     emit_num_array("posit<64,2>",                  profile_univ_ld<Posit64_2>(LO64, HI64, N64), true);

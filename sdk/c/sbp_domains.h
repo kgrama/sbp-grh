@@ -457,6 +457,50 @@ static inline void sbp32_dom_line_shift_r_n(
     }
 }
 
+/* ---- Overflow-rebasing Polar (rho, theta) multiply/divide ---- */
+
+typedef struct {
+    sbp_format_t fmt;    /* possibly scaled rho format */
+    sbp_base_t base;     /* scaled base for rho */
+    uint64_t packed;     /* packed (rho, theta) word */
+    uint64_t scale_factor;
+    bool rebased;
+} sbp_polar_rebase_t;
+
+static inline sbp_polar_rebase_t sbp_polar_mul_rebase(
+    const sbp_format_t *rho_fmt, uint8_t wt, uint64_t z1, uint64_t z2) {
+    const uint8_t wr = rho_fmt->width;
+    sbp_polar_t a = sbp_polar_unpack(wr, wt, z1);
+    sbp_polar_t b = sbp_polar_unpack(wr, wt, z2);
+    sbp_recover_t rr = sbp_overflow_recover_add(rho_fmt, (sbp_i128)rho_fmt->one, a.rho, b.rho);
+    uint64_t mask_t = (wt == 64) ? ~0ULL : ((1ULL << wt) - 1ULL);
+    uint64_t th = (a.theta + b.theta) & mask_t;
+    sbp_polar_rebase_t out;
+    out.fmt = rr.fmt;
+    out.base = rr.base;
+    out.packed = sbp_polar_pack(wr, wt, rr.word, th);
+    out.scale_factor = rr.scale_factor;
+    out.rebased = rr.rebased;
+    return out;
+}
+
+static inline sbp_polar_rebase_t sbp_polar_div_rebase(
+    const sbp_format_t *rho_fmt, uint8_t wt, uint64_t z1, uint64_t z2) {
+    const uint8_t wr = rho_fmt->width;
+    sbp_polar_t a = sbp_polar_unpack(wr, wt, z1);
+    sbp_polar_t b = sbp_polar_unpack(wr, wt, z2);
+    sbp_recover_t rr = sbp_overflow_recover_sub(rho_fmt, (sbp_i128)rho_fmt->one, a.rho, b.rho);
+    uint64_t mask_t = (wt == 64) ? ~0ULL : ((1ULL << wt) - 1ULL);
+    uint64_t th = (a.theta - b.theta) & mask_t;
+    sbp_polar_rebase_t out;
+    out.fmt = rr.fmt;
+    out.base = rr.base;
+    out.packed = sbp_polar_pack(wr, wt, rr.word, th);
+    out.scale_factor = rr.scale_factor;
+    out.rebased = rr.rebased;
+    return out;
+}
+
 #ifdef __cplusplus
 }
 #endif

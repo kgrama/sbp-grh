@@ -179,6 +179,19 @@ int main(void) {
     for (size_t i = 0; i < LEN; i++)
         assert(vo[i] == (uint32_t)sbp_dom_line_shift_r((int64_t)M32, (int64_t)va[i], 1u));
 
-    printf("P00G ReadingDomains + P88 mode-map + shift_l/shift_r + SIMD batch: all tests PASSED\n");
+    /* 10. Overflow-rebasing Polar (rho, theta) mul/div */
+    sbp_format_t f16 = sbp_make_format(SBP_16, SBP_BASE_E);
+    uint64_t za = sbp_polar_pack(16, 16, f16.largest_pos - 10, 50000);
+    uint64_t zb = sbp_polar_pack(16, 16, f16.largest_pos - 20, 30000);
+    sbp_polar_rebase_t pr = sbp_polar_mul_rebase(&f16, 16, za, zb);
+    assert(pr.rebased && pr.scale_factor == 2);
+    sbp_polar_t up = sbp_polar_unpack(16, 16, pr.packed);
+    assert(up.theta == 14464);
+    double ex_p = sbp_to_double(&f16, f16.largest_pos - 10, f16.base.ln_base) *
+                  sbp_to_double(&f16, f16.largest_pos - 20, f16.base.ln_base);
+    double got_p = sbp_to_double(&pr.fmt, up.rho, pr.base.ln_base);
+    assert(near_rel(got_p, ex_p, 1e-3));
+
+    printf("P00G ReadingDomains + P88 + shift_l/r + SIMD + Polar rebase: all tests PASSED\n");
     return 0;
 }

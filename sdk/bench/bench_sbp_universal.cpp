@@ -445,6 +445,8 @@ int main() {
     bench_univ_mda<double>("64-bit", "IEEE double (HW)", OPS_FAST, OPS_FAST, OPS_FAST);
 
     // Polar / Complex
+    bench_sbp_polar("Polar/Complex", "SBP Polar4 (2:2)", 2, 2, OPS_FAST);
+    bench_sbp_polar("Polar/Complex", "SBP Polar8 (4:4)", 4, 4, OPS_FAST);
     bench_sbp_polar("Polar/Complex", "SBP Polar16 (8:8)", 8, 8, OPS_FAST);
     bench_sbp_polar("Polar/Complex", "SBP Polar32 (16:16)", 16, 16, OPS_FAST);
     bench_sbp_polar("Polar/Complex", "SBP Polar64 (32:32)", 32, 32, OPS_FAST);
@@ -476,14 +478,20 @@ int main() {
     std::cout << "\n## 2. Dynamic Range\n";
     std::cout << "| Format | min_pos | max_pos | Decades |\n";
     std::cout << "|---|---:|---:|---:|\n";
+    print_sbp_range_row("Polar8 rho (4-bit)", SBP_4, SBP_BASE_E);
+    print_sbp_range_row("Polar8 rho (rebased e^4)", SBP_4, sbp_scale_base(SBP_BASE_E, 4));
     print_sbp_range_row("SBP8 (base e)", SBP_8, SBP_BASE_E);
     print_sbp_range_row("SBP8 (base 2)", SBP_8, SBP_BASE_2);
+    print_sbp_range_row("Polar16 rho (8-bit)", SBP_8, SBP_BASE_E);
+    print_sbp_range_row("Polar16 rho (rebased e^4)", SBP_8, sbp_scale_base(SBP_BASE_E, 4));
     print_range_row("posit<8,0>", std::numeric_limits<Posit8_0>::min(), std::numeric_limits<Posit8_0>::max());
     print_range_row("posit<8,2>", std::numeric_limits<Posit8_2>::min(), std::numeric_limits<Posit8_2>::max());
     print_range_row("lns<8,4>", std::numeric_limits<Lns8_4>::min(), std::numeric_limits<Lns8_4>::max());
     print_range_row("cfloat<8,4> (FP8)", std::numeric_limits<Fp8e4m3>::min(), std::numeric_limits<Fp8e4m3>::max());
     print_sbp_range_row("SBP16 (base e)", SBP_16, SBP_BASE_E);
     print_sbp_range_row("SBP16 (base 2)", SBP_16, SBP_BASE_2);
+    print_sbp_range_row("Polar32 rho (16-bit)", SBP_16, SBP_BASE_E);
+    print_sbp_range_row("Polar32 rho (rebased e^3)", SBP_16, sbp_scale_base(SBP_BASE_E, 3));
     print_range_row("posit<16,2>", std::numeric_limits<Posit16_2>::min(), std::numeric_limits<Posit16_2>::max());
     print_range_row("lns<16,8>", std::numeric_limits<Lns16_8>::min(), std::numeric_limits<Lns16_8>::max());
     print_range_row("takum_log<16,3>", std::numeric_limits<TakumLog16>::min(), std::numeric_limits<TakumLog16>::max());
@@ -491,6 +499,7 @@ int main() {
     print_range_row("bfloat16", std::numeric_limits<bfloat16>::min(), std::numeric_limits<bfloat16>::max());
     print_sbp_range_row("SBP32 (base e)", SBP_32, SBP_BASE_E);
     print_sbp_range_row("SBP32 (base 2)", SBP_32, SBP_BASE_2);
+    print_sbp_range_row("Polar64 rho (32-bit)", SBP_32, SBP_BASE_E);
     print_range_row("posit<32,2>", std::numeric_limits<Posit32_2>::min(), std::numeric_limits<Posit32_2>::max());
     print_range_row("lns<32,23>", std::numeric_limits<Lns32_23>::min(), std::numeric_limits<Lns32_23>::max());
     print_range_row("takum_log<32,3>", std::numeric_limits<TakumLog32>::min(), std::numeric_limits<TakumLog32>::max());
@@ -507,8 +516,10 @@ int main() {
     auto grid_wide = make_log_grid(1e-20, 1e20, 2000);
 
     print_acc_table("8-bit Normal [0.1, 10.0] (2000 log-spaced)", {
+        eval_accuracy_sbp("Polar8 rho (4-bit)", SBP_4, SBP_BASE_E, grid_norm),
         eval_accuracy_sbp("SBP8 (base e)", SBP_8, SBP_BASE_E, grid_norm),
         eval_accuracy_sbp("SBP8 (base 2)", SBP_8, SBP_BASE_2, grid_norm),
+        eval_accuracy_sbp("Polar16 rho (8-bit)", SBP_8, SBP_BASE_E, grid_norm),
         eval_accuracy_univ<Posit8_0>("posit<8,0>", grid_norm),
         eval_accuracy_univ<Posit8_2>("posit<8,2>", grid_norm),
         eval_accuracy_univ<Lns8_4>("lns<8,4>", grid_norm),
@@ -518,6 +529,7 @@ int main() {
     print_acc_table("16-bit Normal [0.1, 10.0] (2000 log-spaced)", {
         eval_accuracy_sbp("SBP16 (base e)", SBP_16, SBP_BASE_E, grid_norm),
         eval_accuracy_sbp("SBP16 (base 2)", SBP_16, SBP_BASE_2, grid_norm),
+        eval_accuracy_sbp("Polar32 rho (16-bit)", SBP_16, SBP_BASE_E, grid_norm),
         eval_accuracy_univ<Posit16_2>("posit<16,2>", grid_norm),
         eval_accuracy_univ<Lns16_8>("lns<16,8>", grid_norm),
         eval_accuracy_univ<TakumLog16>("takum_log<16,3>", grid_norm),
@@ -528,6 +540,7 @@ int main() {
     print_acc_table("16-bit Small/Subnormal [1e-6, 5e-5] (1000 log-spaced)", {
         eval_accuracy_sbp("SBP16 (base e^3)", SBP_16, sbp_scale_base(SBP_BASE_E, 3), grid_sub),
         eval_accuracy_sbp("SBP16 (base 2^3)", SBP_16, sbp_scale_base(SBP_BASE_2, 3), grid_sub),
+        eval_accuracy_sbp("Polar32 rho (e^3)", SBP_16, sbp_scale_base(SBP_BASE_E, 3), grid_sub),
         eval_accuracy_univ<Posit16_2>("posit<16,2>", grid_sub),
         eval_accuracy_univ<Lns16_8>("lns<16,8>", grid_sub),
         eval_accuracy_univ<TakumLog16>("takum_log<16,3>", grid_sub),
@@ -538,6 +551,7 @@ int main() {
     print_acc_table("32-bit Wide [1e-20, 1e20] (2000 log-spaced)", {
         eval_accuracy_sbp("SBP32 (base e)", SBP_32, SBP_BASE_E, grid_wide),
         eval_accuracy_sbp("SBP32 (base 2)", SBP_32, SBP_BASE_2, grid_wide),
+        eval_accuracy_sbp("Polar64 rho (32-bit)", SBP_32, SBP_BASE_E, grid_wide),
         eval_accuracy_univ<Posit32_2>("posit<32,2>", grid_wide),
         eval_accuracy_univ<Lns32_23>("lns<32,23>", grid_wide),
         eval_accuracy_univ<TakumLog32>("takum_log<32,3>", grid_wide),
