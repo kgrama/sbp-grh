@@ -208,12 +208,13 @@ static inline void sbp##W##_vadd_sat_n(const T *SBP_RESTRICT a, const T *SBP_RES
     size_t i = 0; \
     for (; i + lanes <= n; i += lanes) { \
         sbp_vec_t va = SBP_LOAD(a + i), vb = SBP_LOAD(b + i); \
-        sbp_vec_t ovf, w = sbp##W##_vadd_core_vec_(va, vb, &ovf); \
-        sbp_vec_t sat = SBP_BLEND(one_v, pinf, SBP_CMPGT_##W(z, va)); \
-        SBP_STORE(out + i, SBP_BLEND(w, sat, ovf)); \
         if (SBP_UNLIKELY(!SBP_TESTZ(SBP_OR(sbp##W##_sent_mask_(va), sbp##W##_sent_mask_(vb))))) { \
             sbp_format_t f = sbp_simd_fmt_(PRESET, false); \
             sbp##W##_vadd_sat_scalar_(&f, a + i, b + i, out + i, lanes); \
+        } else { \
+            sbp_vec_t ovf, w = sbp##W##_vadd_core_vec_(va, vb, &ovf); \
+            sbp_vec_t sat = SBP_BLEND(one_v, pinf, SBP_CMPGT_##W(z, va)); \
+            SBP_STORE(out + i, SBP_BLEND(w, sat, ovf)); \
         } \
     } \
     if (i < n) { sbp_format_t f = sbp_simd_fmt_(PRESET, false); sbp##W##_vadd_sat_scalar_(&f, a + i, b + i, out + i, n - i); } \
@@ -224,12 +225,13 @@ static inline void sbp##W##_vsub_sat_n(const T *SBP_RESTRICT a, const T *SBP_RES
     size_t i = 0; \
     for (; i + lanes <= n; i += lanes) { \
         sbp_vec_t va = SBP_LOAD(a + i), vb = SBP_LOAD(b + i); \
-        sbp_vec_t ovf, w = sbp##W##_vadd_core_vec_(va, SBP_XOR(vb, all1), &ovf); \
-        sbp_vec_t sat = SBP_BLEND(one_v, pinf, SBP_CMPGT_##W(z, va)); \
-        SBP_STORE(out + i, SBP_BLEND(w, sat, ovf)); \
         if (SBP_UNLIKELY(!SBP_TESTZ(SBP_OR(sbp##W##_sent_mask_(va), sbp##W##_sent_mask_(vb))))) { \
             sbp_format_t f = sbp_simd_fmt_(PRESET, false); \
             sbp##W##_vsub_sat_scalar_(&f, a + i, b + i, out + i, lanes); \
+        } else { \
+            sbp_vec_t ovf, w = sbp##W##_vadd_core_vec_(va, SBP_XOR(vb, all1), &ovf); \
+            sbp_vec_t sat = SBP_BLEND(one_v, pinf, SBP_CMPGT_##W(z, va)); \
+            SBP_STORE(out + i, SBP_BLEND(w, sat, ovf)); \
         } \
     } \
     if (i < n) { sbp_format_t f = sbp_simd_fmt_(PRESET, false); sbp##W##_vsub_sat_scalar_(&f, a + i, b + i, out + i, n - i); } \
@@ -241,10 +243,11 @@ static inline void sbp##W##_vadd_n(const T *SBP_RESTRICT a, const T *SBP_RESTRIC
     for (; i + lanes <= n; i += lanes) { \
         sbp_vec_t va = SBP_LOAD(a + i), vb = SBP_LOAD(b + i); \
         sbp_vec_t ovf, w = sbp##W##_vadd_core_vec_(va, vb, &ovf); \
-        SBP_STORE(out + i, w); SBP_STORE(sf_out + i, one_v); \
         if (SBP_UNLIKELY(!SBP_TESTZ(SBP_OR(ovf, SBP_OR(sbp##W##_sent_mask_(va), sbp##W##_sent_mask_(vb)))))) { \
             sbp_format_t f = sbp_simd_fmt_(PRESET, false); \
             sbp##W##_vadd_scalar_(&f, a + i, b + i, out + i, sf_out + i, lanes); \
+        } else { \
+            SBP_STORE(out + i, w); SBP_STORE(sf_out + i, one_v); \
         } \
     } \
     if (i < n) { sbp_format_t f = sbp_simd_fmt_(PRESET, false); sbp##W##_vadd_scalar_(&f, a + i, b + i, out + i, sf_out + i, n - i); } \
@@ -256,10 +259,11 @@ static inline void sbp##W##_vsub_n(const T *SBP_RESTRICT a, const T *SBP_RESTRIC
     for (; i + lanes <= n; i += lanes) { \
         sbp_vec_t va = SBP_LOAD(a + i), vb = SBP_LOAD(b + i); \
         sbp_vec_t ovf, w = sbp##W##_vadd_core_vec_(va, SBP_XOR(vb, all1), &ovf); \
-        SBP_STORE(out + i, w); SBP_STORE(sf_out + i, one_v); \
         if (SBP_UNLIKELY(!SBP_TESTZ(SBP_OR(ovf, SBP_OR(sbp##W##_sent_mask_(va), sbp##W##_sent_mask_(vb)))))) { \
             sbp_format_t f = sbp_simd_fmt_(PRESET, false); \
             sbp##W##_vsub_scalar_(&f, a + i, b + i, out + i, sf_out + i, lanes); \
+        } else { \
+            SBP_STORE(out + i, w); SBP_STORE(sf_out + i, one_v); \
         } \
     } \
     if (i < n) { sbp_format_t f = sbp_simd_fmt_(PRESET, false); sbp##W##_vsub_scalar_(&f, a + i, b + i, out + i, sf_out + i, n - i); } \
@@ -284,18 +288,19 @@ static inline void sbp##W##_unit_geo_sat_n_(const T *SBP_RESTRICT a, const T *SB
     size_t i = 0; \
     for (; i + lanes <= n; i += lanes) { \
         sbp_vec_t va = SBP_LOAD(a + i), vb = SBP_LOAD(b + i); \
-        sbp_vec_t rn, under, over; \
-        sbp_vec_t w = sbp##W##_geo_vec_(va, vb, is_div, &rn, &under, &over); \
-        sbp_vec_t inf_s = SBP_XOR(pinf, rn); \
-        sbp_vec_t u_val = inv_base ? inf_s : z; \
-        sbp_vec_t o_val = inv_base ? z : inf_s; \
-        w = SBP_BLEND(w, u_val, under); \
-        w = SBP_BLEND(w, o_val, over); \
-        SBP_STORE(out + i, w); \
         if (SBP_UNLIKELY(!SBP_TESTZ(SBP_OR(sbp##W##_sent_mask_(va), sbp##W##_sent_mask_(vb))))) { \
             sbp_format_t f = sbp_simd_fmt_(PRESET, inv_base); \
             if (is_div) sbp##W##_unit_div_sat_scalar_(&f, a + i, b + i, out + i, lanes); \
             else        sbp##W##_unit_mul_sat_scalar_(&f, a + i, b + i, out + i, lanes); \
+        } else { \
+            sbp_vec_t rn, under, over; \
+            sbp_vec_t w = sbp##W##_geo_vec_(va, vb, is_div, &rn, &under, &over); \
+            sbp_vec_t inf_s = SBP_XOR(pinf, rn); \
+            sbp_vec_t u_val = inv_base ? inf_s : z; \
+            sbp_vec_t o_val = inv_base ? z : inf_s; \
+            w = SBP_BLEND(w, u_val, under); \
+            w = SBP_BLEND(w, o_val, over); \
+            SBP_STORE(out + i, w); \
         } \
     } \
     if (i < n) { \
@@ -318,12 +323,13 @@ static inline void sbp##W##_unit_geo_n_(const T *SBP_RESTRICT a, const T *SBP_RE
         sbp_vec_t va = SBP_LOAD(a + i), vb = SBP_LOAD(b + i); \
         sbp_vec_t rn, under, over; \
         sbp_vec_t w = sbp##W##_geo_vec_(va, vb, is_div, &rn, &under, &over); \
-        SBP_STORE(out + i, w); SBP_STORE(sf_out + i, one_v); \
         sbp_vec_t bad = SBP_OR(SBP_OR(under, over), SBP_OR(sbp##W##_sent_mask_(va), sbp##W##_sent_mask_(vb))); \
         if (SBP_UNLIKELY(!SBP_TESTZ(bad))) { \
             sbp_format_t f = sbp_simd_fmt_(PRESET, false); \
             if (is_div) sbp##W##_unit_div_scalar_(&f, a + i, b + i, out + i, sf_out + i, lanes); \
             else        sbp##W##_unit_mul_scalar_(&f, a + i, b + i, out + i, sf_out + i, lanes); \
+        } else { \
+            SBP_STORE(out + i, w); SBP_STORE(sf_out + i, one_v); \
         } \
     } \
     if (i < n) { \
@@ -358,14 +364,15 @@ static inline void sbp32_unit_recip_sat_n(const uint32_t *SBP_RESTRICT a, uint32
     size_t i = 0;
     for (; i + lanes <= n; i += lanes) {
         sbp_vec_t vb = SBP_LOAD(a + i), rn, under, over;
-        sbp_vec_t w = sbp32_geo_vec_(one_v, vb, true, &rn, &under, &over);
-        sbp_vec_t inf_s = SBP_XOR(pinf, rn);
-        w = SBP_BLEND(w, inv_base ? inf_s : z, under);
-        w = SBP_BLEND(w, inv_base ? z : inf_s, over);
-        SBP_STORE(out + i, w);
         if (SBP_UNLIKELY(!SBP_TESTZ(sbp32_sent_mask_(vb)))) {
             sbp_format_t f = sbp_simd_fmt_(SBP_32, inv_base);
             for (size_t j = 0; j < lanes; ++j) out[i + j] = (uint32_t)sbp_unit_recip_sat(&f, a[i + j]);
+        } else {
+            sbp_vec_t w = sbp32_geo_vec_(one_v, vb, true, &rn, &under, &over);
+            sbp_vec_t inf_s = SBP_XOR(pinf, rn);
+            w = SBP_BLEND(w, inv_base ? inf_s : z, under);
+            w = SBP_BLEND(w, inv_base ? z : inf_s, over);
+            SBP_STORE(out + i, w);
         }
     }
     if (i < n) {

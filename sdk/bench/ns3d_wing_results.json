@@ -1,17 +1,13 @@
 {
   "meta": {
-    "equation": "3D incompressible Navier-Stokes (Chorin projection, no turbulence/potential/Euler approx)",
-    "airfoil": "finite-span NACA-0012",
-    "nx": 28, "ny": 14, "nz": 12, "cells": 4704,
-    "solid_wing_cells": 30,
-    "h": 0.125, "dt": 0.005, "Re": 100,
-    "alpha_deg": 8, "steps": 80, "T": 0.4,
-    "poisson_iters": 24, "simd_isa": "AVX2"
+    "equation": "3D incompressible Navier-Stokes (DIRECT banded Cholesky L L^T, Dirichlet p=0 walls/wing, pre-factored in double/float)",
+    "airfoil": "finite-span NACA-0012", "nx": 18, "ny": 10, "nz": 8, "cells": 1440, "poisson_unknowns": 768, "half_bandwidth": 128, "solid_wing_cells": 12, "h": 0.125, "dt": 0.005, "Re": 100, "alpha_deg": 8, "steps": 40, "simd_isa": "AVX2"
   },
   "results": [
-    {"name": "IEEE double (ref)", "finite": true, "elapsed_ms": 10.3, "max_div": 6.553e-01, "lift_proxy": -0.00666, "drag_proxy": 0.13475, "max_omega_x": 1.0191, "u_rel_err": 0.000e+00, "p_rel_err": 0.000e+00},
-    {"name": "IEEE float", "finite": true, "elapsed_ms": 9.9, "max_div": 6.553e-01, "lift_proxy": -0.00666, "drag_proxy": 0.13475, "max_omega_x": 1.0191, "u_rel_err": 1.402e-07, "p_rel_err": 4.046e-06},
-    {"name": "SBP32 scalar (rho,theta)", "finite": true, "elapsed_ms": 1700.6, "max_div": 6.553e-01, "lift_proxy": -0.00666, "drag_proxy": 0.13475, "max_omega_x": 1.0191, "u_rel_err": 3.860e-07, "p_rel_err": 1.073e-05},
-    {"name": "SBP32 SIMD (AVX2)", "finite": true, "elapsed_ms": 223.8, "max_div": 6.553e-01, "lift_proxy": -0.00666, "drag_proxy": 0.13475, "max_omega_x": 1.0191, "u_rel_err": 3.860e-07, "p_rel_err": 1.073e-05}
+    {"name": "IEEE double (ref)", "finite": true, "elapsed_ms": 5.9, "poisson_res": 3.331e-15, "max_div": 4.081e-01, "lift_proxy": -0.00025, "drag_proxy": 0.04001, "max_omega_x": 0.5313, "u_rel_err": 0.000e+00, "p_rel_err": 0.000e+00},
+    {"name": "IEEE float (float LLT)", "finite": true, "elapsed_ms": 5.6, "poisson_res": 1.838e-06, "max_div": 4.081e-01, "lift_proxy": -0.00025, "drag_proxy": 0.04001, "max_omega_x": 0.5313, "u_rel_err": 1.321e-07, "p_rel_err": 5.294e-06},
+    {"name": "SBP32 (geo mul/div + double +/-)", "finite": true, "elapsed_ms": 419.3, "poisson_res": 3.340e-07, "max_div": 4.081e-01, "lift_proxy": -0.00025, "drag_proxy": 0.04001, "max_omega_x": 0.5313, "u_rel_err": 1.857e-07, "p_rel_err": 6.369e-06},
+    {"name": "SBP32 AVX2 (linear Q23, 0 float)", "finite": true, "elapsed_ms": 117.1, "poisson_res": 3.338e-06, "max_div": 4.081e-01, "lift_proxy": -0.00025, "drag_proxy": 0.04001, "max_omega_x": 0.5313, "u_rel_err": 3.295e-07, "p_rel_err": 1.207e-05},
+    {"name": "SBP64 (geo mul/div + double +/-)", "finite": true, "elapsed_ms": 394.3, "poisson_res": 3.109e-15, "max_div": 4.081e-01, "lift_proxy": -0.00025, "drag_proxy": 0.04001, "max_omega_x": 0.5313, "u_rel_err": 4.276e-15, "p_rel_err": 6.655e-14}
   ]
 }

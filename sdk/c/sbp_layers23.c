@@ -453,7 +453,8 @@ sbp_word_t sbp_w_mod_euc(sbp_word_t a, sbp_word_t m) {
 
 sbp_word_t sbp_w_ring_mul(sbp_word_t a, sbp_word_t b) {
     if (!sbp_w_is_finite(a) || !sbp_w_is_finite(b)) return wl_nan_id(a.fmt_id);
-    return wl_from_step_id(a.fmt_id, wl_to_step(a) * wl_to_step(b));
+    sbp_u128 prod = (sbp_u128)(sbp_i128)wl_to_step(a) * (sbp_u128)(sbp_i128)wl_to_step(b);
+    return wl_from_step_id(a.fmt_id, (int64_t)(uint64_t)prod);
 }
 
 sbp_word_t sbp_w_ring_mul_mod(sbp_word_t a, sbp_word_t b, sbp_word_t m) {
@@ -466,14 +467,14 @@ sbp_word_t sbp_w_ring_mul_mod(sbp_word_t a, sbp_word_t b, sbp_word_t m) {
 }
 
 sbp_word_t sbp_w_ring_pow(sbp_word_t base, uint64_t exp) {
-    int64_t res = 1;
-    int64_t cur = wl_to_step(base);
+    sbp_u128 res = 1;
+    sbp_u128 cur = (sbp_u128)(sbp_i128)wl_to_step(base);
     while (exp > 0ULL) {
         if (exp & 1ULL) res *= cur;
         exp >>= 1;
         if (exp > 0ULL) cur *= cur;
     }
-    return wl_from_step_id(base.fmt_id, res);
+    return wl_from_step_id(base.fmt_id, (int64_t)(uint64_t)res);
 }
 
 sbp_word_t sbp_w_ring_pow_mod(sbp_word_t base, sbp_word_t exp_w, sbp_word_t m) {

@@ -199,47 +199,31 @@ static inline arm2_int_res_t arm2_ik_sbp16_cart(int32_t x_dmm, int32_t y_dmm,
     return out;
 }
 
-/* Mode C-native: Full-SDK SBP-16 packed single-word polar IK + (Z2)^3 symmetries
- * + Gray-code encoder output + branchless modular ring angle ops.
- * Uses sbp_polar_pack/unpack/mul/div, sbp_cx_conj/rot90/neg, sbp_gray_encode,
- * and sbp_wline_add/sub directly from sdk/c/sbp.h. */
+/* Full-SDK packed polar vector primitives (8:8 bits in one word).
+ * NOTE: sbp_polar_mul composes two polar vectors (log-radius add + angle add);
+ * it is NOT 2-link serial-arm Cartesian FK (L1*cos(t1) + L2*cos(t1+t2)). */
 static inline uint64_t arm2_sbp16_pack_polar(uint8_t rho8, uint8_t theta8) {
     return sbp_polar_pack(8, 8, (uint64_t)rho8, (uint64_t)theta8);
 }
-
-/* Zero-carry 1-XOR elbow-up <-> elbow-down reflection via P00J sbp_cx_conj */
 static inline uint64_t arm2_sbp16_elbow_flip(uint64_t packed_polar) {
     return sbp_cx_conj(8, 8, packed_polar);
 }
-
-/* Zero-carry 90-deg frame rotate via P00J sbp_cx_rot90 */
 static inline uint64_t arm2_sbp16_rot90(uint64_t packed_polar) {
     return sbp_cx_rot90(8, 8, packed_polar);
 }
-
-/* 1-bit transition Gray-code encoder output for optical/magnetic joint encoders */
 static inline uint16_t arm2_sbp16_to_gray_encoder(uint16_t theta_sbp) {
     return (uint16_t)sbp_gray_encode((uint64_t)theta_sbp);
 }
-
-/* Full-SDK packed polar FK link composition: single integer add/sub chain, 0 trig/sqrt */
-static inline uint64_t arm2_sbp16_fk_packed(uint64_t link1_w, uint64_t link2_w) {
-    return sbp_polar_mul(8, 8, link1_w, link2_w);
+static inline uint64_t arm2_sbp16_polar_compose(uint64_t vec1_w, uint64_t vec2_w) {
+    return sbp_polar_mul(8, 8, vec1_w, vec2_w);
 }
 
+/* Native-polar monotonic bend heuristic (NOT law-of-cosines Cartesian IK):
+ * uses sbp16_polar_guard for 0-NaN singularity clamping and branchless
+ * sbp_wline_sub for [0, 2*pi) wraparound. No dead pack/unpack code. */
 static inline arm2_int_res_t arm2_ik_sbp16_native(sbp16_polar_t tgt,
                                                   uint8_t elbow_up, uint16_t prev_t1) {
     arm2_int_res_t out;
-    /* Pack 16-bit radial+angular state into ONE word (sbp_polar_pack 8:8) */
-    uint8_t r8 = (uint8_t)(tgt.rho >> 8);
-    uint8_t th8 = (uint8_t)(tgt.theta >> 8);
-    uint64_t w_tgt = arm2_sbp16_pack_polar(r8, th8);
-    /* Zero-carry (Z2)^3 symmetry flip for elbow-up vs elbow-down */
-    if (elbow_up) w_tgt = arm2_sbp16_elbow_flip(w_tgt);
-    sbp_polar_t pu = sbp_polar_unpack(8, 8, w_tgt);
-    (void)pu;
-
-    /* Workspace guard + branchless modular ring wraparound (sbp_wline_sub) */
     uint16_t rho_max = sbp16_mul_clamped(ARM2_RHO_L1, ARM2_RHO_L2);
     uint16_t rho_min = sbp16_div_clamped(ARM2_RHO_L1, ARM2_RHO_L2);
     if (rho_min > rho_max) { uint16_t t = rho_min; rho_min = rho_max; rho_max = t; }

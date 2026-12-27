@@ -113,7 +113,7 @@ sbp_format_t sbp_make_format(sbp_preset_t preset, sbp_base_t base) {
         {"SBP16", 16, 5,  11},
         {"SBP32", 32, 9,  23},
         {"SBP48", 48, 12, 36},
-        {"SBP64", 64, 16, 48},
+        {"SBP64", 64, 12, 52},
     };
     int idx = (int)preset;
     if (idx < 0 || idx > 6) idx = 0;
