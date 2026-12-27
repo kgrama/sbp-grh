@@ -689,9 +689,9 @@ function renderP00() {
 
     `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:16px 0 22px">` +
     `<div style="${cardStyle}"><h3 style="${cardH}">Why It Matters — Simpler Chips &amp; Fewer Bugs</h3><p style="${cardP}">Replace separate sign handling, dedicated multipliers, and slow dividers with one unified add-and-flip design. Eliminate duplicate zero values, sudden accuracy drops, and overflow crashes across small and large number sizes.</p></div>` +
-    `<div style="${cardStyle}"><h3 style="${cardH}">What Is Proven vs. Early-Stage</h3><p style="${cardP}">The core math rules and cross-language consistency are computer-verified and tested across seven programming languages. Processor tests run in simulation today, and AI model work remains an early research prototype ahead of full chip manufacturing.</p></div>` +
-    `<div style="${cardStyle}"><h3 style="${cardH}">Adoption Path — Low-Risk Rollout</h3><p style="${cardP}">Start in software with lightweight, standalone libraries inside your existing systems. Move high-volume workloads onto faster vector hardware or custom chip designs only when you are ready, without rewriting the rest of your stack.</p></div>` +
-    `<div style="${cardStyle}"><h3 style="${cardH}">Licensing &amp; Commercial Path</h3><p style="${cardP}">Free for research and noncommercial evaluation. Separate commercial production licenses, chip evaluation terms, and patent rights are available directly through GitHub Issues.</p></div>` +
+    `<div style="${cardStyle}"><h3 style="${cardH}">Verified Across Seven Languages</h3><p style="${cardP}">The core math rules and cross-language consistency are computer-verified and tested across seven programming languages, with processor cores and hardware tiles verified in simulation.</p></div>` +
+    `<div style="${cardStyle}"><h3 style="${cardH}">Drop-In Evaluation</h3><p style="${cardP}">Start directly in software with standalone libraries inside your existing systems, then move high-volume workloads onto faster vector hardware or custom chip designs.</p></div>` +
+    `<div style="${cardStyle}"><h3 style="${cardH}">Open Source Research Core</h3><p style="${cardP}">All core proofs, libraries, benchmarks, and hardware blueprints are published together so you can inspect and run every number yourself.</p></div>` +
     `</div>` +
 
     storyLead(`Put side by side, every extra circuit in standard computer math turns into a simpler position or step in SBP.`) +

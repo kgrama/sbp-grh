@@ -5,20 +5,20 @@ import { $, DATA, SPECIAL, STATUS, esc, math, modLink, prose } from "./core.js";
 
 const PAPER_SIZES = DATA.paper_sizes || {};
 export const PAPER_GROUPS = [
-  { id: "flagship", label: "Flagship Monograph" },
-  { id: "suite", label: "Research Program: Monographs" },
-  { id: "classical", label: "Classical Hand-Solved Papers" },
-  { id: "reference", label: "Specification & Audit" }
+  { id: "flagship", label: "Main Deep-Dive Paper" },
+  { id: "suite", label: "Deep-Dive Papers" },
+  { id: "classical", label: "Traditional Hand-Solved Papers" },
+  { id: "reference", label: "Technical Inventory & Checkup" }
 ];
 export const PAPER_CATALOG = [
   {
     group: "flagship",
     pdf: "papers/a-sign-is-a-wasted-bit.pdf",
     tex: "papers/a-sign-is-a-wasted-bit.tex",
-    badge: "Flagship Monograph",
+    badge: "Main Paper",
     title: "A Sign Is a Wasted Bit: The Virtual-Mirror Integer Line and Unified Offset, Logarithmic, and Polar Arithmetic in SBP",
     summary: "Develops the generic virtual-mirror theory unifying the symmetric signed integer line, Gray integers, balanced $\\mathbb{F}_p$ encoding, sign-mirror offset sums (`P00F.vadd`), subnormal-free logarithmic and polar arithmetic, CSD shift-add ladders, $\\mathbb{RP}^1/S^2$ compactification, auto-rebasing laws, Rocq/Coq 9.1.1 formal audit (463 modules), and 16/32/64-bit (vs. `f128`) evaluation across seven SDK targets.",
-    plainSummary: "Unifies signed whole-number, logarithmic, and rotational math on one compact line — replacing sign flags, lookup tables, and overflow cliffs with verified proofs and cross-language benchmarks.",
+    plainSummary: "Unifies plus/minus whole-number, multiplying-step, and turning-angle math on one compact line — replacing sign flags, cheat-sheet tables, and sudden number-overflow errors with verified proofs and tests across seven programming languages.",
     modules: ["P00_NumberLine", "P00A_WordStructure", "P00B_NoSubnormals", "P00C_Integers", "P00D_GrayAdder", "P00E_NumberLineOps", "P00F_TwoReadings", "P00G_ReadingDomains", "P00H_SignMirrorPlane", "P00I_MirrorIntersections", "P00J_PolarMirrorCylinder", "P126a_SbpFpIntegerLine"]
   },
   {
@@ -30,7 +30,7 @@ export const PAPER_CATALOG = [
     fc: "papers/rh-disc-flowchart.html",
     title: "Input and Function Discretization in the Critical Strip: Selberg-Class Counterexamples, Conformal $L$-Metrics, and Machine-Checked Equivalents of the Riemann Hypothesis",
     summary: "Four-pillar discretization synthesis (`P123_RhDiscretizationGeneralCase`) uniting $\\chi_5$ input discretization (`P118b`), Gu–Iskander Selberg-class counterexamples for $d \\ge 5$ and real $d = 7/2$ (`P122`, Zenodo 25395862), flat conformal $L$-metrics with radial Christoffel bounds (`P121`, `P124`), and subcritical enstrophy ERH confinement (`P120b`).",
-    plainSummary: "Synthesizes four discretization pillars connecting input grids, counterexamples in higher-degree zeta families, flat curved metrics, and fluid-energy bounds.",
+    plainSummary: "Brings together four grid-step pillars connecting input grids, counterexamples in higher-degree zeta families, zero-curvature distance formulas, and fluid-energy bounds.",
     modules: ["P123_RhDiscretizationGeneralCase", "P118b_ErhDiscretizationDependence", "P122_SelbergClassCounterexamples", "P121_TensorGeometryGrh", "P120b_UniversalWitness_OpenAiAnalyticErhNs", "P124_SbpCarrierBoundClosures"]
   },
   {
@@ -43,7 +43,7 @@ export const PAPER_CATALOG = [
     visual: "papers/sbp-p00-ns-erh-map.html",
     title: "Parabolic Criticality, Nonlinear Enstrophy Phase Transitions, and the Unforced Navier–Stokes Embodiment of the Extended Riemann Hypothesis",
     summary: "Continued-fraction Worpitzky criticality at $\\rho = 1/4$, unforced enstrophy fold $\\Omega_{\\mathrm{fold}} = \\frac{4}{9}\\Omega_*$ and forced saddle-node threshold $F_{\\mathrm{crit}}$, reciprocal-ray Gronwall barriers, and the four-way equivalence between prime confinement and ERH.",
-    plainSummary: "Connects phase-transition thresholds in unforced fluid dynamics and continued-fraction recurrences directly to prime-number confinement.",
+    plainSummary: "Connects sudden tipping points in unforced fluid dynamics and continued-fraction recurrences directly to prime-number confinement (Extended Riemann Hypothesis, ERH).",
     modules: ["P116f_NDNavierStokesKuttakaCF", "P116i_NsPhaseTransitionCriticality", "P116j_UnforcedNsErhEmbodiment", "P108w_PrimeBlowupFilterErh", "P120b_UniversalWitness_OpenAiAnalyticErhNs", "P204_ClassicalHandSolved"]
   },
   {
