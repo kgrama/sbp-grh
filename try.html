@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="assets/shell.css?v=4865d82196">
 <style>
   body { margin: 0; background: var(--bg); color: var(--ink); }
-  .try-wrap { max-width: 900px; margin: 28px auto 56px; padding: 0 20px; display: grid; gap: 20px; }
+  .try-wrap { max-width: 960px; margin: 0 auto 24px; display: grid; gap: 20px; }
   .panel { background: var(--page); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; }
   .panel h1 { margin: 0 0 8px; font-size: clamp(24px, 3vw, 32px); line-height: 1.15; }
   .panel h2 { margin: 0 0 10px; font-size: 18px; }
@@ -94,17 +94,32 @@
   </div>
 </header>
 
-<main class="try-wrap" id="main-content">
-  <section class="panel">
+<div class="shell" id="shell">
+<aside class="side" id="side">
+  <nav id="side-nav" aria-label="Try It sections">
+    <div class="side-h">Try It</div>
+    <a class="side-a" href="#live-test" aria-current="true">1. Live Test</a>
+    <a class="side-a" href="#protostar">2. Protostar MHD</a>
+    <a class="side-a" href="#why-try">3. What Changes</a>
+    <a class="side-a" href="#next-try">4. Next Chapter</a>
+    <div class="side-h">More</div>
+    <a class="side-a" href="sdk.html">Full SDK Benchmarks →</a>
+    <a class="side-a" href="sim.html">Simulations →</a>
+  </nav>
+</aside>
+
+<main id="main-content">
+<div class="try-wrap">
+  <section class="panel" id="top">
     <div class="kicker">Live Demo · Whole-Number Math Engine</div>
     <h1>Don’t Take Our Word for It — Test Two Numbers Right Now.</h1>
     <p class="lead">Compare SBP side by side against standard computer math directly in your browser. One whole-number rule handles multiplication, division, addition, and automatic rescaling — and the same core reaches <strong>889 powers of 10 in range at 64 bits</strong> (889 zeros wide) and powers <strong>100,000 zero-drift turns</strong> without ever hitting infinity.</p>
-    <div style="margin-top:12px"><a class="next-pill" href="#protostar">Jump to Baby Star Simulation (#protostar) ↓</a></div>
+    <div style="margin-top:12px"><a class="next-pill" href="#protostar">Jump to Protostar MHD Simulation (#protostar) ↓</a></div>
   </section>
 
   <p class="story-lead">Pick a sample challenge below or type any two numbers to see both answers appear together.</p>
 
-  <section class="panel">
+  <section class="panel" id="live-test">
     <h2>Live Test</h2>
     <div class="presets">
       <button type="button" class="preset-btn" data-a="6" data-b="4" data-op="mul">Multiply (6 × 4)</button>
@@ -233,7 +248,7 @@
 
   <p class="story-lead">That single comparison shows what changes across every team that adopts SBP — in software, hardware, and long-term verification.</p>
 
-  <section class="stake-grid" aria-label="Evaluation context">
+  <section class="stake-grid" id="why-try" aria-label="Evaluation context">
     <div class="stake-card">
       <h3>No Overflow, No Drift</h3>
       <p>Automatic rescaling keeps 64-bit answers valid across <strong>889 powers of 10</strong> (beyond standard 64-bit limits), and angle-and-distance turns stay exact across <strong>100,000 spins with zero length drift</strong>.</p>
@@ -254,7 +269,7 @@
     <p>Testing two numbers side by side is step one. The real payoff shows up when thousands of operations chain together: zero drift, automatic rescaling instead of infinity crashes, identical answers across every supported language, and a small integer hardware core. Free for research; commercial licensing via <a href="https://github.com/kgrama/sbp-grh/issues" target="_blank" rel="noopener">GitHub Issues</a>.</p>
   </div>
 
-  <section class="next-row" aria-label="Next chapter">
+  <section class="next-row" id="next-try" aria-label="Next chapter">
     <div>
       <div class="kicker" style="margin-bottom:3px">Next Chapter</div>
       <div class="next-title">Put It Under Load in Full Simulations</div>
@@ -265,7 +280,9 @@
       <a class="next-pill" href="sdk.html">Full SDK Benchmarks →</a>
     </div>
   </section>
+</div>
 </main>
+</div>
 
 <script type="module">
   import {
@@ -647,6 +664,28 @@
       $("proto-stage").textContent = "WASM load error";
       console.error("Protostar WASM failed to load:", err);
     });
+
+  // Left sidebar active link highlight
+  const sideLinks = Array.from(document.querySelectorAll('#side-nav a[href^="#"]'));
+  const setActiveSide = (hash) => {
+    sideLinks.forEach((a) => {
+      if (a.getAttribute("href") === hash) a.setAttribute("aria-current", "true");
+      else a.removeAttribute("aria-current");
+    });
+  };
+  sideLinks.forEach((a) => {
+    a.addEventListener("click", () => setActiveSide(a.getAttribute("href")));
+  });
+  if ("IntersectionObserver" in window) {
+    const obs = new IntersectionObserver((entries) => {
+      const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (vis.length > 0 && vis[0].target.id) setActiveSide("#" + vis[0].target.id);
+    }, { rootMargin: "-60px 0px -60% 0px", threshold: 0.05 });
+    sideLinks.forEach((a) => {
+      const el = document.querySelector(a.getAttribute("href"));
+      if (el) obs.observe(el);
+    });
+  }
 </script>
 </body>
 </html>
