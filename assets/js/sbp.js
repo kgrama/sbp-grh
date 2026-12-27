@@ -337,7 +337,7 @@ export function renderHome() {
     `<h2>Pick Your Next Chapter</h2>` +
     `<div class="entries">` +
     entry("try.html", "Fewer Bugs &amp; Safer Software", "Eliminates silent rounding cliffs, negative-zero bugs, and sudden overflow crashes across phones, servers, and embedded code. <br><em>→ Try two numbers live</em>") +
-    entry("#riscv", "Simpler, Cheaper Hardware", "Replaces bulky floating-point and multiplier blocks with one small shared adder — less chip area, lower power, and lower cost for <a href='#arduino'>robots</a> and <a href='#microcode'>custom chips</a>.") +
+    entry("#riscv", "Simpler, Cheaper Hardware", "Replaces bulky floating-point and multiplier blocks with one small shared adder — less chip area, lower power, and lower cost for robots and custom chips.") +
     entry("#pubs", "Independently Checked &amp; Documented", `Every core claim is backed by computer-verified mathematical proofs (${DATA.modules.length} modules) and published papers — ready for technical review and due diligence.`) +
     `</div>` +
     `<div class="why-hero"><div class="kicker">Why Choose SBP</div><h2>Exact Math With Less Silicon and Drift</h2><p>SBP replaces fragile decimal arithmetic with one computer-checked whole-number rule that eliminates 8-bit rounding errors and finishes 1,000 of 1,000 stress walks. Teams gain identical answers across seven languages and simpler hardware, with research use free and commercial licensing available via <a href="https://github.com/kgrama/sbp-grh/issues" target="_blank" rel="noopener">GitHub Issues</a>.</p></div>` +
