@@ -226,9 +226,9 @@ static void run_case(size_t N, double F, double dt, double T_end, double sample_
     auto do_sbp = [&](const std::string &nm, sbp_preset_t p, bool comma) {
         sbp_format_t f0 = sbp_make_format(p, SBP_BASE_E);
         Word Fw = to_off(f0, F), dtw = to_off(f0, dt), dt3 = to_off(f0, dt / 3.0);
-        // P00G / P95 rounded line halving: dt2 = dt/2, dt6 = (dt/3)/2 (single integer op).
-        Word dt2 = { f0, (uint64_t)sbp_dom_line_halve_round((int64_t)f0.msb, (int64_t)dtw.w), dtw.sf };
-        Word dt6 = { f0, (uint64_t)sbp_dom_line_halve_round((int64_t)f0.msb, (int64_t)dt3.w), dt3.sf };
+        // P00G / sbp_reading_domains.v OP_SHIFT_R (k=1): dt2 = dt/2, dt6 = (dt/3)/2.
+        Word dt2 = { f0, (uint64_t)sbp_dom_line_shift_r((int64_t)f0.msb, (int64_t)dtw.w, 1u), dtw.sf };
+        Word dt6 = { f0, (uint64_t)sbp_dom_line_shift_r((int64_t)f0.msb, (int64_t)dt3.w, 1u), dt3.sf };
         std::vector<Word> x(N); for (size_t i = 0; i < N; ++i) x[i] = to_off(f0, (double)x0[i]);
         emit_res(nm, eval_h(N, dt, T_end, sample_dt, refs,
                             [&]() { step_sbp(x, f0, Fw, dtw, dt2, dt3, dt6); },

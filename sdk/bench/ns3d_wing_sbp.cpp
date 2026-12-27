@@ -456,10 +456,10 @@ static void run_sbp32_banded_avx2(const std::vector<uint8_t> &solid,
 
     const uint32_t one = enc(1.0), six = enc(6.0);
     const uint32_t dt = enc(DT), nu_h2 = enc(NU/(H*H));
-    // P00G / P95 rounded line halving: 1/(2h) and dt/(2h) from 1/h and dt/h.
-    const uint32_t inv2h = (uint32_t)sbp_dom_line_halve_round((int64_t)msb, (int64_t)enc(1.0/H));
-    const uint32_t h2_dt_2h = (uint32_t)sbp_dom_line_halve_round((int64_t)msb, (int64_t)enc((H*H)/(DT*H)));
-    const uint32_t dt_2h = (uint32_t)sbp_dom_line_halve_round((int64_t)msb, (int64_t)enc(DT/H));
+    // P00G / sbp_reading_domains.v OP_SHIFT_R (k=1): 1/(2h) and dt/(2h) from 1/h and dt/h.
+    const uint32_t inv2h = (uint32_t)sbp_dom_line_shift_r((int64_t)msb, (int64_t)enc(1.0/H), 1u);
+    const uint32_t h2_dt_2h = (uint32_t)sbp_dom_line_shift_r((int64_t)msb, (int64_t)enc((H*H)/(DT*H)), 1u);
+    const uint32_t dt_2h = (uint32_t)sbp_dom_line_shift_r((int64_t)msb, (int64_t)enc(DT/H), 1u);
 
     std::vector<uint32_t> u(NC, one), v(NC, zero), w(NC, zero), p(NC, zero);
     std::vector<uint32_t> us(NC, zero), vs(NC, zero), ws(NC, zero);

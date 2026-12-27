@@ -114,56 +114,71 @@ int main(void) {
     assert(near_rel(cm.x, c1.x * c2.x - c1.y * c2.y, 1e-12));
     assert(near_rel(cm.y, c1.x * c2.y + c1.y * c2.x, 1e-12));
 
-    /* 7. Squaring & halving accuracy primitives (P00G + P95 + P85d) */
+    /* 7. Displacement shift_l/shift_r + P85d gap-doubling (matching sbp_reading_domains.v) */
     const int64_t M = c_log.mirror;
-    int64_t sq_p = sbp_dom_line_square(M, p1);
-    assert(near_rel(sbp_dom_rpos(&c_log, sq_p),
-                    sbp_dom_rpos(&c_log, p1) * sbp_dom_rpos(&c_log, p1), 1e-12));
-    sbp_dom_halve_t hv = sbp_dom_line_halve_exact(M, sq_p);
-    assert(hv.pos == p1 && hv.rem == 0);
-    assert(near_rel(sbp_dom_rpos(&c_log, sbp_dom_line_halve(M, p1)),
-                    sqrt(sbp_dom_rpos(&c_log, p1)), 1e-7));
-    /* Odd displacement lossless check: reconstruct 2*(pos-M) + rem == p-M */
-    sbp_dom_halve_t hv_odd = sbp_dom_line_halve_exact(M, M + 7);
-    assert(2 * (hv_odd.pos - M) + hv_odd.rem == 7);
-    assert(sbp_dom_line_halve_round(M, M + 7) == M + 4);
-    assert(sbp_dom_line_halve_round(M, M - 7) == M - 4);
-    /* Repeated squaring / halving roundtrip */
-    int64_t p_pow = sbp_dom_line_pow2k(M, p1, 3);
-    assert(near_rel(sbp_dom_rpos(&c_log, p_pow),
+    int64_t p_sl = sbp_dom_line_shift_l(M, p1, 3);
+    assert(near_rel(sbp_dom_rpos(&c_log, p_sl),
                     pow(sbp_dom_rpos(&c_log, p1), 8.0), 1e-11));
-    assert(sbp_dom_line_root2k(M, p_pow, 3) == p1);
+    assert(sbp_dom_line_shift_r(M, p_sl, 3) == p1);
+    assert(sbp_dom_line_shift_r(M, M + 7, 1) == M + 4);
+    assert(sbp_dom_line_shift_r(M, M - 7, 1) == M - 4);
 
-    /* Cross-domain defect shrinks by ~4^k under halving */
+    /* Cross-domain defect shrinks by ~4^k under shift_r */
     double d0 = fabs(sbp_cross_log_sum_defect(Q, lnB, 2000, -1400));
     double d2 = fabs(sbp_cross_log_sum_defect(Q, lnB, 2000 >> 2, -1400 >> 2));
     assert(d2 < d0 / 10.0);
 
-    /* P95 exact cancellation & squared-difference equivalence */
-    struct corr_ctx { double Q; double lnB; } cctx = { Q, lnB };
-    int64_t (*exact_corr)(bool, int64_t, void *) = NULL;
-    (void)exact_corr;
     /* P85d gap-doubling identity: exact match to log(1 - e^-psi) */
     double psi = 0.05;
     double ref_l1m = log(-expm1(-psi));
     double gd_l1m = sbp_dom_gap_double_diff_log1mexp(psi, 4);
     assert(near_rel(gd_l1m, ref_l1m, 1e-12));
 
-    /* P95 square_wrapped_op cancellation + exact squared-difference identity */
-    extern int64_t test_p95_corr(bool is_sub, int64_t gap, void *ctx);
-    int64_t wa = M + (int64_t)llround(Q * log(3.5) / lnB);
-    int64_t wb = M + (int64_t)llround(Q * log(2.2) / lnB);
-    assert(sbp_dom_square_wrapped_op(M, 0, true, wa, wa, test_p95_corr, &cctx) == 0);
-    int64_t wdiff = sbp_dom_square_wrapped_op(M, 0, true, wa, wb, test_p95_corr, &cctx);
-    assert(near_rel(sbp_dom_rpos(&c_log, wdiff), 3.5 - 2.2, 1e-6));
+    /* 8. P88_UnaryWordBounds.v Section 6 sign-mirror mode-map conversion */
+    const unsigned L8 = 8;
+    const int64_t stride = (int64_t)1 << L8;
+    const int64_t MP = (int64_t)f32.msb;
+    assert(sbp_p88_sign_to_log_pos(MP, L8, sbp_p88_log_to_sign_pos(MP, L8, MP + 173)) == MP + 173);
+    int64_t pw = MP + 12345;
+    int64_t prt = sbp_p88_sign_to_log_pos(MP, L8, sbp_p88_log_to_sign_pos(MP, L8, pw));
+    assert(pw - prt >= 0 && pw - prt <= 1);
+    int64_t psum = sbp_p88_index_add(MP, L8, MP + 5 * stride, MP + 7 * stride);
+    assert(psum - MP == 12 * (stride - 1));
+    assert(sbp_p88_sign_to_log_pos(MP, L8, psum) == MP + 12 * stride - 1);
 
-    printf("P00G ReadingDomains + halving/squaring (P95/P85d): all tests PASSED\n");
+    /* 9. AVX2 (or scalar fallback) 8-lane batch kernels vs scalar reference */
+    const size_t LEN = 19; /* covers 2 full 8-lane vectors + 3-lane scalar tail */
+    uint32_t va[19], vb[19], vo[19];
+    uint32_t M32 = (uint32_t)f32.msb;
+    for (size_t i = 0; i < LEN; i++) {
+        int32_t da = (int32_t)((i * 1973u) % 50000u) - 25000;
+        int32_t db = (int32_t)((i * 3191u) % 50000u) - 25000;
+        va[i] = M32 + (uint32_t)da;
+        vb[i] = M32 + (uint32_t)db;
+    }
+    sbp32_dom_line_add_n(M32, va, vb, vo, LEN);
+    for (size_t i = 0; i < LEN; i++) assert(vo[i] == va[i] + vb[i] - M32);
+    sbp32_dom_line_sub_n(M32, va, vb, vo, LEN);
+    for (size_t i = 0; i < LEN; i++) assert(vo[i] == va[i] - vb[i] + M32);
+    sbp32_dom_line_reflect_n(M32, va, vo, LEN);
+    for (size_t i = 0; i < LEN; i++) assert(vo[i] == (M32 + M32) - va[i]);
+    sbp32_dom_ang_add_n(0xFFFFu, va, vb, vo, LEN);
+    for (size_t i = 0; i < LEN; i++) assert(vo[i] == ((va[i] + vb[i]) & 0xFFFFu));
+    sbp32_dom_ang_sub_n(0xFFFFu, va, vb, vo, LEN);
+    for (size_t i = 0; i < LEN; i++) assert(vo[i] == ((va[i] - vb[i]) & 0xFFFFu));
+    sbp32_dom_p88_to_lin_n(M32, L8, va, vo, LEN);
+    for (size_t i = 0; i < LEN; i++)
+        assert(vo[i] == (uint32_t)sbp_p88_log_to_sign_pos((int64_t)M32, L8, (int64_t)va[i]));
+    sbp32_dom_p88_to_log_n(M32, L8, va, vo, LEN);
+    for (size_t i = 0; i < LEN; i++)
+        assert(vo[i] == (uint32_t)sbp_p88_sign_to_log_pos((int64_t)M32, L8, (int64_t)va[i]));
+    sbp32_dom_line_shift_l_n(M32, 3u, va, vo, LEN);
+    for (size_t i = 0; i < LEN; i++)
+        assert(vo[i] == (uint32_t)sbp_dom_line_shift_l((int64_t)M32, (int64_t)va[i], 3u));
+    sbp32_dom_line_shift_r_n(M32, 1u, va, vo, LEN);
+    for (size_t i = 0; i < LEN; i++)
+        assert(vo[i] == (uint32_t)sbp_dom_line_shift_r((int64_t)M32, (int64_t)va[i], 1u));
+
+    printf("P00G ReadingDomains + P88 mode-map + shift_l/shift_r + SIMD batch: all tests PASSED\n");
     return 0;
-}
-
-int64_t test_p95_corr(bool is_sub, int64_t gap, void *ctx) {
-    struct corr_ctx { double Q; double lnB; } *c = (struct corr_ctx *)ctx;
-    double psi = c->lnB * (double)gap / c->Q;
-    double val = is_sub ? log(-expm1(-psi)) : log1p(exp(-psi));
-    return (int64_t)llround(c->Q * val / c->lnB);
 }
