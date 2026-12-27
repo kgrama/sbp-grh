@@ -86,11 +86,13 @@ function sideNav(r) {
       sideLink("#riscv/artifacts", "", "Artifacts & Docs", r.view === "artifacts");
   }
   if (r.tab === "llm") {
-    return `<div class="side-h">LLM on SBP</div>` +
-      sideLink("#llm/overview", "", "Exact Integer Kernels", !r.view || r.view === "overview") +
+    return `<div class="side-h">PolarLLM Cylinder</div>` +
+      sideLink("#llm/overview", "", "Polar8 Two Modes (4:4 / 7:1)", !r.view || r.view === "overview") +
+      sideLink("#llm/gemm", "", "GEMV & Tiled GEMM", r.view === "gemm") +
+      sideLink("#llm/polar", "", "9-Workload PolarLLM", r.view === "polar") +
+      sideLink("#llm/bench", "", "SBP-32 Kernel Speedups", r.view === "bench") +
       sideLink("#llm/lines", "", "N-Series LLM Map", r.view === "lines") +
-      sideLink("#llm/bench", "", "Verified Benchmarks", r.view === "bench") +
-      sideLink("#llm/artifacts", "", "Artifacts & Docs", r.view === "artifacts");
+      sideLink("#llm/artifacts", "", "Artifacts & Benchmarks", r.view === "artifacts");
   }
   if (r.tab === "pubs") {
     return `<div class="side-h">Publications</div>` +
