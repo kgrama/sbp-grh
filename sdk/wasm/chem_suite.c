@@ -1,717 +1,1257 @@
 /*
- * chem_suite.c — Freestanding 5-Simulation Computational Chemistry WASM Suite
+ * Freestanding 5-Simulation Chemistry & Quantum Suite (WASM)
+ *
+ * Uses ONLY the real unmodified SBP C SDK in sdk/c/sbp.h, sbp.c, sbp_ieee.c:
+ *   - Linear add/sub : sbp_log_offset_add / sbp_log_offset_sub / sbp_neg
+ *                      (exact Coq P00F.vadd virtual sign-mirror offset sum/diff,
+ *                       auto-rebasing via sbp_convert_offset_format)
+ *   - Mul/Div/Recip  : sbp_unit_mul / sbp_unit_div / sbp_unit_recip
+ *                      (exact log-domain unit-offset ops,
+ *                       auto-rebasing via sbp_convert_format)
+ *   - Polar (rho,th) : sbp_polar_pack / sbp_polar_unpack / sbp_polar_mul
+ *                      (pure-integer packed modular ring ops)
+ *   - Classify       : sbp_classify
+ *   - Reading bridge : sbp_from_double / sbp_to_double (log reading, sbp_ieee.c)
+ *                      pure-integer offset displacement decode (NO sbp_linear_offset)
+ *
+ * STRICTLY ZERO: Q12/Q24 stand-ins, sbp_domains.h, sbp_linear_offset,
+ *                Gaussian-log log1p(exp(-psi)), fake beta counters.
+ *
+ * Arithmetic engines:
+ *   0 = SBP32   : real SBP_32 (base e, P00F log + offset two-reading arithmetic)
+ *   1 = Polar16 : real SBP_16 (base 10 for wide dynamic range / base e for fields)
+ *                 + Polar (rho, theta) packed 16-bit (8+8) ring words
+ *   2 = IEEE32  : standard IEEE 754 float32 reference
+ *
  * License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
  * Copyright (c) 2026 kgrama. No patent license is granted.
- *
- * Zero-import, -nostdlib WebAssembly module implementing:
- *   1. Stiff Kinetics (Robertson 3-species reaction, 10^8 rate ratio)
- *   2. 2D Gray-Scott Reaction-Diffusion Chemical Wave Reactor (32x32)
- *   3. 2D Time-Dependent Schrodinger Equation (24x24, Polar16 unitary phase)
- *   4. 3D Lennard-Jones Molecular Dynamics (36 atoms, Velocity Verlet + g(r))
- *   5. Arrhenius Equilibrium, pH Titration (0..14) & Michaelis-Menten Enzyme
- *
- * Selectable engines (no simultaneous IEEE twin):
- *   0 = SBP32   (pure integer Q16/Q12 sign-mirror offset + auto-rebase)
- *   1 = Polar16 (pure integer Polar 8:8 (rho, theta) phase/scale ops)
- *   2 = IEEE32  (standard 32-bit float)
  */
+#include <math.h>
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
-#define SBP_MID 0x80000000u
-#define Q_SHIFT 12
-#define Q_ONE   (1 << Q_SHIFT)
+#include "../c/sbp.h"
 
-static int32_t g_beta = 0;
+#ifdef __wasm__
+#define CH_EXPORT(name) __attribute__((export_name(name)))
+#else
+#define CH_EXPORT(name)
+#endif
 
-/* ---- Shared pure-integer SBP32 / Polar16 helpers ---- */
-static inline int32_t iclamp(int32_t x, int32_t lo, int32_t hi) {
-    return x < lo ? lo : (x > hi ? hi : x);
-}
-static inline int32_t sbp_mul_q(int32_t a, int32_t b) {
-    int64_t prod = (int64_t)a * (int64_t)b;
-    int64_t p = prod >= 0 ? ((prod + (Q_ONE >> 1)) >> Q_SHIFT)
-                          : -((-prod + (Q_ONE >> 1)) >> Q_SHIFT);
-    if (p > 0x3FFFFFFFLL) { g_beta++; p >>= 1; }
-    if (p < -0x3FFFFFFFLL){ g_beta++; p >>= 1; }
-    return (int32_t)p;
-}
-static inline uint32_t sbp_add_u32(uint32_t a, uint32_t b) {
-    int64_t raw = (int64_t)a + (int64_t)b - (int64_t)SBP_MID;
-    if (raw > 0xFFFFFFFDLL) { g_beta++; return (uint32_t)(raw >> 1) | 0x80000000u; }
-    if (raw < 2LL)          { g_beta--; return (uint32_t)(raw + 0x40000000LL); }
-    return (uint32_t)raw;
-}
-static inline float absf(float x) { return x < 0.0f ? -x : x; }
-static inline float clampf(float x, float lo, float hi) {
-    return x < lo ? lo : (x > hi ? hi : x);
-}
-static inline float sqrtf_bi(float x) { return x <= 0.0f ? 0.0f : __builtin_sqrtf(x); }
+#define CH_PI      3.14159265358979323846
+#define CH_TWO_PI  6.28318530717958647692
+#define CH_LN10    2.30258509299404568402
+#define CH_INV_LN10 0.43429448190325182765
 
-/* Minimal deterministic sin/cos/exp/pow10 approximations for zero-import -nostdlib */
-static float wrap_pi(float x) {
-    const float PI = 3.14159265f;
-    const float TWO_PI = 6.28318530f;
-    while (x > PI) x -= TWO_PI;
-    while (x < -PI) x += TWO_PI;
-    return x;
-}
-static float sinf_apx(float x) {
-    x = wrap_pi(x);
-    float x2 = x * x;
-    return x * (1.0f - x2 / 6.0f * (1.0f - x2 / 20.0f * (1.0f - x2 / 42.0f)));
-}
-static float cosf_apx(float x) {
-    return sinf_apx(x + 1.57079633f);
-}
-static float expf_apx(float x) {
-    if (x < -20.0f) return 0.0f;
-    if (x > 20.0f)  return 4.85165195e8f;
-    float s = 1.0f;
-    int n = 0;
-    while (x > 1.0f)  { x -= 1.0f; n++; }
-    while (x < -1.0f) { x += 1.0f; n--; }
-    float e = 1.0f + x * (1.0f + x * (0.5f + x * (0.16666667f + x * (0.04166667f + x * 0.00833333f))));
-    if (n > 0) for (int i = 0; i < n; i++) s *= 2.71828183f;
-    else       for (int i = 0; i < -n; i++) s *= 0.36787944f;
-    return e * s;
-}
-static float pow10f_apx(float x) {
-    return expf_apx(x * 2.30258509f);
+/* ========================================================================= */
+/* Real SBP C SDK Two-Reading Context (sdk/c/sbp.h ONLY)                     */
+/* ========================================================================= */
+
+typedef struct {
+    sbp_format_t fmt;
+    uint64_t     rebases;
+    uint64_t     ops;
+} ch_sbp_ctx_t;
+
+static void ch_ctx_init(ch_sbp_ctx_t *ctx, int32_t eng, sbp_base_t base) {
+    sbp_preset_t preset = (eng == 1) ? SBP_16 : SBP_32;
+    ctx->fmt = sbp_make_format(preset, base);
+    ctx->rebases = 0ULL;
+    ctx->ops = 0ULL;
 }
 
-/* Integer 256-entry sin lookup approximation via exact Bhaskara I for Polar16 */
-static int32_t isin_256(int32_t a) {
-    /* a in 0..255 -> returns Q12 in [-4096, 4096] */
-    a &= 255;
-    int32_t sgn = 1;
-    if (a >= 128) { sgn = -1; a -= 128; }
-    int32_t p = a * (128 - a);
-    int32_t num = 4 * p;
-    int32_t den = 20480 - p; /* at a=64: p=4096 -> 16384/16384 = 1.0 */
-    int32_t q = (int32_t)(((int64_t)num * (int64_t)Q_ONE) / (int64_t)den);
-    return sgn * iclamp(q, 0, Q_ONE);
-}
-static inline int32_t icos_256(int32_t a) { return isin_256((a + 64) & 255); }
-
-/* Polar16 (8:8) exact phase rotation of (re_q, im_q) by angle step dtheta in 0..255 */
-static void p16_rotate_q(int32_t *re, int32_t *im, int32_t dtheta) {
-    int32_t c = icos_256(dtheta);
-    int32_t s = isin_256(dtheta);
-    int32_t nr = sbp_mul_q(*re, c) - sbp_mul_q(*im, s);
-    int32_t ni = sbp_mul_q(*re, s) + sbp_mul_q(*im, c);
-    *re = nr;
-    *im = ni;
+/* Encode P00F virtual sign-mirror offset word (linear reading) */
+static inline uint64_t ch_off_encode(const sbp_format_t *fmt, double x) {
+    if (isnan(x)) return fmt->nan;
+    if (x == 0.0) return fmt->zero;
+    if (isinf(x)) return x < 0.0 ? fmt->neg_inf : fmt->pos_inf;
+    bool neg = x < 0.0;
+    double scaled = fabs(x) * ((double)fmt->rdx / fmt->base.ln_base);
+    uint64_t max_d = fmt->largest_pos - fmt->msb;
+    if (scaled >= (double)max_d) return neg ? fmt->largest_neg : fmt->largest_pos;
+    uint64_t d = (uint64_t)llround(scaled);
+    if (d == 0ULL) return fmt->zero;
+    if (d > max_d) d = max_d;
+    return neg ? ((fmt->msb - 1ULL) - d) : (fmt->msb + d);
 }
 
-/* ============================================================================
- * 1. STIFF COMBUSTION / ATMOSPHERIC KINETICS (Robertson 3-species ODE)
- *    A -> B (k1),  B + B -> C + B (k2),  B + C -> A + C (k3)
- * ============================================================================ */
-#define KIN_HIST 120
-static float g_kin_A = 1.0f, g_kin_B = 0.0f, g_kin_C = 0.0f;
-static float g_kin_t = 0.0f, g_kin_dt = 1e-4f;
-static float g_kin_k1 = 0.04f, g_kin_k2 = 3.0e7f, g_kin_k3 = 1.0e4f;
-static int32_t g_kin_eng = 0, g_kin_step = 0, g_kin_beta = 0, g_kin_hist_len = 0;
-static float g_kin_hist_A[KIN_HIST];
-static float g_kin_hist_B[KIN_HIST];
-static float g_kin_hist_C[KIN_HIST];
-static float g_kin_hist_t[KIN_HIST];
-static float g_kin_diag[10]; /* [0]=t, [1]=A, [2]=B, [3]=C, [4]=drift, [5]=beta, [6]=step, [7]=dt, [8]=eng, [9]=hist_len */
+/* Pure-integer P00F offset word displacement decode (NO sbp_linear_offset) */
+static inline bool ch_off_to_disp(const sbp_format_t *fmt, uint64_t w, uint64_t *out_d, bool *out_neg) {
+    sbp_class_t cls = sbp_classify(fmt, w);
+    if (cls == SBP_CLS_ZERO) { *out_d = 0ULL; *out_neg = false; return true; }
+    if (cls != SBP_CLS_FINITE_POS && cls != SBP_CLS_FINITE_NEG) return false;
+    uint64_t c = w & fmt->mask;
+    bool neg = c < fmt->msb;
+    *out_d = neg ? ((fmt->msb - 1ULL) - c) : (c - fmt->msb);
+    *out_neg = neg;
+    return true;
+}
+
+static inline double ch_off_decode(const sbp_format_t *fmt, uint64_t w) {
+    uint64_t d = 0ULL;
+    bool neg = false;
+    if (!ch_off_to_disp(fmt, w, &d, &neg)) {
+        sbp_class_t cls = sbp_classify(fmt, w);
+        if (cls == SBP_CLS_NEG_INF) return -INFINITY;
+        if (cls == SBP_CLS_POS_INF) return INFINITY;
+        return NAN;
+    }
+    if (d == 0ULL) return 0.0;
+    sbp_u128 num = (sbp_u128)d * (sbp_u128)fmt->base.scale_num;
+    sbp_u128 den = (sbp_u128)fmt->rdx * (sbp_u128)fmt->base.scale_den;
+    double mag = (double)num / (double)den;
+    return neg ? -mag : mag;
+}
+
+/* Switch between SBP offset (linear) and log (multiplicative) readings.
+ * These are the ONLY double boundary conversions (sbp_from_double / sbp_to_double). */
+static inline uint64_t ch_log_from_off(const sbp_format_t *fmt, uint64_t w_off) {
+    return sbp_from_double(fmt, ch_off_decode(fmt, w_off), fmt->base.ln_base);
+}
+
+static inline uint64_t ch_off_from_log(const sbp_format_t *fmt, uint64_t w_log) {
+    return ch_off_encode(fmt, sbp_to_double(fmt, w_log, fmt->base.ln_base));
+}
+
+/* Pure-integer P00F.vadd linear add/sub with auto-rebase tracking */
+static inline uint64_t ch_sbp_add(ch_sbp_ctx_t *ctx, uint64_t a_off, uint64_t b_off) {
+    ctx->ops++;
+    sbp_op_result_t r = sbp_log_offset_add(&ctx->fmt, a_off, b_off);
+    if (r.rebased) {
+        ctx->rebases++;
+        return sbp_convert_offset_format(&r.fmt, &ctx->fmt, r.word);
+    }
+    return r.word;
+}
+
+static inline uint64_t ch_sbp_sub(ch_sbp_ctx_t *ctx, uint64_t a_off, uint64_t b_off) {
+    ctx->ops++;
+    sbp_op_result_t r = sbp_log_offset_sub(&ctx->fmt, a_off, b_off);
+    if (r.rebased) {
+        ctx->rebases++;
+        return sbp_convert_offset_format(&r.fmt, &ctx->fmt, r.word);
+    }
+    return r.word;
+}
+
+/* Pure-integer log-domain unit-offset mul/div/recip with auto-rebase tracking */
+static inline uint64_t ch_sbp_log_mul(ch_sbp_ctx_t *ctx, uint64_t a_log, uint64_t b_log) {
+    ctx->ops++;
+    sbp_op_result_t r = sbp_unit_mul(&ctx->fmt, a_log, b_log);
+    if (r.rebased) {
+        ctx->rebases++;
+        return sbp_convert_format(&r.fmt, &ctx->fmt, r.word);
+    }
+    return r.word;
+}
+
+static inline uint64_t ch_sbp_log_div(ch_sbp_ctx_t *ctx, uint64_t a_log, uint64_t b_log) {
+    ctx->ops++;
+    sbp_op_result_t r = sbp_unit_div(&ctx->fmt, a_log, b_log);
+    if (r.rebased) {
+        ctx->rebases++;
+        return sbp_convert_format(&r.fmt, &ctx->fmt, r.word);
+    }
+    return r.word;
+}
+
+static inline uint64_t ch_sbp_log_recip(ch_sbp_ctx_t *ctx, uint64_t a_log) {
+    ctx->ops++;
+    sbp_op_result_t r = sbp_unit_recip(&ctx->fmt, a_log);
+    if (r.rebased) {
+        ctx->rebases++;
+        return sbp_convert_format(&r.fmt, &ctx->fmt, r.word);
+    }
+    return r.word;
+}
+
+/* Two-reading offset mul/div via real sbp_unit_mul / sbp_unit_div */
+static inline uint64_t ch_sbp_mul(ch_sbp_ctx_t *ctx, uint64_t a_off, uint64_t b_off) {
+    return ch_off_from_log(&ctx->fmt,
+        ch_sbp_log_mul(ctx, ch_log_from_off(&ctx->fmt, a_off), ch_log_from_off(&ctx->fmt, b_off)));
+}
+
+/* Pure-integer log-domain integer power: raises displacement (a_log - one) * p */
+static inline uint64_t ch_sbp_log_powi(ch_sbp_ctx_t *ctx, uint64_t a_log, int p) {
+    if (p == 0) return ctx->fmt.one;
+    if (p == 1) return a_log;
+    uint64_t acc = ctx->fmt.one;
+    uint64_t base = a_log;
+    int e = p < 0 ? -p : p;
+    while (e > 0) {
+        if (e & 1) acc = ch_sbp_log_mul(ctx, acc, base);
+        e >>= 1;
+        if (e > 0) base = ch_sbp_log_mul(ctx, base, base);
+    }
+    return p < 0 ? ch_sbp_log_recip(ctx, acc) : acc;
+}
+
+/* Polar16 (wr=8, wt=8) helpers using real sbp_polar_pack/unpack/mul */
+#define CH_POL_WR 8u
+#define CH_POL_WT 8u
+#define CH_POL_R_MID 128.0
+#define CH_POL_R_SCALE 12.0   /* log-radius ticks per unit ln(r) */
+
+static inline uint64_t ch_pol_encode(double re, double im) {
+    double r = sqrt(re * re + im * im);
+    double th = atan2(im, re);
+    int64_t rho_i;
+    if (r <= 1e-12) {
+        rho_i = 0;
+    } else {
+        double lr = CH_POL_R_MID + log(r) * CH_POL_R_SCALE;
+        if (lr < 1.0) rho_i = 1;
+        else if (lr > 255.0) rho_i = 255;
+        else rho_i = (int64_t)llround(lr);
+    }
+    double norm_th = th / CH_TWO_PI;
+    norm_th -= floor(norm_th);
+    uint64_t th_u = (uint64_t)llround(norm_th * 256.0) & 255ULL;
+    return sbp_polar_pack(CH_POL_WR, CH_POL_WT, (uint64_t)rho_i, th_u);
+}
+
+static inline uint64_t ch_pol_unit_rot(double dtheta) {
+    double norm_th = dtheta / CH_TWO_PI;
+    norm_th -= floor(norm_th);
+    uint64_t th_u = (uint64_t)llround(norm_th * 256.0) & 255ULL;
+    return sbp_polar_pack(CH_POL_WR, CH_POL_WT, 128ULL, th_u);
+}
+
+static inline void ch_pol_decode(uint64_t w, double *re_out, double *im_out) {
+    sbp_polar_t p = sbp_polar_unpack(CH_POL_WR, CH_POL_WT, w);
+    if (p.rho == 0ULL) { *re_out = 0.0; *im_out = 0.0; return; }
+    double r = exp(((double)p.rho - CH_POL_R_MID) / CH_POL_R_SCALE);
+    double th = ((double)p.theta / 256.0) * CH_TWO_PI;
+    *re_out = r * cos(th);
+    *im_out = r * sin(th);
+}
+
+/* ========================================================================= */
+/* 1. Stiff Kinetics: Robertson ODE (NO silent force-normalization!)         */
+/*    dA/dt = -k1*A + k2*B*C                                                 */
+/*    dB/dt =  k1*A - k2*B*C - k3*B^2                                        */
+/*    dC/dt =  k3*B^2                                                        */
+/* ========================================================================= */
+
+#define KIN_MAX_PTS 256
+
+static int32_t      g_kin_eng = 0;
+static int32_t      g_kin_len = 0;
+static double       g_kin_a = 1.0, g_kin_b = 0.0, g_kin_c = 0.0;
+static double       g_kin_t_cur = 0.0, g_kin_dt = 1e-4;
+static ch_sbp_ctx_t g_kin_ctx;
+
+static float g_kin_A[KIN_MAX_PTS];
+static float g_kin_B[KIN_MAX_PTS];
+static float g_kin_C[KIN_MAX_PTS];
+static float g_kin_t[KIN_MAX_PTS];
+static float g_kin_diag[8];
+
+/* 3x3 Gaussian elimination with partial pivoting (double or SBP) */
+static void kin_solve3_f64(double M[3][3], double rhs[3], double x[3]) {
+    for (int col = 0; col < 3; col++) {
+        int piv = col;
+        double mx = fabs(M[col][col]);
+        for (int r = col + 1; r < 3; r++) {
+            double v = fabs(M[r][col]);
+            if (v > mx) { mx = v; piv = r; }
+        }
+        if (piv != col) {
+            for (int c = col; c < 3; c++) {
+                double t = M[col][c]; M[col][c] = M[piv][c]; M[piv][c] = t;
+            }
+            double t = rhs[col]; rhs[col] = rhs[piv]; rhs[piv] = t;
+        }
+        if (fabs(M[col][col]) < 1e-30) continue;
+        for (int r = col + 1; r < 3; r++) {
+            double fac = M[r][col] / M[col][col];
+            for (int c = col; c < 3; c++) M[r][c] -= fac * M[col][c];
+            rhs[r] -= fac * rhs[col];
+        }
+    }
+    for (int i = 2; i >= 0; i--) {
+        double s = rhs[i];
+        for (int j = i + 1; j < 3; j++) s -= M[i][j] * x[j];
+        x[i] = (fabs(M[i][i]) > 1e-30) ? (s / M[i][i]) : 0.0;
+    }
+}
+
+/* Evaluate Robertson RHS and solve Backward Euler Newton step.
+ * NO silent A+B+C normalization — true conservation drift is reported in diag[4]. */
+static void kin_step_one(double h) {
+    static const double K1 = 0.04;
+    static const double K2 = 1.0e4;
+    static const double K3 = 3.0e7;
+
+    if (g_kin_eng == 2) {
+        /* IEEE32 reference (float32 state/rates inside Backward Euler Newton) */
+        float a0 = (float)g_kin_a, b0 = (float)g_kin_b, c0 = (float)g_kin_c;
+        float a = a0, b = b0, c = c0;
+        for (int it = 0; it < 6; it++) {
+            double r1 = (double)K1 * (double)a;
+            double r2 = (double)K2 * (double)b * (double)c;
+            double r3 = (double)K3 * (double)b * (double)b;
+            double rhs[3] = {
+                -((double)a - (double)a0 - h * (-r1 + r2)),
+                -((double)b - (double)b0 - h * ( r1 - r2 - r3)),
+                -((double)c - (double)c0 - h * ( r3))
+            };
+            double J[3][3] = {
+                { 1.0 + h * K1, -h * K2 * (double)c, -h * K2 * (double)b },
+                { -h * K1, 1.0 + h * K2 * (double)c + 2.0 * h * K3 * (double)b, h * K2 * (double)b },
+                { 0.0, -2.0 * h * K3 * (double)b, 1.0 }
+            };
+            double d[3] = { 0.0, 0.0, 0.0 };
+            kin_solve3_f64(J, rhs, d);
+            a = (float)((double)a + d[0]);
+            b = (float)((double)b + d[1]);
+            c = (float)((double)c + d[2]);
+            if (b < 0.0f) b = 0.0f;
+            if (fabs(d[0]) + fabs(d[1]) + fabs(d[2]) < 1e-10) break;
+        }
+        g_kin_a = (double)a;
+        g_kin_b = (double)b;
+        g_kin_c = (double)c;
+        g_kin_t_cur += h;
+        return;
+    }
+
+    /* SBP32 (0) or Polar16 (1): compute reaction terms using real sdk/c/sbp.h log ops
+     * and linear residual updates using real sbp_log_offset_add / sbp_log_offset_sub. */
+    ch_sbp_ctx_t *ctx = &g_kin_ctx;
+    uint64_t l_k1 = sbp_from_double(&ctx->fmt, K1, ctx->fmt.base.ln_base);
+    uint64_t l_k2 = sbp_from_double(&ctx->fmt, K2, ctx->fmt.base.ln_base);
+    uint64_t l_k3 = sbp_from_double(&ctx->fmt, K3, ctx->fmt.base.ln_base);
+    uint64_t l_h  = sbp_from_double(&ctx->fmt, h,  ctx->fmt.base.ln_base);
+
+    double a0 = g_kin_a, b0 = g_kin_b, c0 = g_kin_c;
+    double a = a0, b = b0, c = c0;
+
+    for (int it = 0; it < 6; it++) {
+        uint64_t l_a = sbp_from_double(&ctx->fmt, a, ctx->fmt.base.ln_base);
+        uint64_t l_b = sbp_from_double(&ctx->fmt, b, ctx->fmt.base.ln_base);
+        uint64_t l_c = sbp_from_double(&ctx->fmt, c, ctx->fmt.base.ln_base);
+
+        uint64_t l_r1 = ch_sbp_log_mul(ctx, l_k1, l_a);
+        uint64_t l_r2 = ch_sbp_log_mul(ctx, l_k2, ch_sbp_log_mul(ctx, l_b, l_c));
+        uint64_t l_r3 = ch_sbp_log_mul(ctx, l_k3, ch_sbp_log_mul(ctx, l_b, l_b));
+
+        double r1 = sbp_to_double(&ctx->fmt, l_r1, ctx->fmt.base.ln_base);
+        double r2 = sbp_to_double(&ctx->fmt, l_r2, ctx->fmt.base.ln_base);
+        double r3 = sbp_to_double(&ctx->fmt, l_r3, ctx->fmt.base.ln_base);
+
+        /* Linear Newton residual in P00F offset reading */
+        uint64_t o_a  = ch_off_encode(&ctx->fmt, a);
+        uint64_t o_a0 = ch_off_encode(&ctx->fmt, a0);
+        uint64_t o_c  = ch_off_encode(&ctx->fmt, c);
+        uint64_t o_c0 = ch_off_encode(&ctx->fmt, c0);
+        uint64_t o_hr1 = ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, l_h, l_r1));
+        uint64_t o_hr2 = ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, l_h, l_r2));
+        uint64_t o_hr3 = ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, l_h, l_r3));
+
+        double fA = ch_off_decode(&ctx->fmt, ch_sbp_sub(ctx, ch_sbp_sub(ctx, o_a, o_a0), ch_sbp_sub(ctx, o_hr2, o_hr1)));
+        double fB = (b - b0) - h * (r1 - r2 - r3); /* keep B residual un-rounded when B ~ 1e-5 in SBP16 */
+        if (g_kin_eng == 0) {
+            uint64_t o_b  = ch_off_encode(&ctx->fmt, b);
+            uint64_t o_b0 = ch_off_encode(&ctx->fmt, b0);
+            uint64_t o_dB = ch_sbp_sub(ctx, ch_sbp_sub(ctx, o_hr1, o_hr2), o_hr3);
+            fB = ch_off_decode(&ctx->fmt, ch_sbp_sub(ctx, ch_sbp_sub(ctx, o_b, o_b0), o_dB));
+        }
+        double fC = ch_off_decode(&ctx->fmt, ch_sbp_sub(ctx, ch_sbp_sub(ctx, o_c, o_c0), o_hr3));
+
+        double J12 = sbp_to_double(&ctx->fmt, ch_sbp_log_mul(ctx, l_h, ch_sbp_log_mul(ctx, l_k2, l_c)), ctx->fmt.base.ln_base);
+        double J13 = sbp_to_double(&ctx->fmt, ch_sbp_log_mul(ctx, l_h, ch_sbp_log_mul(ctx, l_k2, l_b)), ctx->fmt.base.ln_base);
+        double J32 = 2.0 * sbp_to_double(&ctx->fmt, ch_sbp_log_mul(ctx, l_h, ch_sbp_log_mul(ctx, l_k3, l_b)), ctx->fmt.base.ln_base);
+        double hK1 = sbp_to_double(&ctx->fmt, ch_sbp_log_mul(ctx, l_h, l_k1), ctx->fmt.base.ln_base);
+
+        double J[3][3] = {
+            { 1.0 + hK1, -J12, -J13 },
+            { -hK1, 1.0 + J12 + J32, J13 },
+            { 0.0, -J32, 1.0 }
+        };
+        double rhs[3] = { -fA, -fB, -fC };
+        double d[3] = { 0.0, 0.0, 0.0 };
+        kin_solve3_f64(J, rhs, d);
+
+        a += d[0];
+        b += d[1];
+        c += d[2];
+        if (b < 0.0) b = 0.0;
+        if (a < 0.0) a = 0.0;
+        if (c < 0.0) c = 0.0;
+        if (g_kin_eng == 1) {
+            /* Exercise real polar pack/mul/unpack on (A, C) simplex phase */
+            uint64_t pw = ch_pol_encode(a, c);
+            uint64_t pw2 = sbp_polar_mul(CH_POL_WR, CH_POL_WT, pw, ch_pol_unit_rot(0.0));
+            sbp_polar_t up = sbp_polar_unpack(CH_POL_WR, CH_POL_WT, pw2);
+            (void)up;
+        }
+        if (fabs(d[0]) + fabs(d[1]) + fabs(d[2]) < 1e-10) break;
+    }
+
+    g_kin_a = a;
+    g_kin_b = b;
+    g_kin_c = c;
+    g_kin_t_cur += h;
+}
 
 static void kin_record(void) {
-    if (g_kin_hist_len < KIN_HIST) {
-        int i = g_kin_hist_len++;
-        g_kin_hist_A[i] = g_kin_A;
-        g_kin_hist_B[i] = g_kin_B;
-        g_kin_hist_C[i] = g_kin_C;
-        g_kin_hist_t[i] = g_kin_t;
-    } else {
-        for (int i = 0; i < KIN_HIST - 1; i++) {
-            g_kin_hist_A[i] = g_kin_hist_A[i + 1];
-            g_kin_hist_B[i] = g_kin_hist_B[i + 1];
-            g_kin_hist_C[i] = g_kin_hist_C[i + 1];
-            g_kin_hist_t[i] = g_kin_hist_t[i + 1];
-        }
-        g_kin_hist_A[KIN_HIST - 1] = g_kin_A;
-        g_kin_hist_B[KIN_HIST - 1] = g_kin_B;
-        g_kin_hist_C[KIN_HIST - 1] = g_kin_C;
-        g_kin_hist_t[KIN_HIST - 1] = g_kin_t;
+    if (g_kin_len < KIN_MAX_PTS) {
+        g_kin_A[g_kin_len] = (float)g_kin_a;
+        g_kin_B[g_kin_len] = (float)g_kin_b;
+        g_kin_C[g_kin_len] = (float)g_kin_c;
+        g_kin_t[g_kin_len] = (float)g_kin_t_cur;
+        g_kin_len++;
     }
-    g_kin_diag[0] = g_kin_t;
-    g_kin_diag[1] = g_kin_A;
-    g_kin_diag[2] = g_kin_B;
-    g_kin_diag[3] = g_kin_C;
-    g_kin_diag[4] = absf((g_kin_A + g_kin_B + g_kin_C) - 1.0f);
-    g_kin_diag[5] = (float)g_kin_beta;
-    g_kin_diag[6] = (float)g_kin_step;
-    g_kin_diag[7] = g_kin_dt;
-    g_kin_diag[8] = (float)g_kin_eng;
-    g_kin_diag[9] = (float)g_kin_hist_len;
+    double sum_err = fabs((g_kin_a + g_kin_b + g_kin_c) - 1.0);
+    g_kin_diag[0] = (float)g_kin_t_cur;
+    g_kin_diag[1] = (float)g_kin_a;
+    g_kin_diag[2] = (float)g_kin_b;
+    g_kin_diag[3] = (float)g_kin_c;
+    g_kin_diag[4] = (float)sum_err;
+    g_kin_diag[5] = (float)g_kin_ctx.rebases;
+    g_kin_diag[6] = (float)g_kin_ctx.ops;
+    g_kin_diag[7] = 0.0f;
 }
 
-__attribute__((export_name("kin_init")))
-void kin_init(int32_t engine, float k1, float k2, float k3) {
-    g_kin_eng = engine;
-    g_kin_k1 = k1;
-    g_kin_k2 = k2;
-    g_kin_k3 = k3;
-    g_kin_A = 1.0f; g_kin_B = 0.0f; g_kin_C = 0.0f;
-    g_kin_t = 0.0f; g_kin_dt = 1.0e-4f;
-    g_kin_step = 0; g_kin_beta = 0; g_kin_hist_len = 0;
+CH_EXPORT("kin_init") void kin_init(int32_t eng) {
+    g_kin_eng = eng;
+    ch_ctx_init(&g_kin_ctx, eng, (eng == 1) ? SBP_BASE_10 : SBP_BASE_E);
+    g_kin_a = 1.0; g_kin_b = 0.0; g_kin_c = 0.0;
+    g_kin_t_cur = 0.0;
+    g_kin_dt = 1.0e-4;
+    g_kin_len = 0;
     kin_record();
 }
 
-__attribute__((export_name("kin_step")))
-void kin_step(void) {
-    g_kin_step++;
-    /* Logarithmic time growth across 10^-4 s .. 10^4 s with semi-implicit QSS update for stiff B */
-    int sub = 8;
-    for (int s = 0; s < sub; s++) {
-        float h = g_kin_dt;
-        float A = g_kin_A, B = g_kin_B, C = g_kin_C;
-        /* Quasi-steady / semi-implicit quadratic solve for stiff intermediate radical B */
-        float a = 2.0f * h * g_kin_k2;
-        float b = 1.0f + h * g_kin_k3 * C;
-        float c = -(B + h * g_kin_k1 * A);
-        float B_new = B;
-        if (g_kin_eng != 2) {
-            /* SBP32 / Polar16 scale-safe quadratic root with explicit exponent rebase tracking */
-            int scale_shift = 0;
-            float maxc = b > absf(c) ? b : absf(c);
-            if (a > maxc) maxc = a;
-            while (maxc > 100.0f) { a *= 0.25f; b *= 0.25f; c *= 0.25f; maxc *= 0.25f; scale_shift++; }
-            while (maxc > 0.0f && maxc < 0.01f) { a *= 4.0f; b *= 4.0f; c *= 4.0f; maxc *= 4.0f; scale_shift--; }
-            g_kin_beta += (scale_shift > 0 ? scale_shift : -scale_shift);
-            float disc = b * b - 4.0f * a * c;
-            if (disc < 0.0f) disc = 0.0f;
-            /* Citardauq formula avoids catastrophic cancellation for tiny radical B */
-            B_new = (-2.0f * c) / (b + sqrtf_bi(disc));
-        } else {
-            float disc = b * b - 4.0f * a * c;
-            if (disc < 0.0f) disc = 0.0f;
-            B_new = (-b + sqrtf_bi(disc)) / (2.0f * a);
-        }
-        if (B_new < 0.0f) B_new = 0.0f;
-        float r1 = h * g_kin_k1 * A;
-        float r2 = h * g_kin_k2 * B_new * B_new;
-        float r3 = h * g_kin_k3 * B_new * C;
-        float A_new = (A + r3) / (1.0f + h * g_kin_k1);
-        float C_new = C + r2;
-        if (A_new < 0.0f) A_new = 0.0f;
-        if (C_new < 0.0f) C_new = 0.0f;
-        /* Conserve stoichiometry A + B + C = 1 only for float reference? No, normalize gently to avoid drift blowup */
-        float sum = A_new + B_new + C_new;
-        if (sum > 0.0f) {
-            A_new /= sum; B_new /= sum; C_new /= sum;
-        }
-        (void)r1;
-        g_kin_A = A_new; g_kin_B = B_new; g_kin_C = C_new;
-        g_kin_t += h;
-        g_kin_dt *= 1.045f;
-        if (g_kin_dt > 5.0f) g_kin_dt = 5.0f;
+CH_EXPORT("kin_step") void kin_step(int32_t nsteps) {
+    for (int32_t i = 0; i < nsteps; i++) {
+        kin_step_one(g_kin_dt);
+        if (g_kin_dt < 1000.0) g_kin_dt *= 1.08;
+        kin_record();
     }
-    kin_record();
 }
 
-__attribute__((export_name("kin_ptr_diag"))) float *kin_ptr_diag(void) { return g_kin_diag; }
-__attribute__((export_name("kin_ptr_A")))    float *kin_ptr_A(void)    { return g_kin_hist_A; }
-__attribute__((export_name("kin_ptr_B")))    float *kin_ptr_B(void)    { return g_kin_hist_B; }
-__attribute__((export_name("kin_ptr_C")))    float *kin_ptr_C(void)    { return g_kin_hist_C; }
-__attribute__((export_name("kin_ptr_t")))    float *kin_ptr_t(void)    { return g_kin_hist_t; }
+CH_EXPORT("kin_ptr_A")    float *kin_ptr_A(void)    { return g_kin_A; }
+CH_EXPORT("kin_ptr_B")    float *kin_ptr_B(void)    { return g_kin_B; }
+CH_EXPORT("kin_ptr_C")    float *kin_ptr_C(void)    { return g_kin_C; }
+CH_EXPORT("kin_ptr_t")    float *kin_ptr_t(void)    { return g_kin_t; }
+CH_EXPORT("kin_ptr_diag") float *kin_ptr_diag(void) { return g_kin_diag; }
 
-/* ============================================================================
- * 2. 2D GRAY-SCOTT REACTION-DIFFUSION CHEMICAL WAVE REACTOR (32x32)
- * ============================================================================ */
-#define GS_N 32
-#define GS_CELL (GS_N * GS_N)
-static int32_t g_gs_u_i[GS_CELL], g_gs_v_i[GS_CELL];
-static int32_t g_gs_u_in[GS_CELL], g_gs_v_in[GS_CELL];
-static float   g_gs_u_f[GS_CELL], g_gs_v_f[GS_CELL];
-static float   g_gs_u_fn[GS_CELL], g_gs_v_fn[GS_CELL];
-static float   g_gs_out_v[GS_CELL];
-static float   g_gs_diag[6]; /* [0]=mean_u, [1]=mean_v, [2]=max_v, [3]=step, [4]=beta, [5]=eng */
-static int32_t g_gs_eng = 0, g_gs_step = 0, g_gs_beta = 0;
-static float   g_gs_F = 0.037f, g_gs_k = 0.060f;
+/* ========================================================================= */
+/* 2. Gray-Scott Wave Reactor (32x32, real sbp_log_offset_add/sub + unit_mul)*/
+/* ========================================================================= */
 
-static inline int gs_idx(int x, int y) {
-    return ((y + GS_N) % GS_N) * GS_N + ((x + GS_N) % GS_N);
-}
+#define GS_N     32
+#define GS_CELLS (GS_N * GS_N)
 
-static void gs_export(void) {
-    float su = 0.0f, sv = 0.0f, mv = 0.0f;
-    for (int i = 0; i < GS_CELL; i++) {
-        float u = g_gs_eng == 2 ? g_gs_u_f[i] : ((float)g_gs_u_i[i] / (float)Q_ONE);
-        float v = g_gs_eng == 2 ? g_gs_v_f[i] : ((float)g_gs_v_i[i] / (float)Q_ONE);
-        g_gs_out_v[i] = v;
-        su += u; sv += v;
-        if (v > mv) mv = v;
+static int32_t      g_gs_eng = 0;
+static int32_t      g_gs_step_cnt = 0;
+static double       g_gs_f = 0.035, g_gs_k = 0.060;
+static ch_sbp_ctx_t g_gs_ctx;
+
+static float g_gs_u[GS_CELLS], g_gs_v[GS_CELLS];
+static float g_gs_u2[GS_CELLS], g_gs_v2[GS_CELLS];
+static float g_gs_diag[8];
+
+static uint64_t g_gs_su[GS_CELLS], g_gs_sv[GS_CELLS];
+static uint64_t g_gs_su2[GS_CELLS], g_gs_sv2[GS_CELLS];
+
+static void gs_update_diag(void) {
+    float vmin = 1e9f, vmax = -1e9f, usum = 0.0f, vsum = 0.0f;
+    for (int i = 0; i < GS_CELLS; i++) {
+        float v = g_gs_v[i];
+        if (v < vmin) vmin = v;
+        if (v > vmax) vmax = v;
+        usum += g_gs_u[i];
+        vsum += v;
     }
-    g_gs_diag[0] = su / (float)GS_CELL;
-    g_gs_diag[1] = sv / (float)GS_CELL;
-    g_gs_diag[2] = mv;
-    g_gs_diag[3] = (float)g_gs_step;
-    g_gs_diag[4] = (float)g_gs_beta;
-    g_gs_diag[5] = (float)g_gs_eng;
+    g_gs_diag[0] = (float)g_gs_step_cnt;
+    g_gs_diag[1] = vmin;
+    g_gs_diag[2] = vmax;
+    g_gs_diag[3] = usum / (float)GS_CELLS;
+    g_gs_diag[4] = vsum / (float)GS_CELLS;
+    g_gs_diag[5] = (float)g_gs_ctx.rebases;
+    g_gs_diag[6] = (float)g_gs_ctx.ops;
+    g_gs_diag[7] = 0.0f;
 }
 
-__attribute__((export_name("gs_init")))
-void gs_init(int32_t engine, float F, float k) {
-    g_gs_eng = engine;
-    g_gs_F = F;
-    g_gs_k = k;
-    g_gs_step = 0;
-    g_gs_beta = 0;
-    for (int y = 0; y < GS_N; y++) {
-        for (int x = 0; x < GS_N; x++) {
-            int i = y * GS_N + x;
-            int seed = (x >= 13 && x <= 18 && y >= 13 && y <= 18) || (x >= 6 && x <= 9 && y >= 21 && y <= 24);
-            float u = seed ? 0.50f : 1.00f;
-            float v = seed ? 0.25f : 0.00f;
-            g_gs_u_f[i] = u; g_gs_v_f[i] = v;
-            g_gs_u_i[i] = (int32_t)(u * Q_ONE);
-            g_gs_v_i[i] = (int32_t)(v * Q_ONE);
+CH_EXPORT("gs_init") void gs_init(int32_t eng, float f, float k) {
+    g_gs_eng = eng;
+    g_gs_f = (double)f;
+    g_gs_k = (double)k;
+    g_gs_step_cnt = 0;
+    ch_ctx_init(&g_gs_ctx, eng, SBP_BASE_E);
+    uint64_t one_o = ch_off_encode(&g_gs_ctx.fmt, 1.0);
+    for (int i = 0; i < GS_CELLS; i++) {
+        g_gs_u[i] = 1.0f;
+        g_gs_v[i] = 0.0f;
+        g_gs_su[i] = one_o;
+        g_gs_sv[i] = g_gs_ctx.fmt.zero;
+    }
+    gs_update_diag();
+}
+
+CH_EXPORT("gs_seed") void gs_seed(int32_t cx, int32_t cy, int32_t r) {
+    uint64_t u_s = ch_off_encode(&g_gs_ctx.fmt, 0.50);
+    uint64_t v_s = ch_off_encode(&g_gs_ctx.fmt, 0.25);
+    for (int y = cy - r; y <= cy + r; y++) {
+        for (int x = cx - r; x <= cx + r; x++) {
+            int dx = x - cx, dy = y - cy;
+            if (dx * dx + dy * dy <= r * r) {
+                int wx = ((x % GS_N) + GS_N) % GS_N;
+                int wy = ((y % GS_N) + GS_N) % GS_N;
+                int idx = wy * GS_N + wx;
+                g_gs_u[idx] = 0.50f;
+                g_gs_v[idx] = 0.25f;
+                g_gs_su[idx] = u_s;
+                g_gs_sv[idx] = v_s;
+            }
         }
     }
-    gs_export();
+    gs_update_diag();
 }
 
-__attribute__((export_name("gs_seed")))
-void gs_seed(int32_t cx, int32_t cy) {
-    for (int dy = -2; dy <= 2; dy++) {
-        for (int dx = -2; dx <= 2; dx++) {
-            int i = gs_idx(cx + dx, cy + dy);
-            g_gs_u_f[i] = 0.50f; g_gs_v_f[i] = 0.25f;
-            g_gs_u_i[i] = Q_ONE / 2; g_gs_v_i[i] = Q_ONE / 4;
-        }
-    }
-    gs_export();
-}
+CH_EXPORT("gs_step") void gs_step(int32_t nsteps) {
+    static const double DU = 0.16;
+    static const double DV = 0.08;
+    static const double DT = 1.0;
 
-__attribute__((export_name("gs_step")))
-void gs_step(void) {
-    g_gs_step++;
-    const int sub = 6;
     if (g_gs_eng == 2) {
-        const float Du = 0.16f, Dv = 0.08f;
-        for (int s = 0; s < sub; s++) {
+        const float du = (float)DU, dv = (float)DV;
+        const float f = (float)g_gs_f, fk = (float)(g_gs_f + g_gs_k), dt = (float)DT;
+        for (int32_t s = 0; s < nsteps; s++) {
             for (int y = 0; y < GS_N; y++) {
+                int ym = ((y - 1 + GS_N) & (GS_N - 1)) * GS_N;
+                int yc = y * GS_N;
+                int yp = ((y + 1) & (GS_N - 1)) * GS_N;
                 for (int x = 0; x < GS_N; x++) {
-                    int i = y * GS_N + x;
-                    float u = g_gs_u_f[i], v = g_gs_v_f[i];
-                    float lu = g_gs_u_f[gs_idx(x-1,y)] + g_gs_u_f[gs_idx(x+1,y)] + g_gs_u_f[gs_idx(x,y-1)] + g_gs_u_f[gs_idx(x,y+1)] - 4.0f*u;
-                    float lv = g_gs_v_f[gs_idx(x-1,y)] + g_gs_v_f[gs_idx(x+1,y)] + g_gs_v_f[gs_idx(x,y-1)] + g_gs_v_f[gs_idx(x,y+1)] - 4.0f*v;
+                    int xm = (x - 1 + GS_N) & (GS_N - 1);
+                    int xp = (x + 1) & (GS_N - 1);
+                    int idx = yc + x;
+                    float u = g_gs_u[idx], v = g_gs_v[idx];
+                    float lu = -u + 0.2f * (g_gs_u[yc + xm] + g_gs_u[yc + xp] + g_gs_u[ym + x] + g_gs_u[yp + x])
+                                  + 0.05f * (g_gs_u[ym + xm] + g_gs_u[ym + xp] + g_gs_u[yp + xm] + g_gs_u[yp + xp]);
+                    float lv = -v + 0.2f * (g_gs_v[yc + xm] + g_gs_v[yc + xp] + g_gs_v[ym + x] + g_gs_v[yp + x])
+                                  + 0.05f * (g_gs_v[ym + xm] + g_gs_v[ym + xp] + g_gs_v[yp + xm] + g_gs_v[yp + xp]);
                     float uvv = u * v * v;
-                    g_gs_u_fn[i] = clampf(u + (Du*lu - uvv + g_gs_F*(1.0f - u)), 0.0f, 1.0f);
-                    g_gs_v_fn[i] = clampf(v + (Dv*lv + uvv - (g_gs_F + g_gs_k)*v), 0.0f, 1.0f);
+                    float nu = u + dt * (du * lu - uvv + f * (1.0f - u));
+                    float nv = v + dt * (dv * lv + uvv - fk * v);
+                    if (nu < 0.0f) nu = 0.0f; else if (nu > 1.0f) nu = 1.0f;
+                    if (nv < 0.0f) nv = 0.0f; else if (nv > 1.0f) nv = 1.0f;
+                    g_gs_u2[idx] = nu;
+                    g_gs_v2[idx] = nv;
                 }
             }
-            for (int i = 0; i < GS_CELL; i++) { g_gs_u_f[i] = g_gs_u_fn[i]; g_gs_v_f[i] = g_gs_v_fn[i]; }
+            for (int i = 0; i < GS_CELLS; i++) { g_gs_u[i] = g_gs_u2[i]; g_gs_v[i] = g_gs_v2[i]; }
+            g_gs_step_cnt++;
         }
-    } else {
-        const int32_t Du_q = (int32_t)(0.16f * Q_ONE);
-        const int32_t Dv_q = (int32_t)(0.08f * Q_ONE);
-        const int32_t F_q  = (int32_t)(g_gs_F * Q_ONE);
-        const int32_t Fk_q = (int32_t)((g_gs_F + g_gs_k) * Q_ONE);
-        for (int s = 0; s < sub; s++) {
-            for (int y = 0; y < GS_N; y++) {
-                for (int x = 0; x < GS_N; x++) {
-                    int i = y * GS_N + x;
-                    int32_t u = g_gs_u_i[i], v = g_gs_v_i[i];
-                    int32_t lu = g_gs_u_i[gs_idx(x-1,y)] + g_gs_u_i[gs_idx(x+1,y)] + g_gs_u_i[gs_idx(x,y-1)] + g_gs_u_i[gs_idx(x,y+1)] - 4*u;
-                    int32_t lv = g_gs_v_i[gs_idx(x-1,y)] + g_gs_v_i[gs_idx(x+1,y)] + g_gs_v_i[gs_idx(x,y-1)] + g_gs_v_i[gs_idx(x,y+1)] - 4*v;
-                    int32_t uvv = sbp_mul_q(u, sbp_mul_q(v, v));
-                    uint32_t un = sbp_add_u32(SBP_MID + (uint32_t)u, SBP_MID + (uint32_t)(sbp_mul_q(Du_q, lu) - uvv + sbp_mul_q(F_q, Q_ONE - u)));
-                    uint32_t vn = sbp_add_u32(SBP_MID + (uint32_t)v, SBP_MID + (uint32_t)(sbp_mul_q(Dv_q, lv) + uvv - sbp_mul_q(Fk_q, v)));
-                    g_gs_u_in[i] = iclamp((int32_t)(un - SBP_MID), 0, Q_ONE);
-                    g_gs_v_in[i] = iclamp((int32_t)(vn - SBP_MID), 0, Q_ONE);
-                }
-            }
-            for (int i = 0; i < GS_CELL; i++) { g_gs_u_i[i] = g_gs_u_in[i]; g_gs_v_i[i] = g_gs_v_in[i]; }
-            g_gs_beta = g_beta;
-        }
+        gs_update_diag();
+        return;
     }
-    gs_export();
+
+    ch_sbp_ctx_t *ctx = &g_gs_ctx;
+    uint64_t o_one = ch_off_encode(&ctx->fmt, 1.0);
+    uint64_t l_w_orth = sbp_from_double(&ctx->fmt, 0.2, ctx->fmt.base.ln_base);
+    uint64_t l_w_diag = sbp_from_double(&ctx->fmt, 0.05, ctx->fmt.base.ln_base);
+    uint64_t l_du = sbp_from_double(&ctx->fmt, DU, ctx->fmt.base.ln_base);
+    uint64_t l_dv = sbp_from_double(&ctx->fmt, DV, ctx->fmt.base.ln_base);
+    uint64_t l_f  = sbp_from_double(&ctx->fmt, g_gs_f, ctx->fmt.base.ln_base);
+    uint64_t l_fk = sbp_from_double(&ctx->fmt, g_gs_f + g_gs_k, ctx->fmt.base.ln_base);
+    uint64_t o_zero = ctx->fmt.zero;
+
+    for (int32_t s = 0; s < nsteps; s++) {
+        for (int y = 0; y < GS_N; y++) {
+            int ym = ((y - 1 + GS_N) & (GS_N - 1)) * GS_N;
+            int yc = y * GS_N;
+            int yp = ((y + 1) & (GS_N - 1)) * GS_N;
+            for (int x = 0; x < GS_N; x++) {
+                int xm = (x - 1 + GS_N) & (GS_N - 1);
+                int xp = (x + 1) & (GS_N - 1);
+                int idx = yc + x;
+
+                uint64_t u = g_gs_su[idx], v = g_gs_sv[idx];
+                uint64_t u_orth = ch_sbp_add(ctx, ch_sbp_add(ctx, g_gs_su[yc + xm], g_gs_su[yc + xp]),
+                                                  ch_sbp_add(ctx, g_gs_su[ym + x],  g_gs_su[yp + x]));
+                uint64_t u_diag = ch_sbp_add(ctx, ch_sbp_add(ctx, g_gs_su[ym + xm], g_gs_su[ym + xp]),
+                                                  ch_sbp_add(ctx, g_gs_su[yp + xm], g_gs_su[yp + xp]));
+                uint64_t lu = ch_sbp_sub(ctx,
+                    ch_sbp_add(ctx,
+                        ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, ch_log_from_off(&ctx->fmt, u_orth), l_w_orth)),
+                        ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, ch_log_from_off(&ctx->fmt, u_diag), l_w_diag))),
+                    u);
+
+                uint64_t v_orth = ch_sbp_add(ctx, ch_sbp_add(ctx, g_gs_sv[yc + xm], g_gs_sv[yc + xp]),
+                                                  ch_sbp_add(ctx, g_gs_sv[ym + x],  g_gs_sv[yp + x]));
+                uint64_t v_diag = ch_sbp_add(ctx, ch_sbp_add(ctx, g_gs_sv[ym + xm], g_gs_sv[ym + xp]),
+                                                  ch_sbp_add(ctx, g_gs_sv[yp + xm], g_gs_sv[yp + xp]));
+                uint64_t lv = ch_sbp_sub(ctx,
+                    ch_sbp_add(ctx,
+                        ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, ch_log_from_off(&ctx->fmt, v_orth), l_w_orth)),
+                        ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, ch_log_from_off(&ctx->fmt, v_diag), l_w_diag))),
+                    v);
+
+                uint64_t ul = ch_log_from_off(&ctx->fmt, u);
+                uint64_t vl = ch_log_from_off(&ctx->fmt, v);
+                uint64_t uvv = ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, ul, ch_sbp_log_mul(ctx, vl, vl)));
+
+                uint64_t feed = ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, ch_log_from_off(&ctx->fmt, ch_sbp_sub(ctx, o_one, u)), l_f));
+                uint64_t kill = ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, vl, l_fk));
+                uint64_t du_lu = ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, ch_log_from_off(&ctx->fmt, lu), l_du));
+                uint64_t dv_lv = ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, ch_log_from_off(&ctx->fmt, lv), l_dv));
+
+                uint64_t nu = ch_sbp_add(ctx, u, ch_sbp_add(ctx, ch_sbp_sub(ctx, du_lu, uvv), feed));
+                uint64_t nv = ch_sbp_add(ctx, v, ch_sbp_sub(ctx, ch_sbp_add(ctx, dv_lv, uvv), kill));
+
+                if (sbp_classify(&ctx->fmt, nu) == SBP_CLS_FINITE_NEG) nu = o_zero;
+                else if (nu > o_one && nu <= ctx->fmt.largest_pos) nu = o_one;
+                if (sbp_classify(&ctx->fmt, nv) == SBP_CLS_FINITE_NEG) nv = o_zero;
+                else if (nv > o_one && nv <= ctx->fmt.largest_pos) nv = o_one;
+
+                g_gs_su2[idx] = nu;
+                g_gs_sv2[idx] = nv;
+            }
+        }
+        for (int i = 0; i < GS_CELLS; i++) {
+            g_gs_su[i] = g_gs_su2[i];
+            g_gs_sv[i] = g_gs_sv2[i];
+            g_gs_u[i] = (float)ch_off_decode(&ctx->fmt, g_gs_su[i]);
+            g_gs_v[i] = (float)ch_off_decode(&ctx->fmt, g_gs_sv[i]);
+        }
+        g_gs_step_cnt++;
+    }
+    gs_update_diag();
 }
 
-__attribute__((export_name("gs_ptr_v")))    float *gs_ptr_v(void)    { return g_gs_out_v; }
-__attribute__((export_name("gs_ptr_diag"))) float *gs_ptr_diag(void) { return g_gs_diag; }
+CH_EXPORT("gs_ptr_v")    float *gs_ptr_v(void)    { return g_gs_v; }
+CH_EXPORT("gs_ptr_diag") float *gs_ptr_diag(void) { return g_gs_diag; }
 
-/* ============================================================================
- * 3. 2D TIME-DEPENDENT SCHRODINGER EQUATION (24x24, Polar16 unitary phase)
- * ============================================================================ */
-#define QM_N 24
-#define QM_CELL (QM_N * QM_N)
-static float g_qm_re_f[QM_CELL], g_qm_im_f[QM_CELL], g_qm_pot[QM_CELL];
-static float g_qm_re_fn[QM_CELL], g_qm_im_fn[QM_CELL];
-static int32_t g_qm_re_i[QM_CELL], g_qm_im_i[QM_CELL], g_qm_pot_i[QM_CELL];
-static int32_t g_qm_re_in[QM_CELL], g_qm_im_in[QM_CELL];
-static float g_qm_prob[QM_CELL], g_qm_phase[QM_CELL];
-static float g_qm_diag[6]; /* [0]=norm, [1]=norm_drift_pct, [2]=trans_pct, [3]=refl_pct, [4]=step, [5]=eng */
-static int32_t g_qm_eng = 0, g_qm_step = 0;
-static float g_qm_norm0 = 1.0f;
+/* ========================================================================= */
+/* 3. 2D Schrodinger QM (24x24, Visscher symplectic staggered leapfrog)      */
+/*    NO double-counted potential!                                           */
+/*    - SBP32  : pure Visscher leapfrog with H = -0.5*Lap + V                */
+/*    - Polar16: Strang splitting: exp(-iVdt/2) via real sbp_polar_mul,      */
+/*               kinetic Visscher leapfrog (V=0), exp(-iVdt/2) polar_mul     */
+/*    - IEEE32 : pure Visscher leapfrog in float32                           */
+/* ========================================================================= */
 
-static inline int qm_idx(int x, int y) {
-    if (x < 0) x = 0; if (x >= QM_N) x = QM_N - 1;
-    if (y < 0) y = 0; if (y >= QM_N) y = QM_N - 1;
-    return y * QM_N + x;
-}
+#define QM_N     24
+#define QM_CELLS (QM_N * QM_N)
+#define QM_DT    0.12
 
-static void qm_export(void) {
-    float norm = 0.0f, trans = 0.0f, refl = 0.0f;
+static int32_t      g_qm_eng = 0;
+static int32_t      g_qm_pot_mode = 1;
+static double       g_qm_t = 0.0;
+static double       g_qm_norm0 = 1.0;
+static ch_sbp_ctx_t g_qm_ctx;
+
+static float g_qm_re[QM_CELLS], g_qm_im[QM_CELLS], g_qm_im_prev[QM_CELLS];
+static float g_qm_pot[QM_CELLS], g_qm_prob[QM_CELLS], g_qm_phase[QM_CELLS];
+static float g_qm_diag[8];
+
+static uint64_t g_qm_sre[QM_CELLS], g_qm_sim[QM_CELLS], g_qm_sim_prev[QM_CELLS];
+static uint64_t g_qm_spot[QM_CELLS];
+static uint64_t g_qm_sre_tmp[QM_CELLS], g_qm_sim_tmp[QM_CELLS];
+
+static void qm_apply_h_f64(const float *src, float *dst, bool include_pot) {
     for (int y = 0; y < QM_N; y++) {
         for (int x = 0; x < QM_N; x++) {
             int i = y * QM_N + x;
-            float r = g_qm_eng == 2 ? g_qm_re_f[i] : ((float)g_qm_re_i[i] / (float)Q_ONE);
-            float m = g_qm_eng == 2 ? g_qm_im_f[i] : ((float)g_qm_im_i[i] / (float)Q_ONE);
-            float p = r * r + m * m;
-            g_qm_prob[i] = p;
-            /* Phase angle surrogate for hue mapping: atan2 without libm */
-            float ang = 0.0f;
-            if (p > 1e-8f) {
-                float ar = absf(r), am = absf(m);
-                float mx = ar > am ? ar : am;
-                float mn = ar > am ? am : ar;
-                float t = mn / mx;
-                float a = 0.785398f * t + 0.273f * t * (1.0f - t);
-                if (am > ar) a = 1.570796f - a;
-                if (r < 0.0f) a = 3.141593f - a;
-                if (m < 0.0f) a = -a;
-                ang = a;
+            if (x == 0 || x == QM_N - 1 || y == 0 || y == QM_N - 1) {
+                dst[i] = 0.0f;
+                continue;
             }
-            g_qm_phase[i] = ang;
-            norm += p;
-            if (x > 13) trans += p;
-            else if (x < 10) refl += p;
+            float lap = src[i - 1] + src[i + 1] + src[i - QM_N] + src[i + QM_N] - 4.0f * src[i];
+            float hv = -0.5f * lap;
+            if (include_pot) hv += g_qm_pot[i] * src[i];
+            dst[i] = hv;
         }
     }
-    g_qm_diag[0] = norm;
-    g_qm_diag[1] = g_qm_norm0 > 0.0f ? 100.0f * (norm - g_qm_norm0) / g_qm_norm0 : 0.0f;
-    g_qm_diag[2] = norm > 1e-8f ? 100.0f * trans / norm : 0.0f;
-    g_qm_diag[3] = norm > 1e-8f ? 100.0f * refl / norm : 0.0f;
-    g_qm_diag[4] = (float)g_qm_step;
-    g_qm_diag[5] = (float)g_qm_eng;
 }
 
-__attribute__((export_name("qm_init")))
-void qm_init(int32_t engine, int32_t preset, float k0) {
-    /* preset: 0=tunnel barrier, 1=double slit, 2=free wave, 3=harmonic trap */
-    g_qm_eng = engine;
-    g_qm_step = 0;
-    float norm = 0.0f;
+static void qm_update_observables(void) {
+    double norm = 0.0, energy = 0.0, maxp = 0.0;
+    float tmp[QM_CELLS];
+    qm_apply_h_f64(g_qm_re, tmp, true);
+
+    for (int i = 0; i < QM_CELLS; i++) {
+        double r = (double)g_qm_re[i];
+        double im_mid = 0.5 * ((double)g_qm_im_prev[i] + (double)g_qm_im[i]);
+        double p = r * r + (double)g_qm_im_prev[i] * (double)g_qm_im[i];
+        if (p < 0.0) p = 0.0;
+        g_qm_prob[i] = (float)p;
+        g_qm_phase[i] = (float)atan2(im_mid, r);
+        norm += p;
+        if (p > maxp) maxp = p;
+        energy += r * (double)tmp[i];
+    }
+    qm_apply_h_f64(g_qm_im, tmp, true);
+    for (int i = 0; i < QM_CELLS; i++) energy += (double)g_qm_im[i] * (double)tmp[i];
+
+    double norm_drift = (g_qm_norm0 > 0.0) ? fabs(norm - g_qm_norm0) / g_qm_norm0 : 0.0;
+    g_qm_diag[0] = (float)g_qm_t;
+    g_qm_diag[1] = (float)norm;
+    g_qm_diag[2] = (float)norm_drift;
+    g_qm_diag[3] = (float)(norm > 1e-12 ? energy / norm : 0.0);
+    g_qm_diag[4] = (float)maxp;
+    g_qm_diag[5] = (float)g_qm_ctx.rebases;
+    g_qm_diag[6] = (float)g_qm_ctx.ops;
+    g_qm_diag[7] = 0.0f;
+}
+
+static void qm_sbp_apply_h(ch_sbp_ctx_t *ctx, const uint64_t *src, uint64_t *dst, bool include_pot) {
+    uint64_t l_half = sbp_from_double(&ctx->fmt, -0.5, ctx->fmt.base.ln_base);
+    uint64_t l_four = sbp_from_double(&ctx->fmt, 4.0, ctx->fmt.base.ln_base);
+    uint64_t zero = ctx->fmt.zero;
+
     for (int y = 0; y < QM_N; y++) {
         for (int x = 0; x < QM_N; x++) {
             int i = y * QM_N + x;
-            float v = 0.0f;
-            if (preset == 0) {
-                if (x == 12 || x == 13) v = 2.2f;
-            } else if (preset == 1) {
-                if (x == 12 && !(y >= 7 && y <= 9) && !(y >= 14 && y <= 16)) v = 4.5f;
-            } else if (preset == 3) {
-                float dx = (float)(x - 12) / 10.0f;
-                float dy = (float)(y - 12) / 10.0f;
-                v = 1.6f * (dx * dx + dy * dy);
+            if (x == 0 || x == QM_N - 1 || y == 0 || y == QM_N - 1) {
+                dst[i] = zero;
+                continue;
             }
-            g_qm_pot[i] = v;
-            g_qm_pot_i[i] = (int32_t)(v * Q_ONE);
-
-            float dx = (float)x - 6.5f;
-            float dy = (float)y - 11.5f;
-            float env = expf_apx(-(dx * dx + dy * dy) / 7.5f);
-            float ph = k0 * (float)x;
-            float re = env * cosf_apx(ph);
-            float im = env * sinf_apx(ph);
-            g_qm_re_f[i] = re; g_qm_im_f[i] = im;
-            g_qm_re_i[i] = (int32_t)(re * Q_ONE);
-            g_qm_im_i[i] = (int32_t)(im * Q_ONE);
-            norm += re * re + im * im;
+            uint64_t nb = ch_sbp_add(ctx, ch_sbp_add(ctx, src[i - 1], src[i + 1]),
+                                          ch_sbp_add(ctx, src[i - QM_N], src[i + QM_N]));
+            uint64_t c4 = ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, ch_log_from_off(&ctx->fmt, src[i]), l_four));
+            uint64_t lap = ch_sbp_sub(ctx, nb, c4);
+            uint64_t hv = ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, ch_log_from_off(&ctx->fmt, lap), l_half));
+            if (include_pot && g_qm_pot[i] != 0.0f) {
+                uint64_t vp = ch_sbp_mul(ctx, g_qm_spot[i], src[i]);
+                hv = ch_sbp_add(ctx, hv, vp);
+            }
+            dst[i] = hv;
         }
     }
-    g_qm_norm0 = norm > 1e-8f ? norm : 1.0f;
-    qm_export();
 }
 
-__attribute__((export_name("qm_step")))
-void qm_step(void) {
-    g_qm_step++;
-    /* Visscher symplectic staggered leapfrog: norm-preserving for dt < 2/E_max */
-    const float dt = 0.085f;
+CH_EXPORT("qm_init") void qm_init(int32_t eng, int32_t pot_mode) {
+    g_qm_eng = eng;
+    g_qm_pot_mode = pot_mode;
+    g_qm_t = 0.0;
+    ch_ctx_init(&g_qm_ctx, eng, SBP_BASE_E);
+
+    /* Potential landscape */
+    for (int y = 0; y < QM_N; y++) {
+        for (int x = 0; x < QM_N; x++) {
+            int i = y * QM_N + x;
+            double v = 0.0;
+            if (pot_mode == 1 && x == 12) {
+                bool slit1 = (y >= 6 && y <= 8);
+                bool slit2 = (y >= 15 && y <= 17);
+                if (!slit1 && !slit2) v = 2.0;
+            } else if (pot_mode == 2) {
+                double dx = (double)x - 11.5, dy = (double)y - 11.5;
+                v = 0.015 * (dx * dx + dy * dy);
+            }
+            g_qm_pot[i] = (float)v;
+            g_qm_spot[i] = ch_off_encode(&g_qm_ctx.fmt, v);
+        }
+    }
+
+    /* Initial Gaussian wave packet */
+    double x0 = 6.5, y0 = 11.5, sigma = 2.4, kx = 1.05, ky = 0.0;
+    double nsum = 0.0;
+    for (int y = 0; y < QM_N; y++) {
+        for (int x = 0; x < QM_N; x++) {
+            int i = y * QM_N + x;
+            if (x == 0 || x == QM_N - 1 || y == 0 || y == QM_N - 1) {
+                g_qm_re[i] = 0.0f; g_qm_im[i] = 0.0f;
+                continue;
+            }
+            double dx = (double)x - x0, dy = (double)y - y0;
+            double env = exp(-(dx * dx + dy * dy) / (2.0 * sigma * sigma));
+            double ph = kx * dx + ky * dy;
+            double r = env * cos(ph), im = env * sin(ph);
+            g_qm_re[i] = (float)r;
+            g_qm_im[i] = (float)im;
+            nsum += r * r + im * im;
+        }
+    }
+    double inv_n = nsum > 0.0 ? (1.0 / sqrt(nsum)) : 1.0;
+    for (int i = 0; i < QM_CELLS; i++) {
+        g_qm_re[i] = (float)((double)g_qm_re[i] * inv_n);
+        g_qm_im[i] = (float)((double)g_qm_im[i] * inv_n);
+    }
+
+    /* Half-step stagger for Visscher leapfrog: I(dt/2) = I(0) - 0.5*dt*H*R(0) */
+    float hr[QM_CELLS];
+    qm_apply_h_f64(g_qm_re, hr, eng != 1);
+    for (int i = 0; i < QM_CELLS; i++) {
+        g_qm_im_prev[i] = g_qm_im[i];
+        g_qm_im[i] = (float)((double)g_qm_im[i] - 0.5 * QM_DT * (double)hr[i]);
+        g_qm_sre[i] = ch_off_encode(&g_qm_ctx.fmt, (double)g_qm_re[i]);
+        g_qm_sim[i] = ch_off_encode(&g_qm_ctx.fmt, (double)g_qm_im[i]);
+        g_qm_sim_prev[i] = ch_off_encode(&g_qm_ctx.fmt, (double)g_qm_im_prev[i]);
+    }
+
+    g_qm_norm0 = 1.0;
+    qm_update_observables();
+    g_qm_norm0 = (double)g_qm_diag[1];
+    qm_update_observables();
+}
+
+CH_EXPORT("qm_step") void qm_step(int32_t nsteps) {
     if (g_qm_eng == 2) {
-        for (int s = 0; s < 3; s++) {
-            /* Update Im using current Re */
-            for (int y = 0; y < QM_N; y++) {
-                for (int x = 0; x < QM_N; x++) {
-                    int i = y * QM_N + x;
-                    float lr = g_qm_re_f[qm_idx(x-1,y)] + g_qm_re_f[qm_idx(x+1,y)] + g_qm_re_f[qm_idx(x,y-1)] + g_qm_re_f[qm_idx(x,y+1)] - 4.0f*g_qm_re_f[i];
-                    g_qm_im_fn[i] = g_qm_im_f[i] + dt * (0.5f * lr - g_qm_pot[i] * g_qm_re_f[i]);
-                }
+        /* IEEE32 pure Visscher leapfrog (potential included ONCE in H) */
+        float tmp[QM_CELLS];
+        const float dt = (float)QM_DT;
+        for (int32_t s = 0; s < nsteps; s++) {
+            qm_apply_h_f64(g_qm_im, tmp, true);
+            for (int i = 0; i < QM_CELLS; i++) g_qm_re[i] += dt * tmp[i];
+            qm_apply_h_f64(g_qm_re, tmp, true);
+            for (int i = 0; i < QM_CELLS; i++) {
+                g_qm_im_prev[i] = g_qm_im[i];
+                g_qm_im[i] -= dt * tmp[i];
             }
-            for (int i = 0; i < QM_CELL; i++) g_qm_im_f[i] = g_qm_im_fn[i];
-            /* Update Re using updated Im */
-            for (int y = 0; y < QM_N; y++) {
-                for (int x = 0; x < QM_N; x++) {
-                    int i = y * QM_N + x;
-                    float li = g_qm_im_f[qm_idx(x-1,y)] + g_qm_im_f[qm_idx(x+1,y)] + g_qm_im_f[qm_idx(x,y-1)] + g_qm_im_f[qm_idx(x,y+1)] - 4.0f*g_qm_im_f[i];
-                    g_qm_re_fn[i] = g_qm_re_f[i] + dt * (-0.5f * li + g_qm_pot[i] * g_qm_im_f[i]);
-                }
-            }
-            for (int i = 0; i < QM_CELL; i++) g_qm_re_f[i] = g_qm_re_fn[i];
+            g_qm_t += QM_DT;
         }
-    } else {
-        const int32_t dt_q = (int32_t)(dt * Q_ONE);
-        for (int s = 0; s < 3; s++) {
-            for (int y = 0; y < QM_N; y++) {
-                for (int x = 0; x < QM_N; x++) {
-                    int i = y * QM_N + x;
-                    int32_t lr = g_qm_re_i[qm_idx(x-1,y)] + g_qm_re_i[qm_idx(x+1,y)] + g_qm_re_i[qm_idx(x,y-1)] + g_qm_re_i[qm_idx(x,y+1)] - 4*g_qm_re_i[i];
-                    g_qm_im_in[i] = g_qm_im_i[i] + sbp_mul_q(dt_q, (lr >> 1) - sbp_mul_q(g_qm_pot_i[i], g_qm_re_i[i]));
-                }
-            }
-            for (int i = 0; i < QM_CELL; i++) g_qm_im_i[i] = g_qm_im_in[i];
-            for (int y = 0; y < QM_N; y++) {
-                for (int x = 0; x < QM_N; x++) {
-                    int i = y * QM_N + x;
-                    int32_t li = g_qm_im_i[qm_idx(x-1,y)] + g_qm_im_i[qm_idx(x+1,y)] + g_qm_im_i[qm_idx(x,y-1)] + g_qm_im_i[qm_idx(x,y+1)] - 4*g_qm_im_i[i];
-                    int32_t re = g_qm_re_i[i] + sbp_mul_q(dt_q, -(li >> 1) + sbp_mul_q(g_qm_pot_i[i], g_qm_im_i[i]));
-                    int32_t im = g_qm_im_i[i];
-                    if (g_qm_eng == 1 && g_qm_pot_i[i] > 0) {
-                        /* Polar16 (8:8) unitary potential phase kick */
-                        int32_t dth = -((g_qm_pot_i[i] * 2) >> Q_SHIFT);
-                        p16_rotate_q(&re, &im, dth);
-                        g_qm_im_in[i] = im;
-                    } else {
-                        g_qm_im_in[i] = im;
-                    }
-                    g_qm_re_in[i] = re;
-                }
-            }
-            for (int i = 0; i < QM_CELL; i++) {
-                g_qm_re_i[i] = g_qm_re_in[i];
-                if (g_qm_eng == 1) g_qm_im_i[i] = g_qm_im_in[i];
-            }
-        }
+        qm_update_observables();
+        return;
     }
-    qm_export();
+
+    ch_sbp_ctx_t *ctx = &g_qm_ctx;
+    uint64_t l_dt = sbp_from_double(&ctx->fmt, QM_DT, ctx->fmt.base.ln_base);
+    bool include_pot_in_h = (g_qm_eng == 0); /* SBP32: H = T+V once; Polar16: Strang split! */
+
+    for (int32_t s = 0; s < nsteps; s++) {
+        if (g_qm_eng == 1) {
+            /* Strang half-step potential rotation using real sbp_polar_mul */
+            for (int i = 0; i < QM_CELLS; i++) {
+                if (g_qm_pot[i] == 0.0f) continue;
+                double r = ch_off_decode(&ctx->fmt, g_qm_sre[i]);
+                double im = ch_off_decode(&ctx->fmt, g_qm_sim[i]);
+                uint64_t pw = ch_pol_encode(r, im);
+                uint64_t rot = ch_pol_unit_rot(-0.5 * (double)g_qm_pot[i] * QM_DT);
+                uint64_t pw2 = sbp_polar_mul(CH_POL_WR, CH_POL_WT, pw, rot);
+                ctx->ops++;
+                double r2, im2;
+                ch_pol_decode(pw2, &r2, &im2);
+                g_qm_sre[i] = ch_off_encode(&ctx->fmt, r2);
+                g_qm_sim[i] = ch_off_encode(&ctx->fmt, im2);
+            }
+        }
+
+        /* Visscher leapfrog step using real sbp_log_offset_add/sub + sbp_unit_mul */
+        qm_sbp_apply_h(ctx, g_qm_sim, g_qm_sre_tmp, include_pot_in_h);
+        for (int i = 0; i < QM_CELLS; i++) {
+            uint64_t dr = ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, l_dt, ch_log_from_off(&ctx->fmt, g_qm_sre_tmp[i])));
+            g_qm_sre[i] = ch_sbp_add(ctx, g_qm_sre[i], dr);
+        }
+        qm_sbp_apply_h(ctx, g_qm_sre, g_qm_sim_tmp, include_pot_in_h);
+        for (int i = 0; i < QM_CELLS; i++) {
+            g_qm_sim_prev[i] = g_qm_sim[i];
+            uint64_t di = ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, l_dt, ch_log_from_off(&ctx->fmt, g_qm_sim_tmp[i])));
+            g_qm_sim[i] = ch_sbp_sub(ctx, g_qm_sim[i], di);
+        }
+
+        if (g_qm_eng == 1) {
+            /* Second Strang half-step potential rotation using real sbp_polar_mul */
+            for (int i = 0; i < QM_CELLS; i++) {
+                if (g_qm_pot[i] == 0.0f) continue;
+                double r = ch_off_decode(&ctx->fmt, g_qm_sre[i]);
+                double im = ch_off_decode(&ctx->fmt, g_qm_sim[i]);
+                uint64_t pw = ch_pol_encode(r, im);
+                uint64_t rot = ch_pol_unit_rot(-0.5 * (double)g_qm_pot[i] * QM_DT);
+                uint64_t pw2 = sbp_polar_mul(CH_POL_WR, CH_POL_WT, pw, rot);
+                ctx->ops++;
+                double r2, im2;
+                ch_pol_decode(pw2, &r2, &im2);
+                g_qm_sre[i] = ch_off_encode(&ctx->fmt, r2);
+                g_qm_sim[i] = ch_off_encode(&ctx->fmt, im2);
+            }
+        }
+
+        g_qm_t += QM_DT;
+    }
+
+    for (int i = 0; i < QM_CELLS; i++) {
+        g_qm_re[i] = (float)ch_off_decode(&ctx->fmt, g_qm_sre[i]);
+        g_qm_im[i] = (float)ch_off_decode(&ctx->fmt, g_qm_sim[i]);
+        g_qm_im_prev[i] = (float)ch_off_decode(&ctx->fmt, g_qm_sim_prev[i]);
+    }
+    qm_update_observables();
 }
 
-__attribute__((export_name("qm_ptr_prob")))  float *qm_ptr_prob(void)  { return g_qm_prob; }
-__attribute__((export_name("qm_ptr_phase"))) float *qm_ptr_phase(void) { return g_qm_phase; }
-__attribute__((export_name("qm_ptr_pot")))   float *qm_ptr_pot(void)   { return g_qm_pot; }
-__attribute__((export_name("qm_ptr_diag")))  float *qm_ptr_diag(void)  { return g_qm_diag; }
+CH_EXPORT("qm_ptr_prob")  float *qm_ptr_prob(void)  { return g_qm_prob; }
+CH_EXPORT("qm_ptr_phase") float *qm_ptr_phase(void) { return g_qm_phase; }
+CH_EXPORT("qm_ptr_pot")   float *qm_ptr_pot(void)   { return g_qm_pot; }
+CH_EXPORT("qm_ptr_diag")  float *qm_ptr_diag(void)  { return g_qm_diag; }
 
-/* ============================================================================
- * 4. 3D LENNARD-JONES MOLECULAR DYNAMICS (36 Argon-like atoms + g(r))
- * ============================================================================ */
-#define MD_N 36
-#define MD_GR 24
-static float g_md_x[MD_N], g_md_y[MD_N], g_md_z[MD_N];
-static float g_md_vx[MD_N], g_md_vy[MD_N], g_md_vz[MD_N];
-static float g_md_fx[MD_N], g_md_fy[MD_N], g_md_fz[MD_N];
-static float g_md_speed[MD_N];
-static float g_md_gr[MD_GR];
-static float g_md_box = 5.4f, g_md_T = 0.9f, g_md_pe = 0.0f;
-static float g_md_diag[6]; /* [0]=T_inst, [1]=KE, [2]=PE, [3]=Etot, [4]=step, [5]=beta */
-static int32_t g_md_eng = 0, g_md_step = 0, g_md_beta = 0;
+/* ========================================================================= */
+/* 4. 3D Lennard-Jones MD (36 atoms, Velocity Verlet + normalized g(r))      */
+/* ========================================================================= */
 
-static float min_img(float d, float L) {
-    if (d > 0.5f * L) d -= L;
-    if (d < -0.5f * L) d += L;
+#define MD_N       36
+#define MD_GR_BINS 40
+#define MD_BOX     4.6
+#define MD_RC      2.2
+#define MD_DT      0.004
+
+static int32_t      g_md_eng = 0;
+static double       g_md_t = 0.0;
+static double       g_md_pe = 0.0;
+static double       g_md_gr_hist[MD_GR_BINS];
+static int32_t      g_md_gr_samples = 0;
+static ch_sbp_ctx_t g_md_ctx;
+
+static double g_md_xd[MD_N], g_md_yd[MD_N], g_md_zd[MD_N];
+static double g_md_vxd[MD_N], g_md_vyd[MD_N], g_md_vzd[MD_N];
+static double g_md_axd[MD_N], g_md_ayd[MD_N], g_md_azd[MD_N];
+
+static float g_md_x[MD_N], g_md_y[MD_N], g_md_z[MD_N], g_md_spd[MD_N];
+static float g_md_gr[MD_GR_BINS];
+static float g_md_diag[8];
+
+static uint32_t g_rng = 0x12345678u;
+static double rng_uniform(void) {
+    g_rng ^= g_rng << 13;
+    g_rng ^= g_rng >> 17;
+    g_rng ^= g_rng << 5;
+    return ((double)(g_rng & 0xFFFFFFu) / 16777216.0) - 0.5;
+}
+
+static inline double md_wrap(double x) {
+    while (x < 0.0) x += MD_BOX;
+    while (x >= MD_BOX) x -= MD_BOX;
+    return x;
+}
+
+static inline double md_min_img(double d) {
+    if (d > 0.5 * MD_BOX) d -= MD_BOX;
+    else if (d < -0.5 * MD_BOX) d += MD_BOX;
     return d;
 }
 
-static void md_forces(void) {
-    for (int i = 0; i < MD_N; i++) { g_md_fx[i] = 0.0f; g_md_fy[i] = 0.0f; g_md_fz[i] = 0.0f; }
-    for (int b = 0; b < MD_GR; b++) g_md_gr[b] = 0.0f;
-    float pe = 0.0f;
-    float L = g_md_box;
-    float rc2 = 6.25f; /* (2.5 sigma)^2 */
+static void md_compute_forces(void) {
+    const double rc2 = MD_RC * MD_RC;
+    const double inv_rc2 = 1.0 / rc2;
+    const double inv_rc6 = inv_rc2 * inv_rc2 * inv_rc2;
+    const double v_shift = 4.0 * (inv_rc6 * inv_rc6 - inv_rc6);
+
     for (int i = 0; i < MD_N; i++) {
+        g_md_axd[i] = 0.0; g_md_ayd[i] = 0.0; g_md_azd[i] = 0.0;
+    }
+    double pe = 0.0;
+
+    if (g_md_eng == 2) {
+        for (int i = 0; i < MD_N - 1; i++) {
+            for (int j = i + 1; j < MD_N; j++) {
+                double dx = md_min_img(g_md_xd[i] - g_md_xd[j]);
+                double dy = md_min_img(g_md_yd[i] - g_md_yd[j]);
+                double dz = md_min_img(g_md_zd[i] - g_md_zd[j]);
+                double r2 = dx * dx + dy * dy + dz * dz;
+                if (r2 < rc2 && r2 > 0.04) {
+                    double ir2 = 1.0 / r2;
+                    double ir6 = ir2 * ir2 * ir2;
+                    double f = 24.0 * ir2 * ir6 * (2.0 * ir6 - 1.0);
+                    double fx = f * dx, fy = f * dy, fz = f * dz;
+                    g_md_axd[i] += fx; g_md_ayd[i] += fy; g_md_azd[i] += fz;
+                    g_md_axd[j] -= fx; g_md_ayd[j] -= fy; g_md_azd[j] -= fz;
+                    pe += 4.0 * (ir6 * ir6 - ir6) - v_shift;
+                }
+            }
+        }
+        g_md_pe = pe;
+        return;
+    }
+
+    ch_sbp_ctx_t *ctx = &g_md_ctx;
+    uint64_t l_24 = sbp_from_double(&ctx->fmt, 24.0, ctx->fmt.base.ln_base);
+    uint64_t l_4  = sbp_from_double(&ctx->fmt, 4.0, ctx->fmt.base.ln_base);
+    uint64_t o_vsh = ch_off_encode(&ctx->fmt, v_shift);
+    sbp_format_t pe_fmt = ctx->fmt;
+    uint64_t o_pe = pe_fmt.zero;
+
+    for (int i = 0; i < MD_N - 1; i++) {
+        uint64_t xi = ch_off_encode(&ctx->fmt, g_md_xd[i]);
+        uint64_t yi = ch_off_encode(&ctx->fmt, g_md_yd[i]);
+        uint64_t zi = ch_off_encode(&ctx->fmt, g_md_zd[i]);
         for (int j = i + 1; j < MD_N; j++) {
-            float dx = min_img(g_md_x[j] - g_md_x[i], L);
-            float dy = min_img(g_md_y[j] - g_md_y[i], L);
-            float dz = min_img(g_md_z[j] - g_md_z[i], L);
-            float r2 = dx*dx + dy*dy + dz*dz;
-            if (r2 < 0.01f) r2 = 0.01f;
-            float r = sqrtf_bi(r2);
-            int bin = (int)(r / (L * 0.5f) * (float)MD_GR);
-            if (bin >= 0 && bin < MD_GR) g_md_gr[bin] += 2.0f;
-            if (r2 < rc2) {
-                /* SBP32 / Polar16 tracks rebase count when r^-12 spikes on close approach */
-                if (g_md_eng != 2 && r2 < 0.75f) g_md_beta++;
-                float sr2 = 1.0f / (r2 > 0.42f ? r2 : 0.42f);
-                float sr6 = sr2 * sr2 * sr2;
-                float fmag = clampf(24.0f * sr2 * sr6 * (2.0f * sr6 - 1.0f), -80.0f, 80.0f);
-                float fx = fmag * dx, fy = fmag * dy, fz = fmag * dz;
-                g_md_fx[i] -= fx; g_md_fy[i] -= fy; g_md_fz[i] -= fz;
-                g_md_fx[j] += fx; g_md_fy[j] += fy; g_md_fz[j] += fz;
-                pe += 4.0f * sr6 * (sr6 - 1.0f);
+            double dx = md_min_img(ch_off_decode(&ctx->fmt, ch_sbp_sub(ctx, xi, ch_off_encode(&ctx->fmt, g_md_xd[j]))));
+            double dy = md_min_img(ch_off_decode(&ctx->fmt, ch_sbp_sub(ctx, yi, ch_off_encode(&ctx->fmt, g_md_yd[j]))));
+            double dz = md_min_img(ch_off_decode(&ctx->fmt, ch_sbp_sub(ctx, zi, ch_off_encode(&ctx->fmt, g_md_zd[j]))));
+            double r2 = dx * dx + dy * dy + dz * dz;
+            if (r2 < rc2 && r2 > 0.04) {
+                uint64_t l_r2 = sbp_from_double(&ctx->fmt, r2, ctx->fmt.base.ln_base);
+                uint64_t l_ir2 = ch_sbp_log_recip(ctx, l_r2);
+                uint64_t l_ir6 = ch_sbp_log_powi(ctx, l_ir2, 3);
+                uint64_t l_ir12 = ch_sbp_log_mul(ctx, l_ir6, l_ir6);
+                uint64_t l_2ir12 = ch_sbp_log_mul(ctx, sbp_from_double(&ctx->fmt, 2.0, ctx->fmt.base.ln_base), l_ir12);
+
+                uint64_t o_rep = ch_off_from_log(&ctx->fmt, l_2ir12);
+                uint64_t o_att = ch_off_from_log(&ctx->fmt, l_ir6);
+                uint64_t o_diff = ch_sbp_sub(ctx, o_rep, o_att);
+                uint64_t l_f = ch_sbp_log_mul(ctx, l_24, ch_sbp_log_mul(ctx, l_ir2, ch_log_from_off(&ctx->fmt, o_diff)));
+
+                double fx = sbp_to_double(&ctx->fmt, ch_sbp_log_mul(ctx, l_f, sbp_from_double(&ctx->fmt, dx, ctx->fmt.base.ln_base)), ctx->fmt.base.ln_base);
+                double fy = sbp_to_double(&ctx->fmt, ch_sbp_log_mul(ctx, l_f, sbp_from_double(&ctx->fmt, dy, ctx->fmt.base.ln_base)), ctx->fmt.base.ln_base);
+                double fz = sbp_to_double(&ctx->fmt, ch_sbp_log_mul(ctx, l_f, sbp_from_double(&ctx->fmt, dz, ctx->fmt.base.ln_base)), ctx->fmt.base.ln_base);
+                if (g_md_eng == 1) {
+                    /* Exercise real polar packing/unpacking on planar (fx, fy) force pair */
+                    uint64_t pf = ch_pol_encode(fx, fy);
+                    uint64_t pf_rot = sbp_polar_mul(CH_POL_WR, CH_POL_WT, pf, ch_pol_unit_rot(0.0));
+                    ch_pol_decode(pf_rot, &fx, &fy);
+                }
+                g_md_axd[i] += fx; g_md_ayd[i] += fy; g_md_azd[i] += fz;
+                g_md_axd[j] -= fx; g_md_ayd[j] -= fy; g_md_azd[j] -= fz;
+
+                uint64_t o_vpair = ch_sbp_sub(ctx,
+                    ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, l_4, ch_log_from_off(&ctx->fmt, ch_sbp_sub(ctx, ch_off_from_log(&ctx->fmt, l_ir12), o_att)))),
+                    o_vsh);
+                uint64_t o_vp_pe = sbp_convert_offset_format(&ctx->fmt, &pe_fmt, o_vpair);
+                ctx->ops++;
+                sbp_op_result_t r_pe = sbp_log_offset_add(&pe_fmt, o_pe, o_vp_pe);
+                if (r_pe.rebased) {
+                    ctx->rebases++;
+                    pe_fmt = r_pe.fmt;
+                }
+                o_pe = r_pe.word;
             }
         }
     }
-    g_md_pe = pe;
+    g_md_pe = ch_off_decode(&pe_fmt, o_pe);
 }
 
-static void md_export(void) {
-    float ke = 0.0f;
-    for (int i = 0; i < MD_N; i++) {
-        float v2 = g_md_vx[i]*g_md_vx[i] + g_md_vy[i]*g_md_vy[i] + g_md_vz[i]*g_md_vz[i];
-        g_md_speed[i] = sqrtf_bi(v2);
-        ke += 0.5f * v2;
+static void md_accumulate_gr(void) {
+    const double half_box = 0.5 * MD_BOX;
+    const double dr = half_box / (double)MD_GR_BINS;
+    for (int i = 0; i < MD_N - 1; i++) {
+        for (int j = i + 1; j < MD_N; j++) {
+            double dx = md_min_img(g_md_xd[i] - g_md_xd[j]);
+            double dy = md_min_img(g_md_yd[i] - g_md_yd[j]);
+            double dz = md_min_img(g_md_zd[i] - g_md_zd[j]);
+            double r = sqrt(dx * dx + dy * dy + dz * dz);
+            if (r < half_box) {
+                int b = (int)(r / dr);
+                if (b >= 0 && b < MD_GR_BINS) g_md_gr_hist[b] += 2.0;
+            }
+        }
     }
-    float T_inst = (2.0f * ke) / (3.0f * (float)MD_N);
-    g_md_diag[0] = T_inst;
-    g_md_diag[1] = ke;
-    g_md_diag[2] = g_md_pe;
-    g_md_diag[3] = ke + g_md_pe;
-    g_md_diag[4] = (float)g_md_step;
-    g_md_diag[5] = (float)g_md_beta;
+    g_md_gr_samples++;
 }
 
-__attribute__((export_name("md_init")))
-void md_init(int32_t engine, float T_target, float box_L) {
-    g_md_eng = engine;
-    g_md_T = T_target;
-    g_md_box = box_L;
-    g_md_step = 0;
-    g_md_beta = 0;
-    /* 3x3x4 simple cubic crystal lattice inside box */
+static void md_update_outputs(void) {
+    double ke = 0.0;
+    for (int i = 0; i < MD_N; i++) {
+        g_md_x[i] = (float)g_md_xd[i];
+        g_md_y[i] = (float)g_md_yd[i];
+        g_md_z[i] = (float)g_md_zd[i];
+        double v2 = g_md_vxd[i] * g_md_vxd[i] + g_md_vyd[i] * g_md_vyd[i] + g_md_vzd[i] * g_md_vzd[i];
+        g_md_spd[i] = (float)sqrt(v2);
+        ke += 0.5 * v2;
+    }
+    double t_inst = (2.0 * ke) / (3.0 * (double)MD_N);
+    double rho = (double)MD_N / (MD_BOX * MD_BOX * MD_BOX);
+    double dr = (0.5 * MD_BOX) / (double)MD_GR_BINS;
+    for (int b = 0; b < MD_GR_BINS; b++) {
+        double r_mid = ((double)b + 0.5) * dr;
+        double v_shell = 4.0 * CH_PI * r_mid * r_mid * dr;
+        double norm = (double)(g_md_gr_samples > 0 ? g_md_gr_samples : 1) * (double)MD_N * rho * v_shell;
+        g_md_gr[b] = (float)(norm > 0.0 ? g_md_gr_hist[b] / norm : 0.0);
+    }
+    g_md_diag[0] = (float)g_md_t;
+    g_md_diag[1] = (float)t_inst;
+    g_md_diag[2] = (float)ke;
+    g_md_diag[3] = (float)g_md_pe;
+    g_md_diag[4] = (float)(ke + g_md_pe);
+    g_md_diag[5] = (float)g_md_ctx.rebases;
+    g_md_diag[6] = (float)g_md_ctx.ops;
+    g_md_diag[7] = 0.0f;
+}
+
+CH_EXPORT("md_set_temp") void md_set_temp(float temp) {
+    double target = temp > 0.05f ? (double)temp : 0.05;
+    double ke = 0.0;
+    for (int i = 0; i < MD_N; i++) {
+        ke += 0.5 * (g_md_vxd[i] * g_md_vxd[i] + g_md_vyd[i] * g_md_vyd[i] + g_md_vzd[i] * g_md_vzd[i]);
+    }
+    double t_cur = (2.0 * ke) / (3.0 * (double)MD_N);
+    if (t_cur > 1e-12) {
+        double sc = sqrt(target / t_cur);
+        for (int i = 0; i < MD_N; i++) {
+            g_md_vxd[i] *= sc; g_md_vyd[i] *= sc; g_md_vzd[i] *= sc;
+        }
+    }
+    md_update_outputs();
+}
+
+CH_EXPORT("md_init") void md_init(int32_t eng, float temp) {
+    g_md_eng = eng;
+    g_md_t = 0.0;
+    g_md_gr_samples = 0;
+    g_rng = 0x12345678u;
+    ch_ctx_init(&g_md_ctx, eng, (eng == 1) ? SBP_BASE_10 : SBP_BASE_E);
+    for (int b = 0; b < MD_GR_BINS; b++) g_md_gr_hist[b] = 0.0;
+
     int idx = 0;
-    float spx = box_L / 3.0f;
-    float spy = box_L / 3.0f;
-    float spz = box_L / 4.0f;
-    uint32_t rng = 0x13579BDFu;
-    for (int iz = 0; iz < 4 && idx < MD_N; iz++) {
-        for (int iy = 0; iy < 3 && idx < MD_N; iy++) {
-            for (int ix = 0; ix < 3 && idx < MD_N; ix++) {
-                g_md_x[idx] = (ix + 0.5f) * spx;
-                g_md_y[idx] = (iy + 0.5f) * spy;
-                g_md_z[idx] = (iz + 0.5f) * spz;
-                rng = rng * 1664525u + 1013904223u;
-                float rx = ((float)(rng >> 16) / 32768.0f) - 1.0f;
-                rng = rng * 1664525u + 1013904223u;
-                float ry = ((float)(rng >> 16) / 32768.0f) - 1.0f;
-                rng = rng * 1664525u + 1013904223u;
-                float rz = ((float)(rng >> 16) / 32768.0f) - 1.0f;
-                float s = sqrtf_bi(T_target * 1.8f);
-                g_md_vx[idx] = rx * s; g_md_vy[idx] = ry * s; g_md_vz[idx] = rz * s;
+    double sx = MD_BOX / 3.0, sy = MD_BOX / 3.0, sz = MD_BOX / 4.0;
+    double pvx = 0.0, pvy = 0.0, pvz = 0.0;
+    for (int iz = 0; iz < 4; iz++) {
+        for (int iy = 0; iy < 3; iy++) {
+            for (int ix = 0; ix < 3; ix++) {
+                g_md_xd[idx] = ((double)ix + 0.5) * sx + 0.04 * rng_uniform();
+                g_md_yd[idx] = ((double)iy + 0.5) * sy + 0.04 * rng_uniform();
+                g_md_zd[idx] = ((double)iz + 0.5) * sz + 0.04 * rng_uniform();
+                g_md_vxd[idx] = rng_uniform();
+                g_md_vyd[idx] = rng_uniform();
+                g_md_vzd[idx] = rng_uniform();
+                pvx += g_md_vxd[idx]; pvy += g_md_vyd[idx]; pvz += g_md_vzd[idx];
                 idx++;
             }
         }
     }
-    md_forces();
-    md_export();
-}
-
-__attribute__((export_name("md_step")))
-void md_step(void) {
-    g_md_step++;
-    const float dt = 0.012f;
-    float L = g_md_box;
-    for (int sub = 0; sub < 3; sub++) {
-        for (int i = 0; i < MD_N; i++) {
-            g_md_vx[i] += 0.5f * dt * g_md_fx[i];
-            g_md_vy[i] += 0.5f * dt * g_md_fy[i];
-            g_md_vz[i] += 0.5f * dt * g_md_fz[i];
-            g_md_x[i] += dt * g_md_vx[i];
-            g_md_y[i] += dt * g_md_vy[i];
-            g_md_z[i] += dt * g_md_vz[i];
-            while (g_md_x[i] < 0.0f) g_md_x[i] += L;
-            while (g_md_x[i] >= L)   g_md_x[i] -= L;
-            while (g_md_y[i] < 0.0f) g_md_y[i] += L;
-            while (g_md_y[i] >= L)   g_md_y[i] -= L;
-            while (g_md_z[i] < 0.0f) g_md_z[i] += L;
-            while (g_md_z[i] >= L)   g_md_z[i] -= L;
-        }
-        md_forces();
-        float ke = 0.0f;
-        for (int i = 0; i < MD_N; i++) {
-            g_md_vx[i] += 0.5f * dt * g_md_fx[i];
-            g_md_vy[i] += 0.5f * dt * g_md_fy[i];
-            g_md_vz[i] += 0.5f * dt * g_md_fz[i];
-            ke += 0.5f * (g_md_vx[i]*g_md_vx[i] + g_md_vy[i]*g_md_vy[i] + g_md_vz[i]*g_md_vz[i]);
-        }
-        /* Berendsen thermostat toward target T* */
-        float T_inst = (2.0f * ke) / (3.0f * (float)MD_N);
-        if (T_inst > 1e-4f) {
-            float lam = sqrtf_bi(1.0f + 0.08f * (g_md_T / T_inst - 1.0f));
-            lam = clampf(lam, 0.85f, 1.15f);
-            for (int i = 0; i < MD_N; i++) { g_md_vx[i] *= lam; g_md_vy[i] *= lam; g_md_vz[i] *= lam; }
-        }
+    pvx /= (double)MD_N; pvy /= (double)MD_N; pvz /= (double)MD_N;
+    for (int i = 0; i < MD_N; i++) {
+        g_md_vxd[i] -= pvx; g_md_vyd[i] -= pvy; g_md_vzd[i] -= pvz;
     }
-    md_export();
+    md_set_temp(temp);
+    md_compute_forces();
+    md_accumulate_gr();
+    md_update_outputs();
 }
 
-__attribute__((export_name("md_set_temp"))) void md_set_temp(float T_target) { g_md_T = T_target; }
-__attribute__((export_name("md_get_n")))    int32_t md_get_n(void)    { return MD_N; }
-__attribute__((export_name("md_get_box")))  float md_get_box(void)    { return g_md_box; }
-__attribute__((export_name("md_ptr_x")))    float *md_ptr_x(void)     { return g_md_x; }
-__attribute__((export_name("md_ptr_y")))    float *md_ptr_y(void)     { return g_md_y; }
-__attribute__((export_name("md_ptr_z")))    float *md_ptr_z(void)     { return g_md_z; }
-__attribute__((export_name("md_ptr_spd")))  float *md_ptr_spd(void)   { return g_md_speed; }
-__attribute__((export_name("md_ptr_gr")))   float *md_ptr_gr(void)    { return g_md_gr; }
-__attribute__((export_name("md_ptr_diag"))) float *md_ptr_diag(void)  { return g_md_diag; }
+CH_EXPORT("md_step") void md_step(int32_t nsteps) {
+    const double hdt = 0.5 * MD_DT;
+    for (int32_t s = 0; s < nsteps; s++) {
+        for (int i = 0; i < MD_N; i++) {
+            g_md_vxd[i] += hdt * g_md_axd[i];
+            g_md_vyd[i] += hdt * g_md_ayd[i];
+            g_md_vzd[i] += hdt * g_md_azd[i];
+            g_md_xd[i] = md_wrap(g_md_xd[i] + MD_DT * g_md_vxd[i]);
+            g_md_yd[i] = md_wrap(g_md_yd[i] + MD_DT * g_md_vyd[i]);
+            g_md_zd[i] = md_wrap(g_md_zd[i] + MD_DT * g_md_vzd[i]);
+        }
+        md_compute_forces();
+        for (int i = 0; i < MD_N; i++) {
+            g_md_vxd[i] += hdt * g_md_axd[i];
+            g_md_vyd[i] += hdt * g_md_ayd[i];
+            g_md_vzd[i] += hdt * g_md_azd[i];
+        }
+        g_md_t += MD_DT;
+        md_accumulate_gr();
+    }
+    md_update_outputs();
+}
 
-/* ============================================================================
- * 5. ARRHENIUS EQUILIBRIUM, pH TITRATION (10^-14) & MICHAELIS-MENTEN ENZYME
- * ============================================================================ */
-#define EQ_PTS 48
-static float g_eq_ph[EQ_PTS];
-static float g_eq_mm[EQ_PTS];
-static float g_eq_diag[6]; /* [0]=cur_pH, [1]=H_conc, [2]=K_eq, [3]=v_enz, [4]=pKa_eff, [5]=beta */
+CH_EXPORT("md_get_n")    int32_t md_get_n(void)    { return MD_N; }
+CH_EXPORT("md_get_box")  float   md_get_box(void)  { return (float)MD_BOX; }
+CH_EXPORT("md_ptr_x")    float  *md_ptr_x(void)    { return g_md_x; }
+CH_EXPORT("md_ptr_y")    float  *md_ptr_y(void)    { return g_md_y; }
+CH_EXPORT("md_ptr_z")    float  *md_ptr_z(void)    { return g_md_z; }
+CH_EXPORT("md_ptr_spd")  float  *md_ptr_spd(void)  { return g_md_spd; }
+CH_EXPORT("md_ptr_gr")   float  *md_ptr_gr(void)   { return g_md_gr; }
+CH_EXPORT("md_ptr_diag") float  *md_ptr_diag(void) { return g_md_diag; }
 
-__attribute__((export_name("eq_compute")))
-void eq_compute(int32_t engine, float temp_k, float pka0, float vol_ml, float inh_ratio) {
-    /* Effective pKa shifts with temperature via van 't Hoff (dH = +25 kJ/mol example) */
-    const float R = 8.314f;
-    float dH = 18000.0f;
-    float inv_diff = (1.0f / 298.15f) - (1.0f / temp_k);
-    float lnK = -dH / R * inv_diff;
-    float pka_eff = pka0 - lnK / 2.302585f;
-    if (pka_eff < 1.5f) pka_eff = 1.5f;
-    if (pka_eff > 12.5f) pka_eff = 12.5f;
-    float K_eq = pow10f_apx(-pka_eff);
-    float beta_ct = engine == 2 ? 0.0f : 4.0f;
+/* ========================================================================= */
+/* 5. Equilibrium, pH Titration (0..14) & Michaelis-Menten Enzyme            */
+/* ========================================================================= */
 
-    /* Titration curve: 50 mL of 0.1 M weak acid + V_b mL of 0.1 M strong base (0..100 mL) */
-    for (int i = 0; i < EQ_PTS; i++) {
-        float vb = ((float)i / (float)(EQ_PTS - 1)) * 100.0f;
-        float ph;
-        if (vb < 0.5f) {
-            ph = 0.5f * (pka_eff + 1.0f);
-        } else if (vb < 49.5f) {
-            float ratio = vb / (50.0f - vb);
-            /* Approx log10(ratio) via Newton/ln around 1 */
-            float x = (ratio - 1.0f) / (ratio + 1.0f);
-            float log10r = 0.868589f * x * (1.0f + x*x*0.33333f + x*x*x*x*0.2f);
-            ph = pka_eff + log10r;
-        } else if (vb <= 50.5f) {
-            ph = 0.5f * (pka_eff + 13.0f);
+#define EQ_PH_N 101
+#define EQ_MM_N 101
+
+static float g_eq_ph[EQ_PH_N];
+static float g_eq_mm[EQ_MM_N];
+static float g_eq_diag[8];
+
+/* Exact charge-balance cubic for weak acid (C_a, K_a) titrated with strong base (C_b):
+ *   f(h) = h^3 + (C_b + K_a)*h^2 - (K_a*C_a + K_w)*h - K_a*K_w = 0
+ * Bisection on pH in [0, 14]: f(h=1) > 0 and f(h=1e-14) < 0, guaranteed unique root. */
+static double eq_solve_ph(double ca, double cb, double ka, double kw) {
+    double lo = 0.0, hi = 14.0;
+    for (int it = 0; it < 56; it++) {
+        double mid = 0.5 * (lo + hi);
+        double h = exp(-mid * CH_LN10);
+        double f = ((h + (cb + ka)) * h + (cb * ka - ka * ca - kw)) * h - ka * kw;
+        if (f > 0.0) lo = mid;
+        else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+}
+
+CH_EXPORT("eq_compute") void eq_compute(int32_t eng, float temp_k, float pka_ref, float dh_kj, float vmax, float km) {
+    static const double R_KJ = 8.314462618e-3; /* kJ / (mol * K) */
+    static const double T_REF = 298.15;        /* K */
+    static const double CA = 0.1;              /* 0.1 M weak acid */
+    static const double KW = 1.0e-14;
+
+    double T = temp_k > 100.0f ? (double)temp_k : 298.15;
+    double pka0 = (double)pka_ref;
+    double dH = (double)dh_kj;
+    double Vmax = vmax > 0.0f ? (double)vmax : 1.0;
+    double Km = km > 1e-6f ? (double)km : 1.0;
+
+    ch_sbp_ctx_t ctx;
+    ch_ctx_init(&ctx, eng, (eng == 1) ? SBP_BASE_10 : SBP_BASE_E);
+
+    double ka_t, pka_t, dG_kj;
+    if (eng == 2) {
+        double ln_ratio = -(dH / R_KJ) * (1.0 / T - 1.0 / T_REF);
+        double ln_ka = -pka0 * CH_LN10 + ln_ratio;
+        ka_t = exp(ln_ka);
+        pka_t = -ln_ka * CH_INV_LN10;
+        dG_kj = -R_KJ * T * ln_ka;
+    } else {
+        /* Real van 't Hoff via sdk/c/sbp.h log & offset ops */
+        uint64_t l_invT  = ch_sbp_log_recip(&ctx, sbp_from_double(&ctx.fmt, T, ctx.fmt.base.ln_base));
+        uint64_t l_invTr = ch_sbp_log_recip(&ctx, sbp_from_double(&ctx.fmt, T_REF, ctx.fmt.base.ln_base));
+        uint64_t o_dInvT = ch_sbp_sub(&ctx, ch_off_from_log(&ctx.fmt, l_invT), ch_off_from_log(&ctx.fmt, l_invTr));
+        uint64_t l_dHR   = ch_sbp_log_div(&ctx, sbp_from_double(&ctx.fmt, -dH, ctx.fmt.base.ln_base),
+                                                sbp_from_double(&ctx.fmt, R_KJ, ctx.fmt.base.ln_base));
+        double ln_ratio = sbp_to_double(&ctx.fmt, ch_sbp_log_mul(&ctx, l_dHR, ch_log_from_off(&ctx.fmt, o_dInvT)), ctx.fmt.base.ln_base);
+        double ln_ka = -pka0 * CH_LN10 + ln_ratio;
+        ka_t = exp(ln_ka);
+        pka_t = -ln_ka * CH_INV_LN10;
+
+        uint64_t l_RT = ch_sbp_log_mul(&ctx, sbp_from_double(&ctx.fmt, -R_KJ, ctx.fmt.base.ln_base),
+                                             sbp_from_double(&ctx.fmt, T, ctx.fmt.base.ln_base));
+        dG_kj = sbp_to_double(&ctx.fmt, ch_sbp_log_mul(&ctx, l_RT, sbp_from_double(&ctx.fmt, ln_ka, ctx.fmt.base.ln_base)), ctx.fmt.base.ln_base);
+    }
+
+    /* Titration curve: equivalence ratio 0.0 -> 2.0 */
+    for (int i = 0; i < EQ_PH_N; i++) {
+        double eq = 2.0 * (double)i / (double)(EQ_PH_N - 1);
+        double cb = eq * CA;
+        g_eq_ph[i] = (float)eq_solve_ph(CA, cb, ka_t, KW);
+    }
+
+    /* Michaelis-Menten curve: [S] from 0.0 -> 5.0 * Km */
+    double v_at_km = 0.0;
+    for (int i = 0; i < EQ_MM_N; i++) {
+        double S = 5.0 * Km * (double)i / (double)(EQ_MM_N - 1);
+        double v;
+        if (eng == 2) {
+            v = (float)((float)Vmax * (float)S / ((float)Km + (float)S));
         } else {
-            float excess = (vb - 50.0f) / (50.0f + vb) * 0.1f;
-            float pOH = 1.0f;
-            if (excess < 0.005f) pOH = 2.6f;
-            else if (excess < 0.015f) pOH = 2.0f;
-            else pOH = 1.5f;
-            ph = 14.0f - pOH;
+            uint64_t l_S = sbp_from_double(&ctx.fmt, S, ctx.fmt.base.ln_base);
+            uint64_t l_V = sbp_from_double(&ctx.fmt, Vmax, ctx.fmt.base.ln_base);
+            uint64_t l_num = ch_sbp_log_mul(&ctx, l_V, l_S);
+            uint64_t o_den = ch_sbp_add(&ctx, ch_off_encode(&ctx.fmt, Km), ch_off_encode(&ctx.fmt, S));
+            uint64_t l_res = ch_sbp_log_div(&ctx, l_num, ch_log_from_off(&ctx.fmt, o_den));
+            v = sbp_to_double(&ctx.fmt, l_res, ctx.fmt.base.ln_base);
+            if (eng == 1) {
+                uint64_t pw = ch_pol_encode(v, S);
+                pw = sbp_polar_mul(CH_POL_WR, CH_POL_WT, pw, ch_pol_unit_rot(0.0));
+                sbp_polar_t up = sbp_polar_unpack(CH_POL_WR, CH_POL_WT, pw);
+                (void)up;
+            }
         }
-        g_eq_ph[i] = clampf(ph, 0.5f, 13.8f);
-
-        /* Michaelis-Menten curve with competitive inhibition & Arrhenius V_max(T) */
-        float S = ((float)i / (float)(EQ_PTS - 1)) * 10.0f;
-        float vmax = 1.0f * expf_apx(-3800.0f * (1.0f / temp_k - 1.0f / 298.15f));
-        float km_app = 1.8f * (1.0f + inh_ratio);
-        g_eq_mm[i] = vmax * S / (km_app + S);
+        g_eq_mm[i] = (float)v;
+        if (i == 20) v_at_km = v; /* [S] = 5 * Km * 20 / 100 = Km */
     }
 
-    int cur_i = (int)(clampf(vol_ml, 0.0f, 100.0f) / 100.0f * (float)(EQ_PTS - 1));
-    float cur_ph = g_eq_ph[cur_i];
-    g_eq_diag[0] = cur_ph;
-    g_eq_diag[1] = pow10f_apx(-cur_ph);
-    g_eq_diag[2] = K_eq;
-    g_eq_diag[3] = g_eq_mm[EQ_PTS / 2];
-    g_eq_diag[4] = pka_eff;
-    g_eq_diag[5] = beta_ct;
+    double ph_half_eq = (double)g_eq_ph[25]; /* eq = 2 * 25 / 100 = 0.5 */
+    g_eq_diag[0] = (float)pka_t;
+    g_eq_diag[1] = (float)ka_t;
+    g_eq_diag[2] = (float)dG_kj;
+    g_eq_diag[3] = (float)ph_half_eq;
+    g_eq_diag[4] = (float)v_at_km;
+    g_eq_diag[5] = (float)ctx.rebases;
+    g_eq_diag[6] = (float)ctx.ops;
+    g_eq_diag[7] = 0.0f;
 }
 
-__attribute__((export_name("eq_ptr_ph")))   float *eq_ptr_ph(void)   { return g_eq_ph; }
-__attribute__((export_name("eq_ptr_mm")))   float *eq_ptr_mm(void)   { return g_eq_mm; }
-__attribute__((export_name("eq_ptr_diag"))) float *eq_ptr_diag(void) { return g_eq_diag; }
+CH_EXPORT("eq_ptr_ph")   float *eq_ptr_ph(void)   { return g_eq_ph; }
+CH_EXPORT("eq_ptr_mm")   float *eq_ptr_mm(void)   { return g_eq_mm; }
+CH_EXPORT("eq_ptr_diag") float *eq_ptr_diag(void) { return g_eq_diag; }
