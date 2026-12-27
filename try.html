@@ -366,6 +366,7 @@
   let polarTurns = 0;
   let coreFmt = fmt;
   let coreWord = doubleToSbp(fmt, 1.0);
+  let coreEnergyFloat = 1.0;
   let coreTemp = 1.0;
   let ignited = false;
   let ignitionAge = 0;
@@ -416,6 +417,7 @@
     polarTurns = 0;
     coreFmt = fmt;
     coreWord = doubleToSbp(fmt, 1.0);
+    coreEnergyFloat = 1.0;
     coreTemp = 1.0;
     ignited = false;
     ignitionAge = 0;
@@ -478,7 +480,7 @@
     for (let i = 0; i < L96_N; i++) {
       const sumK = add(add(k1[i], mul(2, k2[i])), add(mul(2, k3[i]), k4[i]));
       const inc = mul(dtOver6, sumK);
-      l96[i] = Math.max(-25, Math.min(25, add(l96[i], inc)));
+      l96[i] = add(l96[i], inc);
     }
   }
 
@@ -512,10 +514,10 @@
     const c = (N - 1) / 2;
     const halfN = N / 2;
 
-    // 1. Advance coupled 12-node Lorenz-96 chaos ring (RK4, full SBP arithmetic in SBP modes)
+    // 1. Advance coupled 12-node Lorenz-96 chaos ring (RK4, no clamping)
     const diskSpin = Math.abs(u[idx(Math.floor(c), Math.floor(c) + 3)]);
-    const effF = mul(F, add(1, mul(0.05, Math.min(diskSpin, 3))));
-    stepL96(0.025, Math.max(0.5, Math.min(24, effF)), useSbp);
+    const effF = mul(F, add(1, mul(0.05, diskSpin)));
+    stepL96(0.025, effF, useSbp);
 
     // 2. Raw compressible NS momentum step (full SBP arithmetic in SBP modes)
     maxDiv = 0;
@@ -536,7 +538,7 @@
         const gPull = div(gravBase, add(r2, 0.08));
         const dPdx = mul(halfCs2, sub(rho[idx(i + 1, j)], rho[idx(i - 1, j)]));
         const dPdy = mul(halfCs2, sub(rho[idx(i, j + 1)], rho[idx(i, j - 1)]));
-        const invRho = div(1, Math.max(0.08, rho[k]));
+        const invRho = div(1, rho[k]);
         const fx = add(sub(mul(dx, gPull), mul(dPdx, invRho)), mul(div(-dy, r), chaos));
         const fy = add(sub(mul(dy, gPull), mul(dPdy, invRho)), mul(div(dx, r), chaos));
 
@@ -544,8 +546,8 @@
         const sumV = add(add(v[idx(i - 1, j)], v[idx(i + 1, j)]), add(v[idx(i, j - 1)], v[idx(i, j + 1)]));
         const lapU = sub(sumU, mul(4, u[k]));
         const lapV = sub(sumV, mul(4, v[k]));
-        let nu = sub(add(u[k], mul(dt, add(fx, mul(0.12, lapU)))), mul(0.004, u[k]));
-        let nv = sub(add(v[k], mul(dt, add(fy, mul(0.12, lapV)))), mul(0.004, v[k]));
+        let nu = add(u[k], mul(dt, add(fx, mul(0.12, lapU))));
+        let nv = add(v[k], mul(dt, add(fy, mul(0.12, lapV))));
 
         // SBP Polar (ρ, θ) zero-drift angular swirl step (no trig LUT, no relaxer)
         if (usePolar) {
@@ -590,7 +592,7 @@
         v[k] = sampleBilinear(vTmp, bx, by, useSbp);
         const advRho = sampleBilinear(rho, bx, by, useSbp);
         const infall = (r < 0.25 && !ignited) ? add(1, mul(mul(grav, 0.18), dt)) : 1.0;
-        const cont = Math.max(0.02, Math.min(6.0, mul(mul(advRho, infall), sub(1, mul(dtCont, divU)))));
+        const cont = mul(mul(advRho, infall), sub(1, mul(dtCont, divU)));
         rhoTmp[k] = cont;
         if (cont > peak) peak = cont;
         if (r < 0.22) { centerRhoSum = add(centerRhoSum, cont); centerCount++; }
@@ -609,9 +611,10 @@
     if (ignited) {
       ignitionAge = add(ignitionAge, dt);
       if (ignitionAge >= 1.2) starPhase = "Star Lit";
-      // Persistent SBP state: compound runaway core energy with unitMul so real auto-rebasing fires (e -> e^2 -> e^2^2 -> ...)
+      // Runaway core energy in BOTH modes: SBP auto-rebases (e -> e^2 -> e^2^2...); IEEE-754 float overflows to Infinity
+      const growthVal = add(2.4, mul(grav, 1.4));
       if (useSbp) {
-        const growth = doubleToSbp(coreFmt, add(2.4, mul(grav, 1.4)));
+        const growth = doubleToSbp(coreFmt, growthVal);
         const res = unitMul(coreFmt, coreWord, growth);
         if (res && typeof res === "object" && res.fmt) {
           if (res.rebased || (res.fmt.base && res.fmt.base.name !== coreFmt.base.name)) rebaseCount++;
@@ -620,6 +623,8 @@
         } else {
           coreWord = res;
         }
+      } else {
+        coreEnergyFloat = coreEnergyFloat * growthVal;
       }
     }
     coreDensity = peak;
@@ -696,7 +701,9 @@
     $("proto-t").textContent = starPhase;
     $("proto-core").textContent = `${coreTemp.toFixed(2)}×`;
     $("proto-div").textContent = maxDiv.toFixed(3);
-    $("proto-reb").textContent = `${coreFmt.base.name} (${rebaseCount})`;
+    $("proto-reb").textContent = pModeSel.value === "float"
+      ? (Number.isFinite(coreEnergyFloat) ? coreEnergyFloat.toExponential(1) : "OVERFLOW (∞)")
+      : `${coreFmt.base.name} (${rebaseCount})`;
   }
 
   pToggle.addEventListener("click", () => { running = !running; pToggle.textContent = running ? "Pause" : "Play"; });
