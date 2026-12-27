@@ -1,0 +1,305 @@
+<!doctype html>
+<!-- License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+     Copyright (c) 2026 kgrama. No patent license is granted. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SBP Finances — Published Semiconductor IP Costs &amp; Block Consolidation</title>
+<meta name="description" content="Published semiconductor IP access fees, royalty rates, and per-block pricing ranges compared against consolidating four math blocks into one SBP core.">
+<link rel="stylesheet" href="papers/cards/assets/card.css?v=4865d82197">
+<link rel="stylesheet" href="assets/shell.css?v=4865d82196">
+<style>
+  body { margin: 0; background: var(--bg); color: var(--ink); }
+  .shell > main { display: grid; gap: 20px; align-content: start; }
+  .shell > main > * { max-width: 1320px; }
+  .panel { background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .panel h2 { margin: 0 0 10px; font-size: 17px; }
+  .panel p.sub { margin: 0 0 12px; color: var(--ink2); font-size: 13.5px; line-height: 1.5; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--ink2); font-weight: 600; font-size: 12.5px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  .story-tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--accent, #0f766e); background: var(--accent-bg, #f0fdfa); border: 1px solid var(--accent-bd, #99f6e4);
+    border-radius: 999px; padding: 2px 9px; margin-bottom: 8px; }
+  .story-next { margin: 14px 0 0; padding: 10px 12px; border-top: 1px dashed var(--line);
+    color: var(--ink2); font-size: 13.2px; line-height: 1.45; display: flex; flex-wrap: wrap;
+    justify-content: space-between; align-items: center; gap: 8px; }
+  .story-next a { color: var(--accent, #0f766e); font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+  .stat-box { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .stat-box .k { font-size: 12px; color: var(--ink2); }
+  .stat-box .v { font-size: 19px; font-weight: 700; margin-top: 2px; }
+  .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 10px 0 14px; }
+  .calc-field { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--ink2); font-weight: 600; }
+  .calc-field input[type="range"] { width: 100%; }
+  .next-chapter { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    background: var(--accent-bg, #f0fdfa); border: 1px solid var(--accent-bd, #99f6e4); border-radius: 10px;
+    padding: 16px 20px; }
+  .next-chapter .nc-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--accent, #0f766e); margin-bottom: 3px; }
+  .next-chapter .nc-title { font-size: 16px; font-weight: 700; color: var(--ink); }
+  .next-chapter .nc-sub { font-size: 13.2px; color: var(--ink2); margin-top: 2px; }
+  .next-chapter a.nc-btn { text-decoration: none; font-size: 13.5px; font-weight: 700; padding: 9px 16px;
+    border-radius: 7px; background: var(--accent, #0f766e); color: #fff; white-space: nowrap; }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<header class="topbar">
+  <a class="brand" href="index.html#home">SBP</a>
+  <nav class="tabs" aria-label="Sections">
+    <a href="index.html#home" data-top="home">Home</a>
+    <a href="index.html#sbp" data-top="sbp">How It Works</a>
+    <a href="try.html" data-top="sdk">Try It</a>
+    <a href="sim.html" data-top="sim">Simulation</a>
+    <a href="sbp-finances.html" data-top="finances" aria-current="page">Finances</a>
+    <a href="index.html#arduino" data-top="arduino">Robots &amp; Chips</a>
+    <a href="index.html#microcode" data-top="microcode">Hardware Core</a>
+    <a href="sbp-systolic.html" data-top="systolic">Systolic Array</a>
+    <a href="index.html#riscv" data-top="riscv">Processors</a>
+    <a href="index.html#llm" data-top="llm">AI &amp; Models</a>
+    <a href="index.html#engine" data-top="engine">Proof Map</a>
+  </nav>
+  <div class="right-links">
+    <a class="help-link" href="index.html#pubs" data-top="pubs">Papers</a>
+    <a class="help-link" href="index.html#help">Help</a>
+  </div>
+</header>
+<div class="shell" id="shell">
+<aside class="side" id="side">
+  <nav id="side-nav" aria-label="Finances sections">
+    <div class="side-h">Finances</div>
+    <a class="side-a" href="#benchmarks">1. Published IP Pricing</a>
+    <a class="side-a" href="#blocks">2. Per-Block Ranges</a>
+    <a class="side-a" href="#consolidation">3. One Block vs. Four</a>
+    <a class="side-a" href="#calculator">4. Savings Estimator</a>
+  </nav>
+</aside>
+
+<main id="main-content">
+  <div class="sub-hero">
+    <div>
+      <div class="kicker">Chip Economics · Published IP Costs</div>
+      <h1>One Shared Block Instead of Four Separate Licenses.</h1>
+      <p class="lead">Chip teams normally pay separate upfront fees, annual support, and per-chip royalties for integer math, multiply/divide, decimal (FPU), and angle/wave units. SBP merges all four jobs into one compact block with zero DSPs, zero block memory, and zero cheat-sheet tables.</p>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:center">
+      <svg viewBox="0 0 360 175" role="img" aria-label="Four separate licensed chip blocks merged into one SBP block" style="width:100%;max-width:360px;border-radius:10px;border:1px solid var(--line);background:var(--page)">
+        <text x="16" y="22" fill="currentColor" font-size="11" font-weight="700" opacity="0.85">Typical SoC Math Stack → One SBP Block</text>
+        <g font-size="9.5" font-weight="600" text-anchor="middle">
+          <rect x="18" y="38" width="126" height="24" rx="5" fill="#fef3c7" stroke="#d97706"/>
+          <text x="81" y="54" fill="#92400e">Integer ALU</text>
+          <rect x="18" y="68" width="126" height="24" rx="5" fill="#fef3c7" stroke="#d97706"/>
+          <text x="81" y="84" fill="#92400e">Mul / Div Unit</text>
+          <rect x="18" y="98" width="126" height="24" rx="5" fill="#fef3c7" stroke="#d97706"/>
+          <text x="81" y="114" fill="#92400e">IEEE-754 FPU</text>
+          <rect x="18" y="128" width="126" height="24" rx="5" fill="#fef3c7" stroke="#d97706"/>
+          <text x="81" y="144" fill="#92400e">CORDIC / Trig LUT</text>
+        </g>
+        <line x1="150" y1="95" x2="196" y2="95" stroke="#0f766e" stroke-width="2.5"/>
+        <polygon points="200,95 190,89 190,101" fill="#0f766e"/>
+        <rect x="206" y="56" width="136" height="78" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+        <text x="274" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">1 SBP Block</text>
+        <text x="274" y="102" text-anchor="middle" font-size="9.5" fill="#0f766e">2,276 cells (comb)</text>
+        <text x="274" y="118" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.75">0 DSP · 0 BRAM · 0 LUTs</text>
+        <text x="180" y="166" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.65">1 verified RTL block instead of 4 separate licenses &amp; support contracts</text>
+      </svg>
+    </div>
+  </div>
+
+  <section class="panel" id="benchmarks">
+    <div class="story-tag">1. Published Vendor &amp; Filing Data</div>
+    <h2>Real Published Semiconductor IP Costs</h2>
+    <p class="sub">Exact custom quotes from Cadence, Synopsys, Arm, and SiFive sit under NDA, but several pricing programs, SEC filings, and trade disclosures publish real figures:</p>
+    <div class="stat-row">
+      <div class="stat-box"><div class="k">Arm Flexible Access (Entry)</div><div class="v">$75k–$85k/yr</div></div>
+      <div class="stat-box"><div class="k">Arm Flexible Access (Unlimited)</div><div class="v">$200k/yr</div></div>
+      <div class="stat-box"><div class="k">Arm Blended Royalty (F-1/10-K)</div><div class="v">~1%–2% ASP</div></div>
+      <div class="stat-box"><div class="k">Annual Support Fee (Typical)</div><div class="v">15%–20%/yr</div></div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>Vendor / Source</th><th>Published Fee / Structure</th><th>Per-Chip Royalty</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Arm Flexible Access</strong><br><a href="https://www.arm.com/products/flexible-access" target="_blank" rel="noopener">arm.com</a> · <a href="https://www.eetimes.com/" target="_blank" rel="noopener">EE Times</a></td>
+            <td><strong>~$75k/yr</strong> entry (1 tape-out/yr; mainstream updated near <strong>~$85k/yr</strong>) · <strong>$200k/yr</strong> unlimited tape-outs. Design access only — separate per-block license fees apply at tape-out.</td>
+            <td>Standard per-unit royalties apply when chips ship.</td>
+          </tr>
+          <tr>
+            <td><strong>Arm Holdings plc</strong><br><a href="https://www.wing.vc/" target="_blank" rel="noopener">F-1 / 10-K blended analysis</a></td>
+            <td>Upfront license fees vary by core/subsystem tier; Armv9 and Compute Subsystems (CSS) carry higher rates.</td>
+            <td><strong>~1%–2% of chip ASP</strong> (~<strong>$0.08–$0.10/chip</strong> blended across all shipped chips).</td>
+          </tr>
+          <tr>
+            <td><strong>Cadence / Tensilica</strong><br><a href="https://www.eetimes.com/" target="_blank" rel="noopener">EE Times ($380M acquisition)</a></td>
+            <td>Upfront DSP/core license fees typically run <strong>hundreds of thousands to $1M+</strong> per contract depending on customization and tier.</td>
+            <td>Typically <strong>1%–3% of chip ASP</strong> (or tiered fixed cents per chip).</td>
+          </tr>
+          <tr>
+            <td><strong>CEVA, Inc.</strong><br><a href="https://www.ceva-ip.com/" target="_blank" rel="noopener">Form 10-K disclosures</a></td>
+            <td>Upfront license + support fees for programmable DSP and connectivity IP.</td>
+            <td>Explicitly <em>"% of chipset price or fixed per unit"</em> — <strong>~$40M–$48M/yr</strong> royalty pool across billions of shipped chips.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="story-next"><span>Next: see typical per-block price ranges for each math unit you license separately.</span><a href="#blocks">2. Per-Block Ranges →</a></div>
+  </section>
+
+  <section class="panel" id="blocks">
+    <div class="story-tag">2. Industry Ranges</div>
+    <h2>Typical Cost Per Separate Math / Compute Block</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>Separate IP Block</th><th>Typical Upfront License (NRE)</th><th>Typical Per-Chip Royalty</th><th>Annual Support (SMA)</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Dedicated Math Unit / Coprocessor</strong> (e.g., CORDIC, custom math)</td>
+            <td><strong>$50k – $250k+</strong></td>
+            <td><strong>$0.01 – $0.10 / chip</strong> (0.5%–1.5% ASP)</td>
+            <td>15%–20% / yr</td>
+          </tr>
+          <tr>
+            <td><strong>Standalone FPU / Vector Math Core</strong> (FP16 / FP32 / FP64)</td>
+            <td><strong>$150k – $500k+</strong></td>
+            <td><strong>$0.05 – $0.50 / chip</strong></td>
+            <td>15%–20% / yr</td>
+          </tr>
+          <tr>
+            <td><strong>Programmable DSP</strong> (audio / vector / baseband)</td>
+            <td><strong>$250k – $1.5M+</strong></td>
+            <td><strong>$0.10 – $1.50+ / chip</strong> (1%–3% ASP)</td>
+            <td>15%–20% / yr</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="story-next"><span>Next: compare those separate blocks directly against one measured SBP block.</span><a href="#consolidation">3. One Block vs. Four →</a></div>
+  </section>
+
+  <section class="panel" id="consolidation">
+    <div class="story-tag">3. Measured Consolidation</div>
+    <h2>What One SBP Block Merges (Measured Chip Sizes)</h2>
+    <p class="sub">Instead of licensing and verifying four separate math engines, one shared SBP mirror-adder block handles signed integer, log/multiplicative, angle/wave rotation, and self-scaling arithmetic together:</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>SBP Block</th><th>Role</th><th>Artix-7 / ABC Cells</th><th>DSPs</th><th>BRAM</th><th>Trig LUTs</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>sbp_alu_replace</code></td>
+            <td>Combinational math-unit swap (<code>34/34</code> ops, 0 FF)</td>
+            <td><strong>2,276 cells</strong></td>
+            <td><strong>0</strong></td>
+            <td><strong>0</strong></td>
+            <td><strong>0</strong></td>
+          </tr>
+          <tr>
+            <td><code>sbp_ext_fpu</code></td>
+            <td>Side coprocessor (<code>30/34</code> ops, drop-in RV32)</td>
+            <td><strong>2,594 cells</strong></td>
+            <td><strong>0</strong></td>
+            <td><strong>0</strong></td>
+            <td><strong>0</strong></td>
+          </tr>
+          <tr>
+            <td><code>sbp_ibex_ucode_top</code></td>
+            <td>Full shared-adder core (<code>34/34</code> ops)</td>
+            <td><strong>5,588 cells</strong></td>
+            <td><strong>0</strong></td>
+            <td><strong>0</strong></td>
+            <td><strong>0</strong></td>
+          </tr>
+          <tr>
+            <td><code>sbp_systolic_array</code></td>
+            <td>4×4 grid (16 PEs: polar + 5-pt PDE, zero relaxers)</td>
+            <td><strong>14,469 cells</strong></td>
+            <td><strong>0</strong></td>
+            <td><strong>0</strong></td>
+            <td><strong>0</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="story-next"><span>Plug in your own chip price, volume, and block count below.</span><a href="#calculator">4. Savings Estimator →</a></div>
+  </section>
+
+  <section class="panel" id="calculator">
+    <div class="story-tag">4. Interactive Model</div>
+    <h2>Per-Chip &amp; Upfront Consolidation Estimator</h2>
+    <p class="sub">Explore illustrative cost avoidance when replacing multiple separate math IP blocks with one shared block (using industry midpoints: $175k upfront/block, 17.5%/yr support, and your selected royalty rate).</p>
+    <div class="calc-grid">
+      <label class="calc-field" for="fin-blocks">Separate blocks replaced: <code id="fin-blocks-lbl">3</code>
+        <input id="fin-blocks" type="range" min="1" max="5" step="1" value="3">
+      </label>
+      <label class="calc-field" for="fin-asp">Chip selling price (ASP): <code id="fin-asp-lbl">$5.00</code>
+        <input id="fin-asp" type="range" min="1" max="50" step="1" value="5">
+      </label>
+      <label class="calc-field" for="fin-vol">Annual volume (millions): <code id="fin-vol-lbl">10M</code>
+        <input id="fin-vol" type="range" min="1" max="100" step="1" value="10">
+      </label>
+      <label class="calc-field" for="fin-roy">Avoided royalty / extra block: <code id="fin-roy-lbl">1.0%</code>
+        <input id="fin-roy" type="range" min="0.2" max="2.5" step="0.1" value="1.0">
+      </label>
+    </div>
+    <div class="stat-row">
+      <div class="stat-box"><div class="k">Upfront NRE Replaced</div><div class="v" id="fin-nre">$350k</div></div>
+      <div class="stat-box"><div class="k">Annual Support Avoided</div><div class="v" id="fin-sma">$61k/yr</div></div>
+      <div class="stat-box"><div class="k">Annual Stacked Royalty Avoided</div><div class="v" id="fin-roy-out">$1.00M/yr</div></div>
+      <div class="stat-box"><div class="k">3-Year Total Illustrative Delta</div><div class="v" id="fin-total">$3.53M</div></div>
+    </div>
+  </section>
+
+  <div class="next-chapter">
+    <div>
+      <div class="nc-label">Next Chapter</div>
+      <div class="nc-title">Robots &amp; Chips</div>
+      <div class="nc-sub">Watch the exact same compact whole-number math drive real arms and a quadcopter on low-cost microcontrollers.</div>
+    </div>
+    <a class="nc-btn" href="index.html#arduino">Next: Robots &amp; Chips →</a>
+  </div>
+</main>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fmtMoney = (v) => {
+    if (v >= 1e6) return `$${(v / 1e6).toFixed(2)}M`;
+    if (v >= 1e3) return `$${Math.round(v / 1e3)}k`;
+    return `$${Math.round(v)}`;
+  };
+  function updateCalc() {
+    const blocks = Number($("fin-blocks").value);
+    const asp = Number($("fin-asp").value);
+    const volM = Number($("fin-vol").value);
+    const royPct = Number($("fin-roy").value);
+    $("fin-blocks-lbl").textContent = String(blocks);
+    $("fin-asp-lbl").textContent = `$${asp.toFixed(2)}`;
+    $("fin-vol-lbl").textContent = `${volM}M`;
+    $("fin-roy-lbl").textContent = `${royPct.toFixed(1)}%`;
+
+    const extraBlocks = Math.max(0, blocks - 1);
+    const nre = extraBlocks * 175000;
+    const sma = nre * 0.175;
+    const royYr = extraBlocks * (asp * (royPct / 100)) * (volM * 1e6);
+    const total3 = nre + 3 * (sma + royYr);
+
+    $("fin-nre").textContent = fmtMoney(nre);
+    $("fin-sma").textContent = `${fmtMoney(sma)}/yr`;
+    $("fin-roy-out").textContent = `${fmtMoney(royYr)}/yr`;
+    $("fin-total").textContent = fmtMoney(total3);
+  }
+  ["fin-blocks", "fin-asp", "fin-vol", "fin-roy"].forEach((id) => $(id).addEventListener("input", updateCalc));
+  updateCalc();
+</script>
+</body>
+</html>
