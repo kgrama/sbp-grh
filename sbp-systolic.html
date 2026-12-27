@@ -1,0 +1,268 @@
+<!doctype html>
+<!-- License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+     Copyright (c) 2026 kgrama. No patent license is granted. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SBP Systolic Array — 16 Tiny Worker Tiles for Waves, Weather &amp; Water</title>
+<meta name="description" content="A 4x4 neighbor-to-neighbor chip grid built from tiny whole-number tiles that run spinning waves, weather, seismic echoes, and water flow with zero multipliers, zero lookup tables, and no extra cleanup passes.">
+<link rel="stylesheet" href="papers/cards/assets/card.css">
+<link rel="stylesheet" href="assets/shell.css?v=4865d82192">
+<style>
+  body { margin: 0; background: var(--bg); color: var(--ink); }
+  .shell > main { display: grid; gap: 20px; align-content: start; }
+  .shell > main > * { max-width: 1320px; }
+  .panel { background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .panel h2 { margin: 0 0 10px; font-size: 17px; }
+  .panel p.sub { margin: 0 0 12px; color: var(--ink2); font-size: 13.5px; line-height: 1.5; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--ink2); font-weight: 600; font-size: 12.5px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  pre.code-view { margin: 10px 0 0; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.2px; line-height: 1.45; overflow: auto; white-space: pre; }
+  .story-tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--accent, #1d4ed8); background: var(--accent-bg, #eff6ff); border: 1px solid var(--accent-bd, #93c5fd);
+    border-radius: 999px; padding: 2px 9px; margin-bottom: 8px; }
+  .story-next { margin: 14px 0 0; padding: 10px 12px; border-top: 1px dashed var(--line);
+    color: var(--ink2); font-size: 13.2px; line-height: 1.45; display: flex; flex-wrap: wrap;
+    justify-content: space-between; align-items: center; gap: 8px; }
+  .story-next a { color: var(--accent, #1d4ed8); font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .next-chapter { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    background: var(--accent-bg, #eff6ff); border: 1px solid var(--accent-bd, #93c5fd); border-radius: 10px;
+    padding: 16px 20px; }
+  .next-chapter .nc-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--accent, #1d4ed8); margin-bottom: 3px; }
+  .next-chapter .nc-title { font-size: 16px; font-weight: 700; color: var(--ink); }
+  .next-chapter .nc-sub { font-size: 13.2px; color: var(--ink2); margin-top: 2px; }
+  .next-chapter a.nc-btn { text-decoration: none; font-size: 13.5px; font-weight: 700; padding: 9px 16px;
+    border-radius: 7px; background: var(--accent, #1d4ed8); color: #fff; white-space: nowrap; }
+  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+  .stat-box { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .stat-box .k { font-size: 12px; color: var(--ink2); }
+  .stat-box .v { font-size: 19px; font-weight: 700; margin-top: 2px; }
+  .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html#home">SBP</a>
+  <nav class="tabs" aria-label="Sections">
+    <a href="index.html#home" data-top="home">Home</a>
+    <a href="index.html#sbp" data-top="sbp">How It Works</a>
+    <a href="try.html" data-top="sdk">Try It</a>
+    <a href="sim.html" data-top="sim">Simulation</a>
+    <a href="index.html#arduino" data-top="arduino">Robots &amp; Chips</a>
+    <a href="index.html#microcode" data-top="microcode">Hardware Core</a>
+    <a href="sbp-systolic.html" data-top="systolic" aria-current="page">Systolic Array</a>
+    <a href="index.html#riscv" data-top="riscv">Processors</a>
+    <a href="index.html#llm" data-top="llm">AI &amp; Models</a>
+    <a href="index.html#engine" data-top="engine">Proof Map</a>
+  </nav>
+  <div class="right-links">
+    <a class="help-link" href="index.html#pubs" data-top="pubs">Papers</a>
+    <a class="help-link" href="index.html#help">Help</a>
+  </div>
+</header>
+<div class="shell" id="shell">
+<aside class="side" id="side">
+  <nav id="side-nav" aria-label="Systolic Array sections">
+    <div class="side-h">Systolic Array</div>
+    <a class="side-a" href="#mesh">1. How One Tile Works</a>
+    <a class="side-a" href="#modes">2. Real Physics, Zero Tricks</a>
+    <a class="side-a" href="#gates">3. Exact Chip Size</a>
+    <a class="side-a" href="#why-sys">4. Why Choose SBP</a>
+  </nav>
+</aside>
+
+<main>
+  <div class="sub-hero">
+    <div>
+      <div class="kicker">Many Tiles Working Together · Zero Multipliers, Zero Guesswork</div>
+      <h1>16 Tiny Worker Tiles Wired Into One Heartbeat Grid</h1>
+      <p>Normal science chips burn huge amounts of space and power on giant multiplying circuits, angle cheat-sheet tables, and extra "calm-down" fixes to keep math from exploding. Here we wire <strong>16 tiny, self-contained SBP tiles</strong> into a <strong>4×4 neighbor-to-neighbor grid</strong>. On every clock beat they pass simple whole numbers to each other — spinning waves with zero size slip and spreading heat, weather, seismic echoes, and water flow smoothly with zero multipliers.</p>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:center">
+      <svg viewBox="0 0 360 220" role="img" aria-label="4x4 neighbor-to-neighbor SBP tile grid passing wave arrows right and sharing values with 4 neighbors" style="width:100%;max-width:360px;border-radius:10px;border:1px solid var(--line);background:var(--page)">
+        <text x="16" y="22" fill="currentColor" font-size="11" font-weight="700" opacity="0.85">4×4 Heartbeat Tile Grid (16 Mini Workers)</text>
+        <g transform="translate(56,38)">
+          <g stroke="#0f766e" stroke-width="1.6" stroke-opacity="0.55">
+            <line x1="20" y1="16" x2="212" y2="16"/><line x1="20" y1="54" x2="212" y2="54"/>
+            <line x1="20" y1="92" x2="212" y2="92"/><line x1="20" y1="130" x2="212" y2="130"/>
+            <line x1="36" y1="16" x2="36" y2="130"/><line x1="92" y1="16" x2="92" y2="130"/>
+            <line x1="148" y1="16" x2="148" y2="130"/><line x1="204" y1="16" x2="204" y2="130"/>
+          </g>
+          <g fill="#0f766e" fill-opacity="0.14" stroke="#0f766e" stroke-width="1.5">
+            <rect x="20" y="4" width="32" height="24" rx="4"/><rect x="76" y="4" width="32" height="24" rx="4"/>
+            <rect x="132" y="4" width="32" height="24" rx="4"/><rect x="188" y="4" width="32" height="24" rx="4"/>
+            <rect x="20" y="42" width="32" height="24" rx="4"/><rect x="76" y="42" width="32" height="24" rx="4"/>
+            <rect x="132" y="42" width="32" height="24" rx="4"/><rect x="188" y="42" width="32" height="24" rx="4"/>
+            <rect x="20" y="80" width="32" height="24" rx="4"/><rect x="76" y="80" width="32" height="24" rx="4"/>
+            <rect x="132" y="80" width="32" height="24" rx="4"/><rect x="188" y="80" width="32" height="24" rx="4"/>
+            <rect x="20" y="118" width="32" height="24" rx="4"/><rect x="76" y="118" width="32" height="24" rx="4"/>
+            <rect x="132" y="118" width="32" height="24" rx="4"/><rect x="188" y="118" width="32" height="24" rx="4"/>
+          </g>
+          <g fill="currentColor" font-size="8.2" font-weight="700" text-anchor="middle">
+            <text x="36" y="19">Tile</text><text x="92" y="19">Tile</text><text x="148" y="19">Tile</text><text x="204" y="19">Tile</text>
+            <text x="36" y="57">Tile</text><text x="92" y="57">Tile</text><text x="148" y="57">Tile</text><text x="204" y="57">Tile</text>
+            <text x="36" y="95">Tile</text><text x="92" y="95">Tile</text><text x="148" y="95">Tile</text><text x="204" y="95">Tile</text>
+            <text x="36" y="133">Tile</text><text x="92" y="133">Tile</text><text x="148" y="133">Tile</text><text x="204" y="133">Tile</text>
+          </g>
+          <text x="-4" y="76" fill="#0284c7" font-size="9" font-weight="700" text-anchor="end">waves →</text>
+          <text x="234" y="76" fill="#0284c7" font-size="9" font-weight="700">→ out</text>
+          <text x="120" y="158" fill="#d97706" font-size="9" font-weight="600" text-anchor="middle">Each tile talks only to its 4 direct neighbors</text>
+        </g>
+        <text x="16" y="210" fill="currentColor" font-size="9.5" opacity="0.65">Ready-to-build chip blueprint · Verified switch counts · 0 multipliers</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- 1. How One Tile Works -->
+  <section class="panel" id="mesh" data-title="1. How One Tile Works">
+    <div class="story-tag">Step 1 · Simple Tiles, No Traffic Jams</div>
+    <h2>Every Tile Runs the Same 4-Step Checklist</h2>
+    <p class="sub">Instead of 16 workers waiting in line for one big expensive math engine, every tile has its own tiny built-in controller that repeats four easy steps: <strong>Wait → Grab numbers from neighbors → Do one whole-number step → Pass the answer along</strong>. There is no separate decimal-math chip, no row of heavy multipliers, no angle cheat-sheet memory, and no slow "calm-down" cleanup loop.</p>
+    <div class="stat-row">
+      <div class="stat-box"><div class="k">Tiles in the Grid</div><div class="v">4 × 4 (16 Tiles)</div></div>
+      <div class="stat-box"><div class="k">Parts per Core Tile</div><div class="v">908 tiny switches &amp; bits</div></div>
+      <div class="stat-box"><div class="k">Multipliers Needed</div><div class="v">0</div></div>
+      <div class="stat-box"><div class="k">Cheat-Sheet Tables Needed</div><div class="v">0</div></div>
+    </div>
+    <div class="story-next"><span>Now that you see how simple each tile is, watch what the grid can actually simulate.</span><a href="#modes">Step 2: Real Physics →</a></div>
+  </section>
+
+  <!-- 2. Real Physics, Zero Tricks -->
+  <section class="panel" id="modes" data-title="2. Real Physics, Zero Tricks">
+    <div class="story-tag">Step 2 · Proven in Chip Simulation</div>
+    <h2>From Spinning Waves to Weather, Quakes &amp; Water Flow</h2>
+    <p class="sub">First, the <strong>4×4 core tile grid</strong> passes two built-in tests using whole numbers only:</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>Built-In Tile Job</th><th>What It Does</th><th>What Happened in Simulation</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Spinning Wave Arrows</strong></td>
+            <td>Stores each wave as a size and an angle, then simply adds them — no angle cheat-sheet charts. If a size ever gets too big, it resets its ruler automatically instead of crashing.</td>
+            <td>Passed across 4 tiles with an exact <strong>90° turn</strong> and <strong>zero size slip</strong> (not even 1 tiny notch off) — <strong>0 errors</strong>.</td>
+          </tr>
+          <tr>
+            <td><strong>Heat &amp; Wave Spreading</strong></td>
+            <td>Each tile checks its 4 direct neighbors (up, down, left, right) and blends smoothly — no emergency snap-back fixes and no extra calming nudges.</td>
+            <td>Ran 20 steps from a hot top edge: heat spread smoothly from hot to cool with <strong>no weird spikes</strong> — <strong>0 errors</strong>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin:18px 0 6px;font-size:15px">Scaled Up: Three Real-World Simulations (Larger 32-Bit Physics Tile)</h3>
+    <p class="sub">To test the exact same multiplier-free idea on real science problems, we also built a larger <strong>32-bit physics tile</strong> (room for numbers up to ~2 billion; measured separately in Step 3 below) and ran three real simulations with <strong>whole numbers only</strong>:</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>Real-World Job</th><th>Setup</th><th>What Happened in Simulation</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Weather &amp; Ocean Sloshing</strong></td>
+            <td><code>8×8</code> wrap-around grid with Earth's spin nudge, <code>100</code> forecast steps</td>
+            <td><strong>Zero water lost or invented</strong> (exact balance across all 100 steps) while waves spread naturally around the grid.</td>
+          </tr>
+          <tr>
+            <td><strong>Earthquake &amp; Sound Echoes</strong></td>
+            <td><code>8×8</code> layered rock grid hitting a <strong>4× stiffer rock wall</strong>, <code>30</code> steps</td>
+            <td><strong>Clean bounce and pass-through</strong> at the rock boundary — stays finite and smooth with zero extra calming fixes.</td>
+          </tr>
+          <tr>
+            <td><strong>Water Sloshing in a Closed Box</strong></td>
+            <td><code>6×6</code> sealed box with matching push-and-spread rules, <code>80</code> cleanup passes</td>
+            <td><strong>56× less flow-leak error</strong> (worst leak dropped from 4,096 down to 72) — zero decimals, zero multipliers.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <details class="tech-drawer" style="margin-top:12px"><summary>Show technical details: RTL modules, equations &amp; simulator commands</summary>
+      <p class="sub" style="margin-top:8px"><strong>Core 4×4 array (16-bit polar + 16-bit LIN):</strong> <a href="riscv/sbp_rtl/sbp_systolic_pe.v"><code>sbp_systolic_pe.v</code></a> (4-state FSM: <code>UC_IDLE → UC_LOAD → UC_EXEC → UC_WB</code>; Mode 0: <code>ρ_out = ρ_in + w_ρ − MIRROR_LOG</code> with auto-rebase <code>rebase_sf</code>, <code>θ_out = (θ_in + w_θ) mod 2^WT</code>; Mode 1: <code>u_next = u + ((u_N+u_S+u_E+u_W−4u) &gt;&gt;&gt; 3)</code>, zero Fejér projection, zero damping relaxers), <a href="riscv/sbp_rtl/sbp_systolic_array.v"><code>sbp_systolic_array.v</code></a>, <a href="riscv/sbp_rtl/tb_sbp_systolic_array.v"><code>tb_sbp_systolic_array.v</code></a>. Result: <code>0-LSB ρ drift</code>, <code>+16,384</code> counts (<code>90°</code>); PDE 20 steps from north <code>+1024</code>: <code>row0 = +575</code>, <code>row1 = +285</code>.</p>
+      <p class="sub"><strong>32-bit real-physics tile:</strong> <a href="riscv/sbp_rtl/sbp_systolic_pde_suite.v"><code>sbp_systolic_pde_suite.v</code></a> &amp; <a href="riscv/sbp_rtl/tb_sbp_systolic_pde_suite.v"><code>tb_sbp_systolic_pde_suite.v</code></a>. SWE (<code>8×8</code> periodic, Coriolis <code>f = 2⁻⁴</code>, 100 steps): <code>mass0 = 65536 → mass1 = 65536 (drift = 0)</code>, <code>h_center = −327169</code>, <code>h_ring = +1386295</code>. Seismic (<code>8×8</code> 2nd-order leapfrog, <code>4:1 c²</code> jump at row 4, 30 steps): <code>upper_echo = −22673</code>, <code>interface = +3778</code>, <code>lower_trans = −3466</code>. Staggered-MAC cavity (<code>6×6</code> compatible <code>D·G = L₅</code>, Neumann walls, 80 integer Gauss-Seidel sweeps): <code>max |∇·u|: 4096 → 72</code> (<code>56×</code> reduction).</p>
+      <pre class="code-view">iverilog -Wall -g2001 -o /tmp/tb_sbp_systolic_array \
+  riscv/sbp_rtl/sbp_systolic_pe.v riscv/sbp_rtl/sbp_systolic_array.v riscv/sbp_rtl/tb_sbp_systolic_array.v
+vvp /tmp/tb_sbp_systolic_array
+
+iverilog -Wall -g2001 -o /tmp/tb_sbp_systolic_pde_suite \
+  riscv/sbp_rtl/sbp_systolic_pde_suite.v riscv/sbp_rtl/tb_sbp_systolic_pde_suite.v
+vvp /tmp/tb_sbp_systolic_pde_suite</pre>
+    </details>
+    <div class="story-next"><span>Simple tiles and real physics — now check exactly how small this chip actually is.</span><a href="#gates">Step 3: Exact Chip Size →</a></div>
+  </section>
+
+  <!-- 3. Exact Chip Size -->
+  <section class="panel" id="gates" data-title="3. Exact Chip Size">
+    <div class="story-tag">Step 3 · Measured, Never Guessed</div>
+    <h2>How Many Tiny Chip Parts Does Each Piece Take?</h2>
+    <p class="sub">These are real counts measured by an open-source chip-building tool (generic yes/no logic switches and tiny memory boxes — not estimates and not FPGA lookup tables). Double the tiles and you just double the parts, with zero surprise bloat.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>Chip Piece</th><th>Width</th><th>Total Tiny Parts</th><th>Logic Switches</th><th>Memory Boxes</th><th>What It Runs</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>One Core Tile</strong></td>
+            <td>16-bit</td>
+            <td><strong>908</strong></td>
+            <td>675</td>
+            <td>233</td>
+            <td>Spinning wave arrows + 2D heat/wave spreading (with 4-step controller)</td>
+          </tr>
+          <tr>
+            <td><strong>Full 4×4 Tile Grid</strong> (16 tiles)</td>
+            <td>16-bit</td>
+            <td><strong>14,469</strong></td>
+            <td>10,741</td>
+            <td>3,728</td>
+            <td>16 core tiles wired neighbor-to-neighbor</td>
+          </tr>
+          <tr>
+            <td><strong>32-Bit Physics Tile</strong> (standalone ALU)</td>
+            <td>32-bit</td>
+            <td><strong>3,376</strong></td>
+            <td>3,376</td>
+            <td>0</td>
+            <td>Weather, seismic rock echoes, and water-box flow balance</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <details class="tech-drawer" style="margin-top:10px"><summary>Show exact Yosys 0.66 ABC gate-type breakdown</summary>
+      <p class="sub" style="margin-top:8px">Measured with <code>yosys</code> <code>proc; opt; techmap; opt; abc -g AND,OR,XOR,NAND,NOR; stat</code>:</p>
+      <ul class="sub" style="margin:0;padding-left:18px;line-height:1.65">
+        <li><code>sbp_systolic_pe</code> (16-bit): <code>62 AND · 319 NAND · 5 NOR · 22 NOT · 61 OR · 206 XOR · 233 DFF</code> (<strong>908</strong> cells)</li>
+        <li><code>sbp_systolic_array</code> (4×4 = 16 PEs): <code>927 AND · 5,108 NAND · 121 NOR · 329 NOT · 956 OR · 3,300 XOR · 3,728 DFF</code> (<strong>14,469</strong> logic/FF cells)</li>
+        <li><code>sbp_systolic_pde_pe</code> (32-bit combinational): <code>488 AND · 1,857 NAND · 10 NOR · 139 NOT · 382 OR · 500 XOR</code> (<strong>3,376</strong> cells, 0 DFF)</li>
+      </ul>
+    </details>
+    <div class="story-next"><span>Ready to see the bottom line for chip teams and leadership?</span><a href="#why-sys">Step 4: Why Choose SBP →</a></div>
+  </section>
+
+  <!-- 4. Why Choose SBP -->
+  <section class="why-hero" id="why-sys" data-title="4. Why Choose SBP">
+    <div class="why-kicker">Why Choose SBP for Parallel Chips</div>
+    <h2>16 Wave &amp; Grid Engines in Under 15,000 Tiny Parts</h2>
+    <p>Every core tile takes just <strong>908 tiny switches and memory bits</strong> — no heavy multiplier circuits, no lookup tables, no separate decimal-math chip, and no hidden cleanup passes. A full 4×4 grid fits in <strong>14,469 parts</strong> with predictable, linear growth, and the same whole-number math scales cleanly to a 32-bit physics tile running weather, seismic echoes, and water flow with zero drift and zero lost water.</p>
+    <div class="next-chapter" style="margin-top:14px">
+      <div>
+        <div class="nc-label">Next Chapter</div>
+        <div class="nc-title">Processors</div>
+        <div class="nc-sub">See these exact same whole-number rules built into a real open-source RISC-V processor.</div>
+      </div>
+      <a class="nc-btn" href="index.html#riscv">Next: Processors →</a>
+    </div>
+  </section>
+</main>
+</div>
+</body>
+</html>
