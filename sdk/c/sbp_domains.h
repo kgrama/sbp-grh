@@ -26,6 +26,10 @@
 
 #include "sbp.h"
 
+#ifdef __AVX2__
+#include <immintrin.h>
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -220,78 +224,22 @@ static inline sbp_dom_vec_t sbp_dom_vec_mul(int64_t N, sbp_dom_vec_t a, sbp_dom_
     return out;
 }
 
-/* ---- Squaring & halving accuracy primitives (P00G + P95 + P85d) ---- */
+/* ---- P88 mode-map conversion & displacement bit-shifts (P00G + P88 + P85d) ---- */
 
-/* Exact line squaring: line_scale(M, 2, p) = 2p - M
- *   LOG: x -> x^2    LIN: x -> 2x    INT: d -> 2d */
-static inline int64_t sbp_dom_line_square(int64_t M, int64_t p) {
-    return sbp_dom_line_scale(M, 2, p);
-}
-
-/* Lossless line halving: M + q with remainder rem in {-1, 0, +1}
- *   LOG: x -> sqrt(x) (up to rem)    LIN: x -> x / 2 (up to rem) */
-typedef struct {
-    int64_t pos;
-    int64_t rem;
-} sbp_dom_halve_t;
-
-static inline sbp_dom_halve_t sbp_dom_line_halve_exact(int64_t M, int64_t p) {
-    int64_t d = p - M;
-    int64_t q = d / 2;
-    int64_t r = d - 2 * q;
-    sbp_dom_halve_t out;
-    out.pos = M + q;
-    out.rem = r;
-    return out;
-}
-
-static inline int64_t sbp_dom_line_halve(int64_t M, int64_t p) {
-    return sbp_dom_line_halve_exact(M, p).pos;
-}
-
-/* Round-half-away halving (symmetric <= 0.5 LSB rounding error). */
-static inline int64_t sbp_dom_line_halve_round(int64_t M, int64_t p) {
-    int64_t d = p - M;
-    int64_t q = (d >= 0) ? ((d + 1) / 2) : -(((-d) + 1) / 2);
-    return M + q;
-}
-
-/* Repeated squaring (x^(2^k) in LOG, 2^k*x in LIN) and repeated halving. */
-static inline int64_t sbp_dom_line_pow2k(int64_t M, int64_t p, unsigned k) {
+/* Displacement left/right shift: M + (d << k) and M + round_away(d >> k).
+ *   LIN: 2^k * x and x / 2^k    LOG: x^(2^k) and x^(1/2^k) */
+static inline int64_t sbp_dom_line_shift_l(int64_t M, int64_t p, unsigned k) {
     return M + ((p - M) << k);
 }
 
-static inline int64_t sbp_dom_line_root2k(int64_t M, int64_t p, unsigned k) {
+static inline int64_t sbp_dom_line_shift_r(int64_t M, int64_t p, unsigned k) {
     int64_t d = p - M;
     int64_t mag = (d < 0) ? -d : d;
     int64_t q = (k == 0) ? mag : ((mag + ((int64_t)1 << (k - 1))) >> k);
     return M + ((d < 0) ? -q : q);
 }
 
-/* P95_SquareWrappedAddSub.v:
- *   square_wrapped callback type: corr(is_sub, gap) -> signed integer position correction
- *   Implements exact O(1) cancellation, position squaring (line_scale M 2),
- *   and exact division (line_sub M num den) for A - B = (A^2 - B^2) / (A + B). */
 typedef int64_t (*sbp_dom_corr_fn)(bool is_sub, int64_t gap, void *ctx);
-
-static inline int64_t sbp_dom_square_wrapped_op(
-    int64_t M, int64_t zero_word, bool is_sub, int64_t a, int64_t b,
-    sbp_dom_corr_fn corr, void *ctx) {
-    if (is_sub && a == b) return zero_word;
-    int64_t big = (a >= b) ? a : b;
-    int64_t sml = (a >= b) ? b : a;
-    int64_t gap = big - sml;
-    if (!is_sub) {
-        return big + corr(false, gap, ctx);
-    }
-    /* Subtraction via squared-difference identity: A - B = (A^2 - B^2) / (A + B) */
-    int64_t big_sq = sbp_dom_line_square(M, big);
-    int64_t sml_sq = sbp_dom_line_square(M, sml);
-    int64_t gap_sq = big_sq - sml_sq; /* = 2 * gap */
-    int64_t num = big_sq + corr(true, gap_sq, ctx);
-    int64_t den = big + corr(false, gap, ctx);
-    return sbp_dom_line_sub(M, num, den);
-}
 
 /* P85d_HeterodyneDifference.v gap-doubling identity:
  *   ln(1 - e^-psi) = ln(1 - e^(-2^n * psi)) - sum_{k=0}^{n-1} ln(1 + e^(-2^k * psi))
@@ -316,6 +264,197 @@ static inline int64_t sbp_dom_gap_double_diff_int(
         g <<= 1;
     }
     return corr(true, g, ctx) - sum_corr;
+}
+
+/* P88_UnaryWordBounds.v Section 6: Sign-mirror mode-map conversion (no sq/half)
+ *   to_lin(L, d) = d - trunc(d / 2^L)
+ *   to_log(L, d) = d + trunc(d / 2^L) + trunc(d / 2^(2*L)) */
+static inline int64_t sbp_p88_to_lin(unsigned L, int64_t d) {
+    int64_t mag = (d < 0) ? -d : d;
+    int64_t q = mag >> L;
+    return d - ((d < 0) ? -q : q);
+}
+
+static inline int64_t sbp_p88_to_log(unsigned L, int64_t d) {
+    int64_t mag = (d < 0) ? -d : d;
+    int64_t q1 = mag >> L;
+    int64_t q2 = (2u * L < 63u) ? (mag >> (2u * L)) : 0;
+    int64_t s = q1 + q2;
+    return d + ((d < 0) ? -s : s);
+}
+
+static inline int64_t sbp_p88_log_to_sign_pos(int64_t mp, unsigned L, int64_t w) {
+    return mp + sbp_p88_to_lin(L, w - mp);
+}
+
+static inline int64_t sbp_p88_sign_to_log_pos(int64_t mp, unsigned L, int64_t w) {
+    return mp + sbp_p88_to_log(L, w - mp);
+}
+
+static inline int64_t sbp_p88_index_add(int64_t mp, unsigned L, int64_t wa, int64_t wb) {
+    return sbp_dom_line_add(mp, sbp_p88_log_to_sign_pos(mp, L, wa),
+                                sbp_p88_log_to_sign_pos(mp, L, wb));
+}
+
+/* ---- AVX2 8-lane batch kernels for W=32 reading domains (scalar fallback) ---- */
+
+static inline void sbp32_dom_line_add_n(
+    uint32_t M, const uint32_t *a, const uint32_t *b, uint32_t *out, size_t n) {
+    size_t i = 0;
+#ifdef __AVX2__
+    const __m256i vM = _mm256_set1_epi32((int32_t)M);
+    for (; i + 8 <= n; i += 8) {
+        __m256i va = _mm256_loadu_si256((const __m256i *)(a + i));
+        __m256i vb = _mm256_loadu_si256((const __m256i *)(b + i));
+        _mm256_storeu_si256((__m256i *)(out + i), _mm256_sub_epi32(_mm256_add_epi32(va, vb), vM));
+    }
+#endif
+    for (; i < n; i++) out[i] = a[i] + b[i] - M;
+}
+
+static inline void sbp32_dom_line_sub_n(
+    uint32_t M, const uint32_t *a, const uint32_t *b, uint32_t *out, size_t n) {
+    size_t i = 0;
+#ifdef __AVX2__
+    const __m256i vM = _mm256_set1_epi32((int32_t)M);
+    for (; i + 8 <= n; i += 8) {
+        __m256i va = _mm256_loadu_si256((const __m256i *)(a + i));
+        __m256i vb = _mm256_loadu_si256((const __m256i *)(b + i));
+        _mm256_storeu_si256((__m256i *)(out + i), _mm256_add_epi32(_mm256_sub_epi32(va, vb), vM));
+    }
+#endif
+    for (; i < n; i++) out[i] = a[i] - b[i] + M;
+}
+
+static inline void sbp32_dom_line_reflect_n(
+    uint32_t M, const uint32_t *a, uint32_t *out, size_t n) {
+    size_t i = 0;
+    const uint32_t twoM = M + M;
+#ifdef __AVX2__
+    const __m256i v2M = _mm256_set1_epi32((int32_t)twoM);
+    for (; i + 8 <= n; i += 8) {
+        __m256i va = _mm256_loadu_si256((const __m256i *)(a + i));
+        _mm256_storeu_si256((__m256i *)(out + i), _mm256_sub_epi32(v2M, va));
+    }
+#endif
+    for (; i < n; i++) out[i] = twoM - a[i];
+}
+
+static inline void sbp32_dom_ang_add_n(
+    uint32_t ang_mask, const uint32_t *a, const uint32_t *b, uint32_t *out, size_t n) {
+    size_t i = 0;
+#ifdef __AVX2__
+    const __m256i vmask = _mm256_set1_epi32((int32_t)ang_mask);
+    for (; i + 8 <= n; i += 8) {
+        __m256i va = _mm256_loadu_si256((const __m256i *)(a + i));
+        __m256i vb = _mm256_loadu_si256((const __m256i *)(b + i));
+        _mm256_storeu_si256((__m256i *)(out + i), _mm256_and_si256(_mm256_add_epi32(va, vb), vmask));
+    }
+#endif
+    for (; i < n; i++) out[i] = (a[i] + b[i]) & ang_mask;
+}
+
+static inline void sbp32_dom_ang_sub_n(
+    uint32_t ang_mask, const uint32_t *a, const uint32_t *b, uint32_t *out, size_t n) {
+    size_t i = 0;
+#ifdef __AVX2__
+    const __m256i vmask = _mm256_set1_epi32((int32_t)ang_mask);
+    for (; i + 8 <= n; i += 8) {
+        __m256i va = _mm256_loadu_si256((const __m256i *)(a + i));
+        __m256i vb = _mm256_loadu_si256((const __m256i *)(b + i));
+        _mm256_storeu_si256((__m256i *)(out + i), _mm256_and_si256(_mm256_sub_epi32(va, vb), vmask));
+    }
+#endif
+    for (; i < n; i++) out[i] = (a[i] - b[i]) & ang_mask;
+}
+
+static inline void sbp32_dom_p88_to_lin_n(
+    uint32_t M, unsigned L, const uint32_t *a, uint32_t *out, size_t n) {
+    size_t i = 0;
+#ifdef __AVX2__
+    const __m256i vM = _mm256_set1_epi32((int32_t)M);
+    const __m128i vL = _mm_cvtsi32_si128((int)L);
+    for (; i + 8 <= n; i += 8) {
+        __m256i va = _mm256_loadu_si256((const __m256i *)(a + i));
+        __m256i vd = _mm256_sub_epi32(va, vM);
+        __m256i vmag = _mm256_abs_epi32(vd);
+        __m256i vq = _mm256_sign_epi32(_mm256_srl_epi32(vmag, vL), vd);
+        _mm256_storeu_si256((__m256i *)(out + i), _mm256_add_epi32(vM, _mm256_sub_epi32(vd, vq)));
+    }
+#endif
+    for (; i < n; i++) {
+        int32_t d = (int32_t)(a[i] - M);
+        int32_t mag = (d < 0) ? -d : d;
+        int32_t q = (int32_t)((uint32_t)mag >> L);
+        out[i] = M + (uint32_t)(d - ((d < 0) ? -q : q));
+    }
+}
+
+static inline void sbp32_dom_p88_to_log_n(
+    uint32_t M, unsigned L, const uint32_t *a, uint32_t *out, size_t n) {
+    size_t i = 0;
+#ifdef __AVX2__
+    const __m256i vM = _mm256_set1_epi32((int32_t)M);
+    const __m128i vL = _mm_cvtsi32_si128((int)L);
+    const __m128i v2L = _mm_cvtsi32_si128((int)(2u * L));
+    const bool has_2L = (2u * L < 32u);
+    for (; i + 8 <= n; i += 8) {
+        __m256i va = _mm256_loadu_si256((const __m256i *)(a + i));
+        __m256i vd = _mm256_sub_epi32(va, vM);
+        __m256i vmag = _mm256_abs_epi32(vd);
+        __m256i vs = _mm256_srl_epi32(vmag, vL);
+        if (has_2L) vs = _mm256_add_epi32(vs, _mm256_srl_epi32(vmag, v2L));
+        __m256i vq = _mm256_sign_epi32(vs, vd);
+        _mm256_storeu_si256((__m256i *)(out + i), _mm256_add_epi32(vM, _mm256_add_epi32(vd, vq)));
+    }
+#endif
+    for (; i < n; i++) {
+        int32_t d = (int32_t)(a[i] - M);
+        int32_t mag = (d < 0) ? -d : d;
+        uint32_t q1 = (uint32_t)mag >> L;
+        uint32_t q2 = (2u * L < 32u) ? ((uint32_t)mag >> (2u * L)) : 0u;
+        int32_t s = (int32_t)(q1 + q2);
+        out[i] = M + (uint32_t)(d + ((d < 0) ? -s : s));
+    }
+}
+
+static inline void sbp32_dom_line_shift_l_n(
+    uint32_t M, unsigned k, const uint32_t *a, uint32_t *out, size_t n) {
+    size_t i = 0;
+#ifdef __AVX2__
+    const __m256i vM = _mm256_set1_epi32((int32_t)M);
+    const __m128i vk = _mm_cvtsi32_si128((int)k);
+    for (; i + 8 <= n; i += 8) {
+        __m256i va = _mm256_loadu_si256((const __m256i *)(a + i));
+        __m256i vd = _mm256_sub_epi32(va, vM);
+        _mm256_storeu_si256((__m256i *)(out + i), _mm256_add_epi32(vM, _mm256_sll_epi32(vd, vk)));
+    }
+#endif
+    for (; i < n; i++) out[i] = M + ((a[i] - M) << k);
+}
+
+static inline void sbp32_dom_line_shift_r_n(
+    uint32_t M, unsigned k, const uint32_t *a, uint32_t *out, size_t n) {
+    size_t i = 0;
+    const uint32_t bias = (k == 0) ? 0u : (1u << (k - 1u));
+#ifdef __AVX2__
+    const __m256i vM = _mm256_set1_epi32((int32_t)M);
+    const __m256i vbias = _mm256_set1_epi32((int32_t)bias);
+    const __m128i vk = _mm_cvtsi32_si128((int)k);
+    for (; i + 8 <= n; i += 8) {
+        __m256i va = _mm256_loadu_si256((const __m256i *)(a + i));
+        __m256i vd = _mm256_sub_epi32(va, vM);
+        __m256i vmag = _mm256_abs_epi32(vd);
+        __m256i vq = (k == 0) ? vmag : _mm256_srl_epi32(_mm256_add_epi32(vmag, vbias), vk);
+        _mm256_storeu_si256((__m256i *)(out + i), _mm256_add_epi32(vM, _mm256_sign_epi32(vq, vd)));
+    }
+#endif
+    for (; i < n; i++) {
+        int32_t d = (int32_t)(a[i] - M);
+        uint32_t mag = (uint32_t)((d < 0) ? -d : d);
+        int32_t q = (int32_t)((k == 0) ? mag : ((mag + bias) >> k));
+        out[i] = M + (uint32_t)((d < 0) ? -q : q);
+    }
 }
 
 #ifdef __cplusplus

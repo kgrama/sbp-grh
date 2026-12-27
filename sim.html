@@ -130,7 +130,7 @@
       <div class="stat-box"><div class="k">3D Grid (Direct Banded L Lᵀ)</div><div class="v">18 × 10 × 8</div></div>
       <div class="stat-box"><div class="k">SBP64 Poisson Residual</div><div class="v">3.11 × 10⁻¹⁵</div></div>
       <div class="stat-box"><div class="k">True IEEE Float Residual</div><div class="v">1.84 × 10⁻⁶</div></div>
-      <div class="stat-box"><div class="k">SBP32 AVX2 (0-float I=9, L=23)</div><div class="v">117.0 ms</div></div>
+      <div class="stat-box"><div class="k">SBP32 AVX2 (0-float I=9, L=23)</div><div class="v">119.4 ms</div></div>
     </div>
 
     <div style="margin:12px 0 16px">
@@ -154,19 +154,19 @@
 
           <text x="0" y="102" fill="currentColor" font-size="10.8" font-weight="600">IEEE double (ref, FPU)</text>
           <rect x="0" y="108" width="99" height="14" rx="3" fill="#1d4ed8"/>
-          <text x="105" y="119" fill="currentColor" font-size="10.2">5.9 ms</text>
+          <text x="105" y="119" fill="currentColor" font-size="10.2">6.4 ms</text>
 
           <text x="0" y="140" fill="currentColor" font-size="10.8" font-weight="700">SBP32 AVX2 (I=9, L=23, 0 float)</text>
           <rect x="0" y="146" width="262" height="14" rx="3" fill="#0f766e"/>
-          <text x="268" y="157" fill="#0f766e" font-size="10.2" font-weight="700">117.0 ms (3.6× vs SBP32 geo)</text>
+          <text x="268" y="157" fill="#0f766e" font-size="10.2" font-weight="700">119.4 ms (3.6× vs SBP32 geo)</text>
 
           <text x="0" y="178" fill="currentColor" font-size="10.8" font-weight="600">SBP64 (I=12, L=52, geo + double +/-)</text>
           <rect x="0" y="184" width="329" height="14" rx="3" fill="#0284c7"/>
-          <text x="335" y="195" fill="#0284c7" font-size="10.2" font-weight="600">391.5 ms</text>
+          <text x="335" y="195" fill="#0284c7" font-size="10.2" font-weight="600">400.1 ms</text>
 
           <text x="0" y="216" fill="currentColor" font-size="10.8" font-weight="600">SBP32 (I=9, L=23, geo + double +/-)</text>
           <rect x="0" y="222" width="332" height="14" rx="3" fill="#14b8a6" opacity="0.75"/>
-          <text x="338" y="233" fill="currentColor" font-size="10.2">419.7 ms</text>
+          <text x="338" y="233" fill="currentColor" font-size="10.2">431.0 ms</text>
         </g>
 
         <line x1="454" y1="20" x2="454" y2="275" stroke="currentColor" stroke-opacity="0.14"/>
@@ -230,7 +230,7 @@
             <td><code>0.000e+00</code></td>
             <td><code>0.000e+00</code></td>
             <td><code>-0.00025 / 0.04001 / 0.5313</code></td>
-            <td>5.9 ms</td>
+            <td>6.4 ms</td>
           </tr>
           <tr>
             <td>IEEE float (float L Lᵀ)</td>
@@ -248,7 +248,7 @@
             <td><code>1.857e-07</code></td>
             <td><code>6.369e-06</code></td>
             <td><code>-0.00025 / 0.04001 / 0.5313</code></td>
-            <td>419.7 ms</td>
+            <td>431.0 ms</td>
           </tr>
           <tr>
             <td><strong>SBP32 AVX2 (I=9, L=23, 0 float)</strong></td>
@@ -257,7 +257,7 @@
             <td><code>3.295e-07</code></td>
             <td><code>1.207e-05</code></td>
             <td><code>-0.00025 / 0.04001 / 0.5313</code></td>
-            <td><strong>117.0 ms</strong></td>
+            <td><strong>119.4 ms</strong></td>
           </tr>
           <tr>
             <td><strong>SBP64 (I=12, L=52, geo + double +/-)</strong></td>
@@ -266,7 +266,7 @@
             <td><code>4.276e-15</code></td>
             <td><code>6.655e-14</code></td>
             <td><code>-0.00025 / 0.04001 / 0.5313</code></td>
-            <td>391.5 ms</td>
+            <td>400.1 ms</td>
           </tr>
         </tbody>
       </table>
@@ -276,6 +276,8 @@
       <p class="sub" style="margin-top:8px">Solves <code>∂u/∂t + (u·∇)u = −∇p + (1/Re)∇²u</code>, <code>∇·u = 0</code> via Chorin fractional-step projection on <code>18×10×8 = 1,440</code> cells (<code>768</code> interior unknowns, half-bandwidth <code>BW = 128</code>, <code>h = 0.125</code>, <code>dt = 0.005</code>, <code>40</code> steps, <code>12</code> immersed no-slip NACA-0012 wing cells, uniform inflow <code>u = 1</code>, zero-gradient outflow). The 3D negative discrete Laplacian is pre-factored <strong>once</strong> via direct banded Cholesky (<code>L Lᵀ</code>) in <code>double</code> (or <code>float</code> for the <code>IEEE float</code> row) — zero Jacobi iterations. Source: <a href="sdk/bench/ns3d_wing_sbp.cpp"><code>sdk/bench/ns3d_wing_sbp.cpp</code></a> · Results: <a href="sdk/bench/ns3d_wing_results.json"><code>sdk/bench/ns3d_wing_results.json</code></a>.</p>
       <p class="sub"><strong>Boundary condition &amp; scheme disclosures:</strong> Outer domain walls and solid wing cells use homogeneous Dirichlet <code>p = 0</code> in the discrete Laplacian (not Neumann <code>∂p/∂n = 0</code>). The identical <code>max |∇·u| = 0.4081</code> across all 5 rows is a collocated central-difference (<code>2h</code>) vs compact <code>7</code>-point Laplacian (<code>h</code>) discretization mismatch, not an arithmetic error. Wall times compare software-emulated SBP on x86-64 CPU against native hardware FPU (<code>SBP32 AVX2</code> is <code>3.6×</code> faster than <code>SBP32 geo</code>, and <code>~20×</code> slower than native <code>IEEE float</code>). <code>SBP32 AVX2</code> uses uniform linear <code>I = 9, L = 23</code> offset math (<code>0</code> floats, <code>sbp32_vadd_n</code> with rebase checks, plus 128-bit integer mul/div), whereas <code>SBP32/64 geo</code> uses <code>sbp_unit_mul_sat</code>/<code>div_sat</code> with a <code>double +/-</code> bridge for sums.</p>
       <p class="sub"><strong>Scope qualification:</strong> This is a <em>low-Reynolds-number DNS verification case</em> (<code>Re = 100</code>, 1,440 cells) runnable on a single CPU. Flight-scale wings (<code>Re = 10⁶–10⁷</code>) require billions of cells on clusters and hardware SBP execution.</p>
+      <p class="sub"><strong>RTL gate count (Yosys 0.66 ABC, combinational, 0 FFs):</strong> <a href="riscv/sbp_rtl/sbp_reading_domains.v"><code>sbp_reading_domains.v</code></a> (<code>P00G</code> 4 domains × 8 opcodes + <code>P88</code> mode-map + <code>shift_l</code>/<code>shift_r</code>) synthesizes to <strong>3,577 cells</strong> (<code>945 AND</code>, <code>1,471 NAND</code>, <code>125 NOR</code>, <code>105 NOT</code>, <code>568 OR</code>, <code>363 XOR</code>). Reference <a href="riscv/sbp_rtl/sbp_mirror_adder_lowered.v"><code>sbp_mirror_adder_lowered.v</code></a>: <strong>1,802 cells</strong> (<code>355 AND</code>, <code>683 NAND</code>, <code>58 NOR</code>, <code>40 NOT</code>, <code>204 OR</code>, <code>462 XOR</code>).</p>
+      <p class="sub"><strong>Reading Domains AVX2 throughput (<code>sbp_domains.h</code>, <code>N = 1,024</code>, <code>50k</code> iters, <code>gcc -O2</code>):</strong> <code>p88_to_lin_n</code> <strong>0.0695 vs 0.2561 ns/elem (3.68×)</strong> · <code>p88_to_log_n</code> <strong>0.1024 vs 0.2818 ns/elem (2.75×)</strong> · <code>line_shift_r_n</code> <strong>0.0664 vs 0.2211 ns/elem (3.33×)</strong> · <code>line_shift_l_n</code> <strong>0.0414 vs 0.0776 ns/elem (1.87×)</strong> · <code>line_sub_n</code> <strong>0.0356 vs 0.0677 ns/elem (1.90×)</strong> · <code>ang_add_n</code> <strong>0.0359 vs 0.0669 ns/elem (1.86×)</strong> · <code>line_add_n</code> <strong>0.0731 vs 0.0841 ns/elem (1.15×)</strong>.</p>
       <pre class="code-view">gcc -O2 -std=c11 -I sdk/c -c sdk/c/sbp.c -o /tmp/sbp.o
 gcc -O2 -std=c11 -I sdk/c -c sdk/c/sbp_ieee.c -o /tmp/sbp_ieee.o
 gcc -O2 -std=c11 -I sdk/c -c sdk/c/sbp_layers23.c -o /tmp/sbp_layers23.o
