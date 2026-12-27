@@ -23,14 +23,14 @@ function svgSbpLine() {
     // Outer reflection arc (-inf <-> +inf)
     `<path d="M 102 98 Q 410 -10 718 98" fill="none" stroke="var(--cond-ink)" stroke-width="1.5" stroke-dasharray="5 4" marker-start="url(#sbp-arr-cond)" marker-end="url(#sbp-arr-cond)"/>` +
     `<rect x="308" y="16" width="204" height="20" rx="4" fill="var(--page)"/>` +
-    `<text x="410" y="30" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--cond-ink)">bit-flip pairs −∞ ↔ +∞</text>` +
+    `<text x="410" y="30" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--cond-ink)">flip 0↔1 to swap −∞ ↔ +∞</text>` +
     // Inner reflection arc (-1 <-> +1)
     `<path d="M 380 98 Q 410 66 440 98" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 3" marker-start="url(#sbp-arr-teal)" marker-end="url(#sbp-arr-teal)"/>` +
     `<rect x="332" y="54" width="156" height="18" rx="4" fill="var(--page)"/>` +
-    `<text x="410" y="67" text-anchor="middle" font-size="11.2" font-weight="600" fill="var(--accent)">bit-flip pairs −1 ↔ +1</text>` +
+    `<text x="410" y="67" text-anchor="middle" font-size="11.2" font-weight="600" fill="var(--accent)">flip 0↔1 to swap −1 ↔ +1</text>` +
     // Unsigned sentinels fixed by bit-flip
-    `<text x="50" y="91" text-anchor="middle" font-size="10" fill="var(--ink2)">fixed</text>` +
-    `<text x="770" y="91" text-anchor="middle" font-size="10" fill="var(--ink2)">fixed</text>` +
+    `<text x="50" y="91" text-anchor="middle" font-size="10" fill="var(--ink2)">stays put</text>` +
+    `<text x="770" y="91" text-anchor="middle" font-size="10" fill="var(--ink2)">stays put</text>` +
     // Number line bar segments (y = 100..134, height = 34)
     `<rect x="24" y="100" width="52" height="34" rx="5" fill="var(--dim-bg)" stroke="var(--dim-bd)" stroke-width="1.2"/>` +
     `<rect x="76" y="100" width="52" height="34" fill="var(--cond-bg)" stroke="var(--cond-bd)" stroke-width="1.2"/>` +
@@ -41,13 +41,13 @@ function svgSbpLine() {
     // Segment labels inside bar
     `<text x="50" y="121" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--dim-ink)">0</text>` +
     `<text x="102" y="121" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--cond-ink)">−∞</text>` +
-    `<text x="266" y="121" text-anchor="middle" font-size="12" font-weight="600" fill="var(--warn-ink)">finite negatives</text>` +
-    `<text x="526" y="121" text-anchor="middle" font-size="12" font-weight="600" fill="var(--accent)">finite positives</text>` +
+    `<text x="266" y="121" text-anchor="middle" font-size="12" font-weight="600" fill="var(--warn-ink)">normal minus numbers</text>` +
+    `<text x="526" y="121" text-anchor="middle" font-size="12" font-weight="600" fill="var(--accent)">normal plus numbers</text>` +
     `<text x="718" y="121" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--cond-ink)">+∞</text>` +
-    `<text x="770" y="121" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--dim-ink)">undef</text>` +
+    `<text x="770" y="121" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--dim-ink)">invalid</text>` +
     // Tick for unit value (1.0)
     `<line x1="628" y1="96" x2="628" y2="138" stroke="var(--accent)" stroke-width="1.8"/>` +
-    `<text x="628" y="153" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">unit (1.0)</text>` +
+    `<text x="628" y="153" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">1 (middle for × ÷)</text>` +
     // Center balance line
     `<line x1="410" y1="84" x2="410" y2="150" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/>` +
     `<text x="410" y="164" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">center balance point</text>` +
@@ -59,16 +59,16 @@ function svgSbpLine() {
     `<text x="718" y="150" text-anchor="middle" font-size="10" fill="var(--ink2)" font-family="ui-monospace, monospace">high</text>` +
     `<text x="770" y="150" text-anchor="middle" font-size="10" fill="var(--ink2)" font-family="ui-monospace, monospace">end</text>` +
     // Unsigned order label
-    `<text x="24" y="165" font-size="10" fill="var(--ink2)">raw slot order matches numeric order (no sign flag, no negative zero)</text>` +
+    `<text x="24" y="165" font-size="10" fill="var(--ink2)">list order = size order (no extra minus tag, only one zero)</text>` +
     // Two readings callout boxes
     `<rect x="24" y="180" width="376" height="58" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.2"/>` +
-    `<text x="40" y="200" font-size="12" font-weight="700" fill="var(--ink)">Linear Mode (Add &amp; Subtract)</text>` +
-    `<text x="40" y="217" font-size="11.2" fill="var(--ink2)" font-family="ui-monospace, monospace">bit-flip = negate  ·  single shared offset add</text>` +
-    `<text x="40" y="231" font-size="10.8" fill="var(--ink2)">Signed add/sub directly on integers — zero branching, zero lookup tables.</text>` +
+    `<text x="40" y="200" font-size="12" font-weight="700" fill="var(--ink)">Add &amp; Subtract Mode</text>` +
+    `<text x="40" y="217" font-size="11.2" fill="var(--ink2)" font-family="ui-monospace, monospace">flip = opposite sign  ·  shift from the middle</text>` +
+    `<text x="40" y="231" font-size="10.8" fill="var(--ink2)">Add or subtract straight on whole numbers — no special cases, no cheat sheets.</text>` +
     `<rect x="420" y="180" width="376" height="58" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.2"/>` +
-    `<text x="436" y="200" font-size="12" font-weight="700" fill="var(--accent)">Logarithmic Mode (Multiply &amp; Divide)</text>` +
-    `<text x="436" y="217" font-size="11.2" fill="var(--ink2)" font-family="ui-monospace, monospace">bit-flip = 1 ÷ x  ·  same integer add centered at 1.0</text>` +
-    `<text x="436" y="231" font-size="10.8" fill="var(--ink2)">Multiply/divide with uniform spacing — zero accuracy cliffs, zero floats.</text>` +
+    `<text x="436" y="200" font-size="12" font-weight="700" fill="var(--accent)">Multiply &amp; Divide Mode</text>` +
+    `<text x="436" y="217" font-size="11.2" fill="var(--ink2)" font-family="ui-monospace, monospace">flip = upside-down (1 ÷ x)  ·  same add rule, centered at 1</text>` +
+    `<text x="436" y="231" font-size="10.8" fill="var(--ink2)">Same relative detail everywhere — no sudden precision drop, no decimal formats.</text>` +
     `</svg>`;
 }
 
@@ -113,7 +113,7 @@ function svgComplexSpiral() {
   }
   return `<svg viewBox="0 0 260 156" role="img" aria-label="Log-polar unit circle and single-integer complex spiral with exact reciprocal">` +
     svgMarkerDefs([{ id: "sp-arr", fill: "var(--accent)", size: 5, orient: "auto" }]) +
-    `<text x="130" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">Complex spiral &amp; single-bit steps</text>` +
+    `<text x="130" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">Spiral of points &amp; 1-switch steps</text>` +
     // Axes
     `<line x1="48" y1="82" x2="212" y2="82" stroke="var(--line)" stroke-width="1"/>` +
     `<line x1="130" y1="26" x2="130" y2="140" stroke="var(--line)" stroke-width="1"/>` +
@@ -131,8 +131,8 @@ function svgComplexSpiral() {
     // 1-bit Gray step highlight on crossing
     `<circle cx="152" cy="49" r="3.2" fill="var(--ok-ink)"/>` +
     `<circle cx="162" cy="58" r="3.2" fill="var(--ok-ink)"/>` +
-    `<text x="208" y="72" text-anchor="middle" font-size="9" font-weight="600" fill="var(--ok-ink)" stroke="var(--page)" stroke-width="3" paint-order="stroke">+1 = 1-bit</text>` +
-    `<text x="130" y="150" text-anchor="middle" font-size="9.5" fill="var(--ink2)">one bit-flip computes exact 1/z on a single integer</text>` +
+    `<text x="208" y="72" text-anchor="middle" font-size="9" font-weight="600" fill="var(--ok-ink)" stroke="var(--page)" stroke-width="3" paint-order="stroke">+1 = 1 switch</text>` +
+    `<text x="130" y="150" text-anchor="middle" font-size="9.5" fill="var(--ink2)">one flip gives the exact opposite point (1 ÷ z)</text>` +
     `</svg>`;
 }
 
@@ -142,12 +142,12 @@ function svgCylinderStack() {
     { y: 40, label: "Linear", fill: "var(--warn-bg)", bd: "var(--warn-bd)", ink: "var(--warn-ink)" },
     { y: 60, label: "Log", fill: "var(--accent-bg)", bd: "var(--accent-bd)", ink: "var(--accent)" },
     { y: 80, label: "Phase", fill: "var(--cond-bg)", bd: "var(--cond-bd)", ink: "var(--cond-ink)" },
-    { y: 100, label: "Kuttaka", fill: "var(--ok-bg)", bd: "var(--ok-bd)", ink: "var(--ok-ink)" },
+    { y: 100, label: "Ratios", fill: "var(--ok-bg)", bd: "var(--ok-bd)", ink: "var(--ok-ink)" },
     { y: 120, label: "Prime", fill: "var(--dim-bg)", bd: "var(--dim-bd)", ink: "var(--dim-ink)" }
   ];
   return `<svg viewBox="0 0 260 156" role="img" aria-label="1D number lines compose into cylinders and half-space polyhedra">` +
     svgMarkerDefs([{ id: "st-arr", fill: "var(--ink2)", size: 5, orient: "auto" }]) +
-    `<text x="130" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">1D lines → Cylinders → Polyhedra</text>` +
+    `<text x="130" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">1D lines → Cylinders → 3D Shapes</text>` +
     // Left: stacked 1D number lines
     axes.map((a) =>
       `<rect x="12" y="${a.y - 7}" width="58" height="14" rx="3" fill="${a.fill}" stroke="${a.bd}"/>` +
@@ -170,7 +170,7 @@ function svgCylinderStack() {
     `<line x1="198" y1="46" x2="222" y2="120" stroke="var(--cond-ink)" stroke-width="0.9" stroke-dasharray="3 2"/>` +
     `<line x1="188" y1="108" x2="248" y2="88" stroke="var(--cond-ink)" stroke-width="0.9" stroke-dasharray="3 2"/>` +
     `<circle cx="218" cy="79" r="3" fill="var(--accent)"/>` +
-    `<text x="218" y="136" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--ink2)">Polyhedron</text>` +
+    `<text x="218" y="136" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--ink2)">3D Shape</text>` +
     `<text x="130" y="150" text-anchor="middle" font-size="9.5" fill="var(--ink2)">Shared symmetry &amp; rescaling rules at every layer</text>` +
     `</svg>`;
 }
@@ -225,33 +225,33 @@ function svgHomeBenchSummary() {
     `<svg viewBox="0 0 760 172" role="img" aria-label="Plain-English summary of four headline SBP results compared to standard computer math">` +
     `<text x="16" y="22" font-size="12" font-weight="700" fill="var(--ink)">At a Glance — How SBP Compares to Standard Computer Numbers</text>` +
     // Row 1: 8-bit exactness (no rounding error)
-    `<text x="16" y="54" font-size="11.5" font-weight="600" fill="var(--ink)">8-bit math without rounding errors</text>` +
+    `<text x="16" y="54" font-size="11.5" font-weight="600" fill="var(--ink)">Small (8-bit) math, no rounding errors</text>` +
     `<rect x="275" y="42" width="380" height="16" rx="4" fill="var(--page)" stroke="var(--line)"/>` +
     `<rect x="275" y="42" width="380" height="16" rx="4" fill="var(--accent)"/>` +
     `<text x="665" y="54" font-size="11" font-weight="700" fill="var(--accent)">100% (0% lost)</text>` +
     // Row 2: Walks that stay finite (no crash/overflow)
-    `<text x="16" y="88" font-size="11.5" font-weight="600" fill="var(--ink)">Long random walks (SBP vs 16-bit float)</text>` +
+    `<text x="16" y="88" font-size="11.5" font-weight="600" fill="var(--ink)">1,000 long step-by-step tests</text>` +
     `<rect x="275" y="74" width="380" height="11" rx="3" fill="var(--accent)"/>` +
     `<text x="665" y="83" font-size="10.5" font-weight="700" fill="var(--accent)">1,000 / 1,000</text>` +
     `<rect x="275" y="88" width="24" height="9" rx="3" fill="var(--warn-ink, #92400e)"/>` +
-    `<text x="307" y="96" font-size="10" fill="var(--ink2)">64 / 1,000 (16-bit float)</text>` +
+    `<text x="307" y="96" font-size="10" fill="var(--ink2)">64 / 1,000 (standard 16-bit decimal)</text>` +
     // Row 3: 32-bit speed vs complex divide (log-like visual bar)
-    `<text x="16" y="124" font-size="11.5" font-weight="600" fill="var(--ink)">Complex divide speedup (32-bit vector)</text>` +
+    `<text x="16" y="124" font-size="11.5" font-weight="600" fill="var(--ink)">Wave / angle divide (many at once)</text>` +
     `<rect x="275" y="112" width="380" height="16" rx="4" fill="var(--accent)"/>` +
     `<text x="665" y="124" font-size="11" font-weight="700" fill="var(--accent)">91.7× faster</text>` +
     // Row 4: 8-bit add vs standard float add
-    `<text x="16" y="156" font-size="11.5" font-weight="600" fill="var(--ink)">8-bit add vs hardware float add</text>` +
+    `<text x="16" y="156" font-size="11.5" font-weight="600" fill="var(--ink)">Small (8-bit) add vs standard decimal add</text>` +
     `<rect x="275" y="144" width="205" height="14" rx="4" fill="var(--accent)"/>` +
     `<rect x="275" y="160" width="193" height="6" rx="2" fill="var(--warn-ink, #92400e)"/>` +
     `<text x="488" y="155" font-size="10.5" font-weight="700" fill="var(--accent)">1.06× faster</text>` +
-    `<text x="476" y="166" font-size="9.5" fill="var(--ink2)">standard float</text>` +
+    `<text x="476" y="166" font-size="9.5" fill="var(--ink2)">standard decimal</text>` +
     `</svg>` +
     `<p class="sc-cap"><strong>What these four bars show:</strong></p>` +
     `<ul class="sc-cap" style="margin:6px 0 0;padding-left:18px;display:grid;gap:3px">` +
-    `<li><strong>Accuracy:</strong> 8-bit SBP avoids silent rounding errors by shifting its scale step.</li>` +
-    `<li><strong>Stability:</strong> All 1,000 long random walks finish cleanly (16-bit floats break 936).</li>` +
-    `<li><strong>Complex math speed:</strong> Rotating wave division runs up to 91.7× faster via subtraction.</li>` +
-    `<li><strong>Everyday speed:</strong> Even plain addition slightly beats built-in hardware floats (1.06×).</li>` +
+    `<li><strong>Accuracy:</strong> Small (8-bit) SBP avoids hidden rounding errors by stepping up to a bigger scale when needed.</li>` +
+    `<li><strong>Stability:</strong> All 1,000 long step-by-step tests finish cleanly (standard 16-bit decimals fail 936 of 1,000).</li>` +
+    `<li><strong>Wave math speed:</strong> Spinning wave division runs up to 91.7× faster using plain subtraction.</li>` +
+    `<li><strong>Everyday speed:</strong> Even plain addition slightly beats built-in computer decimals (1.06×).</li>` +
     `</ul>` +
     `</div>`;
 }
@@ -316,17 +316,17 @@ export function renderHome() {
   host.innerHTML = `<article class="doc">` +
     `<div class="kicker">Simple Whole-Number Math · Checked by Computer Proofs</div>` +
     `<h1>A Sign Is a Wasted Bit.</h1>` +
-    `<p class="lead">For fifty years, computers have patched together separate systems for whole numbers, decimals, and scientific scale — wasting bits, chip space, and extra checks. One simpler rule replaces the patchwork: a single list of whole numbers that stays fast, steady, and automatically rescales instead of crashing.</p>` +
+    `<p class="lead">For fifty years, computers have patched together separate systems for whole numbers, decimals, and giant/tiny numbers — wasting bits, chip space, and extra checks. One simpler rule replaces the patchwork: a single list of whole numbers that stays fast, steady, and automatically rescales instead of crashing.</p>` +
     `<div class="paper-acts">` +
     `<a class="pdf-go" href="#sbp">How It Works →</a>` +
     `<a class="paper-pill" href="try.html">Try It Live</a>` +
     `<a class="paper-pill" href="#home-benchmarks">See How It Performs</a>` +
     `</div>` +
     `<div class="stats bench-kpis">` +
-    kpi("0% lost", "No rounding errors", "All 65,536 8-bit number pairs") +
+    kpi("0% lost", "No rounding errors", "Every pair of small (8-bit) numbers") +
     kpi("Auto-scaling", "No crash at limits", "Expands smoothly past 32-bit bounds") +
-    kpi("1.06× faster", "Everyday adding", "Beats standard hardware float add") +
-    kpi("91.7× faster", "Wave / angle divide", "Uses simple subtraction instead") +
+    kpi("1.06× faster", "Everyday adding", "Beats standard computer decimal add") +
+    kpi("91.7× faster", "Spinning / wave divide", "Uses simple subtraction instead") +
     `</div>` +
     storyLead(`The whole idea fits in one picture: put every value on a single balanced line and let position do the work.`) +
     `<figure class="sbp-hero-fig">${svgSbpLine()}` +
@@ -340,7 +340,7 @@ export function renderHome() {
     entry("#riscv", "Simpler, Cheaper Hardware", "Replaces bulky floating-point and multiplier blocks with one small shared adder — less chip area, lower power, and lower cost for robots and custom chips.") +
     entry("#pubs", "Independently Checked &amp; Documented", `Every core claim is backed by computer-verified mathematical proofs (${DATA.modules.length} modules) and published papers — ready for technical review and due diligence.`) +
     `</div>` +
-    `<div class="why-hero"><div class="kicker">Why Choose SBP</div><h2>Exact Math With Less Silicon and Drift</h2><p>SBP replaces fragile decimal arithmetic with one computer-checked whole-number rule that eliminates 8-bit rounding errors and finishes 1,000 of 1,000 stress walks. Teams gain identical answers across seven languages and simpler hardware, with research use free and commercial licensing available via <a href="https://github.com/kgrama/sbp-grh/issues" target="_blank" rel="noopener">GitHub Issues</a>.</p></div>` +
+    `<div class="why-hero"><div class="kicker">Why Choose SBP</div><h2>Exact Math With Smaller Chips and Fewer Errors</h2><p>SBP replaces fragile decimal arithmetic with one computer-checked whole-number rule that eliminates 8-bit rounding errors and finishes 1,000 of 1,000 long test runs. Teams gain identical answers across seven languages and simpler hardware, with research use free and commercial licensing available via <a href="https://github.com/kgrama/sbp-grh/issues" target="_blank" rel="noopener">GitHub Issues</a>.</p></div>` +
     nextChapterBox(
       `How It Works`,
       `See step by step how one row of whole numbers replaces four separate math systems — with zero wasted bits.`,
@@ -404,12 +404,12 @@ const EXPLAINER_GUIDES = {
   "explainer-04-polar-rebase-cylinders": {
     label: "4. Polar Coordinates",
     title: "Rotation & Scaling in One Operation",
-    hook: "Pairing a wrap-around angle dial with an equal-ratio magnitude scale simplifies spinning and extreme growth.",
+    hook: "Pairing a wrap-around angle dial with an equal-ratio distance scale makes spinning and scaling simple.",
     svg: svgPolarClock,
     steps: [
-      ["What it is", "Robotics, audio, radar, and power systems constantly rotate and scale vectors together. Combining angle addition with scale addition handles both on one integer path."],
-      ["Concrete example", "To double reach and rotate a quarter-turn, add one magnitude step and 90° of angle — wrapping smoothly past 360°."],
-      ["Why it matters", "Removes large trigonometric lookup tables, branch-heavy wrap checks, and overflow failures."]
+      ["What it is", "Robotics, audio, radar, and power systems constantly rotate and scale arrows (like compass directions). Combining angle addition with scale addition handles both on one whole-number path."],
+      ["Concrete example", "To double reach and rotate a quarter-turn, add one distance step and 90° of angle — wrapping smoothly past 360°."],
+      ["Why it matters", "Removes bulky angle cheat-sheet tables, messy wrap-around rules, and overflow failures."]
     ]
   },
   "explainer-05-master-prime-cylinders": {
@@ -435,25 +435,25 @@ const EXPLAINER_GUIDES = {
     ]
   },
   "explainer-07-polyhedra-universal-solver": {
-    label: "7. Constraint Regions",
-    title: "Geometric Verification of Rules",
-    hook: "Express every inequality as a flat boundary — any point inside the bounded region satisfies all rules simultaneously.",
+    label: "7. Safe-Zone Shapes",
+    title: "Checking Rules With Simple Shapes",
+    hook: "Turn every limit into a flat wall — any point inside the shape follows all rules at the same time.",
     svg: svgCoreHero,
     steps: [
-      ["What it is", "Complex verification tasks reduce to checking dozens of simultaneous bounds. Each constraint defines one flat half-space."],
-      ["Concrete example", "Three boundaries enclose a triangle; six enclose a box. Any coordinate inside obeys all six rules at once."],
-      ["Why it matters", "Converts fragile multi-branch checklists into one deterministic geometric inclusion test."]
+      ["What it is", "Checking many limits at once can get messy. Each rule simply draws one flat wall separating allowed points from disallowed ones."],
+      ["Concrete example", "Three walls enclose a triangle; six enclose a box. Any point inside obeys all six rules at once."],
+      ["Why it matters", "Turns fragile multi-branch checklists into one clear \"is it inside the box?\" check."]
     ]
   },
   "explainer-08-log-logpolar-complex-irrational": {
     label: "8. Equal-Ratio Scales",
-    title: "Multiplicative Steps & Irrational Bases",
-    hook: "On an equal-ratio scale, multiplying becomes integer addition — with uniform relative accuracy across every order of magnitude.",
+    title: "Multiplying Steps (Including √2)",
+    hook: "On an equal-ratio scale, multiplying becomes whole-number addition — keeping the same % accuracy from tiny to gigantic numbers.",
     svg: svgDoublingRuler,
     steps: [
-      ["What it is", "When successive slots differ by a constant ratio (1, 2, 4, 8, 16…), stepping forward multiplies and stepping backward divides — supporting both rational and irrational bases like √2."],
+      ["What it is", "When neighboring slots grow by the same multiplier (1, 2, 4, 8, 16…), stepping forward multiplies and stepping backward divides — even for step sizes like √2."],
       ["Concrete example", "4 sits 2 steps above 1 and 8 sits 3 steps above 1. Adding 2 + 3 gives step 5, which maps directly to 32 (4 × 8)."],
-      ["Why it matters", "Large and tiny values keep identical relative precision, with no accuracy collapse near zero."]
+      ["Why it matters", "Large and tiny values keep the exact same % accuracy, with no accuracy collapse near zero."]
     ]
   }
 };
@@ -497,7 +497,7 @@ function svgRulerMirror() {
         `<text x="${xp}" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${n}</text>` +
         `<text x="${xp}" y="108" text-anchor="middle" font-size="10.5" fill="${fill}">(${lbl})</text>`;
     }).join("") +
-    `<text x="350" y="126" text-anchor="middle" font-size="10.5" fill="var(--ink2)">Top number = stored slot on the line · Bottom number in ( ) = signed offset from center</text>` +
+    `<text x="350" y="126" text-anchor="middle" font-size="10.5" fill="var(--ink2)">Top = slot number · Bottom in ( ) = steps left (−) or right (+) from center</text>` +
     `</svg>`;
 }
 
@@ -535,7 +535,7 @@ function svgNotebookTrick() {
     `<text x="348" y="40" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">rescale</text>` +
     `<rect x="386" y="18" width="290" height="64" rx="10" fill="var(--accent-bg)" stroke="var(--accent-bd)" stroke-width="1.5"/>` +
     `<text x="531" y="38" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">Scale 2 (slots 10–19)</text>` +
-    `<text x="531" y="60" text-anchor="middle" font-size="12" fill="var(--ink)">slot <tspan font-weight="700" fill="var(--accent)">2</tspan> at Scale 2 = <tspan font-weight="700" fill="var(--accent)">12</tspan> (nothing lost!)</text>` +
+    `<text x="531" y="60" text-anchor="middle" font-size="12" fill="var(--ink)">slot <tspan font-weight="700" fill="var(--accent)">2</tspan> at Scale 2 = <tspan font-weight="700" fill="var(--accent)">12</tspan> (each scale shift adds +10)</text>` +
     `</svg>`;
 }
 
@@ -656,7 +656,7 @@ function svgRangeVsPrecision() {
     `<text x="611" y="59" text-anchor="start" font-size="10.2" font-weight="600" fill="var(--ink2)" stroke="var(--page)" stroke-width="3" paint-order="stroke">128-bit float ↑ (9.9k digits, 112 bits)</text>` +
     // Clean bottom legend bar
     `<circle cx="152" cy="401" r="4.8" fill="var(--accent)"/>` +
-    `<text x="163" y="405" font-size="10.8" font-weight="600" fill="var(--ink)">SBP default (base e)</text>` +
+    `<text x="163" y="405" font-size="10.8" font-weight="600" fill="var(--ink)">SBP default (standard growth step)</text>` +
     `<rect x="315" y="395.5" width="18" height="10" rx="2" fill="var(--accent)" fill-opacity="0.18" stroke="var(--accent)" stroke-dasharray="3 2"/>` +
     `<text x="340" y="405" font-size="10.8" font-weight="600" fill="var(--accent)">Base shadow (tight ↔ wide spacing)</text>` +
     `<rect x="614" y="396" width="9.5" height="9.5" rx="1.5" fill="var(--warn-ink, #92400e)"/>` +
@@ -701,7 +701,7 @@ function renderP00() {
     `<tbody>` +
     `<tr><td style="padding:8px 10px;border-bottom:1px solid var(--line)"><strong>Handling Plus &amp; Minus</strong></td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Uses a separate sign flag; creates duplicate zero values</td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Built into position around a center point; one single zero</td></tr>` +
     `<tr><td style="padding:8px 10px;border-bottom:1px solid var(--line)"><strong>Multiplication</strong></td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Requires a large dedicated multiplier circuit</td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Done with a single whole-number addition</td></tr>` +
-    `<tr><td style="padding:8px 10px;border-bottom:1px solid var(--line)"><strong>Division &amp; Reciprocals</strong></td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Needs many slow steps or lookup tables</td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Done with a single flip or subtraction</td></tr>` +
+    `<tr><td style="padding:8px 10px;border-bottom:1px solid var(--line)"><strong>Division &amp; Reciprocals</strong></td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Needs many slow steps or lookup tables</td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Flip for <code>1 ÷ x</code>, or subtract two slots for <code>a ÷ b</code></td></tr>` +
     `<tr><td style="padding:8px 10px;border-bottom:1px solid var(--line)"><strong>Very Large or Small Results</strong></td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Sudden accuracy loss, overflow to infinity, or errors</td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Automatic rescaling keeps every result valid and trackable</td></tr>` +
     `<tr><td style="padding:8px 10px;border-bottom:1px solid var(--line)"><strong>Angles &amp; Rotations</strong></td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Multiple multiplies plus angle lookup tables</td><td style="padding:8px 10px;border-bottom:1px solid var(--line)">Simple angle addition and distance addition with no tables</td></tr>` +
     `</tbody></table></div>` +
@@ -767,7 +767,7 @@ function renderExplainer(c) {
   return `<article class="doc">` +
     `<div class="sub-hero">` +
     `<div>` +
-    `<div class="kicker">Lesson ${c.index} of ${EXPLAINERS.length} · Executive Brief</div>` +
+    `<div class="kicker">Lesson ${c.index} of ${EXPLAINERS.length} · Quick Guide</div>` +
     `<h1>${esc(title)}</h1>` +
     `<p class="lead">${esc(hook)}</p>` +
     `<div class="sub-hero-acts">` +
