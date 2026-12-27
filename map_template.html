@@ -498,11 +498,44 @@
       </tbody>
     </table></div></details>
 
-    <h2>Step 3: What Isn't Proven Yet</h2>
-    <p class="legend" style="margin:0 0 14px">These results cover isolated single-threaded building blocks only; full-model accuracy and GPU matrix speed are still ahead.</p>
+    <h2 id="llm-polar">Step 3: PolarLLM Cylinder Engine (Polar8: <code>4:4</code> ↔ <code>7:1 θ₀=k·π</code>)</h2>
+    <p class="sub" style="margin:0 0 10px">One shared <strong>1-byte/weight Polar8 cylinder</strong> (<code>4×</code> smaller than FP32) with per-row/tensor <code>(β, θ₀)</code> rebasing serves all four AI architectures, optimizers, Radix KV cache, and 2D convolution. Source: <a href="llm/bench_polar8_master.c" download><code>llm/bench_polar8_master.c</code></a> (<code>gcc -O2 -Wall -Wextra -lm</code>).</p>
+    <div class="tbl-wrap"><table>
+      <thead>
+        <tr><th>#</th><th>Workload</th><th>Polar8 (<code>4:4</code>, 1 B/w)</th><th>Polar8 (<code>7:1 θ₀=k·π</code>, 1 B/w)</th><th>Ref / <code>float</code></th><th>FP8 E4M3</th><th>INT8</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td><strong>Transformer RoPE</strong> (<code>64×4,096</code>)</td><td><strong><code>0.000e+00</code> drift</strong> (<code>0 LSB</code>), <code>29.36 ns</code></td><td>—</td><td><code>1.114e-05</code> (<code>float</code>)</td><td><code>2.230e-01</code></td><td><code>1.151e-02</code></td></tr>
+        <tr><td>2</td><td><strong>Vision Tower ViT</strong> (<code>256×64</code>)</td><td><code>11.84%</code> err, <code>1.008</code> norm</td><td>—</td><td>—</td><td><code>2.05%</code> err</td><td><code>0.37%</code> err</td></tr>
+        <tr><td>3</td><td><strong>Diffusion</strong> (<code>200</code> steps, <code>0.5²⁰⁰</code>)</td><td><strong><code>6.223e-61</code></strong> (<code>24</code> rebases, <code>β=-24</code>)</td><td>—</td><td><code>6.223e-61</code></td><td>underflows @ step 10</td><td>floor stall</td></tr>
+        <tr><td>4</td><td><strong>SSM / Mamba</strong> (<code>10,000</code> steps)</td><td><strong><code>0.000e+00</code> drift</strong> (<code>0 LSB</code>), <code>28.46 ns</code></td><td>—</td><td><code>1.109e-05</code> (<code>float</code>)</td><td><code>1.098e-03</code></td><td><code>7.874e-03</code></td></tr>
+        <tr><td>5</td><td><strong>AdamW</strong> (<code>500</code> steps, <code>g=1e-4</code>)</td><td><strong><code>v_t = 9.237e-09</code></strong> (<code>β_v=-4</code>, <code>0</code> udf)</td><td>—</td><td><code>v_t = 3.936e-09</code></td><td><code>v_t = 0.0</code> (500/500)</td><td>—</td></tr>
+        <tr><td>6</td><td><strong>Gradient Descent</strong> (<code>500</code> steps)</td><td><code>2.718e+00</code></td><td><strong><code>7.864e-41</code></strong> (<code>3.2%</code> step)</td><td><code>5.517e-38</code></td><td><code>5.859e-03</code></td><td><code>1.063e-01</code></td></tr>
+        <tr><td>7</td><td><strong>SGD + Momentum</strong> (<code>2,000</code> noisy)</td><td><strong><code>1.832e-02</code></strong> (<code>0 NaN</code>, <code>0 Inf</code>)</td><td>—</td><td><code>1.632e-02</code></td><td><code>1.758e-02</code></td><td><code>0.000e+00</code></td></tr>
+        <tr><td>8</td><td><strong>Radix KV</strong> (<code>128k</code>, <code>4,096</code> <code>Q·K*</code>)</td><td><code>8.59 GB</code>, <code>7.189</code> (<code>178.83%</code> vec)</td><td><strong><code>8.59 GB</code>, <code>2.729</code> (<code>3.77%</code>)</strong></td><td><code>34.36 GB</code> (FP32) / <code>17.18 GB</code> (FP16)</td><td><code>2.585</code> (<code>1.69%</code>)</td><td><code>2.561</code> (<code>2.59%</code>)</td></tr>
+        <tr><td>9</td><td><strong>2D Conv</strong> (<code>3×3</code>, <code>64×64</code> = <code>36,864</code> MACs)</td><td><code>20.06%</code> err; <strong><code>1.15 ns/MAC</code></strong> pure tap</td><td><strong><code>1.43%</code> err</strong> (<code>2.27×</code> vs FP8)</td><td><code>0.80 ns/MAC</code> (<code>FP32</code>)</td><td><code>3.24%</code> err</td><td><code>1.06%</code> err</td></tr>
+      </tbody>
+    </table></div>
+    <details class="tech-drawer"><summary>Show technical details: pure-integer <code>4:4 ↔ 7:1 θ₀=k·π</code> conversion</summary>
+      <p class="sub" style="margin-top:8px">Both layouts occupy strictly <strong>8 bits (1 byte/weight)</strong> with zero floats, zero trig, zero <code>exp</code>/<code>log</code>, and zero LUTs. Along the real/rebased <code>θ₀ = k·π</code> axis, conversion is a single bit-shift + rebase (<code>r = 0</code> reserved as the zero sentinel):</p>
+      <pre class="code-view">// 4:4 -&gt; 7:1 (ratio 32 / 2 = 16 = &lt;&lt; 4)
+int s = ((theta + 4) &gt;&gt; 3) &amp; 1;       // 0 = 0·π (+), 1 = 1·π (−)
+int r = ((rho - 8) &lt;&lt; 4) + 64;        // 1 shift + 1 add
+while (r &gt; 127) { r -= 64; beta++; }
+while (r &lt; 1)   { r += 64; beta--; }
+uint8_t w71 = (uint8_t)((s &lt;&lt; 7) | (r &amp; 0x7F));
+
+// 7:1 -&gt; 4:4
+int rho = ((r - 64) &gt;&gt; 4) + 8;        // 1 shift + 1 add
+int theta = s &lt;&lt; 3;                   // 0 or 8 (π)
+while (rho &gt; 15) { rho -= 8; beta++; }
+while (rho &lt; 0)  { rho += 8; beta--; }
+uint8_t w44 = (uint8_t)(((rho &amp; 0xF) &lt;&lt; 4) | theta);</pre>
+    </details>
 
     <h2 id="llm-artifacts">Explore Related Work</h2>
     <div class="entries">
+      <a class="entry" href="llm/bench_polar8_master.c" download><h3>PolarLLM Cylinder Benchmark (C)</h3><p>9-workload Polar8 (<code>4:4</code> ↔ <code>7:1 θ₀=k·π</code>) benchmark across Transformer, ViT, Diffusion, SSM, AdamW, GD, SGD, Radix KV, and 2D Conv.</p></a>
       <a class="entry" href="llm/bench_sbp_softmax.c" download><h3>Softmax Benchmark (C)</h3><p>7-run probability normalization accuracy and throughput comparison against double and single precision.</p></a>
       <a class="entry" href="llm/bench_sbp_llm.c" download><h3>Core Kernel Benchmark (C)</h3><p>Standalone C benchmark for position rotation, self-scaling mixing, structural gates, and 128-step squaring.</p></a>
       <a class="entry" href="#riscv"><h3>Processors</h3><p>Three standalone processor integration options (Coprocessor, Math Unit Swap, Full Core) with synthesis and simulation results.</p></a>
