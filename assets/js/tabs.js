@@ -83,10 +83,15 @@ function renderHwModal(slug, card, res, modeLabel, loading) {
       (res.test_snippet ? `<details class="st-note"><summary>OCaml hardware test harness</summary><pre class="hw-cmd">${esc(res.test_snippet)}</pre></details>` : "") +
       `<details class="st-note"><summary>Local CLI commands</summary><pre class="hw-cmd">${esc(cmds)}</pre></details>`;
   }
+  const hadFocusInside = modal.contains(document.activeElement);
   modal.innerHTML = `<div class="hw-head"><div><div class="num" style="margin:0">Rocq &rarr; OCaml &rarr; Native Hardware · <code>${esc(slug)}</code></div><h3>${esc(title)}</h3></div>` +
     `<button type="button" class="hw-close" data-hw-close="1">Close</button></div>` +
     `<div class="hw-body">${body}</div>`;
   if (!modal.open) modal.showModal();
+  else if (hadFocusInside) {
+    const closeBtn = modal.querySelector(".hw-close");
+    if (closeBtn) closeBtn.focus();
+  }
 }
 
 async function runOnHardware(slug, forceLive) {
