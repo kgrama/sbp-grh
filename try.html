@@ -99,9 +99,17 @@
   <nav id="side-nav" aria-label="Try It sections">
     <div class="side-h">Try It</div>
     <a class="side-a" href="#live-test" aria-current="true">1. Live Test</a>
+    <div class="side-h">Physics (WASM)</div>
     <a class="side-a" href="#protostar">2. Protostar MHD</a>
-    <a class="side-a" href="#why-try">3. What Changes</a>
-    <a class="side-a" href="#next-try">4. Next Chapter</a>
+    <div class="side-h">Chemistry (WASM)</div>
+    <a class="side-a" href="#chem-kinetics">3. Stiff Kinetics</a>
+    <a class="side-a" href="#chem-reactor">4. Wave Reactor</a>
+    <a class="side-a" href="#chem-quantum">5. Quantum Tunneling</a>
+    <a class="side-a" href="#chem-md">6. Molecular Dynamics</a>
+    <a class="side-a" href="#chem-eq">7. Equilibrium &amp; pH</a>
+    <div class="side-h">Summary</div>
+    <a class="side-a" href="#why-try">8. What Changes</a>
+    <a class="side-a" href="#next-try">9. Next Chapter</a>
     <div class="side-h">More</div>
     <a class="side-a" href="sdk.html">Full SDK Benchmarks →</a>
     <a class="side-a" href="sim.html">Simulations →</a>
@@ -189,7 +197,7 @@
 
       <div class="proto-controls">
         <div class="proto-btns">
-          <button type="button" class="go-btn" id="proto-toggle">Pause</button>
+          <button type="button" class="go-btn" id="proto-toggle">Play</button>
           <button type="button" class="preset-btn" id="proto-step">Step</button>
           <button type="button" class="preset-btn" id="proto-reset">Reset</button>
           <label class="field" for="proto-mode" style="flex-direction:row;align-items:center;gap:6px;margin-left:auto">
@@ -242,6 +250,236 @@
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
           <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5"><strong>Solver:</strong> <code>sdk/wasm/protostar_mhd.wasm</code> (freestanding <code>-nostdlib</code> C compiled with <code>clang --target=wasm32 -O2 -Wall -Wextra -Werror</code>, zero JS imports). <strong>Grid:</strong> <code>24×24</code> axisymmetric cylindrical <code>(r, z)</code> compressible MHD with enclosed-mass monopole self-gravity <code>M(&lt;r)</code> (<code>O(N)</code>, zero Poisson relaxer), vector potential <code>A<sub>φ</sub></code> induction (<code>B = ∇×A<sub>φ</sub></code>), Lorentz force <code>J×B</code>, toroidal <code>B<sub>φ</sub></code> winding, donor-cell upwind finite-volume continuity, adiabatic EOS heating, adaptive CFL timestep, and shock viscosity. <strong>Pure integer compute:</strong> <code>SBP32</code> and <code>Polar16</code> execute zero IEEE-754 float instructions inside <code>step_sim()</code>; linear memory exports float display arrays strictly for canvas rendering. <strong>Jeans threshold:</strong> <code>M<sub>J</sub> ∝ T<sup>3/2</sup> ρ<sup>−1/2</sup></code> with no auto-ignite timer.</p>
         </details>
+      </div>
+    </div>
+  </section>
+
+  <p class="story-lead">Five real computational chemistry simulations running in one 17 KB freestanding WebAssembly module. Every simulation starts paused — press Play or Step on the one you want to explore.</p>
+
+  <!-- 1. Stiff Kinetics (Robertson ODE) -->
+  <section class="panel" id="chem-kinetics" aria-labelledby="kin-h">
+    <div class="kicker">Chemistry 1 · Freestanding WASM · Stiff ODE (10⁸ Rate Ratio)</div>
+    <h2 id="kin-h">Stiff Combustion Kinetics (Robertson System) <a href="#chem-kinetics" aria-label="Link to stiff kinetics" style="font-size:14px;opacity:.65;text-decoration:none">#</a></h2>
+    <p class="lead" style="margin-bottom:12px">Three coupled reactions (<code>A → B</code>, <code>2B → C + B</code>, <code>B + C → A + C</code>) with rate constants spanning <strong>8 orders of magnitude</strong>. A tiny intermediate radical <code>[B]</code> peaks and drops near <code>10⁻⁶</code> while <code>[A]</code> converts into <code>[C]</code>.</p>
+    <div class="proto-grid">
+      <div>
+        <canvas id="kin-canvas" class="proto-canvas" width="380" height="240" aria-label="Robertson stiff kinetics species concentration chart"></canvas>
+        <div class="proto-legend">
+          <span><i class="proto-dot" style="background:#38bdf8"></i>[A] Reactant</span>
+          <span><i class="proto-dot" style="background:#f59e0b"></i>[B] Radical (×10⁴)</span>
+          <span><i class="proto-dot" style="background:#34d399"></i>[C] Product</span>
+        </div>
+      </div>
+      <div class="proto-controls">
+        <div class="proto-btns">
+          <button type="button" class="go-btn" id="kin-toggle">Play</button>
+          <button type="button" class="preset-btn" id="kin-step">Step</button>
+          <button type="button" class="preset-btn" id="kin-reset">Reset</button>
+          <label class="field" for="kin-eng" style="flex-direction:row;align-items:center;gap:6px;margin-left:auto">
+            <span>Engine</span>
+            <select id="kin-eng" style="font-size:13px;padding:6px 8px">
+              <option value="0" selected>SBP32 (Integer)</option>
+              <option value="1">Polar16 (8:8)</option>
+              <option value="2">IEEE32 (Float)</option>
+            </select>
+          </label>
+        </div>
+        <div class="proto-kpis">
+          <div class="proto-kpi"><div class="k">Time (s)</div><div class="v" id="kin-t">0.0</div></div>
+          <div class="proto-kpi"><div class="k">[A]</div><div class="v" id="kin-a">1.000</div></div>
+          <div class="proto-kpi"><div class="k">[B] Radical</div><div class="v" id="kin-b">0.00e+0</div></div>
+          <div class="proto-kpi"><div class="k">[C]</div><div class="v" id="kin-c">0.000</div></div>
+        </div>
+        <div class="proto-kpis">
+          <div class="proto-kpi"><div class="k">Stoich. Drift</div><div class="v" id="kin-drift">0.0e+0</div></div>
+          <div class="proto-kpi"><div class="k">Scale Shift β</div><div class="v" id="kin-beta">0</div></div>
+          <div class="proto-kpi"><div class="k">Step Δt</div><div class="v" id="kin-dt">1.0e-4</div></div>
+          <div class="proto-kpi"><div class="k">Steps</div><div class="v" id="kin-steps">0</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Gray-Scott Chemical Wave Reactor -->
+  <section class="panel" id="chem-reactor" aria-labelledby="gs-h">
+    <div class="kicker">Chemistry 2 · Freestanding WASM · 32×32 Reaction-Diffusion PDE</div>
+    <h2 id="gs-h">Chemical Wave Reactor (Gray–Scott) <a href="#chem-reactor" aria-label="Link to chemical wave reactor" style="font-size:14px;opacity:.65;text-decoration:none">#</a></h2>
+    <p class="lead" style="margin-bottom:12px">Two diffusing chemicals react continuously to form spots, coral ridges, and spiral waves. Click anywhere inside the dish to drop a fresh seed of catalyst <code>V</code>.</p>
+    <div class="proto-grid">
+      <div>
+        <canvas id="gs-canvas" class="proto-canvas" width="320" height="320" style="cursor:crosshair" aria-label="2D Gray-Scott reaction-diffusion chemical reactor"></canvas>
+        <div class="proto-presets">
+          <button type="button" class="preset-btn" data-gs-preset="coral">Coral</button>
+          <button type="button" class="preset-btn" data-gs-preset="mitosis">Mitosis</button>
+          <button type="button" class="preset-btn" data-gs-preset="spiral">Spiral</button>
+          <button type="button" class="preset-btn" data-gs-preset="soliton">Solitons</button>
+        </div>
+      </div>
+      <div class="proto-controls">
+        <div class="proto-btns">
+          <button type="button" class="go-btn" id="gs-toggle">Play</button>
+          <button type="button" class="preset-btn" id="gs-step">Step</button>
+          <button type="button" class="preset-btn" id="gs-reset">Reset</button>
+          <label class="field" for="gs-eng" style="flex-direction:row;align-items:center;gap:6px;margin-left:auto">
+            <span>Engine</span>
+            <select id="gs-eng" style="font-size:13px;padding:6px 8px">
+              <option value="0" selected>SBP32 (Integer)</option>
+              <option value="1">Polar16 (8:8)</option>
+              <option value="2">IEEE32 (Float)</option>
+            </select>
+          </label>
+        </div>
+        <div class="proto-sliders">
+          <label class="field" for="gs-f">Feed Rate F <code id="gs-f-lbl">0.037</code>
+            <input id="gs-f" type="range" min="0.015" max="0.070" step="0.001" value="0.037">
+          </label>
+          <label class="field" for="gs-k">Kill Rate k <code id="gs-k-lbl">0.060</code>
+            <input id="gs-k" type="range" min="0.045" max="0.070" step="0.001" value="0.060">
+          </label>
+        </div>
+        <div class="proto-kpis">
+          <div class="proto-kpi"><div class="k">Mean [U]</div><div class="v" id="gs-u">1.000</div></div>
+          <div class="proto-kpi"><div class="k">Mean [V]</div><div class="v" id="gs-v">0.000</div></div>
+          <div class="proto-kpi"><div class="k">Max [V]</div><div class="v" id="gs-mv">0.000</div></div>
+          <div class="proto-kpi"><div class="k">Scale Shift β</div><div class="v" id="gs-beta">0</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 2D Schrödinger Quantum Wavepacket & Tunneling -->
+  <section class="panel" id="chem-quantum" aria-labelledby="qm-h">
+    <div class="kicker">Chemistry 3 · Freestanding WASM · 24×24 Schrödinger Equation (Visscher Leapfrog)</div>
+    <h2 id="qm-h">Quantum Wavepacket &amp; Tunneling (Polar16 Showcase) <a href="#chem-quantum" aria-label="Link to quantum tunneling" style="font-size:14px;opacity:.65;text-decoration:none">#</a></h2>
+    <p class="lead" style="margin-bottom:12px">Probability density <code>|ψ|²</code> colored by complex quantum phase <code>arg(ψ)</code> hits a barrier or double slit. <strong>Polar16</strong> applies potential phase kicks with exact integer angle rotation.</p>
+    <div class="proto-grid">
+      <div>
+        <canvas id="qm-canvas" class="proto-canvas" width="320" height="320" aria-label="2D Schrödinger quantum wavepacket probability and phase"></canvas>
+        <div class="proto-presets">
+          <button type="button" class="preset-btn" data-qm-preset="0">Tunnel Barrier</button>
+          <button type="button" class="preset-btn" data-qm-preset="1">Double Slit</button>
+          <button type="button" class="preset-btn" data-qm-preset="2">Free Wave</button>
+          <button type="button" class="preset-btn" data-qm-preset="3">Harmonic Trap</button>
+        </div>
+      </div>
+      <div class="proto-controls">
+        <div class="proto-btns">
+          <button type="button" class="go-btn" id="qm-toggle">Play</button>
+          <button type="button" class="preset-btn" id="qm-step">Step</button>
+          <button type="button" class="preset-btn" id="qm-reset">Reset</button>
+          <label class="field" for="qm-eng" style="flex-direction:row;align-items:center;gap:6px;margin-left:auto">
+            <span>Engine</span>
+            <select id="qm-eng" style="font-size:13px;padding:6px 8px">
+              <option value="1" selected>Polar16 (8:8 Phase)</option>
+              <option value="0">SBP32 (Integer)</option>
+              <option value="2">IEEE32 (Float)</option>
+            </select>
+          </label>
+        </div>
+        <div class="proto-sliders">
+          <label class="field" for="qm-k0">Momentum k<sub>0</sub> <code id="qm-k0-lbl">1.35</code>
+            <input id="qm-k0" type="range" min="0.4" max="2.4" step="0.05" value="1.35">
+          </label>
+        </div>
+        <div class="proto-kpis">
+          <div class="proto-kpi"><div class="k">Norm ∫|ψ|²</div><div class="v" id="qm-norm">—</div></div>
+          <div class="proto-kpi"><div class="k">Norm Drift</div><div class="v" id="qm-drift">0.00%</div></div>
+          <div class="proto-kpi"><div class="k">Transmitted</div><div class="v" id="qm-trans">0.0%</div></div>
+          <div class="proto-kpi"><div class="k">Reflected</div><div class="v" id="qm-refl">0.0%</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 3D Lennard-Jones Molecular Dynamics -->
+  <section class="panel" id="chem-md" aria-labelledby="md-h">
+    <div class="kicker">Chemistry 4 · Freestanding WASM · 36 Atoms · Velocity Verlet + g(r)</div>
+    <h2 id="md-h">Lennard–Jones Molecular Dynamics (Crystal ↔ Liquid ↔ Gas) <a href="#chem-md" aria-label="Link to molecular dynamics" style="font-size:14px;opacity:.65;text-decoration:none">#</a></h2>
+    <p class="lead" style="margin-bottom:12px">Argon-like atoms interact via the real <code>4ε[(σ/r)¹² − (σ/r)⁶]</code> pair potential inside a periodic 3D box. Raise temperature <code>T*</code> to melt the crystal lattice into liquid and vapor while watching the pair-correlation peaks <code>g(r)</code> flatten.</p>
+    <div class="proto-grid">
+      <div>
+        <canvas id="md-canvas" class="proto-canvas" width="360" height="270" aria-label="3D isometric Lennard-Jones molecular dynamics box"></canvas>
+        <canvas id="md-gr-canvas" class="proto-canvas" width="360" height="90" style="margin-top:8px" aria-label="Radial distribution function g(r)"></canvas>
+        <div class="proto-presets">
+          <button type="button" class="preset-btn" data-md-preset="crystal">Crystal</button>
+          <button type="button" class="preset-btn" data-md-preset="liquid">Liquid</button>
+          <button type="button" class="preset-btn" data-md-preset="gas">Gas</button>
+        </div>
+      </div>
+      <div class="proto-controls">
+        <div class="proto-btns">
+          <button type="button" class="go-btn" id="md-toggle">Play</button>
+          <button type="button" class="preset-btn" id="md-step">Step</button>
+          <button type="button" class="preset-btn" id="md-reset">Reset</button>
+          <label class="field" for="md-eng" style="flex-direction:row;align-items:center;gap:6px;margin-left:auto">
+            <span>Engine</span>
+            <select id="md-eng" style="font-size:13px;padding:6px 8px">
+              <option value="0" selected>SBP32 (Integer)</option>
+              <option value="1">Polar16 (8:8)</option>
+              <option value="2">IEEE32 (Float)</option>
+            </select>
+          </label>
+        </div>
+        <div class="proto-sliders">
+          <label class="field" for="md-t">Thermostat T* <code id="md-t-lbl">0.90</code>
+            <input id="md-t" type="range" min="0.20" max="3.00" step="0.05" value="0.90">
+          </label>
+        </div>
+        <div class="proto-kpis">
+          <div class="proto-kpi"><div class="k">T* Instant</div><div class="v" id="md-tinst">0.90</div></div>
+          <div class="proto-kpi"><div class="k">Kinetic KE</div><div class="v" id="md-ke">—</div></div>
+          <div class="proto-kpi"><div class="k">Potential PE</div><div class="v" id="md-pe">—</div></div>
+          <div class="proto-kpi"><div class="k">Close-Hit β</div><div class="v" id="md-beta">0</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Arrhenius Equilibrium, pH Titration & Enzyme Kinetics -->
+  <section class="panel" id="chem-eq" aria-labelledby="eq-h">
+    <div class="kicker">Chemistry 5 · Freestanding WASM · Equilibrium (10⁻¹⁴) &amp; Enzyme Kinetics</div>
+    <h2 id="eq-h">pH Titration &amp; Michaelis–Menten Enzyme Kinetics <a href="#chem-eq" aria-label="Link to equilibrium and pH titration" style="font-size:14px;opacity:.65;text-decoration:none">#</a></h2>
+    <p class="lead" style="margin-bottom:12px">Instant equilibrium curves (no loop needed): weak-acid titration across <strong>pH 0–14</strong> (<code>[H⁺]</code> spanning 14 orders of magnitude) shifted by temperature via van ’t Hoff, paired with competitive-inhibition enzyme velocity.</p>
+    <div class="proto-grid">
+      <div>
+        <canvas id="eq-canvas" class="proto-canvas" width="380" height="230" aria-label="pH titration and Michaelis-Menten curves"></canvas>
+        <div class="proto-legend">
+          <span><i class="proto-dot" style="background:#38bdf8"></i>pH Titration (0–100 mL)</span>
+          <span><i class="proto-dot" style="background:#34d399"></i>Enzyme Velocity v([S])</span>
+        </div>
+      </div>
+      <div class="proto-controls">
+        <div class="proto-btns">
+          <button type="button" class="go-btn" id="eq-calc">Recompute</button>
+          <label class="field" for="eq-eng" style="flex-direction:row;align-items:center;gap:6px;margin-left:auto">
+            <span>Engine</span>
+            <select id="eq-eng" style="font-size:13px;padding:6px 8px">
+              <option value="0" selected>SBP32 (Integer)</option>
+              <option value="1">Polar16 (8:8)</option>
+              <option value="2">IEEE32 (Float)</option>
+            </select>
+          </label>
+        </div>
+        <div class="proto-sliders">
+          <label class="field" for="eq-temp">Temp (K) <code id="eq-temp-lbl">298</code>
+            <input id="eq-temp" type="range" min="273" max="360" step="1" value="298">
+          </label>
+          <label class="field" for="eq-pka">Base pK<sub>a</sub> <code id="eq-pka-lbl">4.76</code>
+            <input id="eq-pka" type="range" min="2.0" max="9.5" step="0.05" value="4.76">
+          </label>
+          <label class="field" for="eq-vol">Base Added (mL) <code id="eq-vol-lbl">25</code>
+            <input id="eq-vol" type="range" min="0" max="100" step="1" value="25">
+          </label>
+          <label class="field" for="eq-inh">Inhibitor [I]/K<sub>i</sub> <code id="eq-inh-lbl">0.5</code>
+            <input id="eq-inh" type="range" min="0.0" max="4.0" step="0.1" value="0.5">
+          </label>
+        </div>
+        <div class="proto-kpis">
+          <div class="proto-kpi"><div class="k">Current pH</div><div class="v" id="eq-ph">4.76</div></div>
+          <div class="proto-kpi"><div class="k">[H⁺] (M)</div><div class="v" id="eq-h">—</div></div>
+          <div class="proto-kpi"><div class="k">K<sub>a</sub>(T)</div><div class="v" id="eq-ka">—</div></div>
+          <div class="proto-kpi"><div class="k">v([S]=5)</div><div class="v" id="eq-v">—</div></div>
+        </div>
       </div>
     </div>
   </section>
@@ -390,7 +628,8 @@
   };
 
   let wasm = null;
-  let running = true;
+  let running = false;
+  let protoRaf = 0;
   let camYaw = 0.55;
   let camPitch = 0.48;
   let dragging = false;
@@ -621,7 +860,21 @@
   pCanvas.addEventListener("pointerup", () => { dragging = false; });
   pCanvas.addEventListener("pointercancel", () => { dragging = false; });
 
-  pToggle.addEventListener("click", () => { running = !running; pToggle.textContent = running ? "Pause" : "Play"; });
+  let lastProtoTs = 0;
+  function protoLoop(ts) {
+    if (!running) { protoRaf = 0; return; }
+    if (ts - lastProtoTs > 48) {
+      camYaw += 0.004;
+      stepProto();
+      lastProtoTs = ts;
+    }
+    protoRaf = requestAnimationFrame(protoLoop);
+  }
+  pToggle.addEventListener("click", () => {
+    running = !running;
+    pToggle.textContent = running ? "Pause" : "Play";
+    if (running && !protoRaf) { lastProtoTs = 0; protoRaf = requestAnimationFrame(protoLoop); }
+  });
   pStepBtn.addEventListener("click", () => { running = false; pToggle.textContent = "Play"; stepProto(); });
   pResetBtn.addEventListener("click", initWasmSim);
   pModeSel.addEventListener("change", initWasmSim);
@@ -649,21 +902,300 @@
     .then(({ instance }) => {
       wasm = instance.exports;
       initWasmSim();
-      let lastFrame = 0;
-      function loop(ts) {
-        if (running && ts - lastFrame > 45) {
-          camYaw += 0.004;
-          stepProto();
-          lastFrame = ts;
-        }
-        requestAnimationFrame(loop);
-      }
-      requestAnimationFrame(loop);
     })
     .catch((err) => {
       $("proto-stage").textContent = "WASM load error";
       console.error("Protostar WASM failed to load:", err);
     });
+
+  // ---- 5-Simulation Computational Chemistry WASM Suite (all start PAUSED, on-demand rAF) ----
+  let chem = null;
+  const makeRunner = (btn, intervalMs, tick) => {
+    let on = false, raf = 0, last = 0;
+    const stop = () => { on = false; btn.textContent = "Play"; if (raf) { cancelAnimationFrame(raf); raf = 0; } };
+    const loop = (ts) => {
+      if (!on) { raf = 0; return; }
+      if (ts - last >= intervalMs) { tick(); last = ts; }
+      raf = requestAnimationFrame(loop);
+    };
+    btn.addEventListener("click", () => {
+      if (on) stop();
+      else { on = true; btn.textContent = "Pause"; last = 0; raf = requestAnimationFrame(loop); }
+    });
+    return { stop };
+  };
+
+  // 1. Stiff Kinetics (Robertson ODE)
+  const kinCtx = $("kin-canvas").getContext("2d");
+  const kinDraw = () => {
+    if (!chem) return;
+    const d = new Float32Array(chem.memory.buffer, chem.kin_ptr_diag(), 10);
+    const n = Math.max(1, Math.round(d[9]));
+    const A = new Float32Array(chem.memory.buffer, chem.kin_ptr_A(), n);
+    const B = new Float32Array(chem.memory.buffer, chem.kin_ptr_B(), n);
+    const C = new Float32Array(chem.memory.buffer, chem.kin_ptr_C(), n);
+    const cw = 380, ch = 240, pad = 26;
+    kinCtx.fillStyle = "#04070e"; kinCtx.fillRect(0, 0, cw, ch);
+    kinCtx.strokeStyle = "rgba(148,163,184,0.22)"; kinCtx.lineWidth = 1;
+    kinCtx.strokeRect(pad, 14, cw - pad - 12, ch - 36);
+    const plotLine = (arr, scale, color) => {
+      kinCtx.strokeStyle = color; kinCtx.lineWidth = 2; kinCtx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const x = pad + (n === 1 ? 0 : (i / (n - 1)) * (cw - pad - 12));
+        const y = (ch - 22) - Math.min(1, Math.max(0, arr[i] * scale)) * (ch - 36);
+        if (i === 0) kinCtx.moveTo(x, y); else kinCtx.lineTo(x, y);
+      }
+      kinCtx.stroke();
+    };
+    plotLine(A, 1.0, "#38bdf8");
+    plotLine(B, 10000.0, "#f59e0b");
+    plotLine(C, 1.0, "#34d399");
+    $("kin-t").textContent = d[0].toFixed(2);
+    $("kin-a").textContent = d[1].toFixed(3);
+    $("kin-b").textContent = d[2].toExponential(2);
+    $("kin-c").textContent = d[3].toFixed(3);
+    $("kin-drift").textContent = d[4].toExponential(1);
+    $("kin-beta").textContent = String(Math.round(d[5]));
+    $("kin-dt").textContent = d[7].toExponential(1);
+    $("kin-steps").textContent = String(Math.round(d[6]));
+  };
+  const kinInit = () => { if (!chem) return; chem.kin_init(parseInt($("kin-eng").value, 10), 0.04, 3e7, 1e4); kinDraw(); };
+  const kinTick = () => { if (!chem) return; chem.kin_step(); kinDraw(); };
+  const kinRun = makeRunner($("kin-toggle"), 60, kinTick);
+  $("kin-step").addEventListener("click", () => { kinRun.stop(); kinTick(); });
+  $("kin-reset").addEventListener("click", () => { kinRun.stop(); kinInit(); });
+  $("kin-eng").addEventListener("change", () => { kinRun.stop(); kinInit(); });
+
+  // 2. Gray-Scott Wave Reactor
+  const gsCanvas = $("gs-canvas");
+  const gsCtx = gsCanvas.getContext("2d");
+  const GS_PRESETS = { coral: [0.037, 0.060], mitosis: [0.028, 0.062], spiral: [0.018, 0.050], soliton: [0.030, 0.062] };
+  const gsDraw = () => {
+    if (!chem) return;
+    const v = new Float32Array(chem.memory.buffer, chem.gs_ptr_v(), 32 * 32);
+    const d = new Float32Array(chem.memory.buffer, chem.gs_ptr_diag(), 6);
+    const cw = gsCanvas.width / 32, ch = gsCanvas.height / 32;
+    for (let y = 0; y < 32; y++) {
+      for (let x = 0; x < 32; x++) {
+        const t = Math.min(1, Math.max(0, v[y * 32 + x] * 2.4));
+        const r = Math.floor(8 + t * 48);
+        const g = Math.floor(14 + Math.pow(t, 0.85) * 195);
+        const b = Math.floor(32 + Math.pow(t, 0.6) * 215);
+        gsCtx.fillStyle = `rgb(${r},${g},${b})`;
+        gsCtx.fillRect(x * cw, y * ch, Math.ceil(cw), Math.ceil(ch));
+      }
+    }
+    $("gs-u").textContent = d[0].toFixed(3);
+    $("gs-v").textContent = d[1].toFixed(3);
+    $("gs-mv").textContent = d[2].toFixed(3);
+    $("gs-beta").textContent = String(Math.round(d[4]));
+  };
+  const gsInit = () => {
+    if (!chem) return;
+    $("gs-f-lbl").textContent = Number($("gs-f").value).toFixed(3);
+    $("gs-k-lbl").textContent = Number($("gs-k").value).toFixed(3);
+    chem.gs_init(parseInt($("gs-eng").value, 10), parseFloat($("gs-f").value), parseFloat($("gs-k").value));
+    gsDraw();
+  };
+  const gsTick = () => { if (!chem) return; chem.gs_step(); gsDraw(); };
+  const gsRun = makeRunner($("gs-toggle"), 50, gsTick);
+  $("gs-step").addEventListener("click", () => { gsRun.stop(); gsTick(); });
+  $("gs-reset").addEventListener("click", () => { gsRun.stop(); gsInit(); });
+  $("gs-eng").addEventListener("change", () => { gsRun.stop(); gsInit(); });
+  $("gs-f").addEventListener("input", () => { $("gs-f-lbl").textContent = Number($("gs-f").value).toFixed(3); });
+  $("gs-k").addEventListener("input", () => { $("gs-k-lbl").textContent = Number($("gs-k").value).toFixed(3); });
+  $("gs-f").addEventListener("change", gsInit);
+  $("gs-k").addEventListener("change", gsInit);
+  gsCanvas.addEventListener("pointerdown", (e) => {
+    if (!chem) return;
+    const rect = gsCanvas.getBoundingClientRect();
+    const cx = Math.floor(((e.clientX - rect.left) / rect.width) * 32);
+    const cy = Math.floor(((e.clientY - rect.top) / rect.height) * 32);
+    chem.gs_seed(cx, cy);
+    gsDraw();
+  });
+  document.querySelectorAll("[data-gs-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = GS_PRESETS[btn.dataset.gsPreset];
+      if (!p) return;
+      $("gs-f").value = p[0]; $("gs-k").value = p[1];
+      gsInit();
+    });
+  });
+
+  // 3. 2D Schrödinger Quantum Wavepacket & Tunneling
+  const qmCtx = $("qm-canvas").getContext("2d");
+  let qmPreset = 0;
+  const qmDraw = () => {
+    if (!chem) return;
+    const prob = new Float32Array(chem.memory.buffer, chem.qm_ptr_prob(), 24 * 24);
+    const ph   = new Float32Array(chem.memory.buffer, chem.qm_ptr_phase(), 24 * 24);
+    const pot  = new Float32Array(chem.memory.buffer, chem.qm_ptr_pot(), 24 * 24);
+    const d    = new Float32Array(chem.memory.buffer, chem.qm_ptr_diag(), 6);
+    const cw = 320 / 24, ch = 320 / 24;
+    for (let y = 0; y < 24; y++) {
+      for (let x = 0; x < 24; x++) {
+        const i = y * 24 + x;
+        const p = Math.min(1, prob[i] * 1.45);
+        const hue = ((ph[i] / (2 * Math.PI)) * 360 + 360) % 360;
+        if (pot[i] > 1.5) {
+          qmCtx.fillStyle = `rgb(148,163,184)`;
+        } else {
+          qmCtx.fillStyle = `hsl(${hue.toFixed(0)}, 85%, ${(6 + p * 60).toFixed(0)}%)`;
+        }
+        qmCtx.fillRect(x * cw, y * ch, Math.ceil(cw), Math.ceil(ch));
+      }
+    }
+    $("qm-norm").textContent = d[0].toFixed(3);
+    $("qm-drift").textContent = `${d[1] >= 0 ? "+" : ""}${d[1].toFixed(2)}%`;
+    $("qm-trans").textContent = `${d[2].toFixed(1)}%`;
+    $("qm-refl").textContent = `${d[3].toFixed(1)}%`;
+  };
+  const qmInit = () => {
+    if (!chem) return;
+    $("qm-k0-lbl").textContent = Number($("qm-k0").value).toFixed(2);
+    chem.qm_init(parseInt($("qm-eng").value, 10), qmPreset, parseFloat($("qm-k0").value));
+    qmDraw();
+  };
+  const qmTick = () => { if (!chem) return; chem.qm_step(); qmDraw(); };
+  const qmRun = makeRunner($("qm-toggle"), 55, qmTick);
+  $("qm-step").addEventListener("click", () => { qmRun.stop(); qmTick(); });
+  $("qm-reset").addEventListener("click", () => { qmRun.stop(); qmInit(); });
+  $("qm-eng").addEventListener("change", () => { qmRun.stop(); qmInit(); });
+  $("qm-k0").addEventListener("input", () => { $("qm-k0-lbl").textContent = Number($("qm-k0").value).toFixed(2); });
+  $("qm-k0").addEventListener("change", qmInit);
+  document.querySelectorAll("[data-qm-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => { qmPreset = parseInt(btn.dataset.qmPreset, 10); qmInit(); });
+  });
+
+  // 4. 3D Lennard-Jones Molecular Dynamics
+  const mdCtx = $("md-canvas").getContext("2d");
+  const mdGrCtx = $("md-gr-canvas").getContext("2d");
+  const MD_PRESETS = { crystal: 0.30, liquid: 0.90, gas: 2.50 };
+  const mdDraw = () => {
+    if (!chem) return;
+    const n = chem.md_get_n();
+    const L = chem.md_get_box();
+    const xs = new Float32Array(chem.memory.buffer, chem.md_ptr_x(), n);
+    const ys = new Float32Array(chem.memory.buffer, chem.md_ptr_y(), n);
+    const zs = new Float32Array(chem.memory.buffer, chem.md_ptr_z(), n);
+    const sp = new Float32Array(chem.memory.buffer, chem.md_ptr_spd(), n);
+    const gr = new Float32Array(chem.memory.buffer, chem.md_ptr_gr(), 24);
+    const d  = new Float32Array(chem.memory.buffer, chem.md_ptr_diag(), 6);
+    const w = 360, h = 270;
+    mdCtx.fillStyle = "#04070e"; mdCtx.fillRect(0, 0, w, h);
+    const proj = (x, y, z) => {
+      const cx = x - L * 0.5, cy = y - L * 0.5, cz = z - L * 0.5;
+      const rx = cx * 0.86 - cy * 0.5;
+      const ry = (cx * 0.5 + cy * 0.86) * 0.45 - cz * 0.88;
+      return { sx: w * 0.5 + rx * 38, sy: h * 0.5 + ry * 38, depth: cx * 0.5 + cy * 0.86 };
+    };
+    const atoms = [];
+    for (let i = 0; i < n; i++) {
+      const p = proj(xs[i], ys[i], zs[i]);
+      atoms.push({ ...p, v: sp[i] });
+    }
+    atoms.sort((a, b) => b.depth - a.depth);
+    for (const a of atoms) {
+      const t = Math.min(1, a.v / 3.0);
+      mdCtx.fillStyle = `rgb(${Math.floor(70 + t * 185)},${Math.floor(170 - t * 60)},${Math.floor(255 - t * 170)})`;
+      mdCtx.beginPath(); mdCtx.arc(a.sx, a.sy, 6.5, 0, Math.PI * 2); mdCtx.fill();
+    }
+    // g(r) chart
+    mdGrCtx.fillStyle = "#04070e"; mdGrCtx.fillRect(0, 0, 360, 90);
+    let maxG = 1;
+    for (let i = 0; i < 24; i++) if (gr[i] > maxG) maxG = gr[i];
+    const bw = 340 / 24;
+    for (let i = 0; i < 24; i++) {
+      const bh = (gr[i] / maxG) * 66;
+      mdGrCtx.fillStyle = "#38bdf8";
+      mdGrCtx.fillRect(10 + i * bw, 78 - bh, bw - 2, bh);
+    }
+    mdGrCtx.fillStyle = "rgba(148,163,184,0.85)";
+    mdGrCtx.font = "10px system-ui, sans-serif";
+    mdGrCtx.fillText("Radial Distribution g(r)", 10, 12);
+
+    $("md-tinst").textContent = d[0].toFixed(2);
+    $("md-ke").textContent = d[1].toFixed(1);
+    $("md-pe").textContent = d[2].toFixed(1);
+    $("md-beta").textContent = String(Math.round(d[5]));
+  };
+  const mdInit = () => {
+    if (!chem) return;
+    $("md-t-lbl").textContent = Number($("md-t").value).toFixed(2);
+    chem.md_init(parseInt($("md-eng").value, 10), parseFloat($("md-t").value), 5.4);
+    mdDraw();
+  };
+  const mdTick = () => { if (!chem) return; chem.md_step(); mdDraw(); };
+  const mdRun = makeRunner($("md-toggle"), 48, mdTick);
+  $("md-step").addEventListener("click", () => { mdRun.stop(); mdTick(); });
+  $("md-reset").addEventListener("click", () => { mdRun.stop(); mdInit(); });
+  $("md-eng").addEventListener("change", () => { mdRun.stop(); mdInit(); });
+  $("md-t").addEventListener("input", () => {
+    $("md-t-lbl").textContent = Number($("md-t").value).toFixed(2);
+    if (chem) chem.md_set_temp(parseFloat($("md-t").value));
+  });
+  document.querySelectorAll("[data-md-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const T = MD_PRESETS[btn.dataset.mdPreset];
+      if (!T) return;
+      $("md-t").value = T;
+      $("md-t-lbl").textContent = T.toFixed(2);
+      if (chem) chem.md_set_temp(T);
+    });
+  });
+
+  // 5. Equilibrium, pH Titration & Michaelis-Menten Enzyme
+  const eqCtx = $("eq-canvas").getContext("2d");
+  const eqDraw = () => {
+    if (!chem) return;
+    const t = parseFloat($("eq-temp").value);
+    const pka = parseFloat($("eq-pka").value);
+    const vol = parseFloat($("eq-vol").value);
+    const inh = parseFloat($("eq-inh").value);
+    $("eq-temp-lbl").textContent = t.toFixed(0);
+    $("eq-pka-lbl").textContent = pka.toFixed(2);
+    $("eq-vol-lbl").textContent = vol.toFixed(0);
+    $("eq-inh-lbl").textContent = inh.toFixed(1);
+    chem.eq_compute(parseInt($("eq-eng").value, 10), t, pka, vol, inh);
+    const ph = new Float32Array(chem.memory.buffer, chem.eq_ptr_ph(), 48);
+    const mm = new Float32Array(chem.memory.buffer, chem.eq_ptr_mm(), 48);
+    const d  = new Float32Array(chem.memory.buffer, chem.eq_ptr_diag(), 6);
+    const cw = 380, ch = 230, pad = 26;
+    eqCtx.fillStyle = "#04070e"; eqCtx.fillRect(0, 0, cw, ch);
+    eqCtx.strokeStyle = "rgba(148,163,184,0.22)"; eqCtx.strokeRect(pad, 14, cw - pad - 12, ch - 36);
+    const plot = (arr, maxV, col) => {
+      eqCtx.strokeStyle = col; eqCtx.lineWidth = 2.2; eqCtx.beginPath();
+      for (let i = 0; i < 48; i++) {
+        const x = pad + (i / 47) * (cw - pad - 12);
+        const y = (ch - 22) - Math.min(1, arr[i] / maxV) * (ch - 36);
+        if (i === 0) eqCtx.moveTo(x, y); else eqCtx.lineTo(x, y);
+      }
+      eqCtx.stroke();
+    };
+    plot(ph, 14.0, "#38bdf8");
+    plot(mm, 1.5, "#34d399");
+    $("eq-ph").textContent = d[0].toFixed(2);
+    $("eq-h").textContent = d[1].toExponential(2);
+    $("eq-ka").textContent = d[2].toExponential(2);
+    $("eq-v").textContent = d[3].toFixed(3);
+  };
+  $("eq-calc").addEventListener("click", eqDraw);
+  $("eq-eng").addEventListener("change", eqDraw);
+  ["eq-temp", "eq-pka", "eq-vol", "eq-inh"].forEach((id) => $(id).addEventListener("input", eqDraw));
+
+  fetch("sdk/wasm/chem_suite.wasm?v=1")
+    .then((r) => r.arrayBuffer())
+    .then((bytes) => WebAssembly.instantiate(bytes, {}))
+    .then(({ instance }) => {
+      chem = instance.exports;
+      kinInit();
+      gsInit();
+      qmInit();
+      mdInit();
+      eqDraw();
+    })
+    .catch((err) => console.error("Chem suite WASM failed to load:", err));
 
   // Left sidebar active link highlight
   const sideLinks = Array.from(document.querySelectorAll('#side-nav a[href^="#"]'));
