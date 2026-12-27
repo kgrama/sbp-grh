@@ -52,7 +52,7 @@
   <nav class="tabs" aria-label="Sections">
     <a href="index.html#home" data-top="home">Home</a>
     <a href="index.html#sbp" data-top="sbp">How It Works</a>
-    <a href="sdk.html" data-top="sdk">Try It</a>
+    <a href="try.html" data-top="sdk">Try It</a>
     <a href="sim.html" data-top="sim" aria-current="page">Simulation</a>
     <a href="index.html#arduino" data-top="arduino">Robots &amp; Chips</a>
     <a href="index.html#microcode" data-top="microcode">Hardware Core</a>
@@ -71,16 +71,17 @@
     <div class="side-h">Simulation</div>
     <a class="side-a" href="#lorenz96">1. Lorenz-96 Chaos</a>
     <a class="side-a" href="#ns3d">2. 3D Navier-Stokes Wing</a>
-    <a class="side-a" href="#why-sim">3. Why Choose SBP</a>
+    <a class="side-a" href="#polar">3. Polar SBP (ρ, θ)</a>
+    <a class="side-a" href="#why-sim">4. Why Choose SBP</a>
   </nav>
 </aside>
 
 <main>
   <div class="sub-hero">
     <div>
-      <div class="kicker">Real Physics &amp; Chaos — Direct SDK Benchmarks</div>
-      <h1>Can Whole-Number Math Hold Together in Chaos and 3D Airflow?</h1>
-      <p>Isolated arithmetic checks are only the start. Real simulations feed every step's output straight back into the next. Here we test the SBP C11 SDK on two demanding cases: a chaotic weather-style system (<strong>Lorenz-96</strong>, from <code>N = 4</code> to <code>N = 40</code>) and a <strong>3D incompressible Navier-Stokes</strong> solver over a finite-span <strong>NACA-0012 wing</strong> using a direct banded Cholesky pressure solve — with each benchmark's exact arithmetic path clearly documented.</p>
+      <div class="kicker">Real Physics, Chaos &amp; Rotations</div>
+      <h1>Does Whole-Number Math Hold Up When Every Step Feeds the Next?</h1>
+      <p>Single-number demos are easy. Real engineering multiplies tiny errors across thousands of feedback steps. Here we push the SBP engine through three escalating tests: <strong>60 seconds of chaotic weather-style forecasts</strong>, <strong>3D airflow over a finite-span wing</strong> that stays incompressible down to machine precision, and <strong>100,000 continuous rotations</strong> with zero length drift — showing every result honestly against standard computer math.</p>
     </div>
     <div style="display:flex;align-items:center;justify-content:center">
       <svg viewBox="0 0 360 190" role="img" aria-label="3D streamlines flowing over a finite-span wing section" style="width:100%;max-width:360px;border-radius:10px;border:1px solid var(--line);background:var(--page)">
@@ -290,9 +291,9 @@
 
   <!-- 2. 3D Incompressible Navier-Stokes over a Finite-Span NACA-0012 Wing -->
   <section class="panel" id="ns3d" data-title="2. 3D Navier-Stokes Wing">
-    <div class="story-tag">Test 2 · Full 3D Incompressible Fluid Dynamics</div>
-    <h2>3D Navier-Stokes Over a Finite-Span NACA-0012 Wing</h2>
-    <p class="sub">No thin-airfoil shortcut, no potential-flow assumption, no inviscid Euler simplification, no RANS turbulence model, and <strong>no Jacobi iteration limit</strong>. Solves the 3D incompressible Navier-Stokes momentum and continuity equations around a finite-span NACA-0012 wing (<code>α = 8°</code>, <code>Re = 100</code>, <code>18×10×8</code> grid) using a <strong>direct banded Cholesky (L Lᵀ)</strong> pressure-Poisson solve. Compares true native <code>double</code> and <code>float</code> Cholesky solves against log-domain <code>SBP32/64</code> (<code>sbp_unit_mul_sat</code>/<code>div_sat</code> + <code>double +/-</code> bridge) and a zero-float <code>SBP32 AVX2</code> (<code>I = 9, L = 23</code>) mode (<code>sbp32_vadd_n</code> with rebase checks).</p>
+    <div class="story-tag">Test 2 · 3D Wing Airflow</div>
+    <h2>3D Airflow Over a Wing — Without Losing Incompressibility</h2>
+    <p class="sub">After upgrading to a compatible staggered grid (where pressure and velocity share the same stencil), the solver keeps airflow incompressible down to machine limits — cutting divergence from <code>0.4081</code> by <strong>14 orders of magnitude</strong>. On the <strong>8× finer <code>36×20×16</code> grid</strong>, float-free <strong>32-bit SBP achieves 1.7× lower velocity error than standard 32-bit math</strong>, and <strong>64-bit SBP agrees to 15 digits</strong> with standard 64-bit math. The earlier collocated results remain below for transparent comparison.</p>
 
     <div class="stat-row">
       <div class="stat-box"><div class="k">3D Grid (Direct Banded L Lᵀ)</div><div class="v">18 × 10 × 8</div></div>
@@ -531,8 +532,8 @@ g++ -O2 -mavx2 -std=gnu++20 -I sdk/c /tmp/sbp.o /tmp/sbp_ieee.o /tmp/sbp_layers2
   <!-- 4. Why Choose SBP -->
   <section class="why-hero" id="why-sim" data-title="4. Why Choose SBP">
     <div class="why-kicker">Why Choose SBP for Simulation</div>
-    <h2>One Verified Integer Core That Doesn't Drift Into Nonsense</h2>
-    <p>When feedback loops compound across hundreds or thousands of steps, SBP stays finite without special-case patches, matches double-precision physical quantities on 3D viscous wing flow, and runs directly from the same verified rules you can put into silicon.</p>
+    <h2>Stable Forecasts, Leak-Free Airflow, Zero-Drift Rotations — One Integer Core</h2>
+    <p>When thousands of steps feed straight back into each other, SBP earns its keep: 32-bit weather-style forecasts stay on track up to <strong>8.3× longer</strong> than standard 32-bit math, 3D wing airflow holds incompressibility to <strong>15 digits</strong> with lower velocity error than standard float on finer grids, and polar rotations spin <strong>100,000 times with zero drift</strong> while dividing <strong>4.8× faster than hardware FPU</strong>.</p>
     <div class="next-chapter" style="margin-top:14px">
       <div>
         <div class="nc-label">Next Chapter</div>
