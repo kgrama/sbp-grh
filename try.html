@@ -95,6 +95,7 @@
     <div class="kicker">Live Demo · Whole-Number Math Engine</div>
     <h1>Don’t Take Our Word for It — Test Two Numbers Right Now.</h1>
     <p class="lead">Compare SBP side by side against standard computer math directly in your browser. One whole-number rule handles multiplication, division, addition, and automatic rescaling — and the same core reaches <strong>889 powers of 10 in range at 64 bits</strong> (889 zeros wide) and powers <strong>100,000 zero-drift turns</strong> without ever hitting infinity.</p>
+    <div style="margin-top:12px"><a class="next-pill" href="#protostar">Jump to Baby Star Simulation (#protostar) ↓</a></div>
   </section>
 
   <p class="story-lead">Pick a sample challenge below or type any two numbers to see both answers appear together.</p>
@@ -144,12 +145,12 @@
     <div class="explain-box" id="out-why">Choose a sample case above or click <strong>Calculate</strong> to see what just happened under the hood — the stored whole number, scale step, and why it matters.</div>
   </section>
 
-  <p class="story-lead">Now scale that same SBP JavaScript SDK up to a live baby-star simulation coupling swirling gas (<strong>Navier-Stokes</strong>) with chaotic ripples (<strong>Lorenz-96</strong>).</p>
+  <p class="story-lead">Now see that same SBP math tool power a live baby-star simulation — mixing spinning gas with unpredictable spiral ripples.</p>
 
   <section class="panel" id="protostar" aria-labelledby="proto-h">
-    <div class="kicker">Live Browser Simulation · SBP JS SDK (<code>sdk/js/sbp.js</code>) · Zero Relaxers</div>
-    <h2 id="proto-h">Protostar Collapse (Raw Navier-Stokes PDE + Lorenz-96 + SBP Polar)</h2>
-    <p class="lead" style="margin-bottom:14px">Gravity pulls a spinning cloud of gas inward to form a young star while a 12-node <strong>Lorenz-96</strong> chaos ring drives spiral ripples around the disk. Runs the <strong>raw PDE directly — zero Jacobi sweeps, zero relaxers</strong> — using the real SBP SDK including <strong>SBP Polar <code>(ρ, θ)</code></strong> swirl.</p>
+    <div class="kicker">Live Browser Simulation · Built with SBP Math · Direct Step-by-Step Physics</div>
+    <h2 id="proto-h">Baby Star Collapse (Spinning Gas + Chaos Ripples) <a href="#protostar" aria-label="Link to protostar simulation" style="font-size:14px;opacity:.65;text-decoration:none">#</a></h2>
+    <p class="lead" style="margin-bottom:14px">Gravity pulls a spinning gas cloud inward to form a young star, while a 12-bar ring of swirling chaos sends spiral ripples through the cloud. It solves the gas-flow rules directly on every frame — no extra smoothing shortcuts — and uses SBP's angle-and-distance math to handle the spin.</p>
 
     <div class="proto-grid">
       <div>
@@ -163,34 +164,37 @@
           <button type="button" class="preset-btn" id="proto-step">Step</button>
           <button type="button" class="preset-btn" id="proto-reset">Reset</button>
           <label class="field" style="flex-direction:row;align-items:center;gap:6px;margin-left:auto">
-            <span>Engine</span>
+            <span>Math Mode</span>
             <select id="proto-mode" style="font-size:13px;padding:6px 8px">
-              <option value="polar" selected>SBP Polar (ρ, θ) + lineAddU32</option>
-              <option value="sbp">SBP SDK (lineAddU32 + unitMul)</option>
-              <option value="float">Standard Float (IEEE-754)</option>
+              <option value="polar" selected>SBP Angle + Distance (Best for Spin)</option>
+              <option value="sbp">SBP Basic (Auto-Scaling Math)</option>
+              <option value="float">Normal Computer Math (Float)</option>
             </select>
           </label>
         </div>
 
         <div class="proto-sliders">
-          <label class="field" for="proto-grav">Gravity Collapse <code id="proto-grav-lbl">1.0</code>
+          <label class="field" for="proto-grav">Gravity Pull <code id="proto-grav-lbl">1.0</code>
             <input id="proto-grav" type="range" min="0.2" max="2.0" step="0.1" value="1.0">
           </label>
-          <label class="field" for="proto-f">Lorenz-96 Chaos (F) <code id="proto-f-lbl">8.0</code>
+          <label class="field" for="proto-f">Chaos Strength <code id="proto-f-lbl">8.0</code>
             <input id="proto-f" type="range" min="2" max="16" step="0.5" value="8.0">
           </label>
         </div>
 
         <div class="proto-kpis">
-          <div class="proto-kpi"><div class="k">Star Phase</div><div class="v" id="proto-t">Collapsing</div></div>
-          <div class="proto-kpi"><div class="k">Core Temp</div><div class="v" id="proto-core">1.00</div></div>
-          <div class="proto-kpi"><div class="k">Raw |∇·u|</div><div class="v" id="proto-div">0.000</div></div>
-          <div class="proto-kpi"><div class="k">SBP Base (Rebases)</div><div class="v" id="proto-reb">e (0)</div></div>
+          <div class="proto-kpi"><div class="k">Star Stage</div><div class="v" id="proto-t">Collapsing</div></div>
+          <div class="proto-kpi"><div class="k">Center Heat (vs. start)</div><div class="v" id="proto-core">1.00×</div></div>
+          <div class="proto-kpi"><div class="k">Gas Squeeze (Max)</div><div class="v" id="proto-div">0.000</div></div>
+          <div class="proto-kpi"><div class="k">Number Scale (Shifts)</div><div class="v" id="proto-reb">e (0)</div></div>
         </div>
 
         <div class="explain-box" style="margin-top:2px;font-size:13px">
-          <strong>What is running live:</strong> A <code>24×24</code> rotating gas disk stepped with the <strong>raw compressible NS PDE</strong> (barotropic pressure <code>p = c²·ρ</code>, central gravity, viscosity, continuity, <strong>zero Jacobi/Poisson relaxers</strong>) coupled to a <code>12-node</code> <strong>Lorenz-96</strong> ring (RK4). As gravity compresses the core past the ignition threshold, it flashes into a <strong>Main-Sequence Star</strong> with an outward radiation wave. <strong>SBP Polar</strong> uses <code>polarPackU32</code>/<code>polarMulU32</code>/<code>polarUnpackU32</code> for swirl; the runaway core energy stays in persistent <code>(coreFmt, coreWord)</code> so <code>unitMul</code> triggers real auto-rebasing (<code>k=1 → 2 → …</code>).
+          <strong>What’s happening live:</strong> Gravity squeezes a <code>24×24</code> grid of spinning gas using the real rules of moving gas (pressure, gravity, thickness, and keeping track of all the gas — no extra smoothing loops). A 12-bar chaos ring pushes unpredictable ripples into the disk. When the middle gets hot enough, it flashes into a <strong>shining star</strong> and blasts out a wave of light. In <strong>Angle + Distance</strong> mode, SBP turns the swirling gas cleanly by angle and length; as the star's energy shoots upward, SBP automatically shifts its number scale (<code>e → e^2 → e^2^2…</code>) so the math never overflows.
         </div>
+        <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details (for engineers)</summary>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Raw compressible barotropic Navier-Stokes PDE (<code>p = c²·ρ</code>, explicit continuity, central gravity, viscosity, <strong>zero Jacobi/Poisson relaxers</strong>) coupled to a 12-node <strong>Lorenz-96</strong> ring stepped with RK4. <strong>SBP Angle + Distance</strong> uses <code>polarPackU32</code>, <code>polarMulU32</code>, and <code>polarUnpackU32</code>; linear RK4 sums/diffs use <code>lineAddU32</code>/<code>lineSubU32</code>; persistent <code>(coreFmt, coreWord)</code> runaway energy compounds with <code>unitMul</code> in <a href="sdk/js/sbp.js"><code>sdk/js/sbp.js</code></a>, triggering real base rebasing (<code>res.rebased === true</code>).</p>
+        </details>
       </div>
     </div>
   </section>
@@ -654,7 +658,7 @@
     }
     lCtx.fillStyle = "rgba(100,116,139,0.85)";
     lCtx.font = "10px system-ui, sans-serif";
-    lCtx.fillText("Lorenz-96 Chaos Ring (12 nodes)", 8, 13);
+    lCtx.fillText("Chaos Ring (12 moving bars)", 8, 13);
 
     $("proto-t").textContent = starPhase;
     $("proto-core").textContent = `${coreTemp.toFixed(2)}×`;
