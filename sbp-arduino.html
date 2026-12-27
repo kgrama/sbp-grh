@@ -15,9 +15,10 @@
 <meta name="twitter:title" content="SBP Microcontroller &amp; SBC — Exact Robotics Kinematics">
 <meta name="twitter:description" content="Pure unsigned offset-int kinematics for microcontrollers and SBCs. 0 LUT, 0 CORDIC, 0 float.">
 <link rel="stylesheet" href="papers/cards/assets/card.css">
-<link rel="stylesheet" href="assets/shell.css?v=4865d82192">
+<link rel="stylesheet" href="assets/shell.css?v=4865d82196">
 <script>if (window.parent !== window) document.documentElement.classList.add('embedded');</script>
 <style>
+  html.embedded { scroll-padding-top: 16px; }
   html.embedded .topbar, html.embedded .side { display: none; }
   html.embedded .shell { margin-top: 0; grid-template-columns: 1fr; }
   body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -86,6 +87,7 @@
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="topbar">
   <a class="brand" href="index.html#home">SBP</a>
   <nav class="tabs" aria-label="Sections">
@@ -122,7 +124,7 @@
   </nav>
 </aside>
 
-<main>
+<main id="main-content">
   <div class="sub-hero">
     <div>
       <div class="kicker">Low-Cost Chips · Zero Heavy Math Libraries · 19 Starter Boards</div>
@@ -211,8 +213,16 @@
           Two coordinated arms share the same link lengths from mirrored bases with opposite elbow bends.
         </p>
         <div class="slider-row">
-          <div class="top"><span>Gap Between Grippers</span><code id="lbl-sc-gap">40 mm</code></div>
+          <div class="top"><label for="sl-sc-gap">Gap Between Grippers</label><code id="lbl-sc-gap">40 mm</code></div>
           <input type="range" id="sl-sc-gap" min="0" max="140" step="5" value="40">
+        </div>
+        <div class="slider-row">
+          <div class="top"><label for="sl-sc-x">Target Side-to-Side (X)</label><code id="lbl-sc-x">0 mm</code></div>
+          <input type="range" id="sl-sc-x" min="-110" max="110" step="5" value="0">
+        </div>
+        <div class="slider-row">
+          <div class="top"><label for="sl-sc-y">Target Reach (Y)</label><code id="lbl-sc-y">115 mm</code></div>
+          <input type="range" id="sl-sc-y" min="20" max="200" step="5" value="115">
         </div>
         <div class="readout">
           <div class="kv"><div class="k">Left Arm (elbow down)</div><div class="v" id="sc-left">—</div></div>
@@ -865,6 +875,8 @@ void loop() {
   const scCanvas = document.getElementById('scara-canvas');
   const scCtx = scCanvas.getContext('2d');
   const slScGap = document.getElementById('sl-sc-gap');
+  const slScX = document.getElementById('sl-sc-x');
+  const slScY = document.getElementById('sl-sc-y');
   let scTarget = { x: 0, y: 115 }; // mm
   let scDrag = false;
   let prevLT1 = 0x2000, prevRT1 = 0x6000;
@@ -876,10 +888,16 @@ void loop() {
     const py = (ev.clientY - r.top) / sc;
     return { x: (px - 230) / 1.05, y: (265 - py) / 1.05 };
   }
-  scCanvas.addEventListener('pointerdown', (ev) => { scDrag = true; scCanvas.setPointerCapture(ev.pointerId); scTarget = scToMm(ev); renderScara(); });
-  scCanvas.addEventListener('pointermove', (ev) => { if (!scDrag) return; scTarget = scToMm(ev); renderScara(); });
+  function syncScaraSliders() {
+    slScX.value = Math.max(-110, Math.min(110, Math.round(scTarget.x / 5) * 5));
+    slScY.value = Math.max(20, Math.min(200, Math.round(scTarget.y / 5) * 5));
+  }
+  scCanvas.addEventListener('pointerdown', (ev) => { scDrag = true; scCanvas.setPointerCapture(ev.pointerId); scTarget = scToMm(ev); syncScaraSliders(); renderScara(); });
+  scCanvas.addEventListener('pointermove', (ev) => { if (!scDrag) return; scTarget = scToMm(ev); syncScaraSliders(); renderScara(); });
   scCanvas.addEventListener('pointerup', () => { scDrag = false; });
   slScGap.addEventListener('input', renderScara);
+  slScX.addEventListener('input', () => { scTarget.x = parseFloat(slScX.value); renderScara(); });
+  slScY.addEventListener('input', () => { scTarget.y = parseFloat(slScY.value); renderScara(); });
 
   const ZONE_NAMES = ['OK', 'OUTER', 'INNER', 'ORIGIN', 'DISC<=0'];
 
@@ -887,6 +905,8 @@ void loop() {
     const halfSep = 900, L1 = 1000, L2 = 800; // 0.1 mm units
     const gapMm = parseFloat(slScGap.value);
     document.getElementById('lbl-sc-gap').textContent = `${gapMm} mm`;
+    document.getElementById('lbl-sc-x').textContent = `${Math.round(scTarget.x)} mm`;
+    document.getElementById('lbl-sc-y').textContent = `${Math.round(scTarget.y)} mm`;
 
     const lx = Math.round((scTarget.x - gapMm / 2) * 10);
     const ly = Math.round(scTarget.y * 10);

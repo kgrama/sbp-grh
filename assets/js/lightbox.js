@@ -3,6 +3,7 @@
 // Shared click-to-expand fullscreen lightbox for vector SVG plots and diagrams.
 
 const TRIGGER_SELECTOR = ".sbp-bench-fig, .sbp-hero-fig, .sbp-mini-fig, picture.zoomable";
+let lastTrigger = null;
 
 function ensureDialog() {
   let dialog = document.getElementById("img-lightbox");
@@ -20,7 +21,7 @@ function ensureDialog() {
     `<button type="button" class="lb-btn" id="lb-close">Close</button>` +
     `</div>` +
     `</div>` +
-    `<div class="lb-stage" id="lb-stage"></div>`;
+    `<div class="lb-stage" id="lb-stage" tabindex="0" role="region" aria-label="Expanded figure view"></div>`;
   document.body.appendChild(dialog);
 
   const fsBtn = dialog.querySelector("#lb-fs");
@@ -48,6 +49,10 @@ function ensureDialog() {
       document.exitFullscreen().catch(() => {});
     }
     dialog.querySelector("#lb-stage").innerHTML = "";
+    if (lastTrigger && typeof lastTrigger.focus === "function" && lastTrigger.isConnected) {
+      lastTrigger.focus();
+    }
+    lastTrigger = null;
   });
   return dialog;
 }
@@ -91,15 +96,41 @@ function openLightbox(trigger) {
     return;
   }
 
+  lastTrigger = trigger;
   if (!dialog.open) dialog.showModal();
 }
 
-/** Attach delegated click-to-expand lightbox handling across the page. */
+function decorateTriggers(root = document) {
+  root.querySelectorAll(TRIGGER_SELECTOR).forEach((el) => {
+    if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "0");
+    if (!el.hasAttribute("role")) el.setAttribute("role", "button");
+    if (!el.hasAttribute("aria-label")) {
+      const cap = el.querySelector && el.querySelector("figcaption");
+      const img = el.querySelector && el.querySelector("img");
+      const svg = el.querySelector && el.querySelector("svg");
+      const label = (cap && cap.textContent.trim()) || (img && img.alt) || (svg && svg.getAttribute("aria-label")) || "figure";
+      el.setAttribute("aria-label", `Expand ${label}`);
+    }
+  });
+}
+
+/** Attach delegated click & keyboard-to-expand lightbox handling across the page. */
 export function initLightbox() {
+  decorateTriggers();
+  const mo = new MutationObserver(() => decorateTriggers());
+  mo.observe(document.body, { childList: true, subtree: true });
   document.addEventListener("click", (e) => {
     if (e.target.closest("a, button, summary, input, select")) return;
     const trigger = e.target.closest(TRIGGER_SELECTOR);
     if (!trigger) return;
+    openLightbox(trigger);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    if (e.target.closest("a, button, summary, input, select")) return;
+    const trigger = e.target.closest(TRIGGER_SELECTOR);
+    if (!trigger) return;
+    e.preventDefault();
     openLightbox(trigger);
   });
 }

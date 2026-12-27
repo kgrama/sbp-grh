@@ -121,13 +121,25 @@ function routeSection(r) {
   return renderPub(r.view) ? "v-pub" : null;
 }
 
+function focusTarget(el) {
+  if (!el) return;
+  if (!el.hasAttribute("tabindex") && !el.matches("a,button,input,select,textarea,iframe,[tabindex]")) {
+    el.setAttribute("tabindex", "-1");
+  }
+  try { el.focus({ preventScroll: true }); } catch (_e) { /* ignore */ }
+}
+
 /** Show the route in the location hash. */
-export function routeApply() {
+export function routeApply(ev) {
   ENG.onRouteNote = routeNote;
+  const active = document.activeElement;
+  const wasInMain = !!(active && active.closest && active.closest("#main"));
+  const prevSec = document.querySelector("#main > section:not([hidden])");
   let r = routeParse(location.hash);
   let sec = routeSection(r);
   if (!sec) { r = routeParse("#" + r.tab); sec = routeSection(r); }
   Object.assign(ROUTE, r);
+  const nextSec = document.getElementById(sec);
   document.querySelectorAll("#main > section").forEach((s) => (s.hidden = s.id !== sec));
   document.querySelectorAll(".topbar [data-top]").forEach((a) => {
     if (a.dataset.top === r.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
@@ -140,12 +152,20 @@ export function routeApply() {
   d3State.active = r.tab === "engine" && r.view === "fractal";
   if (d3State.active) engineShow(r.arg);
   if (r.tab === "engine" && r.view === "modules" && r.arg) showMod(r.arg);
-  if ((r.tab === "arduino" || r.tab === "microcode") && r.view) {
+  const changedSec = prevSec !== nextSec;
+  if (r.tab === "sim" || r.tab === "arduino" || r.tab === "microcode") {
     const frame = document.querySelector(`#v-${r.tab} iframe`);
     const jump = () => {
       try {
-        const el = frame && frame.contentDocument && frame.contentDocument.getElementById(r.view);
-        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (r.view && frame && frame.contentDocument) {
+          const el = frame.contentDocument.getElementById(r.view);
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+            focusTarget(el);
+            return;
+          }
+        }
+        if (ev && frame) focusTarget(frame);
       } catch (_e) { /* ignore cross-origin or unloaded iframe */ }
     };
     if (frame && frame.contentDocument && frame.contentDocument.readyState === "complete") jump();
@@ -154,7 +174,11 @@ export function routeApply() {
   }
   if ((r.tab === "riscv" || r.tab === "llm") && r.view) {
     const target = document.getElementById(r.tab + "-" + r.view);
-    if (target) { target.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (target) { target.scrollIntoView({ behavior: "smooth", block: "start" }); focusTarget(target); return; }
   }
   window.scrollTo(0, 0);
+  if (ev && (wasInMain || changedSec)) {
+    const heading = nextSec && nextSec.querySelector("h1, h2");
+    focusTarget(heading || nextSec);
+  }
 }
