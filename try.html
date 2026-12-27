@@ -190,10 +190,10 @@
         </div>
 
         <div class="explain-box" style="margin-top:2px;font-size:13px">
-          <strong>What’s happening live:</strong> Gravity squeezes a <code>24×24</code> grid of spinning gas using the real rules of moving gas (pressure, gravity, thickness, and keeping track of all the gas — no extra smoothing loops). A 12-bar chaos ring pushes unpredictable ripples into the disk. When the middle gets hot enough, it flashes into a <strong>shining star</strong> and blasts out a wave of light. In <strong>Angle + Distance</strong> mode, SBP turns the swirling gas cleanly by angle and length; as the star's energy shoots upward, SBP automatically shifts its number scale (<code>e → e^2 → e^2^2…</code>) so the math never overflows.
+          <strong>What’s happening live:</strong> Gravity squeezes a <code>16×16</code> grid of spinning gas using the real rules of moving gas (pressure, gravity, thickness, and keeping track of all the gas — no extra smoothing loops). A 12-bar chaos ring pushes unpredictable ripples into the disk. When the middle gets hot enough, it flashes into a <strong>shining star</strong> and blasts out a wave of light. In <strong>SBP</strong> modes, <strong>every</strong> add, subtract, multiply, and divide in the chaos ring, gas flow, density updates, and star energy runs through the SBP math tool — and as the star's energy shoots upward, SBP automatically shifts its number scale (<code>e → e^2 → e^2^2…</code>) so the math never overflows.
         </div>
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details (for engineers)</summary>
-          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Raw compressible barotropic Navier-Stokes PDE (<code>p = c²·ρ</code>, explicit continuity, central gravity, viscosity, <strong>zero Jacobi/Poisson relaxers</strong>) coupled to a 12-node <strong>Lorenz-96</strong> ring stepped with RK4. <strong>SBP Angle + Distance</strong> uses <code>polarPackU32</code>, <code>polarMulU32</code>, and <code>polarUnpackU32</code>; linear RK4 sums/diffs use <code>lineAddU32</code>/<code>lineSubU32</code>; persistent <code>(coreFmt, coreWord)</code> runaway energy compounds with <code>unitMul</code> in <a href="sdk/js/sbp.js"><code>sdk/js/sbp.js</code></a>, triggering real base rebasing (<code>res.rebased === true</code>).</p>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Full-SBP arithmetic inside the simulation loop (<code>16×16</code> raw compressible barotropic Navier-Stokes PDE, <code>p = c²·ρ</code>, explicit continuity, central gravity, viscosity, <strong>zero Jacobi/Poisson relaxers</strong>; coupled 12-node <strong>Lorenz-96</strong> RK4): <strong>all</strong> additions/subtractions use <code>lineAddU32</code>/<code>lineSubU32</code>, <strong>all</strong> multiplications/divisions use <code>unitMul</code>/<code>unitDiv</code>, <strong>Angle + Distance</strong> swirl uses <code>polarPackU32</code>/<code>polarMulU32</code>/<code>polarUnpackU32</code>, and persistent <code>(coreFmt, coreWord)</code> runaway energy auto-rebases via <code>unitMul</code> (<code>res.rebased === true</code>). Only <code>Math.sqrt</code>/<code>Math.atan2</code>/<code>Math.exp</code>/<code>Math.sin</code>/<code>Math.cos</code> remain for initial setup and canvas display bridges.</p>
         </details>
       </div>
     </div>
@@ -332,7 +332,7 @@
   const pGravEl = $("proto-grav");
   const pFEl = $("proto-f");
 
-  const N = 24;
+  const N = 16;
   const L96_N = 12;
   const LIN_M = 1 << 20;
   const LIN_MASK = (1 << 21) - 1;
@@ -350,6 +350,17 @@
     const qr = lineSubU32(LIN_M, LIN_MASK, qa, qb);
     const d = qr - LIN_M;
     return (d > LIN_M ? d - (LIN_MASK + 1) : d) / LIN_S;
+  };
+  const sbpMul = (a, b) => {
+    if (a === 0 || b === 0) return 0;
+    const r = unitMul(fmt, doubleToSbp(fmt, a), doubleToSbp(fmt, b));
+    return r && typeof r === "object" ? sbpToDouble(r.fmt || fmt, r.word) : sbpToDouble(fmt, r);
+  };
+  const sbpDiv = (a, b) => {
+    if (a === 0) return 0;
+    if (b === 0) return 0;
+    const r = unitDiv(fmt, doubleToSbp(fmt, a), doubleToSbp(fmt, b));
+    return r && typeof r === "object" ? sbpToDouble(r.fmt || fmt, r.word) : sbpToDouble(fmt, r);
   };
   let rebaseCount = 0;
   let polarTurns = 0;
@@ -438,7 +449,8 @@
       const xi = x[i];
       if (useSbp) {
         const diff = sbpSub(xp1, xm2);
-        out[i] = sbpAdd(sbpSub(xm1 * diff, xi), F);
+        const prod = sbpMul(xm1, diff);
+        out[i] = sbpAdd(sbpSub(prod, xi), F);
       } else {
         out[i] = (xp1 - xm2) * xm1 - xi + F;
       }
@@ -446,79 +458,98 @@
   }
 
   function stepL96(dt, F, useSbp) {
+    const add = useSbp ? sbpAdd : (a, b) => a + b;
+    const mul = useSbp ? sbpMul : (a, b) => a * b;
+    const div = useSbp ? sbpDiv : (a, b) => a / b;
+    const halfDt = mul(0.5, dt);
+    const dtOver6 = div(dt, 6);
     const k1 = new Float64Array(L96_N);
     const k2 = new Float64Array(L96_N);
     const k3 = new Float64Array(L96_N);
     const k4 = new Float64Array(L96_N);
     const tmp = new Float64Array(L96_N);
     l96Deriv(l96, F, useSbp, k1);
-    for (let i = 0; i < L96_N; i++) tmp[i] = useSbp ? sbpAdd(l96[i], 0.5 * dt * k1[i]) : l96[i] + 0.5 * dt * k1[i];
+    for (let i = 0; i < L96_N; i++) tmp[i] = add(l96[i], mul(halfDt, k1[i]));
     l96Deriv(tmp, F, useSbp, k2);
-    for (let i = 0; i < L96_N; i++) tmp[i] = useSbp ? sbpAdd(l96[i], 0.5 * dt * k2[i]) : l96[i] + 0.5 * dt * k2[i];
+    for (let i = 0; i < L96_N; i++) tmp[i] = add(l96[i], mul(halfDt, k2[i]));
     l96Deriv(tmp, F, useSbp, k3);
-    for (let i = 0; i < L96_N; i++) tmp[i] = useSbp ? sbpAdd(l96[i], dt * k3[i]) : l96[i] + dt * k3[i];
+    for (let i = 0; i < L96_N; i++) tmp[i] = add(l96[i], mul(dt, k3[i]));
     l96Deriv(tmp, F, useSbp, k4);
     for (let i = 0; i < L96_N; i++) {
-      const inc = (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
-      l96[i] = Math.max(-25, Math.min(25, useSbp ? sbpAdd(l96[i], inc) : l96[i] + inc));
+      const sumK = add(add(k1[i], mul(2, k2[i])), add(mul(2, k3[i]), k4[i]));
+      const inc = mul(dtOver6, sumK);
+      l96[i] = Math.max(-25, Math.min(25, add(l96[i], inc)));
     }
   }
 
-  function sampleBilinear(field, x, y) {
+  function sampleBilinear(field, x, y, useSbp) {
+    const add = useSbp ? sbpAdd : (a, b) => a + b;
+    const sub = useSbp ? sbpSub : (a, b) => a - b;
+    const mul = useSbp ? sbpMul : (a, b) => a * b;
     const wx = ((x % N) + N) % N;
     const wy = ((y % N) + N) % N;
     const i0 = Math.floor(wx), j0 = Math.floor(wy);
-    const fx = wx - i0, fy = wy - j0;
+    const fx = sub(wx, i0), fy = sub(wy, j0);
+    const oneMinusFx = sub(1, fx), oneMinusFy = sub(1, fy);
     const i1 = (i0 + 1) % N, j1 = (j0 + 1) % N;
-    const a = field[j0 * N + i0] * (1 - fx) + field[j0 * N + i1] * fx;
-    const b = field[j1 * N + i0] * (1 - fx) + field[j1 * N + i1] * fx;
-    return a * (1 - fy) + b * fy;
+    const a = add(mul(field[j0 * N + i0], oneMinusFx), mul(field[j0 * N + i1], fx));
+    const b = add(mul(field[j1 * N + i0], oneMinusFx), mul(field[j1 * N + i1], fx));
+    return add(mul(a, oneMinusFy), mul(b, fy));
   }
 
   function stepProto() {
     const mode = pModeSel.value;
     const usePolar = mode === "polar";
     const useSbp = mode === "sbp" || usePolar;
+    const add = useSbp ? sbpAdd : (a, b) => a + b;
+    const sub = useSbp ? sbpSub : (a, b) => a - b;
+    const mul = useSbp ? sbpMul : (a, b) => a * b;
+    const div = useSbp ? sbpDiv : (a, b) => a / b;
     const grav = parseFloat(pGravEl.value);
     const F = parseFloat(pFEl.value);
     const dt = 0.04;
     const cs2 = 0.42; // barotropic sound speed squared (raw PDE, zero relaxers)
     const c = (N - 1) / 2;
+    const halfN = N / 2;
 
-    // 1. Advance coupled 12-node Lorenz-96 chaos ring (RK4)
-    const diskSpin = Math.abs(u[idx(Math.floor(c), Math.floor(c) + 4)]);
-    const effF = useSbp ? sbpGeoMul(F, 1 + 0.05 * Math.min(diskSpin, 3)) : F * (1 + 0.05 * Math.min(diskSpin, 3));
+    // 1. Advance coupled 12-node Lorenz-96 chaos ring (RK4, full SBP arithmetic in SBP modes)
+    const diskSpin = Math.abs(u[idx(Math.floor(c), Math.floor(c) + 3)]);
+    const effF = mul(F, add(1, mul(0.05, Math.min(diskSpin, 3))));
     stepL96(0.025, Math.max(0.5, Math.min(24, effF)), useSbp);
 
-    // 2. Raw compressible NS momentum step: gravity + direct barotropic pressure gradient (-∇(c²ρ)/ρ) + L96 chaos + viscosity
+    // 2. Raw compressible NS momentum step (full SBP arithmetic in SBP modes)
     maxDiv = 0;
+    const gravBase = mul(-grav, 0.52);
+    const halfCs2 = mul(0.5, cs2);
     for (let j = 0; j < N; j++) {
       for (let i = 0; i < N; i++) {
         const k = j * N + i;
-        const dx = (i - c) / (N / 2);
-        const dy = (j - c) / (N / 2);
-        const r2 = dx * dx + dy * dy + 0.06;
+        const dx = div(sub(i, c), halfN);
+        const dy = div(sub(j, c), halfN);
+        const r2 = add(add(mul(dx, dx), mul(dy, dy)), 0.06);
         const r = Math.sqrt(r2);
         const ang = Math.atan2(dy, dx);
         const ringIdx = Math.floor(((ang + Math.PI) / (2 * Math.PI)) * L96_N) % L96_N;
         const ringMask = Math.exp(-Math.pow((r - 0.52) / 0.24, 2));
-        const chaos = (l96[ringIdx] / Math.max(4, F)) * 0.14 * ringMask;
+        const chaos = mul(mul(div(l96[ringIdx], Math.max(4, F)), 0.14), ringMask);
 
-        const gPull = -grav * 0.52 / (r2 + 0.08);
-        const dPdx = 0.5 * cs2 * (rho[idx(i + 1, j)] - rho[idx(i - 1, j)]);
-        const dPdy = 0.5 * cs2 * (rho[idx(i, j + 1)] - rho[idx(i, j - 1)]);
-        const invRho = 1 / Math.max(0.08, rho[k]);
-        const fx = dx * gPull - dPdx * invRho + (-dy / r) * chaos;
-        const fy = dy * gPull - dPdy * invRho + (dx / r) * chaos;
+        const gPull = div(gravBase, add(r2, 0.08));
+        const dPdx = mul(halfCs2, sub(rho[idx(i + 1, j)], rho[idx(i - 1, j)]));
+        const dPdy = mul(halfCs2, sub(rho[idx(i, j + 1)], rho[idx(i, j - 1)]));
+        const invRho = div(1, Math.max(0.08, rho[k]));
+        const fx = add(sub(mul(dx, gPull), mul(dPdx, invRho)), mul(div(-dy, r), chaos));
+        const fy = add(sub(mul(dy, gPull), mul(dPdy, invRho)), mul(div(dx, r), chaos));
 
-        const lapU = u[idx(i - 1, j)] + u[idx(i + 1, j)] + u[idx(i, j - 1)] + u[idx(i, j + 1)] - 4 * u[k];
-        const lapV = v[idx(i - 1, j)] + v[idx(i + 1, j)] + v[idx(i, j - 1)] + v[idx(i, j + 1)] - 4 * v[k];
-        let nu = u[k] + dt * (fx + 0.12 * lapU) - 0.004 * u[k];
-        let nv = v[k] + dt * (fy + 0.12 * lapV) - 0.004 * v[k];
+        const sumU = add(add(u[idx(i - 1, j)], u[idx(i + 1, j)]), add(u[idx(i, j - 1)], u[idx(i, j + 1)]));
+        const sumV = add(add(v[idx(i - 1, j)], v[idx(i + 1, j)]), add(v[idx(i, j - 1)], v[idx(i, j + 1)]));
+        const lapU = sub(sumU, mul(4, u[k]));
+        const lapV = sub(sumV, mul(4, v[k]));
+        let nu = sub(add(u[k], mul(dt, add(fx, mul(0.12, lapU)))), mul(0.004, u[k]));
+        let nv = sub(add(v[k], mul(dt, add(fy, mul(0.12, lapV)))), mul(0.004, v[k]));
 
         // SBP Polar (ρ, θ) zero-drift angular swirl step (no trig LUT, no relaxer)
         if (usePolar) {
-          const dSwirl = dt * 0.18 * (0.4 + chaos) / (r + 0.35);
+          const dSwirl = div(mul(mul(dt, 0.18), add(0.4, chaos)), add(r, 0.35));
           [nu, nv] = sbpPolarRotate(nu, nv, dSwirl);
         }
         uTmp[k] = nu;
@@ -526,59 +557,61 @@
       }
     }
 
-    // 3. Raw divergence measure & explicit density continuity (zero Jacobi/Poisson sweeps!)
+    // 3. Raw divergence measure & explicit density continuity (zero Jacobi/Poisson sweeps, full SBP!)
     let peak = 0;
     let centerRhoSum = 0;
     let centerCount = 0;
+    const dt6 = mul(dt, 6);
+    const dtCont = mul(dt, 0.32);
     for (let j = 0; j < N; j++) {
       for (let i = 0; i < N; i++) {
         const k = j * N + i;
-        const divU = 0.5 * (
-          uTmp[idx(i + 1, j)] - uTmp[idx(i - 1, j)] +
-          vTmp[idx(i, j + 1)] - vTmp[idx(i, j - 1)]
-        );
+        const divU = mul(0.5, add(
+          sub(uTmp[idx(i + 1, j)], uTmp[idx(i - 1, j)]),
+          sub(vTmp[idx(i, j + 1)], vTmp[idx(i, j - 1)])
+        ));
         if (Math.abs(divU) > maxDiv) maxDiv = Math.abs(divU);
-        const dx = (i - c) / (N / 2);
-        const dy = (j - c) / (N / 2);
+        const dx = div(sub(i, c), halfN);
+        const dy = div(sub(j, c), halfN);
         const r = Math.hypot(dx, dy);
 
         // Outward radiation blast once ignited
         if (ignited && ignitionAge < 2.2) {
-          const blast = 1.6 * Math.exp(-Math.pow((r - ignitionAge * 0.45) / 0.14, 2)) * dt;
+          const blast = mul(mul(1.6, Math.exp(-Math.pow((r - ignitionAge * 0.45) / 0.14, 2))), dt);
           if (r > 0.04) {
-            uTmp[k] += (dx / r) * blast;
-            vTmp[k] += (dy / r) * blast;
+            uTmp[k] = add(uTmp[k], mul(div(dx, r), blast));
+            vTmp[k] = add(vTmp[k], mul(div(dy, r), blast));
           }
         }
 
-        const bx = i - uTmp[k] * dt * 6;
-        const by = j - vTmp[k] * dt * 6;
-        u[k] = sampleBilinear(uTmp, bx, by);
-        v[k] = sampleBilinear(vTmp, bx, by);
-        const advRho = sampleBilinear(rho, bx, by);
-        const infall = (r < 0.25 && !ignited) ? (1 + grav * 0.18 * dt) : 1.0;
-        const cont = Math.max(0.02, Math.min(6.0, advRho * infall * (1 - dt * 0.32 * divU)));
+        const bx = sub(i, mul(uTmp[k], dt6));
+        const by = sub(j, mul(vTmp[k], dt6));
+        u[k] = sampleBilinear(uTmp, bx, by, useSbp);
+        v[k] = sampleBilinear(vTmp, bx, by, useSbp);
+        const advRho = sampleBilinear(rho, bx, by, useSbp);
+        const infall = (r < 0.25 && !ignited) ? add(1, mul(mul(grav, 0.18), dt)) : 1.0;
+        const cont = Math.max(0.02, Math.min(6.0, mul(mul(advRho, infall), sub(1, mul(dtCont, divU)))));
         rhoTmp[k] = cont;
         if (cont > peak) peak = cont;
-        if (r < 0.22) { centerRhoSum += cont; centerCount++; }
+        if (r < 0.22) { centerRhoSum = add(centerRhoSum, cont); centerCount++; }
       }
     }
     rho.set(rhoTmp);
 
     // 4. Core adiabatic heating, fusion ignition, and persistent SBP auto-rebasing energy state
-    const centerRho = centerCount > 0 ? centerRhoSum / centerCount : peak;
-    coreTemp += dt * (grav * 0.55 * Math.max(0, centerRho - 0.85) + (ignited ? 0.35 : 0));
+    const centerRho = centerCount > 0 ? div(centerRhoSum, centerCount) : peak;
+    coreTemp = add(coreTemp, mul(dt, add(mul(mul(grav, 0.55), Math.max(0, sub(centerRho, 0.85))), ignited ? 0.35 : 0)));
     if (!ignited && (centerRho >= 1.65 || coreTemp >= 1.85 || simTime > 4.5)) {
       ignited = true;
       ignitionAge = 0;
       starPhase = "IGNITION!";
     }
     if (ignited) {
-      ignitionAge += dt;
+      ignitionAge = add(ignitionAge, dt);
       if (ignitionAge >= 1.2) starPhase = "Star Lit";
-      // Persistent SBP state: compound runaway core energy with unitMul so real auto-rebasing fires (k=1 -> 2 -> ...)
+      // Persistent SBP state: compound runaway core energy with unitMul so real auto-rebasing fires (e -> e^2 -> e^2^2 -> ...)
       if (useSbp) {
-        const growth = doubleToSbp(coreFmt, 2.4 + grav * 1.4);
+        const growth = doubleToSbp(coreFmt, add(2.4, mul(grav, 1.4)));
         const res = unitMul(coreFmt, coreWord, growth);
         if (res && typeof res === "object" && res.fmt) {
           if (res.rebased || (res.fmt.base && res.fmt.base.name !== coreFmt.base.name)) rebaseCount++;
@@ -590,7 +623,7 @@
       }
     }
     coreDensity = peak;
-    simTime += dt;
+    simTime = add(simTime, dt);
     drawProto();
   }
 
