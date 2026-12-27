@@ -187,7 +187,11 @@ static std::vector<std::vector<__float128>> run_ref(size_t N, double F, double d
     return out;
 }
 
-struct Res { bool finite = true; double t_valid = 0.0, max_err = 0.0, final_err = 0.0; };
+struct Res {
+    bool finite = true;
+    double t_valid = 0.0, max_err = 0.0, final_err = 0.0;
+    double mean_state = 0.0, var_state = 0.0, mean_energy = 0.0, max_abs = 0.0;
+};
 
 template <typename Step, typename Dec>
 static Res eval_h(size_t N, double dt, double T_end, double sample_dt,
@@ -195,11 +199,16 @@ static Res eval_h(size_t N, double dt, double T_end, double sample_dt,
     int n_steps = (int)llround(T_end / dt), ev = (int)llround(sample_dt / dt);
     Res r; r.t_valid = T_end; bool crossed = false;
     std::vector<__float128> d(N);
+    double sum_x = 0.0, sum_x2 = 0.0;
+    size_t n_samp = 0;
     auto chk = [&](size_t idx, double tn) {
         decode(d);
         __float128 e2 = 0, r2 = 0;
         for (size_t i = 0; i < N; ++i) {
             if (!finiteq(d[i])) { r.finite = false; if (!crossed) { r.t_valid = tn; crossed = true; } return; }
+            double xd = (double)d[i];
+            sum_x += xd; sum_x2 += xd * xd; n_samp++;
+            double ax = std::fabs(xd); if (ax > r.max_abs) r.max_abs = ax;
             __float128 df = d[i] - refs[idx][i];
             e2 += df * df; r2 += refs[idx][i] * refs[idx][i];
         }
@@ -210,6 +219,12 @@ static Res eval_h(size_t N, double dt, double T_end, double sample_dt,
     };
     size_t idx = 0; chk(idx++, 0.0);
     for (int s = 1; s <= n_steps; ++s) { step(); if (s % ev == 0 && idx < refs.size()) chk(idx++, s * dt); }
+    if (n_samp > 0) {
+        r.mean_state = sum_x / (double)n_samp;
+        r.mean_energy = 0.5 * (sum_x2 / (double)n_samp);
+        double v = (sum_x2 / (double)n_samp) - r.mean_state * r.mean_state;
+        r.var_state = (v > 0.0) ? v : 0.0;
+    }
     return r;
 }
 
@@ -217,7 +232,11 @@ static void emit_res(const std::string &nm, const Res &r, bool comma) {
     std::cout << "          {\"name\": \"" << nm << "\", \"finite\": " << (r.finite ? "true" : "false")
               << ", \"t_valid\": " << std::fixed << std::setprecision(2) << r.t_valid
               << ", \"max_err\": " << std::scientific << std::setprecision(3) << r.max_err
-              << ", \"final_err\": " << r.final_err << "}" << (comma ? "," : "") << "\n";
+              << ", \"final_err\": " << r.final_err
+              << ", \"mean_state\": " << std::fixed << std::setprecision(4) << r.mean_state
+              << ", \"var_state\": " << r.var_state
+              << ", \"mean_energy\": " << r.mean_energy
+              << ", \"max_abs\": " << r.max_abs << "}" << (comma ? "," : "") << "\n";
 }
 
 static void run_case(size_t N, double F, double dt, double T_end, double sample_dt,
@@ -248,19 +267,21 @@ static void run_case(size_t N, double F, double dt, double T_end, double sample_
 }
 
 int main() {
+    static constexpr double T_END = 60.0;
     std::cout << "{\n  \"meta\": {\n"
+              << "    \"t_end_s\": " << std::fixed << std::setprecision(1) << T_END << ",\n"
               << "    \"pred_threshold\": 0.10,\n"
               << "    \"pred_formula\": \"E(t) = ||x(t) - x_ref(t)||_2 / ||x_ref(t)||_2\",\n"
-              << "    \"sbp_implementation\": \"unmodified sdk/c/sbp.h P00F sign-mirror auto-rebasing: sbp_log_offset_add/sub (mp_pos=msb, mp_neg=msb-1) + integer displacement mul (0 exp/log/double in RK4)\"\n"
+              << "    \"sbp_implementation\": \"unmodified sdk/c/sbp.h P00F sign-mirror auto-rebasing: sbp_log_offset_add/sub (mp_pos=msb, mp_neg=msb-1) + integer displacement mul + sbp_dom_line_shift_r (0 exp/log/double in RK4)\"\n"
               << "  },\n  \"dim_scaling\": [\n";
     const std::vector<size_t> Ns = {4, 8, 20, 40};
     const std::vector<double> Fs = {8.0, 16.0, 24.0};
     size_t tot = Ns.size() * Fs.size(), k = 0;
     for (size_t N : Ns) for (double F : Fs) {
         ++k;
-        auto refs = run_ref(N, F, 0.01, 5.0, 0.1);
+        auto refs = run_ref(N, F, 0.01, T_END, 0.1);
         std::cout << "    {\"N\": " << N << ", \"F\": " << std::fixed << std::setprecision(1) << F << ", \"results\": [\n";
-        run_case(N, F, 0.01, 5.0, 0.1, refs);
+        run_case(N, F, 0.01, T_END, 0.1, refs);
         std::cout << "    ]}" << (k < tot ? "," : "") << "\n";
     }
     std::cout << "  ],\n  \"dt_refinement\": [\n";
@@ -268,14 +289,14 @@ int main() {
     const std::vector<C> cs = {{4, 24.0}, {40, 8.0}};
     const std::vector<double> dts = {0.01, 0.005, 0.0025};
     for (size_t ci = 0; ci < cs.size(); ++ci) {
-        auto fine = run_ref(cs[ci].N, cs[ci].F, 0.000625, 5.0, 0.1);
+        auto fine = run_ref(cs[ci].N, cs[ci].F, 0.000625, T_END, 0.1);
         std::cout << "    {\"N\": " << cs[ci].N << ", \"F\": " << std::fixed << std::setprecision(1) << cs[ci].F << ", \"sweeps\": [\n";
         for (size_t di = 0; di < dts.size(); ++di) {
-            auto same = run_ref(cs[ci].N, cs[ci].F, dts[di], 5.0, 0.1);
+            auto same = run_ref(cs[ci].N, cs[ci].F, dts[di], T_END, 0.1);
             std::cout << "      {\"dt\": " << std::fixed << std::setprecision(4) << dts[di] << ", \"vs_same_dt_q128\": [\n";
-            run_case(cs[ci].N, cs[ci].F, dts[di], 5.0, 0.1, same);
+            run_case(cs[ci].N, cs[ci].F, dts[di], T_END, 0.1, same);
             std::cout << "      ], \"vs_fine_dt_q128\": [\n";
-            run_case(cs[ci].N, cs[ci].F, dts[di], 5.0, 0.1, fine);
+            run_case(cs[ci].N, cs[ci].F, dts[di], T_END, 0.1, fine);
             std::cout << "      ]}" << (di + 1 < dts.size() ? "," : "") << "\n";
         }
         std::cout << "    ]}" << (ci + 1 < cs.size() ? "," : "") << "\n";
