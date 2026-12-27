@@ -55,17 +55,20 @@
   .next-pill { display: inline-flex; align-items: center; padding: 7px 13px; border-radius: 8px;
     border: 1px solid var(--accent-bd); background: var(--page); color: var(--accent); font-weight: 600; font-size: 13.5px; text-decoration: none; }
   .next-pill:hover { border-color: var(--accent); }
-  .proto-grid { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 18px; align-items: start; }
-  @media (max-width: 740px) { .proto-grid { grid-template-columns: 1fr; } }
-  .proto-canvas { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #070b14; }
-  .proto-l96 { display: block; width: 100%; height: 92px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); margin-top: 10px; }
+  .proto-grid { display: grid; grid-template-columns: minmax(300px, 390px) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 780px) { .proto-grid { grid-template-columns: 1fr; } }
+  .proto-canvas { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #04070e; cursor: grab; touch-action: none; }
+  .proto-canvas:active { cursor: grabbing; }
+  .proto-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .proto-controls { display: grid; gap: 10px; }
   .proto-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .proto-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
-  .proto-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+  .proto-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .proto-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; }
   .proto-kpi { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
-  .proto-kpi .k { font-size: 11px; color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; }
-  .proto-kpi .v { font-size: 15px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px; }
+  .proto-kpi .k { font-size: 10.5px; color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; }
+  .proto-kpi .v { font-size: 14px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px; }
+  .proto-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: var(--ink2); margin-top: 6px; }
+  .proto-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
 </style>
 </head>
 <body>
@@ -146,17 +149,27 @@
     <div class="explain-box" id="out-why">Choose a sample case above or click <strong>Calculate</strong> to see what just happened under the hood — the stored whole number, scale step, and why it matters.</div>
   </section>
 
-  <p class="story-lead">Now see that same SBP math tool power a live baby-star simulation — mixing spinning gas with unpredictable spiral ripples.</p>
+  <p class="story-lead">Now watch that same SBP integer arithmetic drive a real 3D magnetized baby-star collapse compiled to WebAssembly.</p>
 
   <section class="panel" id="protostar" aria-labelledby="proto-h">
-    <div class="kicker">Live Browser Simulation · Built with SBP Math · Direct Step-by-Step Physics</div>
-    <h2 id="proto-h">Baby Star Collapse (Spinning Gas + Chaos Ripples) <a href="#protostar" aria-label="Link to protostar simulation" style="font-size:14px;opacity:.65;text-decoration:none">#</a></h2>
-    <p class="lead" style="margin-bottom:14px">Gravity pulls a spinning gas cloud inward to form a young star, while a 12-bar ring of swirling chaos sends spiral ripples through the cloud. It solves the gas-flow rules directly on every frame — no extra smoothing shortcuts — and uses SBP's angle-and-distance math to handle the spin.</p>
+    <div class="kicker">Freestanding WebAssembly · 2D Axisymmetric (r, z) Compressible MHD · 3D Isometric View</div>
+    <h2 id="proto-h">Protostar MHD Collapse (Disk, Magnetic Field &amp; Bipolar Jets) <a href="#protostar" aria-label="Link to protostar simulation" style="font-size:14px;opacity:.65;text-decoration:none">#</a></h2>
+    <p class="lead" style="margin-bottom:14px">Gravity pulls a spinning, magnetized gas cloud inward while magnetic fields brake the spin and launch twin jets from the poles. Real cloud mass, temperature, spin, and magnetic field decide whether the cloud disperses or collapses into a glowing first core and bipolar outflow.</p>
 
     <div class="proto-grid">
       <div>
-        <canvas id="proto-canvas" class="proto-canvas" width="320" height="320" aria-label="2D protostar accretion disk gas density and velocity simulation"></canvas>
-        <canvas id="proto-l96-canvas" class="proto-l96" width="320" height="92" aria-label="Lorenz-96 12-node chaotic ring state"></canvas>
+        <canvas id="proto-canvas" class="proto-canvas" width="380" height="360" aria-label="3D isometric magnetized protostar accretion disk and bipolar jet simulation"></canvas>
+        <div class="proto-legend">
+          <span><i class="proto-dot" style="background:#f59e0b"></i>Accretion Disk (ρ)</span>
+          <span><i class="proto-dot" style="background:#38bdf8"></i>Bipolar Jets (v<sub>z</sub>)</span>
+          <span><i class="proto-dot" style="background:#a78bfa"></i>Poloidal Field (B<sub>r</sub>, B<sub>z</sub>)</span>
+        </div>
+        <div class="proto-presets" role="group" aria-label="Astrophysical presets">
+          <button type="button" class="preset-btn" data-proto-preset="ignition">Ignition (First Core)</button>
+          <button type="button" class="preset-btn" data-proto-preset="magjet">Magnetized Jet</button>
+          <button type="button" class="preset-btn" data-proto-preset="subjeans">Sub-Jeans (Disperses)</button>
+          <button type="button" class="preset-btn" data-proto-preset="fastspin">Fast Spin (Ring Disk)</button>
+        </div>
       </div>
 
       <div class="proto-controls">
@@ -164,43 +177,55 @@
           <button type="button" class="go-btn" id="proto-toggle">Pause</button>
           <button type="button" class="preset-btn" id="proto-step">Step</button>
           <button type="button" class="preset-btn" id="proto-reset">Reset</button>
-          <label class="field" style="flex-direction:row;align-items:center;gap:6px;margin-left:auto">
-            <span>Math Mode</span>
+          <label class="field" for="proto-mode" style="flex-direction:row;align-items:center;gap:6px;margin-left:auto">
+            <span>Engine</span>
             <select id="proto-mode" style="font-size:13px;padding:6px 8px">
-              <option value="polar" selected>SBP Angle + Distance (Best for Spin)</option>
-              <option value="sbp">SBP Basic (Auto-Scaling Math)</option>
-              <option value="float">Normal Computer Math (Float)</option>
+              <option value="0" selected>SBP32 (Pure Integer, 0 floats)</option>
+              <option value="1">Polar16 (8:8 Integer, 0 floats)</option>
+              <option value="2">IEEE32 (Standard Float)</option>
             </select>
           </label>
         </div>
 
         <div class="proto-sliders">
-          <label class="field" for="proto-grav">Gravity Pull <code id="proto-grav-lbl">1.0</code>
-            <input id="proto-grav" type="range" min="0.2" max="2.0" step="0.1" value="1.0">
+          <label class="field" for="proto-mass">Cloud Mass (M<sub>☉</sub>) <code id="proto-mass-lbl">3.2</code>
+            <input id="proto-mass" type="range" min="0.3" max="5.0" step="0.1" value="3.2">
           </label>
-          <label class="field" for="proto-f">Chaos Strength <code id="proto-f-lbl">8.0</code>
-            <input id="proto-f" type="range" min="2" max="16" step="0.5" value="8.0">
+          <label class="field" for="proto-temp">Initial Temp (K) <code id="proto-temp-lbl">10</code>
+            <input id="proto-temp" type="range" min="6" max="35" step="1" value="10">
+          </label>
+          <label class="field" for="proto-omega">Rotation (Ω<sub>0</sub>) <code id="proto-omega-lbl">0.25</code>
+            <input id="proto-omega" type="range" min="0.05" max="1.10" step="0.05" value="0.25">
+          </label>
+          <label class="field" for="proto-b0">Magnetic Field (mG) <code id="proto-b0-lbl">0.35</code>
+            <input id="proto-b0" type="range" min="0.00" max="1.20" step="0.05" value="0.35">
           </label>
         </div>
 
         <div class="proto-kpis">
-          <div class="proto-kpi"><div class="k">Star Stage</div><div class="v" id="proto-t">Collapsing</div></div>
-          <div class="proto-kpi"><div class="k">Center Heat (vs. start)</div><div class="v" id="proto-core">1.00×</div></div>
-          <div class="proto-kpi"><div class="k">Gas Squeeze (Max)</div><div class="v" id="proto-div">0.000</div></div>
-          <div class="proto-kpi"><div class="k">Number Scale (Shifts)</div><div class="v" id="proto-reb">e (0)</div></div>
+          <div class="proto-kpi"><div class="k">Stage</div><div class="v" id="proto-stage">Loading…</div></div>
+          <div class="proto-kpi"><div class="k">Time</div><div class="v" id="proto-time">0.0 kyr</div></div>
+          <div class="proto-kpi"><div class="k">Core ρ<sub>c</sub></div><div class="v" id="proto-rho">—</div></div>
+          <div class="proto-kpi"><div class="k">Core T<sub>c</sub></div><div class="v" id="proto-tc">—</div></div>
         </div>
         <div class="proto-kpis">
-          <div class="proto-kpi"><div class="k">Mass Drift</div><div class="v" id="proto-mass">0.00%</div></div>
-          <div class="proto-kpi"><div class="k">Momentum |Σρu|</div><div class="v" id="proto-mom">0.00</div></div>
-          <div class="proto-kpi"><div class="k">Error vs. double</div><div class="v" id="proto-err">0.00e+0</div></div>
-          <div class="proto-kpi"><div class="k">Stability Errors</div><div class="v" id="proto-stab">0</div></div>
+          <div class="proto-kpi"><div class="k">Infall Speed</div><div class="v" id="proto-vin">—</div></div>
+          <div class="proto-kpi"><div class="k">Jeans Mass M<sub>J</sub></div><div class="v" id="proto-mj">—</div></div>
+          <div class="proto-kpi"><div class="k">Max |B|</div><div class="v" id="proto-bmax">—</div></div>
+          <div class="proto-kpi"><div class="k">Jet Speed</div><div class="v" id="proto-jet">—</div></div>
+        </div>
+        <div class="proto-kpis">
+          <div class="proto-kpi"><div class="k">Mass Drift</div><div class="v" id="proto-dm">—</div></div>
+          <div class="proto-kpi"><div class="k">Ang. Mom. Drift</div><div class="v" id="proto-dl">—</div></div>
+          <div class="proto-kpi"><div class="k">max |∇·B|</div><div class="v" id="proto-divb">—</div></div>
+          <div class="proto-kpi"><div class="k">Scale Shift β</div><div class="v" id="proto-beta">0</div></div>
         </div>
 
         <div class="explain-box" style="margin-top:2px;font-size:13px">
-          <strong>What’s happening live:</strong> Gravity squeezes a <code>16×16</code> grid of spinning gas using the real rules of moving gas (pressure, gravity, thickness, and keeping track of all the gas — no extra smoothing loops). A 12-bar chaos ring pushes unpredictable ripples into the disk. An independent <strong>64-bit decimal twin</strong> runs the exact same steps in parallel so you can watch <strong>Mass Drift</strong>, <strong>Momentum</strong>, <strong>Error vs. double</strong>, and <strong>Stability Errors</strong> live.
+          <strong>Direct physics, zero shortcuts:</strong> One single WebAssembly solver runs at a time — switch the dropdown between pure-integer <strong>SBP32</strong>, pure-integer <strong>Polar16 (8:8)</strong>, and standard <strong>IEEE32</strong>. Try <strong>Sub-Jeans</strong> to watch a light, warm cloud disperse instead of igniting, or <strong>Magnetized Jet</strong> to watch twisted magnetic field lines launch faster polar outflows. Drag the canvas to tilt the 3D view.
         </div>
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
-          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5"><strong>Grid:</strong> <code>16×16</code> raw compressible barotropic Navier-Stokes PDE (<code>p = c²·ρ</code>, explicit continuity, central gravity, viscosity, <strong>zero Jacobi/Poisson relaxers</strong>, zero artificial clamping/damping) coupled to a 12-node <strong>Lorenz-96</strong> RK4 ring. <strong>Explicit SBP conversion boundaries:</strong> <code>Float64Array</code> state values cross into <code>sdk/js/sbp.js</code> strictly inside <code>sbpAdd</code>/<code>sbpSub</code> (<code>lineAddU32</code>/<code>lineSubU32</code> at <code>LIN_M = 2²⁰, LIN_S = 1024</code>), <code>sbpMul</code>/<code>sbpDiv</code> (<code>doubleToSbp → unitMul/unitDiv → sbpToDouble</code>), and <code>sbpPolarRotate</code> (<code>polarPackU32 → polarMulU32 → polarUnpackU32</code>). Non-finite results and zero-divisors are counted explicitly in <code>stabErrors</code> (never silently clamped). An independent IEEE-754 <code>double</code> reference executes the exact same <code>advanceState()</code> steps in parallel to report mass drift, total momentum, max relative density error, and stability.</p>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5"><strong>Solver:</strong> <code>sdk/wasm/protostar_mhd.wasm</code> (freestanding <code>-nostdlib</code> C compiled with <code>clang --target=wasm32 -O2 -Wall -Wextra -Werror</code>, zero JS imports). <strong>Grid:</strong> <code>24×24</code> axisymmetric cylindrical <code>(r, z)</code> compressible MHD with enclosed-mass monopole self-gravity <code>M(&lt;r)</code> (<code>O(N)</code>, zero Poisson relaxer), vector potential <code>A<sub>φ</sub></code> induction (<code>B = ∇×A<sub>φ</sub></code>), Lorentz force <code>J×B</code>, toroidal <code>B<sub>φ</sub></code> winding, donor-cell upwind finite-volume continuity, adiabatic EOS heating, adaptive CFL timestep, and shock viscosity. <strong>Pure integer compute:</strong> <code>SBP32</code> and <code>Polar16</code> execute zero IEEE-754 float instructions inside <code>step_sim()</code>; linear memory exports float display arrays strictly for canvas rendering. <strong>Jeans threshold:</strong> <code>M<sub>J</sub> ∝ T<sup>3/2</sup> ρ<sup>−1/2</sup></code> with no auto-ignite timer.</p>
         </details>
       </div>
     </div>
@@ -327,449 +352,301 @@
   inOp.addEventListener("change", run);
   run();
 
-  // ---- Protostar Simulation: 2D NS Gas Disk + 12-node Lorenz-96 Chaos Ring (via SBP JS SDK) ----
+  // ---- Protostar MHD Simulation: 2D Axisymmetric (r,z) WASM Solver + 3D Isometric Projection ----
   const pCanvas = $("proto-canvas");
   const pCtx = pCanvas.getContext("2d");
-  const lCanvas = $("proto-l96-canvas");
-  const lCtx = lCanvas.getContext("2d");
   const pToggle = $("proto-toggle");
   const pStepBtn = $("proto-step");
   const pResetBtn = $("proto-reset");
   const pModeSel = $("proto-mode");
-  const pGravEl = $("proto-grav");
-  const pFEl = $("proto-f");
+  const pMassEl = $("proto-mass");
+  const pTempEl = $("proto-temp");
+  const pOmegaEl = $("proto-omega");
+  const pB0El = $("proto-b0");
 
-  const N = 16;
-  const L96_N = 12;
-  const LIN_M = 1 << 20;
-  const LIN_MASK = (1 << 21) - 1;
-  const LIN_S = 1024;
-  let stabErrors = 0;
-  const sbpAdd = (a, b) => {
-    if (!Number.isFinite(a) || !Number.isFinite(b)) { stabErrors++; return NaN; }
-    const qa = (LIN_M + Math.round(a * LIN_S)) & LIN_MASK;
-    const qb = (LIN_M + Math.round(b * LIN_S)) & LIN_MASK;
-    const qr = lineAddU32(LIN_M, LIN_MASK, qa, qb);
-    const d = qr - LIN_M;
-    return (d > LIN_M ? d - (LIN_MASK + 1) : d) / LIN_S;
-  };
-  const sbpSub = (a, b) => {
-    if (!Number.isFinite(a) || !Number.isFinite(b)) { stabErrors++; return NaN; }
-    const qa = (LIN_M + Math.round(a * LIN_S)) & LIN_MASK;
-    const qb = (LIN_M + Math.round(b * LIN_S)) & LIN_MASK;
-    const qr = lineSubU32(LIN_M, LIN_MASK, qa, qb);
-    const d = qr - LIN_M;
-    return (d > LIN_M ? d - (LIN_MASK + 1) : d) / LIN_S;
-  };
-  const sbpMul = (a, b) => {
-    if (!Number.isFinite(a) || !Number.isFinite(b)) { stabErrors++; return NaN; }
-    if (a === 0 || b === 0) return 0;
-    const r = unitMul(fmt, doubleToSbp(fmt, a), doubleToSbp(fmt, b));
-    const val = r && typeof r === "object" ? sbpToDouble(r.fmt || fmt, r.word) : sbpToDouble(fmt, r);
-    if (!Number.isFinite(val)) stabErrors++;
-    return val;
-  };
-  const sbpDiv = (a, b) => {
-    if (!Number.isFinite(a) || !Number.isFinite(b) || b === 0) { stabErrors++; return NaN; }
-    if (a === 0) return 0;
-    const r = unitDiv(fmt, doubleToSbp(fmt, a), doubleToSbp(fmt, b));
-    const val = r && typeof r === "object" ? sbpToDouble(r.fmt || fmt, r.word) : sbpToDouble(fmt, r);
-    if (!Number.isFinite(val)) stabErrors++;
-    return val;
-  };
-  const f64Ops = {
-    add: (a, b) => a + b,
-    sub: (a, b) => a - b,
-    mul: (a, b) => a * b,
-    div: (a, b) => a / b,
-    usePolar: false,
-    useSbp: false
-  };
-  const sbpOps = (usePolar) => ({
-    add: sbpAdd,
-    sub: sbpSub,
-    mul: sbpMul,
-    div: sbpDiv,
-    usePolar,
-    useSbp: true
-  });
-  let rebaseCount = 0;
-  let polarTurns = 0;
-  const PF_WR = 14, PF_WT = 14;
-  const pf = PolarFormatU32(PF_WR, PF_WT);
-  const pfMidR = 1 << (PF_WR - 1);
-  const pfOneT = pf.thetaCount || (1 << PF_WT);
-  const sbpPolarRotate = (vx, vy, dAngleRad) => {
-    const r = Math.hypot(vx, vy);
-    if (r < 1e-6) return [vx, vy];
-    const ang = Math.atan2(vy, vx);
-    const rhoQ = Math.max(1, Math.min((1 << PF_WR) - 2, pfMidR + Math.round(Math.log(r) * 512)));
-    const thetaQ = ((Math.round((ang / (2 * Math.PI)) * pfOneT) % pfOneT) + pfOneT) % pfOneT;
-    const dThetaQ = ((Math.round((dAngleRad / (2 * Math.PI)) * pfOneT) % pfOneT) + pfOneT) % pfOneT;
-    const wVec = polarPackU32(PF_WR, PF_WT, rhoQ, thetaQ);
-    const wRot = polarPackU32(PF_WR, PF_WT, pfMidR, dThetaQ);
-    const wOut = polarMulU32(PF_WR, PF_WT, wVec, wRot);
-    const out = polarUnpackU32(PF_WR, PF_WT, wOut);
-    const rOut = Math.exp((out.rho - pfMidR) / 512);
-    const aOut = (out.theta / pfOneT) * (2 * Math.PI);
-    polarTurns++;
-    return [rOut * Math.cos(aOut), rOut * Math.sin(aOut)];
+  const STAGES = ["Sub-Jeans", "Collapsing", "First Core", "H2 Ignition", "Bipolar Jet"];
+  const PRESETS = {
+    ignition: { mass: 3.2, temp: 10, omega: 0.25, b0: 0.35 },
+    magjet:   { mass: 3.5, temp: 10, omega: 0.45, b0: 0.90 },
+    subjeans: { mass: 0.5, temp: 22, omega: 0.15, b0: 0.10 },
+    fastspin: { mass: 2.8, temp: 12, omega: 0.95, b0: 0.40 }
   };
 
-  function makeProtoState() {
+  let wasm = null;
+  let running = true;
+  let camYaw = 0.55;
+  let camPitch = 0.48;
+  let dragging = false;
+  let lastPx = 0, lastPy = 0;
+
+  // Deterministic background starfield
+  const stars = Array.from({ length: 46 }, (_, i) => ({
+    x: ((i * 97 + 13) % 100) / 100,
+    y: ((i * 53 + 29) % 100) / 100,
+    r: 0.5 + ((i * 31) % 10) / 10,
+    a: 0.18 + ((i * 19) % 45) / 100
+  }));
+
+  function proj3D(x, y, z) {
+    const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
+    const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+    const rx = x * cy - y * sy;
+    const ry = x * sy + y * cy;
+    const py = ry * sp - z * cp;
+    const pz = ry * cp + z * sp;
+    const scale = 56;
+    const persp = 1 / (1 + pz * 0.085);
     return {
-      rho: new Float64Array(N * N),
-      u: new Float64Array(N * N),
-      v: new Float64Array(N * N),
-      rhoTmp: new Float64Array(N * N),
-      uTmp: new Float64Array(N * N),
-      vTmp: new Float64Array(N * N),
-      l96: new Float64Array(L96_N),
-      coreFmt: fmt,
-      coreWord: doubleToSbp(fmt, 1.0),
-      coreEnergyFloat: 1.0,
-      coreTemp: 1.0,
-      ignited: false,
-      ignitionAge: 0,
-      starPhase: "Collapsing",
-      simTime: 0,
-      maxDiv: 0,
-      mass0: 0
+      sx: pCanvas.width * 0.5 + rx * scale * persp,
+      sy: pCanvas.height * 0.5 + py * scale * persp,
+      depth: pz,
+      persp
     };
   }
-  const active = makeProtoState();
-  const ref = makeProtoState();
-  let running = true;
-  let maxRelErr = 0;
 
-  const idx = (i, j) => ((j + N) % N) * N + ((i + N) % N);
-
-  function initState(st, F) {
-    st.coreFmt = fmt;
-    st.coreWord = doubleToSbp(fmt, 1.0);
-    st.coreEnergyFloat = 1.0;
-    st.coreTemp = 1.0;
-    st.ignited = false;
-    st.ignitionAge = 0;
-    st.starPhase = "Collapsing";
-    st.simTime = 0;
-    st.maxDiv = 0;
-    const c = (N - 1) / 2;
-    let m0 = 0;
-    for (let j = 0; j < N; j++) {
-      for (let i = 0; i < N; i++) {
-        const dx = (i - c) / (N / 2);
-        const dy = (j - c) / (N / 2);
-        const r = Math.hypot(dx, dy) + 1e-4;
-        const ang = Math.atan2(dy, dx);
-        const k = j * N + i;
-        const arm = 0.25 * Math.sin(2 * ang + 3.0 * r);
-        st.rho[k] = Math.max(0.05, Math.exp(-r * r * 3.0) * (1.2 + arm));
-        const swirl = 1.6 * r * Math.exp(-r * r * 1.4);
-        st.u[k] = -Math.sin(ang) * swirl;
-        st.v[k] = Math.cos(ang) * swirl;
-        m0 += st.rho[k];
-      }
-    }
-    st.mass0 = m0;
-    for (let i = 0; i < L96_N; i++) st.l96[i] = F * 0.4 + 0.2 * Math.sin(i * 1.7);
-    st.l96[0] += 0.35;
+  function syncLabels() {
+    $("proto-mass-lbl").textContent = Number(pMassEl.value).toFixed(1);
+    $("proto-temp-lbl").textContent = Number(pTempEl.value).toFixed(0);
+    $("proto-omega-lbl").textContent = Number(pOmegaEl.value).toFixed(2);
+    $("proto-b0-lbl").textContent = Number(pB0El.value).toFixed(2);
   }
 
-  function resetProto() {
-    rebaseCount = 0;
-    polarTurns = 0;
-    stabErrors = 0;
-    maxRelErr = 0;
-    const F = parseFloat(pFEl.value);
-    initState(active, F);
-    initState(ref, F);
+  function initWasmSim() {
+    if (!wasm) return;
+    wasm.init_sim(
+      parseInt(pModeSel.value, 10),
+      parseFloat(pMassEl.value),
+      parseFloat(pTempEl.value),
+      parseFloat(pOmegaEl.value),
+      parseFloat(pB0El.value)
+    );
     drawProto();
-  }
-
-  function l96Deriv(x, F, ops, out) {
-    for (let i = 0; i < L96_N; i++) {
-      const xm2 = x[(i - 2 + L96_N) % L96_N];
-      const xm1 = x[(i - 1 + L96_N) % L96_N];
-      const xp1 = x[(i + 1) % L96_N];
-      const xi = x[i];
-      out[i] = ops.add(ops.sub(ops.mul(xm1, ops.sub(xp1, xm2)), xi), F);
-    }
-  }
-
-  function stepL96(st, dt, F, ops) {
-    const { add, mul, div } = ops;
-    const halfDt = mul(0.5, dt);
-    const dtOver6 = div(dt, 6);
-    const k1 = new Float64Array(L96_N);
-    const k2 = new Float64Array(L96_N);
-    const k3 = new Float64Array(L96_N);
-    const k4 = new Float64Array(L96_N);
-    const tmp = new Float64Array(L96_N);
-    l96Deriv(st.l96, F, ops, k1);
-    for (let i = 0; i < L96_N; i++) tmp[i] = add(st.l96[i], mul(halfDt, k1[i]));
-    l96Deriv(tmp, F, ops, k2);
-    for (let i = 0; i < L96_N; i++) tmp[i] = add(st.l96[i], mul(halfDt, k2[i]));
-    l96Deriv(tmp, F, ops, k3);
-    for (let i = 0; i < L96_N; i++) tmp[i] = add(st.l96[i], mul(dt, k3[i]));
-    l96Deriv(tmp, F, ops, k4);
-    for (let i = 0; i < L96_N; i++) {
-      const sumK = add(add(k1[i], mul(2, k2[i])), add(mul(2, k3[i]), k4[i]));
-      st.l96[i] = add(st.l96[i], mul(dtOver6, sumK));
-    }
-  }
-
-  function sampleBilinear(field, x, y, ops) {
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return NaN;
-    const { add, sub, mul } = ops;
-    const wx = ((x % N) + N) % N;
-    const wy = ((y % N) + N) % N;
-    const i0 = Math.floor(wx), j0 = Math.floor(wy);
-    const fx = sub(wx, i0), fy = sub(wy, j0);
-    const oneMinusFx = sub(1, fx), oneMinusFy = sub(1, fy);
-    const i1 = (i0 + 1) % N, j1 = (j0 + 1) % N;
-    const a = add(mul(field[j0 * N + i0], oneMinusFx), mul(field[j0 * N + i1], fx));
-    const b = add(mul(field[j1 * N + i0], oneMinusFx), mul(field[j1 * N + i1], fx));
-    return add(mul(a, oneMinusFy), mul(b, fy));
-  }
-
-  function advanceState(st, ops, grav, F, isActive) {
-    const { add, sub, mul, div } = ops;
-    const dt = 0.04;
-    const cs2 = 0.42;
-    const c = (N - 1) / 2;
-    const halfN = N / 2;
-
-    const diskSpin = Math.abs(st.u[idx(Math.floor(c), Math.floor(c) + 3)]);
-    const effF = mul(F, add(1, mul(0.05, diskSpin)));
-    stepL96(st, 0.025, effF, ops);
-
-    st.maxDiv = 0;
-    const gravBase = mul(-grav, 0.52);
-    const halfCs2 = mul(0.5, cs2);
-    for (let j = 0; j < N; j++) {
-      for (let i = 0; i < N; i++) {
-        const k = j * N + i;
-        const dx = div(sub(i, c), halfN);
-        const dy = div(sub(j, c), halfN);
-        const r2 = add(add(mul(dx, dx), mul(dy, dy)), 0.06);
-        const r = Math.sqrt(r2);
-        const ang = Math.atan2(dy, dx);
-        const ringIdx = Math.floor(((ang + Math.PI) / (2 * Math.PI)) * L96_N) % L96_N;
-        const ringMask = Math.exp(-Math.pow((r - 0.52) / 0.24, 2));
-        const chaos = mul(mul(div(st.l96[ringIdx], Math.max(4, F)), 0.14), ringMask);
-
-        const gPull = div(gravBase, add(r2, 0.08));
-        const dPdx = mul(halfCs2, sub(st.rho[idx(i + 1, j)], st.rho[idx(i - 1, j)]));
-        const dPdy = mul(halfCs2, sub(st.rho[idx(i, j + 1)], st.rho[idx(i, j - 1)]));
-        const invRho = div(1, st.rho[k]);
-        const fx = add(sub(mul(dx, gPull), mul(dPdx, invRho)), mul(div(-dy, r), chaos));
-        const fy = add(sub(mul(dy, gPull), mul(dPdy, invRho)), mul(div(dx, r), chaos));
-
-        const sumU = add(add(st.u[idx(i - 1, j)], st.u[idx(i + 1, j)]), add(st.u[idx(i, j - 1)], st.u[idx(i, j + 1)]));
-        const sumV = add(add(st.v[idx(i - 1, j)], st.v[idx(i + 1, j)]), add(st.v[idx(i, j - 1)], st.v[idx(i, j + 1)]));
-        const lapU = sub(sumU, mul(4, st.u[k]));
-        const lapV = sub(sumV, mul(4, st.v[k]));
-        let nu = add(st.u[k], mul(dt, add(fx, mul(0.12, lapU))));
-        let nv = add(st.v[k], mul(dt, add(fy, mul(0.12, lapV))));
-        if (ops.usePolar) {
-          const dSwirl = div(mul(mul(dt, 0.18), add(0.4, chaos)), add(r, 0.35));
-          [nu, nv] = sbpPolarRotate(nu, nv, dSwirl);
-        }
-        st.uTmp[k] = nu;
-        st.vTmp[k] = nv;
-      }
-    }
-
-    let peak = 0;
-    let centerRhoSum = 0;
-    let centerCount = 0;
-    const dt6 = mul(dt, 6);
-    const dtCont = mul(dt, 0.32);
-    for (let j = 0; j < N; j++) {
-      for (let i = 0; i < N; i++) {
-        const k = j * N + i;
-        const divU = mul(0.5, add(
-          sub(st.uTmp[idx(i + 1, j)], st.uTmp[idx(i - 1, j)]),
-          sub(st.vTmp[idx(i, j + 1)], st.vTmp[idx(i, j - 1)])
-        ));
-        if (Number.isFinite(divU) && Math.abs(divU) > st.maxDiv) st.maxDiv = Math.abs(divU);
-        const dx = div(sub(i, c), halfN);
-        const dy = div(sub(j, c), halfN);
-        const r = Math.hypot(dx, dy);
-
-        if (st.ignited && st.ignitionAge < 2.2) {
-          const blast = mul(mul(1.6, Math.exp(-Math.pow((r - st.ignitionAge * 0.45) / 0.14, 2))), dt);
-          if (r > 0.04) {
-            st.uTmp[k] = add(st.uTmp[k], mul(div(dx, r), blast));
-            st.vTmp[k] = add(st.vTmp[k], mul(div(dy, r), blast));
-          }
-        }
-
-        const bx = sub(i, mul(st.uTmp[k], dt6));
-        const by = sub(j, mul(st.vTmp[k], dt6));
-        st.u[k] = sampleBilinear(st.uTmp, bx, by, ops);
-        st.v[k] = sampleBilinear(st.vTmp, bx, by, ops);
-        const advRho = sampleBilinear(st.rho, bx, by, ops);
-        const infall = (r < 0.25 && !st.ignited) ? add(1, mul(mul(grav, 0.18), dt)) : 1.0;
-        const cont = mul(mul(advRho, infall), sub(1, mul(dtCont, divU)));
-        st.rhoTmp[k] = cont;
-        if (Number.isFinite(cont) && cont > peak) peak = cont;
-        if (r < 0.22) { centerRhoSum = add(centerRhoSum, cont); centerCount++; }
-      }
-    }
-    st.rho.set(st.rhoTmp);
-
-    const centerRho = centerCount > 0 ? div(centerRhoSum, centerCount) : peak;
-    st.coreTemp = add(st.coreTemp, mul(dt, add(mul(mul(grav, 0.55), Math.max(0, sub(centerRho, 0.85))), st.ignited ? 0.35 : 0)));
-    if (!st.ignited && (centerRho >= 1.65 || st.coreTemp >= 1.85 || st.simTime > 4.5)) {
-      st.ignited = true;
-      st.ignitionAge = 0;
-      st.starPhase = "IGNITION!";
-    }
-    if (st.ignited) {
-      st.ignitionAge = add(st.ignitionAge, dt);
-      if (st.ignitionAge >= 1.2) st.starPhase = "Star Lit";
-      const growthVal = add(2.4, mul(grav, 1.4));
-      if (ops.useSbp) {
-        const growth = doubleToSbp(st.coreFmt, growthVal);
-        const res = unitMul(st.coreFmt, st.coreWord, growth);
-        if (res && typeof res === "object" && res.fmt) {
-          if (isActive && (res.rebased || (res.fmt.base && res.fmt.base.name !== st.coreFmt.base.name))) rebaseCount++;
-          st.coreFmt = res.fmt;
-          st.coreWord = res.word;
-        } else {
-          st.coreWord = res;
-        }
-      } else {
-        st.coreEnergyFloat = st.coreEnergyFloat * growthVal;
-      }
-    }
-    st.simTime = add(st.simTime, dt);
   }
 
   function stepProto() {
-    const mode = pModeSel.value;
-    const ops = mode === "float" ? f64Ops : sbpOps(mode === "polar");
-    const grav = parseFloat(pGravEl.value);
-    const F = parseFloat(pFEl.value);
-    // Advance active mode AND independent IEEE-754 double reference over identical steps
-    advanceState(active, ops, grav, F, true);
-    advanceState(ref, f64Ops, grav, F, false);
-    maxRelErr = 0;
-    for (let k = 0; k < N * N; k++) {
-      const a = active.rho[k], b = ref.rho[k];
-      if (!Number.isFinite(a) || !Number.isFinite(b)) { maxRelErr = Infinity; break; }
-      const err = Math.abs(a - b) / Math.max(1e-6, Math.abs(b));
-      if (err > maxRelErr) maxRelErr = err;
-    }
+    if (!wasm) return;
+    wasm.step_sim();
     drawProto();
   }
 
-  function drawProto() {
-    const cellW = pCanvas.width / N;
-    const cellH = pCanvas.height / N;
-    let mass = 0, pxSum = 0, pySum = 0;
-    for (let j = 0; j < N; j++) {
-      for (let i = 0; i < N; i++) {
-        const k = j * N + i;
-        const rk = active.rho[k];
-        if (Number.isFinite(rk)) {
-          mass += rk;
-          pxSum += rk * active.u[k];
-          pySum += rk * active.v[k];
+  function drawFieldLines(Br, Bz, nr, nz) {
+    pCtx.save();
+    pCtx.strokeStyle = "rgba(167,139,250,0.52)";
+    pCtx.lineWidth = 1.1;
+    const dr = 0.125;
+    const seeds = [0.45, 0.9, 1.35, 1.8];
+    const azAngles = [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5];
+    for (const phi of azAngles) {
+      const cp = Math.cos(phi), sp = Math.sin(phi);
+      for (const r0 of seeds) {
+        for (const dir of [1, -1]) {
+          let r = r0, z = 0;
+          pCtx.beginPath();
+          let started = false;
+          for (let s = 0; s < 32; s++) {
+            const ir = Math.max(0, Math.min(nr - 1, Math.round(r / dr - 1)));
+            const iz = Math.max(0, Math.min(nz - 1, Math.round(z / dr + (nz - 1) * 0.5)));
+            const k = iz * nr + ir;
+            const br = Br[k], bz = Bz[k];
+            const bmag = Math.hypot(br, bz);
+            if (!Number.isFinite(bmag) || bmag < 1e-4) break;
+            const pt = proj3D(r * cp, r * sp, z * 1.15);
+            if (!started) { pCtx.moveTo(pt.sx, pt.sy); started = true; }
+            else pCtx.lineTo(pt.sx, pt.sy);
+            const h = 0.095 * dir;
+            r += (br / bmag) * h;
+            z += (bz / bmag) * h;
+            if (r < 0.08 || r > 2.95 || Math.abs(z) > 1.55) break;
+          }
+          pCtx.stroke();
         }
-        const d = Math.min(1, Math.max(0, Number.isFinite(rk) ? rk / 2.0 : 1));
-        const r = Math.min(255, Math.floor(14 + d * 245));
-        const g = Math.min(255, Math.floor(20 + Math.pow(d, 1.25) * 195));
-        const b = Math.min(255, Math.floor(48 + Math.pow(d, 0.7) * 120 + (d > 0.7 ? (d - 0.7) * 320 : 0)));
-        pCtx.fillStyle = `rgb(${r},${g},${b})`;
-        pCtx.fillRect(i * cellW, j * cellH, Math.ceil(cellW), Math.ceil(cellH));
       }
     }
-    // Glowing star core & ignition shock ring
-    const cx0 = pCanvas.width / 2;
-    const cy0 = pCanvas.height / 2;
-    if (active.ignited) {
-      const pulse = 1 + 0.08 * Math.sin(active.simTime * 7);
-      const glowR = (26 + Math.min(34, active.ignitionAge * 8)) * pulse;
-      const grad = pCtx.createRadialGradient(cx0, cy0, 2, cx0, cy0, glowR);
-      grad.addColorStop(0, "rgba(255,255,245,0.98)");
-      grad.addColorStop(0.28, "rgba(255,220,120,0.85)");
-      grad.addColorStop(0.65, "rgba(251,146,60,0.35)");
-      grad.addColorStop(1, "rgba(251,146,60,0)");
-      pCtx.fillStyle = grad;
-      pCtx.beginPath(); pCtx.arc(cx0, cy0, glowR, 0, Math.PI * 2); pCtx.fill();
-      if (active.ignitionAge < 2.4) {
-        const ringR = active.ignitionAge * (pCanvas.width * 0.24);
-        pCtx.strokeStyle = `rgba(255,245,180,${Math.max(0, 0.85 - active.ignitionAge * 0.35).toFixed(2)})`;
-        pCtx.lineWidth = 2.4;
-        pCtx.beginPath(); pCtx.arc(cx0, cy0, ringR, 0, Math.PI * 2); pCtx.stroke();
-      }
+    pCtx.restore();
+  }
+
+  function drawProto() {
+    if (!wasm) return;
+    const nr = wasm.get_nr();
+    const nz = wasm.get_nz();
+    const ncell = nr * nz;
+    const buf = wasm.memory.buffer;
+    const rho = new Float32Array(buf, wasm.ptr_rho(), ncell);
+    const vz  = new Float32Array(buf, wasm.ptr_vz(), ncell);
+    const Br  = new Float32Array(buf, wasm.ptr_Br(), ncell);
+    const Bz  = new Float32Array(buf, wasm.ptr_Bz(), ncell);
+    const tmp = new Float32Array(buf, wasm.ptr_temp(), ncell);
+    const d   = new Float32Array(buf, wasm.ptr_diag(), 16);
+
+    const w = pCanvas.width, h = pCanvas.height;
+    pCtx.fillStyle = "#04070e";
+    pCtx.fillRect(0, 0, w, h);
+
+    // Subtle background starfield
+    for (const s of stars) {
+      pCtx.fillStyle = `rgba(226,232,240,${s.a})`;
+      pCtx.beginPath();
+      pCtx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+      pCtx.fill();
     }
 
-    // Velocity stream vectors
-    pCtx.strokeStyle = "rgba(255,255,255,0.42)";
-    pCtx.lineWidth = 1.1;
+    // Equatorial reference ring (r = 2.8)
+    pCtx.strokeStyle = "rgba(148,163,184,0.18)";
+    pCtx.lineWidth = 1;
     pCtx.beginPath();
-    for (let j = 1; j < N; j += 3) {
-      for (let i = 1; i < N; i += 3) {
-        const k = j * N + i;
-        const cx = (i + 0.5) * cellW;
-        const cy = (j + 0.5) * cellH;
-        pCtx.moveTo(cx, cy);
-        pCtx.lineTo(cx + active.u[k] * 6.5, cy + active.v[k] * 6.5);
-      }
+    for (let i = 0; i <= 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
+      const pt = proj3D(2.85 * Math.cos(a), 2.85 * Math.sin(a), 0);
+      if (i === 0) pCtx.moveTo(pt.sx, pt.sy);
+      else pCtx.lineTo(pt.sx, pt.sy);
     }
     pCtx.stroke();
 
-    // Chaos ring bars
-    const lw = lCanvas.width, lh = lCanvas.height;
-    lCtx.clearRect(0, 0, lw, lh);
-    const midY = lh * 0.56;
-    lCtx.strokeStyle = "rgba(100,116,139,0.35)";
-    lCtx.beginPath(); lCtx.moveTo(0, midY); lCtx.lineTo(lw, midY); lCtx.stroke();
-    const bw = lw / L96_N;
-    for (let i = 0; i < L96_N; i++) {
-      const val = Math.max(-15, Math.min(15, Number.isFinite(active.l96[i]) ? active.l96[i] : 0));
-      const h = (val / 15) * (lh * 0.42);
-      lCtx.fillStyle = val >= 0 ? "#0f766e" : "#f59e0b";
-      lCtx.fillRect(i * bw + 3, val >= 0 ? midY - h : midY, bw - 6, Math.abs(h));
-    }
-    lCtx.fillStyle = "rgba(100,116,139,0.85)";
-    lCtx.font = "10px system-ui, sans-serif";
-    lCtx.fillText("Chaos Ring (12 moving bars)", 8, 13);
+    // Poloidal magnetic field lines behind/around the disk
+    drawFieldLines(Br, Bz, nr, nz);
 
-    $("proto-t").textContent = active.starPhase;
-    $("proto-core").textContent = Number.isFinite(active.coreTemp) ? `${active.coreTemp.toFixed(2)}×` : "∞ / NaN";
-    $("proto-div").textContent = active.maxDiv.toFixed(3);
-    $("proto-reb").textContent = pModeSel.value === "float"
-      ? (Number.isFinite(active.coreEnergyFloat) ? active.coreEnergyFloat.toExponential(1) : "OVERFLOW (∞)")
-      : `${active.coreFmt.base.name} (${rebaseCount})`;
-    const massDriftPct = active.mass0 > 0 ? ((mass - active.mass0) / active.mass0) * 100 : 0;
-    const momMag = Math.hypot(pxSum, pySum);
-    $("proto-mass").textContent = `${massDriftPct >= 0 ? "+" : ""}${massDriftPct.toFixed(2)}%`;
-    $("proto-mom").textContent = Number.isFinite(momMag) ? momMag.toFixed(2) : "∞ / NaN";
-    $("proto-err").textContent = Number.isFinite(maxRelErr) ? maxRelErr.toExponential(2) : "∞ / NaN";
-    $("proto-stab").textContent = String(stabErrors);
+    // Build painter-sorted 3D plasma & jet points from axisymmetric (r, z) slice
+    const points = [];
+    const azCount = 14;
+    for (let iz = 0; iz < nz; iz += 1) {
+      const z = (iz - (nz - 1) * 0.5) * 0.125;
+      for (let ir = 0; ir < nr; ir += 2) {
+        const k = iz * nr + ir;
+        const rk = rho[k];
+        const tk = tmp[k];
+        const vzk = vz[k];
+        const r = (ir + 1) * 0.125;
+        const isDisk = rk > 0.42 && Math.abs(z) < 0.72;
+        const isJet = Math.abs(z) > 0.30 && Math.abs(vzk) > 0.32 && ir < 7;
+        if (!isDisk && !isJet) continue;
+
+        const stepAz = isJet ? 3 : 1;
+        for (let ai = 0; ai < azCount; ai += stepAz) {
+          const phi = (ai / azCount) * Math.PI * 2 + iz * 0.18 + ir * 0.11;
+          const pt = proj3D(r * Math.cos(phi), r * Math.sin(phi), z * 1.15);
+          if (isJet) {
+            const jnorm = Math.min(1, Math.abs(vzk) / 1.8);
+            points.push({
+              sx: pt.sx, sy: pt.sy, depth: pt.depth,
+              rad: (2.2 + jnorm * 3.8) * pt.persp,
+              color: `rgba(${Math.floor(70 + jnorm * 130)},${Math.floor(190 + jnorm * 60)},255,${(0.16 + jnorm * 0.34).toFixed(2)})`
+            });
+          } else {
+            const dnorm = Math.min(1, rk / 2.2);
+            const tnorm = Math.min(1, (tk - 0.8) / 2.4);
+            const cr = Math.min(255, Math.floor(180 + dnorm * 75));
+            const cg = Math.min(255, Math.floor(70 + dnorm * 110 + tnorm * 65));
+            const cb = Math.min(255, Math.floor(30 + tnorm * 120));
+            points.push({
+              sx: pt.sx, sy: pt.sy, depth: pt.depth,
+              rad: (2.4 + dnorm * 4.4) * pt.persp,
+              color: `rgba(${cr},${cg},${cb},${(0.08 + dnorm * 0.24).toFixed(2)})`
+            });
+          }
+        }
+      }
+    }
+    points.sort((a, b) => b.depth - a.depth);
+    for (const pt of points) {
+      pCtx.fillStyle = pt.color;
+      pCtx.beginPath();
+      pCtx.arc(pt.sx, pt.sy, pt.rad, 0, Math.PI * 2);
+      pCtx.fill();
+    }
+
+    // Central core / First Core / H2 Ignition glow scaled by physical T_c
+    const tc = d[2];
+    const center = proj3D(0, 0, 0);
+    if (tc > 45) {
+      const heat = Math.min(1, Math.log10(Math.max(10, tc)) / 3.4);
+      const glowR = 14 + heat * 36;
+      const grad = pCtx.createRadialGradient(center.sx, center.sy, 1, center.sx, center.sy, glowR);
+      grad.addColorStop(0, tc >= 1800 ? "rgba(255,255,250,0.98)" : "rgba(255,230,170,0.92)");
+      grad.addColorStop(0.32, tc >= 1800 ? "rgba(255,205,95,0.72)" : "rgba(251,146,60,0.55)");
+      grad.addColorStop(1, "rgba(251,146,60,0)");
+      pCtx.fillStyle = grad;
+      pCtx.beginPath();
+      pCtx.arc(center.sx, center.sy, glowR, 0, Math.PI * 2);
+      pCtx.fill();
+    }
+
+    // Update astrophysical & conservation readouts from g_diag[0..15]
+    const stIdx = Math.max(0, Math.min(4, Math.round(d[11])));
+    $("proto-stage").textContent = STAGES[stIdx];
+    $("proto-time").textContent = `${d[0].toFixed(1)} kyr`;
+    $("proto-rho").textContent = `${d[1].toExponential(2)} g/cm³`;
+    $("proto-tc").textContent = `${d[2].toFixed(0)} K`;
+    $("proto-vin").textContent = `${d[3].toFixed(2)} km/s`;
+    $("proto-mj").textContent = `${d[4].toFixed(2)} M☉`;
+    $("proto-bmax").textContent = `${d[5].toFixed(2)} mG`;
+    $("proto-jet").textContent = `${d[12].toFixed(2)} km/s`;
+    $("proto-dm").textContent = `${d[6] >= 0 ? "+" : ""}${d[6].toFixed(2)}%`;
+    $("proto-dl").textContent = `${d[7] >= 0 ? "+" : ""}${d[7].toFixed(1)}%`;
+    $("proto-divb").textContent = d[9].toExponential(2);
+    $("proto-beta").textContent = String(Math.round(d[10]));
   }
+
+  // Interactive 3D isometric orbit drag
+  pCanvas.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    lastPx = e.clientX;
+    lastPy = e.clientY;
+    pCanvas.setPointerCapture(e.pointerId);
+  });
+  pCanvas.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    camYaw += (e.clientX - lastPx) * 0.012;
+    camPitch = Math.max(0.08, Math.min(1.42, camPitch + (e.clientY - lastPy) * 0.01));
+    lastPx = e.clientX;
+    lastPy = e.clientY;
+    if (!running) drawProto();
+  });
+  pCanvas.addEventListener("pointerup", () => { dragging = false; });
+  pCanvas.addEventListener("pointercancel", () => { dragging = false; });
 
   pToggle.addEventListener("click", () => { running = !running; pToggle.textContent = running ? "Pause" : "Play"; });
   pStepBtn.addEventListener("click", () => { running = false; pToggle.textContent = "Play"; stepProto(); });
-  pResetBtn.addEventListener("click", resetProto);
-  pGravEl.addEventListener("input", () => { $("proto-grav-lbl").textContent = Number(pGravEl.value).toFixed(1); });
-  pFEl.addEventListener("input", () => { $("proto-f-lbl").textContent = Number(pFEl.value).toFixed(1); });
+  pResetBtn.addEventListener("click", initWasmSim);
+  pModeSel.addEventListener("change", initWasmSim);
+  [pMassEl, pTempEl, pOmegaEl, pB0El].forEach((el) => {
+    el.addEventListener("input", syncLabels);
+    el.addEventListener("change", initWasmSim);
+  });
+  document.querySelectorAll("[data-proto-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = PRESETS[btn.dataset.protoPreset];
+      if (!p) return;
+      pMassEl.value = p.mass;
+      pTempEl.value = p.temp;
+      pOmegaEl.value = p.omega;
+      pB0El.value = p.b0;
+      syncLabels();
+      initWasmSim();
+    });
+  });
 
-  resetProto();
-  let lastFrame = 0;
-  function loop(ts) {
-    if (running && ts - lastFrame > 32) {
-      stepProto();
-      lastFrame = ts;
-    }
-    requestAnimationFrame(loop);
-  }
-  requestAnimationFrame(loop);
+  syncLabels();
+  fetch("sdk/wasm/protostar_mhd.wasm?v=1")
+    .then((r) => r.arrayBuffer())
+    .then((bytes) => WebAssembly.instantiate(bytes, {}))
+    .then(({ instance }) => {
+      wasm = instance.exports;
+      initWasmSim();
+      let lastFrame = 0;
+      function loop(ts) {
+        if (running && ts - lastFrame > 45) {
+          camYaw += 0.004;
+          stepProto();
+          lastFrame = ts;
+        }
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })
+    .catch((err) => {
+      $("proto-stage").textContent = "WASM load error";
+      console.error("Protostar WASM failed to load:", err);
+    });
 </script>
 </body>
 </html>
