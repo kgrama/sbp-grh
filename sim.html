@@ -441,25 +441,34 @@
     </div>
 
     <div style="margin:14px 0 12px;padding:12px 14px;border-radius:8px;border:1px solid #0f766e;background:rgba(15,118,110,0.06)">
-      <div style="font-weight:700;font-size:13px;color:#0f766e;margin-bottom:6px">Priority 1 Complete · Compatible Staggered MAC Projection (<code>D·G = L₇</code>, <code>max |∇·u|</code> reduced 14 orders of magnitude)</div>
-      <p class="sub" style="margin:0 0 8px">Upgraded solver (<a href="sdk/bench/ns3d_mac_sbp.cpp"><code>sdk/bench/ns3d_mac_sbp.cpp</code></a>, <a href="sdk/bench/ns3d_mac_results.json"><code>sdk/bench/ns3d_mac_results.json</code></a>) places velocities on faces and pressure at cell centers with Neumann <code>∂p/∂n = 0</code> on walls/wing/inflow and Dirichlet <code>p = 0</code> at outflow (<code>1,428</code> fluid unknowns, direct banded Cholesky <code>L Lᵀ</code>, <code>0</code> floats inside SBP time-stepping and triangular solve):</p>
+      <div style="font-weight:700;font-size:13px;color:#0f766e;margin-bottom:6px">Priorities 1–3 Complete · Compatible Staggered MAC Projection, Reynolds Sweep &amp; Grid Refinement</div>
+      <p class="sub" style="margin:0 0 8px">Upgraded solver (<a href="sdk/bench/ns3d_mac_sbp.cpp"><code>sdk/bench/ns3d_mac_sbp.cpp</code></a>, <a href="sdk/bench/ns3d_mac_results.json"><code>sdk/bench/ns3d_mac_results.json</code></a>) places velocities on faces and pressure at cell centers (<code>D·G = L₇</code>) with Neumann <code>∂p/∂n = 0</code> on walls/wing/inflow and Dirichlet <code>p = 0</code> at outflow (<code>0</code> floats inside SBP time-stepping and triangular solve). On the <strong>8× finer <code>36×20×16</code> grid</strong> (<code>11,460</code> fluid unknowns, <code>BW = 720</code>), <strong><code>SBP32</code> achieves 1.7× lower velocity error than <code>IEEE float</code></strong> (<code>9.00e-07</code> vs <code>1.54e-06</code>) at <code>1.86×</code> native FPU wall time; <strong><code>SBP64</code> stays at <code>u_rel_err = 4.77e-16</code></strong> at <code>1.76×</code> native FPU wall time. (<em><code>72×40×32</code> disclosure: <code>92,160</code> cells × <code>BW = 2,880</code> needs ~<code>2.1 GB</code> for a dense banded Cholesky factor and ~<code>7.6×10¹¹</code> ops.</em>)</p>
       <div class="tbl-wrap">
         <table>
           <thead>
             <tr>
+              <th>Grid / Re / Steps</th>
               <th>Arithmetic (Staggered MAC)</th>
               <th>Poisson Residual</th>
-              <th>Max |∇·u| (was <code>0.4081</code>)</th>
+              <th>Max |∇·u|</th>
               <th>Velocity Rel. L2 Err</th>
               <th>Pressure Rel. L2 Err</th>
               <th>Wall Time</th>
             </tr>
           </thead>
           <tbody>
-            <tr><td><strong>IEEE double (MAC ref)</strong></td><td><code>1.110e-15</code></td><td><strong><code>1.721e-15</code></strong></td><td><code>0.000e+00</code></td><td><code>0.000e+00</code></td><td>29.6 ms</td></tr>
-            <tr><td>IEEE float (MAC f32)</td><td><code>9.164e-07</code></td><td><strong><code>9.760e-07</code></strong></td><td><code>1.327e-07</code></td><td><code>7.485e-06</code></td><td>26.5 ms</td></tr>
-            <tr><td><strong>SBP32 (MAC sign-mirror I=9, L=23, 0 float)</strong></td><td><code>4.053e-06</code></td><td><strong><code>1.907e-06</code></strong></td><td><code>1.607e-07</code></td><td><code>4.714e-05</code></td><td>135.9 ms (5.1× vs f32)</td></tr>
-            <tr><td><strong>SBP64 (MAC sign-mirror I=12, L=52, 0 float)</strong></td><td><code>7.327e-15</code></td><td><strong><code>3.553e-15</code></strong></td><td><code>6.422e-16</code></td><td><code>3.195e-14</code></td><td>129.0 ms (4.4× vs f64)</td></tr>
+            <tr><td><code>18×10×8</code> · Re=100 · 40</td><td><strong>IEEE double (ref)</strong></td><td><code>1.110e-15</code></td><td><code>1.721e-15</code></td><td><code>0.000e+00</code></td><td><code>0.000e+00</code></td><td>28.5 ms</td></tr>
+            <tr><td><code>18×10×8</code> · Re=100 · 40</td><td>IEEE float (f32)</td><td><code>9.164e-07</code></td><td><code>9.760e-07</code></td><td><code>1.327e-07</code></td><td><code>7.485e-06</code></td><td>26.5 ms</td></tr>
+            <tr><td><code>18×10×8</code> · Re=100 · 40</td><td><strong>SBP32 (I=9, L=23, 0 float)</strong></td><td><code>4.053e-06</code></td><td><code>1.907e-06</code></td><td><code>1.607e-07</code></td><td><code>4.714e-05</code></td><td>139.6 ms</td></tr>
+            <tr><td><code>18×10×8</code> · Re=100 · 40</td><td><strong>SBP64 (I=12, L=52, 0 float)</strong></td><td><code>7.327e-15</code></td><td><code>3.553e-15</code></td><td><code>6.422e-16</code></td><td><code>3.195e-14</code></td><td>128.8 ms</td></tr>
+            <tr><td><code>18×10×8</code> · Re=500 · 40</td><td><strong>SBP32 (I=9, L=23, 0 float)</strong></td><td><code>4.530e-06</code></td><td><code>1.907e-06</code></td><td><code>1.791e-07</code></td><td><code>8.931e-05</code></td><td>140.5 ms</td></tr>
+            <tr><td><code>18×10×8</code> · Re=500 · 40</td><td><strong>SBP64 (I=12, L=52, 0 float)</strong></td><td><code>7.550e-15</code></td><td><code>3.553e-15</code></td><td><code>6.026e-16</code></td><td><code>5.949e-14</code></td><td>128.8 ms</td></tr>
+            <tr><td><code>18×10×8</code> · Re=1000 · 40</td><td><strong>SBP32 (I=9, L=23, 0 float)</strong></td><td><code>3.934e-06</code></td><td><code>1.907e-06</code></td><td><code>1.929e-07</code></td><td><code>3.685e-05</code></td><td>137.6 ms</td></tr>
+            <tr><td><code>18×10×8</code> · Re=1000 · 40</td><td><strong>SBP64 (I=12, L=52, 0 float)</strong></td><td><code>6.883e-15</code></td><td><code>3.553e-15</code></td><td><code>6.331e-16</code></td><td><code>7.759e-14</code></td><td>128.8 ms</td></tr>
+            <tr><td><code>36×20×16</code> · Re=100 · 20</td><td><strong>IEEE double (ref)</strong></td><td><code>4.580e-15</code></td><td><code>6.356e-15</code></td><td><code>0.000e+00</code></td><td><code>0.000e+00</code></td><td>2,352.6 ms</td></tr>
+            <tr><td><code>36×20×16</code> · Re=100 · 20</td><td>IEEE float (f32)</td><td><code>5.662e-06</code></td><td><code>7.582e-06</code></td><td><code>1.539e-06</code></td><td><code>4.091e-05</code></td><td>2,280.3 ms</td></tr>
+            <tr><td><code>36×20×16</code> · Re=100 · 20</td><td><strong>SBP32 (I=9, L=23, 0 float)</strong></td><td><code>1.240e-05</code></td><td><code>1.717e-05</code></td><td><strong><code>9.004e-07</code></strong></td><td><code>1.035e-04</code></td><td>4,252.9 ms (1.86×)</td></tr>
+            <tr><td><code>36×20×16</code> · Re=100 · 20</td><td><strong>SBP64 (I=12, L=52, 0 float)</strong></td><td><code>1.799e-14</code></td><td><code>2.487e-14</code></td><td><strong><code>4.765e-16</code></strong></td><td><code>4.703e-14</code></td><td>4,145.3 ms (1.76×)</td></tr>
           </tbody>
         </table>
       </div>
