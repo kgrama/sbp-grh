@@ -74,8 +74,9 @@
     <div class="side-h">Finances</div>
     <a class="side-a" href="#benchmarks">1. Published IP Pricing</a>
     <a class="side-a" href="#blocks">2. Per-Block Ranges</a>
-    <a class="side-a" href="#consolidation">3. One Block vs. Four</a>
-    <a class="side-a" href="#calculator">4. Savings Estimator</a>
+    <a class="side-a" href="#evidence">3. Why It Consolidates</a>
+    <a class="side-a" href="#consolidation">4. One Block vs. Four</a>
+    <a class="side-a" href="#calculator">5. Savings Estimator</a>
   </nav>
 </aside>
 
@@ -182,11 +183,47 @@
         </tbody>
       </table>
     </div>
-    <div class="story-next"><span>Next: compare those separate blocks directly against one measured SBP block.</span><a href="#consolidation">3. One Block vs. Four →</a></div>
+    <div class="story-next"><span>Next: see which simulations prove SBP actually performs each of those four block jobs.</span><a href="#evidence">3. Why It Consolidates →</a></div>
+  </section>
+
+  <section class="panel" id="evidence">
+    <div class="story-tag">3. Simulation-Backed Consolidation</div>
+    <h2>Why One SBP Block Replaces Four Separate Units</h2>
+    <p class="sub">Each row below ties a separate licensed chip block directly to the measured simulation and hardware evidence showing SBP performs that job on the same shared whole-number core:</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>Separate Block Replaced</th><th>How SBP Does It Instead</th><th>Measured Simulation / Hardware Evidence</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Integer ALU</strong><br>(signed add/sub, carry flags, barrel shifter)</td>
+            <td>Order gives sign; one shared mirror-offset adder with zero carry-flag wiring and zero shifters.</td>
+            <td><strong>Lorenz-96 (60 s):</strong> <code>SBP32</code> matches or beats <code>IEEE float</code> in <strong>12/12</strong> runs (<strong>53.4 s vs 6.4 s</strong> at <code>N=4, F=16</code>); <code>32/32</code> full-core RTL tests pass. <a href="sim.html#lorenz96">sim.html#lorenz96 →</a></td>
+          </tr>
+          <tr>
+            <td><strong>Hardware Multiplier / Divider</strong><br>(DSP array, multi-cycle divider)</td>
+            <td>Multiplicative mirror turns <code>a × b</code> and <code>a ÷ b</code> into one add or subtract; <code>1 ÷ x</code> is a single bit-flip.</td>
+            <td><strong>3D MAC Wing (<code>36×20×16</code>):</strong> <code>SBP32</code> achieves <code>u_rel_err = 9.004e-07</code> vs <code>IEEE float 1.539e-06</code> (<strong>1.71× tighter</strong>, <code>max |∇·u| = 1.907e-06</code>). <strong>8-bit closure:</strong> <code>0.0%</code> rounding error across all 65,536 pairs. <a href="sim.html#ns3d">sim.html#ns3d →</a></td>
+          </tr>
+          <tr>
+            <td><strong>IEEE-754 FPU</strong><br>(subnormals, rounding, <code>±∞</code>/<code>NaN</code> traps)</td>
+            <td>Separated sentinels and persistent base rebasing (<code>e → e^2 → e^2^2</code>) eliminate overflow cliffs and subnormal traps.</td>
+            <td><strong>Protostar Collapse:</strong> persistent <code>unitMul</code> auto-rebases runaway core energy while IEEE-754 double hits <code>OVERFLOW (∞)</code>. <strong>Long walks:</strong> <code>1,000 / 1,000</code> finish finite (vs <code>64 / 1,000</code> for 16-bit float). <a href="try.html#protostar">try.html#protostar →</a></td>
+          </tr>
+          <tr>
+            <td><strong>CORDIC / Trig LUT / Complex Unit</strong><br>(angle tables, iterative rotations)</td>
+            <td>SBP Polar <code>(ρ, θ)</code> runs rotation and scaling as two whole-number adds/subtracts with <strong>0 trig LUTs</strong>.</td>
+            <td><strong>Polar SBP:</strong> <strong>0.0 LSB</strong> drift across <code>100,000</code> turns, <strong>4.83× faster</strong> 32-bit complex divide vs hardware FPU (<strong>91.7×</strong> AVX2). <strong>4×4 Systolic Grid:</strong> <code>0-LSB ρ drift</code>, SWE mass drift <code>0</code>, MAC cavity leak cut <strong>56×</strong> (<code>4096 → 72</code>) with 0 multipliers. <a href="sim.html#polar">sim.html#polar →</a> · <a href="sbp-systolic.html">sbp-systolic.html →</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="story-next"><span>Next: inspect the exact gate counts for each consolidated SBP RTL block.</span><a href="#consolidation">4. One Block vs. Four →</a></div>
   </section>
 
   <section class="panel" id="consolidation">
-    <div class="story-tag">3. Measured Consolidation</div>
+    <div class="story-tag">4. Measured Consolidation</div>
     <h2>What One SBP Block Merges (Measured Chip Sizes)</h2>
     <p class="sub">Instead of licensing and verifying four separate math engines, one shared SBP mirror-adder block handles signed integer, log/multiplicative, angle/wave rotation, and self-scaling arithmetic together:</p>
     <div class="tbl-wrap">
@@ -230,11 +267,11 @@
         </tbody>
       </table>
     </div>
-    <div class="story-next"><span>Plug in your own chip price, volume, and block count below.</span><a href="#calculator">4. Savings Estimator →</a></div>
+    <div class="story-next"><span>Plug in your own chip price, volume, and block count below.</span><a href="#calculator">5. Savings Estimator →</a></div>
   </section>
 
   <section class="panel" id="calculator">
-    <div class="story-tag">4. Interactive Model</div>
+    <div class="story-tag">5. Interactive Model</div>
     <h2>Per-Chip &amp; Upfront Consolidation Estimator</h2>
     <p class="sub">Explore illustrative cost avoidance when replacing multiple separate math IP blocks with one shared block (using industry midpoints: $175k upfront/block, 17.5%/yr support, and your selected royalty rate).</p>
     <div class="calc-grid">
