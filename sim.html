@@ -107,15 +107,15 @@
 
   <!-- 1. Lorenz-96 Chaos (T = 60.0s extended sweep) -->
   <section class="panel" id="lorenz96" data-title="1. Lorenz-96 Chaos">
-    <div class="story-tag">Test 1 · Chaotic Weather-Style Dynamics (T = 60.0 s each)</div>
-    <h2>Chaotic Weather-Style Simulation Stability (Lorenz-96, 60s Runs)</h2>
-    <p class="sub">Every <code>(N, F)</code> configuration runs for a full <strong>60.0 seconds</strong> (<code>6,000</code> RK4 steps, <code>dt = 0.01</code>, no Fejér projection, no relaxers) using unmodified <code>sdk/c/sbp.h</code> <code>P00F</code> sign-mirror auto-rebasing (<strong>zero <code>exp</code>/<code>log</code>/<code>double</code> inside RK4</strong>). Over 60s, <code>SBP32 (I=9, L=23)</code> stays finite <code>12/12</code> and matches or beats <code>IEEE float</code> on predictability horizon <code>t_valid</code> in <strong>12/12 cases</strong> (including <strong>53.4 s vs 6.4 s — 8.3× longer</strong> at <code>N=4, F=16</code>); <code>SBP64 (I=12, L=52)</code> stays finite <code>12/12</code> and matches or beats <code>IEEE double</code> on <strong>9/12 cases</strong> while preserving long-term attractor energy.</p>
+    <div class="story-tag">Test 1 · Weather-Style Chaos</div>
+    <h2>Keeping Weather-Style Simulations on Track (60-Second Runs)</h2>
+    <p class="sub">In chaotic weather models, tiny rounding errors snowball until a forecast stops matching reality. Across twelve 60-second tests, <strong>32-bit SBP stays accurate as long as or longer than standard 32-bit math in every single test</strong> (up to <strong>8.3× longer</strong>: 53.4 s vs 6.4 s), and <strong>64-bit SBP matches or beats standard 64-bit math in 9 of 12 tests</strong> — with zero crashes and no hidden floating-point shortcuts.</p>
 
     <div class="stat-row">
-      <div class="stat-box"><div class="k">Run Duration (Each Case)</div><div class="v">60.0 s (6,000 steps)</div></div>
-      <div class="stat-box"><div class="k">Finite / NaN-Free</div><div class="v">12 / 12</div></div>
-      <div class="stat-box"><div class="k">SBP32 vs float (N=4, F=16)</div><div class="v">53.4 s vs 6.4 s</div></div>
-      <div class="stat-box"><div class="k">SBP64 vs double (N=4, F=24)</div><div class="v">11.7 s vs 9.2 s</div></div>
+      <div class="stat-box"><div class="k">Each Test Runs</div><div class="v">60 Seconds</div></div>
+      <div class="stat-box"><div class="k">Tests Completed Cleanly</div><div class="v">12 / 12</div></div>
+      <div class="stat-box"><div class="k">32-bit SBP vs Standard</div><div class="v">53.4 s vs 6.4 s</div></div>
+      <div class="stat-box"><div class="k">64-bit SBP vs Standard</div><div class="v">11.7 s vs 9.2 s</div></div>
     </div>
 
     <div style="margin:12px 0 16px">
@@ -438,6 +438,31 @@
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <div style="margin:14px 0 12px;padding:12px 14px;border-radius:8px;border:1px solid #0f766e;background:rgba(15,118,110,0.06)">
+      <div style="font-weight:700;font-size:13px;color:#0f766e;margin-bottom:6px">Priority 1 Complete · Compatible Staggered MAC Projection (<code>D·G = L₇</code>, <code>max |∇·u|</code> reduced 14 orders of magnitude)</div>
+      <p class="sub" style="margin:0 0 8px">Upgraded solver (<a href="sdk/bench/ns3d_mac_sbp.cpp"><code>sdk/bench/ns3d_mac_sbp.cpp</code></a>, <a href="sdk/bench/ns3d_mac_results.json"><code>sdk/bench/ns3d_mac_results.json</code></a>) places velocities on faces and pressure at cell centers with Neumann <code>∂p/∂n = 0</code> on walls/wing/inflow and Dirichlet <code>p = 0</code> at outflow (<code>1,428</code> fluid unknowns, direct banded Cholesky <code>L Lᵀ</code>, <code>0</code> floats inside SBP time-stepping and triangular solve):</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Arithmetic (Staggered MAC)</th>
+              <th>Poisson Residual</th>
+              <th>Max |∇·u| (was <code>0.4081</code>)</th>
+              <th>Velocity Rel. L2 Err</th>
+              <th>Pressure Rel. L2 Err</th>
+              <th>Wall Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>IEEE double (MAC ref)</strong></td><td><code>1.110e-15</code></td><td><strong><code>1.721e-15</code></strong></td><td><code>0.000e+00</code></td><td><code>0.000e+00</code></td><td>29.6 ms</td></tr>
+            <tr><td>IEEE float (MAC f32)</td><td><code>9.164e-07</code></td><td><strong><code>9.760e-07</code></strong></td><td><code>1.327e-07</code></td><td><code>7.485e-06</code></td><td>26.5 ms</td></tr>
+            <tr><td><strong>SBP32 (MAC sign-mirror I=9, L=23, 0 float)</strong></td><td><code>4.053e-06</code></td><td><strong><code>1.907e-06</code></strong></td><td><code>1.607e-07</code></td><td><code>4.714e-05</code></td><td>135.9 ms (5.1× vs f32)</td></tr>
+            <tr><td><strong>SBP64 (MAC sign-mirror I=12, L=52, 0 float)</strong></td><td><code>7.327e-15</code></td><td><strong><code>3.553e-15</code></strong></td><td><code>6.422e-16</code></td><td><code>3.195e-14</code></td><td>129.0 ms (4.4× vs f64)</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <details class="tech-drawer" style="margin-top:12px"><summary>Show technical details: PDE, boundary conditions, scope &amp; build command</summary>
