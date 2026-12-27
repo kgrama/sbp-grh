@@ -182,14 +182,14 @@
         </div>
 
         <div class="proto-kpis">
-          <div class="proto-kpi"><div class="k">Sim Time</div><div class="v" id="proto-t">0.00</div></div>
-          <div class="proto-kpi"><div class="k">Core Density</div><div class="v" id="proto-core">1.00</div></div>
+          <div class="proto-kpi"><div class="k">Star Phase</div><div class="v" id="proto-t">Collapsing</div></div>
+          <div class="proto-kpi"><div class="k">Core Temp</div><div class="v" id="proto-core">1.00</div></div>
           <div class="proto-kpi"><div class="k">Raw |∇·u|</div><div class="v" id="proto-div">0.000</div></div>
-          <div class="proto-kpi"><div class="k">Polar Turns / Rebases</div><div class="v" id="proto-reb">0</div></div>
+          <div class="proto-kpi"><div class="k">SBP Base (Rebases)</div><div class="v" id="proto-reb">e (0)</div></div>
         </div>
 
         <div class="explain-box" style="margin-top:2px;font-size:13px">
-          <strong>What is running live:</strong> A <code>24×24</code> rotating gas disk stepped with the <strong>raw compressible NS PDE</strong> (barotropic pressure <code>p = c²·ρ</code>, central gravity, viscosity, continuity, <strong>zero Jacobi/Poisson relaxers</strong>) coupled to a <code>12-node</code> <strong>Lorenz-96</strong> ring (RK4). <strong>SBP Polar</strong> uses <code>polarPackU32</code> / <code>polarMulU32</code> / <code>polarUnpackU32</code> for zero-drift swirl alongside <code>lineAddU32</code> / <code>lineSubU32</code> and <code>unitMul</code> from <code>sdk/js/sbp.js</code>.
+          <strong>What is running live:</strong> A <code>24×24</code> rotating gas disk stepped with the <strong>raw compressible NS PDE</strong> (barotropic pressure <code>p = c²·ρ</code>, central gravity, viscosity, continuity, <strong>zero Jacobi/Poisson relaxers</strong>) coupled to a <code>12-node</code> <strong>Lorenz-96</strong> ring (RK4). As gravity compresses the core past the ignition threshold, it flashes into a <strong>Main-Sequence Star</strong> with an outward radiation wave. <strong>SBP Polar</strong> uses <code>polarPackU32</code>/<code>polarMulU32</code>/<code>polarUnpackU32</code> for swirl; the runaway core energy stays in persistent <code>(coreFmt, coreWord)</code> so <code>unitMul</code> triggers real auto-rebasing (<code>k=1 → 2 → …</code>).
         </div>
       </div>
     </div>
@@ -349,6 +349,12 @@
   };
   let rebaseCount = 0;
   let polarTurns = 0;
+  let coreFmt = fmt;
+  let coreWord = doubleToSbp(fmt, 1.0);
+  let coreTemp = 1.0;
+  let ignited = false;
+  let ignitionAge = 0;
+  let starPhase = "Collapsing";
   const PF_WR = 14, PF_WT = 14;
   const pf = PolarFormatU32(PF_WR, PF_WT);
   const pfMidR = 1 << (PF_WR - 1);
@@ -393,6 +399,12 @@
     simTime = 0;
     rebaseCount = 0;
     polarTurns = 0;
+    coreFmt = fmt;
+    coreWord = doubleToSbp(fmt, 1.0);
+    coreTemp = 1.0;
+    ignited = false;
+    ignitionAge = 0;
+    starPhase = "Collapsing";
     const c = (N - 1) / 2;
     for (let j = 0; j < N; j++) {
       for (let i = 0; i < N; i++) {
@@ -512,6 +524,8 @@
 
     // 3. Raw divergence measure & explicit density continuity (zero Jacobi/Poisson sweeps!)
     let peak = 0;
+    let centerRhoSum = 0;
+    let centerCount = 0;
     for (let j = 0; j < N; j++) {
       for (let i = 0; i < N; i++) {
         const k = j * N + i;
@@ -520,18 +534,58 @@
           vTmp[idx(i, j + 1)] - vTmp[idx(i, j - 1)]
         );
         if (Math.abs(divU) > maxDiv) maxDiv = Math.abs(divU);
+        const dx = (i - c) / (N / 2);
+        const dy = (j - c) / (N / 2);
+        const r = Math.hypot(dx, dy);
+
+        // Outward radiation blast once ignited
+        if (ignited && ignitionAge < 2.2) {
+          const blast = 1.6 * Math.exp(-Math.pow((r - ignitionAge * 0.45) / 0.14, 2)) * dt;
+          if (r > 0.04) {
+            uTmp[k] += (dx / r) * blast;
+            vTmp[k] += (dy / r) * blast;
+          }
+        }
+
         const bx = i - uTmp[k] * dt * 6;
         const by = j - vTmp[k] * dt * 6;
         u[k] = sampleBilinear(uTmp, bx, by);
         v[k] = sampleBilinear(vTmp, bx, by);
         const advRho = sampleBilinear(rho, bx, by);
-        const cont = Math.max(0.02, Math.min(3.5, advRho * (1 - dt * 0.35 * divU)));
+        const infall = (r < 0.25 && !ignited) ? (1 + grav * 0.18 * dt) : 1.0;
+        const cont = Math.max(0.02, Math.min(6.0, advRho * infall * (1 - dt * 0.32 * divU)));
         rhoTmp[k] = cont;
         if (cont > peak) peak = cont;
+        if (r < 0.22) { centerRhoSum += cont; centerCount++; }
       }
     }
     rho.set(rhoTmp);
-    coreDensity = useSbp ? sbpGeoMul(peak, 1.0) : peak;
+
+    // 4. Core adiabatic heating, fusion ignition, and persistent SBP auto-rebasing energy state
+    const centerRho = centerCount > 0 ? centerRhoSum / centerCount : peak;
+    coreTemp += dt * (grav * 0.55 * Math.max(0, centerRho - 0.85) + (ignited ? 0.35 : 0));
+    if (!ignited && (centerRho >= 1.65 || coreTemp >= 1.85 || simTime > 4.5)) {
+      ignited = true;
+      ignitionAge = 0;
+      starPhase = "IGNITION!";
+    }
+    if (ignited) {
+      ignitionAge += dt;
+      if (ignitionAge >= 1.2) starPhase = "Star Lit";
+      // Persistent SBP state: compound runaway core energy with unitMul so real auto-rebasing fires (k=1 -> 2 -> ...)
+      if (useSbp) {
+        const growth = doubleToSbp(coreFmt, 2.4 + grav * 1.4);
+        const res = unitMul(coreFmt, coreWord, growth);
+        if (res && typeof res === "object" && res.fmt) {
+          if (res.rebased || (res.fmt.base && res.fmt.base.name !== coreFmt.base.name)) rebaseCount++;
+          coreFmt = res.fmt;
+          coreWord = res.word;
+        } else {
+          coreWord = res;
+        }
+      }
+    }
+    coreDensity = peak;
     simTime += dt;
     drawProto();
   }
@@ -549,6 +603,27 @@
         pCtx.fillRect(i * cellW, j * cellH, Math.ceil(cellW), Math.ceil(cellH));
       }
     }
+    // Glowing star core & ignition shock ring
+    const cx0 = pCanvas.width / 2;
+    const cy0 = pCanvas.height / 2;
+    if (ignited) {
+      const pulse = 1 + 0.08 * Math.sin(simTime * 7);
+      const glowR = (26 + Math.min(34, ignitionAge * 8)) * pulse;
+      const grad = pCtx.createRadialGradient(cx0, cy0, 2, cx0, cy0, glowR);
+      grad.addColorStop(0, "rgba(255,255,245,0.98)");
+      grad.addColorStop(0.28, "rgba(255,220,120,0.85)");
+      grad.addColorStop(0.65, "rgba(251,146,60,0.35)");
+      grad.addColorStop(1, "rgba(251,146,60,0)");
+      pCtx.fillStyle = grad;
+      pCtx.beginPath(); pCtx.arc(cx0, cy0, glowR, 0, Math.PI * 2); pCtx.fill();
+      if (ignitionAge < 2.4) {
+        const ringR = ignitionAge * (pCanvas.width * 0.24);
+        pCtx.strokeStyle = `rgba(255,245,180,${Math.max(0, 0.85 - ignitionAge * 0.35).toFixed(2)})`;
+        pCtx.lineWidth = 2.4;
+        pCtx.beginPath(); pCtx.arc(cx0, cy0, ringR, 0, Math.PI * 2); pCtx.stroke();
+      }
+    }
+
     // Velocity stream vectors
     pCtx.strokeStyle = "rgba(255,255,255,0.42)";
     pCtx.lineWidth = 1.1;
@@ -581,10 +656,10 @@
     lCtx.font = "10px system-ui, sans-serif";
     lCtx.fillText("Lorenz-96 Chaos Ring (12 nodes)", 8, 13);
 
-    $("proto-t").textContent = simTime.toFixed(2);
-    $("proto-core").textContent = coreDensity.toFixed(2);
+    $("proto-t").textContent = starPhase;
+    $("proto-core").textContent = `${coreTemp.toFixed(2)}×`;
     $("proto-div").textContent = maxDiv.toFixed(3);
-    $("proto-reb").textContent = pModeSel.value === "polar" ? `${polarTurns} / ${rebaseCount}` : String(rebaseCount);
+    $("proto-reb").textContent = `${coreFmt.base.name} (${rebaseCount})`;
   }
 
   pToggle.addEventListener("click", () => { running = !running; pToggle.textContent = running ? "Pause" : "Play"; });
