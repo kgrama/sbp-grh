@@ -105,18 +105,182 @@
     </div>
   </div>
 
-  <!-- 1. Lorenz-96 Chaos (moved from sdk.html) -->
+  <!-- 1. Lorenz-96 Chaos (T = 60.0s extended sweep) -->
   <section class="panel" id="lorenz96" data-title="1. Lorenz-96 Chaos">
-    <div class="story-tag">Test 1 · Chaotic Weather-Style Dynamics</div>
-    <h2>Chaotic Weather-Style Simulation Stability (Lorenz-96)</h2>
-    <p class="sub">In a chaotic weather-style simulation pushed very hard, SBP stays finite across every forcing level and tracks the true trajectory longer than standard 32-bit computer decimals.</p>
-    <details class="tech-drawer"><summary>Show technical details: Lorenz-96 setup, N = 4..40 sweep &amp; attractor stats</summary>
-    <p class="sub">Cyclic Lorenz-96 (<code>P87al_Lorenz96PolyhedronPerturbationCore.v</code>, Chebyshev-Mertens dimension <code>N = 4</code>, <code>dx_i/dt = (x_{i+1} − x_{i−2})x_{i−1} − x_i + F</code>, RK4, <code>dt = 0.01</code>) swept across <code>F ∈ {9, 12, 16, 20, 24, 32}</code> with <strong>no Fejér projection and no damping relaxer</strong>. SBP runs real-space <code>(rho, theta)</code> words using SDK <code>sbp_polar_pack/unpack/neg</code>, <code>sbp_log_offset_add/sub</code> (<code>P00F.vadd</code>, auto-rebasing), <code>sbp_convert_offset_format</code>, <code>sbp_scale_format</code>, and <code>sbp_round_half_away</code> with <strong>zero float/double conversions inside the RK4 loop</strong>. All three widths (<code>SBP16</code>, <code>SBP32</code>, <code>SBP64</code>) survive <code>6/6</code> forcing levels finite and track the absorbing ball <code>NF² = 1,024</code> at <code>F = 16</code>. Predictability horizon <code>t_valid</code> is the first sampled time where relative L2 error <code>E(t) = ‖x(t) − x_ref(t)‖₂ / ‖x_ref(t)‖₂ &gt; 0.10</code> against an IEEE <code>binary128</code> (<code>__float128</code>) RK4 reference (<code>2.8s</code> vs <code>1.4s</code> at <code>N = 4, F = 24</code>; <code>1.3s</code> vs <code>1.1s</code> at <code>N = 4, F = 32</code>).</p>
-    <p class="sub" style="margin-top:8px"><strong>Rebuilt sign-mirror sweep (<a href="sdk/bench/l96_extended_sweep.cpp"><code>sdk/bench/l96_extended_sweep.cpp</code></a>, <a href="sdk/bench/l96_extended_results.json"><code>sdk/bench/l96_extended_results.json</code></a>):</strong> Uses unmodified <code>sdk/c/sbp.h</code> <code>P00F</code> sign-mirror auto-rebasing operations: <code>sbp_log_offset_add</code> / <code>sbp_log_offset_sub</code> (<code>mp_pos = msb</code>, <code>mp_neg = msb − 1</code>) plus integer displacement multiply (<strong>zero <code>exp</code>/<code>log</code>/<code>double</code> inside RK4</strong>). Formats match IEEE splits: <code>SBP32</code> (<code>I = 9, L = 23</code>) vs <code>IEEE float</code>, and <code>SBP64</code> (<code>I = 12, L = 52</code>) vs <code>IEEE double</code>. Across <code>N ∈ {4, 8, 20, 40}</code>, <code>F ∈ {8, 16, 24}</code>, and <code>dt ∈ {0.01, 0.005, 0.0025}</code>, all runs stay finite (<code>12/12</code>) with zero saturation; <code>SBP32</code> matches or beats <code>IEEE float</code> on <code>t_valid</code> in <code>12/12</code> cases (e.g. <code>2.10s vs 1.40s</code> at <code>N = 4, F = 24</code>; <code>4.10s vs 2.50s</code> at <code>N = 8, F = 8</code>; <code>5.00s vs 4.90s</code> at <code>N = 20, 40, F = 8</code>), and <code>SBP64</code> tracks <code>IEEE double</code> (e.g. <code>1.13e-12 vs 3.23e-12</code> at <code>N = 4, F = 8</code>; <code>1.02e-07 vs 6.89e-07</code> at <code>N = 4, F = 24</code>; <code>3.31e-11 vs 4.05e-10</code> at <code>N = 20, F = 8</code>; <code>5.00s vs 4.90s</code> at <code>N = 8, F = 24</code>; <code>4.40s vs 4.20s</code> at <code>N = 40, F = 24</code>). Note: this sweep does not evaluate <code>P87al</code> skew-symmetry invariants.</p>
-    </details>
-    <div style="display:grid;grid-template-columns:1fr;gap:14px;margin:10px 0 4px">
-      <picture class="zoomable"><source srcset="sdk/docs/plots/l96_forced_no_relaxers_dark.svg" media="(prefers-color-scheme: dark)"><img src="sdk/docs/plots/l96_forced_no_relaxers.svg" alt="Forced chaotic Lorenz-96 (N=4, F=9..32, no relaxers) with SBP (rho, theta)" style="width:100%;border-radius:8px;border:1px solid var(--line)"></picture>
+    <div class="story-tag">Test 1 · Chaotic Weather-Style Dynamics (T = 60.0 s each)</div>
+    <h2>Chaotic Weather-Style Simulation Stability (Lorenz-96, 60s Runs)</h2>
+    <p class="sub">Every <code>(N, F)</code> configuration runs for a full <strong>60.0 seconds</strong> (<code>6,000</code> RK4 steps, <code>dt = 0.01</code>, no Fejér projection, no relaxers) using unmodified <code>sdk/c/sbp.h</code> <code>P00F</code> sign-mirror auto-rebasing (<strong>zero <code>exp</code>/<code>log</code>/<code>double</code> inside RK4</strong>). Over 60s, <code>SBP32 (I=9, L=23)</code> stays finite <code>12/12</code> and matches or beats <code>IEEE float</code> on predictability horizon <code>t_valid</code> in <strong>12/12 cases</strong> (including <strong>53.4 s vs 6.4 s — 8.3× longer</strong> at <code>N=4, F=16</code>); <code>SBP64 (I=12, L=52)</code> stays finite <code>12/12</code> and matches or beats <code>IEEE double</code> on <strong>9/12 cases</strong> while preserving long-term attractor energy.</p>
+
+    <div class="stat-row">
+      <div class="stat-box"><div class="k">Run Duration (Each Case)</div><div class="v">60.0 s (6,000 steps)</div></div>
+      <div class="stat-box"><div class="k">Finite / NaN-Free</div><div class="v">12 / 12</div></div>
+      <div class="stat-box"><div class="k">SBP32 vs float (N=4, F=16)</div><div class="v">53.4 s vs 6.4 s</div></div>
+      <div class="stat-box"><div class="k">SBP64 vs double (N=4, F=24)</div><div class="v">11.7 s vs 9.2 s</div></div>
     </div>
+
+    <div style="margin:12px 0 16px">
+      <svg viewBox="0 0 920 315" role="img" aria-label="Lorenz-96 60-second predictability horizon comparison: SBP32 vs IEEE float and SBP64 vs IEEE double" style="width:100%;border-radius:8px;border:1px solid var(--line);background:var(--bg)">
+        <!-- Left panel: 32-bit t_valid (linear 0..60s -> 0..300px, 5 px/s) -->
+        <g transform="translate(24,20)">
+          <text x="0" y="14" fill="currentColor" font-size="13" font-weight="700">32-bit Predictability Horizon t_valid (s)</text>
+          <text x="0" y="30" fill="currentColor" font-size="10.5" opacity="0.65">SBP32 (I=9, L=23) vs IEEE float · T = 60s, E(t) ≤ 0.10</text>
+          <line x1="88" y1="48" x2="88" y2="254" stroke="currentColor" stroke-opacity="0.14"/>
+          <line x1="188" y1="48" x2="188" y2="254" stroke="currentColor" stroke-opacity="0.14"/>
+          <line x1="288" y1="48" x2="288" y2="254" stroke="currentColor" stroke-opacity="0.14"/>
+          <line x1="388" y1="48" x2="388" y2="254" stroke="currentColor" stroke-opacity="0.14"/>
+          <text x="88" y="270" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">0 s</text>
+          <text x="188" y="270" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">20 s</text>
+          <text x="288" y="270" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">40 s</text>
+          <text x="388" y="270" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">60 s</text>
+
+          <!-- Legend -->
+          <rect x="0" y="280" width="12" height="8" rx="2" fill="#0f766e"/>
+          <text x="17" y="288" fill="currentColor" font-size="9.8">SBP32 (sign-mirror I=9, L=23)</text>
+          <rect x="195" y="280" width="12" height="8" rx="2" fill="#7c3aed" opacity="0.8"/>
+          <text x="212" y="288" fill="currentColor" font-size="9.8">IEEE float (FPU)</text>
+
+          <!-- N=4, F=16: 53.4 (267px) vs 6.4 (32px) -->
+          <text x="82" y="66" fill="currentColor" font-size="10.2" text-anchor="end">N=4, F=16</text>
+          <rect x="88" y="54" width="267" height="10" rx="2" fill="#0f766e"/>
+          <text x="360" y="63" fill="#0f766e" font-size="9.6" font-weight="700">53.4</text>
+          <rect x="88" y="66" width="32" height="10" rx="2" fill="#7c3aed" opacity="0.8"/>
+          <text x="125" y="75" fill="currentColor" font-size="9.6">6.4</text>
+
+          <!-- N=4, F=24: 2.1 (11px) vs 1.4 (7px) -->
+          <text x="82" y="100" fill="currentColor" font-size="10.2" text-anchor="end">N=4, F=24</text>
+          <rect x="88" y="88" width="11" height="10" rx="2" fill="#0f766e"/>
+          <text x="104" y="97" fill="#0f766e" font-size="9.6" font-weight="700">2.1</text>
+          <rect x="88" y="100" width="7" height="10" rx="2" fill="#7c3aed" opacity="0.8"/>
+          <text x="100" y="109" fill="currentColor" font-size="9.6">1.4</text>
+
+          <!-- N=8, F=8: 4.1 (21px) vs 2.5 (13px) -->
+          <text x="82" y="134" fill="currentColor" font-size="10.2" text-anchor="end">N=8, F=8</text>
+          <rect x="88" y="122" width="21" height="10" rx="2" fill="#0f766e"/>
+          <text x="114" y="131" fill="#0f766e" font-size="9.6" font-weight="700">4.1</text>
+          <rect x="88" y="134" width="13" height="10" rx="2" fill="#7c3aed" opacity="0.8"/>
+          <text x="106" y="143" fill="currentColor" font-size="9.6">2.5</text>
+
+          <!-- N=20, F=8: 5.3 (27px) vs 4.9 (25px) -->
+          <text x="82" y="168" fill="currentColor" font-size="10.2" text-anchor="end">N=20, F=8</text>
+          <rect x="88" y="156" width="27" height="10" rx="2" fill="#0f766e"/>
+          <text x="120" y="165" fill="#0f766e" font-size="9.6" font-weight="700">5.3</text>
+          <rect x="88" y="168" width="25" height="10" rx="2" fill="#7c3aed" opacity="0.8"/>
+          <text x="118" y="177" fill="currentColor" font-size="9.6">4.9</text>
+
+          <!-- N=40, F=8: 5.4 (27px) vs 4.9 (25px) -->
+          <text x="82" y="202" fill="currentColor" font-size="10.2" text-anchor="end">N=40, F=8</text>
+          <rect x="88" y="190" width="27" height="10" rx="2" fill="#0f766e"/>
+          <text x="120" y="199" fill="#0f766e" font-size="9.6" font-weight="700">5.4</text>
+          <rect x="88" y="202" width="25" height="10" rx="2" fill="#7c3aed" opacity="0.8"/>
+          <text x="118" y="211" fill="currentColor" font-size="9.6">4.9</text>
+
+          <!-- N=40, F=24: 1.2 (6px) vs 0.9 (5px) -->
+          <text x="82" y="236" fill="currentColor" font-size="10.2" text-anchor="end">N=40, F=24</text>
+          <rect x="88" y="224" width="6" height="10" rx="2" fill="#0f766e"/>
+          <text x="99" y="233" fill="#0f766e" font-size="9.6" font-weight="700">1.2</text>
+          <rect x="88" y="236" width="5" height="10" rx="2" fill="#7c3aed" opacity="0.8"/>
+          <text x="98" y="245" fill="currentColor" font-size="9.6">0.9</text>
+        </g>
+
+        <line x1="454" y1="20" x2="454" y2="298" stroke="currentColor" stroke-opacity="0.14"/>
+
+        <!-- Right panel: 64-bit t_valid (linear 0..60s -> 0..300px, 5 px/s) -->
+        <g transform="translate(480,20)">
+          <text x="0" y="14" fill="currentColor" font-size="13" font-weight="700">64-bit Predictability Horizon t_valid (s)</text>
+          <text x="0" y="30" fill="currentColor" font-size="10.5" opacity="0.65">SBP64 (I=12, L=52) vs IEEE double · T = 60s, E(t) ≤ 0.10</text>
+          <line x1="88" y1="48" x2="88" y2="254" stroke="currentColor" stroke-opacity="0.14"/>
+          <line x1="188" y1="48" x2="188" y2="254" stroke="currentColor" stroke-opacity="0.14"/>
+          <line x1="288" y1="48" x2="288" y2="254" stroke="currentColor" stroke-opacity="0.14"/>
+          <line x1="388" y1="48" x2="388" y2="254" stroke="currentColor" stroke-opacity="0.14"/>
+          <text x="88" y="270" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">0 s</text>
+          <text x="188" y="270" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">20 s</text>
+          <text x="288" y="270" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">40 s</text>
+          <text x="388" y="270" fill="currentColor" font-size="9.5" opacity="0.6" text-anchor="middle">60 s</text>
+
+          <!-- Legend -->
+          <rect x="0" y="280" width="12" height="8" rx="2" fill="#0284c7"/>
+          <text x="17" y="288" fill="currentColor" font-size="9.8">SBP64 (sign-mirror I=12, L=52)</text>
+          <rect x="198" y="280" width="12" height="8" rx="2" fill="#1d4ed8" opacity="0.8"/>
+          <text x="215" y="288" fill="currentColor" font-size="9.8">IEEE double (FPU)</text>
+
+          <!-- N=4, F=16: 60.0 (300px) vs 60.0 (300px) -->
+          <text x="82" y="66" fill="currentColor" font-size="10.2" text-anchor="end">N=4, F=16</text>
+          <rect x="88" y="54" width="300" height="10" rx="2" fill="#0284c7"/>
+          <text x="392" y="63" fill="#0284c7" font-size="9.6" font-weight="700">60.0</text>
+          <rect x="88" y="66" width="300" height="10" rx="2" fill="#1d4ed8" opacity="0.8"/>
+          <text x="392" y="75" fill="currentColor" font-size="9.6">60.0</text>
+
+          <!-- N=4, F=24: 11.7 (59px) vs 9.2 (46px) -->
+          <text x="82" y="100" fill="currentColor" font-size="10.2" text-anchor="end">N=4, F=24</text>
+          <rect x="88" y="88" width="59" height="10" rx="2" fill="#0284c7"/>
+          <text x="152" y="97" fill="#0284c7" font-size="9.6" font-weight="700">11.7</text>
+          <rect x="88" y="100" width="46" height="10" rx="2" fill="#1d4ed8" opacity="0.8"/>
+          <text x="139" y="109" fill="currentColor" font-size="9.6">9.2</text>
+
+          <!-- N=8, F=8: 16.7 (84px) vs 16.9 (85px) -->
+          <text x="82" y="134" fill="currentColor" font-size="10.2" text-anchor="end">N=8, F=8</text>
+          <rect x="88" y="122" width="84" height="10" rx="2" fill="#0284c7"/>
+          <text x="177" y="131" fill="#0284c7" font-size="9.6" font-weight="700">16.7</text>
+          <rect x="88" y="134" width="85" height="10" rx="2" fill="#1d4ed8" opacity="0.8"/>
+          <text x="178" y="143" fill="currentColor" font-size="9.6">16.9</text>
+
+          <!-- N=20, F=8: 22.6 (113px) vs 20.9 (105px) -->
+          <text x="82" y="168" fill="currentColor" font-size="10.2" text-anchor="end">N=20, F=8</text>
+          <rect x="88" y="156" width="113" height="10" rx="2" fill="#0284c7"/>
+          <text x="206" y="165" fill="#0284c7" font-size="9.6" font-weight="700">22.6</text>
+          <rect x="88" y="168" width="105" height="10" rx="2" fill="#1d4ed8" opacity="0.8"/>
+          <text x="198" y="177" fill="currentColor" font-size="9.6">20.9</text>
+
+          <!-- N=40, F=8: 16.3 (82px) vs 15.8 (79px) -->
+          <text x="82" y="202" fill="currentColor" font-size="10.2" text-anchor="end">N=40, F=8</text>
+          <rect x="88" y="190" width="82" height="10" rx="2" fill="#0284c7"/>
+          <text x="175" y="199" fill="#0284c7" font-size="9.6" font-weight="700">16.3</text>
+          <rect x="88" y="202" width="79" height="10" rx="2" fill="#1d4ed8" opacity="0.8"/>
+          <text x="172" y="211" fill="currentColor" font-size="9.6">15.8</text>
+
+          <!-- N=40, F=24: 4.4 (22px) vs 4.2 (21px) -->
+          <text x="82" y="236" fill="currentColor" font-size="10.2" text-anchor="end">N=40, F=24</text>
+          <rect x="88" y="224" width="22" height="10" rx="2" fill="#0284c7"/>
+          <text x="115" y="233" fill="#0284c7" font-size="9.6" font-weight="700">4.4</text>
+          <rect x="88" y="236" width="21" height="10" rx="2" fill="#1d4ed8" opacity="0.8"/>
+          <text x="114" y="245" fill="currentColor" font-size="9.6">4.2</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Case (N, F)</th>
+            <th>SBP32 <code>t_valid</code></th>
+            <th>IEEE float <code>t_valid</code></th>
+            <th>SBP64 <code>t_valid</code></th>
+            <th>IEEE double <code>t_valid</code></th>
+            <th>Mean Energy <code>E</code> (SBP32 / float / SBP64 / double)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>N=4, F=8</code></td><td>60.00 s</td><td>60.00 s</td><td>60.00 s</td><td>60.00 s</td><td><code>10.52 / 10.52 / 10.52 / 10.52</code></td></tr>
+          <tr><td><code>N=4, F=16</code></td><td><strong>53.40 s</strong></td><td>6.40 s</td><td>60.00 s</td><td>60.00 s</td><td><code>24.10 / 24.02 / 24.10 / 24.10</code></td></tr>
+          <tr><td><code>N=4, F=24</code></td><td><strong>2.10 s</strong></td><td>1.40 s</td><td><strong>11.70 s</strong></td><td>9.20 s</td><td><code>36.83 / 39.36 / 36.57 / 37.76</code></td></tr>
+          <tr><td><code>N=8, F=8</code></td><td><strong>4.10 s</strong></td><td>2.50 s</td><td>16.70 s</td><td>16.90 s</td><td><code>9.60 / 10.10 / 10.03 / 9.40</code></td></tr>
+          <tr><td><code>N=8, F=16</code></td><td><strong>2.00 s</strong></td><td>1.50 s</td><td><strong>7.50 s</strong></td><td>7.40 s</td><td><code>26.91 / 26.88 / 26.54 / 26.26</code></td></tr>
+          <tr><td><code>N=8, F=24</code></td><td><strong>1.40 s</strong></td><td>1.10 s</td><td><strong>5.20 s</strong></td><td>4.90 s</td><td><code>44.37 / 42.83 / 47.36 / 43.34</code></td></tr>
+          <tr><td><code>N=20, F=8</code></td><td><strong>5.30 s</strong></td><td>4.90 s</td><td><strong>22.60 s</strong></td><td>20.90 s</td><td><code>9.54 / 9.73 / 9.82 / 10.03</code></td></tr>
+          <tr><td><code>N=20, F=16</code></td><td><strong>1.70 s</strong></td><td>1.20 s</td><td><strong>6.20 s</strong></td><td>6.00 s</td><td><code>25.85 / 26.36 / 26.11 / 26.60</code></td></tr>
+          <tr><td><code>N=20, F=24</code></td><td><strong>1.50 s</strong></td><td>0.90 s</td><td>3.80 s</td><td>4.10 s</td><td><code>46.85 / 46.62 / 46.49 / 47.46</code></td></tr>
+          <tr><td><code>N=40, F=8</code></td><td><strong>5.40 s</strong></td><td>4.90 s</td><td><strong>16.30 s</strong></td><td>15.80 s</td><td><code>10.02 / 9.93 / 9.96 / 9.73</code></td></tr>
+          <tr><td><code>N=40, F=16</code></td><td><strong>1.30 s</strong></td><td>1.20 s</td><td>6.10 s</td><td>6.50 s</td><td><code>26.55 / 25.92 / 26.60 / 26.78</code></td></tr>
+          <tr><td><code>N=40, F=24</code></td><td><strong>1.20 s</strong></td><td>0.90 s</td><td><strong>4.40 s</strong></td><td>4.20 s</td><td><code>46.26 / 47.34 / 46.01 / 46.11</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <details class="tech-drawer" style="margin-top:12px"><summary>Show technical details: dt refinement, methodology &amp; build command</summary>
+      <p class="sub" style="margin-top:8px">Cyclic Lorenz-96 (<code>dx_i/dt = (x_{i+1} − x_{i−2})x_{i−1} − x_i + F</code>, RK4, <code>dt = 0.01</code>, <code>T = 60.0 s</code>) swept across <code>N ∈ {4, 8, 20, 40}</code>, <code>F ∈ {8, 16, 24}</code> with unmodified <code>sdk/c/sbp.h</code> <code>P00F</code> sign-mirror auto-rebasing (<code>sbp_log_offset_add</code>/<code>sub</code> + integer displacement multiply + <code>sbp_dom_line_shift_r</code> for <code>dt/2</code> and <code>dt/6</code>). Source: <a href="sdk/bench/l96_extended_sweep.cpp"><code>sdk/bench/l96_extended_sweep.cpp</code></a> · Results: <a href="sdk/bench/l96_extended_results.json"><code>sdk/bench/l96_extended_results.json</code></a>.</p>
+      <p class="sub"><strong>Methodology disclosure:</strong> Predictability horizon <code>t_valid</code> is the first sampled time (<code>Δt_sample = 0.1 s</code>) where <code>E(t) = ‖x(t) − x_ref(t)‖₂ / ‖x_ref(t)‖₂ &gt; 0.10</code> vs same-<code>dt</code> IEEE <code>binary128</code> (<code>__float128</code>). Against a finer-<code>dt</code> <code>q128</code> reference (<code>dt = 0.000625</code>), RK4 integration error dominates at <code>dt = 0.01</code> (all schemes diverge near <code>0.60 s</code> at <code>N = 4, F = 24</code> and <code>5.0–5.6 s</code> at <code>N = 40, F = 8</code>). Note: this sweep does not evaluate <code>P87al</code> skew-symmetry invariants.</p>
+    </details>
     <div class="story-next"><span>Next: move from a 1D ring of variables to full 3D incompressible airflow over a finite-span wing.</span><a href="#ns3d">Test 2: 3D Navier-Stokes Wing →</a></div>
   </section>
 
