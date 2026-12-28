@@ -802,15 +802,16 @@
       const rx = x * cy - y * sy, ry = x * sy + y * cy;
       const py = ry * sp - z * cp, pz = ry * cp + z * sp;
       const ps = 1 / (1 + pz * 0.12);
-      return { sx: w * 0.5 + rx * 68 * ps, sy: h * 0.5 + py * 68 * ps, depth: pz, ps };
+      return { sx: w * 0.5 + rx * 64 * ps, sy: h * 0.5 + py * 64 * ps, depth: pz, ps };
     };
     const pts = [];
+    const halfR = nr * 0.5, halfZ = nz * 0.5;
     for (let iz = 0; iz < nz; iz += 2) {
-      const z = (iz - (nz - 1) * 0.5) / 12;
+      const z = (iz - (nz - 1) * 0.5) / halfZ;
       for (let ir = 0; ir < nr; ir += 2) {
         const k = iz * nr + ir;
-        const rk = rho[k], vzk = vz[k], r = (ir + 0.5) / 12;
-        const isJet = Math.abs(z) > 0.25 && Math.abs(vzk) > 0.15 && ir < 6;
+        const rk = rho[k], vzk = vz[k], r = (ir + 0.5) / halfR;
+        const isJet = Math.abs(z) > 0.25 && Math.abs(vzk) > 0.15 && r < 0.5;
         if (rk < 0.35 && !isJet) continue;
         for (let a = 0; a < 10; a += isJet ? 2 : 1) {
           const phi = (a / 10) * Math.PI * 2 + iz * 0.2;
@@ -831,8 +832,8 @@
         pCtx.beginPath();
         let r = r0, z = 0, st = false;
         for (let s = 0; s < 18; s++) {
-          const ir = Math.max(0, Math.min(nr - 1, Math.floor(r * 12)));
-          const iz = Math.max(0, Math.min(nz - 1, Math.floor((z + 1) * 12)));
+          const ir = Math.max(0, Math.min(nr - 1, Math.floor(r * halfR)));
+          const iz = Math.max(0, Math.min(nz - 1, Math.floor((z + 1) * halfZ)));
           const k = iz * nr + ir;
           const bm = Math.hypot(Br[k], Bz[k]);
           if (bm < 1e-4) break;
