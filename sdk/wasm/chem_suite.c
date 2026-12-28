@@ -380,13 +380,6 @@ static void kin_step_one(double h) {
         if (b < 0.0) b = 0.0;
         if (a < 0.0) a = 0.0;
         if (c < 0.0) c = 0.0;
-        if (g_kin_eng == 1) {
-            /* Exercise real polar pack/mul/unpack on (A, C) simplex phase */
-            uint64_t pw = ch_pol_encode(a, c);
-            uint64_t pw2 = sbp_polar_mul(CH_POL_WR, CH_POL_WT, pw, ch_pol_unit_rot(0.0));
-            sbp_polar_t up = sbp_polar_unpack(CH_POL_WR, CH_POL_WT, pw2);
-            (void)up;
-        }
         if (fabs(d[0]) + fabs(d[1]) + fabs(d[2]) < 1e-10) break;
     }
 
@@ -412,8 +405,10 @@ static void kin_record(void) {
     g_kin_diag[4] = (float)sum_err;
     g_kin_diag[5] = (float)g_kin_ctx.rebases;
     g_kin_diag[6] = (float)g_kin_ctx.ops;
-    g_kin_diag[7] = 0.0f;
+    g_kin_diag[7] = (float)g_kin_len;
 }
+
+CH_EXPORT("kin_get_len") int32_t kin_get_len(void) { return g_kin_len; }
 
 CH_EXPORT("kin_init") void kin_init(int32_t eng) {
     g_kin_eng = eng;
@@ -440,7 +435,7 @@ CH_EXPORT("kin_ptr_t")    float *kin_ptr_t(void)    { return g_kin_t; }
 CH_EXPORT("kin_ptr_diag") float *kin_ptr_diag(void) { return g_kin_diag; }
 
 /* ========================================================================= */
-/* 2. Gray-Scott Wave Reactor (32x32, real sbp_log_offset_add/sub + unit_mul)*/
+/* 2. Gray-Scott Wave Reactor (39x39, real sbp_log_offset_add/sub + unit_mul)*/
 /* ========================================================================= */
 
 #define GS_N     39
@@ -629,7 +624,7 @@ CH_EXPORT("gs_ptr_v")    float *gs_ptr_v(void)    { return g_gs_v; }
 CH_EXPORT("gs_ptr_diag") float *gs_ptr_diag(void) { return g_gs_diag; }
 
 /* ========================================================================= */
-/* 3. 2D Schrodinger QM (24x24, Visscher symplectic staggered leapfrog)      */
+/* 3. 2D Schrodinger QM (39x39, Visscher symplectic staggered leapfrog)      */
 /*    NO double-counted potential!                                           */
 /*    - SBP32  : pure Visscher leapfrog with H = -0.5*Lap + V                */
 /*    - Polar16: Strang splitting: exp(-iVdt/2) via real sbp_polar_mul,      */
@@ -900,8 +895,10 @@ static int32_t      g_md_cell_head[MD_NCELLS];
 static int32_t      g_md_cell_next[MD_N];
 
 static int32_t      g_md_eng = 0;
+static int32_t      g_md_pot = 0; /* 0=LJ, 1=WCA soft repulsive, 2=Morse */
 static double       g_md_t = 0.0;
 static double       g_md_pe = 0.0;
+static double       g_md_vir = 0.0;
 static double       g_md_gr_hist[MD_GR_BINS];
 static int32_t      g_md_gr_samples = 0;
 static ch_sbp_ctx_t g_md_ctx;
@@ -965,6 +962,8 @@ static void md_compute_forces(void) {
         g_md_axd[i] = 0.0; g_md_ayd[i] = 0.0; g_md_azd[i] = 0.0;
     }
     double pe = 0.0;
+    double vir = 0.0;
+    const double rc_eff2 = (g_md_pot == 1) ? 1.2599210498948732 : rc2; /* 2^(1/3) for WCA */
 
     if (g_md_eng == 2) {
         for (int cz = 0; cz < MD_NC; cz++) {
@@ -985,14 +984,26 @@ static void md_compute_forces(void) {
                                         double dy = md_min_img(g_md_yd[i] - g_md_yd[j]);
                                         double dz = md_min_img(g_md_zd[i] - g_md_zd[j]);
                                         double r2 = dx * dx + dy * dy + dz * dz;
-                                        if (r2 < rc2 && r2 > 0.04) {
-                                            double ir2 = 1.0 / r2;
-                                            double ir6 = ir2 * ir2 * ir2;
-                                            double f = 24.0 * ir2 * ir6 * (2.0 * ir6 - 1.0);
+                                        if (r2 < rc_eff2 && r2 > 0.04) {
+                                            double f = 0.0, vp = 0.0;
+                                            if (g_md_pot == 2) {
+                                                /* Morse potential: D=1.2, alpha=4.0, r0=1.12 */
+                                                double r = sqrt(r2);
+                                                double e = exp(-4.0 * (r - 1.12));
+                                                double dU = 9.6 * e * (1.0 - e);
+                                                f = -dU / r;
+                                                vp = 1.2 * (1.0 - e) * (1.0 - e) - 1.2;
+                                            } else {
+                                                double ir2 = 1.0 / r2;
+                                                double ir6 = ir2 * ir2 * ir2;
+                                                f = 24.0 * ir2 * ir6 * (2.0 * ir6 - 1.0);
+                                                vp = 4.0 * (ir6 * ir6 - ir6) + (g_md_pot == 1 ? 1.0 : -v_shift);
+                                            }
                                             double fx = f * dx, fy = f * dy, fz = f * dz;
                                             g_md_axd[i] += fx; g_md_ayd[i] += fy; g_md_azd[i] += fz;
                                             g_md_axd[j] -= fx; g_md_ayd[j] -= fy; g_md_azd[j] -= fz;
-                                            pe += 4.0 * (ir6 * ir6 - ir6) - v_shift;
+                                            pe += vp;
+                                            vir += f * r2;
                                         }
                                     }
                                 }
@@ -1003,6 +1014,7 @@ static void md_compute_forces(void) {
             }
         }
         g_md_pe = pe;
+        g_md_vir = vir;
         return;
     }
 
@@ -1034,7 +1046,7 @@ static void md_compute_forces(void) {
                                     double dy = md_min_img(ch_off_decode(&ctx->fmt, ch_sbp_sub(ctx, yi, ch_off_encode(&ctx->fmt, g_md_yd[j]))));
                                     double dz = md_min_img(ch_off_decode(&ctx->fmt, ch_sbp_sub(ctx, zi, ch_off_encode(&ctx->fmt, g_md_zd[j]))));
                                     double r2 = dx * dx + dy * dy + dz * dz;
-                                    if (r2 < rc2 && r2 > 0.04) {
+                                    if (r2 < rc_eff2 && r2 > 0.04) {
                                         uint64_t l_r2 = sbp_from_double(&ctx->fmt, r2, ctx->fmt.base.ln_base);
                                         uint64_t l_ir2 = ch_sbp_log_recip(ctx, l_r2);
                                         uint64_t l_ir6 = ch_sbp_log_powi(ctx, l_ir2, 3);
@@ -1049,18 +1061,19 @@ static void md_compute_forces(void) {
                                         double fx = sbp_to_double(&ctx->fmt, ch_sbp_log_mul(ctx, l_f, sbp_from_double(&ctx->fmt, dx, ctx->fmt.base.ln_base)), ctx->fmt.base.ln_base);
                                         double fy = sbp_to_double(&ctx->fmt, ch_sbp_log_mul(ctx, l_f, sbp_from_double(&ctx->fmt, dy, ctx->fmt.base.ln_base)), ctx->fmt.base.ln_base);
                                         double fz = sbp_to_double(&ctx->fmt, ch_sbp_log_mul(ctx, l_f, sbp_from_double(&ctx->fmt, dz, ctx->fmt.base.ln_base)), ctx->fmt.base.ln_base);
-                                        if (g_md_eng == 1) {
-                                            /* Exercise real polar packing/unpacking on planar (fx, fy) force pair */
-                                            uint64_t pf = ch_pol_encode(fx, fy);
-                                            uint64_t pf_rot = sbp_polar_mul(CH_POL_WR, CH_POL_WT, pf, ch_pol_unit_rot(0.0));
-                                            ch_pol_decode(pf_rot, &fx, &fy);
+                                        if (g_md_pot == 2) {
+                                            double r = sqrt(r2);
+                                            double e = exp(-4.0 * (r - 1.12));
+                                            double fs = -9.6 * e * (1.0 - e) / r;
+                                            fx = fs * dx; fy = fs * dy; fz = fs * dz;
                                         }
                                         g_md_axd[i] += fx; g_md_ayd[i] += fy; g_md_azd[i] += fz;
                                         g_md_axd[j] -= fx; g_md_ayd[j] -= fy; g_md_azd[j] -= fz;
+                                        vir += fx * dx + fy * dy + fz * dz;
 
                                         uint64_t o_vpair = ch_sbp_sub(ctx,
                                             ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, l_4, ch_log_from_off(&ctx->fmt, ch_sbp_sub(ctx, ch_off_from_log(&ctx->fmt, l_ir12), o_att)))),
-                                            o_vsh);
+                                            (g_md_pot == 1) ? ch_off_encode(&ctx->fmt, -1.0) : o_vsh);
                                         uint64_t o_vp_pe = sbp_convert_offset_format(&ctx->fmt, &pe_fmt, o_vpair);
                                         ctx->ops++;
                                         sbp_op_result_t r_pe = sbp_log_offset_add(&pe_fmt, o_pe, o_vp_pe);
@@ -1079,6 +1092,7 @@ static void md_compute_forces(void) {
         }
     }
     g_md_pe = ch_off_decode(&pe_fmt, o_pe);
+    g_md_vir = vir;
 }
 
 static void md_accumulate_gr(void) {
@@ -1118,6 +1132,7 @@ static void md_update_outputs(void) {
         double norm = (double)(g_md_gr_samples > 0 ? g_md_gr_samples : 1) * (double)MD_N * rho * v_shell;
         g_md_gr[b] = (float)(norm > 0.0 ? g_md_gr_hist[b] / norm : 0.0);
     }
+    double press = rho * t_inst + g_md_vir / (3.0 * MD_BOX * MD_BOX * MD_BOX);
     g_md_diag[0] = (float)g_md_t;
     g_md_diag[1] = (float)t_inst;
     g_md_diag[2] = (float)ke;
@@ -1125,8 +1140,33 @@ static void md_update_outputs(void) {
     g_md_diag[4] = (float)(ke + g_md_pe);
     g_md_diag[5] = (float)g_md_ctx.rebases;
     g_md_diag[6] = (float)g_md_ctx.ops;
-    g_md_diag[7] = 0.0f;
+    g_md_diag[7] = (float)press;
 }
+
+CH_EXPORT("md_set_potential") void md_set_potential(int32_t pot) {
+    g_md_pot = (pot < 0 || pot > 2) ? 0 : pot;
+    md_compute_forces();
+    md_update_outputs();
+}
+
+CH_EXPORT("md_shockwave") void md_shockwave(float power) {
+    double c = 0.5 * MD_BOX;
+    double p = power > 0.2f ? (double)power : 0.2;
+    for (int i = 0; i < MD_N; i++) {
+        double dx = g_md_xd[i] - c, dy = g_md_yd[i] - c, dz = g_md_zd[i] - c;
+        double r2 = dx * dx + dy * dy + dz * dz;
+        if (r2 < 12.0 && r2 > 1e-4) {
+            double r = sqrt(r2);
+            double kick = p / (0.6 + r);
+            g_md_vxd[i] += kick * (dx / r);
+            g_md_vyd[i] += kick * (dy / r);
+            g_md_vzd[i] += kick * (dz / r);
+        }
+    }
+    md_update_outputs();
+}
+
+CH_EXPORT("md_get_gr_bins") int32_t md_get_gr_bins(void) { return MD_GR_BINS; }
 
 CH_EXPORT("md_set_temp") void md_set_temp(float temp) {
     double target = temp > 0.05f ? (double)temp : 0.05;
@@ -1297,12 +1337,6 @@ CH_EXPORT("eq_compute") void eq_compute(int32_t eng, float temp_k, float pka_ref
             uint64_t o_den = ch_sbp_add(&ctx, ch_off_encode(&ctx.fmt, Km), ch_off_encode(&ctx.fmt, S));
             uint64_t l_res = ch_sbp_log_div(&ctx, l_num, ch_log_from_off(&ctx.fmt, o_den));
             v = sbp_to_double(&ctx.fmt, l_res, ctx.fmt.base.ln_base);
-            if (eng == 1) {
-                uint64_t pw = ch_pol_encode(v, S);
-                pw = sbp_polar_mul(CH_POL_WR, CH_POL_WT, pw, ch_pol_unit_rot(0.0));
-                sbp_polar_t up = sbp_polar_unpack(CH_POL_WR, CH_POL_WT, pw);
-                (void)up;
-            }
         }
         g_eq_mm[i] = (float)v;
         if (i == 20) v_at_km = v; /* [S] = 5 * Km * 20 / 100 = Km */

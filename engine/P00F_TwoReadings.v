@@ -396,4 +396,65 @@ Section Readings.
     repeat split; ring.
   Qed.
 
+  (** ===================================================================== *)
+  (** 6. HALVING (sqrt) AND SQUARING IN LOG REDUCE SECOND-ORDER ERROR 4^k   *)
+  (** ===================================================================== *)
+
+  (** In the geometric (log) reading, halving a displacement is [sqrt] and
+      doubling a displacement is squaring — both are single bit shifts. *)
+  Local Open Scope R_scope.
+
+  Theorem geo_halve_is_sqrt : forall d,
+    geo (d / 2) * geo (d / 2) = geo d.
+  Proof.
+    intros d. unfold geo.
+    rewrite <- exp_plus.
+    f_equal. field. lra.
+  Qed.
+
+  Theorem geo_double_is_square : forall d,
+    geo (2 * d) = geo d * geo d.
+  Proof.
+    intros d. unfold geo.
+    rewrite <- exp_plus.
+    f_equal. field. lra.
+  Qed.
+
+  (** One halve-and-square step cuts the exact second-order cross-term u*v by 4x. *)
+  Theorem halve_scales_second_order : forall u v,
+    (u / 2) * (v / 2) = (u * v) / 4.
+  Proof.
+    intros u v. field.
+  Qed.
+
+  (** After k halving shifts, the second-order error shrinks by 4^k. *)
+  Theorem halve_k_scales_second_order : forall (k : nat) u v,
+    (u / 2 ^ k) * (v / 2 ^ k) = (u * v) / 4 ^ k.
+  Proof.
+    intros k u v.
+    assert (Hp : (2 : R) ^ k <> 0) by (apply pow_nonzero; lra).
+    assert (H4 : (4 : R) ^ k = (2 : R) ^ k * (2 : R) ^ k).
+    { rewrite <- Rpow_mult_distr. replace (2 * 2) with 4 by lra. reflexivity. }
+    rewrite H4. field. exact Hp.
+  Qed.
+
+  (** Halving by k shifts expands the <= 1-ULP (eps) region by 2^k per operand. *)
+  Theorem halve_k_under_ulp : forall (k : nat) u v,
+    Rabs u <= 2 ^ k * sqrt eps ->
+    Rabs v <= 2 ^ k * sqrt eps ->
+    Rabs ((u / 2 ^ k) * (v / 2 ^ k)) <= eps.
+  Proof.
+    intros k u v Hu Hv.
+    assert (Hpk : 0 < (2 : R) ^ k) by (apply pow_lt; lra).
+    apply second_order_under_ulp.
+    - unfold Rdiv. rewrite Rabs_mult, Rabs_inv, (Rabs_pos_eq ((2 : R) ^ k)) by lra.
+      apply Rmult_le_reg_r with (r := (2 : R) ^ k); [exact Hpk |].
+      rewrite Rmult_assoc, Rinv_l, Rmult_1_r by lra.
+      lra.
+    - unfold Rdiv. rewrite Rabs_mult, Rabs_inv, (Rabs_pos_eq ((2 : R) ^ k)) by lra.
+      apply Rmult_le_reg_r with (r := (2 : R) ^ k); [exact Hpk |].
+      rewrite Rmult_assoc, Rinv_l, Rmult_1_r by lra.
+      lra.
+  Qed.
+
 End Readings.

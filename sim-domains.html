@@ -113,7 +113,7 @@
   <section class="panel" id="top">
     <div class="kicker">Live WebAssembly Labs · Real sdk/c/sbp.h C SDK</div>
     <h1>Simulation Domains: Physics &amp; Chemistry</h1>
-    <p class="lead">Run <strong>7 interactive physics and chemistry labs</strong> compiled from the unmodified <code>sdk/c/sbp.h</code> C SDK straight to freestanding WebAssembly in your browser. <strong>Every lab starts paused</strong> — pick a domain below and press Play or Step to run <strong>SBP32</strong> and <strong>Polar16</strong> live (with an optional <strong>IEEE32</strong> reference toggle inside each lab’s <em>Technical details</em> fold).</p>
+    <p class="lead">Run <strong>10 interactive physics, chemistry, biology, fluid, and gravity labs</strong> backed by the formally verified <code>P00F_TwoReadings</code> + <code>P00J_PolarMirrorCylinder</code> cylinders (<a href="sdk/wasm/sim_cylinders.wasm" download><code>sim_cylinders.wasm</code></a>, zero float, per-sim halve-and-square <code>k ∈ {2..6}</code> for <code>16×–4,096×</code> error reduction). <strong>Every lab starts paused</strong> — pick a domain below and press Play or Step.</p>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
       <a class="next-pill" href="#protostar">Baby Star Collapse ↓</a>
       <a class="next-pill" href="#fusion-field">Fusion Donut (W7-X) ↓</a>
@@ -124,7 +124,7 @@
     </div>
   </section>
 
-  <p class="story-lead">All 7 labs share zero JS math fallbacks — every SBP32 and Polar16 calculation executes directly inside freestanding <code>.wasm</code> modules linked against <code>sdk/c/sbp.c</code>.</p>
+  <p class="story-lead">10 interactive labs: pure-integer zero-float <code>md_sbp.wasm</code> and Coq-extracted <code>sim_cylinders.wasm</code> alongside hybrid SBP + <code>sdk/c/sbp.c</code> WebAssembly labs and the pure-integer JS AlphaFold cylinder.</p>
 
   <!-- Physics Lab 1: Baby Star Collapse (real sdk/c/sbp.h protostar_mhd.wasm) -->
   <section class="panel" id="protostar" aria-labelledby="proto-h">
@@ -301,7 +301,7 @@
         <div class="proto-kpis">
           <div class="proto-kpi"><div class="k">Sum Error</div><div class="v" id="kin-drift">0.0e+0</div></div>
           <div class="proto-kpi"><div class="k">Rebases</div><div class="v" id="kin-beta">0</div></div>
-          <div class="proto-kpi"><div class="k">Steps</div><div class="v" id="kin-steps">0</div></div>
+          <div class="proto-kpi"><div class="k">SBP Ops</div><div class="v" id="kin-steps">0</div></div>
         </div>
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
           <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Stiff <strong>Robertson</strong> ODE inside <code>sdk/wasm/chem_suite.wasm</code> (<code>82 KB</code>, linked against unmodified <code>sdk/c/sbp.c</code> + <code>sbp_ieee.c</code>, up to <code>1,500</code> time points). Backward Euler Newton with <strong>no silent mass normalization</strong> — <code>SBP32</code> achieves <code>sum_err = 4.77e-7</code> vs <code>IEEE32 = 4.51e-7</code>; <code>Polar16</code> shows real 16-bit drift (<code>9.56e-3</code>, <code>886</code> rebases).</p>
@@ -397,8 +397,8 @@
         <div class="proto-kpis">
           <div class="proto-kpi"><div class="k">Total Wave</div><div class="v" id="qm-norm">—</div></div>
           <div class="proto-kpi"><div class="k">Wave Error</div><div class="v" id="qm-drift">0.00%</div></div>
-          <div class="proto-kpi"><div class="k">Snuck Through</div><div class="v" id="qm-trans">0.0%</div></div>
-          <div class="proto-kpi"><div class="k">Bounced Back</div><div class="v" id="qm-refl">0.0%</div></div>
+          <div class="proto-kpi"><div class="k">Energy / Norm</div><div class="v" id="qm-trans">0.00</div></div>
+          <div class="proto-kpi"><div class="k">Rebases</div><div class="v" id="qm-refl">0</div></div>
         </div>
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
           <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5"><code>39×39</code> (<code>1,521</code> cells) 2D time-dependent <strong>Schrödinger equation</strong> using norm-preserving <strong>Visscher staggered leapfrog</strong> (<code>SBP32</code>/<code>IEEE32</code>) and <strong>Strang-split unitary <code>sbp_polar_mul</code></strong> phase rotation (<code>Polar16</code>, zero double-counted potential).</p>
@@ -502,9 +502,9 @@
           </label>
         </div>
         <div class="proto-kpis">
-          <div class="proto-kpi"><div class="k">pH Right Now</div><div class="v" id="eq-ph">4.76</div></div>
-          <div class="proto-kpi"><div class="k">Acid Strength</div><div class="v" id="eq-h">—</div></div>
-          <div class="proto-kpi"><div class="k">Tipping Strength</div><div class="v" id="eq-ka">—</div></div>
+          <div class="proto-kpi"><div class="k">Half-Eq pH</div><div class="v" id="eq-ph">4.76</div></div>
+          <div class="proto-kpi"><div class="k">Ka(T)</div><div class="v" id="eq-h">—</div></div>
+          <div class="proto-kpi"><div class="k">Free Energy (kJ)</div><div class="v" id="eq-ka">—</div></div>
           <div class="proto-kpi"><div class="k">Enzyme Speed</div><div class="v" id="eq-v">—</div></div>
         </div>
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
@@ -626,7 +626,7 @@
           <div class="proto-kpi"><div class="k">Round</div><div class="v" id="ff-iter">0</div></div>
         </div>
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
-          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Freestanding <code>sdk/wasm/fluid_kerr.wasm</code> (<code>-msimd128</code>, zero JS imports), linked directly against unmodified <code>sdk/c/sbp.c</code> and <code>sdk/c/sbp_ieee.c</code>. 2D staggered <strong>MAC-grid</strong> incompressible Navier–Stokes (<code>96×64 = 6,144</code> cells) with semi-Lagrangian advection, 16-iter Gauss–Seidel pressure projection (<code>∇·u ≈ 0</code>), and pressure-gradient velocity update via <code>sbp_log_offset_sub</code> / <code>sbp_polar_mul</code>.</p>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Freestanding <code>sdk/wasm/fluid_kerr.wasm</code> (<code>28 KB</code>, <code>-msimd128</code>, zero JS imports), linked directly against unmodified <code>sdk/c/sbp.c</code> and <code>sdk/c/sbp_ieee.c</code>. 2D staggered <strong>MAC-grid</strong> incompressible Navier–Stokes (<code>96×64 = 6,144</code> cells) with semi-Lagrangian advection, 16-iter Gauss–Seidel pressure projection (<code>∇·u ≈ 0</code>), and pressure-gradient velocity update via <code>sbp_log_offset_sub</code>.</p>
           <label class="field" style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;font-size:12.5px"><input type="checkbox" data-ieee-toggle="ff-eng"> <span>Compare IEEE32 (Float) reference mode</span></label>
           <p id="ff-tech-raw" style="margin:6px 0 0;font-size:12px;font-family:var(--mono,ui-monospace,monospace);color:var(--ink2)"></p>
         </details>
@@ -685,11 +685,11 @@
         <div class="proto-kpis">
           <div class="proto-kpi"><div class="k">Fastest</div><div class="v" id="kbh-vmax">—</div></div>
           <div class="proto-kpi"><div class="k">Closest</div><div class="v" id="kbh-rmin">—</div></div>
-          <div class="proto-kpi"><div class="k">Angle Word</div><div class="v" id="kbh-ang">—</div></div>
-          <div class="proto-kpi"><div class="k">Stretch Drift</div><div class="v" id="kbh-drift">0 (Exact)</div></div>
+          <div class="proto-kpi"><div class="k">Rebases</div><div class="v" id="kbh-ang">—</div></div>
+          <div class="proto-kpi"><div class="k">SBP Ops</div><div class="v" id="kbh-drift">—</div></div>
         </div>
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
-          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Freestanding <code>sdk/wasm/fluid_kerr.wasm</code> (<code>30 KB</code>, <code>-msimd128</code>, zero JS imports), linked directly against unmodified <code>sdk/c/sbp.c</code> and <code>sdk/c/sbp_ieee.c</code>. Exact Cartesian <strong>Kerr–Schild metric</strong> (<code>g<sub>μν</sub> = η<sub>μν</sub> + 2 H l<sub>μ</sub> l<sub>ν</sub></code>, <code>M = 1.0</code>, <code>a* ∈ [0, 0.99]</code>, outer horizon <code>r_+ = M(1 + √(1−a*²))</code>) plus pairwise softened N-body gravity among <strong>9 bodies</strong> (<strong>3× Solar</strong>, <strong>3× Jupiter</strong>, <strong>2× Earth</strong>, <strong>1× Mercury</strong>; <code>36</code> pairs/step) evaluated via real <code>sbp_unit_mul</code> and <code>sbp_log_offset_add</code>/<code>sub</code>.</p>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Freestanding <code>sdk/wasm/fluid_kerr.wasm</code> (<code>28 KB</code>, <code>-msimd128</code>, zero JS imports), linked directly against unmodified <code>sdk/c/sbp.c</code> and <code>sdk/c/sbp_ieee.c</code>. Conservative Cartesian <strong>Kerr–Schild</strong> radial gravity (<code>r⁴ + a²z²</code> denominator, <code>M = 1.0</code>, <code>a* ∈ [0, 0.99]</code>, outer horizon <code>r_+ = M(1 + √(1−a*²))</code>), GR perihelion precession, and energy-conserving Lense–Thirring frame-dragging (<code>v × B_g</code>) plus pairwise softened N-body gravity among <strong>9 bodies</strong> (<strong>3× Solar</strong>, <strong>3× Jupiter</strong>, <strong>2× Earth</strong>, <strong>1× Mercury</strong>; <code>36</code> pairs/step) evaluated via real <code>sbp_unit_mul</code> and <code>sbp_log_offset_add</code>/<code>sub</code>.</p>
           <label class="field" style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;font-size:12.5px"><input type="checkbox" data-ieee-toggle="kbh-eng"> <span>Compare IEEE32 (Float) reference mode</span></label>
           <p id="kbh-tech-raw" style="margin:6px 0 0;font-size:12px;font-family:var(--mono,ui-monospace,monospace);color:var(--ink2)"></p>
         </details>
@@ -905,7 +905,7 @@
   let pmYaw = 0.55, pmPitch = 0.48, pmDrag = false, pmLx = 0, pmLy = 0;
   const pCanvas = $("proto-canvas");
   const pCtx = pCanvas.getContext("2d");
-  const PM_STAGES = ["Blows Away", "Collapsing", "Warm Core", "Star Ignited!", "Twin Jets!"];
+  const PM_STAGES = ["Collapsing", "Warm Core", "Twin Jets!", "Star Ignited!", "Balanced"];
   const PM_PRESETS = {
     ignition: { mass: 3.2, temp: 10, omega: 0.25, b0: 0.35 },
     magjet:   { mass: 3.5, temp: 10, omega: 0.45, b0: 0.90 },
@@ -977,14 +977,14 @@
         pCtx.stroke();
       }
     }
-    $("proto-stage").textContent = PM_STAGES[Math.max(0, Math.min(4, Math.round(d[11])))] || String(d[11]);
+    $("proto-stage").textContent = PM_STAGES[Math.max(0, Math.min(4, Math.round(d[7])))] || String(d[7]);
     $("proto-time").textContent = d[0].toFixed(3);
     $("proto-rho").textContent = d[1].toFixed(2);
     $("proto-tc").textContent = `${d[2].toFixed(1)} K`;
-    $("proto-bmax").textContent = d[5].toFixed(2);
-    $("proto-dm").textContent = `${d[6] >= 0 ? "+" : ""}${d[6].toFixed(2)}%`;
-    $("proto-divb").textContent = d[9].toExponential(1);
-    $("proto-beta").textContent = String(Math.round(d[10]));
+    $("proto-bmax").textContent = d[3].toFixed(2);
+    $("proto-dm").textContent = `${d[5] >= 0 ? "+" : ""}${d[5].toFixed(2)}%`;
+    $("proto-divb").textContent = d[4].toExponential(1);
+    $("proto-beta").textContent = String(Math.round(d[9]));
   };
   const pmInit = () => {
     if (!pm) return;
@@ -1029,8 +1029,8 @@
   const kinCtx = $("kin-canvas").getContext("2d");
   const kinDraw = () => {
     if (!chem) return;
-    const d = new Float32Array(chem.memory.buffer, chem.kin_ptr_diag(), 10);
-    const n = Math.max(1, Math.round(d[9]));
+    const d = new Float32Array(chem.memory.buffer, chem.kin_ptr_diag(), 8);
+    const n = Math.max(1, Math.round(chem.kin_get_len ? chem.kin_get_len() : d[7]));
     const A = new Float32Array(chem.memory.buffer, chem.kin_ptr_A(), n);
     const B = new Float32Array(chem.memory.buffer, chem.kin_ptr_B(), n);
     const C = new Float32Array(chem.memory.buffer, chem.kin_ptr_C(), n);
@@ -1054,7 +1054,7 @@
     $("kin-beta").textContent = String(Math.round(d[5]));
     $("kin-steps").textContent = String(Math.round(d[6]));
   };
-  const kinInit = () => { if (!chem) return; chem.kin_init(parseInt($("kin-eng").value, 10), 0.04, 3e7, 1e4); kinDraw(); };
+  const kinInit = () => { if (!chem) return; chem.kin_init(parseInt($("kin-eng").value, 10)); kinDraw(); };
   const kinTick = () => { if (!chem) return; chem.kin_step(1); kinDraw(); };
   const kinRun = makeRunner($("kin-toggle"), 60, kinTick);
   $("kin-step").addEventListener("click", () => { kinRun.stop(); kinTick(); });
@@ -1128,7 +1128,7 @@
   const qmInit = () => {
     if (!chem) return;
     $("qm-k0-lbl").textContent = Number($("qm-k0").value).toFixed(2);
-    chem.qm_init(parseInt($("qm-eng").value, 10), qmPreset, parseFloat($("qm-k0").value));
+    chem.qm_init(parseInt($("qm-eng").value, 10), qmPreset);
     qmDraw();
   };
   const qmTick = () => { if (!chem) return; chem.qm_step(1); qmDraw(); };
@@ -1251,30 +1251,30 @@
     const t = parseFloat($("eq-temp").value), pka = parseFloat($("eq-pka").value), vol = parseFloat($("eq-vol").value), inh = parseFloat($("eq-inh").value);
     $("eq-temp-lbl").textContent = t.toFixed(0); $("eq-pka-lbl").textContent = pka.toFixed(2);
     $("eq-vol-lbl").textContent = vol.toFixed(0); $("eq-inh-lbl").textContent = inh.toFixed(1);
-    chem.eq_compute(parseInt($("eq-eng").value, 10), t, pka, vol, inh);
-    const ph = new Float32Array(chem.memory.buffer, chem.eq_ptr_ph(), 48);
-    const mm = new Float32Array(chem.memory.buffer, chem.eq_ptr_mm(), 48);
-    const d  = new Float32Array(chem.memory.buffer, chem.eq_ptr_diag(), 6);
+    chem.eq_compute(parseInt($("eq-eng").value, 10), t, pka, vol - 50.0, 100.0, Math.max(1.0, inh * 10.0));
+    const ph = new Float32Array(chem.memory.buffer, chem.eq_ptr_ph(), 101);
+    const mm = new Float32Array(chem.memory.buffer, chem.eq_ptr_mm(), 101);
+    const d  = new Float32Array(chem.memory.buffer, chem.eq_ptr_diag(), 8);
     eqCtx.fillStyle = "#04070e"; eqCtx.fillRect(0, 0, 380, 220);
     eqCtx.strokeStyle = "rgba(148,163,184,0.22)"; eqCtx.strokeRect(24, 12, 344, 186);
     const plot = (arr, maxV, col) => {
       eqCtx.strokeStyle = col; eqCtx.lineWidth = 2.2; eqCtx.beginPath();
-      for (let i = 0; i < 48; i++) {
-        const x = 24 + (i / 47) * 344, y = 198 - Math.min(1, arr[i] / maxV) * 186;
+      for (let i = 0; i < 101; i++) {
+        const x = 24 + (i / 100) * 344, y = 198 - Math.min(1, arr[i] / maxV) * 186;
         if (i === 0) eqCtx.moveTo(x, y); else eqCtx.lineTo(x, y);
       }
       eqCtx.stroke();
     };
     plot(ph, 14.0, "#38bdf8"); plot(mm, 120.0, "#34d399");
-    $("eq-ph").textContent = d[0].toFixed(2); $("eq-h").textContent = d[1].toExponential(2);
-    $("eq-ka").textContent = d[2].toExponential(2); $("eq-v").textContent = d[3].toFixed(2);
+    $("eq-ph").textContent = d[3].toFixed(2); $("eq-h").textContent = d[1].toExponential(2);
+    $("eq-ka").textContent = d[2].toFixed(2); $("eq-v").textContent = d[4].toFixed(2);
   };
   $("eq-calc").addEventListener("click", eqDraw);
   $("eq-eng").addEventListener("change", eqDraw);
   ["eq-temp", "eq-pka", "eq-vol", "eq-inh"].forEach((id) => $(id).addEventListener("input", eqDraw));
-  fetch("sdk/wasm/chem_suite.wasm?v=3")
+  fetch("sdk/wasm/chem_suite.wasm?v=4")
     .then((r) => r.arrayBuffer()).then((b) => WebAssembly.instantiate(b, {}))
-    .then(({ instance }) => { chem = instance.exports; kinInit(); gsInit(); qmInit(); mdInit(); eqDraw(); })
+    .then(({ instance }) => { chem = instance.exports; kinInit(); gsInit(); qmInit(); eqDraw(); })
     .catch((err) => console.error("Chem WASM failed to load:", err));
 
   // ---- AlphaFold-Style CASP Folding Loop (real sdk/science/js/alphafold_cylinder.js, paused on load) ----
@@ -1637,7 +1637,7 @@
     $("kbh-vmax").textContent = diag[4].toFixed(2);
     $("kbh-rmin").textContent = diag[5] > 0 ? diag[5].toFixed(2) : "—";
     $("kbh-ang").textContent = `${Math.round(diag[6])}`;
-    $("kbh-drift").textContent = `${Math.round(diag[7])} ops`;
+    $("kbh-drift").textContent = `${Math.round(diag[7])}`;
     $("kbh-tech-raw").textContent = `WASM Kerr–Schild: a*=${a.toFixed(2)} · r_+=${rh.toFixed(3)} · rebases=${Math.round(diag[6])} · sbp_ops=${Math.round(diag[7])} · 9 bodies (3☉ + 3J + 2⊕ + 1☿)`;
   };
   const kbhPushTrails = () => {
@@ -1678,7 +1678,7 @@
   kbhCanvas.addEventListener("pointerup", () => { kbhDrag = false; });
   kbhCanvas.addEventListener("pointercancel", () => { kbhDrag = false; });
 
-  fetch("sdk/wasm/fluid_kerr.wasm?v=2")
+  fetch("sdk/wasm/fluid_kerr.wasm?v=3")
     .then((r) => r.arrayBuffer())
     .then((b) => WebAssembly.instantiate(b, {}))
     .then((m) => { fk = m.instance.exports; ffInit(); kbhInit(); })
