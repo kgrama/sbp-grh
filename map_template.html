@@ -434,13 +434,14 @@
       </ul>
     </details>
 
-    <h2 id="llm-ext">Step 3: 11 Ready-to-Use Add-On Tools for Smarter AI</h2>
+    <h2 id="llm-ext">Step 3: 12 Ready-to-Use Add-On Tools for Smarter AI</h2>
     <p class="sub" style="margin:0 0 10px">Each add-on tool is a tiny, standalone whole-number file that plugs straight into the toolbox — zero decimal math and zero extra libraries.</p>
     <div class="tbl-wrap"><table>
       <thead>
         <tr><th>Add-On Tool</th><th>What It Does in Plain English</th></tr>
       </thead>
       <tbody>
+        <tr><td><a href="sdk/ml/sbp_cnn_rnn.h" download><strong>Picture, Memory &amp; Grid Builders</strong></a><br><small><code>sbp_cnn_rnn.h</code></small></td><td>Ready-made building blocks for <strong>CNN</strong> picture filters &amp; shrinking, <strong>RNN / GRU / LSTM</strong> step-by-step memory, and <strong>4D Tensor</strong> grids — all in 1-byte and 2-byte SBP and Polar boxes.</td></tr>
         <tr><td><a href="sdk/ml/sbp_oracle.h" download><strong>Fast Clue Finder</strong></a><br><small><code>sbp_oracle.h</code></small></td><td>Peeks at a tiny 12-byte clue per row to spot the best matching words first before doing full math.</td></tr>
         <tr><td><a href="sdk/ml/sbp_diffusion.h" download><strong>Multi-Word Checker</strong></a><br><small><code>sbp_diffusion.h</code></small></td><td>Checks a whole row of guessed words at once and guarantees at least one word moves forward every turn.</td></tr>
         <tr><td><a href="sdk/ml/sbp_self_mtp.h" download><strong>Look-Ahead Guesser</strong></a><br><small><code>sbp_self_mtp.h</code></small></td><td>Lets the AI guess up to 8 next words ahead by itself, keep the right ones, and rewind the rest.</td></tr>
@@ -454,6 +455,15 @@
         <tr><td><a href="sdk/ml/sbp_mtp_affine.h" download><strong>Quick Score Alignment</strong></a><br><small><code>sbp_mtp_affine.h</code></small></td><td>Lines up guessed scores with exact scores and decides when a close guess is good enough to keep.</td></tr>
       </tbody>
     </table></div>
+    <details class="tech-drawer"><summary>Technical details: CNN, RNN &amp; Tensor primitives (SBP8, SBP16, Polar8, Polar16)</summary>
+      <p class="sub" style="margin-top:8px">Header: <a href="sdk/ml/sbp_cnn_rnn.h"><code>sdk/ml/sbp_cnn_rnn.h</code></a> · Test: <a href="sdk/ml/test_cnn_rnn.c"><code>sdk/ml/test_cnn_rnn.c</code></a> (<code>gcc -O2 -Wall -Wextra -Werror</code>, pure <code>uint32_t</code>/<code>int32_t</code>, zero <code>float</code>/<code>double</code>/<code>uint64_t</code>).</p>
+      <ul style="margin:6px 0 0;padding-left:20px;font-size:13.5px;line-height:1.55;color:var(--ink2)">
+        <li><strong>Tensor (up to 4D strided views):</strong> <code>sbp_tensor_make_contig</code>, <code>sbp_tensor_numel</code>, <code>sbp_tensor_offset</code>, <code>transpose2d</code>, <code>broadcast_add</code>, <code>reduce_sum</code>, <code>reduce_max</code> (<code>SBP8</code>/<code>SBP16</code>), <code>hadamard</code> (<code>SBP8</code>, <code>SBP16</code>, <code>Polar8(4:4)</code>, <code>Polar16(8:8)</code>).</li>
+        <li><strong>CNN:</strong> General <code>kH×kW</code> strided <code>conv2d</code> (<code>SBP8</code>, <code>SBP16</code>, <code>Polar8(7:1)</code>, <code>Polar16(8:8)</code>) and <code>maxpool2d</code> (<code>SBP8</code>, <code>SBP16</code>).</li>
+        <li><strong>RNN / GRU / LSTM:</strong> <code>sbp_rnn_step</code> (<code>SBP8</code>, <code>SBP16</code>, <code>Polar8(4:4)</code>, <code>Polar16(8:8)</code>), <code>sbp_gru_step_sbp16</code>, and <code>sbp_lstm_step_sbp16</code>.</li>
+        <li><strong>Verified test parity:</strong> <code>pool8=0xFE pool16=0x8EA0 p8=0x7F p16=0x8000 h8=0x98 h16=0x8600 hp8=0x80 hp16=0x8000 gru=0x9800 lstm=(0x8900,0x8D00)</code>.</li>
+      </ul>
+    </details>
 
     <h2 id="llm-artifacts">Download the Code</h2>
     <div class="entries">
