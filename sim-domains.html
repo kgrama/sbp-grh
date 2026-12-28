@@ -408,19 +408,20 @@
     </div>
   </section>
 
-  <!-- Chemistry Lab 4: 3D Lennard-Jones Molecular Dynamics -->
+  <!-- Chemistry Lab 4: Zero-Float Pure-Integer SBP Mini-LAMMPS (1,500 atoms) -->
   <section class="panel" id="chem-md" aria-labelledby="md-h">
-    <div class="kicker">Chemistry Lab 4 · Real sdk/c/sbp.h · 36 Bouncing Atoms</div>
+    <div class="kicker">Chemistry Lab 4 · Zero-Float SBP Mini-LAMMPS · 1,500 Bouncing Atoms</div>
     <h2 id="md-h">Melt a Crystal Into Liquid and Gas <a href="#chem-md" aria-label="Link to bouncing atoms" style="font-size:14px;opacity:.65;text-decoration:none">#</a></h2>
-    <p class="lead" style="margin-bottom:12px">1,500 atoms pull together when nearby and push apart when crowded inside a 3D box. Turn up the heat to melt a tight crystal into a liquid and then a zooming gas. Watch the bar chart flatten as the atoms spread out.</p>
+    <p class="lead" style="margin-bottom:12px">1,500 atoms pull together when nearby and push apart when crowded inside a 3D box — drag the box to spin around it, switch force rules, turn up the heat, or hit <strong>Shockwave</strong> to blast the center.</p>
     <div class="proto-grid">
       <div>
-        <canvas id="md-canvas" class="proto-canvas" width="360" height="260" aria-label="3D box of 1500 bouncing atoms"></canvas>
+        <canvas id="md-canvas" class="proto-canvas" width="360" height="260" style="cursor:grab" aria-label="3D box of 1500 bouncing atoms"></canvas>
         <canvas id="md-gr-canvas" class="proto-canvas" width="360" height="88" style="margin-top:8px" aria-label="Bar chart of atom spacing distances"></canvas>
         <div class="proto-presets">
           <button type="button" class="preset-btn" data-md-preset="crystal">Crystal</button>
           <button type="button" class="preset-btn" data-md-preset="liquid">Liquid</button>
           <button type="button" class="preset-btn" data-md-preset="gas">Gas</button>
+          <button type="button" class="preset-btn" id="md-shock">Shockwave</button>
         </div>
       </div>
       <div class="proto-controls">
@@ -431,8 +432,8 @@
           <label class="field" for="md-eng" style="flex-direction:row;align-items:center;gap:6px;margin-left:auto">
             <span>Math Engine</span>
             <select id="md-eng" style="font-size:13px;padding:6px 8px">
-              <option value="0" selected>SBP32 (Real SDK)</option>
-              <option value="1">Polar16 (Real SDK)</option>
+              <option value="0" selected>SBP32 (Pure Int)</option>
+              <option value="1">Polar16 (Pure Int)</option>
             </select>
           </label>
         </div>
@@ -440,16 +441,23 @@
           <label class="field" for="md-t">Target Heat <code id="md-t-lbl">1.00</code>
             <input id="md-t" type="range" min="0.20" max="3.00" step="0.05" value="1.00">
           </label>
+          <label class="field" for="md-pot">Force Law
+            <select id="md-pot" style="font-size:13px;padding:6px 8px">
+              <option value="0" selected>Lennard-Jones (Gas/Liquid)</option>
+              <option value="1">Soft Bounce (WCA)</option>
+              <option value="2">Morse Crystal (Stiff)</option>
+            </select>
+          </label>
         </div>
         <div class="proto-kpis">
           <div class="proto-kpi"><div class="k">Heat Right Now</div><div class="v" id="md-tinst">1.00</div></div>
-          <div class="proto-kpi"><div class="k">Motion Energy</div><div class="v" id="md-ke">—</div></div>
+          <div class="proto-kpi"><div class="k">Pressure</div><div class="v" id="md-press">—</div></div>
           <div class="proto-kpi"><div class="k">Stored Energy</div><div class="v" id="md-pe">—</div></div>
-          <div class="proto-kpi"><div class="k">Rebases</div><div class="v" id="md-beta">0</div></div>
+          <div class="proto-kpi"><div class="k">SBP Ops</div><div class="v" id="md-beta">0</div></div>
         </div>
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
-          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5"><code>1,500</code> Argon-like atoms (<code>L = 16.0σ</code>, <code>7×7×7</code> cell linked-list) with Velocity Verlet integration, shell-volume-normalized <code>g(r)</code> (<code>4πr²dr</code>). Pairwise Lennard–Jones forces and potential energy run through real <code>SBP32</code>/<code>Polar16</code> ops (<code>Polar16</code> auto-rebases its <code>pe_fmt</code> accumulator).</p>
-          <label class="field" style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;font-size:12.5px"><input type="checkbox" data-ieee-toggle="md-eng"> <span>Compare IEEE32 (Float) reference mode</span></label>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Standalone freestanding <code>sdk/wasm/md_sbp.wasm</code> (<code>23 KB</code>, <code>-msimd128</code>, <strong>zero <code>float</code>, zero <code>double</code>, zero <code>sbp_ieee.c</code></strong>), linked strictly against unmodified <code>sdk/c/sbp.c</code>. Simulates <code>1,500</code> atoms in a <code>16σ</code> periodic 3D box using a <code>7×7×7</code> cell linked-list, integer Velocity Verlet, and direct <code>Int32Array</code> canvas exports (<code>6 ms/step</code>).</p>
+          <p id="md-tech-raw" style="margin:6px 0 0;font-size:12px;font-family:var(--mono,ui-monospace,monospace);color:var(--ink2)"></p>
         </details>
       </div>
     </div>
@@ -1134,59 +1142,108 @@
     qmPreset = parseInt(b.dataset.qmPreset, 10); qmInit();
   }));
 
-  const mdCtx = $("md-canvas").getContext("2d");
+  // ---- Lab 6: Zero-Float Pure-Integer SBP Mini-LAMMPS (sdk/wasm/md_sbp.wasm) ----
+  let mdMod = null;
+  const mdCanvas = $("md-canvas");
+  const mdCtx = mdCanvas.getContext("2d");
   const mdGrCtx = $("md-gr-canvas").getContext("2d");
   const MD_PRESETS = { crystal: 0.30, liquid: 1.00, gas: 2.50 };
+  let mdYaw = 0.55, mdPitch = 0.42, mdDrag = false, mdLx = 0, mdLy = 0;
   const mdDraw = () => {
-    if (!chem) return;
-    const n = chem.md_get_n(), L = chem.md_get_box();
-    const xs = new Float32Array(chem.memory.buffer, chem.md_ptr_x(), n);
-    const ys = new Float32Array(chem.memory.buffer, chem.md_ptr_y(), n);
-    const zs = new Float32Array(chem.memory.buffer, chem.md_ptr_z(), n);
-    const sp = new Float32Array(chem.memory.buffer, chem.md_ptr_spd(), n);
-    const gr = new Float32Array(chem.memory.buffer, chem.md_ptr_gr(), 24);
-    const d  = new Float32Array(chem.memory.buffer, chem.md_ptr_diag(), 6);
-    mdCtx.fillStyle = "#04070e"; mdCtx.fillRect(0, 0, 360, 260);
-    const sc = 42 * (4.6 / L);
-    const rad = Math.max(1.8, 6.5 * (4.6 / L));
+    if (!mdMod) return;
+    const n = mdMod.md_get_n(), L = mdMod.md_get_box(), bins = mdMod.md_get_gr_bins();
+    const buf = mdMod.memory.buffer;
+    const xs = new Int32Array(buf, mdMod.md_ptr_ix(), n);
+    const ys = new Int32Array(buf, mdMod.md_ptr_iy(), n);
+    const zs = new Int32Array(buf, mdMod.md_ptr_iz(), n);
+    const sp = new Int32Array(buf, mdMod.md_ptr_ispd(), n);
+    const gr = new Int32Array(buf, mdMod.md_ptr_igr(), bins);
+    const d  = new Int32Array(buf, mdMod.md_ptr_idiag(), 8);
+    const w = mdCanvas.width, h = mdCanvas.height;
+    mdCtx.fillStyle = "#04070e"; mdCtx.fillRect(0, 0, w, h);
+    const cy = Math.cos(mdYaw), sy = Math.sin(mdYaw), cp = Math.cos(mdPitch), spc = Math.sin(mdPitch);
+    const half = L * 0.5, sc = 128 / half;
+    const proj = (x, y, z) => {
+      const cx = (x - half) / half, cy0 = (y - half) / half, cz = (z - half) / half;
+      const rx = cx * cy - cy0 * sy, ry = cx * sy + cy0 * cy;
+      const py = ry * spc - cz * cp, pz = ry * cp + cz * spc;
+      const ps = 1 / (1 + pz * 0.25);
+      return { sx: w * 0.5 + rx * 92 * ps, sy: h * 0.5 + py * 92 * ps, depth: pz, ps };
+    };
+    // 3D periodic wireframe box
+    const corners = [
+      [0,0,0],[L,0,0],[L,L,0],[0,L,0],
+      [0,0,L],[L,0,L],[L,L,L],[0,L,L],
+    ].map((c) => proj(c[0], c[1], c[2]));
+    const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+    mdCtx.strokeStyle = "rgba(148,163,184,0.28)"; mdCtx.lineWidth = 1;
+    mdCtx.beginPath();
+    for (const [a, b] of edges) { mdCtx.moveTo(corners[a].sx, corners[a].sy); mdCtx.lineTo(corners[b].sx, corners[b].sy); }
+    mdCtx.stroke();
     const atoms = [];
     for (let i = 0; i < n; i++) {
-      const cx = xs[i] - L * 0.5, cy = ys[i] - L * 0.5, cz = zs[i] - L * 0.5;
-      atoms.push({ sx: 180 + (cx * 0.86 - cy * 0.5) * sc, sy: 130 + ((cx * 0.5 + cy * 0.86) * 0.45 - cz * 0.88) * sc, depth: cx * 0.5 + cy * 0.86, v: sp[i] });
+      const p = proj(xs[i], ys[i], zs[i]);
+      atoms.push({ sx: p.sx, sy: p.sy, depth: p.depth, r: Math.max(1.4, 2.5 * p.ps), v: sp[i] });
     }
     atoms.sort((a, b) => b.depth - a.depth);
     for (const a of atoms) {
-      const t = Math.min(1, a.v / 3.0);
+      const t = Math.min(1, a.v / 900);
       mdCtx.fillStyle = `rgb(${Math.floor(70 + t * 185)},${Math.floor(170 - t * 60)},${Math.floor(255 - t * 170)})`;
-      mdCtx.beginPath(); mdCtx.arc(a.sx, a.sy, rad, 0, Math.PI * 2); mdCtx.fill();
+      mdCtx.beginPath(); mdCtx.arc(a.sx, a.sy, a.r, 0, Math.PI * 2); mdCtx.fill();
     }
     mdGrCtx.fillStyle = "#04070e"; mdGrCtx.fillRect(0, 0, 360, 88);
-    let maxG = 0.5; for (let i = 0; i < 24; i++) if (gr[i] > maxG) maxG = gr[i];
-    for (let i = 0; i < 24; i++) {
+    let maxG = 1; for (let i = 0; i < bins; i++) if (gr[i] > maxG) maxG = gr[i];
+    const bw = 340 / bins;
+    for (let i = 0; i < bins; i++) {
       const bh = (gr[i] / maxG) * 64;
-      mdGrCtx.fillStyle = "#38bdf8"; mdGrCtx.fillRect(10 + i * (340 / 24), 76 - bh, (340 / 24) - 2, bh);
+      mdGrCtx.fillStyle = "#38bdf8"; mdGrCtx.fillRect(10 + i * bw, 76 - bh, Math.max(1, bw - 1), bh);
     }
     mdGrCtx.fillStyle = "rgba(148,163,184,0.85)"; mdGrCtx.font = "10px system-ui, sans-serif";
-    mdGrCtx.fillText("Atom Spacing g(r) (Normalized by 4πr²dr)", 10, 12);
-    $("md-tinst").textContent = d[0].toFixed(2); $("md-ke").textContent = d[1].toFixed(1);
-    $("md-pe").textContent = d[2].toFixed(1); $("md-beta").textContent = String(Math.round(d[5]));
+    mdGrCtx.fillText(`Atom Spacing g(r) (${bins} integer bins, L=16σ)`, 10, 12);
+    $("md-tinst").textContent = (d[1] / 100).toFixed(2);
+    $("md-press").textContent = (d[7] / 1000).toFixed(2);
+    $("md-pe").textContent = String(d[3]);
+    $("md-beta").textContent = d[6].toLocaleString();
+    $("md-tech-raw").textContent = `Int32 exports · step=${d[0]} · KE=${d[2]} · PE=${d[3]} · E_tot=${d[4]} · rebases=${d[5]} · ops=${d[6]}`;
+    void sc;
   };
   const mdInit = () => {
-    if (!chem) return;
+    if (!mdMod) return;
+    const t100 = Math.round(parseFloat($("md-t").value) * 100);
     $("md-t-lbl").textContent = Number($("md-t").value).toFixed(2);
-    chem.md_init(parseInt($("md-eng").value, 10), parseFloat($("md-t").value), 4.6);
+    mdMod.md_init(parseInt($("md-eng").value, 10), t100);
+    mdMod.md_set_potential(parseInt($("md-pot").value, 10));
     mdDraw();
   };
-  const mdTick = () => { if (!chem) return; chem.md_step(1); mdDraw(); };
-  const mdRun = makeRunner($("md-toggle"), 50, mdTick);
+  const mdTick = () => { if (!mdMod) return; mdMod.md_step(1); mdDraw(); };
+  const mdRun = makeRunner($("md-toggle"), 40, mdTick);
   $("md-step").addEventListener("click", () => { mdRun.stop(); mdTick(); });
   $("md-reset").addEventListener("click", () => { mdRun.stop(); mdInit(); });
   $("md-eng").addEventListener("change", () => { mdRun.stop(); mdInit(); });
-  $("md-t").addEventListener("input", () => { $("md-t-lbl").textContent = Number($("md-t").value).toFixed(2); if (chem) chem.md_set_temp(parseFloat($("md-t").value)); });
+  $("md-pot").addEventListener("change", () => { if (mdMod) { mdMod.md_set_potential(parseInt($("md-pot").value, 10)); mdDraw(); } });
+  $("md-shock").addEventListener("click", () => { if (mdMod) { mdMod.md_shockwave(900); mdDraw(); } });
+  $("md-t").addEventListener("input", () => {
+    $("md-t-lbl").textContent = Number($("md-t").value).toFixed(2);
+    if (mdMod) { mdMod.md_set_temp(Math.round(parseFloat($("md-t").value) * 100)); mdDraw(); }
+  });
   document.querySelectorAll("[data-md-preset]").forEach((b) => b.addEventListener("click", () => {
     const T = MD_PRESETS[b.dataset.mdPreset]; if (!T) return;
-    $("md-t").value = T; $("md-t-lbl").textContent = T.toFixed(2); if (chem) chem.md_set_temp(T);
+    $("md-t").value = T; $("md-t-lbl").textContent = T.toFixed(2);
+    if (mdMod) { mdMod.md_set_temp(Math.round(T * 100)); mdDraw(); }
   }));
+  mdCanvas.addEventListener("pointerdown", (e) => { mdDrag = true; mdLx = e.clientX; mdLy = e.clientY; mdCanvas.setPointerCapture(e.pointerId); });
+  mdCanvas.addEventListener("pointermove", (e) => {
+    if (!mdDrag) return;
+    mdYaw += (e.clientX - mdLx) * 0.012; mdPitch = Math.max(-1.4, Math.min(1.4, mdPitch + (e.clientY - mdLy) * 0.01));
+    mdLx = e.clientX; mdLy = e.clientY; mdDraw();
+  });
+  mdCanvas.addEventListener("pointerup", () => { mdDrag = false; });
+  mdCanvas.addEventListener("pointercancel", () => { mdDrag = false; });
+  fetch("sdk/wasm/md_sbp.wasm?v=1")
+    .then((r) => r.arrayBuffer())
+    .then((b) => WebAssembly.instantiate(b, {}))
+    .then(({ instance }) => { mdMod = instance.exports; mdInit(); })
+    .catch((err) => { console.error("md_sbp.wasm load failed:", err); });
 
   const eqCtx = $("eq-canvas").getContext("2d");
   const eqDraw = () => {
