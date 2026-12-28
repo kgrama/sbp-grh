@@ -1,6 +1,5 @@
 /*
- * sbp_attn_ext.h — Attention sinks, clamped SwiGLU, partial RoPE & m3 top-K slots
- * Extracted from PTLF (ptlf_attn_sinks_glu.v, ptlf_rope_partial.v, ptlf_m3_top4.v).
+ * sbp_attn_ext.h — Attention sinks, clamped SwiGLU, partial RoPE & top-K slots
  * Pure 32-bit int / SBP16, zero float/double, zero uint64_t/int64_t.
  * License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
  */

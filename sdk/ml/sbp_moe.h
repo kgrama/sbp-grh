@@ -1,6 +1,5 @@
 /*
- * sbp_moe.h — Standalone 3D MoE flat expert addressing & routing helpers
- * Extracted from PTLF (logllama/docs/ptlf-spec/ptlf_moe.v) — pure 32-bit int.
+ * sbp_moe.h — Standalone 3D MoE flat expert addressing & routing helpers (pure 32-bit int)
  * License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
  */
 #ifndef SBP_MOE_H

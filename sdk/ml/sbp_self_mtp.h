@@ -1,7 +1,6 @@
 /*
  * sbp_self_mtp.h — Standalone 8-slot Self-MTP draft & verify state machine
- * Extracted from PTLF (logllama/ggml/src/ptlf/ptlf_graph.h tg_lmhead logic)
- * with zero external dependencies, zero float/double, zero uint64_t/int64_t.
+ * Zero external dependencies, zero float/double, zero uint64_t/int64_t.
  * License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
  */
 #ifndef SBP_SELF_MTP_H

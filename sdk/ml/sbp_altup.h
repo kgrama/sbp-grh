@@ -1,6 +1,5 @@
 /*
- * sbp_altup.h — Standalone AltUp multi-stream indexing, Laurel & PLE helpers
- * Extracted from PTLF (logllama/docs/ptlf-spec/ptlf_altup_ple.v) — pure 32-bit int.
+ * sbp_altup.h — Standalone AltUp multi-stream indexing, Laurel & PLE helpers (pure 32-bit int)
  * License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
  */
 #ifndef SBP_ALTUP_H

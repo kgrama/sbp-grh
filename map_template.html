@@ -363,92 +363,116 @@
   <article class="doc">
     <div class="sub-hero">
       <div>
-        <div class="kicker">SBP-ML SDK · Pure 32-Bit Integer · Default 16-Bit (or 8-Bit)</div>
-        <h1>Zero-Float AI &amp; ML Stack Across 6 Languages.</h1>
-        <p class="lead"><strong><code>sdk/ml/</code></strong> consolidates every AI/ML op onto one pure integer core grounded directly in <strong><code>P00F_TwoReadings.v</code></strong> and <strong><code>P00G_ReadingDomains.v</code></strong>: <strong>zero <code>float</code>, zero <code>double</code>, zero <code>uint64_t</code>, zero LUTs, and zero <code>exp</code>/<code>log</code>/<code>sin</code>/<code>cos</code>/<code>sqrt</code></strong>. Unsuffixed ops default to <strong>16-bit (<code>SBP16</code>)</strong> — or <strong>8-bit (<code>-DSBP_ML_DEFAULT_BITS=8</code>)</strong> — across <strong>5 formats</strong> plus explicit <code>8→16</code> mixed-precision APIs.</p>
+        <div class="kicker">AI &amp; Models · Plain Whole-Number Math</div>
+        <h1>Run AI With Plain Whole Numbers — Zero Decimals, Zero Cheat Sheets.</h1>
+        <p class="lead">Most AI programs use messy decimal numbers, giant cheat-sheet tables, and special calculator buttons. This toolbox does the everyday jobs inside an AI brain using <strong>only plain whole numbers</strong> — super fast, tiny in memory, and giving the <strong>exact same answer in 6 coding languages</strong> (C, C++, Rust, Go, Java, and JavaScript).</p>
         <div class="sub-hero-acts">
-          <a class="pdf-go" href="sdk/ml/sbp_ml.h" download>sbp_ml.h (C11)</a>
-          <a class="paper-pill" href="sdk/ml/bench_sbp_ml.c" download>Honest Bench (C)</a>
-          <a class="paper-pill" href="sdk/ml/test_sbp_ext.c" download>Standalone Extensions Tests</a>
+          <a class="pdf-go" href="sdk/ml/sbp_ml.h" download>Download Toolbox (C)</a>
+          <a class="paper-pill" href="sdk/ml/bench_sbp_ml.c" download>Speed Test (C)</a>
+          <a class="paper-pill" href="sdk/ml/test_sbp_ext.c" download>Add-On Tests (C)</a>
         </div>
       </div>
-      <div class="sub-hero-vis"><img src="assets/img/hero-llm.jpg" alt="Abstract illustration of rotary phase rings, butterfly mixing lattice, and layered tensor planes"></div>
+      <div class="sub-hero-vis"><img src="assets/img/hero-llm.jpg" alt="Abstract illustration of spinning arrows, mixing grids, and layered AI pathways"></div>
     </div>
 
-    <h2>Step 1: 5 Formats + Mixed Precision (<code>8→16</code>)</h2>
-    <p class="sub" style="margin:0 0 12px">All five formats use the exact same two-reading integer primitives from <code>P00F</code> / <code>P00G</code>: geometric mirror (<code>one</code>) for <code>mul</code>/<code>div</code>/<code>sqrt</code>, virtual sign mirror (<code>msb</code> / <code>msb−1</code>) for <code>add</code>/<code>sub</code>/<code>neg</code>, and modular angular line for rotations. Every boundary crossing returns an <code>int32_t</code> rebase delta (<code>beta</code>).</p>
+    <h2>Step 1: Two Ways to Pack a Number (Tiny Boxes &amp; Medium Boxes)</h2>
+    <p class="sub" style="margin:0 0 12px">Every number works like a map you can read in two ways — by street address (for adding and subtracting) or by compass direction (for multiplying, dividing, and spinning). When a number gets too big for its box, it zooms out automatically and stores a tiny note called <code>beta</code> to remember how many notches it moved.</p>
     <div class="entries" id="llm-overview">
       <div class="entry">
-        <div class="kicker">8-Bit Storage (1 B/weight)</div>
-        <h3><code>Polar8 (4:4)</code> · <code>Polar8 (7:1)</code> · <code>SBP8 (3:5)</code></h3>
-        <p><code>4:4</code> (4-bit ρ + 4-bit θ) gives <strong>0-LSB drift</strong> on RoPE and SSM. <code>7:1 θ₀=k·π</code> (1-bit sign + 7-bit ρ, <code>0</code> sentinel) runs real weights, GEMV/GEMM, Conv2D, and AdamW. <code>SBP8 (idx=3, lin=5)</code> handles signed dual-reading softmax and FWHT.</p>
+        <div class="kicker">Tiny 1-Byte Boxes (Saves Space)</div>
+        <h3>3 Compact Whole-Number Styles</h3>
+        <p><strong>Polar8</strong> stores a number like an arrow (length + direction), so spinning it thousands of times has <strong>zero wobble</strong>. Another 1-byte style gives extra room for AI dials (weights), image filters, and learning updates.</p>
       </div>
       <div class="entry">
-        <div class="kicker">16-Bit Default (2 B/weight)</div>
-        <h3><code>Polar16 (8:8)</code> · <code>SBP16 (4:12)</code></h3>
-        <p>Default word size (<code>SBP_ML_DEFAULT_BITS = 16</code>, configurable to <code>8</code>). Explicit mixed-precision APIs (<code>gemv_p8_71_to_sbp16</code>, <code>gemm_p8_71_to_sbp16</code>, <code>conv2d_3x3_p8_71_to_sbp16</code>, <code>kv_dot_p8_44_to_p16_88</code>, <code>softmax_sbp8_to_sbp16</code>) keep 1-byte storage with 2-byte accumulation.</p>
+        <div class="kicker">Medium 2-Byte Boxes (Default)</div>
+        <h3>Extra Room When Numbers Add Up</h3>
+        <p>By default, every AI helper uses tidy 2-byte boxes (and can switch to 1-byte boxes with one setting). You can also store weights in tiny 1-byte boxes and add them up inside roomy 2-byte boxes.</p>
       </div>
       <div class="entry">
-        <div class="kicker">6-Language Bit-Exact Parity</div>
-        <h3>C11 · C++17 · Rust · Go · Java 21 · JS</h3>
-        <p>Every port passes identical 500-step AdamW parity: <strong><code>Polar8(7:1)</code></strong> <code>w=0xCE</code>, <code>beta=(49, 85, 172)</code> and <strong><code>SBP16</code></strong> <code>w=0x2E02</code>, <code>beta=(−1919, 243, 461)</code> — zero floats, zero 64-bit ints, zero external dependencies.</p>
+        <div class="kicker">Same Answer Everywhere</div>
+        <h3>6 Languages, Bit-for-Bit Identical</h3>
+        <p>Run the exact same 500-step AI learning test in <strong>C, C++, Rust, Go, Java, and JavaScript</strong>, and all 6 land on the exact same final answer code — down to the last bit.</p>
       </div>
     </div>
+    <details class="tech-drawer"><summary>Technical details: 5 formats, mixed precision &amp; 6-language parity codes</summary>
+      <p class="sub" style="margin-top:8px">Grounded directly in <code>P00F_TwoReadings.v</code> and <code>P00G_ReadingDomains.v</code> (pure <code>uint32_t</code>/<code>int32_t</code> math, zero <code>float</code>, zero <code>double</code>, zero <code>uint64_t</code>, zero LUTs, zero <code>exp</code>/<code>log</code>/<code>sin</code>/<code>cos</code>/<code>sqrt</code>):</p>
+      <ul style="margin:6px 0 0;padding-left:20px;font-size:13.5px;line-height:1.55;color:var(--ink2)">
+        <li><strong>8-bit (1 B/w):</strong> <code>Polar8 (4:4)</code> (4-bit ρ + 4-bit θ), <code>Polar8 (7:1 θ₀=k·π)</code> (1-bit sign + 7-bit ρ, <code>0</code> sentinel), <code>SBP8 (idx=3, lin=5)</code>.</li>
+        <li><strong>16-bit default (2 B/w):</strong> <code>Polar16 (8:8)</code>, <code>SBP16 (idx=4, lin=12)</code> (<code>SBP_ML_DEFAULT_BITS = 16</code>, configurable to <code>8</code>).</li>
+        <li><strong>Mixed precision (<code>8→16</code>):</strong> <code>gemv_p8_71_to_sbp16</code>, <code>gemm_p8_71_to_sbp16</code>, <code>conv2d_3x3_p8_71_to_sbp16</code>, <code>kv_dot_p8_44_to_p16_88</code>, <code>softmax_sbp8_to_sbp16</code>.</li>
+        <li><strong>500-step AdamW parity (all 6 languages):</strong> <code>Polar8(7:1)</code> <code>w=0xCE</code>, <code>beta=(49, 85, 172)</code> · <code>SBP16</code> <code>w=0x2E02</code>, <code>beta=(−1919, 243, 461)</code>.</li>
+      </ul>
+    </details>
 
-    <h2 id="llm-bench">Step 2: Honest Measured Benchmarks (<code>sdk/ml/bench_sbp_ml.c</code>)</h2>
-    <p class="sub" style="margin:0 0 10px">Static audit confirms <strong>0</strong> code uses of <code>uint64_t</code>, <code>int64_t</code>, <code>float</code>, <code>double</code>, <code>exp</code>, <code>log</code>, <code>sin</code>, <code>cos</code>, or <code>sqrt</code> inside <code>sbp_ml.h</code> / <code>sbp_ml.c</code> (<code>gcc -O2 -Wall -Wextra -Werror</code>). All <code>llm/bench_*.c</code> files now call <code>sdk/ml/sbp_ml.h</code> directly.</p>
+    <h2 id="llm-bench">Step 2: Real Speed &amp; Accuracy Races</h2>
+    <p class="sub" style="margin:0 0 10px">We timed the everyday jobs inside an AI brain. A <strong>millisecond (ms)</strong> is one thousandth of a second, a <strong>microsecond (µs)</strong> is one millionth, and a <strong>nanosecond (ns)</strong> is one billionth. One <strong>multiply-and-add step</strong> is the basic building block of AI math.</p>
     <div class="tbl-wrap"><table>
       <thead>
-        <tr><th>Workload</th><th>SBP-ML Format</th><th>Measured Result</th><th>Baseline / Comparison</th></tr>
+        <tr><th>AI Job</th><th>What It Does</th><th>Whole-Number Result</th><th>Normal Computer Math</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>RoPE</strong> (<code>64×4,096</code>)</td><td><code>Polar8 (4:4)</code> / <code>Polar16 (8:8)</code></td><td><strong><code>2.32</code> / <code>1.78 ns/elem</code></strong>, <strong><code>0 LSB</code> drift</strong></td><td>FP32 sin/cos: <code>1.73 ns</code> (<code>|z|-1 = 3.247e-03</code>)</td></tr>
-        <tr><td><strong>GEMV</strong> (<code>256×256</code> = <code>65k</code> MACs)</td><td><code>Polar8 (7:1)</code> · <code>SBP8</code> · <code>P8→SBP16</code> · <code>SBP16</code></td><td><code>0.414</code> · <strong><code>0.130</code></strong> · <code>0.451</code> · <code>0.149 ms</code></td><td>FP32 (4 B/w): <code>0.038 ms</code></td></tr>
-        <tr><td><strong>Tiled GEMM</strong> (<code>64³</code> = <code>262k</code> MACs)</td><td><code>Polar8 (7:1)</code> · <code>P8→SBP16</code> · <code>SBP16</code></td><td><code>1.024</code> · <code>0.898</code> · <strong><code>0.515 ms</code></strong></td><td>FP32 (4 B/w): <code>0.019 ms</code></td></tr>
-        <tr><td><strong>Softmax</strong> (<code>L=512</code>, 0 <code>exp()</code>)</td><td><code>SBP8</code> · <code>SBP8→SBP16</code> · <code>SBP16</code></td><td><strong><code>2.33</code></strong> · <code>3.04</code> · <code>2.74 µs/call</code></td><td>Direct P00F dual-reading switch</td></tr>
-        <tr><td><strong>AdamW</strong> (<code>500</code> steps, pure int)</td><td><code>P8(4:4)</code> · <code>P8(7:1)</code> · <code>P16(8:8)</code> · <code>SBP16</code></td><td><code>46.43</code> · <code>23.44</code> · <code>25.75</code> · <strong><code>17.83 ns/step</code></strong></td><td>FP8 E4M3: <code>500/500</code> zeroed · INT8: <code>500/500</code> zeroed</td></tr>
-        <tr><td><strong>Conv2D</strong> (<code>3×3</code>, <code>64×64</code>)</td><td><code>Polar8 (7:1)</code> · <code>P8→SBP16</code></td><td><code>0.152 ms</code> · <strong><code>0.149 ms</code></strong></td><td>From <code>llm/bench_polar8_master.c</code></td></tr>
-        <tr><td><strong>SSM</strong> (<code>10,000</code> steps)</td><td><code>Polar8 (4:4)</code> · <code>Polar16 (8:8)</code></td><td><code>6.68</code> · <strong><code>5.14 ns/step</code></strong> (<code>0</code> drift, <code>beta=0</code>)</td><td>From <code>llm/bench_polar8_master.c</code></td></tr>
-        <tr><td><strong>Isometries</strong> (<code>256</code> words)</td><td><code>Polar8 (4:4)</code> <code>conj</code>/<code>neg</code>/<code>rot90</code></td><td><strong><code>0 / 0 / 0 LSB</code> norm drift</strong></td><td>From <code>llm/bench_polar_gemm.c</code></td></tr>
+        <tr><td><strong>Arrow Spinning</strong></td><td>Spins word-position arrows 4,096 times</td><td><strong>1.78–2.32 ns/step · zero wobble</strong></td><td>1.73 ns/step · slowly wobbles off-course</td></tr>
+        <tr><td><strong>Big Number Grid (1 row)</strong></td><td>Multiplies and adds 65,536 pairs</td><td><strong>0.130 ms</strong> (1-byte boxes)</td><td>0.038 ms (4-byte boxes)</td></tr>
+        <tr><td><strong>Big Number Grid (matrix)</strong></td><td>Multiplies two 64×64 grids in tiles</td><td><strong>0.515 ms</strong> (2-byte boxes)</td><td>0.019 ms (4-byte boxes)</td></tr>
+        <tr><td><strong>Fair Percentages</strong></td><td>Turns 512 scores into % that sum to 100%</td><td><strong>2.33 µs/call · zero <code>exp()</code></strong></td><td>Uses slow growth-curve button <code>exp()</code></td></tr>
+        <tr><td><strong>AI Learning Knob (500 steps)</strong></td><td>Nudges weights using tiny clues</td><td><strong>17.83–46.43 ns/step · keeps learning</strong></td><td>Tiny normal AI formats hit 0 all 500 times</td></tr>
+        <tr><td><strong>3×3 Image Filter</strong></td><td>Slides a tiny window across a 64×64 picture</td><td><strong>0.149 ms</strong> (1-byte → 2-byte)</td><td>—</td></tr>
+        <tr><td><strong>Long Memory Wave</strong></td><td>Steps a spinning memory 10,000 times</td><td><strong>5.14–6.68 ns/step · zero wobble</strong></td><td>—</td></tr>
+        <tr><td><strong>Exact Flip Checks</strong></td><td>Flips or turns 256 arrows by 90°</td><td><strong>0 wobble</strong> across every check</td><td>—</td></tr>
+      </tbody>
+    </table></div>
+    <details class="tech-drawer"><summary>Technical details: exact benchmark metrics &amp; static audit</summary>
+      <p class="sub" style="margin-top:8px">Static check confirms <strong>0</strong> code uses of <code>uint64_t</code>, <code>int64_t</code>, <code>float</code>, <code>double</code>, <code>exp</code>, <code>log</code>, <code>sin</code>, <code>cos</code>, or <code>sqrt</code> inside <code>sdk/ml/sbp_ml.h</code> / <code>sbp_ml.c</code> (<code>gcc -O2 -Wall -Wextra -Werror</code>). All <code>llm/bench_*.c</code> files call <code>sdk/ml/sbp_ml.h</code> directly.</p>
+      <ul style="margin:6px 0 0;padding-left:20px;font-size:13.5px;line-height:1.55;color:var(--ink2)">
+        <li><strong>RoPE (<code>64×4,096</code>):</strong> <code>Polar8(4:4)</code> <code>2.32 ns/elem</code>, <code>Polar16(8:8)</code> <code>1.78 ns/elem</code> (<code>0 LSB</code> drift) vs FP32 sin/cos <code>1.73 ns</code> (<code>|z|−1 = 3.247e-03</code>).</li>
+        <li><strong>GEMV (<code>256×256</code>):</strong> <code>Polar8(7:1)</code> <code>0.414 ms</code> · <code>SBP8</code> <code>0.130 ms</code> · Mixed <code>P8→SBP16</code> <code>0.451 ms</code> · <code>SBP16</code> <code>0.149 ms</code> vs FP32 <code>0.038 ms</code>.</li>
+        <li><strong>Tiled GEMM (<code>64³</code>):</strong> <code>Polar8(7:1)</code> <code>1.024 ms</code> · Mixed <code>P8→SBP16</code> <code>0.898 ms</code> · <code>SBP16</code> <code>0.515 ms</code> vs FP32 <code>0.019 ms</code>.</li>
+        <li><strong>Softmax (<code>L=512</code>):</strong> <code>SBP8</code> <code>2.33 µs</code> · Mixed <code>8→16</code> <code>3.04 µs</code> · <code>SBP16</code> <code>2.74 µs</code>.</li>
+        <li><strong>AdamW (<code>500</code> steps):</strong> <code>P8(4:4)</code> <code>46.43 ns</code> · <code>P8(7:1)</code> <code>23.44 ns</code> · <code>P16(8:8)</code> <code>25.75 ns</code> · <code>SBP16</code> <code>17.83 ns</code> vs FP8 E4M3 &amp; INT8 (<code>500/500</code> zeroed at <code>g=1e-4</code>).</li>
+        <li><strong>Isometries (<code>256</code> words):</strong> <code>conj</code> / <code>neg</code> / <code>rot90</code> — <code>0 / 0 / 0 LSB</code> norm drift.</li>
+      </ul>
+    </details>
+
+    <h2 id="llm-ext">Step 3: 11 Ready-to-Use Add-On Tools for Smarter AI</h2>
+    <p class="sub" style="margin:0 0 10px">Each add-on tool is a tiny, standalone whole-number file that plugs straight into the toolbox — zero decimal math and zero extra libraries.</p>
+    <div class="tbl-wrap"><table>
+      <thead>
+        <tr><th>Add-On Tool</th><th>What It Does in Plain English</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><a href="sdk/ml/sbp_oracle.h" download><strong>Fast Clue Finder</strong></a><br><small><code>sbp_oracle.h</code></small></td><td>Peeks at a tiny 12-byte clue per row to spot the best matching words first before doing full math.</td></tr>
+        <tr><td><a href="sdk/ml/sbp_diffusion.h" download><strong>Multi-Word Checker</strong></a><br><small><code>sbp_diffusion.h</code></small></td><td>Checks a whole row of guessed words at once and guarantees at least one word moves forward every turn.</td></tr>
+        <tr><td><a href="sdk/ml/sbp_self_mtp.h" download><strong>Look-Ahead Guesser</strong></a><br><small><code>sbp_self_mtp.h</code></small></td><td>Lets the AI guess up to 8 next words ahead by itself, keep the right ones, and rewind the rest.</td></tr>
+        <tr><td><a href="sdk/ml/sbp_radix_kv.h" download><strong>Shared Memory Tree</strong></a><br><small><code>sbp_radix_kv.h</code></small></td><td>Saves shared sentence beginnings and reused word numbers so the AI never redoes work it already did.</td></tr>
+        <tr><td><a href="sdk/ml/sbp_sparse_draft.h" download><strong>Skip-the-Quiet-Parts</strong></a><br><small><code>sbp_sparse_draft.h</code></small></td><td>Finds quiet parts of a layer, decides which layers can run light, and drafts the next step faster — all in one tool.</td></tr>
+        <tr><td><a href="sdk/ml/sbp_altup.h" download><strong>Parallel Thought Lanes</strong></a><br><small><code>sbp_altup.h</code></small></td><td>Splits AI thoughts into side-by-side lanes, mixes them smoothly, and keeps every piece in its exact slot.</td></tr>
+        <tr><td><a href="sdk/ml/sbp_moe.h" download><strong>Expert Team Router</strong></a><br><small><code>sbp_moe.h</code></small></td><td>Sends each question to the right mini-team of experts and keeps clean counts of who did what.</td></tr>
+        <tr><td><a href="sdk/ml/sbp_attn_ext.h" download><strong>Safe Score &amp; Spin Helpers</strong></a><br><small><code>sbp_attn_ext.h</code></small></td><td>Extra building blocks for attention scores, safe limits, spinning just part of an arrow, and tiny fix-up slots.</td></tr>
+        <tr><td><a href="sdk/ml/sbp_guardrail.h" download><strong>Confidence Check</strong></a><br><small><code>sbp_guardrail.h</code></small></td><td>Measures how far ahead the #1 answer beats #2 before accepting a guess.</td></tr>
+        <tr><td><a href="sdk/ml/sbp_fused_act.h" download><strong>One-Pass Layer Helpers</strong></a><br><small><code>sbp_fused_act.h</code></small></td><td>Combines add, balance, and gate steps into a single tidy pass.</td></tr>
+        <tr><td><a href="sdk/ml/sbp_mtp_affine.h" download><strong>Quick Score Alignment</strong></a><br><small><code>sbp_mtp_affine.h</code></small></td><td>Lines up guessed scores with exact scores and decides when a close guess is good enough to keep.</td></tr>
       </tbody>
     </table></div>
 
-    <h2 id="llm-ext">Step 3: 7 Standalone Inference &amp; Architecture Extensions (<code>sdk/ml/</code>)</h2>
-    <p class="sub" style="margin:0 0 10px">Extracted as standalone, zero-dependency, pure 32-bit integer C headers (zero <code>ggml</code>, zero <code>float</code>/<code>double</code>/<code>uint64_t</code>), all verified by <a href="sdk/ml/test_sbp_ext.c" download><code>sdk/ml/test_sbp_ext.c</code></a> (<code>gcc -O2 -Wall -Wextra -Werror</code>).</p>
-    <div class="tbl-wrap"><table>
-      <thead>
-        <tr><th>Header</th><th>Subsystem</th><th>Key Capabilities</th></tr>
-      </thead>
-      <tbody>
-        <tr><td><a href="sdk/ml/sbp_oracle.h" download><code>sbp_oracle.h</code></a></td><td><strong>Ternary-Peel Sign Oracle</strong></td><td>12-byte, 32-lane (<code>3 bpw</code>) oracle blocks, <code>dot_blk_i8</code>, <code>score_row_i8</code>, 4-row tile dedup, top-K surfacing &amp; refresh period</td></tr>
-        <tr><td><a href="sdk/ml/sbp_diffusion.h" download><code>sbp_diffusion.h</code></a></td><td><strong>Causal Block Diffusion</strong></td><td>Parallel prefix verification state (<code>>= 1</code> commit guaranteed) + lookahead cache over generic <code>uint16_t</code> logits with rollback counts</td></tr>
-        <tr><td><a href="sdk/ml/sbp_self_mtp.h" download><code>sbp_self_mtp.h</code></a></td><td><strong>8-Slot Self-MTP</strong></td><td>Self-drafting &amp; verify state machine returning exact accepted prefix length (<code>0..7</code>) and KV rollback position</td></tr>
-        <tr><td><a href="sdk/ml/sbp_radix_kv.h" download><code>sbp_radix_kv.h</code></a></td><td><strong>Radix Prefix KV Cache</strong></td><td>Prefix tree over <code>uint16_t</code> K/V slot entries (<code>insert</code>, <code>lookup_prefix</code>, <code>rollback</code>)</td></tr>
-        <tr><td><a href="sdk/ml/sbp_altup.h" download><code>sbp_altup.h</code></a></td><td><strong>AltUp &amp; PLE</strong></td><td>3D multi-stream bijection (<code>idx</code>, <code>inv_s</code>, <code>inv_t</code>, <code>inv_c</code>), SBP16 stream combine, and gated PLE residual</td></tr>
-        <tr><td><a href="sdk/ml/sbp_moe.h" download><code>sbp_moe.h</code></a></td><td><strong>3D MoE Stack</strong></td><td>Flat expert row bijection, group-alignment check, 2D bias indexing, and routing counts</td></tr>
-        <tr><td><a href="sdk/ml/sbp_attn_ext.h" download><code>sbp_attn_ext.h</code></a></td><td><strong>Attention &amp; Residual Ext</strong></td><td>Attention-sink softmax (<code>0 exp()</code>), clamped SwiGLU (<code>+1</code> gate), partial RoPE split-half/tail helpers, and <code>m3</code> top-K slot map</td></tr>
-      </tbody>
-    </table></div>
-
-    <h2 id="llm-artifacts">Explore SDK &amp; Benchmarks</h2>
+    <h2 id="llm-artifacts">Download the Code</h2>
     <div class="entries">
-      <a class="entry" href="sdk/ml/sbp_ml.h" download><h3>SBP-ML Core (C11 / C++17)</h3><p><code>sbp_ml.h</code>, <code>sbp_ml.c</code>, and <code>sbp_ml.hpp</code> — default 16-bit (<code>SBP16</code>) or 8-bit (<code>SBP8</code>), pure 32-bit int math, zero floats.</p></a>
-      <a class="entry" href="sdk/ml/rust/sbp_ml.rs" download><h3>Rust Port</h3><p>Zero-crate <code>u32</code>/<code>i32</code> port passing bit-exact AdamW, RoPE, and identity parity.</p></a>
-      <a class="entry" href="sdk/ml/go/sbp_ml.go" download><h3>Go 1.22 Port</h3><p>Zero-dependency <code>sbpml</code> package passing <code>go test</code> with bit-exact parity.</p></a>
-      <a class="entry" href="sdk/ml/java/SbpMl.java" download><h3>Java 21 &amp; JS Ports</h3><p><code>SbpMl.java</code> and ES module <code>sdk/ml/js/sbp_ml.js</code> — pure 32-bit integer parity across runtimes.</p></a>
-      <a class="entry" href="sdk/c/sbp_polar8_kernels.h" download><h3>Polar8 Multi-ISA Kernels</h3><p>AVX2, AVX-512BW, VNNI, Intel AMX, ARM NEON+I8MM, WASM SIMD128, and scalar fallback.</p></a>
-      <a class="entry" href="llm/bench_polar8_master.c" download><h3>Refactored <code>llm/bench_*.c</code></h3><p><code>bench_polar8_master.c</code>, <code>bench_polar_gemm.c</code>, <code>bench_sbp_softmax.c</code>, and <code>bench_sbp_llm.c</code> wired to <code>sdk/ml/sbp_ml.h</code>.</p></a>
+      <a class="entry" href="sdk/ml/sbp_ml.h" download><h3>C &amp; C++ Toolbox</h3><p>Ready-to-drop <code>sbp_ml.h</code>, <code>sbp_ml.c</code>, and <code>sbp_ml.hpp</code> for small or fast programs.</p></a>
+      <a class="entry" href="sdk/ml/rust/sbp_ml.rs" download><h3>Rust Version</h3><p>Single-file pure whole-number library matching every C answer bit for bit.</p></a>
+      <a class="entry" href="sdk/ml/go/sbp_ml.go" download><h3>Go Version</h3><p>Tiny zero-dependency Go package with a built-in matching test.</p></a>
+      <a class="entry" href="sdk/ml/java/SbpMl.java" download><h3>Java &amp; JavaScript</h3><p>Runs the exact same whole-number AI math on servers and inside web browsers.</p></a>
+      <a class="entry" href="sdk/c/sbp_polar8_kernels.h" download><h3>Speed Boosters</h3><p>Pre-tuned whole-number helpers for Intel, AMD, ARM (phones/Macs), and browsers.</p></a>
+      <a class="entry" href="sdk/ml/test_sbp_ext.c" download><h3>All Add-On Tests</h3><p>One test file verifying every single add-on tool in pure whole-number math.</p></a>
     </div>
 
     <div class="why-hero">
-      <div class="kicker">Why SBP-ML</div>
-      <h2>One Verifiable Integer Core — No Hidden Floats, No Magic Tables</h2>
-      <p>Every op in <strong><code>sdk/ml/</code></strong> executes strictly in 32-bit integer arithmetic over 8-bit and 16-bit SBP/Polar words using the two readings proved in <code>P00F_TwoReadings.v</code> and <code>P00G_ReadingDomains.v</code>, with automatic <code>beta</code> rebasing and exact bit-for-bit parity across C11, C++17, Rust, Go, Java 21, and JavaScript.</p>
+      <div class="kicker">Why This Matters</div>
+      <h2>One Simple Rulebook — Same Answer Everywhere</h2>
+      <p>Every AI job in this toolbox runs on plain whole numbers with zero decimals and zero cheat-sheet tables. It zooms automatically when numbers grow, never wobbles when spinning arrows, and gets the exact same answer across all 6 coding languages.</p>
     </div>
     <div style="margin:24px 0 6px;padding:16px 20px;border:1px solid var(--accent-bd);border-radius:10px;background:var(--accent-bg);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
       <div>
         <div class="kicker" style="color:var(--accent);font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">Next Chapter</div>
-        <div style="font-size:16px;font-weight:700;color:var(--ink);margin-top:2px">Proof Map — Every claim traces back to one small, computer-checked core.</div>
+        <div style="font-size:16px;font-weight:700;color:var(--ink);margin-top:2px">Proof Map — See the computer-checked math behind every claim.</div>
       </div>
       <a class="pdf-go" href="#engine">Next Chapter → Proof Map</a>
     </div>

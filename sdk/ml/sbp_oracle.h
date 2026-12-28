@@ -1,7 +1,6 @@
 /*
  * sbp_oracle.h — Standalone 32-lane ternary-peel sign oracle (pure 32-bit int)
- * Extracted from PTLF (logllama/ggml/src/ptlf/ptlf_oracle.h) with zero external
- * dependencies, zero ggml, zero float/double, zero uint64_t/int64_t.
+ * Zero external dependencies, zero float/double, zero uint64_t/int64_t.
  * License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
  */
 #ifndef SBP_ORACLE_H
