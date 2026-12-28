@@ -1,7 +1,6 @@
 /*
  * sbp_diffusion.h — Standalone causal block-diffusion & lookahead verification cache
- * Extracted from PTLF (logllama/ggml/src/ptlf/ptlf_diffusion.h) with zero external
- * dependencies, zero ggml, zero float/double, zero uint64_t/int64_t.
+ * Zero external dependencies, zero float/double, zero uint64_t/int64_t.
  * License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
  */
 #ifndef SBP_DIFFUSION_H
