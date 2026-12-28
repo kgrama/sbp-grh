@@ -41,8 +41,8 @@
 /* Grid & Physical Constants                                                 */
 /* ========================================================================= */
 
-#define NR       24
-#define NZ       24
+#define NR       39
+#define NZ       39
 #define NCELLS   (NR * NZ)
 #define NSHELL   40
 
@@ -50,8 +50,8 @@
 #define PM_TWO_PI  6.28318530717958647692
 
 /* Square cells with single consistent z coordinate across init_sim & step_sim */
-#define PM_DR    (1.0 / 12.0)   /* r in [0, 2.0] */
-#define PM_DZ    (1.0 / 12.0)   /* z in [-1.0, +1.0], symmetric: z[j] = (j - 11.5) * DZ */
+#define PM_DR    (2.0 / (double)NR) /* r in [0, 2.0] */
+#define PM_DZ    (2.0 / (double)NZ) /* z in [-1.0, +1.0], symmetric */
 #define PM_GAMMA 1.4            /* molecular H2 adiabatic index */
 #define PM_GM1   (PM_GAMMA - 1.0)
 #define PM_EPS_R 0.08           /* gravitational softening radius */
