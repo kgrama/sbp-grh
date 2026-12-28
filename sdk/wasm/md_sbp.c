@@ -35,15 +35,15 @@
 #define MD_EXPORT(name)
 #endif
 
-#define MD_N       1500
-#define MD_NC      7
+#define MD_N       3000
+#define MD_NC      9
 #define MD_NCELLS  (MD_NC * MD_NC * MD_NC)
 #define MD_GR_BINS 40
 
 /* Pure-integer coordinate scale inside the SBP offset displacement domain.
- * 1 sigma = 1024 displacement ticks; box L = 16 sigma = 16384 ticks. */
+ * 1 sigma = 1024 displacement ticks; box L = 20 sigma = 20480 ticks. */
 #define MD_ONE      1024LL
-#define MD_BOX      (16LL * MD_ONE)
+#define MD_BOX      (20LL * MD_ONE)
 #define MD_HALF_BOX (MD_BOX / 2LL)
 #define MD_RC       2252LL                 /* ~2.2 sigma */
 #define MD_RC2      (MD_RC * MD_RC)
@@ -353,10 +353,10 @@ MD_EXPORT("md_init") void md_init(int32_t eng, int32_t target_t100) {
     g_rng = 0x12345678u;
 
     int idx = 0;
-    int64_t sx = MD_BOX / 10, sy = MD_BOX / 10, sz = MD_BOX / 15;
+    int64_t sx = MD_BOX / 10, sy = MD_BOX / 15, sz = MD_BOX / 20;
     int64_t pvx = 0, pvy = 0, pvz = 0;
-    for (int iz = 0; iz < 15; iz++) {
-        for (int iy = 0; iy < 10; iy++) {
+    for (int iz = 0; iz < 20; iz++) {
+        for (int iy = 0; iy < 15; iy++) {
             for (int ix = 0; ix < 10; ix++) {
                 g_wx[idx] = enc_d(ix * sx + (sx >> 1) + rng_sym(48));
                 g_wy[idx] = enc_d(iy * sy + (sy >> 1) + rng_sym(48));

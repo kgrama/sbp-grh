@@ -122,8 +122,8 @@ static inline double fk_sbp_mul_d(fk_ctx_t *ctx, double a, double b) {
 /* 1. Fluid Flow: 2D Staggered MAC-Grid Incompressible Navier-Stokes         */
 /* ========================================================================= */
 
-#define FF_NX 96
-#define FF_NY 64
+#define FF_NX 144
+#define FF_NY 96
 #define FF_N  (FF_NX * FF_NY)
 
 static int32_t  g_ff_eng = 0;
@@ -149,16 +149,16 @@ static void ff_build_obs(int32_t obs) {
     for (int y = 0; y < FF_NY; y++) {
         for (int x = 0; x < FF_NX; x++) {
             uint8_t s = 0;
-            int dx = x - 26, dy = y - 32;
-            if (obs == 0 && dx * dx + dy * dy <= 64) s = 1;
-            else if (obs == 2 && dx >= -6 && dx <= 6 && dy >= -8 && dy <= 8) s = 1;
-            else if (obs == 3 && (((x - 26) * (x - 26) + (y - 20) * (y - 20) <= 36) ||
-                                  ((x - 26) * (x - 26) + (y - 44) * (y - 44) <= 36))) s = 1;
+            int dx = x - 39, dy = y - 48;
+            if (obs == 0 && dx * dx + dy * dy <= 144) s = 1;
+            else if (obs == 2 && dx >= -9 && dx <= 9 && dy >= -12 && dy <= 12) s = 1;
+            else if (obs == 3 && (((x - 39) * (x - 39) + (y - 30) * (y - 30) <= 81) ||
+                                  ((x - 39) * (x - 39) + (y - 66) * (y - 66) <= 81))) s = 1;
             else if (obs == 1) {
-                double ax = ((double)x - 28.0) / 13.0;
-                double denom = 3.6 * (1.0 - 0.55 * (ax + 0.3));
-                if (denom < 0.5) denom = 0.5;
-                double ay = ((double)y - 32.0 + ax * 2.2) / denom;
+                double ax = ((double)x - 42.0) / 19.5;
+                double denom = 5.4 * (1.0 - 0.55 * (ax + 0.3));
+                if (denom < 0.75) denom = 0.75;
+                double ay = ((double)y - 48.0 + ax * 3.3) / denom;
                 if (ax >= -1.0 && ax <= 1.2 && ay * ay <= 1.0) s = 1;
             }
             g_ff_solid[ff_i(x, y)] = s;
@@ -178,7 +178,7 @@ static void ff_project(void) {
         }
     }
     /* Gauss-Seidel pressure Poisson solve (MAC staggered divergence-free projection) */
-    for (int it = 0; it < 16; it++) {
+    for (int it = 0; it < 12; it++) {
         for (int y = 1; y < FF_NY - 1; y++) {
             for (int x = 1; x < FF_NX - 1; x++) {
                 int i = ff_i(x, y);
@@ -275,8 +275,8 @@ FK_EXPORT("ff_init") void ff_init(int32_t eng, int32_t obs, float wind, float vi
         g_ff_p[i] = 0.0f;
         g_ff_vort[i] = 0.0f;
     }
-    for (int y = 20; y <= 44; y += 6) {
-        for (int x = 2; x <= 10; x++) g_ff_d[ff_i(x, y)] = 0.85f;
+    for (int y = 30; y <= 66; y += 9) {
+        for (int x = 3; x <= 15; x++) g_ff_d[ff_i(x, y)] = 0.85f;
     }
     ff_project();
     ff_update_diag();
@@ -288,8 +288,8 @@ FK_EXPORT("ff_set_params") void ff_set_params(float wind, float visc) {
 }
 
 FK_EXPORT("ff_splash") void ff_splash(int32_t gx, int32_t gy) {
-    for (int dy = -4; dy <= 4; dy++) {
-        for (int dx = -4; dx <= 4; dx++) {
+    for (int dy = -6; dy <= 6; dy++) {
+        for (int dx = -6; dx <= 6; dx++) {
             int x = gx + dx, y = gy + dy;
             if (x > 0 && x < FF_NX - 1 && y > 0 && y < FF_NY - 1 && !g_ff_solid[ff_i(x, y)]) {
                 g_ff_d[ff_i(x, y)] = 1.0f;
@@ -301,14 +301,14 @@ FK_EXPORT("ff_splash") void ff_splash(int32_t gx, int32_t gy) {
 }
 
 FK_EXPORT("ff_step") void ff_step(int32_t nsteps) {
-    const double dt = 0.75;
+    const double dt = 0.90;
     for (int32_t s = 0; s < nsteps; s++) {
         for (int y = 1; y < FF_NY - 1; y++) {
             g_ff_u[ff_i(0, y)] = (float)g_ff_wind;
-            g_ff_v[ff_i(0, y)] = (float)(sin((double)g_ff_iter * 0.14 + (double)y * 0.09) * 0.08 * g_ff_wind);
+            g_ff_v[ff_i(0, y)] = (float)(sin((double)g_ff_iter * 0.14 + (double)y * 0.06) * 0.08 * g_ff_wind);
             g_ff_u[ff_i(FF_NX - 1, y)] = g_ff_u[ff_i(FF_NX - 2, y)];
             g_ff_v[ff_i(FF_NX - 1, y)] = g_ff_v[ff_i(FF_NX - 2, y)];
-            if ((y % 8) >= 3 && (y % 8) <= 4 && y >= 12 && y <= 52) {
+            if ((y % 12) >= 4 && (y % 12) <= 6 && y >= 18 && y <= 78) {
                 float nd = g_ff_d[ff_i(1, y)] + 0.65f;
                 g_ff_d[ff_i(1, y)] = nd > 1.0f ? 1.0f : nd;
             }

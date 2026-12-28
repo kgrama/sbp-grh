@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 clang --target=wasm32 -O2 -msimd128 -Wall -Wextra -Werror -nostdlib \
   -I../c -Iwasm_libc \
-  -Wl,--no-entry -Wl,--initial-memory=2097152 -Wl,--export-memory \
+  -Wl,--no-entry -Wl,--initial-memory=4194304 -Wl,--export-memory \
   fluid_kerr.c ../c/sbp.c ../c/sbp_ieee.c wasm_math_rt.c \
   -o fluid_kerr.wasm
 ls -lh fluid_kerr.wasm
