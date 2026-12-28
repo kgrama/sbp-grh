@@ -41,8 +41,8 @@
 /* Grid & Physical Constants                                                 */
 /* ========================================================================= */
 
-#define NR       39
-#define NZ       39
+#define NR       100
+#define NZ       100
 #define NCELLS   (NR * NZ)
 #define NSHELL   40
 

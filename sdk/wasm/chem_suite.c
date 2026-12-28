@@ -234,7 +234,7 @@ static inline void ch_pol_decode(uint64_t w, double *re_out, double *im_out) {
 /*    dC/dt =  k3*B^2                                                        */
 /* ========================================================================= */
 
-#define KIN_MAX_PTS 1500
+#define KIN_MAX_PTS 3000
 
 static int32_t      g_kin_eng = 0;
 static int32_t      g_kin_len = 0;
@@ -438,7 +438,7 @@ CH_EXPORT("kin_ptr_diag") float *kin_ptr_diag(void) { return g_kin_diag; }
 /* 2. Gray-Scott Wave Reactor (39x39, real sbp_log_offset_add/sub + unit_mul)*/
 /* ========================================================================= */
 
-#define GS_N     39
+#define GS_N     55
 #define GS_CELLS (GS_N * GS_N)
 
 static int32_t      g_gs_eng = 0;
@@ -632,7 +632,7 @@ CH_EXPORT("gs_ptr_diag") float *gs_ptr_diag(void) { return g_gs_diag; }
 /*    - IEEE32 : pure Visscher leapfrog in float32                           */
 /* ========================================================================= */
 
-#define QM_N     39
+#define QM_N     55
 #define QM_CELLS (QM_N * QM_N)
 #define QM_DT    0.12
 

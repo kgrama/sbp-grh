@@ -48,7 +48,7 @@
 #define FL_MU0_OVER4P 1.0e-7 /* T*m/A */
 
 #define MAX_LINES     6
-#define MAX_PTS       320
+#define MAX_PTS       512
 #define MAX_POINC     96
 #define MAX_COILS     50
 #define COIL_SEG      28

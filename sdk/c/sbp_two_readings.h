@@ -78,6 +78,85 @@ static inline sbp_tr_pt_t sbp_tr_polar_rad(int32_t Wr, sbp_tr_pt_t p) {
     return o;
 }
 
+/* ========================================================================= */
+/* Batched SIMD Kernels (AVX2 / WASM SIMD128 / Scalar fallback)              */
+/* ========================================================================= */
+#include <stddef.h>
+#if defined(__AVX2__)
+#include <immintrin.h>
+#elif defined(__wasm_simd128__)
+#include <wasm_simd128.h>
+#endif
+
+static inline void sbp_tr_geo_halve_k_n(
+    int32_t I, int32_t L, const int32_t *a, int32_t *out, size_t n, int32_t k) {
+    const int32_t one = sbp_tr_one(I, L);
+    size_t i = 0;
+#if defined(__AVX2__)
+    const __m256i vone = _mm256_set1_epi32(one);
+    for (; i + 8 <= n; i += 8) {
+        __m256i va = _mm256_loadu_si256((const __m256i *)(a + i));
+        __m256i vd = _mm256_srai_epi32(_mm256_sub_epi32(va, vone), k);
+        _mm256_storeu_si256((__m256i *)(out + i), _mm256_add_epi32(vone, vd));
+    }
+#elif defined(__wasm_simd128__)
+    const v128_t vone = wasm_i32x4_splat(one);
+    for (; i + 4 <= n; i += 4) {
+        v128_t va = wasm_v128_load(a + i);
+        v128_t vd = wasm_i32x4_shr(wasm_i32x4_sub(va, vone), (uint32_t)k);
+        wasm_v128_store(out + i, wasm_i32x4_add(vone, vd));
+    }
+#endif
+    for (; i < n; i++) out[i] = one + ((a[i] - one) >> k);
+}
+
+static inline void sbp_tr_geo_square_k_n(
+    int32_t I, int32_t L, const int32_t *a, int32_t *out, size_t n, int32_t k) {
+    const int32_t one = sbp_tr_one(I, L);
+    size_t i = 0;
+#if defined(__AVX2__)
+    const __m256i vone = _mm256_set1_epi32(one);
+    for (; i + 8 <= n; i += 8) {
+        __m256i va = _mm256_loadu_si256((const __m256i *)(a + i));
+        __m256i vd = _mm256_slli_epi32(_mm256_sub_epi32(va, vone), k);
+        _mm256_storeu_si256((__m256i *)(out + i), _mm256_add_epi32(vone, vd));
+    }
+#elif defined(__wasm_simd128__)
+    const v128_t vone = wasm_i32x4_splat(one);
+    for (; i + 4 <= n; i += 4) {
+        v128_t va = wasm_v128_load(a + i);
+        v128_t vd = wasm_i32x4_shl(wasm_i32x4_sub(va, vone), (uint32_t)k);
+        wasm_v128_store(out + i, wasm_i32x4_add(vone, vd));
+    }
+#endif
+    for (; i < n; i++) out[i] = one + ((a[i] - one) << k);
+}
+
+static inline void sbp_tr_sadd_hs_n(
+    int32_t I, int32_t L, const int32_t *a, const int32_t *b, int32_t *out, size_t n, int32_t k) {
+    size_t i = 0;
+#if defined(__AVX2__)
+    const int32_t one = sbp_tr_one(I, L);
+    const __m256i vone = _mm256_set1_epi32(one);
+    for (; i + 8 <= n; i += 8) {
+        __m256i va = _mm256_srai_epi32(_mm256_sub_epi32(_mm256_loadu_si256((const __m256i *)(a + i)), vone), k);
+        __m256i vb = _mm256_srai_epi32(_mm256_sub_epi32(_mm256_loadu_si256((const __m256i *)(b + i)), vone), k);
+        __m256i vs = _mm256_slli_epi32(_mm256_add_epi32(va, vb), k);
+        _mm256_storeu_si256((__m256i *)(out + i), _mm256_add_epi32(vone, vs));
+    }
+#elif defined(__wasm_simd128__)
+    const int32_t one = sbp_tr_one(I, L);
+    const v128_t vone = wasm_i32x4_splat(one);
+    for (; i + 4 <= n; i += 4) {
+        v128_t va = wasm_i32x4_shr(wasm_i32x4_sub(wasm_v128_load(a + i), vone), (uint32_t)k);
+        v128_t vb = wasm_i32x4_shr(wasm_i32x4_sub(wasm_v128_load(b + i), vone), (uint32_t)k);
+        v128_t vs = wasm_i32x4_shl(wasm_i32x4_add(va, vb), (uint32_t)k);
+        wasm_v128_store(out + i, wasm_i32x4_add(vone, vs));
+    }
+#endif
+    for (; i < n; i++) out[i] = sbp_tr_sadd_hs(I, L, a[i], b[i], k);
+}
+
 #ifdef __cplusplus
 }
 #endif
