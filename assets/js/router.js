@@ -53,7 +53,9 @@ function sideNav(r) {
       sideLink("#sim-domains/chem-reactor", "", "4. Pattern Dish", r.view === "chem-reactor") +
       sideLink("#sim-domains/chem-quantum", "", "5. Quantum Wave", r.view === "chem-quantum") +
       sideLink("#sim-domains/chem-md", "", "6. Bouncing Atoms", r.view === "chem-md") +
-      sideLink("#sim-domains/chem-eq", "", "7. Acid &amp; Enzymes", r.view === "chem-eq");
+      sideLink("#sim-domains/chem-eq", "", "7. Acid &amp; Enzymes", r.view === "chem-eq") +
+      `<div class="side-h">Biology Labs</div>` +
+      sideLink("#sim-domains/alphafold", "", "8. Protein Fold (AlphaFold)", r.view === "alphafold");
   }
   if (r.tab === "arduino") {
     return `<div class="side-h">Microcontroller</div>` +
