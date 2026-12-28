@@ -98,6 +98,9 @@
     <a class="side-a" href="#chem-eq">7. Acid &amp; Enzymes</a>
     <div class="side-h">Biology Labs</div>
     <a class="side-a" href="#alphafold">8. Protein Fold (AlphaFold)</a>
+    <div class="side-h">Fluids &amp; Gravity</div>
+    <a class="side-a" href="#fluid-flow">9. Fluid Flow Tunnel</a>
+    <a class="side-a" href="#kerr-nbody">10. Spinning Black Hole (9 Bodies)</a>
     <div class="side-h">More</div>
     <a class="side-a" href="sim.html">← Core Simulations</a>
     <a class="side-a" href="try.html">Live Two-Number Test →</a>
@@ -116,6 +119,8 @@
       <a class="next-pill" href="#fusion-field">Fusion Donut (W7-X) ↓</a>
       <a class="next-pill" href="#chem-kinetics">Chemistry Labs ↓</a>
       <a class="next-pill" href="#alphafold">Protein Fold (AlphaFold) ↓</a>
+      <a class="next-pill" href="#fluid-flow">Fluid Flow ↓</a>
+      <a class="next-pill" href="#kerr-nbody">Spinning Black Hole ↓</a>
     </div>
   </section>
 
@@ -560,6 +565,125 @@
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
           <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Browser-scale toy analogue of AlphaFold’s CASP folding loop: starts from an unfolded linear chain, compares pairwise <code>Cα–Cα</code> distances against a target motif’s contact map (bottom heatmap: target upper-triangle vs. predicted lower-triangle), and iteratively rotates per-residue backbone torsion angles stored as packed <code>Polar16(8:8)</code> words via <code>af.rotate</code> (<code>0 LSB</code> radial drift) or packed <code>SBP16(4:12)</code> words via <code>af.sbp16Add</code> while rebasing distance/distogram words via <code>sdk/science/js/alphafold_cylinder.js</code> (matching Coq/Rocq-extracted <code>hardware_specs/alphafold_cylinder.ml</code>). Presets correspond to <strong>α-helix</strong>, <strong>β-hairpin</strong>, <strong>helix-turn-helix</strong>, and <strong>Trp-cage</strong> motifs. <strong>RMSD</strong> (in Å) is computed after centering both chains; <strong>pLDDT</strong> is derived from the mean per-residue contact error (<code>100 / (1 + RMSD/1.8)</code>).</p>
           <p id="af-tech-raw" style="margin:6px 0 0;font-size:12px;font-family:var(--mono,ui-monospace,monospace);color:var(--ink2)"></p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lab 9: Fluid Flow Wind Tunnel (48x32 = 1,536 cells, Starts Paused) -->
+  <section class="panel" id="fluid-flow" aria-labelledby="ff-h">
+    <div class="kicker">Fluids Lab · 1,536-Cell Wind Tunnel · Starts Paused</div>
+    <h2 id="ff-h">Watch Smoke Swirl Around an Obstacle <a href="#fluid-flow" aria-label="Link to fluid flow simulation" style="font-size:14px;opacity:.65;text-decoration:none">#</a></h2>
+    <p class="lead" style="margin-bottom:12px">Blow steady wind from left to right past a solid shape and watch swirling ribbons of smoke peel off behind it. Click or drag inside the tunnel to splash extra smoke and spin.</p>
+    <div class="proto-grid">
+      <div>
+        <canvas id="ff-canvas" class="proto-canvas" width="384" height="256" style="cursor:crosshair" aria-label="2D fluid flow wind tunnel with vortex street"></canvas>
+        <div class="proto-legend">
+          <span><i class="proto-dot" style="background:#38bdf8"></i>Smoke Plume</span>
+          <span><i class="proto-dot" style="background:#f59e0b"></i>Spinning Swirls</span>
+          <span><i class="proto-dot" style="background:#94a3b8"></i>Solid Obstacle</span>
+        </div>
+        <div class="proto-presets" role="group" aria-label="Obstacle shapes">
+          <button type="button" class="preset-btn" data-ff-preset="cyl">Round Post</button>
+          <button type="button" class="preset-btn" data-ff-preset="foil">Airplane Wing</button>
+          <button type="button" class="preset-btn" data-ff-preset="box">Square Block</button>
+          <button type="button" class="preset-btn" data-ff-preset="twin">Two Posts</button>
+        </div>
+      </div>
+      <div class="proto-controls">
+        <div class="proto-btns">
+          <button type="button" class="go-btn" id="ff-toggle">Play</button>
+          <button type="button" class="preset-btn" id="ff-step">Step</button>
+          <button type="button" class="preset-btn" id="ff-reset">Reset</button>
+          <label class="field" for="ff-eng" style="flex-direction:row;align-items:center;gap:6px;margin-left:auto">
+            <span>Math Engine</span>
+            <select id="ff-eng" style="font-size:13px;padding:6px 8px">
+              <option value="0" selected>SBP32 (Real SDK)</option>
+              <option value="1">Polar16 (Real SDK)</option>
+            </select>
+          </label>
+        </div>
+        <div class="proto-sliders">
+          <label class="field" for="ff-wind">Wind Speed <code id="ff-wind-lbl">1.40</code>
+            <input id="ff-wind" type="range" min="0.4" max="2.4" step="0.1" value="1.4">
+          </label>
+          <label class="field" for="ff-visc">Thickness (Viscosity) <code id="ff-visc-lbl">0.002</code>
+            <input id="ff-visc" type="range" min="0.000" max="0.020" step="0.002" value="0.002">
+          </label>
+        </div>
+        <div class="proto-kpis">
+          <div class="proto-kpi"><div class="k">Top Speed</div><div class="v" id="ff-vmax">—</div></div>
+          <div class="proto-kpi"><div class="k">Swirl Strength</div><div class="v" id="ff-vort">—</div></div>
+          <div class="proto-kpi"><div class="k">Flow Leak</div><div class="v" id="ff-div">—</div></div>
+          <div class="proto-kpi"><div class="k">Round</div><div class="v" id="ff-iter">0</div></div>
+        </div>
+        <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Freestanding <code>sdk/wasm/fluid_kerr.wasm</code> (<code>30 KB</code>, <code>-msimd128</code>, zero JS imports), linked directly against unmodified <code>sdk/c/sbp.c</code> and <code>sdk/c/sbp_ieee.c</code>. 2D staggered <strong>MAC-grid</strong> incompressible Navier–Stokes (<code>48×32 = 1,536</code> cells) with semi-Lagrangian advection, 20-iter Gauss–Seidel pressure projection (<code>∇·u ≈ 0</code>), and pressure-gradient velocity update via <code>sbp_log_offset_sub</code> / <code>sbp_polar_mul</code>.</p>
+          <label class="field" style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;font-size:12.5px"><input type="checkbox" data-ieee-toggle="ff-eng"> <span>Compare IEEE32 (Float) reference mode</span></label>
+          <p id="ff-tech-raw" style="margin:6px 0 0;font-size:12px;font-family:var(--mono,ui-monospace,monospace);color:var(--ink2)"></p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lab 10: Kerr Rotating Black Hole 9-Body Simulation (Starts Paused) -->
+  <section class="panel" id="kerr-nbody" aria-labelledby="kbh-h">
+    <div class="kicker">Gravity Lab · Spinning Black Hole · 9 Orbiting Bodies · Starts Paused</div>
+    <h2 id="kbh-h">Watch 9 Worlds Dance Around a Spinning Black Hole <a href="#kerr-nbody" aria-label="Link to Kerr black hole simulation" style="font-size:14px;opacity:.65;text-decoration:none">#</a></h2>
+    <p class="lead" style="margin-bottom:12px">A spinning black hole twists space itself like a whirlpool in water — pulling orbits around with it. Watch <strong>3 Sun-sized stars</strong>, <strong>3 Jupiters</strong>, <strong>2 Earths</strong>, and <strong>1 Mercury</strong> tug on each other while the black hole’s spin drags their loops into flower patterns.</p>
+    <div class="proto-grid">
+      <div>
+        <canvas id="kbh-canvas" class="proto-canvas" width="384" height="320" style="cursor:grab" aria-label="3D Kerr rotating black hole with 9 orbiting bodies"></canvas>
+        <div class="proto-legend">
+          <span><i class="proto-dot" style="background:#f59e0b"></i>3× Solar Mass</span>
+          <span><i class="proto-dot" style="background:#e8a87c"></i>3× Jupiter</span>
+          <span><i class="proto-dot" style="background:#38bdf8"></i>2× Earth</span>
+          <span><i class="proto-dot" style="background:#cbd5e1"></i>1× Mercury</span>
+        </div>
+        <div class="proto-presets" role="group" aria-label="Orbit setups">
+          <button type="button" class="preset-btn" data-kbh-preset="prograde">With the Spin</button>
+          <button type="button" class="preset-btn" data-kbh-preset="retro">Against the Spin</button>
+          <button type="button" class="preset-btn" data-kbh-preset="close">Close Dance</button>
+          <button type="button" class="preset-btn" data-kbh-preset="mixed">Mixed Slingshot</button>
+        </div>
+      </div>
+      <div class="proto-controls">
+        <div class="proto-btns">
+          <button type="button" class="go-btn" id="kbh-toggle">Play</button>
+          <button type="button" class="preset-btn" id="kbh-step">Step</button>
+          <button type="button" class="preset-btn" id="kbh-reset">Reset</button>
+          <label class="field" for="kbh-eng" style="flex-direction:row;align-items:center;gap:6px;margin-left:auto">
+            <span>Math Engine</span>
+            <select id="kbh-eng" style="font-size:13px;padding:6px 8px">
+              <option value="0" selected>SBP32 (Real SDK)</option>
+              <option value="1">Polar16 (Real SDK)</option>
+            </select>
+          </label>
+        </div>
+        <div class="proto-sliders">
+          <label class="field" for="kbh-spin">Black Hole Spin <code id="kbh-spin-lbl">0.90</code>
+            <input id="kbh-spin" type="range" min="0.00" max="0.99" step="0.01" value="0.90">
+          </label>
+          <label class="field" for="kbh-dt">Time Speed <code id="kbh-dt-lbl">0.08</code>
+            <input id="kbh-dt" type="range" min="0.02" max="0.16" step="0.01" value="0.08">
+          </label>
+        </div>
+        <div class="proto-kpis">
+          <div class="proto-kpi"><div class="k">Orbiting</div><div class="v" id="kbh-alive">9 / 9</div></div>
+          <div class="proto-kpi"><div class="k">Hole Edge</div><div class="v" id="kbh-rh">1.44</div></div>
+          <div class="proto-kpi"><div class="k">Space Twist</div><div class="v" id="kbh-drag">—</div></div>
+          <div class="proto-kpi"><div class="k">Time</div><div class="v" id="kbh-t">0.0</div></div>
+        </div>
+        <div class="proto-kpis">
+          <div class="proto-kpi"><div class="k">Fastest</div><div class="v" id="kbh-vmax">—</div></div>
+          <div class="proto-kpi"><div class="k">Closest</div><div class="v" id="kbh-rmin">—</div></div>
+          <div class="proto-kpi"><div class="k">Angle Word</div><div class="v" id="kbh-ang">—</div></div>
+          <div class="proto-kpi"><div class="k">Stretch Drift</div><div class="v" id="kbh-drift">0 (Exact)</div></div>
+        </div>
+        <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Freestanding <code>sdk/wasm/fluid_kerr.wasm</code> (<code>30 KB</code>, <code>-msimd128</code>, zero JS imports), linked directly against unmodified <code>sdk/c/sbp.c</code> and <code>sdk/c/sbp_ieee.c</code>. Exact Cartesian <strong>Kerr–Schild metric</strong> (<code>g<sub>μν</sub> = η<sub>μν</sub> + 2 H l<sub>μ</sub> l<sub>ν</sub></code>, <code>M = 1.0</code>, <code>a* ∈ [0, 0.99]</code>, outer horizon <code>r_+ = M(1 + √(1−a*²))</code>) plus pairwise softened N-body gravity among <strong>9 bodies</strong> (<strong>3× Solar</strong>, <strong>3× Jupiter</strong>, <strong>2× Earth</strong>, <strong>1× Mercury</strong>; <code>36</code> pairs/step) evaluated via real <code>sbp_unit_mul</code> and <code>sbp_log_offset_add</code>/<code>sub</code>.</p>
+          <label class="field" style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;font-size:12.5px"><input type="checkbox" data-ieee-toggle="kbh-eng"> <span>Compare IEEE32 (Float) reference mode</span></label>
+          <p id="kbh-tech-raw" style="margin:6px 0 0;font-size:12px;font-family:var(--mono,ui-monospace,monospace);color:var(--ink2)"></p>
         </details>
       </div>
     </div>
@@ -1332,6 +1456,176 @@
   afCanvas.addEventListener("pointerup", () => { afDrag = false; });
   afCanvas.addEventListener("pointercancel", () => { afDrag = false; });
   afInit();
+
+  // ---- Labs 9 & 10: Fluid Flow (MAC NS) + Kerr-Schild 9-Body (real sdk/wasm/fluid_kerr.wasm) ----
+  let fk = null;
+  const ffCanvas = $("ff-canvas");
+  const ffCtx = ffCanvas.getContext("2d");
+  const FF_OBS_MAP = { cyl: 0, foil: 1, box: 2, twin: 3 };
+  let ffPreset = 0, ffPainting = false;
+  const ffDraw = () => {
+    if (!fk) return;
+    const nx = fk.ff_get_nx(), ny = fk.ff_get_ny(), n = nx * ny;
+    const buf = fk.memory.buffer;
+    const dye = new Float32Array(buf, fk.ff_ptr_d(), n);
+    const vort = new Float32Array(buf, fk.ff_ptr_vort(), n);
+    const solid = new Uint8Array(buf, fk.ff_ptr_solid(), n);
+    const diag = new Float32Array(buf, fk.ff_ptr_diag(), 8);
+    const cw = ffCanvas.width / nx, ch = ffCanvas.height / ny;
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+      const i = y * nx + x;
+      if (solid[i]) { ffCtx.fillStyle = "#64748b"; ffCtx.fillRect(x * cw, y * ch, cw + 0.5, ch + 0.5); continue; }
+      const d = Math.min(1, Math.max(0, dye[i]));
+      const vt = Math.min(1, Math.abs(vort[i]) * 1.4);
+      const r = Math.min(255, Math.floor(8 + d * 48 + vt * 210));
+      const g = Math.min(255, Math.floor(14 + d * 185 + vt * 120));
+      const b = Math.min(255, Math.floor(28 + d * 220 + (1 - vt) * 20));
+      ffCtx.fillStyle = `rgb(${r},${g},${b})`;
+      ffCtx.fillRect(x * cw, y * ch, cw + 0.5, ch + 0.5);
+    }
+    $("ff-vmax").textContent = diag[0].toFixed(2);
+    $("ff-vort").textContent = diag[1].toFixed(3);
+    $("ff-div").textContent = diag[2].toFixed(3);
+    $("ff-iter").textContent = String(Math.round(diag[3]));
+    $("ff-tech-raw").textContent = `WASM MAC-grid: ${nx}×${ny} (${n} cells) · rebases=${Math.round(diag[4])} · sbp_ops=${Math.round(diag[5])}`;
+  };
+  const ffInit = () => {
+    if (!fk) return;
+    $("ff-wind-lbl").textContent = Number($("ff-wind").value).toFixed(2);
+    $("ff-visc-lbl").textContent = Number($("ff-visc").value).toFixed(3);
+    fk.ff_init(parseInt($("ff-eng").value, 10), ffPreset, parseFloat($("ff-wind").value), parseFloat($("ff-visc").value));
+    ffDraw();
+  };
+  const ffTick = () => { if (!fk) return; fk.ff_step(1); ffDraw(); };
+  const ffRun = makeRunner($("ff-toggle"), 45, ffTick);
+  $("ff-step").addEventListener("click", () => { ffRun.stop(); ffTick(); });
+  $("ff-reset").addEventListener("click", () => { ffRun.stop(); ffInit(); });
+  $("ff-eng").addEventListener("change", () => { ffRun.stop(); ffInit(); });
+  $("ff-wind").addEventListener("input", () => {
+    const w = parseFloat($("ff-wind").value), v = parseFloat($("ff-visc").value);
+    $("ff-wind-lbl").textContent = w.toFixed(2);
+    if (fk) fk.ff_set_params(w, v);
+  });
+  $("ff-visc").addEventListener("input", () => {
+    const w = parseFloat($("ff-wind").value), v = parseFloat($("ff-visc").value);
+    $("ff-visc-lbl").textContent = v.toFixed(3);
+    if (fk) fk.ff_set_params(w, v);
+  });
+  document.querySelectorAll("[data-ff-preset]").forEach((b) => b.addEventListener("click", () => {
+    ffPreset = FF_OBS_MAP[b.dataset.ffPreset] ?? 0; ffRun.stop(); ffInit();
+  }));
+  const ffSplash = (e) => {
+    if (!fk) return;
+    const r = ffCanvas.getBoundingClientRect();
+    const gx = Math.floor(((e.clientX - r.left) / r.width) * fk.ff_get_nx());
+    const gy = Math.floor(((e.clientY - r.top) / r.height) * fk.ff_get_ny());
+    fk.ff_splash(gx, gy); ffDraw();
+  };
+  ffCanvas.addEventListener("pointerdown", (e) => { ffPainting = true; ffSplash(e); });
+  ffCanvas.addEventListener("pointermove", (e) => { if (ffPainting) ffSplash(e); });
+  window.addEventListener("pointerup", () => { ffPainting = false; });
+
+  const kbhCanvas = $("kbh-canvas");
+  const kbhCtx = kbhCanvas.getContext("2d");
+  const KBH_VIS = [
+    { rad: 6.2, col: "#f59e0b" }, { rad: 6.2, col: "#fbbf24" }, { rad: 6.2, col: "#fef08a" },
+    { rad: 4.6, col: "#e8a87c" }, { rad: 4.6, col: "#d97706" }, { rad: 4.6, col: "#2dd4bf" },
+    { rad: 3.5, col: "#38bdf8" }, { rad: 3.5, col: "#60a5fa" }, { rad: 2.8, col: "#cbd5e1" },
+  ];
+  const KBH_PRESETS = { prograde: 0, retro: 1, close: 2, mixed: 3 };
+  let kbhPreset = 0, kbhTrails = KBH_VIS.map(() => []), kbhYaw = 0.55, kbhPitch = 0.58, kbhDrag = false, kbhLx = 0, kbhLy = 0;
+  const kbhDraw = () => {
+    if (!fk) return;
+    const n = fk.kbh_get_n(), buf = fk.memory.buffer;
+    const xs = new Float32Array(buf, fk.kbh_ptr_x(), n);
+    const ys = new Float32Array(buf, fk.kbh_ptr_y(), n);
+    const zs = new Float32Array(buf, fk.kbh_ptr_z(), n);
+    const alive = new Uint8Array(buf, fk.kbh_ptr_alive(), n);
+    const diag = new Float32Array(buf, fk.kbh_ptr_diag(), 8);
+    const a = parseFloat($("kbh-spin").value), rh = diag[1];
+    const w = kbhCanvas.width, h = kbhCanvas.height;
+    kbhCtx.fillStyle = "#04070e"; kbhCtx.fillRect(0, 0, w, h);
+    const cy = Math.cos(kbhYaw), sy = Math.sin(kbhYaw), cp = Math.cos(kbhPitch), sp = Math.sin(kbhPitch), sc = 8.4;
+    const proj = (x, y, z) => {
+      const rx = x * cy - y * sy, ry = x * sy + y * cy;
+      const py = ry * sp - z * cp, pz = ry * cp + z * sp;
+      const ps = 1 / (1 + pz * 0.018);
+      return { sx: w * 0.5 + rx * sc * ps, sy: h * 0.5 + py * sc * ps, depth: pz, ps };
+    };
+    kbhCtx.save();
+    kbhCtx.strokeStyle = "rgba(167,139,250,0.45)"; kbhCtx.lineWidth = 1.5; kbhCtx.setLineDash([4, 3]);
+    kbhCtx.beginPath(); kbhCtx.ellipse(w * 0.5, h * 0.5, 2.0 * sc, Math.max(rh, 2.0 * Math.abs(sp)) * sc, 0, 0, Math.PI * 2); kbhCtx.stroke();
+    kbhCtx.restore();
+    for (let i = 0; i < n; i++) {
+      const tr = kbhTrails[i];
+      if (tr.length < 2) continue;
+      kbhCtx.strokeStyle = KBH_VIS[i].col + "66"; kbhCtx.lineWidth = i < 3 ? 1.5 : 1.0;
+      kbhCtx.beginPath();
+      for (let k = 0; k < tr.length; k++) { const pt = proj(tr[k][0], tr[k][1], tr[k][2]); if (k === 0) kbhCtx.moveTo(pt.sx, pt.sy); else kbhCtx.lineTo(pt.sx, pt.sy); }
+      kbhCtx.stroke();
+    }
+    kbhCtx.fillStyle = "#000"; kbhCtx.strokeStyle = "rgba(251,191,36,0.75)"; kbhCtx.lineWidth = 2;
+    kbhCtx.beginPath(); kbhCtx.arc(w * 0.5, h * 0.5, rh * sc * 0.9, 0, Math.PI * 2); kbhCtx.fill(); kbhCtx.stroke();
+    const list = [];
+    for (let i = 0; i < n; i++) if (alive[i]) list.push({ i, p: proj(xs[i], ys[i], zs[i]) });
+    list.sort((u, v) => v.p.depth - u.p.depth);
+    for (const item of list) {
+      kbhCtx.fillStyle = KBH_VIS[item.i].col;
+      kbhCtx.beginPath(); kbhCtx.arc(item.p.sx, item.p.sy, Math.max(2.2, KBH_VIS[item.i].rad * item.p.ps), 0, Math.PI * 2); kbhCtx.fill();
+    }
+    $("kbh-alive").textContent = `${Math.round(diag[0])} / 9`;
+    $("kbh-rh").textContent = rh.toFixed(2);
+    $("kbh-drag").textContent = diag[2].toFixed(3);
+    $("kbh-t").textContent = diag[3].toFixed(1);
+    $("kbh-vmax").textContent = diag[4].toFixed(2);
+    $("kbh-rmin").textContent = diag[5] > 0 ? diag[5].toFixed(2) : "—";
+    $("kbh-ang").textContent = `${Math.round(diag[6])}`;
+    $("kbh-drift").textContent = `${Math.round(diag[7])} ops`;
+    $("kbh-tech-raw").textContent = `WASM Kerr–Schild: a*=${a.toFixed(2)} · r_+=${rh.toFixed(3)} · rebases=${Math.round(diag[6])} · sbp_ops=${Math.round(diag[7])} · 9 bodies (3☉ + 3J + 2⊕ + 1☿)`;
+  };
+  const kbhPushTrails = () => {
+    if (!fk) return;
+    const n = fk.kbh_get_n(), buf = fk.memory.buffer;
+    const xs = new Float32Array(buf, fk.kbh_ptr_x(), n), ys = new Float32Array(buf, fk.kbh_ptr_y(), n), zs = new Float32Array(buf, fk.kbh_ptr_z(), n);
+    for (let i = 0; i < n; i++) { kbhTrails[i].push([xs[i], ys[i], zs[i]]); if (kbhTrails[i].length > 80) kbhTrails[i].shift(); }
+  };
+  const kbhInit = () => {
+    if (!fk) return;
+    const a = parseFloat($("kbh-spin").value);
+    $("kbh-spin-lbl").textContent = a.toFixed(2);
+    $("kbh-dt-lbl").textContent = Number($("kbh-dt").value).toFixed(2);
+    kbhTrails = KBH_VIS.map(() => []);
+    fk.kbh_init(parseInt($("kbh-eng").value, 10), kbhPreset, a);
+    kbhPushTrails(); kbhDraw();
+  };
+  const kbhTick = () => {
+    if (!fk) return;
+    fk.kbh_step(1, parseFloat($("kbh-dt").value));
+    kbhPushTrails(); kbhDraw();
+  };
+  const kbhRun = makeRunner($("kbh-toggle"), 40, kbhTick);
+  $("kbh-step").addEventListener("click", () => { kbhRun.stop(); kbhTick(); });
+  $("kbh-reset").addEventListener("click", () => { kbhRun.stop(); kbhInit(); });
+  $("kbh-eng").addEventListener("change", () => { kbhRun.stop(); kbhInit(); });
+  $("kbh-spin").addEventListener("input", () => { const a = parseFloat($("kbh-spin").value); $("kbh-spin-lbl").textContent = a.toFixed(2); if (fk) { fk.kbh_set_spin(a); kbhDraw(); } });
+  $("kbh-dt").addEventListener("input", () => { $("kbh-dt-lbl").textContent = Number($("kbh-dt").value).toFixed(2); });
+  document.querySelectorAll("[data-kbh-preset]").forEach((b) => b.addEventListener("click", () => {
+    kbhPreset = KBH_PRESETS[b.dataset.kbhPreset] ?? 0; kbhRun.stop(); kbhInit();
+  }));
+  kbhCanvas.addEventListener("pointerdown", (e) => { kbhDrag = true; kbhLx = e.clientX; kbhLy = e.clientY; kbhCanvas.setPointerCapture(e.pointerId); });
+  kbhCanvas.addEventListener("pointermove", (e) => {
+    if (!kbhDrag) return;
+    kbhYaw += (e.clientX - kbhLx) * 0.012; kbhPitch = Math.max(-1.4, Math.min(1.4, kbhPitch + (e.clientY - kbhLy) * 0.01));
+    kbhLx = e.clientX; kbhLy = e.clientY; kbhDraw();
+  });
+  kbhCanvas.addEventListener("pointerup", () => { kbhDrag = false; });
+  kbhCanvas.addEventListener("pointercancel", () => { kbhDrag = false; });
+
+  fetch("sdk/wasm/fluid_kerr.wasm?v=1")
+    .then((r) => r.arrayBuffer())
+    .then((b) => WebAssembly.instantiate(b, {}))
+    .then((m) => { fk = m.instance.exports; ffInit(); kbhInit(); })
+    .catch((err) => { console.error("fluid_kerr.wasm load failed:", err); });
 
   // Fold-only IEEE32 reference mode toggles
   document.querySelectorAll("[data-ieee-toggle]").forEach((cb) => {
