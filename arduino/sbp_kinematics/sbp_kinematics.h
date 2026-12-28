@@ -206,12 +206,15 @@ static inline sbp16_guard_t sbp16_polar_guard(sbp16_polar_t target,
 }
 
 /* ========================================================================= */
-/* 4. 2-LINK ARM FK & IK (PURE SBP OFFSET-INT, 0 LUT, 0 CORDIC, 0 FLOAT)     */
+/* 4. 2-LINK POLAR COMPOSITION & BEND HEURISTIC (0 LUT, 0 CORDIC, 0 FLOAT)   */
+/*    NOTE: sbp16_arm2_fk composes polar vectors (log-radius + angle sum);   */
+/*    sbp16_arm2_ik is a monotonic radial-bend heuristic (not law-of-cosines */
+/*    Cartesian IK — see arm2_ik_sbp16_cart in arduino/arm2_3way_bench).     */
 /* ========================================================================= */
 
 typedef struct {
     sbp16_polar_t joint1; /* shoulder->elbow link vector */
-    sbp16_polar_t tip;    /* base->end-effector pose (rho, phi = t1 + t2) */
+    sbp16_polar_t tip;    /* composed polar pose (rho1*rho2, t1 + t2) */
 } sbp16_arm2_fk_t;
 
 typedef struct {
@@ -226,7 +229,7 @@ static inline sbp16_arm2_fk_t sbp16_arm2_fk(uint16_t rho1, uint16_t rho2,
     sbp16_arm2_fk_t out;
     out.joint1.rho   = rho1;
     out.joint1.theta = theta1;
-    sbp16_polar_t link2 = { rho2, sbp16_angle_add(theta1, theta2) };
+    sbp16_polar_t link2 = { rho2, theta2 };
     out.tip = sbp16_polar_mul(out.joint1, link2);
     return out;
 }
@@ -276,12 +279,11 @@ static inline sbp16_scara_dual_fk_t sbp16_scara_dual_fk(
     uint16_t lt1, uint16_t lt2, uint16_t rt1, uint16_t rt2)
 {
     sbp16_scara_dual_fk_t out;
-    sbp16_polar_t lbase = { half_base_rho, SBP16_HALF }; /* left shoulder (-d/2) */
-    sbp16_polar_t rbase = { half_base_rho, 0u };         /* right shoulder (+d/2) */
+    /* Radial base offset on AxMult without rotating tip phase by 180 deg. */
     out.left  = sbp16_arm2_fk(rho1, rho2, lt1, lt2);
     out.right = sbp16_arm2_fk(rho1, rho2, rt1, rt2);
-    out.left.tip  = sbp16_polar_add(out.left.tip,  lbase);
-    out.right.tip = sbp16_polar_add(out.right.tip, rbase);
+    out.left.tip.rho  = sbp16_div_clamped(out.left.tip.rho,  half_base_rho);
+    out.right.tip.rho = sbp16_mul_clamped(out.right.tip.rho, half_base_rho);
     return out;
 }
 
@@ -291,10 +293,10 @@ static inline sbp16_scara_dual_ik_t sbp16_scara_dual_ik(
     sbp16_polar_t right_target, uint16_t prev_rt1)
 {
     sbp16_scara_dual_ik_t out;
-    sbp16_polar_t lbase = { half_base_rho, SBP16_HALF };
-    sbp16_polar_t rbase = { half_base_rho, 0u };
-    out.left  = sbp16_arm2_ik(rho1, rho2, sbp16_polar_sub(left_target,  lbase), 0u, prev_lt1);
-    out.right = sbp16_arm2_ik(rho1, rho2, sbp16_polar_sub(right_target, rbase), 1u, prev_rt1);
+    sbp16_polar_t lt_local = { sbp16_mul_clamped(left_target.rho,  half_base_rho), left_target.theta };
+    sbp16_polar_t rt_local = { sbp16_div_clamped(right_target.rho, half_base_rho), right_target.theta };
+    out.left  = sbp16_arm2_ik(rho1, rho2, lt_local, 0u, prev_lt1);
+    out.right = sbp16_arm2_ik(rho1, rho2, rt_local, 1u, prev_rt1);
     out.both_valid = (uint8_t)(out.left.valid & out.right.valid);
     return out;
 }
@@ -332,7 +334,9 @@ static inline sbp16_delta_ik_t sbp16_delta_ik(
         uint16_t span = (uint16_t)(rho_max - rho_min);
         uint16_t disp = (uint16_t)(g.rho - rho_min);
         uint16_t base_ang = (span > 0u) ? (uint16_t)(((uint32_t)disp * SBP16_QUARTER) / span) : 0u;
-        out.theta[i] = sbp16_off_add(base_ang, z_off);
+        /* Convert AxSign z_off (centered at SBP16_HALF) into signed S^1 delta */
+        uint16_t z_delta = sbp16_angle_sub(z_off, SBP16_HALF);
+        out.theta[i] = sbp16_angle_add(base_ang, z_delta);
         ok &= g.valid;
     }
 

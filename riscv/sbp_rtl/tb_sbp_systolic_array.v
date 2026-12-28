@@ -102,6 +102,27 @@ module tb_sbp_systolic_array;
       errors = errors + 1;
     end
 
+    // Test 3: Mode 0 constant-step +/-Q rebase on rho overflow (0xF000 * 0xF000 -> 0xE000, sf +1)
+    west_rho_in[0*WR +: WR] = 16'hF000;
+    west_th_in[0*WT +: WT]  = 16'h0000;
+    col_w_rho[0*WR +: WR]   = 16'hF000;
+    for (i = 1; i < COLS; i = i + 1)
+      col_w_rho[i*WR +: WR] = MIRROR_LOG;
+    run_wave(1'b0);
+    if (pe_rebase_sf[0*4 +: 4] !== 4'd1) begin
+      $display("FAIL REBASE_SF: got %0d exp 1", pe_rebase_sf[0*4 +: 4]);
+      errors = errors + 1;
+    end
+    // Propagate through remaining 3 columns (col_w_rho = MIRROR_LOG = 1.0)
+    col_w_rho[0*WR +: WR] = MIRROR_LOG;
+    for (step = 0; step < 3; step = step + 1)
+      run_wave(1'b0);
+    if (east_rho_out[0*WR +: WR] !== 16'hE000) begin
+      $display("FAIL REBASE_RHO: got 0x%04x exp 0xE000", east_rho_out[0*WR +: WR]);
+      errors = errors + 1;
+    end
+    $display("Test 3 (Constant-step -Q rebase): 0xF000 * 0xF000 -> 0xE000 (rebase_sf=%0d)", pe_rebase_sf[0*4 +: 4]);
+
     if (errors == 0)
       $display("tb_sbp_systolic_array: ALL TESTS PASSED (0 errors)");
     else begin

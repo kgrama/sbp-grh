@@ -57,14 +57,23 @@ module sbp_systolic_pe #(
   reg [WR-1:0]    un_r, us_r, ue_r, uw_r;
 
   // Polar Complex PE datapath (multiplicative mirror + modular angle ring)
-  wire signed [WR+1:0] d_rho_a = {2'b00, rho_r} - {2'b00, MIRROR_LOG};
-  wire signed [WR+1:0] d_rho_b = {2'b00, wr_r}  - {2'b00, MIRROR_LOG};
+  localparam [WR-1:0] RHO_Q  = {2'b01, {(WR-2){1'b0}}};             // Q = 16'h4000 for WR=16
+  localparam [WR-1:0] RHO_LO = {1'b1,  {(WR-1){1'b0}}};             // H = 16'h8000 for WR=16
+  localparam [WR-1:0] RHO_HI = {WR{1'b1}} - {{(WR-2){1'b0}}, 2'd2}; // TOP = 16'hFFFD for WR=16
+
+  wire signed [WR+1:0] d_rho_a = $signed({2'b00, rho_r}) - $signed({2'b00, MIRROR_LOG});
+  wire signed [WR+1:0] d_rho_b = $signed({2'b00, wr_r})  - $signed({2'b00, MIRROR_LOG});
   wire signed [WR+1:0] d_rho_sum = d_rho_a + d_rho_b;
-  wire signed [WR+1:0] rho_raw = {2'b00, MIRROR_LOG} + d_rho_sum;
-  wire rho_ovf = (rho_raw < 0) || (rho_raw > $signed({2'b00, {WR{1'b1}}}));
-  // Auto-rebase by halving displacement when rho overflows WR bits
-  wire signed [WR+1:0] d_rho_rebased = d_rho_sum >>> 1;
-  wire [WR-1:0] rho_next = rho_ovf ? (MIRROR_LOG + d_rho_rebased[WR-1:0]) : rho_raw[WR-1:0];
+  wire signed [WR+1:0] rho_raw = $signed({2'b00, MIRROR_LOG}) + d_rho_sum;
+  wire rho_ovf_hi = (rho_raw > $signed({2'b00, RHO_HI}));
+  wire rho_ovf_lo = (rho_raw < $signed({2'b00, RHO_LO}));
+  // Constant-step +/-Q rebase (matches sbp_rebasing_mirror_adder_lowered.v; preserves log scale)
+  wire signed [WR+1:0] rho_rebased = rho_ovf_hi ? (rho_raw - $signed({2'b00, RHO_Q})) :
+                                     rho_ovf_lo ? (rho_raw + $signed({2'b00, RHO_Q})) :
+                                     rho_raw;
+  wire [WR-1:0] rho_next = (rho_rebased < $signed({2'b00, RHO_LO})) ? RHO_LO :
+                           (rho_rebased > $signed({2'b00, RHO_HI})) ? RHO_HI :
+                           rho_rebased[WR-1:0];
   wire [WT-1:0] th_next  = th_r + wt_r; // exact wrap mod 2^WT
 
   // PDE 5-point Stencil datapath (sign-mirror LIN domain, NO relaxers!)
@@ -82,7 +91,7 @@ module sbp_systolic_pe #(
 
   reg [WR-1:0] rho_exec, u_exec;
   reg [WT-1:0] th_exec;
-  reg          ovf_exec;
+  reg          ovf_hi_exec, ovf_lo_exec;
 
   always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -100,7 +109,8 @@ module sbp_systolic_pe #(
       rho_exec  <= MIRROR_LOG;
       th_exec   <= {WT{1'b0}};
       u_exec    <= MIRROR_LIN;
-      ovf_exec  <= 1'b0;
+      ovf_hi_exec <= 1'b0;
+      ovf_lo_exec <= 1'b0;
       rho_out   <= MIRROR_LOG;
       th_out    <= {WT{1'b0}};
       u_out     <= MIRROR_LIN;
@@ -127,12 +137,14 @@ module sbp_systolic_pe #(
         end
         UC_EXEC: begin
           if (!mode_r) begin
-            rho_exec <= rho_next;
-            th_exec  <= th_next;
-            ovf_exec <= rho_ovf;
+            rho_exec    <= rho_next;
+            th_exec     <= th_next;
+            ovf_hi_exec <= rho_ovf_hi;
+            ovf_lo_exec <= rho_ovf_lo;
           end else begin
-            u_exec   <= u_next;
-            ovf_exec <= 1'b0;
+            u_exec      <= u_next;
+            ovf_hi_exec <= 1'b0;
+            ovf_lo_exec <= 1'b0;
           end
           uc_state <= UC_WB;
         end
@@ -140,8 +152,10 @@ module sbp_systolic_pe #(
           if (!mode_r) begin
             rho_out <= rho_exec;
             th_out  <= th_exec;
-            if (ovf_exec && rebase_sf != 4'hF)
+            if (ovf_hi_exec && rebase_sf != 4'hF)
               rebase_sf <= rebase_sf + 4'd1;
+            else if (ovf_lo_exec && rebase_sf != 4'd0)
+              rebase_sf <= rebase_sf - 4'd1;
           end else begin
             u_out <= u_exec;
           end
