@@ -158,3 +158,60 @@ Section AlphaFoldWordCylinder.
   Proof. intros. reflexivity. Qed.
 
 End AlphaFoldWordCylinder.
+
+(** ========================================================================= *)
+(** 3. GENERAL P00E NUMBER-LINE ALPHAFOLD CYLINDER (NO HARDCODED BIT WIDTHS)  *)
+(** ========================================================================= *)
+
+Section AlphaFoldLineCylinder.
+
+  Local Open Scope Z_scope.
+
+  Variable M : Z.   (* reference mirror: msb for linear, one for geometric *)
+  Variable N : Z.   (* angular modulus *)
+  Hypothesis HN : 0 < N.
+
+  Record AlphaFoldLineCyl : Type := mk_af_line_cyl {
+    afl_dist  : Z;
+    afl_beta  : Z;
+    afl_phi   : Z;
+    afl_psi   : Z;
+    afl_omega : Z
+  }.
+
+  Definition af_line_cyl_rotate (dphi dpsi domega : Z) (c : AlphaFoldLineCyl)
+    : AlphaFoldLineCyl :=
+    mk_af_line_cyl (afl_dist c) (afl_beta c)
+                   (line_add_mod 0 N (afl_phi c) dphi)
+                   (line_add_mod 0 N (afl_psi c) dpsi)
+                   (line_add_mod 0 N (afl_omega c) domega).
+
+  Definition af_line_cyl_rebase (b : Z) (c : AlphaFoldLineCyl) : AlphaFoldLineCyl :=
+    mk_af_line_cyl (line_add M (afl_dist c) (M + b)) (afl_beta c - b)
+                   (afl_phi c) (afl_psi c) (afl_omega c).
+
+  Theorem af_line_cyl_rebase_preserves_dist : forall b c,
+    afl_dist (af_line_cyl_rebase b c) + afl_beta (af_line_cyl_rebase b c) =
+    afl_dist c + afl_beta c.
+  Proof.
+    intros b c. unfold af_line_cyl_rebase, line_add, P00_NumberLine.omul_raw. cbn. lia.
+  Qed.
+
+  Theorem af_line_cyl_rotate_preserves_dist : forall dphi dpsi domega c,
+    afl_dist (af_line_cyl_rotate dphi dpsi domega c) = afl_dist c.
+  Proof. intros. reflexivity. Qed.
+
+  Theorem af_line_cyl_rotate_cancel_phi : forall dphi dpsi domega c,
+    0 <= afl_phi c < N ->
+    afl_phi (af_line_cyl_rotate (- dphi) (- dpsi) (- domega)
+                                (af_line_cyl_rotate dphi dpsi domega c)) = afl_phi c.
+  Proof.
+    intros dphi dpsi domega c H.
+    unfold af_line_cyl_rotate. cbn.
+    rewrite !line_add_mod_zero.
+    rewrite Zplus_mod_idemp_l.
+    replace (afl_phi c + dphi + - dphi) with (afl_phi c) by lia.
+    apply Z.mod_small. exact H.
+  Qed.
+
+End AlphaFoldLineCylinder.
