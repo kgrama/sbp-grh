@@ -20,7 +20,7 @@ export function routeParse(hash) {
   const [head, ...tail] = h.split("/");
   if (LEGACY[head]) h = [LEGACY[head], ...tail].join("/");
   const parts = h.split("/");
-  const tab = ["home", "sbp", "sim", "arduino", "microcode", "riscv", "llm", "engine", "pubs", "help"].includes(parts[0]) ? parts[0] : "home";
+  const tab = ["home", "sbp", "sim", "sim-domains", "arduino", "microcode", "riscv", "llm", "engine", "pubs", "help"].includes(parts[0]) ? parts[0] : "home";
   let view = parts[1] || "", arg = parts.slice(2).join("/");
   if (tab === "sbp" && !view) view = P00_ID;
   if (tab === "engine" && !["fractal", "decls", "modules"].includes(view)) { arg = ""; view = "fractal"; }
@@ -43,6 +43,17 @@ function sideLink(href, num, label, on) {
 function sideNav(r) {
   if (r.tab === "sbp") {
     return `<div class="side-h">SBP</div>` + sbpEntries().map((e) => sideLink("#sbp/" + e.id, e.num, e.label, r.view === e.id)).join("");
+  }
+  if (r.tab === "sim-domains") {
+    return `<div class="side-h">Physics Labs</div>` +
+      sideLink("#sim-domains/protostar", "", "1. Baby Star Collapse", !r.view || r.view === "protostar") +
+      sideLink("#sim-domains/fusion-field", "", "2. Fusion Donut (W7-X)", r.view === "fusion-field") +
+      `<div class="side-h">Chemistry Labs</div>` +
+      sideLink("#sim-domains/chem-kinetics", "", "3. Chain Reaction", r.view === "chem-kinetics") +
+      sideLink("#sim-domains/chem-reactor", "", "4. Pattern Dish", r.view === "chem-reactor") +
+      sideLink("#sim-domains/chem-quantum", "", "5. Quantum Wave", r.view === "chem-quantum") +
+      sideLink("#sim-domains/chem-md", "", "6. Bouncing Atoms", r.view === "chem-md") +
+      sideLink("#sim-domains/chem-eq", "", "7. Acid &amp; Enzymes", r.view === "chem-eq");
   }
   if (r.tab === "arduino") {
     return `<div class="side-h">Microcontroller</div>` +
@@ -86,13 +97,11 @@ function sideNav(r) {
       sideLink("#riscv/artifacts", "", "Artifacts & Docs", r.view === "artifacts");
   }
   if (r.tab === "llm") {
-    return `<div class="side-h">AI &amp; Models (Polar8)</div>` +
-      sideLink("#llm/overview", "", "1. Polar8 Use Cases & Modes", !r.view || r.view === "overview") +
-      sideLink("#llm/gemm", "", "2. Matrix Math (GEMV / GEMM)", r.view === "gemm") +
-      sideLink("#llm/lines", "", "5. Whole-Number Map", r.view === "lines") +
-      sideLink("#llm/bench", "", "4. SBP-32 Kernel Speedups", r.view === "bench") +
-      sideLink("#llm/polar", "", "3. 9-Workload PolarLLM", r.view === "polar") +
-      sideLink("#llm/artifacts", "", "Downloads & Benchmarks", r.view === "artifacts");
+    return `<div class="side-h">AI &amp; Models</div>` +
+      sideLink("#llm/overview", "", "1. Tiny &amp; Medium Boxes", !r.view || r.view === "overview") +
+      sideLink("#llm/bench", "", "2. Speed &amp; Accuracy Races", r.view === "bench") +
+      sideLink("#llm/ext", "", "3. 11 Add-On Tools", r.view === "ext") +
+      sideLink("#llm/artifacts", "", "Download the Code", r.view === "artifacts");
   }
   if (r.tab === "pubs") {
     return `<div class="side-h">Publications</div>` +
@@ -113,6 +122,7 @@ function routeSection(r) {
   if (r.tab === "home") return "v-home";
   if (r.tab === "help") return "v-help";
   if (r.tab === "sim") return "v-sim";
+  if (r.tab === "sim-domains") return "v-sim-domains";
   if (r.tab === "arduino") return "v-arduino";
   if (r.tab === "microcode") return "v-microcode";
   if (r.tab === "riscv") return "v-riscv";
@@ -155,7 +165,7 @@ export function routeApply(ev) {
   if (d3State.active) engineShow(r.arg);
   if (r.tab === "engine" && r.view === "modules" && r.arg) showMod(r.arg);
   const changedSec = prevSec !== nextSec;
-  if (r.tab === "sim" || r.tab === "arduino" || r.tab === "microcode") {
+  if (r.tab === "sim" || r.tab === "sim-domains" || r.tab === "arduino" || r.tab === "microcode") {
     const frame = document.querySelector(`#v-${r.tab} iframe`);
     const jump = () => {
       try {
