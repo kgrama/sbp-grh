@@ -96,6 +96,8 @@
     <a class="side-a" href="#chem-quantum">5. Quantum Wave</a>
     <a class="side-a" href="#chem-md">6. Bouncing Atoms</a>
     <a class="side-a" href="#chem-eq">7. Acid &amp; Enzymes</a>
+    <div class="side-h">Biology Labs</div>
+    <a class="side-a" href="#alphafold">8. Protein Fold (AlphaFold)</a>
     <div class="side-h">More</div>
     <a class="side-a" href="sim.html">← Core Simulations</a>
     <a class="side-a" href="try.html">Live Two-Number Test →</a>
@@ -113,6 +115,7 @@
       <a class="next-pill" href="#protostar">Baby Star Collapse ↓</a>
       <a class="next-pill" href="#fusion-field">Fusion Donut (W7-X) ↓</a>
       <a class="next-pill" href="#chem-kinetics">Chemistry Labs ↓</a>
+      <a class="next-pill" href="#alphafold">Protein Fold (AlphaFold) ↓</a>
     </div>
   </section>
 
@@ -499,6 +502,70 @@
     </div>
   </section>
 
+  <!-- Biology Lab 1: AlphaFold-Style CASP Folding Loop (real sdk/science/js/alphafold_cylinder.js) -->
+  <section class="panel" id="alphafold" aria-labelledby="af-h">
+    <div class="kicker">Biology Lab 1 · Protein Folding Game · Starts Paused</div>
+    <h2 id="af-h">Watch an Unfolded String Fold Into a Target Protein <a href="#alphafold" aria-label="Link to AlphaFold protein fold lab" style="font-size:14px;opacity:.65;text-decoration:none">#</a></h2>
+    <p class="lead" style="margin-bottom:12px">AlphaFold won the <strong>2024 Nobel Prize in Chemistry</strong> by figuring out a protein’s 3D shape from its string of beads — turning a flat noodle into the exact target shape. Press <strong>Play</strong> to watch this mini folding loop measure how far apart the beads are, twist the string at each bead, and fold it onto the dashed target shape while tracking how close it gets and how sure it is.</p>
+    <div class="proto-grid">
+      <div>
+        <canvas id="af-canvas" class="proto-canvas" width="380" height="250" aria-label="3D unfolded protein folding onto dashed target shape"></canvas>
+        <canvas id="af-hist-canvas" class="proto-canvas" width="380" height="106" style="margin-top:8px" aria-label="Bead distance map showing goal versus folded shape"></canvas>
+        <div class="proto-legend">
+          <span><i class="proto-dot" style="background:rgba(148,163,184,0.75)"></i>Target Shape</span>
+          <span><i class="proto-dot" style="background:#38bdf8"></i>Predicted Fold</span>
+          <span><i class="proto-dot" style="background:#34d399"></i>Start</span>
+          <span><i class="proto-dot" style="background:#f59e0b"></i>End</span>
+        </div>
+        <div class="proto-presets" role="group" aria-label="Target protein shapes">
+          <button type="button" class="preset-btn" data-af-preset="helix">Mini Spiral</button>
+          <button type="button" class="preset-btn" data-af-preset="hairpin">Hairpin Loop</button>
+          <button type="button" class="preset-btn" data-af-preset="hth">Double Spiral</button>
+          <button type="button" class="preset-btn" data-af-preset="cage">Tiny Cage</button>
+        </div>
+      </div>
+      <div class="proto-controls">
+        <div class="proto-btns">
+          <button type="button" class="go-btn" id="af-toggle">Play</button>
+          <button type="button" class="preset-btn" id="af-step">Step</button>
+          <button type="button" class="preset-btn" id="af-reset">Unfold</button>
+          <button type="button" class="preset-btn" id="af-rebase">Shift Scale</button>
+          <label class="field" for="af-eng" style="flex-direction:row;align-items:center;gap:6px;margin-left:auto">
+            <span>Spin Mode</span>
+            <select id="af-eng" style="font-size:13px;padding:6px 8px">
+              <option value="polar16" selected>Angle Spin (Polar16)</option>
+              <option value="sbp16">Grid Math (SBP16)</option>
+            </select>
+          </label>
+        </div>
+        <div class="proto-sliders">
+          <label class="field" for="af-len">Chain Beads <code id="af-len-lbl">14</code>
+            <input id="af-len" type="range" min="10" max="22" step="1" value="14">
+          </label>
+          <label class="field" for="af-lr">Fold Step Size <code id="af-lr-lbl">0.18</code>
+            <input id="af-lr" type="range" min="0.06" max="0.35" step="0.02" value="0.18">
+          </label>
+        </div>
+        <div class="proto-kpis">
+          <div class="proto-kpi"><div class="k">Shape Gap</div><div class="v" id="af-rmsd">—</div></div>
+          <div class="proto-kpi"><div class="k">Confidence</div><div class="v" id="af-plddt">—</div></div>
+          <div class="proto-kpi"><div class="k">Matched Spots</div><div class="v" id="af-contacts">—</div></div>
+          <div class="proto-kpi"><div class="k">Round</div><div class="v" id="af-iter">0</div></div>
+        </div>
+        <div class="proto-kpis">
+          <div class="proto-kpi"><div class="k">Bead Distance</div><div class="v" id="af-dist">4.06</div></div>
+          <div class="proto-kpi"><div class="k">Scale Shifts</div><div class="v" id="af-beta">0</div></div>
+          <div class="proto-kpi"><div class="k" id="af-pphi-lbl">Middle Bend</div><div class="v" id="af-pphi">—</div></div>
+          <div class="proto-kpi"><div class="k">Stretch Drift</div><div class="v" id="af-drift">0 (Exact)</div></div>
+        </div>
+        <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Browser-scale toy analogue of AlphaFold’s CASP folding loop: starts from an unfolded linear chain, compares pairwise <code>Cα–Cα</code> distances against a target motif’s contact map (bottom heatmap: target upper-triangle vs. predicted lower-triangle), and iteratively rotates per-residue backbone torsion angles stored as packed <code>Polar16(8:8)</code> words via <code>af.rotate</code> (<code>0 LSB</code> radial drift) or packed <code>SBP16(4:12)</code> words via <code>af.sbp16Add</code> while rebasing distance/distogram words via <code>sdk/science/js/alphafold_cylinder.js</code> (matching Coq/Rocq-extracted <code>hardware_specs/alphafold_cylinder.ml</code>). Presets correspond to <strong>α-helix</strong>, <strong>β-hairpin</strong>, <strong>helix-turn-helix</strong>, and <strong>Trp-cage</strong> motifs. <strong>RMSD</strong> (in Å) is computed after centering both chains; <strong>pLDDT</strong> is derived from the mean per-residue contact error (<code>100 / (1 + RMSD/1.8)</code>).</p>
+          <p id="af-tech-raw" style="margin:6px 0 0;font-size:12px;font-family:var(--mono,ui-monospace,monospace);color:var(--ink2)"></p>
+        </details>
+      </div>
+    </div>
+  </section>
+
   <section class="next-row" id="next-dom" aria-label="Next chapter">
     <div>
       <div class="kicker" style="margin-bottom:3px">Next Chapter</div>
@@ -515,6 +582,7 @@
 </div>
 
 <script type="module">
+  import * as af from "./sdk/science/js/alphafold_cylinder.js";
   const $ = (id) => document.getElementById(id);
 
   // Shared on-demand animation runner (0% CPU when paused)
@@ -1021,6 +1089,234 @@
     .then((r) => r.arrayBuffer()).then((b) => WebAssembly.instantiate(b, {}))
     .then(({ instance }) => { chem = instance.exports; kinInit(); gsInit(); qmInit(); mdInit(); eqDraw(); })
     .catch((err) => console.error("Chem WASM failed to load:", err));
+
+  // ---- AlphaFold-Style CASP Folding Loop (real sdk/science/js/alphafold_cylinder.js, paused on load) ----
+  const afCanvas = $("af-canvas");
+  const afCtx = afCanvas.getContext("2d");
+  const afHCtx = $("af-hist-canvas").getContext("2d");
+  let afYaw = 0.52, afPitch = 0.36, afDrag = false, afLx = 0, afLy = 0;
+  let afPreset = "helix", afIter = 0, afCyl = null;
+  let afTargetPts = [], afTargetCyls = [], afPredCyls = [], afTargetDist = [], afPredDist = [];
+  const hx4 = (v) => "0x" + (v & 0xFFFF).toString(16).toUpperCase().padStart(4, "0");
+
+  const afMotifAngles = (motif, n) => {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      if (motif === "helix") out.push({ phi: 42, psi: 196, om: 128 });
+      else if (motif === "hairpin") {
+        const mid = Math.floor(n / 2);
+        out.push(Math.abs(i - mid) <= 1 ? { phi: 198, psi: 64, om: 128 } : { phi: 24, psi: 230, om: 128 });
+      } else if (motif === "hth") {
+        const mid = Math.floor(n / 2);
+        out.push(Math.abs(i - mid) <= 1 ? { phi: 168, psi: 82, om: 128 } : { phi: 46, psi: 192, om: 128 });
+      } else { // Trp-cage-style compact fold
+        const t = i / Math.max(1, n - 1);
+        out.push({ phi: (40 + Math.round(t * 145)) & 0xFF, psi: (200 - Math.round(Math.sin(t * Math.PI) * 110)) & 0xFF, om: 128 });
+      }
+    }
+    return out;
+  };
+  const afCenter = (pts) => {
+    let cx = 0, cy = 0, cz = 0;
+    for (const p of pts) { cx += p.x; cy += p.y; cz += p.z; }
+    cx /= pts.length; cy /= pts.length; cz /= pts.length;
+    return pts.map((p) => ({ x: p.x - cx, y: p.y - cy, z: p.z - cz }));
+  };
+  const afAngTheta = (c, isPsi) => {
+    if ($("af-eng").value === "sbp16") {
+      const w = isPsi ? c.psi_sbp16 : c.phi_sbp16;
+      return ((w - af.SBP16_MSB) >> 4) & 0xFF;
+    }
+    return af.p16Theta(isPsi ? c.afw_psi_p16 : c.afw_phi_p16);
+  };
+  const afBuildFromCyls = (cyls) => {
+    const pts = [{ x: 0, y: 0, z: 0 }];
+    let x = 0, y = 0, z = 0, az = 0, el = 0.2;
+    for (let i = 1; i < cyls.length; i++) {
+      const phi = (afAngTheta(cyls[i], false) / 256) * Math.PI * 2;
+      const psi = (afAngTheta(cyls[i], true) / 256) * Math.PI * 2;
+      az += (phi - Math.PI * 0.5) * 0.55;
+      el = Math.sin(psi) * 0.85;
+      x += Math.cos(az) * Math.cos(el);
+      y += Math.sin(az) * Math.cos(el);
+      z += Math.sin(el);
+      pts.push({ x, y, z });
+    }
+    return afCenter(pts);
+  };
+  const afDistMat = (pts) => {
+    const n = pts.length, m = new Float32Array(n * n);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const d = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y, pts[i].z - pts[j].z);
+      m[i * n + j] = d; m[j * n + i] = d;
+    }
+    return m;
+  };
+  const afMetrics = (predPts) => {
+    const n = predPts.length;
+    afPredDist = afDistMat(predPts);
+    let sq = 0, cnt = 0, match = 0, totC = 0;
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 2; j < n; j++) {
+        const dt = afTargetDist[i * n + j], dp = afPredDist[i * n + j];
+        const e = dp - dt;
+        sq += e * e; cnt++;
+        if (dt < 2.8) { totC++; if (Math.abs(e) < 0.75) match++; }
+      }
+    }
+    const rmsd = Math.sqrt(sq / Math.max(1, cnt));
+    const plddt = 100 / (1 + rmsd / 1.8);
+    const contactPct = totC > 0 ? (100 * match) / totC : 100;
+    return { rmsd, plddt, contactPct };
+  };
+  const afDraw = () => {
+    const predPts = afBuildFromCyls(afPredCyls);
+    const { rmsd, plddt, contactPct } = afMetrics(predPts);
+    const w = afCanvas.width, h = afCanvas.height;
+    afCtx.fillStyle = "#04070e"; afCtx.fillRect(0, 0, w, h);
+    const cy = Math.cos(afYaw), sy = Math.sin(afYaw), cp = Math.cos(afPitch), sp = Math.sin(afPitch);
+    const sc = 34;
+    const proj = (p) => {
+      const rx = p.x * cy - p.y * sy, ry = p.x * sy + p.y * cy;
+      const py = ry * sp - p.z * cp, pz = ry * cp + p.z * sp;
+      const ps = 1 / (1 + pz * 0.10);
+      return { sx: w * 0.5 + rx * sc * ps, sy: h * 0.5 + py * sc * ps, depth: pz, ps };
+    };
+    const tp = afTargetPts.map(proj);
+    const pp = predPts.map(proj);
+    // Dashed native target shape
+    afCtx.save();
+    afCtx.setLineDash([4, 4]);
+    afCtx.strokeStyle = "rgba(148,163,184,0.45)";
+    afCtx.lineWidth = 2;
+    afCtx.beginPath();
+    for (let i = 0; i < tp.length; i++) { if (i === 0) afCtx.moveTo(tp[i].sx, tp[i].sy); else afCtx.lineTo(tp[i].sx, tp[i].sy); }
+    afCtx.stroke();
+    afCtx.restore();
+    // Predicted folding chain
+    afCtx.lineWidth = 3;
+    afCtx.strokeStyle = "#38bdf8";
+    afCtx.beginPath();
+    for (let i = 0; i < pp.length; i++) { if (i === 0) afCtx.moveTo(pp[i].sx, pp[i].sy); else afCtx.lineTo(pp[i].sx, pp[i].sy); }
+    afCtx.stroke();
+    const beads = pp.map((p, i) => ({ ...p, i })).sort((a, b) => b.depth - a.depth);
+    for (const b of beads) {
+      afCtx.fillStyle = b.i === 0 ? "#34d399" : (b.i === pp.length - 1 ? "#f59e0b" : "#93c5fd");
+      afCtx.beginPath(); afCtx.arc(b.sx, b.sy, (b.i === 0 || b.i === pp.length - 1 ? 6.5 : 4.5) * b.ps, 0, Math.PI * 2); afCtx.fill();
+    }
+    // Pairwise distogram heatmap (upper = target, lower = predicted)
+    const n = predPts.length;
+    afHCtx.fillStyle = "#04070e"; afHCtx.fillRect(0, 0, 380, 106);
+    const cs = Math.min(6, Math.floor(82 / n));
+    const ox = 16, oy = 18;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const d = (j >= i ? afTargetDist : afPredDist)[i * n + j];
+      const t = Math.max(0, Math.min(1, 1 - d / 8.0));
+      afHCtx.fillStyle = `rgb(${Math.floor(15 + t * 45)},${Math.floor(30 + t * 175)},${Math.floor(65 + t * 190)})`;
+      afHCtx.fillRect(ox + j * cs, oy + i * cs, Math.max(1, cs - 0.5), Math.max(1, cs - 0.5));
+    }
+    afHCtx.fillStyle = "rgba(148,163,184,0.9)"; afHCtx.font = "10.5px system-ui, sans-serif";
+    afHCtx.fillText("Bead Distance Map (Top: Goal · Bottom: Fold · Bright = Close)", 10, 12);
+    afHCtx.fillText(`Confidence: ${plddt.toFixed(1)}%`, ox + n * cs + 18, 42);
+    afHCtx.fillText(`Shape Gap: ${rmsd.toFixed(2)}`, ox + n * cs + 18, 60);
+    afHCtx.fillText(`Matched Spots: ${contactPct.toFixed(0)}%`, ox + n * cs + 18, 78);
+
+    const midC = afPredCyls[Math.floor(n / 2)];
+    const useSbp = $("af-eng").value === "sbp16";
+    const midDeg = Math.round((afAngTheta(midC, false) / 256) * 360);
+    const exactRho = af.p16Rho(midC.afw_phi_p16) === 140;
+    $("af-rmsd").textContent = rmsd.toFixed(2);
+    $("af-plddt").textContent = `${plddt.toFixed(1)}%`;
+    $("af-contacts").textContent = `${contactPct.toFixed(0)}%`;
+    $("af-iter").textContent = String(afIter);
+    $("af-dist").textContent = ((afCyl.afw_dist_sbp16 - 0x8000) / 4096).toFixed(2);
+    $("af-beta").textContent = String(afCyl.afw_beta);
+    $("af-pphi-lbl").textContent = "Middle Bend";
+    $("af-pphi").textContent = `${midDeg}°`;
+    $("af-drift").textContent = useSbp ? `${midC.beta_sbp || 0} shifts` : (exactRho ? "0 (Exact)" : "Drifted");
+    $("af-tech-raw").textContent = `Live words: SBP16 dist=${hx4(afCyl.afw_dist_sbp16)} · β=${afCyl.afw_beta} · ${useSbp ? "SBP16" : "Polar16"} φ=${hx4(useSbp ? midC.phi_sbp16 : midC.afw_phi_p16)} · drift=${useSbp ? `β=${midC.beta_sbp || 0}` : (exactRho ? "0 LSB" : "drift")} · RMSD=${rmsd.toFixed(2)} Å · pLDDT=${plddt.toFixed(1)}%`;
+  };
+  const afMakeCyl = (phi, psi, om) => {
+    const c = af.intercept(0xC100, 0, af.p16Pack(140, phi), af.p16Pack(130, psi), af.p16Pack(128, om), [0x8010, 0x8020, 0x8018, 0x8008]);
+    c.phi_sbp16 = (af.SBP16_MSB + (phi << 4)) & 0xFFFF;
+    c.psi_sbp16 = (af.SBP16_MSB + (psi << 4)) & 0xFFFF;
+    c.beta_sbp = 0;
+    return c;
+  };
+  const afInit = () => {
+    const n = parseInt($("af-len").value, 10);
+    $("af-len-lbl").textContent = String(n);
+    $("af-lr-lbl").textContent = Number($("af-lr").value).toFixed(2);
+    afIter = 0;
+    const targ = afMotifAngles(afPreset, n);
+    afTargetCyls = targ.map((a) => afMakeCyl(a.phi, a.psi, a.om));
+    afTargetPts = afBuildFromCyls(afTargetCyls);
+    afTargetDist = afDistMat(afTargetPts);
+    // Start unfolded (straight extended chain at phi=128, psi=0)
+    afPredCyls = targ.map(() => afMakeCyl(128, 0, 128));
+    afCyl = afPredCyls[Math.floor(n / 2)];
+    afDraw();
+  };
+  const afTick = () => {
+    afYaw += 0.015;
+    const lr = parseFloat($("af-lr").value);
+    const useSbp = $("af-eng").value === "sbp16";
+    const wrapDelta = (cur, tgt) => {
+      let d = (tgt - cur + 384) % 256 - 128;
+      const step = Math.round(d * lr);
+      return step === 0 && d !== 0 ? (d > 0 ? 1 : -1) : step;
+    };
+    for (let i = 0; i < afPredCyls.length; i++) {
+      const dp = wrapDelta(afAngTheta(afPredCyls[i], false), afAngTheta(afTargetCyls[i], false));
+      const dq = wrapDelta(afAngTheta(afPredCyls[i], true), afAngTheta(afTargetCyls[i], true));
+      if (useSbp) {
+        const dpW = dp >= 0 ? (af.SBP16_MSB + (dp << 4)) : (af.SBP16_MSB - 1 - ((-dp) << 4));
+        const dqW = dq >= 0 ? (af.SBP16_MSB + (dq << 4)) : (af.SBP16_MSB - 1 - ((-dq) << 4));
+        const rp = af.sbp16Add(afPredCyls[i].phi_sbp16, dpW & 0xFFFF);
+        const rq = af.sbp16Add(afPredCyls[i].psi_sbp16, dqW & 0xFFFF);
+        afPredCyls[i].phi_sbp16 = rp.word;
+        afPredCyls[i].psi_sbp16 = rq.word;
+        afPredCyls[i].beta_sbp += rp.beta + rq.beta;
+        afPredCyls[i].afw_beta = afPredCyls[i].beta_sbp;
+      } else {
+        afPredCyls[i] = { ...afPredCyls[i], ...af.rotate(dp, dq, 0, afPredCyls[i]) };
+      }
+    }
+    afCyl = afPredCyls[Math.floor(afPredCyls.length / 2)];
+    afIter++;
+    afDraw();
+  };
+  const afRun = makeRunner($("af-toggle"), 65, afTick);
+  $("af-step").addEventListener("click", () => { afRun.stop(); afTick(); });
+  $("af-reset").addEventListener("click", () => { afRun.stop(); afInit(); });
+  $("af-eng").addEventListener("change", () => { afRun.stop(); afInit(); });
+  $("af-rebase").addEventListener("click", () => {
+    afCyl = af.rebaseCyl(0xC080, 0x8004, afCyl);
+    afPredCyls[Math.floor(afPredCyls.length / 2)] = afCyl;
+    afDraw();
+  });
+  ["af-len", "af-lr"].forEach((id) => {
+    $(id).addEventListener("input", () => {
+      $("af-len-lbl").textContent = $("af-len").value;
+      $("af-lr-lbl").textContent = Number($("af-lr").value).toFixed(2);
+      if (id === "af-len") { afRun.stop(); afInit(); }
+    });
+  });
+  document.querySelectorAll("[data-af-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      afPreset = btn.dataset.afPreset;
+      afRun.stop(); afInit();
+    });
+  });
+  afCanvas.addEventListener("pointerdown", (e) => { afDrag = true; afLx = e.clientX; afLy = e.clientY; afCanvas.setPointerCapture(e.pointerId); });
+  afCanvas.addEventListener("pointermove", (e) => {
+    if (!afDrag) return;
+    afYaw += (e.clientX - afLx) * 0.012; afPitch = Math.max(-1.3, Math.min(1.3, afPitch + (e.clientY - afLy) * 0.01));
+    afLx = e.clientX; afLy = e.clientY; afDraw();
+  });
+  afCanvas.addEventListener("pointerup", () => { afDrag = false; });
+  afCanvas.addEventListener("pointercancel", () => { afDrag = false; });
+  afInit();
 
   // Left sidebar active link highlight
   const sideLinks = Array.from(document.querySelectorAll('#side-nav a[href^="#"]'));
