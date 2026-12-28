@@ -427,8 +427,10 @@
       <strong>no <code>exp</code>/<code>ln</code> evaluation and no <code>remap</code> table</strong> is required.
       Which mirror is subtracted decides the reading: against the <strong>sign mirror</strong> (<code>mp = msb</code> / <code>msb - 1</code>) it is the
       <strong>offset reading</strong> (linear sum/difference in the log domain); against the <strong>multiplicative mirror</strong> (<code>ONE = 3Q</code>) it is the
-      <strong>geometric reading</strong> (product/quotient). The two adds differ only by the fixed mirror gap:
-      <code>madd a b = sadd msb a b - (ONE - msb)</code>, where <code>ONE - msb = quarter &middot; rdx</code>.
+      <strong>geometric reading</strong> (product/quotient). The two adds differ mathematically by the fixed mirror gap:
+      <code>madd a b = sadd msb a b - (ONE - msb)</code>, where <code>ONE - msb = quarter &middot; rdx</code>;
+      in the lowered RTL (<a href="riscv/sbp_rtl/sbp_mirror_adder_lowered.v"><code>sbp_mirror_adder_lowered.v</code></a>),
+      <code>raw_s</code> and <code>raw_m</code> are muxed directly by <code>ax_mult</code>.
     </p>
     <table>
       <thead>
@@ -453,7 +455,7 @@
       Subtraction has exact error <code>-(v(u - v))/(1 + v)</code> (<code>offset_diff_error_exact</code>),
       bounded by <code>4&middot;eps</code> for <code>|u|, |v| &le; &radic;eps</code> and <code>|v| &le; 1/2</code> (<code>diff_second_order_under_ulp</code>).
       The reading switch itself is exact: <code>geo(n) - 1 = (geo(1) - 1) &middot; &Sigma;<sub>j&lt;n</sub> geo(j)</code> (<code>switch_is_integral</code>).
-      Across all four sign/magnitude cases, <code>vadd(a, b_eff, cin) = a + b_eff - mp_pos + cin</code> yields the exact displacement on the active flank (<code>virtual_sign_mirror_four_cases</code>).
+      Across all four sign/magnitude cases, the Coq theorem signature <code>vadd(a, b_eff, cin) = a + b_eff - mp_pos + cin</code> yields the exact displacement on the active flank (<code>virtual_sign_mirror_four_cases</code>); in <code>sbp_mirror_adder_lowered.v</code>, there is no <code>cin</code> port (only <code>is_sub</code> adding <code>+1</code>/<code>+2</code> and <code>is_full</code>).
     </p>
     </details>
   </section>

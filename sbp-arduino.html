@@ -323,8 +323,8 @@
     <p class="sub">When a robot arm stretches straight out or folds tightly, normal computer math can crash with invalid error values. SBP keeps every joint safe and moving smoothly.</p>
     <div class="summary-chart">
       <svg viewBox="0 0 720 92" role="img" aria-label="All 5 extreme arm positions stay safe without crashes in SBP">
-        <text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">Edge-Case Survival (5 tricky arm positions: full reach, inner fold, origin, wraparound, Delta limit)</text>
-        <text x="14" y="48" font-size="10.5" fill="var(--ink2)">SBP (safe clamping)</text><rect x="160" y="37" width="440" height="14" rx="4" fill="var(--accent)"/><text x="610" y="48" font-size="10.5" font-weight="700" fill="var(--accent)">5 / 5 Safe (No crashes)</text>
+        <text x="14" y="22" font-size="11.5" font-weight="700" fill="var(--ink)">Edge-Case Survival (5 tricky arm positions: full reach, inner fold, center point, wraparound, 3-arm limit)</text>
+        <text x="14" y="48" font-size="10.5" fill="var(--ink2)">SBP (safe limits)</text><rect x="160" y="37" width="440" height="14" rx="4" fill="var(--accent)"/><text x="610" y="48" font-size="10.5" font-weight="700" fill="var(--accent)">5 / 5 Safe (No crashes)</text>
         <text x="14" y="72" font-size="10.5" fill="var(--ink2)">Standard decimals</text><rect x="160" y="61" width="176" height="14" rx="4" fill="var(--warn-ink, #92400e)"/><text x="346" y="72" font-size="10.5" fill="var(--ink2)">2 / 5 Safe (3 crash errors)</text>
       </svg>
     </div>
@@ -339,11 +339,11 @@
     </p>
     <table>
       <thead>
-        <tr><th>Failure Mode / Singularity</th><th>What Breaks in IEEE <code>float</code> + <code>libm</code></th><th>What SBP-16 Does (<code>sbp16_arm2_ik_safe</code> / <code>sbp16_delta_ik</code>)</th></tr>
+        <tr><th>Failure Mode / Singularity</th><th>What Breaks in IEEE <code>float</code> + <code>libm</code></th><th>What SBP-16 Does (<code>sbp16_arm2_ik</code> / <code>sbp16_polar_guard</code> / <code>sbp16_delta_ik</code>)</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>Full extension</strong><br><small><code>|d| &ge; L<sub>1</sub> + L<sub>2</sub></code></small></td><td><code>c<sub>2</sub></code> slips to <code>1.0000001</code> &rarr; <code>acosf(c<sub>2</sub>)</code> returns <code>NaN</code>; propagates to every joint &amp; PID loop.</td><td>Clamps <code>c<sub>2</sub></code> cleanly onto the mirror flank (<code>&theta;<sub>2</sub> = 0x0000</code>), sets <code>sing_zone = SBP_SING_OUTER (1)</code>, <code>det_margin = 0</code>. <strong>0 NaN</strong>.</td></tr>
-        <tr><td><strong>Inner fold</strong><br><small><code>|d| &le; |L<sub>1</sub> - L<sub>2</sub>|</code></small></td><td><code>c<sub>2</sub> &lt; -1.0</code> &rarr; <code>sqrtf(1 - c<sub>2</sub><sup>2</sup>)</code> returns <code>NaN</code>; elbow flips erratically.</td><td>Clamps cleanly to <code>&theta;<sub>2</sub> = 0x8000</code> (sign mirror <code>H</code>), sets <code>sing_zone = SBP_SING_INNER (2)</code>. <strong>0 NaN</strong>.</td></tr>
+        <tr><td><strong>Full extension</strong><br><small><code>|d| &ge; L<sub>1</sub> + L<sub>2</sub></code></small></td><td><code>c<sub>2</sub></code> slips to <code>1.0000001</code> &rarr; <code>acosf(c<sub>2</sub>)</code> returns <code>NaN</code>; propagates to every joint &amp; PID loop.</td><td>Clamps <code>rho</code> cleanly onto <code>rho_max</code>, sets <code>sing_zone = SBP_SING_OUTER (1)</code> and <code>valid = 0</code>. <strong>0 NaN</strong>.</td></tr>
+        <tr><td><strong>Inner fold</strong><br><small><code>|d| &le; |L<sub>1</sub> - L<sub>2</sub>|</code></small></td><td><code>c<sub>2</sub> &lt; -1.0</code> &rarr; <code>sqrtf(1 - c<sub>2</sub><sup>2</sup>)</code> returns <code>NaN</code>; elbow flips erratically.</td><td>Clamps <code>rho</code> cleanly onto <code>rho_min</code>, sets <code>sing_zone = SBP_SING_INNER (2)</code> and <code>valid = 0</code>. <strong>0 NaN</strong>.</td></tr>
         <tr><td><strong>Origin / wrist pole</strong><br><small><code>(x, y) = (0, 0)</code></small></td><td><code>atan2f(0, 0)</code> drops to <code>0</code> (or undefined), snapping shoulder violently.</td><td>Explicit structural guard preserves <code>prev_t1</code>, sets <code>sing_zone = SBP_SING_ORIGIN (3)</code>. Zero snap, zero jump.</td></tr>
         <tr><td><strong><code>&plusmn;&pi;</code> branch-cut jump</strong><br><small>continuous rotation</small></td><td>Angles wrap with <code>fmodf</code> and spike by <code>2&pi;</code> in PID derivative terms.</td><td>Unsigned <code>uint16_t</code> wraps identically mod <code>2<sup>16</sup></code> — <code>0xFFFF + 1 = 0x0000</code> is a 1-LSB step with no branch cut.</td></tr>
         <tr><td><strong>Delta tangent / disc &le; 0</strong><br><small><code>B<sup>2</sup> - AC &le; 0</code></small></td><td><code>sqrtf(disc)</code> returns <code>NaN</code>; parallel platform loses control pose.</td><td>Clamps <code>sd = 0</code> (tangent posture), flags <code>sing_zone = SBP_SING_DELTA_DISC (4)</code>, keeps valid finite angle words. <strong>0 NaN</strong>.</td></tr>
