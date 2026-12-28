@@ -580,7 +580,7 @@
 
   <!-- Lab 9: Fluid Flow Wind Tunnel (48x32 = 1,536 cells, Starts Paused) -->
   <section class="panel" id="fluid-flow" aria-labelledby="ff-h">
-    <div class="kicker">Fluids Lab · 1,536-Cell Wind Tunnel · Starts Paused</div>
+    <div class="kicker">Fluids Lab · 6,144-Cell Wind Tunnel · Starts Paused</div>
     <h2 id="ff-h">Watch Smoke Swirl Around an Obstacle <a href="#fluid-flow" aria-label="Link to fluid flow simulation" style="font-size:14px;opacity:.65;text-decoration:none">#</a></h2>
     <p class="lead" style="margin-bottom:12px">Blow steady wind from left to right past a solid shape and watch swirling ribbons of smoke peel off behind it. Click or drag inside the tunnel to splash extra smoke and spin.</p>
     <div class="proto-grid">
@@ -626,7 +626,7 @@
           <div class="proto-kpi"><div class="k">Round</div><div class="v" id="ff-iter">0</div></div>
         </div>
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
-          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Freestanding <code>sdk/wasm/fluid_kerr.wasm</code> (<code>30 KB</code>, <code>-msimd128</code>, zero JS imports), linked directly against unmodified <code>sdk/c/sbp.c</code> and <code>sdk/c/sbp_ieee.c</code>. 2D staggered <strong>MAC-grid</strong> incompressible Navier–Stokes (<code>48×32 = 1,536</code> cells) with semi-Lagrangian advection, 20-iter Gauss–Seidel pressure projection (<code>∇·u ≈ 0</code>), and pressure-gradient velocity update via <code>sbp_log_offset_sub</code> / <code>sbp_polar_mul</code>.</p>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Freestanding <code>sdk/wasm/fluid_kerr.wasm</code> (<code>-msimd128</code>, zero JS imports), linked directly against unmodified <code>sdk/c/sbp.c</code> and <code>sdk/c/sbp_ieee.c</code>. 2D staggered <strong>MAC-grid</strong> incompressible Navier–Stokes (<code>96×64 = 6,144</code> cells) with semi-Lagrangian advection, 16-iter Gauss–Seidel pressure projection (<code>∇·u ≈ 0</code>), and pressure-gradient velocity update via <code>sbp_log_offset_sub</code> / <code>sbp_polar_mul</code>.</p>
           <label class="field" style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;font-size:12.5px"><input type="checkbox" data-ieee-toggle="ff-eng"> <span>Compare IEEE32 (Float) reference mode</span></label>
           <p id="ff-tech-raw" style="margin:6px 0 0;font-size:12px;font-family:var(--mono,ui-monospace,monospace);color:var(--ink2)"></p>
         </details>
@@ -1678,7 +1678,7 @@
   kbhCanvas.addEventListener("pointerup", () => { kbhDrag = false; });
   kbhCanvas.addEventListener("pointercancel", () => { kbhDrag = false; });
 
-  fetch("sdk/wasm/fluid_kerr.wasm?v=1")
+  fetch("sdk/wasm/fluid_kerr.wasm?v=2")
     .then((r) => r.arrayBuffer())
     .then((b) => WebAssembly.instantiate(b, {}))
     .then((m) => { fk = m.instance.exports; ffInit(); kbhInit(); })
