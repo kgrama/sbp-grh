@@ -363,210 +363,87 @@
   <article class="doc">
     <div class="sub-hero">
       <div>
-        <div class="kicker">PolarLLM Cylinder Engine · 1 Byte / Weight</div>
-        <h1>One 1-Byte Polar8 Cylinder Runs the Whole AI Stack.</h1>
-        <p class="lead">With one shared <code>(β, θ₀)</code> rebase header per row or tensor, the exact same <strong>8-bit Polar8 word</strong> (<code>4×</code> smaller than FP32, <code>2×</code> smaller than FP16) switches between two pure-integer readings: <strong><code>4:4</code></strong> for zero-drift rotations and exponential scaling, and <strong><code>7:1 θ₀=k·π</code></strong> for real weights, GEMV/GEMM, 2D convolution, and Radix KV cache.</p>
+        <div class="kicker">SBP-ML SDK · Pure 32-Bit Integer · Default 16-Bit (or 8-Bit)</div>
+        <h1>Zero-Float AI &amp; ML Stack Across 6 Languages.</h1>
+        <p class="lead"><strong><code>sdk/ml/</code></strong> consolidates every AI/ML op onto one pure integer core grounded directly in <strong><code>P00F_TwoReadings.v</code></strong> and <strong><code>P00G_ReadingDomains.v</code></strong>: <strong>zero <code>float</code>, zero <code>double</code>, zero <code>uint64_t</code>, zero LUTs, and zero <code>exp</code>/<code>log</code>/<code>sin</code>/<code>cos</code>/<code>sqrt</code></strong>. Unsuffixed ops default to <strong>16-bit (<code>SBP16</code>)</strong> — or <strong>8-bit (<code>-DSBP_ML_DEFAULT_BITS=8</code>)</strong> — across <strong>5 formats</strong> plus explicit <code>8→16</code> mixed-precision APIs.</p>
         <div class="sub-hero-acts">
-          <a class="pdf-go" href="llm/bench_polar8_master.c" download>Polar8 9-Workload (C)</a>
-          <a class="paper-pill" href="llm/bench_polar_gemm.c" download>GEMV / GEMM Bench (C)</a>
+          <a class="pdf-go" href="sdk/ml/sbp_ml.h" download>sbp_ml.h (C11)</a>
+          <a class="paper-pill" href="sdk/ml/bench_sbp_ml.c" download>Honest Bench (C)</a>
+          <a class="paper-pill" href="sdk/ml/test_sbp_ext.c" download>Standalone Extensions Tests</a>
         </div>
       </div>
       <div class="sub-hero-vis"><img src="assets/img/hero-llm.jpg" alt="Abstract illustration of rotary phase rings, butterfly mixing lattice, and layered tensor planes"></div>
     </div>
 
-    <h2>Step 1: Two Readings of One 8-Bit Word (<code>4:4</code> ↔ <code>7:1 θ₀=k·π</code>)</h2>
-    <p class="sub" style="margin:0 0 12px">Both layouts occupy strictly <strong>1 byte</strong> (<code>0</code> multipliers, <code>0</code> trig tables, <code>0</code> floats). Switching between them along the real/rebased <code>θ₀ = k·π</code> axis is a single integer bit-shift plus rebase.</p>
+    <h2>Step 1: 5 Formats + Mixed Precision (<code>8→16</code>)</h2>
+    <p class="sub" style="margin:0 0 12px">All five formats use the exact same two-reading integer primitives from <code>P00F</code> / <code>P00G</code>: geometric mirror (<code>one</code>) for <code>mul</code>/<code>div</code>/<code>sqrt</code>, virtual sign mirror (<code>msb</code> / <code>msb−1</code>) for <code>add</code>/<code>sub</code>/<code>neg</code>, and modular angular line for rotations. Every boundary crossing returns an <code>int32_t</code> rebase delta (<code>beta</code>).</p>
     <div class="entries" id="llm-overview">
       <div class="entry">
-        <div class="kicker">Polar8 4:4 · 4-bit ρ + 4-bit θ</div>
-        <h3>Rotations, Scaling &amp; Optimizers</h3>
-        <p>16 radial steps × 16 exact angles (<code>22.5°</code>/step). Delivers <strong><code>0.000e+00</code> drift</strong> on Transformer RoPE (<code>4,096</code> tokens) and SSM/Mamba (<code>10,000</code> steps), survives <code>200</code> Diffusion halving steps down to <strong><code>6.223e-61</code></strong> (<code>24</code> rebases), and keeps AdamW <code>v_t</code> finite where FP8 zeros <code>500/500</code> steps.</p>
+        <div class="kicker">8-Bit Storage (1 B/weight)</div>
+        <h3><code>Polar8 (4:4)</code> · <code>Polar8 (7:1)</code> · <code>SBP8 (3:5)</code></h3>
+        <p><code>4:4</code> (4-bit ρ + 4-bit θ) gives <strong>0-LSB drift</strong> on RoPE and SSM. <code>7:1 θ₀=k·π</code> (1-bit sign + 7-bit ρ, <code>0</code> sentinel) runs real weights, GEMV/GEMM, Conv2D, and AdamW. <code>SBP8 (idx=3, lin=5)</code> handles signed dual-reading softmax and FWHT.</p>
       </div>
       <div class="entry">
-        <div class="kicker">Polar8 7:1 · 7-bit ρ + 1-bit k·π</div>
-        <h3>Weights, GEMV/GEMM, Conv &amp; Radix KV</h3>
-        <p>Rebasing <code>θ</code> by <code>k·π</code> frees 7 bits for magnitude (<code>~3.2%</code> step, <code>r=0</code> zero sentinel). Delivers <strong><code>3.38×</code> faster GEMV</strong> (<code>5.04 GMAC/s</code>, <code>1.26%</code> err), <strong><code>1.25%</code> tiled GEMM err</strong>, <strong><code>1.43%</code> 2D conv err</strong> (<code>2.27×</code> vs FP8), <strong><code>3.77%</code> Radix KV err</strong> at <code>8.59 GB</code>, and <strong><code>7.864e-41</code></strong> Gradient Descent.</p>
+        <div class="kicker">16-Bit Default (2 B/weight)</div>
+        <h3><code>Polar16 (8:8)</code> · <code>SBP16 (4:12)</code></h3>
+        <p>Default word size (<code>SBP_ML_DEFAULT_BITS = 16</code>, configurable to <code>8</code>). Explicit mixed-precision APIs (<code>gemv_p8_71_to_sbp16</code>, <code>gemm_p8_71_to_sbp16</code>, <code>conv2d_3x3_p8_71_to_sbp16</code>, <code>kv_dot_p8_44_to_p16_88</code>, <code>softmax_sbp8_to_sbp16</code>) keep 1-byte storage with 2-byte accumulation.</p>
       </div>
       <div class="entry">
-        <div class="kicker">Tensor Geometry · Verified in Coq</div>
-        <h3>Rebase-Invariant Angles &amp; 0-LSB Symmetries</h3>
-        <p><code>m2_rebase_is_conformal</code> and <code>conformal_angle_invariant</code> keep <code>cos(θ)</code> error at <strong><code>0.00e+00</code></strong> across an 80-decade rebase (<code>10⁻⁴⁰ .. 10⁺⁴⁰</code>) where FP32 hits <code>NaN</code>. Polar bit-flip symmetries (<code>conj</code>, <code>neg</code>, <code>rot90</code>) preserve norm with <strong><code>0 LSB</code> drift</strong>.</p>
+        <div class="kicker">6-Language Bit-Exact Parity</div>
+        <h3>C11 · C++17 · Rust · Go · Java 21 · JS</h3>
+        <p>Every port passes identical 500-step AdamW parity: <strong><code>Polar8(7:1)</code></strong> <code>w=0xCE</code>, <code>beta=(49, 85, 172)</code> and <strong><code>SBP16</code></strong> <code>w=0x2E02</code>, <code>beta=(−1919, 243, 461)</code> — zero floats, zero 64-bit ints, zero external dependencies.</p>
       </div>
     </div>
 
-    <h2 id="llm-gemm">Step 2: Tensor Geometry — GEMV, Tiled GEMM &amp; Conformal Invariance</h2>
-    <p class="sub" style="margin:0 0 10px">Measured directly with <a href="llm/bench_polar_gemm.c" download><code>llm/bench_polar_gemm.c</code></a> (<code>gcc -O2 -Wall -Wextra -lm</code>, 0 warnings), implementing <code>N33_TensorGeometryLineCore.v</code>, <code>N33_TensorGeometryLineCovariance.v</code>, <code>P00X_TensorGeometryCylinder.v</code>, and <code>P125e3_SbpTensorFacade.v</code>.</p>
+    <h2 id="llm-bench">Step 2: Honest Measured Benchmarks (<code>sdk/ml/bench_sbp_ml.c</code>)</h2>
+    <p class="sub" style="margin:0 0 10px">Static audit confirms <strong>0</strong> code uses of <code>uint64_t</code>, <code>int64_t</code>, <code>float</code>, <code>double</code>, <code>exp</code>, <code>log</code>, <code>sin</code>, <code>cos</code>, or <code>sqrt</code> inside <code>sbp_ml.h</code> / <code>sbp_ml.c</code> (<code>gcc -O2 -Wall -Wextra -Werror</code>). All <code>llm/bench_*.c</code> files now call <code>sdk/ml/sbp_ml.h</code> directly.</p>
     <div class="tbl-wrap"><table>
       <thead>
-        <tr><th>Test</th><th>Metric</th><th>Polar8 (<code>7:1 θ₀=k·π</code>, 1 B/w)</th><th>FP32 (4 B/w)</th><th>INT8 (1 B/w)</th></tr>
+        <tr><th>Workload</th><th>SBP-ML Format</th><th>Measured Result</th><th>Baseline / Comparison</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>1. GEMV</strong> (<code>512×512</code> = <code>262k</code> MACs)</td><td>Throughput</td><td><strong><code>5.04 GMAC/s</code> (<code>0.052 ms</code>) — <code>3.38×</code> faster</strong></td><td><code>1.49 GMAC/s</code> (<code>0.176 ms</code>)</td><td>—</td></tr>
-        <tr><td></td><td>Footprint</td><td><strong><code>256.0 KB</code></strong> (<strong><code>4.0×</code> smaller</strong>)</td><td><code>1,024.0 KB</code></td><td><code>256.0 KB</code></td></tr>
-        <tr><td></td><td>Mean rel err</td><td><strong><code>1.26%</code></strong></td><td>—</td><td><code>0.63%</code></td></tr>
-        <tr><td><strong>2. Tiled GEMM</strong> (<code>128³</code>, <code>16×16</code> tiles)</td><td>Throughput</td><td><strong><code>3.53 GMAC/s</code> (<code>0.594 ms</code>)</strong></td><td><code>7.30 GMAC/s</code> (<code>0.287 ms</code>)</td><td>—</td></tr>
-        <tr><td></td><td>Mean rel err</td><td><strong><code>1.25%</code></strong></td><td>—</td><td><code>0.65%</code></td></tr>
-        <tr><td><strong>3. Conformal Angle Invariance</strong></td><td><code>cos(θ)</code> @ <code>10⁻⁴⁰ .. 10⁺⁴⁰</code></td><td><strong><code>0.00e+00</code> err</strong> (both ends)</td><td><code>-nan</code> (both ends)</td><td>—</td></tr>
-        <tr><td><strong>4. Polar Cylinder Isometries</strong></td><td><code>conj</code> / <code>neg</code> / <code>rot90</code></td><td><strong><code>0 / 0 / 0 LSB</code> norm drift</strong></td><td>—</td><td>—</td></tr>
+        <tr><td><strong>RoPE</strong> (<code>64×4,096</code>)</td><td><code>Polar8 (4:4)</code> / <code>Polar16 (8:8)</code></td><td><strong><code>2.32</code> / <code>1.78 ns/elem</code></strong>, <strong><code>0 LSB</code> drift</strong></td><td>FP32 sin/cos: <code>1.73 ns</code> (<code>|z|-1 = 3.247e-03</code>)</td></tr>
+        <tr><td><strong>GEMV</strong> (<code>256×256</code> = <code>65k</code> MACs)</td><td><code>Polar8 (7:1)</code> · <code>SBP8</code> · <code>P8→SBP16</code> · <code>SBP16</code></td><td><code>0.414</code> · <strong><code>0.130</code></strong> · <code>0.451</code> · <code>0.149 ms</code></td><td>FP32 (4 B/w): <code>0.038 ms</code></td></tr>
+        <tr><td><strong>Tiled GEMM</strong> (<code>64³</code> = <code>262k</code> MACs)</td><td><code>Polar8 (7:1)</code> · <code>P8→SBP16</code> · <code>SBP16</code></td><td><code>1.024</code> · <code>0.898</code> · <strong><code>0.515 ms</code></strong></td><td>FP32 (4 B/w): <code>0.019 ms</code></td></tr>
+        <tr><td><strong>Softmax</strong> (<code>L=512</code>, 0 <code>exp()</code>)</td><td><code>SBP8</code> · <code>SBP8→SBP16</code> · <code>SBP16</code></td><td><strong><code>2.33</code></strong> · <code>3.04</code> · <code>2.74 µs/call</code></td><td>Direct P00F dual-reading switch</td></tr>
+        <tr><td><strong>AdamW</strong> (<code>500</code> steps, pure int)</td><td><code>P8(4:4)</code> · <code>P8(7:1)</code> · <code>P16(8:8)</code> · <code>SBP16</code></td><td><code>46.43</code> · <code>23.44</code> · <code>25.75</code> · <strong><code>17.83 ns/step</code></strong></td><td>FP8 E4M3: <code>500/500</code> zeroed · INT8: <code>500/500</code> zeroed</td></tr>
+        <tr><td><strong>Conv2D</strong> (<code>3×3</code>, <code>64×64</code>)</td><td><code>Polar8 (7:1)</code> · <code>P8→SBP16</code></td><td><code>0.152 ms</code> · <strong><code>0.149 ms</code></strong></td><td>From <code>llm/bench_polar8_master.c</code></td></tr>
+        <tr><td><strong>SSM</strong> (<code>10,000</code> steps)</td><td><code>Polar8 (4:4)</code> · <code>Polar16 (8:8)</code></td><td><code>6.68</code> · <strong><code>5.14 ns/step</code></strong> (<code>0</code> drift, <code>beta=0</code>)</td><td>From <code>llm/bench_polar8_master.c</code></td></tr>
+        <tr><td><strong>Isometries</strong> (<code>256</code> words)</td><td><code>Polar8 (4:4)</code> <code>conj</code>/<code>neg</code>/<code>rot90</code></td><td><strong><code>0 / 0 / 0 LSB</code> norm drift</strong></td><td>From <code>llm/bench_polar_gemm.c</code></td></tr>
       </tbody>
     </table></div>
 
-    <h2 id="llm-lines">Which Model Steps Map to Whole-Number Math</h2>
-    <p class="sub" style="margin:0 0 10px">Open the mapping table to see how each part of a language model connects to an exact whole-number line.</p>
-    <details class="tech-drawer"><summary>Show technical details: language-model mapping table</summary>
+    <h2 id="llm-ext">Step 3: 7 Standalone Inference &amp; Architecture Extensions (<code>sdk/ml/</code>)</h2>
+    <p class="sub" style="margin:0 0 10px">Extracted as standalone, zero-dependency, pure 32-bit integer C headers (zero <code>ggml</code>, zero <code>float</code>/<code>double</code>/<code>uint64_t</code>), all verified by <a href="sdk/ml/test_sbp_ext.c" download><code>sdk/ml/test_sbp_ext.c</code></a> (<code>gcc -O2 -Wall -Wextra -Werror</code>).</p>
     <div class="tbl-wrap"><table>
       <thead>
-        <tr><th>Number Line</th><th>LLM Kernel</th><th>Exact SBP Property</th></tr>
+        <tr><th>Header</th><th>Subsystem</th><th>Key Capabilities</th></tr>
       </thead>
       <tbody>
-        <tr><td><code>N03</code> PhaseCircle + <code>N07</code> Complex</td><td><strong>RoPE (Rotary Position Embedding)</strong></td><td>1 wrap-free integer add on <code>theta</code>; zero trig tables; 0-ULP drift</td></tr>
-        <tr><td><code>N22</code> HadamardLine</td><td><strong>FWHT outlier rotation</strong> (QuaRot / SpinQuant)</td><td>Zero-arch-carry-flag, self-scaling <code>(a+b, a-b)</code> butterflies; zero overflow</td></tr>
-        <tr><td><code>N06</code> RebaseLine (<code>beta</code>-tracked)</td><td><strong>Dynamic range / FP8/BF16 replacement</strong></td><td>Self-scaling <code>beta</code> eliminates subnormals, underflow, and loss-scaling hacks</td></tr>
-        <tr><td><code>N02</code> RadialLog + <code>P00F</code> Two Readings</td><td><strong>Products, temperature scaling, rebased sums</strong></td><td><code>a+b-ONE</code> (0 DSPs); <code>off(c&middot;d) = c&middot;off(d)</code> shrinks cross-term <code>u&middot;v</code> by <code>c<sup>2</sup></code></td></tr>
-        <tr><td><code>N08</code> SentinelLine</td><td><strong>Causal attention mask (<code>-&infin;</code>)</strong></td><td><code>0</code>, <code>-&infin;</code>, <code>+&infin;</code>, <code>NaN</code> separated <em>before</em> sign/arithmetic tests</td></tr>
-        <tr><td><code>N01</code> SignMirror + <code>N12</code> Quadratic</td><td><strong>Signed weights, ternary gates, gradient sign</strong></td><td>Unsigned order matches signed order; <code>~x</code> exact negation; 1-gate <code>XNOR</code> sign</td></tr>
-        <tr><td><code>N11</code> GaussianLine</td><td><strong>Gaussian / RBF positional priors</strong></td><td><code>t&middot;x<sup>2</sup></code> in a single 3-word <code>MUL3(t, x, x)</code></td></tr>
-        <tr><td><code>N28</code> HyperbolicLine (<code>N28a</code>/<code>N28b</code>)</td><td><strong>Hyperbolic gating (<code>tanh</code> / <code>atanh</code>)</strong></td><td>Native offset &amp; continued-fraction forms without <code>libm</code></td></tr>
-      </tbody>
-    </table></div></details>
-
-    <h2 id="llm-bench">Step 2: Early Measured Results</h2>
-    <p class="sub" style="margin:0 0 10px">In isolated C runs, rotations and mixing steps pull ahead while probability normalization runs roughly at parity—with zero math libraries.</p>
-    <div class="summary-chart"><svg viewBox="0 0 720 112" role="img" aria-label="Measured 5-run median speedups for SBP AI building blocks"><text x="14" y="20" font-size="11.5" font-weight="700" fill="var(--ink)">Speed vs. Standard Floating-Point (scalar C, 5-run median — see caveats inside drawer)</text><text x="14" y="42" font-size="10.2" fill="var(--ink2)">Position rotation</text><rect x="215" y="32" width="320" height="10" rx="3" fill="var(--accent)"/><text x="543" y="41" font-size="10" font-weight="700" fill="var(--accent)">6.0× faster (zero drift)</text><text x="14" y="60" font-size="10.2" fill="var(--ink2)">LeakyReLU</text><rect x="215" y="50" width="304" height="10" rx="3" fill="var(--accent)"/><text x="527" y="59" font-size="10" font-weight="700" fill="var(--accent)">5.7× faster</text><text x="14" y="78" font-size="10.2" fill="var(--ink2)">ReLU + Abs</text><rect x="215" y="68" width="219" height="10" rx="3" fill="var(--accent)"/><text x="442" y="77" font-size="10" font-weight="700" fill="var(--accent)">4.1× faster</text><text x="14" y="96" font-size="10.2" fill="var(--ink2)">Mixing transform</text><rect x="215" y="86" width="123" height="10" rx="3" fill="var(--accent)"/><text x="346" y="95" font-size="10" font-weight="700" fill="var(--accent)">2.3× faster</text><text x="14" y="110" font-size="10" fill="var(--ink2)">Probability normalization (Softmax)</text><rect x="215" y="100" width="56" height="9" rx="3" fill="var(--accent-bd)" stroke="var(--accent)"/><text x="279" y="109" font-size="9.8" fill="var(--ink2)">1.05× full · 2.22× exp step</text></svg></div>
-    <details class="tech-drawer"><summary>Show technical details: full kernel, activation, Softmax &amp; control-bit tables</summary>
-    <p class="sub">
-      <strong>Evidence tier:</strong> <em>Measured (scalar C)</em> · <strong>Host:</strong> AMD Ryzen 5 PRO 5675U (x86-64, Linux 7.1.6) · <strong>Compiler:</strong> GCC 16.1.1 <code>-O2 -lm</code> · <strong>Source:</strong> <a href="llm/bench_sbp_llm.c" download>llm/bench_sbp_llm.c</a> (5 runs).
-      End-to-end Transformer perplexity, GPU GEMM, and training convergence are <strong>not yet benchmarked</strong>.
-    </p>
-    <div class="tbl-wrap"><table>
-      <thead>
-        <tr><th>Kernel</th><th>SBP-32 (0 float / 0 LUT)</th><th>IEEE <code>float</code> (SSE HW FPU)</th><th>Key Result</th></tr>
-      </thead>
-      <tbody>
-        <tr><td><strong>RoPE (<code>N03</code>/<code>N07</code>)</strong></td><td><strong><code>0.62</code></strong> [0.58, 0.75] ns/elem</td><td><code>3.69</code> [3.67, 3.79] ns/elem</td><td><strong>6.0&times; faster</strong>, 0-LSB drift at 1M ctx</td></tr>
-        <tr><td><strong>FWHT butterfly (<code>N22</code>)</strong></td><td><strong><code>1.26</code></strong> [1.24, 1.27] ns/bfly</td><td><code>2.93</code> [2.91, 2.96] ns/bfly</td><td><strong>2.3&times; faster</strong>, self-scaling (0 overflow)</td></tr>
-        <tr><td><strong><code>RMUL</code> (<code>N02</code>+<code>N06</code>)</strong></td><td><strong><code>0.48</code></strong> [0.48, 0.53] ns/op</td><td><code>0.73</code> [0.72, 0.74] ns/op</td><td><strong>1.5&times;</strong>, 0 DSPs, exact 0-LSB <code>beta</code></td></tr>
-        <tr><td><strong>128-step repeated squaring</strong></td><td><strong>Finite &amp; exact</strong> (<code>0xC0000000</code>, <code>beta=0x8000000C</code>)</td><td><strong><code>INF</code> at step 6</strong></td><td>Survives extreme dynamic range</td></tr>
+        <tr><td><a href="sdk/ml/sbp_oracle.h" download><code>sbp_oracle.h</code></a></td><td><strong>Ternary-Peel Sign Oracle</strong></td><td>12-byte, 32-lane (<code>3 bpw</code>) oracle blocks, <code>dot_blk_i8</code>, <code>score_row_i8</code>, 4-row tile dedup, top-K surfacing &amp; refresh period</td></tr>
+        <tr><td><a href="sdk/ml/sbp_diffusion.h" download><code>sbp_diffusion.h</code></a></td><td><strong>Causal Block Diffusion</strong></td><td>Parallel prefix verification state (<code>>= 1</code> commit guaranteed) + lookahead cache over generic <code>uint16_t</code> logits with rollback counts</td></tr>
+        <tr><td><a href="sdk/ml/sbp_self_mtp.h" download><code>sbp_self_mtp.h</code></a></td><td><strong>8-Slot Self-MTP</strong></td><td>Self-drafting &amp; verify state machine returning exact accepted prefix length (<code>0..7</code>) and KV rollback position</td></tr>
+        <tr><td><a href="sdk/ml/sbp_radix_kv.h" download><code>sbp_radix_kv.h</code></a></td><td><strong>Radix Prefix KV Cache</strong></td><td>Prefix tree over <code>uint16_t</code> K/V slot entries (<code>insert</code>, <code>lookup_prefix</code>, <code>rollback</code>)</td></tr>
+        <tr><td><a href="sdk/ml/sbp_altup.h" download><code>sbp_altup.h</code></a></td><td><strong>AltUp &amp; PLE</strong></td><td>3D multi-stream bijection (<code>idx</code>, <code>inv_s</code>, <code>inv_t</code>, <code>inv_c</code>), SBP16 stream combine, and gated PLE residual</td></tr>
+        <tr><td><a href="sdk/ml/sbp_moe.h" download><code>sbp_moe.h</code></a></td><td><strong>3D MoE Stack</strong></td><td>Flat expert row bijection, group-alignment check, 2D bias indexing, and routing counts</td></tr>
+        <tr><td><a href="sdk/ml/sbp_attn_ext.h" download><code>sbp_attn_ext.h</code></a></td><td><strong>Attention &amp; Residual Ext</strong></td><td>Attention-sink softmax (<code>0 exp()</code>), clamped SwiGLU (<code>+1</code> gate), partial RoPE split-half/tail helpers, and <code>m3</code> top-K slot map</td></tr>
       </tbody>
     </table></div>
 
-    <h3>Activations &amp; Gating (Structural Mirror Gate — 5-Run Median [min, max])</h3>
-    <p class="sub">
-      <strong>Equivalence caveat:</strong> <code>ReLU</code>, <code>Abs</code>, <code>LeakyReLU</code>, and <code>Sign</code> act directly on the unsigned sign mirror. For <code>GLU</code>/<code>SiLU</code>/<code>SwiGLU</code>/<code>GEGLU</code>, <code>bench_sbp_llm.c</code> times a <em>structural mirror-bounded linear gate</em> (<code>x &gt;&gt; 2</code>) — it is <strong>not</strong> numerically equivalent to IEEE <code>1/(1+e<sup>&minus;x</sup>)</code>.
-    </p>
-    <div class="tbl-wrap"><table>
-      <thead>
-        <tr><th>Activation / Gate</th><th>SBP-32 Structural Formula</th><th>SBP-32</th><th>IEEE <code>float</code></th><th>Ratio</th></tr>
-      </thead>
-      <tbody>
-        <tr><td><strong>ReLU + Abs</strong></td><td><code>x[31] ? x : 0</code> · <code>x[31] ? x : ~x</code></td><td><strong><code>0.71</code></strong> [0.71, 0.71] ns</td><td><code>2.93</code> [2.92, 3.22] ns</td><td><strong>4.1&times;</strong></td></tr>
-        <tr><td><strong>LeakyReLU</strong></td><td><code>x[31] ? x : sbp_rmul(x, &alpha;)</code></td><td><strong><code>0.51</code></strong> [0.50, 0.56] ns</td><td><code>2.92</code> [2.91, 2.96] ns</td><td><strong>5.7&times;</strong></td></tr>
-        <tr><td><strong>Sign</strong></td><td><code>x==0 ? 0 : (x[31] ? ONE : NEG_ONE)</code></td><td>1 MSB check</td><td>float cmp + NaN</td><td>zero <code>-0</code></td></tr>
-        <tr><td><strong>GLU + SiLU*</strong></td><td><code>sbp_rmul(x, gate(g))</code> · <code>sbp_rmul(x, gate(x))</code></td><td><strong><code>1.25</code></strong> [1.25, 1.50] ns</td><td><code>7.96</code> [7.43, 8.14] ns (<code>expf</code>)</td><td><strong>6.3&times;*</strong></td></tr>
-        <tr><td><strong>SwiGLU*</strong></td><td><code>sbp_rmul(sbp_rmul(g, gate(g)), x)</code> (fused <code>RMUL3</code>)</td><td><strong><code>1.48</code></strong> [1.48, 2.19] ns</td><td><code>3.45</code> [3.43, 3.81] ns (<code>expf</code>)</td><td><strong>2.3&times;*</strong></td></tr>
-        <tr><td><strong>GEGLU*</strong></td><td><code>sbp_rmul(x, gate(g))</code> (same singleton <code>RMUL</code>)</td><td>same datapath</td><td><code>erff</code> / <code>tanhf</code></td><td>0 LUT / 0 <code>libm</code></td></tr>
-      </tbody>
-    </table></div>
-
-    <h3 id="llm-softmax">Official SDK Sign-Mirror Softmax Sum (<code>llm/bench_sbp_softmax.c</code>, <code>L = 512</code>)</h3>
-    <p class="sub">
-      Calls the official C11 SDK directly (<code>sbp_make_format(SBP_32, SBP_BASE_E)</code> and <code>sbp_log_offset_add</code> on sign-mirror offset words <code>fmt.msb + round((lin / c) &middot; 2<sup>L</sup>)</code>, per <code>P00F_TwoReadings.v</code>) against an IEEE <code>double</code> reference sum:
-    </p>
-    <div class="tbl-wrap"><table>
-      <thead>
-        <tr><th>Logit Spread</th><th>Rebase Factor <code>c</code></th><th><code>double</code> Sum</th><th>SDK <code>sbp_log_offset_add</code> Sum</th><th>Relative Error</th></tr>
-      </thead>
-      <tbody>
-        <tr><td rowspan="3"><code>[-4, 4]</code><br><small>normal</small></td><td><code>1</code></td><td><code>54.928559</code></td><td><strong><code>54.928559</code></strong></td><td><strong><code>2.430e-09</code></strong></td></tr>
-        <tr><td><code>16</code></td><td><code>54.928559</code></td><td><code>54.928576</code></td><td><code>3.014e-07</code></td></tr>
-        <tr><td><code>256</code></td><td><code>54.928559</code></td><td><code>54.928528</code></td><td><code>5.667e-07</code></td></tr>
-        <tr><td rowspan="3"><code>[-15, 15]</code><br><small>peaked</small></td><td><code>1</code></td><td><code>22.076427</code></td><td><strong><code>22.076426</code></strong></td><td><strong><code>4.322e-08</code></strong></td></tr>
-        <tr><td><code>16</code></td><td><code>22.076427</code></td><td><code>22.076399</code></td><td><code>1.280e-06</code></td></tr>
-        <tr><td><code>256</code></td><td><code>22.076427</code></td><td><code>22.076080</code></td><td><code>1.571e-05</code></td></tr>
-        <tr><td rowspan="3"><code>[-60, 60]</code><br><small>extreme</small></td><td><code>1</code></td><td><code>3.246237</code></td><td><strong><code>3.246237</code></strong></td><td><strong><code>1.392e-07</code></strong></td></tr>
-        <tr><td><code>16</code></td><td><code>3.246237</code></td><td><code>3.246231</code></td><td><code>1.865e-06</code></td></tr>
-        <tr><td><code>256</code></td><td><code>3.246237</code></td><td><code>3.246246</code></td><td><code>2.835e-06</code></td></tr>
-      </tbody>
-    </table></div>
-    <p class="sub" style="margin-top:8px">
-      <strong>Note:</strong> This verifies that <code>sbp_log_offset_add</code> (sign mirror) accumulates all 512 Softmax denominator terms to <code>2.43e-09</code> relative error with zero drift; in the harness, <code>exp(x - m)</code> is computed once before sign-mirror encoding.
-    </p>
-
-    <h3>One Mirror Adder, 4 Control Bits — Inference &amp; Training</h3>
-    <p class="sub">
-      You do not need to name or build separate units for every op. Across any bitwidth <code>W &ge; 4</code>,
-      both LLM <strong>inference</strong> and <strong>training</strong> (forward, backward, optimizer) map onto the
-      same mirror adder controlled by <code>(ax_mult, is_full, is_sub, use_rebase)</code> plus bit-flip <code>~x</code> and <code>XNOR</code>:
-    </p>
-    <div class="tbl-wrap"><table>
-      <thead>
-        <tr><th>LLM Step (Infer / Train)</th><th><code>(ax_mult, is_full, is_sub, use_rebase)</code></th><th>Notes</th></tr>
-      </thead>
-      <tbody>
-        <tr><td><strong>RoPE</strong> (<code>N03</code>/<code>N07</code>)</td><td><code>(0, 0, 0, 0)</code></td><td><code>theta + pos&middot;freq</code> (wrap-free, 0-LSB drift)</td></tr>
-        <tr><td><strong>FWHT outlier rotation</strong> (<code>N22</code>)</td><td><code>(0, 0, 0/1, 1)</code></td><td><code>(a+b, a&minus;b)</code> self-scaling butterfly</td></tr>
-        <tr><td><strong>Weight &times; activation</strong> (<code>N02</code>)</td><td><code>(1, 0, 0, 1)</code></td><td><code>RMUL</code> (0 DSP, <code>beta</code>-tracked)</td></tr>
-        <tr><td><strong>Causal attention mask</strong> (<code>N08</code>)</td><td>sentinel check</td><td><code>&minus;&infin;</code> separated before arithmetic</td></tr>
-        <tr><td><strong>ReLU / Abs / Sign</strong></td><td>MSB / <code>~x</code></td><td>0 arithmetic ops, zero <code>&minus;0</code></td></tr>
-        <tr><td><strong>GLU / SiLU / SwiGLU / GEGLU</strong></td><td><code>(1, 0/1, 0, 1)</code></td><td><code>RMUL</code> / fused <code>RMUL3</code> (0 <code>expf</code>/<code>erff</code>)</td></tr>
-        <tr><td><strong>Residual / gradient delta</strong></td><td><code>(0, 0, 0/1, 1)</code></td><td><code>P00F.rebase_preserves_offset_reading</code></td></tr>
-        <tr><td><strong>Loss scaling / grad clipping</strong></td><td><code>(1, 0, 0, 1)</code></td><td>Automatic via <code>beta</code> (no manual FP16 loss-scaler)</td></tr>
-        <tr><td><strong>Reciprocal / inverse temp</strong></td><td><code>{x[W&minus;1], ~x[W&minus;2:0]}</code></td><td>0-carry <code>NOT</code>, no <code>DIV</code> unit</td></tr>
-        <tr><td><strong>AdamW / SGD moment update</strong></td><td><code>(1, 0, 0, 1)</code> + <code>(0, 0, 0/1, 1)</code></td><td>Same singleton <code>u_the_alu</code> / <code>u_the_ralu</code></td></tr>
-        <tr><td><strong>Gradient sign agreement</strong></td><td>1 <code>XNOR</code> gate</td><td>Direct same-sign test</td></tr>
-      </tbody>
-    </table></div></details>
-
-    <h2 id="llm-polar">Step 3: PolarLLM Cylinder Engine (Polar8: <code>4:4</code> ↔ <code>7:1 θ₀=k·π</code>)</h2>
-    <p class="sub" style="margin:0 0 10px">One shared <strong>1-byte/weight Polar8 cylinder</strong> (<code>4×</code> smaller than FP32) with per-row/tensor <code>(β, θ₀)</code> rebasing serves all four AI architectures, optimizers, Radix KV cache, and 2D convolution. Source: <a href="llm/bench_polar8_master.c" download><code>llm/bench_polar8_master.c</code></a> (<code>gcc -O2 -Wall -Wextra -lm</code>).</p>
-    <div class="tbl-wrap"><table>
-      <thead>
-        <tr><th>#</th><th>Workload</th><th>Polar8 (<code>4:4</code>, 1 B/w)</th><th>Polar8 (<code>7:1 θ₀=k·π</code>, 1 B/w)</th><th>Ref / <code>float</code></th><th>FP8 E4M3</th><th>INT8</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>1</td><td><strong>Transformer RoPE</strong> (<code>64×4,096</code>)</td><td><strong><code>0.000e+00</code> drift</strong> (<code>0 LSB</code>), <code>29.36 ns</code></td><td>—</td><td><code>1.114e-05</code> (<code>float</code>)</td><td><code>2.230e-01</code></td><td><code>1.151e-02</code></td></tr>
-        <tr><td>2</td><td><strong>Vision Tower ViT</strong> (<code>256×64</code>)</td><td><code>11.84%</code> err, <code>1.008</code> norm</td><td>—</td><td>—</td><td><code>2.05%</code> err</td><td><code>0.37%</code> err</td></tr>
-        <tr><td>3</td><td><strong>Diffusion</strong> (<code>200</code> steps, <code>0.5²⁰⁰</code>)</td><td><strong><code>6.223e-61</code></strong> (<code>24</code> rebases, <code>β=-24</code>)</td><td>—</td><td><code>6.223e-61</code></td><td>underflows @ step 10</td><td>floor stall</td></tr>
-        <tr><td>4</td><td><strong>SSM / Mamba</strong> (<code>10,000</code> steps)</td><td><strong><code>0.000e+00</code> drift</strong> (<code>0 LSB</code>), <code>28.46 ns</code></td><td>—</td><td><code>1.109e-05</code> (<code>float</code>)</td><td><code>1.098e-03</code></td><td><code>7.874e-03</code></td></tr>
-        <tr><td>5</td><td><strong>AdamW</strong> (<code>500</code> steps, <code>g=1e-4</code>)</td><td><strong><code>v_t = 9.237e-09</code></strong> (<code>β_v=-4</code>, <code>0</code> udf)</td><td>—</td><td><code>v_t = 3.936e-09</code></td><td><code>v_t = 0.0</code> (500/500)</td><td>—</td></tr>
-        <tr><td>6</td><td><strong>Gradient Descent</strong> (<code>500</code> steps)</td><td><code>2.718e+00</code></td><td><strong><code>7.864e-41</code></strong> (<code>3.2%</code> step)</td><td><code>5.517e-38</code></td><td><code>5.859e-03</code></td><td><code>1.063e-01</code></td></tr>
-        <tr><td>7</td><td><strong>SGD + Momentum</strong> (<code>2,000</code> noisy)</td><td><strong><code>1.832e-02</code></strong> (<code>0 NaN</code>, <code>0 Inf</code>)</td><td>—</td><td><code>1.632e-02</code></td><td><code>1.758e-02</code></td><td><code>0.000e+00</code></td></tr>
-        <tr><td>8</td><td><strong>Radix KV</strong> (<code>128k</code>, <code>4,096</code> <code>Q·K*</code>)</td><td><code>8.59 GB</code>, <code>7.189</code> (<code>178.83%</code> vec)</td><td><strong><code>8.59 GB</code>, <code>2.729</code> (<code>3.77%</code>)</strong></td><td><code>34.36 GB</code> (FP32) / <code>17.18 GB</code> (FP16)</td><td><code>2.585</code> (<code>1.69%</code>)</td><td><code>2.561</code> (<code>2.59%</code>)</td></tr>
-        <tr><td>9</td><td><strong>2D Conv</strong> (<code>3×3</code>, <code>64×64</code> = <code>36,864</code> MACs)</td><td><code>20.06%</code> err; <strong><code>1.15 ns/MAC</code></strong> pure tap</td><td><strong><code>1.43%</code> err</strong> (<code>2.27×</code> vs FP8)</td><td><code>0.80 ns/MAC</code> (<code>FP32</code>)</td><td><code>3.24%</code> err</td><td><code>1.06%</code> err</td></tr>
-      </tbody>
-    </table></div>
-    <details class="tech-drawer"><summary>Show technical details: pure-integer <code>4:4 ↔ 7:1 θ₀=k·π</code> conversion</summary>
-      <p class="sub" style="margin-top:8px">Both layouts occupy strictly <strong>8 bits (1 byte/weight)</strong> with zero floats, zero trig, zero <code>exp</code>/<code>log</code>, and zero LUTs. Along the real/rebased <code>θ₀ = k·π</code> axis, conversion is a single bit-shift + rebase (<code>r = 0</code> reserved as the zero sentinel):</p>
-      <pre class="code-view">// 4:4 -&gt; 7:1 (ratio 32 / 2 = 16 = &lt;&lt; 4)
-int s = ((theta + 4) &gt;&gt; 3) &amp; 1;       // 0 = 0·π (+), 1 = 1·π (−)
-int r = ((rho - 8) &lt;&lt; 4) + 64;        // 1 shift + 1 add
-while (r &gt; 127) { r -= 64; beta++; }
-while (r &lt; 1)   { r += 64; beta--; }
-uint8_t w71 = (uint8_t)((s &lt;&lt; 7) | (r &amp; 0x7F));
-
-// 7:1 -&gt; 4:4
-int rho = ((r - 64) &gt;&gt; 4) + 8;        // 1 shift + 1 add
-int theta = s &lt;&lt; 3;                   // 0 or 8 (π)
-while (rho &gt; 15) { rho -= 8; beta++; }
-while (rho &lt; 0)  { rho += 8; beta--; }
-uint8_t w44 = (uint8_t)(((rho &amp; 0xF) &lt;&lt; 4) | theta);</pre>
-    </details>
-
-    <h2 id="llm-artifacts">Explore Related Work</h2>
+    <h2 id="llm-artifacts">Explore SDK &amp; Benchmarks</h2>
     <div class="entries">
-      <a class="entry" href="sdk/c/sbp_polar8_kernels.h" download><h3>Polar8 Multi-ISA Kernels (C Header)</h3><p>AVX2 (verified <code>24–46.7 Gops/s</code>), AVX-512BW, VNNI, Intel AMX, ARM NEON+I8MM, WebAssembly SIMD128, and scalar fallback.</p></a>
-      <a class="entry" href="llm/bench_polar_gemm.c" download><h3>Tensor Geometry GEMV / GEMM (C)</h3><p><code>512×512</code> GEMV (<code>5.04 GMAC/s</code>), <code>128³</code> tiled GEMM, 80-decade conformal angle invariance, and <code>0-LSB</code> cylinder symmetries.</p></a>
-      <a class="entry" href="llm/bench_polar8_master.c" download><h3>PolarLLM Cylinder Benchmark (C)</h3><p>9-workload Polar8 (<code>4:4</code> ↔ <code>7:1 θ₀=k·π</code>) benchmark across Transformer, ViT, Diffusion, SSM, AdamW, GD, SGD, Radix KV, and 2D Conv.</p></a>
-      <a class="entry" href="llm/bench_sbp_softmax.c" download><h3>Softmax Benchmark (C)</h3><p>7-run probability normalization accuracy and throughput comparison against double and single precision.</p></a>
-      <a class="entry" href="llm/bench_sbp_llm.c" download><h3>Core Kernel Benchmark (C)</h3><p>Standalone C benchmark for position rotation, self-scaling mixing, structural gates, and 128-step squaring.</p></a>
-      <a class="entry" href="#riscv"><h3>Processors</h3><p>Three standalone processor integration options (Coprocessor, Math Unit Swap, Full Core) with synthesis and simulation results.</p></a>
-      <a class="entry" href="sdk.html"><h3>SBP SDK</h3><p>Multi-language reference implementations across C/C++, Rust, Go, Java, JavaScript, WebAssembly, and WebGPU.</p></a>
+      <a class="entry" href="sdk/ml/sbp_ml.h" download><h3>SBP-ML Core (C11 / C++17)</h3><p><code>sbp_ml.h</code>, <code>sbp_ml.c</code>, and <code>sbp_ml.hpp</code> — default 16-bit (<code>SBP16</code>) or 8-bit (<code>SBP8</code>), pure 32-bit int math, zero floats.</p></a>
+      <a class="entry" href="sdk/ml/rust/sbp_ml.rs" download><h3>Rust Port</h3><p>Zero-crate <code>u32</code>/<code>i32</code> port passing bit-exact AdamW, RoPE, and identity parity.</p></a>
+      <a class="entry" href="sdk/ml/go/sbp_ml.go" download><h3>Go 1.22 Port</h3><p>Zero-dependency <code>sbpml</code> package passing <code>go test</code> with bit-exact parity.</p></a>
+      <a class="entry" href="sdk/ml/java/SbpMl.java" download><h3>Java 21 &amp; JS Ports</h3><p><code>SbpMl.java</code> and ES module <code>sdk/ml/js/sbp_ml.js</code> — pure 32-bit integer parity across runtimes.</p></a>
+      <a class="entry" href="sdk/c/sbp_polar8_kernels.h" download><h3>Polar8 Multi-ISA Kernels</h3><p>AVX2, AVX-512BW, VNNI, Intel AMX, ARM NEON+I8MM, WASM SIMD128, and scalar fallback.</p></a>
+      <a class="entry" href="llm/bench_polar8_master.c" download><h3>Refactored <code>llm/bench_*.c</code></h3><p><code>bench_polar8_master.c</code>, <code>bench_polar_gemm.c</code>, <code>bench_sbp_softmax.c</code>, and <code>bench_sbp_llm.c</code> wired to <code>sdk/ml/sbp_ml.h</code>.</p></a>
     </div>
 
     <div class="why-hero">
-      <div class="kicker">Why Choose PolarLLM Cylinder</div>
-      <h2>One 1-Byte Format Across Rotations, Linear Algebra &amp; Extreme Scaling</h2>
-      <p><strong>Polar8 (<code>4:4</code>)</strong> holds <code>0.000e+00</code> drift across <code>4,096</code> RoPE tokens and <code>10,000</code> SSM steps, survives <code>200</code> Diffusion halving steps to <code>6.223e-61</code>, and preserves AdamW <code>v_t</code> where FP8 zeros <code>500/500</code> steps. <strong>Polar8 (<code>7:1 θ₀=k·π</code>)</strong> hits <code>3.38×</code> faster GEMV (<code>5.04 GMAC/s</code>), <code>1.25%</code> tiled GEMM error, <code>1.43%</code> 2D Conv error (<code>2.27×</code> vs FP8), <code>3.77%</code> Radix KV error at <code>8.59 GB</code>, and <code>7.864e-41</code> Gradient Descent — all in 1 byte/weight with <code>0.00e+00</code> angle error across 80 decades.</p>
+      <div class="kicker">Why SBP-ML</div>
+      <h2>One Verifiable Integer Core — No Hidden Floats, No Magic Tables</h2>
+      <p>Every op in <strong><code>sdk/ml/</code></strong> executes strictly in 32-bit integer arithmetic over 8-bit and 16-bit SBP/Polar words using the two readings proved in <code>P00F_TwoReadings.v</code> and <code>P00G_ReadingDomains.v</code>, with automatic <code>beta</code> rebasing and exact bit-for-bit parity across C11, C++17, Rust, Go, Java 21, and JavaScript.</p>
     </div>
     <div style="margin:24px 0 6px;padding:16px 20px;border:1px solid var(--accent-bd);border-radius:10px;background:var(--accent-bg);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
       <div>
