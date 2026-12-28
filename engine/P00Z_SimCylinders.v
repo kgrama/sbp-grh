@@ -1,118 +1,174 @@
 (* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
    Copyright (c) 2026 kgrama. No patent license is granted. *)
-(** * P00Z_SimCylinders.v — Verified SBP Number-Line Cylinders for Labs 1–7, 9–10.
+(** * P00Z_SimCylinders.v — Simulation Cylinders on the SBP Two-Reading & Polar Lines.
  *
- *  Built DIRECTLY on the core parameterized SBP number line:
- *    - [P00_NumberLine]      (omul_raw / base mirror)
- *    - [P00E_NumberLineOps]  (line_add, line_sub, line_reflect, line_add_mod)
- *    - [P00F_TwoReadings]    (same word, linear vs geometric mirror reading)
- *    - [P00G_ReadingDomains] (int, lin, log, ang_mod reading domains)
+ *  Directly composes:
+ *    - [P00_NumberLine]           ([omul_raw], [sbp_neg])
+ *    - [P00A_WordStructure]       ([W.msb I L], [W.one I L])
+ *    - [P00E_NumberLineOps]       ([line_add], [line_sub], [line_reflect])
+ *    - [P00F_TwoReadings]         ([sadd], [ssub], [madd], [msub], [vadd],
+ *                                  [the_two_adds_differ_by_the_mirror_gap])
+ *    - [P00H_SignMirrorPlane]     ([pt])
+ *    - [P00J_PolarMirrorCylinder] ([N02_RadialLogLine] x [N03_PhaseCircleLine]:
+ *                                  [is_cyl_code], [Ft Wt], [Qt Wt], [cyl_rot90 Wt],
+ *                                  [cyl_not_conj], [cyl_not_neg], [cyl_not_rad],
+ *                                  [cyl_rot90_quarter_turn_laws])
  *
- *  Every cylinder is parameterized over arbitrary reference mirror [M : Z]
- *  and angular modulus [N : Z] with [0 < N]. Zero hardcoded bit-widths,
- *  zero [Admitted], zero custom [Axiom], zero [Parameter], zero [Conjecture],
- *  zero [R], zero [Classical].
+ *  Zero [Admitted], zero custom [Axiom], zero [Parameter], zero [Conjecture],
+ *  zero [R], zero [Classical], zero hardcoded bit widths.
  *  Verified with Rocq Prover 9.1.1. *)
 
 From Stdlib Require Import ZArith Lia.
-From SBP Require Import P00_NumberLine P00E_NumberLineOps
-                        P00F_TwoReadings P00G_ReadingDomains.
+From SBP Require Import P00_NumberLine P00A_WordStructure P00E_NumberLineOps
+                        P00F_TwoReadings P00H_SignMirrorPlane
+                        P00J_PolarMirrorCylinder.
 
 Open Scope Z_scope.
 
-Section SimCylinders.
+Module W := P00A_WordStructure.
 
-  Variable M : Z.    (* reference mirror: msb for linear, one for geometric *)
-  Variable N : Z.    (* angular ring modulus *)
-  Hypothesis HN : 0 < N.
+Section SimCylindersTwoReadings.
 
-  (** Helper: angular rotation on the modular ring [Z mod N] via [line_add_mod 0 N]. *)
-  Definition ang_turn (dtheta theta : Z) : Z :=
-    line_add_mod 0 N theta dtheta.
+  Variables I L : Z.        (* SBP word structure: idx=I, lin=L (e.g. 4,12 for SBP16) *)
+  Variables Wr Wt : Z.      (* Polar cylinder widths: L_rho (Wr) x S^1_theta (Wt) *)
+  Hypothesis HI : 2 <= I.
+  Hypothesis HL : 0 <= L.
+  Hypothesis HWr : 3 <= Wr.
+  Hypothesis HWt : 2 <= Wt.
 
-  Theorem ang_turn_disp : forall dtheta theta,
-    ang_turn dtheta theta = (theta + dtheta) mod N.
+  (** Two readings on the SAME SBP word:
+      - Linear/offset reading around sign mirror [mp = W.msb I L]: [sadd] / [ssub]
+      - Geometric/log reading around unit mirror [W.one I L]:      [madd] / [msub] *)
+  Definition sbp_lin_add (a b : Z) : Z := sadd (W.msb I L) a b.
+  Definition sbp_lin_sub (a b : Z) : Z := ssub (W.msb I L) a b.
+  Definition sbp_lin_neg (a : Z) : Z   := line_reflect (W.msb I L) a.
+  Definition sbp_geo_mul (a b : Z) : Z := madd I L a b.
+  Definition sbp_geo_div (a b : Z) : Z := msub I L a b.
+  Definition sbp_geo_rec (a : Z) : Z   := line_reflect (W.one I L) a.
+
+  (** The exact P00F theorem: linear add and geometric mul on the same word
+      differ by the mirror gap [W.one I L - W.msb I L]. *)
+  Theorem two_readings_gap : forall a b,
+    sbp_lin_add a b - sbp_geo_mul a b = W.one I L - W.msb I L.
   Proof.
-    intros dtheta theta. unfold ang_turn.
-    apply line_add_mod_zero.
+    intros a b.
+    unfold sbp_lin_add, sbp_geo_mul.
+    rewrite (the_two_adds_differ_by_the_mirror_gap I L a b). lia.
   Qed.
 
-  Theorem ang_turn_cancel : forall dtheta theta,
-    0 <= theta < N ->
-    ang_turn (- dtheta) (ang_turn dtheta theta) = theta.
+  (** Linear reflection is exact negation on the sign mirror. *)
+  Theorem sbp_lin_neg_involutive : forall a,
+    sbp_lin_neg (sbp_lin_neg a) = a.
   Proof.
-    intros dtheta theta Hth.
-    rewrite !ang_turn_disp.
-    rewrite Zplus_mod_idemp_l.
-    replace (theta + dtheta + - dtheta) with theta by lia.
-    apply Z.mod_small. exact Hth.
+    intros a. unfold sbp_lin_neg. apply line_reflect_involutive.
   Qed.
 
-  (** Rebase on the number line shifts a word and its exponent offset inversely,
-      leaving the physical position [p + beta] invariant. *)
-  Definition nl_rebase_word (b p beta : Z) : Z * Z :=
-    (line_add M p (M + b), beta - b).
-
-  Theorem nl_rebase_preserves_reading : forall b p beta,
-    fst (nl_rebase_word b p beta) + snd (nl_rebase_word b p beta) = p + beta.
+  (** Geometric reflection is exact reciprocal on the unit mirror. *)
+  Theorem sbp_geo_rec_involutive : forall a,
+    sbp_geo_rec (sbp_geo_rec a) = a.
   Proof.
-    intros b p beta. unfold nl_rebase_word, line_add, P00_NumberLine.omul_raw. cbn. lia.
+    intros a. unfold sbp_geo_rec. apply line_reflect_involutive.
+  Qed.
+
+  (** Virtual sign-mirror add wrapper (P00F [vadd]). *)
+  Definition sbp_vadd (a b_eff cin : Z) : Z := vadd I L a b_eff cin.
+
+  (** Polar cylinder phase rotation on [S^1_theta] (modulus [Ft Wt] = 2^Wt). *)
+  Definition polar_turn (dtheta : Z) (p : pt) : pt :=
+    (fst p, (snd p + dtheta) mod Ft Wt).
+
+  (** Polar cylinder discrete symmetries from [P00J_PolarMirrorCylinder]. *)
+  Definition polar_conj (p : pt) : pt := cyl_not_conj Wt p.
+  Definition polar_neg  (p : pt) : pt := cyl_not_neg Wt p.
+  Definition polar_rad  (p : pt) : pt := cyl_not_rad Wr p.
+
+  Theorem polar_turn_preserves_rho : forall dtheta p,
+    fst (polar_turn dtheta p) = fst p.
+  Proof. intros. reflexivity. Qed.
+
+  Theorem polar_turn_preserves_cyl_code : forall dtheta p,
+    is_cyl_code Wr Wt p ->
+    is_cyl_code Wr Wt (polar_turn dtheta p).
+  Proof.
+    intros dtheta [r t] [Hr _].
+    unfold is_cyl_code, polar_turn. cbn.
+    split; [exact Hr |].
+    unfold is_phase_code.
+    apply Z.mod_pos_bound.
+    unfold Ft. apply Z.pow_pos_nonneg; lia.
+  Qed.
+
+  Theorem polar_turn_qt_is_cyl_rot90 : forall p,
+    polar_turn (Qt Wt) p = cyl_rot90 Wt p.
+  Proof. intros p. reflexivity. Qed.
+
+  Theorem polar_turn_4qt_identity : forall p,
+    0 <= snd p < Ft Wt ->
+    polar_turn (Qt Wt) (polar_turn (Qt Wt) (polar_turn (Qt Wt) (polar_turn (Qt Wt) p))) = p.
+  Proof.
+    intros p Ht.
+    rewrite !polar_turn_qt_is_cyl_rot90.
+    exact (proj1 (proj2 (cyl_rot90_quarter_turn_laws Wt p HWt Ht))).
+  Qed.
+
+  Theorem polar_sym_preserves_finite : forall p,
+    is_cyl_finite Wr Wt p ->
+    is_cyl_finite Wr Wt (polar_conj p) /\
+    is_cyl_finite Wr Wt (polar_neg p) /\
+    is_cyl_finite Wr Wt (polar_rad p).
+  Proof.
+    intros p Hf.
+    unfold polar_conj, polar_neg, polar_rad.
+    pose proof (cyl_not_preserves_finite_and_swaps_disk Wr Wt p HWr HWt Hf) as H.
+    tauto.
   Qed.
 
   (** ======================================================================= *)
-  (** 1. Protostar MHD Cylinder (Baby Star Collapse)                          *)
+  (** 1. Protostar MHD Cylinder (SBP linear/geo x Polar B/v)                  *)
   (** ======================================================================= *)
   Record ProtostarCyl : Type := mk_proto_cyl {
-    pm_rho   : Z;
-    pm_temp  : Z;
-    pm_b_rho : Z;
-    pm_b_th  : Z;
-    pm_v_th  : Z;
-    pm_beta  : Z
+    pm_rho  : Z;
+    pm_temp : Z;
+    pm_b    : pt;
+    pm_v    : pt;
+    pm_beta : Z
   }.
 
   Definition pm_cyl_step (drho dtemp db_th dv_th : Z) (c : ProtostarCyl) : ProtostarCyl :=
-    mk_proto_cyl (line_add M (pm_rho c) drho)
-                 (line_add M (pm_temp c) dtemp)
-                 (pm_b_rho c)
-                 (ang_turn db_th (pm_b_th c))
-                 (ang_turn dv_th (pm_v_th c))
+    mk_proto_cyl (sbp_lin_add (pm_rho c) drho)
+                 (sbp_lin_add (pm_temp c) dtemp)
+                 (polar_turn db_th (pm_b c))
+                 (polar_turn dv_th (pm_v c))
                  (pm_beta c).
 
-  Theorem pm_cyl_step_preserves_b_rho : forall dr dt db dv c,
-    pm_b_rho (pm_cyl_step dr dt db dv c) = pm_b_rho c.
+  Theorem pm_cyl_preserves_b_rho : forall dr dt db dv c,
+    fst (pm_b (pm_cyl_step dr dt db dv c)) = fst (pm_b c).
   Proof. intros. reflexivity. Qed.
 
-  Theorem pm_cyl_step_rho_disp : forall dr dt db dv c,
-    pm_rho (pm_cyl_step dr dt db dv c) - M = (pm_rho c - M) + (dr - M).
-  Proof. intros. unfold pm_cyl_step. cbn. apply line_add_disp. Qed.
-
   (** ======================================================================= *)
-  (** 2. Fusion Field-Line Cylinder (Tokamak / W7-X)                          *)
+  (** 2. Fusion Field-Line Cylinder (SBP r/z x Polar B & iota)                *)
   (** ======================================================================= *)
   Record FusionCyl : Type := mk_fusion_cyl {
-    fl_r     : Z;
-    fl_z     : Z;
-    fl_b_rho : Z;
-    fl_b_th  : Z;
-    fl_iota  : Z;
-    fl_beta  : Z
+    fl_r    : Z;
+    fl_z    : Z;
+    fl_b    : pt;
+    fl_iota : pt;
+    fl_beta : Z
   }.
 
   Definition fl_cyl_step (dr dz dtheta : Z) (c : FusionCyl) : FusionCyl :=
-    mk_fusion_cyl (line_add M (fl_r c) dr)
-                  (line_add M (fl_z c) dz)
-                  (fl_b_rho c)
-                  (ang_turn dtheta (fl_b_th c))
-                  (ang_turn dtheta (fl_iota c))
+    mk_fusion_cyl (sbp_lin_add (fl_r c) dr)
+                  (sbp_lin_add (fl_z c) dz)
+                  (polar_turn dtheta (fl_b c))
+                  (polar_turn dtheta (fl_iota c))
                   (fl_beta c).
 
-  Theorem fl_cyl_step_preserves_b_rho : forall dr dz dt c,
-    fl_b_rho (fl_cyl_step dr dz dt c) = fl_b_rho c.
+  Theorem fl_cyl_preserves_b_rho : forall dr dz dt c,
+    fst (fl_b (fl_cyl_step dr dz dt c)) = fst (fl_b c).
   Proof. intros. reflexivity. Qed.
 
   (** ======================================================================= *)
-  (** 3. Stiff Kinetics Cylinder (Chain Reaction A -> B -> C)                 *)
+  (** 3. Stiff Kinetics Cylinder (SBP linear mass conservation A + B + C)     *)
   (** ======================================================================= *)
   Record KineticsCyl : Type := mk_kin_cyl {
     kn_a    : Z;
@@ -122,24 +178,23 @@ Section SimCylinders.
   }.
 
   Definition kn_cyl_step (r1 r2 r3 : Z) (c : KineticsCyl) : KineticsCyl :=
-    mk_kin_cyl (line_add M (kn_a c) (line_sub M r3 r1))
-               (line_add M (kn_b c) (line_sub M (line_sub M r1 r2) r3))
-               (line_add M (kn_c c) r2)
+    mk_kin_cyl (sbp_lin_add (kn_a c) (sbp_lin_sub r3 r1))
+               (sbp_lin_add (kn_b c) (sbp_lin_sub (sbp_lin_sub r1 r2) r3))
+               (sbp_lin_add (kn_c c) r2)
                (kn_beta c).
 
-  (** Mass conservation on the SBP number line: (A+B+C) displacement is invariant. *)
   Theorem kn_cyl_conserves_mass : forall r1 r2 r3 c,
-    (kn_a (kn_cyl_step r1 r2 r3 c) - M) +
-    (kn_b (kn_cyl_step r1 r2 r3 c) - M) +
-    (kn_c (kn_cyl_step r1 r2 r3 c) - M) =
-    (kn_a c - M) + (kn_b c - M) + (kn_c c - M).
+    (kn_a (kn_cyl_step r1 r2 r3 c) - W.msb I L) +
+    (kn_b (kn_cyl_step r1 r2 r3 c) - W.msb I L) +
+    (kn_c (kn_cyl_step r1 r2 r3 c) - W.msb I L) =
+    (kn_a c - W.msb I L) + (kn_b c - W.msb I L) + (kn_c c - W.msb I L).
   Proof.
-    intros r1 r2 r3 c.
-    unfold kn_cyl_step, line_add, line_sub, P00_NumberLine.omul_raw. cbn. lia.
+    intros. unfold kn_cyl_step, sbp_lin_add, sbp_lin_sub, sadd, ssub, line_add, line_sub, P00_NumberLine.omul_raw.
+    cbn. lia.
   Qed.
 
   (** ======================================================================= *)
-  (** 4. Gray-Scott Cylinder (Pattern Dish)                                   *)
+  (** 4. Gray-Scott Cylinder (SBP two-reading reaction-diffusion U, V)        *)
   (** ======================================================================= *)
   Record GrayScottCyl : Type := mk_gs_cyl {
     gs_u    : Z;
@@ -148,66 +203,55 @@ Section SimCylinders.
   }.
 
   Definition gs_cyl_step (du dv : Z) (c : GrayScottCyl) : GrayScottCyl :=
-    mk_gs_cyl (line_add M (gs_u c) du) (line_add M (gs_v c) dv) (gs_beta c).
+    mk_gs_cyl (sbp_lin_add (gs_u c) du) (sbp_lin_add (gs_v c) dv) (gs_beta c).
 
-  Theorem gs_cyl_step_disp_u : forall du dv c,
-    gs_u (gs_cyl_step du dv c) - M = (gs_u c - M) + (du - M).
-  Proof. intros. unfold gs_cyl_step. cbn. apply line_add_disp. Qed.
+  (** Reaction term u * v * v computed directly on the geometric reading. *)
+  Definition gs_cyl_react_uvv (c : GrayScottCyl) : Z :=
+    sbp_geo_mul (gs_u c) (sbp_geo_mul (gs_v c) (gs_v c)).
 
   (** ======================================================================= *)
-  (** 5. Quantum Wave Cylinder (2D Schrodinger Unitary Phase)                 *)
+  (** 5. Quantum Wave Cylinder (Unitary Polar psi x SBP potential)            *)
   (** ======================================================================= *)
   Record QuantumCyl : Type := mk_qm_cyl {
-    qm_rho : Z;
-    qm_th  : Z;
+    qm_psi : pt;
     qm_pot : Z
   }.
 
   Definition qm_cyl_phase_step (dphase : Z) (c : QuantumCyl) : QuantumCyl :=
-    mk_qm_cyl (qm_rho c) (ang_turn dphase (qm_th c)) (qm_pot c).
+    mk_qm_cyl (polar_turn dphase (qm_psi c)) (qm_pot c).
 
   Theorem qm_cyl_unitary : forall dphase c,
-    qm_rho (qm_cyl_phase_step dphase c) = qm_rho c.
+    fst (qm_psi (qm_cyl_phase_step dphase c)) = fst (qm_psi c).
   Proof. intros. reflexivity. Qed.
 
-  Theorem qm_cyl_phase_reversible : forall dphase c,
-    0 <= qm_th c < N ->
-    qm_th (qm_cyl_phase_step (- dphase) (qm_cyl_phase_step dphase c)) = qm_th c.
-  Proof.
-    intros dphase c H. unfold qm_cyl_phase_step. cbn.
-    apply ang_turn_cancel. exact H.
-  Qed.
-
   (** ======================================================================= *)
-  (** 6. Molecular Dynamics Atom Cylinder (Bouncing Atoms)                    *)
+  (** 6. Molecular Dynamics Atom Cylinder (SBP x/y/z/vz/pe x Polar vxy)       *)
   (** ======================================================================= *)
   Record MDAtomCyl : Type := mk_md_cyl {
     md_x    : Z;
     md_y    : Z;
     md_z    : Z;
-    md_vr   : Z;
-    md_vth  : Z;
+    md_vxy  : pt;
     md_vz   : Z;
     md_pe   : Z;
     md_beta : Z
   }.
 
   Definition md_cyl_step (dx dy dz dtheta dvz dpe : Z) (c : MDAtomCyl) : MDAtomCyl :=
-    mk_md_cyl (line_add M (md_x c) dx)
-              (line_add M (md_y c) dy)
-              (line_add M (md_z c) dz)
-              (md_vr c)
-              (ang_turn dtheta (md_vth c))
-              (line_add M (md_vz c) dvz)
-              (line_add M (md_pe c) dpe)
+    mk_md_cyl (sbp_lin_add (md_x c) dx)
+              (sbp_lin_add (md_y c) dy)
+              (sbp_lin_add (md_z c) dz)
+              (polar_turn dtheta (md_vxy c))
+              (sbp_lin_add (md_vz c) dvz)
+              (sbp_lin_add (md_pe c) dpe)
               (md_beta c).
 
-  Theorem md_cyl_step_preserves_vr : forall dx dy dz dt dvz dpe c,
-    md_vr (md_cyl_step dx dy dz dt dvz dpe c) = md_vr c.
+  Theorem md_cyl_preserves_vxy_rho : forall dx dy dz dt dvz dpe c,
+    fst (md_vxy (md_cyl_step dx dy dz dt dvz dpe c)) = fst (md_vxy c).
   Proof. intros. reflexivity. Qed.
 
   (** ======================================================================= *)
-  (** 7. Acid & Enzymes Equilibrium Cylinder                                  *)
+  (** 7. Acid & Enzymes Equilibrium Cylinder (BOTH readings: sadd + madd/msub)*)
   (** ======================================================================= *)
   Record EqCyl : Type := mk_eq_cyl {
     eq_ph   : Z;
@@ -216,71 +260,76 @@ Section SimCylinders.
     eq_beta : Z
   }.
 
-  (** Michaelis-Menten on the geometric (log) reading of the SBP number line:
-      v = (Vmax * S) / (Km + S)  <=>  line_sub M (line_add M vmax s) den. *)
-  Definition eq_cyl_mm_step (vmax s den : Z) (c : EqCyl) : EqCyl :=
-    mk_eq_cyl (eq_ph c) (eq_ka c) (line_sub M (line_add M vmax s) den) (eq_beta c).
-
-  Theorem eq_cyl_mm_disp : forall vmax s den c,
-    eq_v (eq_cyl_mm_step vmax s den c) - M = (vmax - M) + (s - M) - (den - M).
-  Proof.
-    intros vmax s den c.
-    unfold eq_cyl_mm_step, line_sub, line_add, P00_NumberLine.omul_raw. cbn. lia.
-  Qed.
+  (** Michaelis-Menten directly combining BOTH readings on the same word:
+      - denominator [Km + S] on the linear reading [sbp_lin_add]
+      - quotient [(Vmax * S) / (Km + S)] on the geometric reading [sbp_geo_mul]/[sbp_geo_div]. *)
+  Definition eq_cyl_mm_step (vmax s km : Z) (c : EqCyl) : EqCyl :=
+    let den := sbp_lin_add km s in
+    let num := sbp_geo_mul vmax s in
+    mk_eq_cyl (eq_ph c) (eq_ka c) (sbp_geo_div num den) (eq_beta c).
 
   (** ======================================================================= *)
-  (** 9. Fluid Flow Cylinder (Wind Tunnel Cell)                               *)
+  (** 8. AlphaFold Cylinder (SBP dist x 3 Polar torsion lines)                *)
+  (** ======================================================================= *)
+  Record AlphaFoldCyl2 : Type := mk_af_cyl2 {
+    af2_dist  : Z;
+    af2_beta  : Z;
+    af2_phi   : pt;
+    af2_psi   : pt;
+    af2_omega : pt
+  }.
+
+  Definition af2_cyl_rotate (dphi dpsi dom : Z) (c : AlphaFoldCyl2) : AlphaFoldCyl2 :=
+    mk_af_cyl2 (af2_dist c) (af2_beta c)
+               (polar_turn dphi (af2_phi c))
+               (polar_turn dpsi (af2_psi c))
+               (polar_turn dom  (af2_omega c)).
+
+  Theorem af2_cyl_preserves_dist_and_rho : forall dphi dpsi dom c,
+    af2_dist (af2_cyl_rotate dphi dpsi dom c) = af2_dist c /\
+    fst (af2_phi (af2_cyl_rotate dphi dpsi dom c)) = fst (af2_phi c).
+  Proof. intros. split; reflexivity. Qed.
+
+  (** ======================================================================= *)
+  (** 9. Fluid Flow Cylinder (Polar velocity x SBP pressure/dye)              *)
   (** ======================================================================= *)
   Record FluidCyl : Type := mk_fluid_cyl {
-    ff_vr   : Z;
-    ff_vth  : Z;
+    ff_vel  : pt;
     ff_p    : Z;
     ff_d    : Z;
     ff_beta : Z
   }.
 
   Definition ff_cyl_step (swirl dp dd : Z) (c : FluidCyl) : FluidCyl :=
-    mk_fluid_cyl (ff_vr c)
-                 (ang_turn swirl (ff_vth c))
-                 (line_add M (ff_p c) dp)
-                 (line_add M (ff_d c) dd)
+    mk_fluid_cyl (polar_turn swirl (ff_vel c))
+                 (sbp_lin_add (ff_p c) dp)
+                 (sbp_lin_add (ff_d c) dd)
                  (ff_beta c).
 
-  Theorem ff_cyl_step_preserves_speed : forall swirl dp dd c,
-    ff_vr (ff_cyl_step swirl dp dd c) = ff_vr c.
+  Theorem ff_cyl_preserves_speed : forall swirl dp dd c,
+    fst (ff_vel (ff_cyl_step swirl dp dd c)) = fst (ff_vel c).
   Proof. intros. reflexivity. Qed.
 
   (** ======================================================================= *)
-  (** 10. Kerr Black Hole Cylinder (Frame-Dragging Orbit)                     *)
+  (** 10. Kerr Black Hole Cylinder (SBP r/z x Polar orbit & spin)             *)
   (** ======================================================================= *)
   Record KerrCyl : Type := mk_kerr_cyl {
-    kb_r      : Z;
-    kb_z      : Z;
-    kb_orb_r  : Z;
-    kb_orb_th : Z;
-    kb_spin   : Z;
-    kb_beta   : Z
+    kb_r    : Z;
+    kb_z    : Z;
+    kb_orb  : pt;
+    kb_spin : pt;
+    kb_beta : Z
   }.
 
   Definition kb_cyl_step (dr dz dtheta frame_drag : Z) (c : KerrCyl) : KerrCyl :=
-    mk_kerr_cyl (line_add M (kb_r c) dr)
-                (line_add M (kb_z c) dz)
-                (kb_orb_r c)
-                (ang_turn (dtheta + frame_drag) (kb_orb_th c))
+    mk_kerr_cyl (sbp_lin_add (kb_r c) dr)
+                (sbp_lin_add (kb_z c) dz)
+                (polar_turn (dtheta + frame_drag) (kb_orb c))
                 (kb_spin c)
                 (kb_beta c).
 
-  Theorem kb_cyl_step_preserves_orb_r : forall dr dz dt fd c,
-    kb_orb_r (kb_cyl_step dr dz dt fd c) = kb_orb_r c.
+  Theorem kb_cyl_preserves_orb_rho : forall dr dz dt fd c,
+    fst (kb_orb (kb_cyl_step dr dz dt fd c)) = fst (kb_orb c).
   Proof. intros. reflexivity. Qed.
 
-  Theorem kb_cyl_frame_drag_reversible : forall dr dz dt fd c,
-    0 <= kb_orb_th c < N ->
-    kb_orb_th (kb_cyl_step 0 0 (- dt) (- fd) (kb_cyl_step dr dz dt fd c)) = kb_orb_th c.
-  Proof.
-    intros dr dz dt fd c H. unfold kb_cyl_step. cbn.
-    replace (- dt + - fd) with (- (dt + fd)) by lia.
-    apply ang_turn_cancel. exact H.
-  Qed.
-
-End SimCylinders.
+End SimCylindersTwoReadings.

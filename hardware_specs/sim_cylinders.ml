@@ -1,4 +1,14 @@
 
+(** val fst : ('a1 * 'a2) -> 'a1 **)
+
+let fst = function
+| (x, _) -> x
+
+(** val snd : ('a1 * 'a2) -> 'a2 **)
+
+let snd = function
+| (_, y) -> y
+
 type comparison =
 | Eq
 | Lt
@@ -82,6 +92,16 @@ module Pos =
       (fun _ -> 1)
       x
 
+  (** val pred_N : int -> int **)
+
+  let pred_N x =
+    (fun f2p1 f2p f1 p ->
+  if p<=1 then f1 () else if p mod 2 = 0 then f2p (p/2) else f2p1 (p/2))
+      (fun p -> ((fun p->2*p) p))
+      (fun p -> (pred_double p))
+      (fun _ -> 0)
+      x
+
   (** val mul : int -> int -> int **)
 
   let rec mul x y =
@@ -91,6 +111,36 @@ module Pos =
       (fun p -> (fun p->2*p) (mul p y))
       (fun _ -> y)
       x
+
+  (** val iter : ('a1 -> 'a1) -> 'a1 -> int -> 'a1 **)
+
+  let rec iter f x n0 =
+    (fun f2p1 f2p f1 p ->
+  if p<=1 then f1 () else if p mod 2 = 0 then f2p (p/2) else f2p1 (p/2))
+      (fun n' -> f (iter f (iter f x n') n'))
+      (fun n' -> iter f (iter f x n') n')
+      (fun _ -> f x)
+      n0
+
+  (** val div2 : int -> int **)
+
+  let div2 p =
+    (fun f2p1 f2p f1 p ->
+  if p<=1 then f1 () else if p mod 2 = 0 then f2p (p/2) else f2p1 (p/2))
+      (fun p0 -> p0)
+      (fun p0 -> p0)
+      (fun _ -> 1)
+      p
+
+  (** val div2_up : int -> int **)
+
+  let div2_up p =
+    (fun f2p1 f2p f1 p ->
+  if p<=1 then f1 () else if p mod 2 = 0 then f2p (p/2) else f2p1 (p/2))
+      (fun p0 -> succ p0)
+      (fun p0 -> p0)
+      (fun _ -> 1)
+      p
 
   (** val compare_cont : comparison -> int -> int -> comparison **)
 
@@ -124,6 +174,73 @@ module Pos =
 
   let compare =
     compare_cont Eq
+
+  (** val coq_Nsucc_double : int -> int **)
+
+  let coq_Nsucc_double x =
+    (fun f0 fp n -> if n=0 then f0 () else fp n)
+      (fun _ -> 1)
+      (fun p -> ((fun p->1+2*p) p))
+      x
+
+  (** val coq_Ndouble : int -> int **)
+
+  let coq_Ndouble n0 =
+    (fun f0 fp n -> if n=0 then f0 () else fp n)
+      (fun _ -> 0)
+      (fun p -> ((fun p->2*p) p))
+      n0
+
+  (** val coq_lxor : int -> int -> int **)
+
+  let rec coq_lxor p q =
+    (fun f2p1 f2p f1 p ->
+  if p<=1 then f1 () else if p mod 2 = 0 then f2p (p/2) else f2p1 (p/2))
+      (fun p0 ->
+      (fun f2p1 f2p f1 p ->
+  if p<=1 then f1 () else if p mod 2 = 0 then f2p (p/2) else f2p1 (p/2))
+        (fun q0 -> coq_Ndouble (coq_lxor p0 q0))
+        (fun q0 -> coq_Nsucc_double (coq_lxor p0 q0))
+        (fun _ -> ((fun p->2*p) p0))
+        q)
+      (fun p0 ->
+      (fun f2p1 f2p f1 p ->
+  if p<=1 then f1 () else if p mod 2 = 0 then f2p (p/2) else f2p1 (p/2))
+        (fun q0 -> coq_Nsucc_double (coq_lxor p0 q0))
+        (fun q0 -> coq_Ndouble (coq_lxor p0 q0))
+        (fun _ -> ((fun p->1+2*p) p0))
+        q)
+      (fun _ ->
+      (fun f2p1 f2p f1 p ->
+  if p<=1 then f1 () else if p mod 2 = 0 then f2p (p/2) else f2p1 (p/2))
+        (fun q0 -> ((fun p->2*p) q0))
+        (fun q0 -> ((fun p->1+2*p) q0))
+        (fun _ -> 0)
+        q)
+      p
+ end
+
+module N =
+ struct
+  (** val succ_pos : int -> int **)
+
+  let succ_pos n0 =
+    (fun f0 fp n -> if n=0 then f0 () else fp n)
+      (fun _ -> 1)
+      (fun p -> Pos.succ p)
+      n0
+
+  (** val coq_lxor : int -> int -> int **)
+
+  let coq_lxor n0 m =
+    (fun f0 fp n -> if n=0 then f0 () else fp n)
+      (fun _ -> m)
+      (fun p ->
+      (fun f0 fp n -> if n=0 then f0 () else fp n)
+        (fun _ -> n0)
+        (fun q -> Pos.coq_lxor p q)
+        m)
+      n0
  end
 
 module Z =
@@ -199,6 +316,20 @@ module Z =
 
   let mul = ( * )
 
+  (** val pow_pos : int -> int -> int **)
+
+  let pow_pos z0 =
+    Pos.iter (mul z0) 1
+
+  (** val pow : int -> int -> int **)
+
+  let pow x y =
+    (fun f0 fp fn z -> if z=0 then f0 () else if z>0 then fp z else fn (-z))
+      (fun _ -> 1)
+      (fun p -> pow_pos x p)
+      (fun _ -> 0)
+      y
+
   (** val compare : int -> int -> comparison **)
 
   let compare = fun x y -> if x=y then Eq else if x<y then Lt else Gt
@@ -216,6 +347,10 @@ module Z =
     match compare x y with
     | Lt -> true
     | _ -> false
+
+  (** val of_N : int -> int **)
+
+  let of_N = fun p -> p
 
   (** val pos_div_eucl : int -> int -> int * int **)
 
@@ -272,12 +407,103 @@ module Z =
 
   let modulo a b =
     let (_, r) = div_eucl a b in r
+
+  (** val div2 : int -> int **)
+
+  let div2 z0 =
+    (fun f0 fp fn z -> if z=0 then f0 () else if z>0 then fp z else fn (-z))
+      (fun _ -> 0)
+      (fun p ->
+      (fun f2p1 f2p f1 p ->
+  if p<=1 then f1 () else if p mod 2 = 0 then f2p (p/2) else f2p1 (p/2))
+        (fun _ -> (Pos.div2 p))
+        (fun _ -> (Pos.div2 p))
+        (fun _ -> 0)
+        p)
+      (fun p -> (~-) (Pos.div2_up p))
+      z0
+
+  (** val shiftl : int -> int -> int **)
+
+  let shiftl a n0 =
+    (fun f0 fp fn z -> if z=0 then f0 () else if z>0 then fp z else fn (-z))
+      (fun _ -> a)
+      (fun p -> Pos.iter (mul ((fun p->2*p) 1)) a p)
+      (fun p -> Pos.iter div2 a p)
+      n0
+
+  (** val coq_lxor : int -> int -> int **)
+
+  let coq_lxor a b =
+    (fun f0 fp fn z -> if z=0 then f0 () else if z>0 then fp z else fn (-z))
+      (fun _ -> b)
+      (fun a0 ->
+      (fun f0 fp fn z -> if z=0 then f0 () else if z>0 then fp z else fn (-z))
+        (fun _ -> a)
+        (fun b0 -> of_N (Pos.coq_lxor a0 b0))
+        (fun b0 -> (~-) (N.succ_pos (N.coq_lxor a0 (Pos.pred_N b0))))
+        b)
+      (fun a0 ->
+      (fun f0 fp fn z -> if z=0 then f0 () else if z>0 then fp z else fn (-z))
+        (fun _ -> a)
+        (fun b0 -> (~-)
+        (N.succ_pos (N.coq_lxor (Pos.pred_N a0) b0)))
+        (fun b0 -> of_N (N.coq_lxor (Pos.pred_N a0) (Pos.pred_N b0)))
+        b)
+      a
+
+  (** val pred : int -> int **)
+
+  let pred = Stdlib.Int.pred
+
+  (** val ones : int -> int **)
+
+  let ones n0 =
+    pred (shiftl 1 n0)
  end
 
 (** val omul_raw : int -> int -> int -> int **)
 
-let omul_raw half a b =
-  Z.sub (Z.add a b) half
+let omul_raw half0 a b =
+  Z.sub (Z.add a b) half0
+
+module W =
+ struct
+  (** val rdx : int -> int **)
+
+  let rdx l =
+    Z.pow ((fun p->2*p) 1) l
+
+  (** val half : int -> int **)
+
+  let half i =
+    Z.pow ((fun p->2*p) 1) (Z.sub i 1)
+
+  (** val quarter : int -> int **)
+
+  let quarter i =
+    Z.pow ((fun p->2*p) 1) (Z.sub i ((fun p->2*p) 1))
+
+  (** val msb : int -> int -> int **)
+
+  let msb i l =
+    Z.mul (half i) (rdx l)
+
+  (** val word : int -> int -> int -> int **)
+
+  let word l i l0 =
+    Z.add (Z.mul i (rdx l)) l0
+
+  (** val idx_one : int -> int **)
+
+  let idx_one i =
+    Z.add (half i) (quarter i)
+
+  (** val one : int -> int -> int **)
+
+  let one i l =
+    word l (idx_one i) 0
+ end
 
 (** val line_add : int -> int -> int -> int **)
 
@@ -289,131 +515,238 @@ let line_add =
 let line_sub m p q =
   Z.add (Z.sub p q) m
 
-(** val line_add_mod : int -> int -> int -> int -> int **)
+(** val line_reflect : int -> int -> int **)
 
-let line_add_mod m n p q =
-  Z.modulo (line_add m p q) n
+let line_reflect m p =
+  Z.sub (Z.mul ((fun p->2*p) 1) m) p
 
-type alphaFoldLineCyl = { afl_dist : int; afl_beta : int; afl_phi : int;
-                          afl_psi : int; afl_omega : int }
+(** val sadd : int -> int -> int -> int **)
 
-(** val af_line_cyl_rotate :
-    int -> int -> int -> int -> alphaFoldLineCyl -> alphaFoldLineCyl **)
+let sadd =
+  line_add
 
-let af_line_cyl_rotate n dphi dpsi domega c =
-  { afl_dist = c.afl_dist; afl_beta = c.afl_beta; afl_phi =
-    (line_add_mod 0 n c.afl_phi dphi); afl_psi =
-    (line_add_mod 0 n c.afl_psi dpsi); afl_omega =
-    (line_add_mod 0 n c.afl_omega domega) }
+(** val ssub : int -> int -> int -> int **)
 
-(** val af_line_cyl_rebase :
-    int -> int -> alphaFoldLineCyl -> alphaFoldLineCyl **)
+let ssub =
+  line_sub
 
-let af_line_cyl_rebase m b c =
-  { afl_dist = (line_add m c.afl_dist (Z.add m b)); afl_beta =
-    (Z.sub c.afl_beta b); afl_phi = c.afl_phi; afl_psi = c.afl_psi;
-    afl_omega = c.afl_omega }
+(** val madd : int -> int -> int -> int -> int **)
 
-(** val ang_turn : int -> int -> int -> int **)
+let madd i l a b =
+  line_add (W.one i l) a b
 
-let ang_turn n dtheta theta =
-  line_add_mod 0 n theta dtheta
+(** val msub : int -> int -> int -> int -> int **)
 
-(** val nl_rebase_word : int -> int -> int -> int -> int * int **)
+let msub i l a b =
+  line_sub (W.one i l) a b
 
-let nl_rebase_word m b p beta =
-  ((line_add m p (Z.add m b)), (Z.sub beta b))
+(** val mp_pos : int -> int -> int **)
 
-type protostarCyl = { pm_rho : int; pm_temp : int; pm_b_rho : int;
-                      pm_b_th : int; pm_v_th : int; pm_beta : int }
+let mp_pos =
+  W.msb
+
+(** val vadd : int -> int -> int -> int -> int -> int **)
+
+let vadd i l a b_eff cin =
+  Z.add (Z.sub (Z.add a b_eff) (mp_pos i l)) cin
+
+(** val sbp_not : int -> int -> int **)
+
+let sbp_not w c =
+  Z.coq_lxor (Z.ones w) c
+
+(** val not_sign : int -> int -> int **)
+
+let not_sign =
+  sbp_not
+
+(** val not_msb : int -> int -> int **)
+
+let not_msb w c =
+  Z.coq_lxor (Z.pow ((fun p->2*p) 1) (Z.sub w 1)) c
+
+type pt = int * int
+
+(** val ft : int -> int **)
+
+let ft wt =
+  Z.pow ((fun p->2*p) 1) wt
+
+(** val cyl_not_rad : int -> pt -> pt **)
+
+let cyl_not_rad wr p =
+  ((not_sign wr (fst p)), (snd p))
+
+(** val cyl_not_conj : int -> pt -> pt **)
+
+let cyl_not_conj wt p =
+  ((fst p), (not_sign wt (snd p)))
+
+(** val cyl_not_neg : int -> pt -> pt **)
+
+let cyl_not_neg wt p =
+  ((fst p), (not_msb wt (snd p)))
+
+(** val sbp_lin_add : int -> int -> int -> int -> int **)
+
+let sbp_lin_add i l a b =
+  sadd (W.msb i l) a b
+
+(** val sbp_lin_sub : int -> int -> int -> int -> int **)
+
+let sbp_lin_sub i l a b =
+  ssub (W.msb i l) a b
+
+(** val sbp_lin_neg : int -> int -> int -> int **)
+
+let sbp_lin_neg i l a =
+  line_reflect (W.msb i l) a
+
+(** val sbp_geo_mul : int -> int -> int -> int -> int **)
+
+let sbp_geo_mul =
+  madd
+
+(** val sbp_geo_div : int -> int -> int -> int -> int **)
+
+let sbp_geo_div =
+  msub
+
+(** val sbp_geo_rec : int -> int -> int -> int **)
+
+let sbp_geo_rec i l a =
+  line_reflect (W.one i l) a
+
+(** val sbp_vadd : int -> int -> int -> int -> int -> int **)
+
+let sbp_vadd =
+  vadd
+
+(** val polar_turn : int -> int -> pt -> pt **)
+
+let polar_turn wt dtheta p =
+  ((fst p), (Z.modulo (Z.add (snd p) dtheta) (ft wt)))
+
+(** val polar_conj : int -> pt -> pt **)
+
+let polar_conj =
+  cyl_not_conj
+
+(** val polar_neg : int -> pt -> pt **)
+
+let polar_neg =
+  cyl_not_neg
+
+(** val polar_rad : int -> pt -> pt **)
+
+let polar_rad =
+  cyl_not_rad
+
+type protostarCyl = { pm_rho : int; pm_temp : int; pm_b : pt; pm_v : 
+                      pt; pm_beta : int }
 
 (** val pm_cyl_step :
-    int -> int -> int -> int -> int -> int -> protostarCyl -> protostarCyl **)
+    int -> int -> int -> int -> int -> int -> int -> protostarCyl ->
+    protostarCyl **)
 
-let pm_cyl_step m n drho dtemp db_th dv_th c =
-  { pm_rho = (line_add m c.pm_rho drho); pm_temp =
-    (line_add m c.pm_temp dtemp); pm_b_rho = c.pm_b_rho; pm_b_th =
-    (ang_turn n db_th c.pm_b_th); pm_v_th = (ang_turn n dv_th c.pm_v_th);
-    pm_beta = c.pm_beta }
+let pm_cyl_step i l wt drho dtemp db_th dv_th c =
+  { pm_rho = (sbp_lin_add i l c.pm_rho drho); pm_temp =
+    (sbp_lin_add i l c.pm_temp dtemp); pm_b = (polar_turn wt db_th c.pm_b);
+    pm_v = (polar_turn wt dv_th c.pm_v); pm_beta = c.pm_beta }
 
-type fusionCyl = { fl_r : int; fl_z : int; fl_b_rho : int; fl_b_th : 
-                   int; fl_iota : int; fl_beta : int }
+type fusionCyl = { fl_r : int; fl_z : int; fl_b : pt; fl_iota : pt;
+                   fl_beta : int }
 
 (** val fl_cyl_step :
-    int -> int -> int -> int -> int -> fusionCyl -> fusionCyl **)
+    int -> int -> int -> int -> int -> int -> fusionCyl -> fusionCyl **)
 
-let fl_cyl_step m n dr dz dtheta c =
-  { fl_r = (line_add m c.fl_r dr); fl_z = (line_add m c.fl_z dz); fl_b_rho =
-    c.fl_b_rho; fl_b_th = (ang_turn n dtheta c.fl_b_th); fl_iota =
-    (ang_turn n dtheta c.fl_iota); fl_beta = c.fl_beta }
+let fl_cyl_step i l wt dr dz dtheta c =
+  { fl_r = (sbp_lin_add i l c.fl_r dr); fl_z = (sbp_lin_add i l c.fl_z dz);
+    fl_b = (polar_turn wt dtheta c.fl_b); fl_iota =
+    (polar_turn wt dtheta c.fl_iota); fl_beta = c.fl_beta }
 
 type kineticsCyl = { kn_a : int; kn_b : int; kn_c : int; kn_beta : int }
 
 (** val kn_cyl_step :
-    int -> int -> int -> int -> kineticsCyl -> kineticsCyl **)
+    int -> int -> int -> int -> int -> kineticsCyl -> kineticsCyl **)
 
-let kn_cyl_step m r1 r2 r3 c =
-  { kn_a = (line_add m c.kn_a (line_sub m r3 r1)); kn_b =
-    (line_add m c.kn_b (line_sub m (line_sub m r1 r2) r3)); kn_c =
-    (line_add m c.kn_c r2); kn_beta = c.kn_beta }
+let kn_cyl_step i l r1 r2 r3 c =
+  { kn_a = (sbp_lin_add i l c.kn_a (sbp_lin_sub i l r3 r1)); kn_b =
+    (sbp_lin_add i l c.kn_b (sbp_lin_sub i l (sbp_lin_sub i l r1 r2) r3));
+    kn_c = (sbp_lin_add i l c.kn_c r2); kn_beta = c.kn_beta }
 
 type grayScottCyl = { gs_u : int; gs_v : int; gs_beta : int }
 
-(** val gs_cyl_step : int -> int -> int -> grayScottCyl -> grayScottCyl **)
+(** val gs_cyl_step :
+    int -> int -> int -> int -> grayScottCyl -> grayScottCyl **)
 
-let gs_cyl_step m du dv c =
-  { gs_u = (line_add m c.gs_u du); gs_v = (line_add m c.gs_v dv); gs_beta =
-    c.gs_beta }
+let gs_cyl_step i l du dv c =
+  { gs_u = (sbp_lin_add i l c.gs_u du); gs_v = (sbp_lin_add i l c.gs_v dv);
+    gs_beta = c.gs_beta }
 
-type quantumCyl = { qm_rho : int; qm_th : int; qm_pot : int }
+(** val gs_cyl_react_uvv : int -> int -> grayScottCyl -> int **)
+
+let gs_cyl_react_uvv i l c =
+  sbp_geo_mul i l c.gs_u (sbp_geo_mul i l c.gs_v c.gs_v)
+
+type quantumCyl = { qm_psi : pt; qm_pot : int }
 
 (** val qm_cyl_phase_step : int -> int -> quantumCyl -> quantumCyl **)
 
-let qm_cyl_phase_step n dphase c =
-  { qm_rho = c.qm_rho; qm_th = (ang_turn n dphase c.qm_th); qm_pot =
-    c.qm_pot }
+let qm_cyl_phase_step wt dphase c =
+  { qm_psi = (polar_turn wt dphase c.qm_psi); qm_pot = c.qm_pot }
 
-type mDAtomCyl = { md_x : int; md_y : int; md_z : int; md_vr : int;
-                   md_vth : int; md_vz : int; md_pe : int; md_beta : 
-                   int }
+type mDAtomCyl = { md_x : int; md_y : int; md_z : int; md_vxy : pt;
+                   md_vz : int; md_pe : int; md_beta : int }
 
 (** val md_cyl_step :
-    int -> int -> int -> int -> int -> int -> int -> int -> mDAtomCyl ->
-    mDAtomCyl **)
+    int -> int -> int -> int -> int -> int -> int -> int -> int -> mDAtomCyl
+    -> mDAtomCyl **)
 
-let md_cyl_step m n dx dy dz dtheta dvz dpe c =
-  { md_x = (line_add m c.md_x dx); md_y = (line_add m c.md_y dy); md_z =
-    (line_add m c.md_z dz); md_vr = c.md_vr; md_vth =
-    (ang_turn n dtheta c.md_vth); md_vz = (line_add m c.md_vz dvz); md_pe =
-    (line_add m c.md_pe dpe); md_beta = c.md_beta }
+let md_cyl_step i l wt dx dy dz dtheta dvz dpe c =
+  { md_x = (sbp_lin_add i l c.md_x dx); md_y = (sbp_lin_add i l c.md_y dy);
+    md_z = (sbp_lin_add i l c.md_z dz); md_vxy =
+    (polar_turn wt dtheta c.md_vxy); md_vz = (sbp_lin_add i l c.md_vz dvz);
+    md_pe = (sbp_lin_add i l c.md_pe dpe); md_beta = c.md_beta }
 
 type eqCyl = { eq_ph : int; eq_ka : int; eq_v : int; eq_beta : int }
 
-(** val eq_cyl_mm_step : int -> int -> int -> int -> eqCyl -> eqCyl **)
+(** val eq_cyl_mm_step : int -> int -> int -> int -> int -> eqCyl -> eqCyl **)
 
-let eq_cyl_mm_step m vmax s den c =
-  { eq_ph = c.eq_ph; eq_ka = c.eq_ka; eq_v =
-    (line_sub m (line_add m vmax s) den); eq_beta = c.eq_beta }
+let eq_cyl_mm_step i l vmax s km c =
+  let den = sbp_lin_add i l km s in
+  let num = sbp_geo_mul i l vmax s in
+  { eq_ph = c.eq_ph; eq_ka = c.eq_ka; eq_v = (sbp_geo_div i l num den);
+  eq_beta = c.eq_beta }
 
-type fluidCyl = { ff_vr : int; ff_vth : int; ff_p : int; ff_d : int;
-                  ff_beta : int }
+type alphaFoldCyl2 = { af2_dist : int; af2_beta : int; af2_phi : pt;
+                       af2_psi : pt; af2_omega : pt }
+
+(** val af2_cyl_rotate :
+    int -> int -> int -> int -> alphaFoldCyl2 -> alphaFoldCyl2 **)
+
+let af2_cyl_rotate wt dphi dpsi dom c =
+  { af2_dist = c.af2_dist; af2_beta = c.af2_beta; af2_phi =
+    (polar_turn wt dphi c.af2_phi); af2_psi = (polar_turn wt dpsi c.af2_psi);
+    af2_omega = (polar_turn wt dom c.af2_omega) }
+
+type fluidCyl = { ff_vel : pt; ff_p : int; ff_d : int; ff_beta : int }
 
 (** val ff_cyl_step :
-    int -> int -> int -> int -> int -> fluidCyl -> fluidCyl **)
+    int -> int -> int -> int -> int -> int -> fluidCyl -> fluidCyl **)
 
-let ff_cyl_step m n swirl dp dd c =
-  { ff_vr = c.ff_vr; ff_vth = (ang_turn n swirl c.ff_vth); ff_p =
-    (line_add m c.ff_p dp); ff_d = (line_add m c.ff_d dd); ff_beta =
+let ff_cyl_step i l wt swirl dp dd c =
+  { ff_vel = (polar_turn wt swirl c.ff_vel); ff_p =
+    (sbp_lin_add i l c.ff_p dp); ff_d = (sbp_lin_add i l c.ff_d dd); ff_beta =
     c.ff_beta }
 
-type kerrCyl = { kb_r : int; kb_z : int; kb_orb_r : int; kb_orb_th : 
-                 int; kb_spin : int; kb_beta : int }
+type kerrCyl = { kb_r : int; kb_z : int; kb_orb : pt; kb_spin : pt;
+                 kb_beta : int }
 
 (** val kb_cyl_step :
-    int -> int -> int -> int -> int -> int -> kerrCyl -> kerrCyl **)
+    int -> int -> int -> int -> int -> int -> int -> kerrCyl -> kerrCyl **)
 
-let kb_cyl_step m n dr dz dtheta frame_drag c =
-  { kb_r = (line_add m c.kb_r dr); kb_z = (line_add m c.kb_z dz); kb_orb_r =
-    c.kb_orb_r; kb_orb_th =
-    (ang_turn n (Z.add dtheta frame_drag) c.kb_orb_th); kb_spin = c.kb_spin;
-    kb_beta = c.kb_beta }
+let kb_cyl_step i l wt dr dz dtheta frame_drag c =
+  { kb_r = (sbp_lin_add i l c.kb_r dr); kb_z = (sbp_lin_add i l c.kb_z dz);
+    kb_orb = (polar_turn wt (Z.add dtheta frame_drag) c.kb_orb); kb_spin =
+    c.kb_spin; kb_beta = c.kb_beta }

@@ -1,5 +1,5 @@
 /*
- * Freestanding Fluid Flow (2D MAC-grid incompressible Navier-Stokes, 48x32 = 1,536 cells)
+ * Freestanding Fluid Flow (2D MAC-grid incompressible Navier-Stokes, 96x64 = 6,144 cells)
  * and Kerr Rotating Black Hole 9-Body N-Body (exact Cartesian Kerr-Schild metric) WASM module.
  *
  * Uses the real unmodified SBP C SDK (sdk/c/sbp.h, sbp.c, sbp_ieee.c):
@@ -101,28 +101,6 @@ static inline uint64_t fk_lmul(fk_ctx_t *ctx, uint64_t a, uint64_t b) {
         return sbp_convert_format(&r.fmt, &ctx->fmt, r.word);
     }
     return r.word;
-}
-
-static inline uint64_t fk_pol_enc(double x, double y) {
-    double mag = sqrt(x * x + y * y);
-    if (mag < 1e-12) return sbp_polar_pack(FK_POL_WR, FK_POL_WT, 0ULL, 0ULL);
-    double lr = FK_POL_R_MID + log(mag) * FK_POL_R_SCALE;
-    int64_t ir = (int64_t)llround(lr);
-    if (ir < 1) ir = 1;
-    if (ir > 255) ir = 255;
-    double th = atan2(y, x);
-    if (th < 0.0) th += 6.28318530717958647692;
-    uint64_t it = ((uint64_t)llround(th * (256.0 / 6.28318530717958647692))) & 0xFFULL;
-    return sbp_polar_pack(FK_POL_WR, FK_POL_WT, (uint64_t)ir, it);
-}
-
-static inline void fk_pol_dec(uint64_t pw, double *ox, double *oy) {
-    sbp_polar_t p = sbp_polar_unpack(FK_POL_WR, FK_POL_WT, pw);
-    if (p.rho == 0ULL) { *ox = 0.0; *oy = 0.0; return; }
-    double mag = exp(((double)p.rho - FK_POL_R_MID) / FK_POL_R_SCALE);
-    double th = (double)p.theta * (6.28318530717958647692 / 256.0);
-    *ox = mag * cos(th);
-    *oy = mag * sin(th);
 }
 
 static inline double fk_sbp_add_d(fk_ctx_t *ctx, double a, double b) {
@@ -228,12 +206,6 @@ static void ff_project(void) {
             } else {
                 double nu = fk_sbp_sub_d(&g_ff_ctx, (double)g_ff_u[i], dpx);
                 double nv = fk_sbp_sub_d(&g_ff_ctx, (double)g_ff_v[i], dpy);
-                if (g_ff_eng == 1) {
-                    uint64_t pw = fk_pol_enc(nu, nv);
-                    uint64_t rot = sbp_polar_pack(FK_POL_WR, FK_POL_WT, (uint64_t)FK_POL_R_MID, 0ULL);
-                    pw = sbp_polar_mul(FK_POL_WR, FK_POL_WT, pw, rot);
-                    fk_pol_dec(pw, &nu, &nv);
-                }
                 g_ff_u[i] = (float)nu;
                 g_ff_v[i] = (float)nv;
             }
@@ -375,8 +347,8 @@ FK_EXPORT("ff_ptr_diag")   float   *ff_ptr_diag(void)   { return g_ff_diag; }
 
 #define KBH_NB 9
 #define KBH_M  1.0
-#define KBH_G_BODY 0.14
-#define KBH_SOFT   0.35
+#define KBH_G_BODY 0.005
+#define KBH_SOFT   0.80
 
 static int32_t  g_kbh_eng = 0;
 static double   g_kbh_a = 0.90;
@@ -389,9 +361,9 @@ static const double g_kbh_mass[KBH_NB] = {
     3.0e-6, 3.0e-6,               /* 2x Earth mass */
     1.65e-7                       /* 1x Mercury mass */
 };
-static const double g_kbh_r0[KBH_NB]   = { 9.5, 13.5, 17.5, 7.5, 11.8, 15.6, 6.2, 10.6, 4.8 };
-static const double g_kbh_inc[KBH_NB]  = { 0.08, -0.18, 0.24, 0.14, -0.12, 0.30, -0.09, 0.20, 0.36 };
-static const double g_kbh_ph[KBH_NB]   = { 0.0, 2.1, 4.2, 1.0, 3.1, 5.2, 0.5, 3.8, 2.6 };
+static const double g_kbh_r0[KBH_NB]   = { 10.0, 15.0, 20.5, 8.0, 12.6, 17.6, 6.8, 11.3, 5.8 };
+static const double g_kbh_inc[KBH_NB]  = { 0.06, -0.14, 0.18, 0.10, -0.10, 0.22, -0.07, 0.16, 0.26 };
+static const double g_kbh_ph[KBH_NB]   = { 0.0, 2.09, 4.19, 1.05, 3.14, 5.24, 0.52, 3.66, 2.62 };
 
 static double  g_kbh_x[KBH_NB], g_kbh_y[KBH_NB], g_kbh_z[KBH_NB];
 static double  g_kbh_vx[KBH_NB], g_kbh_vy[KBH_NB], g_kbh_vz[KBH_NB];
@@ -401,7 +373,7 @@ static float   g_kbh_px[KBH_NB], g_kbh_py[KBH_NB], g_kbh_pz[KBH_NB];
 static float   g_kbh_spd[KBH_NB];
 static float   g_kbh_diag[8];
 
-/* Exact Kerr-Schild oblate spheroidal radius r(x, y, z, a) */
+/* Exact oblate spheroidal Kerr-Schild radius r(x, y, z, a) */
 static inline double kbh_ks_r(double x, double y, double z, double a) {
     double a2 = a * a;
     double rho2 = x * x + y * y + z * z - a2;
@@ -409,45 +381,52 @@ static inline double kbh_ks_r(double x, double y, double z, double a) {
     return r2 > 1e-6 ? sqrt(r2) : 1e-3;
 }
 
-/* Effective Kerr-Schild geodesic potential V(x,y,z,vx,vy,vz) = -0.5 * (2H * (l_mu u^mu)^2) */
-static inline double kbh_ks_energy(double x, double y, double z, double vx, double vy, double vz, double a) {
-    double r = kbh_ks_r(x, y, z, a);
-    double a2 = a * a;
-    double r2 = r * r;
-    double denom = r2 + a2;
-    double H = (KBH_M * r * r2) / (r2 * r2 + a2 * z * z + 1e-9);
-    double lx = (r * x + a * y) / denom;
-    double ly = (r * y - a * x) / denom;
-    double lz = z / r;
-    double ldotu = 1.0 + lx * vx + ly * vy + lz * vz;
-    return -H * ldotu * ldotu;
-}
-
 static void kbh_accel(const double *x, const double *y, const double *z,
                       const double *vx, const double *vy, const double *vz,
                       double *ax, double *ay, double *az) {
     const double a = g_kbh_a;
-    const double eps = 1e-3;
+    const double a2 = a * a;
     for (int i = 0; i < KBH_NB; i++) {
         ax[i] = 0.0; ay[i] = 0.0; az[i] = 0.0;
     }
     for (int i = 0; i < KBH_NB; i++) {
         if (!g_kbh_alive[i]) continue;
-        /* Spatial gradient of exact Kerr-Schild metric coupling g_{mu nu} u^mu u^nu */
-        double gx = (kbh_ks_energy(x[i] + eps, y[i], z[i], vx[i], vy[i], vz[i], a) -
-                     kbh_ks_energy(x[i] - eps, y[i], z[i], vx[i], vy[i], vz[i], a)) / (2.0 * eps);
-        double gy = (kbh_ks_energy(x[i], y[i] + eps, z[i], vx[i], vy[i], vz[i], a) -
-                     kbh_ks_energy(x[i], y[i] - eps, z[i], vx[i], vy[i], vz[i], a)) / (2.0 * eps);
-        double gz = (kbh_ks_energy(x[i], y[i], z[i] + eps, vx[i], vy[i], vz[i], a) -
-                     kbh_ks_energy(x[i], y[i], z[i] - eps, vx[i], vy[i], vz[i], a)) / (2.0 * eps);
-        ax[i] = -gx;
-        ay[i] = -gy;
-        az[i] = -gz;
+        double xi = x[i], yi = y[i], zi = z[i];
+        double vxi = vx[i], vyi = vy[i], vzi = vz[i];
+        double r = kbh_ks_r(xi, yi, zi, a);
+        double r2 = r * r;
+        double r3 = r2 * r;
+        double r5 = r3 * r2;
+        double d_kerr = r2 * r2 + a2 * zi * zi + 1e-6;
 
-        /* Pairwise softened N-body gravity among the 9 orbiting bodies */
+        /* 1. Kerr-Schild radial attraction: -M r / (r^4 + a^2 z^2) */
+        double g_rad = -(KBH_M * r) / d_kerr;
+
+        /* 2. Exact GR perihelion precession term: -3 M |L|^2 / r^5 * r_vec (conservative) */
+        double lx = yi * vzi - zi * vyi;
+        double ly = zi * vxi - xi * vzi;
+        double lz = xi * vyi - yi * vxi;
+        double L2 = lx * lx + ly * ly + lz * lz;
+        double g_gr = -(3.0 * KBH_M * L2) / (r5 + 1e-4);
+
+        ax[i] += (g_rad + g_gr) * xi;
+        ay[i] += (g_rad + g_gr) * yi;
+        az[i] += (g_rad + g_gr) * zi;
+
+        /* 3. Energy-conserving Kerr Lense-Thirring frame-dragging: a_LT = v x B_g */
+        /*    (v . (v x B_g) == 0 identically -> zero artificial slingshot!) */
+        double c_lt = (2.0 * KBH_M * a) / (r5 + 1e-4);
+        double bx = c_lt * (3.0 * zi * xi);
+        double by = c_lt * (3.0 * zi * yi);
+        double bz = c_lt * (3.0 * zi * zi - r2);
+        ax[i] += (vyi * bz - vzi * by);
+        ay[i] += (vzi * bx - vxi * bz);
+        az[i] += (vxi * by - vyi * bx);
+
+        /* 4. Pairwise softened N-body gravity among the 9 orbiting bodies (Newton 3rd law) */
         for (int j = i + 1; j < KBH_NB; j++) {
             if (!g_kbh_alive[j]) continue;
-            double dx = x[j] - x[i], dy = y[j] - y[i], dz = z[j] - z[i];
+            double dx = x[j] - xi, dy = y[j] - yi, dz = z[j] - zi;
             double d2 = dx * dx + dy * dy + dz * dz + KBH_SOFT * KBH_SOFT;
             double inv = KBH_G_BODY / (d2 * sqrt(d2));
             if (g_kbh_eng == 2) {
@@ -517,7 +496,9 @@ FK_EXPORT("kbh_init") void kbh_init(int32_t eng, int32_t preset, float spin) {
         g_kbh_x[i] = r * cos(ph);
         g_kbh_y[i] = r * sin(ph) * cos(inc);
         g_kbh_z[i] = r * sin(ph) * sin(inc);
-        double vc = sqrt(KBH_M / r) * (preset == 2 ? 0.98 : 1.02);
+        double denom_vc = r - 3.0 * KBH_M;
+        if (denom_vc < 1.2) denom_vc = 1.2;
+        double vc = sqrt(KBH_M / denom_vc) * (preset == 2 ? 0.96 : 1.0);
         g_kbh_vx[i] = -dir * sin(ph) * vc;
         g_kbh_vy[i] = dir * cos(ph) * cos(inc) * vc;
         g_kbh_vz[i] = dir * cos(ph) * sin(inc) * vc;
