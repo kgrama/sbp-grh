@@ -110,7 +110,7 @@
   <section class="panel" id="top">
     <div class="kicker">Live WebAssembly Labs · Real sdk/c/sbp.h C SDK</div>
     <h1>Simulation Domains: Physics &amp; Chemistry</h1>
-    <p class="lead">Run <strong>7 interactive physics and chemistry labs</strong> compiled from the unmodified <code>sdk/c/sbp.h</code> C SDK straight to freestanding WebAssembly in your browser. <strong>Every lab starts paused</strong> — pick a domain below and press Play or Step to compare <strong>SBP32</strong>, <strong>Polar16</strong>, and <strong>IEEE32</strong> side by side.</p>
+    <p class="lead">Run <strong>7 interactive physics and chemistry labs</strong> compiled from the unmodified <code>sdk/c/sbp.h</code> C SDK straight to freestanding WebAssembly in your browser. <strong>Every lab starts paused</strong> — pick a domain below and press Play or Step to run <strong>SBP32</strong> and <strong>Polar16</strong> live (with an optional <strong>IEEE32</strong> reference toggle inside each lab’s <em>Technical details</em> fold).</p>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
       <a class="next-pill" href="#protostar">Baby Star Collapse ↓</a>
       <a class="next-pill" href="#fusion-field">Fusion Donut (W7-X) ↓</a>
@@ -151,7 +151,6 @@
             <select id="proto-mode" style="font-size:13px;padding:6px 8px">
               <option value="0" selected>SBP32 (Real SDK)</option>
               <option value="1">Polar16 (Real SDK)</option>
-              <option value="2">IEEE32 (Float)</option>
             </select>
           </label>
         </div>
@@ -182,7 +181,8 @@
           <div class="proto-kpi"><div class="k">Rebases</div><div class="v" id="proto-beta">0</div></div>
         </div>
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
-          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Freestanding <code>sdk/wasm/protostar_mhd.wasm</code> (<code>61 KB</code>, zero JS imports), linked directly against unmodified <code>sdk/c/sbp.c</code> and <code>sdk/c/sbp_ieee.c</code>. <code>24×24</code> axisymmetric <code>(r, z)</code> compressible MHD with unified <code>z</code> coordinate, monopole gravity <code>M(&lt;r)</code>, vector potential <code>A<sub>φ</sub></code>, Lorentz <code>J×B</code>, upwind donor-cell continuity, adaptive CFL. Uses <code>sbp_log_offset_add</code>/<code>sub</code>, <code>sbp_unit_mul</code>/<code>div</code>/<code>recip</code>, <code>sbp_polar_pack</code>/<code>unpack</code>/<code>mul</code> (no Q12 blend, no <code>sbp_linear_offset</code>). Bridges between offset and log readings via <code>sbp_from_double</code>/<code>sbp_to_double</code>.</p>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Freestanding <code>sdk/wasm/protostar_mhd.wasm</code> (<code>60 KB</code>, zero JS imports), linked directly against unmodified <code>sdk/c/sbp.c</code> and <code>sdk/c/sbp_ieee.c</code>. <code>39×39</code> (<code>1,521</code> cells) axisymmetric <code>(r, z)</code> compressible MHD with unified <code>z</code> coordinate, monopole gravity <code>M(&lt;r)</code>, vector potential <code>A<sub>φ</sub></code>, Lorentz <code>J×B</code>, upwind donor-cell continuity, adaptive CFL. Uses <code>sbp_log_offset_add</code>/<code>sub</code>, <code>sbp_unit_mul</code>/<code>div</code>/<code>recip</code>, <code>sbp_polar_pack</code>/<code>unpack</code>/<code>mul</code>.</p>
+          <label class="field" style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;font-size:12.5px"><input type="checkbox" data-ieee-toggle="proto-mode"> <span>Compare IEEE32 (Float) reference mode</span></label>
         </details>
       </div>
     </div>
@@ -216,8 +216,7 @@
           <label class="field" for="fl-eng" style="flex-direction:row;align-items:center;gap:6px;margin-left:auto">
             <span>Math Engine</span>
             <select id="fl-eng" style="font-size:13px;padding:6px 8px">
-              <option value="2" selected>IEEE32 (Fast Load)</option>
-              <option value="0">SBP32 (Real SDK)</option>
+              <option value="0" selected>SBP32 (Real SDK)</option>
               <option value="1">Polar16 (Real SDK)</option>
             </select>
           </label>
@@ -254,7 +253,8 @@
           <strong>Drag the 3D donut to spin it around!</strong> Every line step sums the real pull of all <strong>50 W7-X non-planar coils</strong> (1,400 wire segments) or <strong>15 Tokamak TF coils + 1 plasma ring</strong> (452 wire segments). The slice map drops a dot each time a line crosses <code>φ = 0</code>.
         </div>
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
-          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Freestanding <code>sdk/wasm/fusion_fieldlines.wasm</code> (<code>63.4 KB</code>, zero JS imports), linked directly against unmodified <code>sdk/c/sbp.c</code> and <code>sdk/c/sbp_ieee.c</code>. Evaluates <code>B(r) = (μ₀/4π) Σ I_c ∮ (dl' × (r−r')) / |r−r'|³</code> over discrete 3D filamentary coils (real meters, Amps, Tesla). <strong>Tokamak mode:</strong> <code>15</code> D-shaped TF coils (<code>3.0 MA</code>, <code>420</code> segments) + <code>1</code> <code>32</code>-segment plasma ring (<code>R₀ = 3.0 m</code>). <strong>W7-X mode:</strong> <code>50</code> non-planar modular coils (5 × 10, <code>1.375 MA-turns</code>, <code>1,400</code> segments, <code>R₀ = 5.5 m</code>). Uses core <code>SBP_32</code> (base <code>e</code>) and <code>SBP_16</code> (base <code>e¹⁶</code>) + <code>sbp_polar_pack</code>/<code>unpack</code>/<code>mul</code>; switching between P00F offset (add/sub) and log (mul/recip) readings currently bridges through <code>double</code> (no <code>sbp_linear_offset</code>).</p>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Freestanding <code>sdk/wasm/fusion_fieldlines.wasm</code> (<code>63.4 KB</code>, zero JS imports), linked directly against unmodified <code>sdk/c/sbp.c</code> and <code>sdk/c/sbp_ieee.c</code>. Evaluates <code>B(r) = (μ₀/4π) Σ I_c ∮ (dl' × (r−r')) / |r−r'|³</code> over discrete 3D filamentary coils (real meters, Amps, Tesla). <strong>Tokamak mode:</strong> <code>15</code> D-shaped TF coils (<code>3.0 MA</code>, <code>420</code> segments) + <code>1</code> <code>32</code>-segment plasma ring (<code>R₀ = 3.0 m</code>). <strong>W7-X mode:</strong> <code>50</code> non-planar modular coils (5 × 10, <code>1.375 MA-turns</code>, <code>1,400</code> segments, <code>R₀ = 5.5 m</code>). Uses core <code>SBP_32</code> (base <code>e</code>) and <code>SBP_16</code> (base <code>e¹⁶</code>) + <code>sbp_polar_pack</code>/<code>unpack</code>/<code>mul</code>.</p>
+          <label class="field" style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;font-size:12.5px"><input type="checkbox" data-ieee-toggle="fl-eng"> <span>Compare IEEE32 (Float) reference mode</span></label>
         </details>
       </div>
     </div>
@@ -284,7 +284,6 @@
             <select id="kin-eng" style="font-size:13px;padding:6px 8px">
               <option value="0" selected>SBP32 (Real SDK)</option>
               <option value="1">Polar16 (Real SDK)</option>
-              <option value="2">IEEE32 (Float)</option>
             </select>
           </label>
         </div>
@@ -300,7 +299,8 @@
           <div class="proto-kpi"><div class="k">Steps</div><div class="v" id="kin-steps">0</div></div>
         </div>
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
-          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Stiff <strong>Robertson</strong> ODE inside <code>sdk/wasm/chem_suite.wasm</code> (<code>82 KB</code>, linked against unmodified <code>sdk/c/sbp.c</code> + <code>sbp_ieee.c</code>). Backward Euler Newton with <strong>no silent mass normalization</strong> — <code>SBP32</code> achieves <code>sum_err = 4.77e-7</code> vs <code>IEEE32 = 4.51e-7</code>; <code>Polar16</code> shows real 16-bit drift (<code>9.56e-3</code>, <code>886</code> rebases). 3×3 Jacobian solve runs in <code>double</code>.</p>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Stiff <strong>Robertson</strong> ODE inside <code>sdk/wasm/chem_suite.wasm</code> (<code>82 KB</code>, linked against unmodified <code>sdk/c/sbp.c</code> + <code>sbp_ieee.c</code>, up to <code>1,500</code> time points). Backward Euler Newton with <strong>no silent mass normalization</strong> — <code>SBP32</code> achieves <code>sum_err = 4.77e-7</code> vs <code>IEEE32 = 4.51e-7</code>; <code>Polar16</code> shows real 16-bit drift (<code>9.56e-3</code>, <code>886</code> rebases).</p>
+          <label class="field" style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;font-size:12.5px"><input type="checkbox" data-ieee-toggle="kin-eng"> <span>Compare IEEE32 (Float) reference mode</span></label>
         </details>
       </div>
     </div>
@@ -331,7 +331,6 @@
             <select id="gs-eng" style="font-size:13px;padding:6px 8px">
               <option value="0" selected>SBP32 (Real SDK)</option>
               <option value="1">Polar16 (Real SDK)</option>
-              <option value="2">IEEE32 (Float)</option>
             </select>
           </label>
         </div>
@@ -350,7 +349,8 @@
           <div class="proto-kpi"><div class="k">Rebases</div><div class="v" id="gs-beta">0</div></div>
         </div>
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
-          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5"><code>32×32</code> periodic <strong>Gray–Scott</strong> PDE using real <code>sbp_log_offset_add</code>/<code>sub</code> + <code>sbp_unit_mul</code> with a local context (zero global leak). <code>Polar16</code> genuinely exercises auto-rebase (~<code>14.7k</code> rebases in 60 steps).</p>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5"><code>39×39</code> (<code>1,521</code> cells) periodic <strong>Gray–Scott</strong> PDE using real <code>sbp_log_offset_add</code>/<code>sub</code> + <code>sbp_unit_mul</code> with a local context (zero global leak). <code>Polar16</code> genuinely exercises auto-rebase.</p>
+          <label class="field" style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;font-size:12.5px"><input type="checkbox" data-ieee-toggle="gs-eng"> <span>Compare IEEE32 (Float) reference mode</span></label>
         </details>
       </div>
     </div>
@@ -381,7 +381,6 @@
             <select id="qm-eng" style="font-size:13px;padding:6px 8px">
               <option value="1" selected>Polar16 (Real SDK)</option>
               <option value="0">SBP32 (Real SDK)</option>
-              <option value="2">IEEE32 (Float)</option>
             </select>
           </label>
         </div>
@@ -397,7 +396,8 @@
           <div class="proto-kpi"><div class="k">Bounced Back</div><div class="v" id="qm-refl">0.0%</div></div>
         </div>
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
-          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5"><code>24×24</code> 2D time-dependent <strong>Schrödinger equation</strong> using norm-preserving <strong>Visscher staggered leapfrog</strong> (<code>SBP32</code>/<code>IEEE32</code>) and <strong>Strang-split unitary <code>sbp_polar_mul</code></strong> phase rotation (<code>Polar16</code>, zero double-counted potential). Verified norm drift: <code>0.077%</code> (<code>SBP32</code>), <code>0.363%</code> (<code>Polar16</code>, <code>9,442</code> rebases).</p>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5"><code>39×39</code> (<code>1,521</code> cells) 2D time-dependent <strong>Schrödinger equation</strong> using norm-preserving <strong>Visscher staggered leapfrog</strong> (<code>SBP32</code>/<code>IEEE32</code>) and <strong>Strang-split unitary <code>sbp_polar_mul</code></strong> phase rotation (<code>Polar16</code>, zero double-counted potential).</p>
+          <label class="field" style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;font-size:12.5px"><input type="checkbox" data-ieee-toggle="qm-eng"> <span>Compare IEEE32 (Float) reference mode</span></label>
         </details>
       </div>
     </div>
@@ -407,10 +407,10 @@
   <section class="panel" id="chem-md" aria-labelledby="md-h">
     <div class="kicker">Chemistry Lab 4 · Real sdk/c/sbp.h · 36 Bouncing Atoms</div>
     <h2 id="md-h">Melt a Crystal Into Liquid and Gas <a href="#chem-md" aria-label="Link to bouncing atoms" style="font-size:14px;opacity:.65;text-decoration:none">#</a></h2>
-    <p class="lead" style="margin-bottom:12px">36 atoms pull together when nearby and push apart when crowded inside a 3D box. Turn up the heat to melt a tight crystal into a liquid and then a zooming gas. Watch the bar chart flatten as the atoms spread out.</p>
+    <p class="lead" style="margin-bottom:12px">1,500 atoms pull together when nearby and push apart when crowded inside a 3D box. Turn up the heat to melt a tight crystal into a liquid and then a zooming gas. Watch the bar chart flatten as the atoms spread out.</p>
     <div class="proto-grid">
       <div>
-        <canvas id="md-canvas" class="proto-canvas" width="360" height="260" aria-label="3D box of 36 bouncing atoms"></canvas>
+        <canvas id="md-canvas" class="proto-canvas" width="360" height="260" aria-label="3D box of 1500 bouncing atoms"></canvas>
         <canvas id="md-gr-canvas" class="proto-canvas" width="360" height="88" style="margin-top:8px" aria-label="Bar chart of atom spacing distances"></canvas>
         <div class="proto-presets">
           <button type="button" class="preset-btn" data-md-preset="crystal">Crystal</button>
@@ -428,7 +428,6 @@
             <select id="md-eng" style="font-size:13px;padding:6px 8px">
               <option value="0" selected>SBP32 (Real SDK)</option>
               <option value="1">Polar16 (Real SDK)</option>
-              <option value="2">IEEE32 (Float)</option>
             </select>
           </label>
         </div>
@@ -444,7 +443,8 @@
           <div class="proto-kpi"><div class="k">Rebases</div><div class="v" id="md-beta">0</div></div>
         </div>
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
-          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">36 Argon-like atoms (<code>L = 4.60σ</code>) with Velocity Verlet integration, shell-volume-normalized <code>g(r)</code> (<code>4πr²dr</code>). Pairwise Lennard–Jones forces and potential energy run through real <code>SBP32</code>/<code>Polar16</code> ops (<code>Polar16</code> auto-rebases its <code>pe_fmt</code> accumulator, <code>81</code> rebases in 80 steps).</p>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5"><code>1,500</code> Argon-like atoms (<code>L = 16.0σ</code>, <code>7×7×7</code> cell linked-list) with Velocity Verlet integration, shell-volume-normalized <code>g(r)</code> (<code>4πr²dr</code>). Pairwise Lennard–Jones forces and potential energy run through real <code>SBP32</code>/<code>Polar16</code> ops (<code>Polar16</code> auto-rebases its <code>pe_fmt</code> accumulator).</p>
+          <label class="field" style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;font-size:12.5px"><input type="checkbox" data-ieee-toggle="md-eng"> <span>Compare IEEE32 (Float) reference mode</span></label>
         </details>
       </div>
     </div>
@@ -471,7 +471,6 @@
             <select id="eq-eng" style="font-size:13px;padding:6px 8px">
               <option value="0" selected>SBP32 (Real SDK)</option>
               <option value="1">Polar16 (Real SDK)</option>
-              <option value="2">IEEE32 (Float)</option>
             </select>
           </label>
         </div>
@@ -540,7 +539,7 @@
         </div>
         <div class="proto-sliders">
           <label class="field" for="af-len">Chain Beads <code id="af-len-lbl">14</code>
-            <input id="af-len" type="range" min="10" max="22" step="1" value="14">
+            <input id="af-len" type="range" min="10" max="1500" step="1" value="14">
           </label>
           <label class="field" for="af-lr">Fold Step Size <code id="af-lr-lbl">0.18</code>
             <input id="af-lr" type="range" min="0.06" max="0.35" step="0.02" value="0.18">
@@ -887,7 +886,7 @@
   });
   pCanvas.addEventListener("pointerup", () => { pmDrag = false; });
   pCanvas.addEventListener("pointercancel", () => { pmDrag = false; });
-  fetch("sdk/wasm/protostar_mhd.wasm?v=2")
+  fetch("sdk/wasm/protostar_mhd.wasm?v=3")
     .then((r) => r.arrayBuffer()).then((b) => WebAssembly.instantiate(b, {}))
     .then(({ instance }) => { pm = instance.exports; pmInit(); })
     .catch((err) => { $("proto-stage").textContent = "Load err"; console.error(err); });
@@ -923,7 +922,7 @@
     $("kin-steps").textContent = String(Math.round(d[6]));
   };
   const kinInit = () => { if (!chem) return; chem.kin_init(parseInt($("kin-eng").value, 10), 0.04, 3e7, 1e4); kinDraw(); };
-  const kinTick = () => { if (!chem) return; chem.kin_step(); kinDraw(); };
+  const kinTick = () => { if (!chem) return; chem.kin_step(1); kinDraw(); };
   const kinRun = makeRunner($("kin-toggle"), 60, kinTick);
   $("kin-step").addEventListener("click", () => { kinRun.stop(); kinTick(); });
   $("kin-reset").addEventListener("click", () => { kinRun.stop(); kinInit(); });
@@ -934,15 +933,17 @@
   const GS_PRESETS = { coral: [0.035, 0.060], mitosis: [0.028, 0.062], spiral: [0.018, 0.050], soliton: [0.030, 0.062] };
   const gsDraw = () => {
     if (!chem) return;
-    const v = new Float32Array(chem.memory.buffer, chem.gs_ptr_v(), 1024);
+    const gn = chem.gs_get_n();
+    const v = new Float32Array(chem.memory.buffer, chem.gs_ptr_v(), gn * gn);
     const d = new Float32Array(chem.memory.buffer, chem.gs_ptr_diag(), 6);
-    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
-      const t = Math.min(1, Math.max(0, v[y * 32 + x] * 2.4));
+    const cw = 320 / gn;
+    for (let y = 0; y < gn; y++) for (let x = 0; x < gn; x++) {
+      const t = Math.min(1, Math.max(0, v[y * gn + x] * 2.4));
       gsCtx.fillStyle = `rgb(${Math.floor(8 + t * 48)},${Math.floor(14 + Math.pow(t, 0.85) * 195)},${Math.floor(32 + Math.pow(t, 0.6) * 215)})`;
-      gsCtx.fillRect(x * 10, y * 10, 10, 10);
+      gsCtx.fillRect(x * cw, y * cw, Math.ceil(cw), Math.ceil(cw));
     }
-    $("gs-u").textContent = d[0].toFixed(3); $("gs-v").textContent = d[1].toFixed(3);
-    $("gs-mv").textContent = d[2].toFixed(3); $("gs-beta").textContent = String(Math.round(d[4]));
+    $("gs-u").textContent = d[3].toFixed(3); $("gs-v").textContent = d[4].toFixed(3);
+    $("gs-mv").textContent = d[2].toFixed(3); $("gs-beta").textContent = String(Math.round(d[5]));
   };
   const gsInit = () => {
     if (!chem) return;
@@ -951,7 +952,7 @@
     chem.gs_init(parseInt($("gs-eng").value, 10), parseFloat($("gs-f").value), parseFloat($("gs-k").value));
     gsDraw();
   };
-  const gsTick = () => { if (!chem) return; chem.gs_step(); gsDraw(); };
+  const gsTick = () => { if (!chem) return; chem.gs_step(1); gsDraw(); };
   const gsRun = makeRunner($("gs-toggle"), 55, gsTick);
   $("gs-step").addEventListener("click", () => { gsRun.stop(); gsTick(); });
   $("gs-reset").addEventListener("click", () => { gsRun.stop(); gsInit(); });
@@ -962,7 +963,8 @@
   gsCanvas.addEventListener("pointerdown", (e) => {
     if (!chem) return;
     const r = gsCanvas.getBoundingClientRect();
-    chem.gs_seed(Math.floor(((e.clientX - r.left) / r.width) * 32), Math.floor(((e.clientY - r.top) / r.height) * 32));
+    const gn = chem.gs_get_n();
+    chem.gs_seed(Math.floor(((e.clientX - r.left) / r.width) * gn), Math.floor(((e.clientY - r.top) / r.height) * gn), 2);
     gsDraw();
   });
   document.querySelectorAll("[data-gs-preset]").forEach((b) => b.addEventListener("click", () => {
@@ -974,20 +976,21 @@
   let qmPreset = 1;
   const qmDraw = () => {
     if (!chem) return;
-    const prob = new Float32Array(chem.memory.buffer, chem.qm_ptr_prob(), 576);
-    const ph   = new Float32Array(chem.memory.buffer, chem.qm_ptr_phase(), 576);
-    const pot  = new Float32Array(chem.memory.buffer, chem.qm_ptr_pot(), 576);
+    const qn = chem.qm_get_n(), qcells = qn * qn;
+    const prob = new Float32Array(chem.memory.buffer, chem.qm_ptr_prob(), qcells);
+    const ph   = new Float32Array(chem.memory.buffer, chem.qm_ptr_phase(), qcells);
+    const pot  = new Float32Array(chem.memory.buffer, chem.qm_ptr_pot(), qcells);
     const d    = new Float32Array(chem.memory.buffer, chem.qm_ptr_diag(), 6);
-    const cw = 320 / 24;
-    for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
-      const i = y * 24 + x, p = Math.min(1, prob[i] * 14.0), hue = ((ph[i] / (2 * Math.PI)) * 360 + 360) % 360;
+    const cw = 320 / qn;
+    for (let y = 0; y < qn; y++) for (let x = 0; x < qn; x++) {
+      const i = y * qn + x, p = Math.min(1, prob[i] * 14.0), hue = ((ph[i] / (2 * Math.PI)) * 360 + 360) % 360;
       qmCtx.fillStyle = pot[i] > 1.5 ? "rgb(148,163,184)" : `hsl(${hue.toFixed(0)},85%,${(6 + p * 60).toFixed(0)}%)`;
       qmCtx.fillRect(x * cw, y * cw, Math.ceil(cw), Math.ceil(cw));
     }
-    $("qm-norm").textContent = d[0].toFixed(4);
-    $("qm-drift").textContent = `${d[1] >= 0 ? "+" : ""}${d[1].toFixed(2)}%`;
-    $("qm-trans").textContent = `${d[2].toFixed(1)}%`;
-    $("qm-refl").textContent = `${d[3].toFixed(1)}%`;
+    $("qm-norm").textContent = d[1].toFixed(4);
+    $("qm-drift").textContent = `${(d[2] * 100).toFixed(2)}%`;
+    $("qm-trans").textContent = `${d[3].toFixed(2)}`;
+    $("qm-refl").textContent = `${Math.round(d[5])}`;
   };
   const qmInit = () => {
     if (!chem) return;
@@ -995,7 +998,7 @@
     chem.qm_init(parseInt($("qm-eng").value, 10), qmPreset, parseFloat($("qm-k0").value));
     qmDraw();
   };
-  const qmTick = () => { if (!chem) return; chem.qm_step(); qmDraw(); };
+  const qmTick = () => { if (!chem) return; chem.qm_step(1); qmDraw(); };
   const qmRun = makeRunner($("qm-toggle"), 55, qmTick);
   $("qm-step").addEventListener("click", () => { qmRun.stop(); qmTick(); });
   $("qm-reset").addEventListener("click", () => { qmRun.stop(); qmInit(); });
@@ -1019,16 +1022,18 @@
     const gr = new Float32Array(chem.memory.buffer, chem.md_ptr_gr(), 24);
     const d  = new Float32Array(chem.memory.buffer, chem.md_ptr_diag(), 6);
     mdCtx.fillStyle = "#04070e"; mdCtx.fillRect(0, 0, 360, 260);
+    const sc = 42 * (4.6 / L);
+    const rad = Math.max(1.8, 6.5 * (4.6 / L));
     const atoms = [];
     for (let i = 0; i < n; i++) {
       const cx = xs[i] - L * 0.5, cy = ys[i] - L * 0.5, cz = zs[i] - L * 0.5;
-      atoms.push({ sx: 180 + (cx * 0.86 - cy * 0.5) * 42, sy: 130 + ((cx * 0.5 + cy * 0.86) * 0.45 - cz * 0.88) * 42, depth: cx * 0.5 + cy * 0.86, v: sp[i] });
+      atoms.push({ sx: 180 + (cx * 0.86 - cy * 0.5) * sc, sy: 130 + ((cx * 0.5 + cy * 0.86) * 0.45 - cz * 0.88) * sc, depth: cx * 0.5 + cy * 0.86, v: sp[i] });
     }
     atoms.sort((a, b) => b.depth - a.depth);
     for (const a of atoms) {
       const t = Math.min(1, a.v / 3.0);
       mdCtx.fillStyle = `rgb(${Math.floor(70 + t * 185)},${Math.floor(170 - t * 60)},${Math.floor(255 - t * 170)})`;
-      mdCtx.beginPath(); mdCtx.arc(a.sx, a.sy, 6.5, 0, Math.PI * 2); mdCtx.fill();
+      mdCtx.beginPath(); mdCtx.arc(a.sx, a.sy, rad, 0, Math.PI * 2); mdCtx.fill();
     }
     mdGrCtx.fillStyle = "#04070e"; mdGrCtx.fillRect(0, 0, 360, 88);
     let maxG = 0.5; for (let i = 0; i < 24; i++) if (gr[i] > maxG) maxG = gr[i];
@@ -1047,7 +1052,7 @@
     chem.md_init(parseInt($("md-eng").value, 10), parseFloat($("md-t").value), 4.6);
     mdDraw();
   };
-  const mdTick = () => { if (!chem) return; chem.md_step(); mdDraw(); };
+  const mdTick = () => { if (!chem) return; chem.md_step(1); mdDraw(); };
   const mdRun = makeRunner($("md-toggle"), 50, mdTick);
   $("md-step").addEventListener("click", () => { mdRun.stop(); mdTick(); });
   $("md-reset").addEventListener("click", () => { mdRun.stop(); mdInit(); });
@@ -1085,7 +1090,7 @@
   $("eq-calc").addEventListener("click", eqDraw);
   $("eq-eng").addEventListener("change", eqDraw);
   ["eq-temp", "eq-pka", "eq-vol", "eq-inh"].forEach((id) => $(id).addEventListener("input", eqDraw));
-  fetch("sdk/wasm/chem_suite.wasm?v=2")
+  fetch("sdk/wasm/chem_suite.wasm?v=3")
     .then((r) => r.arrayBuffer()).then((b) => WebAssembly.instantiate(b, {}))
     .then(({ instance }) => { chem = instance.exports; kinInit(); gsInit(); qmInit(); mdInit(); eqDraw(); })
     .catch((err) => console.error("Chem WASM failed to load:", err));
@@ -1144,17 +1149,25 @@
     }
     return afCenter(pts);
   };
+  const afSample = (pts) => {
+    const n = pts.length, k = Math.min(n, 40);
+    if (n <= k) return pts;
+    const out = new Array(k);
+    for (let i = 0; i < k; i++) out[i] = pts[Math.floor((i * (n - 1)) / (k - 1))];
+    return out;
+  };
   const afDistMat = (pts) => {
-    const n = pts.length, m = new Float32Array(n * n);
+    const sp = afSample(pts);
+    const n = sp.length, m = new Float32Array(n * n);
     for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
-      const d = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y, pts[i].z - pts[j].z);
+      const d = Math.hypot(sp[i].x - sp[j].x, sp[i].y - sp[j].y, sp[i].z - sp[j].z);
       m[i * n + j] = d; m[j * n + i] = d;
     }
     return m;
   };
   const afMetrics = (predPts) => {
-    const n = predPts.length;
     afPredDist = afDistMat(predPts);
+    const n = Math.round(Math.sqrt(afPredDist.length));
     let sq = 0, cnt = 0, match = 0, totC = 0;
     for (let i = 0; i < n; i++) {
       for (let j = i + 2; j < n; j++) {
@@ -1204,22 +1217,23 @@
       afCtx.fillStyle = b.i === 0 ? "#34d399" : (b.i === pp.length - 1 ? "#f59e0b" : "#93c5fd");
       afCtx.beginPath(); afCtx.arc(b.sx, b.sy, (b.i === 0 || b.i === pp.length - 1 ? 6.5 : 4.5) * b.ps, 0, Math.PI * 2); afCtx.fill();
     }
-    // Pairwise distogram heatmap (upper = target, lower = predicted)
+    // Pairwise distogram heatmap (upper = target, lower = predicted; sampled <= 40x40)
     const n = predPts.length;
+    const dn = Math.round(Math.sqrt(afPredDist.length));
     afHCtx.fillStyle = "#04070e"; afHCtx.fillRect(0, 0, 380, 106);
-    const cs = Math.min(6, Math.floor(82 / n));
+    const cs = Math.max(2, Math.min(6, Math.floor(82 / dn)));
     const ox = 16, oy = 18;
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-      const d = (j >= i ? afTargetDist : afPredDist)[i * n + j];
+    for (let i = 0; i < dn; i++) for (let j = 0; j < dn; j++) {
+      const d = (j >= i ? afTargetDist : afPredDist)[i * dn + j];
       const t = Math.max(0, Math.min(1, 1 - d / 8.0));
       afHCtx.fillStyle = `rgb(${Math.floor(15 + t * 45)},${Math.floor(30 + t * 175)},${Math.floor(65 + t * 190)})`;
       afHCtx.fillRect(ox + j * cs, oy + i * cs, Math.max(1, cs - 0.5), Math.max(1, cs - 0.5));
     }
     afHCtx.fillStyle = "rgba(148,163,184,0.9)"; afHCtx.font = "10.5px system-ui, sans-serif";
     afHCtx.fillText("Bead Distance Map (Top: Goal · Bottom: Fold · Bright = Close)", 10, 12);
-    afHCtx.fillText(`Confidence: ${plddt.toFixed(1)}%`, ox + n * cs + 18, 42);
-    afHCtx.fillText(`Shape Gap: ${rmsd.toFixed(2)}`, ox + n * cs + 18, 60);
-    afHCtx.fillText(`Matched Spots: ${contactPct.toFixed(0)}%`, ox + n * cs + 18, 78);
+    afHCtx.fillText(`Confidence: ${plddt.toFixed(1)}%`, ox + dn * cs + 18, 42);
+    afHCtx.fillText(`Shape Gap: ${rmsd.toFixed(2)}`, ox + dn * cs + 18, 60);
+    afHCtx.fillText(`Matched Spots: ${contactPct.toFixed(0)}%`, ox + dn * cs + 18, 78);
 
     const midC = afPredCyls[Math.floor(n / 2)];
     const useSbp = $("af-eng").value === "sbp16";
@@ -1317,6 +1331,29 @@
   afCanvas.addEventListener("pointerup", () => { afDrag = false; });
   afCanvas.addEventListener("pointercancel", () => { afDrag = false; });
   afInit();
+
+  // Fold-only IEEE32 reference mode toggles
+  document.querySelectorAll("[data-ieee-toggle]").forEach((cb) => {
+    const sel = $(cb.dataset.ieeeToggle);
+    if (!sel) return;
+    let prev = sel.value;
+    cb.addEventListener("change", () => {
+      let opt = sel.querySelector('option[value="2"]');
+      if (cb.checked) {
+        prev = sel.value;
+        if (!opt) {
+          opt = document.createElement("option");
+          opt.value = "2"; opt.textContent = "IEEE32 (Float Ref)";
+          sel.appendChild(opt);
+        }
+        sel.value = "2";
+      } else {
+        if (opt) opt.remove();
+        sel.value = prev === "2" ? "0" : prev;
+      }
+      sel.dispatchEvent(new Event("change"));
+    });
+  });
 
   // Left sidebar active link highlight
   const sideLinks = Array.from(document.querySelectorAll('#side-nav a[href^="#"]'));

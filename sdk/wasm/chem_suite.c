@@ -234,7 +234,7 @@ static inline void ch_pol_decode(uint64_t w, double *re_out, double *im_out) {
 /*    dC/dt =  k3*B^2                                                        */
 /* ========================================================================= */
 
-#define KIN_MAX_PTS 256
+#define KIN_MAX_PTS 1500
 
 static int32_t      g_kin_eng = 0;
 static int32_t      g_kin_len = 0;
@@ -443,7 +443,7 @@ CH_EXPORT("kin_ptr_diag") float *kin_ptr_diag(void) { return g_kin_diag; }
 /* 2. Gray-Scott Wave Reactor (32x32, real sbp_log_offset_add/sub + unit_mul)*/
 /* ========================================================================= */
 
-#define GS_N     32
+#define GS_N     39
 #define GS_CELLS (GS_N * GS_N)
 
 static int32_t      g_gs_eng = 0;
@@ -523,12 +523,12 @@ CH_EXPORT("gs_step") void gs_step(int32_t nsteps) {
         const float f = (float)g_gs_f, fk = (float)(g_gs_f + g_gs_k), dt = (float)DT;
         for (int32_t s = 0; s < nsteps; s++) {
             for (int y = 0; y < GS_N; y++) {
-                int ym = ((y - 1 + GS_N) & (GS_N - 1)) * GS_N;
+                int ym = ((y - 1 + GS_N) % GS_N) * GS_N;
                 int yc = y * GS_N;
-                int yp = ((y + 1) & (GS_N - 1)) * GS_N;
+                int yp = ((y + 1) % GS_N) * GS_N;
                 for (int x = 0; x < GS_N; x++) {
-                    int xm = (x - 1 + GS_N) & (GS_N - 1);
-                    int xp = (x + 1) & (GS_N - 1);
+                    int xm = (x - 1 + GS_N) % GS_N;
+                    int xp = (x + 1) % GS_N;
                     int idx = yc + x;
                     float u = g_gs_u[idx], v = g_gs_v[idx];
                     float lu = -u + 0.2f * (g_gs_u[yc + xm] + g_gs_u[yc + xp] + g_gs_u[ym + x] + g_gs_u[yp + x])
@@ -563,12 +563,12 @@ CH_EXPORT("gs_step") void gs_step(int32_t nsteps) {
 
     for (int32_t s = 0; s < nsteps; s++) {
         for (int y = 0; y < GS_N; y++) {
-            int ym = ((y - 1 + GS_N) & (GS_N - 1)) * GS_N;
+            int ym = ((y - 1 + GS_N) % GS_N) * GS_N;
             int yc = y * GS_N;
-            int yp = ((y + 1) & (GS_N - 1)) * GS_N;
+            int yp = ((y + 1) % GS_N) * GS_N;
             for (int x = 0; x < GS_N; x++) {
-                int xm = (x - 1 + GS_N) & (GS_N - 1);
-                int xp = (x + 1) & (GS_N - 1);
+                int xm = (x - 1 + GS_N) % GS_N;
+                int xp = (x + 1) % GS_N;
                 int idx = yc + x;
 
                 uint64_t u = g_gs_su[idx], v = g_gs_sv[idx];
@@ -624,6 +624,7 @@ CH_EXPORT("gs_step") void gs_step(int32_t nsteps) {
     gs_update_diag();
 }
 
+CH_EXPORT("gs_get_n")    int32_t gs_get_n(void)    { return GS_N; }
 CH_EXPORT("gs_ptr_v")    float *gs_ptr_v(void)    { return g_gs_v; }
 CH_EXPORT("gs_ptr_diag") float *gs_ptr_diag(void) { return g_gs_diag; }
 
@@ -636,7 +637,7 @@ CH_EXPORT("gs_ptr_diag") float *gs_ptr_diag(void) { return g_gs_diag; }
 /*    - IEEE32 : pure Visscher leapfrog in float32                           */
 /* ========================================================================= */
 
-#define QM_N     24
+#define QM_N     39
 #define QM_CELLS (QM_N * QM_N)
 #define QM_DT    0.12
 
@@ -733,16 +734,19 @@ CH_EXPORT("qm_init") void qm_init(int32_t eng, int32_t pot_mode) {
     ch_ctx_init(&g_qm_ctx, eng, SBP_BASE_E);
 
     /* Potential landscape */
+    const int bx = QM_N / 2;
+    const double qm_mid = 0.5 * (double)(QM_N - 1);
+    const double qm_sc = (double)QM_N / 24.0;
     for (int y = 0; y < QM_N; y++) {
         for (int x = 0; x < QM_N; x++) {
             int i = y * QM_N + x;
             double v = 0.0;
-            if (pot_mode == 1 && x == 12) {
-                bool slit1 = (y >= 6 && y <= 8);
-                bool slit2 = (y >= 15 && y <= 17);
+            if (pot_mode == 1 && x == bx) {
+                bool slit1 = (y >= (int)(6.0 * qm_sc) && y <= (int)(8.0 * qm_sc));
+                bool slit2 = (y >= (int)(15.0 * qm_sc) && y <= (int)(17.0 * qm_sc));
                 if (!slit1 && !slit2) v = 2.0;
             } else if (pot_mode == 2) {
-                double dx = (double)x - 11.5, dy = (double)y - 11.5;
+                double dx = ((double)x - qm_mid) / qm_sc, dy = ((double)y - qm_mid) / qm_sc;
                 v = 0.015 * (dx * dx + dy * dy);
             }
             g_qm_pot[i] = (float)v;
@@ -751,7 +755,7 @@ CH_EXPORT("qm_init") void qm_init(int32_t eng, int32_t pot_mode) {
     }
 
     /* Initial Gaussian wave packet */
-    double x0 = 6.5, y0 = 11.5, sigma = 2.4, kx = 1.05, ky = 0.0;
+    double x0 = 6.5 * qm_sc, y0 = qm_mid, sigma = 2.4 * qm_sc, kx = 1.05, ky = 0.0;
     double nsum = 0.0;
     for (int y = 0; y < QM_N; y++) {
         for (int x = 0; x < QM_N; x++) {
@@ -874,20 +878,26 @@ CH_EXPORT("qm_step") void qm_step(int32_t nsteps) {
     qm_update_observables();
 }
 
+CH_EXPORT("qm_get_n")     int32_t qm_get_n(void)    { return QM_N; }
 CH_EXPORT("qm_ptr_prob")  float *qm_ptr_prob(void)  { return g_qm_prob; }
 CH_EXPORT("qm_ptr_phase") float *qm_ptr_phase(void) { return g_qm_phase; }
 CH_EXPORT("qm_ptr_pot")   float *qm_ptr_pot(void)   { return g_qm_pot; }
 CH_EXPORT("qm_ptr_diag")  float *qm_ptr_diag(void)  { return g_qm_diag; }
 
 /* ========================================================================= */
-/* 4. 3D Lennard-Jones MD (36 atoms, Velocity Verlet + normalized g(r))      */
+/* 4. 3D Lennard-Jones MD (1500 atoms, cell-list Verlet + normalized g(r))   */
 /* ========================================================================= */
 
-#define MD_N       36
+#define MD_N       1500
 #define MD_GR_BINS 40
-#define MD_BOX     4.6
+#define MD_BOX     16.0
 #define MD_RC      2.2
 #define MD_DT      0.004
+#define MD_NC      7
+#define MD_NCELLS  (MD_NC * MD_NC * MD_NC)
+
+static int32_t      g_md_cell_head[MD_NCELLS];
+static int32_t      g_md_cell_next[MD_N];
 
 static int32_t      g_md_eng = 0;
 static double       g_md_t = 0.0;
@@ -924,32 +934,71 @@ static inline double md_min_img(double d) {
     return d;
 }
 
+static inline int md_cell_idx(double x, double y, double z) {
+    const double inv_cs = (double)MD_NC / MD_BOX;
+    int cx = (int)(x * inv_cs);
+    int cy = (int)(y * inv_cs);
+    int cz = (int)(z * inv_cs);
+    if (cx < 0) cx = 0; else if (cx >= MD_NC) cx = MD_NC - 1;
+    if (cy < 0) cy = 0; else if (cy >= MD_NC) cy = MD_NC - 1;
+    if (cz < 0) cz = 0; else if (cz >= MD_NC) cz = MD_NC - 1;
+    return (cz * MD_NC + cy) * MD_NC + cx;
+}
+
+static void md_build_cells(void) {
+    for (int c = 0; c < MD_NCELLS; c++) g_md_cell_head[c] = -1;
+    for (int i = 0; i < MD_N; i++) {
+        int c = md_cell_idx(g_md_xd[i], g_md_yd[i], g_md_zd[i]);
+        g_md_cell_next[i] = g_md_cell_head[c];
+        g_md_cell_head[c] = i;
+    }
+}
+
 static void md_compute_forces(void) {
     const double rc2 = MD_RC * MD_RC;
     const double inv_rc2 = 1.0 / rc2;
     const double inv_rc6 = inv_rc2 * inv_rc2 * inv_rc2;
     const double v_shift = 4.0 * (inv_rc6 * inv_rc6 - inv_rc6);
 
+    md_build_cells();
     for (int i = 0; i < MD_N; i++) {
         g_md_axd[i] = 0.0; g_md_ayd[i] = 0.0; g_md_azd[i] = 0.0;
     }
     double pe = 0.0;
 
     if (g_md_eng == 2) {
-        for (int i = 0; i < MD_N - 1; i++) {
-            for (int j = i + 1; j < MD_N; j++) {
-                double dx = md_min_img(g_md_xd[i] - g_md_xd[j]);
-                double dy = md_min_img(g_md_yd[i] - g_md_yd[j]);
-                double dz = md_min_img(g_md_zd[i] - g_md_zd[j]);
-                double r2 = dx * dx + dy * dy + dz * dz;
-                if (r2 < rc2 && r2 > 0.04) {
-                    double ir2 = 1.0 / r2;
-                    double ir6 = ir2 * ir2 * ir2;
-                    double f = 24.0 * ir2 * ir6 * (2.0 * ir6 - 1.0);
-                    double fx = f * dx, fy = f * dy, fz = f * dz;
-                    g_md_axd[i] += fx; g_md_ayd[i] += fy; g_md_azd[i] += fz;
-                    g_md_axd[j] -= fx; g_md_ayd[j] -= fy; g_md_azd[j] -= fz;
-                    pe += 4.0 * (ir6 * ir6 - ir6) - v_shift;
+        for (int cz = 0; cz < MD_NC; cz++) {
+            for (int cy = 0; cy < MD_NC; cy++) {
+                for (int cx = 0; cx < MD_NC; cx++) {
+                    int c = (cz * MD_NC + cy) * MD_NC + cx;
+                    for (int i = g_md_cell_head[c]; i >= 0; i = g_md_cell_next[i]) {
+                        for (int dzc = -1; dzc <= 1; dzc++) {
+                            int nz = (cz + dzc + MD_NC) % MD_NC;
+                            for (int dyc = -1; dyc <= 1; dyc++) {
+                                int ny = (cy + dyc + MD_NC) % MD_NC;
+                                for (int dxc = -1; dxc <= 1; dxc++) {
+                                    int nx = (cx + dxc + MD_NC) % MD_NC;
+                                    int nb = (nz * MD_NC + ny) * MD_NC + nx;
+                                    for (int j = g_md_cell_head[nb]; j >= 0; j = g_md_cell_next[j]) {
+                                        if (j <= i) continue;
+                                        double dx = md_min_img(g_md_xd[i] - g_md_xd[j]);
+                                        double dy = md_min_img(g_md_yd[i] - g_md_yd[j]);
+                                        double dz = md_min_img(g_md_zd[i] - g_md_zd[j]);
+                                        double r2 = dx * dx + dy * dy + dz * dz;
+                                        if (r2 < rc2 && r2 > 0.04) {
+                                            double ir2 = 1.0 / r2;
+                                            double ir6 = ir2 * ir2 * ir2;
+                                            double f = 24.0 * ir2 * ir6 * (2.0 * ir6 - 1.0);
+                                            double fx = f * dx, fy = f * dy, fz = f * dz;
+                                            g_md_axd[i] += fx; g_md_ayd[i] += fy; g_md_azd[i] += fz;
+                                            g_md_axd[j] -= fx; g_md_ayd[j] -= fy; g_md_azd[j] -= fz;
+                                            pe += 4.0 * (ir6 * ir6 - ir6) - v_shift;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -964,50 +1013,68 @@ static void md_compute_forces(void) {
     sbp_format_t pe_fmt = ctx->fmt;
     uint64_t o_pe = pe_fmt.zero;
 
-    for (int i = 0; i < MD_N - 1; i++) {
-        uint64_t xi = ch_off_encode(&ctx->fmt, g_md_xd[i]);
-        uint64_t yi = ch_off_encode(&ctx->fmt, g_md_yd[i]);
-        uint64_t zi = ch_off_encode(&ctx->fmt, g_md_zd[i]);
-        for (int j = i + 1; j < MD_N; j++) {
-            double dx = md_min_img(ch_off_decode(&ctx->fmt, ch_sbp_sub(ctx, xi, ch_off_encode(&ctx->fmt, g_md_xd[j]))));
-            double dy = md_min_img(ch_off_decode(&ctx->fmt, ch_sbp_sub(ctx, yi, ch_off_encode(&ctx->fmt, g_md_yd[j]))));
-            double dz = md_min_img(ch_off_decode(&ctx->fmt, ch_sbp_sub(ctx, zi, ch_off_encode(&ctx->fmt, g_md_zd[j]))));
-            double r2 = dx * dx + dy * dy + dz * dz;
-            if (r2 < rc2 && r2 > 0.04) {
-                uint64_t l_r2 = sbp_from_double(&ctx->fmt, r2, ctx->fmt.base.ln_base);
-                uint64_t l_ir2 = ch_sbp_log_recip(ctx, l_r2);
-                uint64_t l_ir6 = ch_sbp_log_powi(ctx, l_ir2, 3);
-                uint64_t l_ir12 = ch_sbp_log_mul(ctx, l_ir6, l_ir6);
-                uint64_t l_2ir12 = ch_sbp_log_mul(ctx, sbp_from_double(&ctx->fmt, 2.0, ctx->fmt.base.ln_base), l_ir12);
+    for (int cz = 0; cz < MD_NC; cz++) {
+        for (int cy = 0; cy < MD_NC; cy++) {
+            for (int cx = 0; cx < MD_NC; cx++) {
+                int c = (cz * MD_NC + cy) * MD_NC + cx;
+                for (int i = g_md_cell_head[c]; i >= 0; i = g_md_cell_next[i]) {
+                    uint64_t xi = ch_off_encode(&ctx->fmt, g_md_xd[i]);
+                    uint64_t yi = ch_off_encode(&ctx->fmt, g_md_yd[i]);
+                    uint64_t zi = ch_off_encode(&ctx->fmt, g_md_zd[i]);
+                    for (int dzc = -1; dzc <= 1; dzc++) {
+                        int nz = (cz + dzc + MD_NC) % MD_NC;
+                        for (int dyc = -1; dyc <= 1; dyc++) {
+                            int ny = (cy + dyc + MD_NC) % MD_NC;
+                            for (int dxc = -1; dxc <= 1; dxc++) {
+                                int nx = (cx + dxc + MD_NC) % MD_NC;
+                                int nb = (nz * MD_NC + ny) * MD_NC + nx;
+                                for (int j = g_md_cell_head[nb]; j >= 0; j = g_md_cell_next[j]) {
+                                    if (j <= i) continue;
+                                    double dx = md_min_img(ch_off_decode(&ctx->fmt, ch_sbp_sub(ctx, xi, ch_off_encode(&ctx->fmt, g_md_xd[j]))));
+                                    double dy = md_min_img(ch_off_decode(&ctx->fmt, ch_sbp_sub(ctx, yi, ch_off_encode(&ctx->fmt, g_md_yd[j]))));
+                                    double dz = md_min_img(ch_off_decode(&ctx->fmt, ch_sbp_sub(ctx, zi, ch_off_encode(&ctx->fmt, g_md_zd[j]))));
+                                    double r2 = dx * dx + dy * dy + dz * dz;
+                                    if (r2 < rc2 && r2 > 0.04) {
+                                        uint64_t l_r2 = sbp_from_double(&ctx->fmt, r2, ctx->fmt.base.ln_base);
+                                        uint64_t l_ir2 = ch_sbp_log_recip(ctx, l_r2);
+                                        uint64_t l_ir6 = ch_sbp_log_powi(ctx, l_ir2, 3);
+                                        uint64_t l_ir12 = ch_sbp_log_mul(ctx, l_ir6, l_ir6);
+                                        uint64_t l_2ir12 = ch_sbp_log_mul(ctx, sbp_from_double(&ctx->fmt, 2.0, ctx->fmt.base.ln_base), l_ir12);
 
-                uint64_t o_rep = ch_off_from_log(&ctx->fmt, l_2ir12);
-                uint64_t o_att = ch_off_from_log(&ctx->fmt, l_ir6);
-                uint64_t o_diff = ch_sbp_sub(ctx, o_rep, o_att);
-                uint64_t l_f = ch_sbp_log_mul(ctx, l_24, ch_sbp_log_mul(ctx, l_ir2, ch_log_from_off(&ctx->fmt, o_diff)));
+                                        uint64_t o_rep = ch_off_from_log(&ctx->fmt, l_2ir12);
+                                        uint64_t o_att = ch_off_from_log(&ctx->fmt, l_ir6);
+                                        uint64_t o_diff = ch_sbp_sub(ctx, o_rep, o_att);
+                                        uint64_t l_f = ch_sbp_log_mul(ctx, l_24, ch_sbp_log_mul(ctx, l_ir2, ch_log_from_off(&ctx->fmt, o_diff)));
 
-                double fx = sbp_to_double(&ctx->fmt, ch_sbp_log_mul(ctx, l_f, sbp_from_double(&ctx->fmt, dx, ctx->fmt.base.ln_base)), ctx->fmt.base.ln_base);
-                double fy = sbp_to_double(&ctx->fmt, ch_sbp_log_mul(ctx, l_f, sbp_from_double(&ctx->fmt, dy, ctx->fmt.base.ln_base)), ctx->fmt.base.ln_base);
-                double fz = sbp_to_double(&ctx->fmt, ch_sbp_log_mul(ctx, l_f, sbp_from_double(&ctx->fmt, dz, ctx->fmt.base.ln_base)), ctx->fmt.base.ln_base);
-                if (g_md_eng == 1) {
-                    /* Exercise real polar packing/unpacking on planar (fx, fy) force pair */
-                    uint64_t pf = ch_pol_encode(fx, fy);
-                    uint64_t pf_rot = sbp_polar_mul(CH_POL_WR, CH_POL_WT, pf, ch_pol_unit_rot(0.0));
-                    ch_pol_decode(pf_rot, &fx, &fy);
+                                        double fx = sbp_to_double(&ctx->fmt, ch_sbp_log_mul(ctx, l_f, sbp_from_double(&ctx->fmt, dx, ctx->fmt.base.ln_base)), ctx->fmt.base.ln_base);
+                                        double fy = sbp_to_double(&ctx->fmt, ch_sbp_log_mul(ctx, l_f, sbp_from_double(&ctx->fmt, dy, ctx->fmt.base.ln_base)), ctx->fmt.base.ln_base);
+                                        double fz = sbp_to_double(&ctx->fmt, ch_sbp_log_mul(ctx, l_f, sbp_from_double(&ctx->fmt, dz, ctx->fmt.base.ln_base)), ctx->fmt.base.ln_base);
+                                        if (g_md_eng == 1) {
+                                            /* Exercise real polar packing/unpacking on planar (fx, fy) force pair */
+                                            uint64_t pf = ch_pol_encode(fx, fy);
+                                            uint64_t pf_rot = sbp_polar_mul(CH_POL_WR, CH_POL_WT, pf, ch_pol_unit_rot(0.0));
+                                            ch_pol_decode(pf_rot, &fx, &fy);
+                                        }
+                                        g_md_axd[i] += fx; g_md_ayd[i] += fy; g_md_azd[i] += fz;
+                                        g_md_axd[j] -= fx; g_md_ayd[j] -= fy; g_md_azd[j] -= fz;
+
+                                        uint64_t o_vpair = ch_sbp_sub(ctx,
+                                            ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, l_4, ch_log_from_off(&ctx->fmt, ch_sbp_sub(ctx, ch_off_from_log(&ctx->fmt, l_ir12), o_att)))),
+                                            o_vsh);
+                                        uint64_t o_vp_pe = sbp_convert_offset_format(&ctx->fmt, &pe_fmt, o_vpair);
+                                        ctx->ops++;
+                                        sbp_op_result_t r_pe = sbp_log_offset_add(&pe_fmt, o_pe, o_vp_pe);
+                                        if (r_pe.rebased) {
+                                            ctx->rebases++;
+                                            pe_fmt = r_pe.fmt;
+                                        }
+                                        o_pe = r_pe.word;
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
-                g_md_axd[i] += fx; g_md_ayd[i] += fy; g_md_azd[i] += fz;
-                g_md_axd[j] -= fx; g_md_ayd[j] -= fy; g_md_azd[j] -= fz;
-
-                uint64_t o_vpair = ch_sbp_sub(ctx,
-                    ch_off_from_log(&ctx->fmt, ch_sbp_log_mul(ctx, l_4, ch_log_from_off(&ctx->fmt, ch_sbp_sub(ctx, ch_off_from_log(&ctx->fmt, l_ir12), o_att)))),
-                    o_vsh);
-                uint64_t o_vp_pe = sbp_convert_offset_format(&ctx->fmt, &pe_fmt, o_vpair);
-                ctx->ops++;
-                sbp_op_result_t r_pe = sbp_log_offset_add(&pe_fmt, o_pe, o_vp_pe);
-                if (r_pe.rebased) {
-                    ctx->rebases++;
-                    pe_fmt = r_pe.fmt;
-                }
-                o_pe = r_pe.word;
             }
         }
     }
@@ -1017,7 +1084,7 @@ static void md_compute_forces(void) {
 static void md_accumulate_gr(void) {
     const double half_box = 0.5 * MD_BOX;
     const double dr = half_box / (double)MD_GR_BINS;
-    for (int i = 0; i < MD_N - 1; i++) {
+    for (int i = 0; i < MD_N - 1; i += 4) {
         for (int j = i + 1; j < MD_N; j++) {
             double dx = md_min_img(g_md_xd[i] - g_md_xd[j]);
             double dy = md_min_img(g_md_yd[i] - g_md_yd[j]);
@@ -1025,7 +1092,7 @@ static void md_accumulate_gr(void) {
             double r = sqrt(dx * dx + dy * dy + dz * dz);
             if (r < half_box) {
                 int b = (int)(r / dr);
-                if (b >= 0 && b < MD_GR_BINS) g_md_gr_hist[b] += 2.0;
+                if (b >= 0 && b < MD_GR_BINS) g_md_gr_hist[b] += 8.0;
             }
         }
     }
@@ -1086,11 +1153,11 @@ CH_EXPORT("md_init") void md_init(int32_t eng, float temp) {
     for (int b = 0; b < MD_GR_BINS; b++) g_md_gr_hist[b] = 0.0;
 
     int idx = 0;
-    double sx = MD_BOX / 3.0, sy = MD_BOX / 3.0, sz = MD_BOX / 4.0;
+    double sx = MD_BOX / 10.0, sy = MD_BOX / 10.0, sz = MD_BOX / 15.0;
     double pvx = 0.0, pvy = 0.0, pvz = 0.0;
-    for (int iz = 0; iz < 4; iz++) {
-        for (int iy = 0; iy < 3; iy++) {
-            for (int ix = 0; ix < 3; ix++) {
+    for (int iz = 0; iz < 15; iz++) {
+        for (int iy = 0; iy < 10; iy++) {
+            for (int ix = 0; ix < 10; ix++) {
                 g_md_xd[idx] = ((double)ix + 0.5) * sx + 0.04 * rng_uniform();
                 g_md_yd[idx] = ((double)iy + 0.5) * sy + 0.04 * rng_uniform();
                 g_md_zd[idx] = ((double)iz + 0.5) * sz + 0.04 * rng_uniform();
