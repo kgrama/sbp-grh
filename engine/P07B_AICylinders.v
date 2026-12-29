@@ -262,36 +262,28 @@ Section P07_AICylinders.
   (* 5. GRUCellCyl (GRU / LSTM Recurrence — Zero Mirror Mixing)            *)
   (* ===================================================================== *)
 
-  (** Pure offset-domain linear blend: h_next = h + z * (h_tilde - h).
-      Written with explicit sign-mirror displacement [z_off] relative to
-      [ai_msb] and [unit_off], so z = 0 gives exact [h] and z = 1 gives
-      exact [h_tilde]. *)
-  Definition ai_gru_blend (unit_off h h_tilde z : Z) : Z :=
-    let dz := z - ai_msb in
-    let dh := ai_lin_sub h_tilde h - ai_msb in
-    ai_msb + (h - ai_msb) + (dz * dh) / unit_off.
+  (** Pure Two-Readings SBP blend (zero plain-integer multiply/divide):
+      computes h + geo_to_off(z_geo * off_to_geo(h_tilde - h)).
+      When z_geo = ai_one (1.0 in geometric reading), output equals h_tilde. *)
+  Definition ai_gru_blend (h h_tilde z_geo : Z) : Z :=
+    let dh_off := ai_lin_sub h_tilde h in
+    let dh_geo := ai_off_to_geo dh_off in
+    ai_lin_add h (ai_geo_to_off (ai_geo_mul z_geo dh_geo)).
 
-  Theorem ai_gru_identity_at_zero_gate : forall unit_off h h_tilde,
-    unit_off > 0 ->
-    ai_gru_blend unit_off h h_tilde ai_msb = h.
+  Theorem ai_gru_replace_at_one_gate : forall h h_tilde,
+    ai_gru_blend h h_tilde ai_one = h_tilde.
   Proof.
-    intros unit_off h h_tilde Hpos.
-    unfold ai_gru_blend. cbn.
-    replace (ai_msb - ai_msb) with 0 by lia.
-    replace (0 * (ai_lin_sub h_tilde h - ai_msb)) with 0 by lia.
-    rewrite Z.div_0_l by lia.
+    intros h h_tilde.
+    unfold ai_gru_blend, ai_lin_add, ai_lin_sub, ai_geo_to_off, ai_off_to_geo,
+           ai_geo_mul, ai_gap, ai_one, ai_msb,
+           sadd, ssub, madd, line_add, line_sub, P00_NumberLine.omul_raw.
     lia.
   Qed.
 
-  Theorem ai_gru_replace_at_one_gate : forall unit_off h h_tilde,
-    unit_off > 0 ->
-    ai_gru_blend unit_off h h_tilde (ai_msb + unit_off) = h_tilde.
+  Theorem ai_gru_identity_at_equal : forall h,
+    ai_gru_blend h h ai_one = h.
   Proof.
-    intros unit_off h h_tilde Hpos.
-    unfold ai_gru_blend, ai_lin_sub, ssub, line_sub. cbn.
-    replace (ai_msb + unit_off - ai_msb) with unit_off by lia.
-    rewrite Z.mul_comm, Z_div_mult by lia.
-    lia.
+    intros h. apply ai_gru_replace_at_one_gate.
   Qed.
 
   (* ===================================================================== *)

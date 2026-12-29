@@ -190,15 +190,14 @@ static inline uint32_t sbp_ai_relu(const sbp_ai_fmt_t *f, uint32_t x) {
 }
 
 /* ========================================================================= */
-/* 5. GRUCellCyl (Zero Mirror-Mixing Recurrence Blend)                       */
-/* ========================================================================= */
-static inline uint32_t sbp_ai_gru_blend(const sbp_ai_fmt_t *f, uint32_t unit_off,
-                                        uint32_t h, uint32_t h_tilde, uint32_t z) {
-    if (unit_off == 0u) return h;
-    int32_t dz = (int32_t)z - (int32_t)f->msb;
-    int32_t dh = (int32_t)h_tilde - (int32_t)h;
-    int32_t raw = (int32_t)h + (dz * dh) / (int32_t)unit_off;
-    return sbp_ai_lin_clamp_rebase(f, raw, (int32_t *)0);
+/* 5. GRUCellCyl (Pure P00F Two-Readings Blend — zero plain-int div)        */
+static inline uint32_t sbp_ai_gru_blend(const sbp_ai_fmt_t *f, uint32_t h,
+                                        uint32_t h_tilde, uint32_t z_geo, int32_t *beta) {
+    uint32_t dh_off = sbp_ai_lin_sub(f, h_tilde, h, beta);
+    int32_t  dh_geo = sbp_ai_off_to_geo(f, (int32_t)dh_off);
+    uint32_t scaled_geo = sbp_ai_geo_mul(f, z_geo, (uint32_t)dh_geo, beta);
+    int32_t  scaled_off = sbp_ai_geo_to_off(f, (int32_t)scaled_geo);
+    return sbp_ai_lin_add(f, h, (uint32_t)scaled_off, beta);
 }
 
 /* ========================================================================= */

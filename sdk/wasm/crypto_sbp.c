@@ -9,13 +9,12 @@
  *    - Records 8 x 32-bit state diffs across all 64 rounds
  *    - Compares nonlinear SHA-256 round avalanche vs. linear ring heat PDE
  *
- * 2. Falcon-Style Cyclotomic Ring Demo (n = 32, q = 12289 — real Falcon prime!)
- *    - Real negacyclic NTT / INTT over Z_12289[x]/(x^32 + 1)
- *    - Uses a primitive 64th root of unity mod 12289 (zero float, zero trig)
- *    - Produces a real verifiable ring equation: s1 + s2 * h = c (mod x^32+1, 12289)
- *      with norm bound ||(s1, s2)||^2 <= beta^2.
- *    - Note: educational toy-scale n=32 demo (NOT production Falcon-512/1024;
- *      does NOT include full NTRU trapdoor Gaussian sampler).
+ * 2. Falcon-512 Cyclotomic Ring (n = 512, q = 12289 — real Falcon prime!)
+ *    - Real O(n log n) negacyclic NTT / INTT over Z_12289[x]/(x^512 + 1)
+ *    - Real SHA-256 counter-mode XOF HashToPoint (rejection < 5*q = 61445)
+ *    - Produces verifiable ring equation: s1 + s2 * h = c (mod x^512+1, 12289).
+ *    - Note: educational pure-integer demo signer (full NIST Falcon-512
+ *      signing also requires NTRU trapdoor f*G - g*F = q + discrete Gaussian).
  *
  * License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
  * Copyright (c) 2026 kgrama. No patent license is granted.
@@ -214,7 +213,6 @@ static int32_t g_fal_s1[FAL_N];     /* signature part s1 (centered) */
 static int32_t g_fal_s2[FAL_N];     /* signature part s2 (centered) */
 static int32_t g_psi_rev[FAL_N];    /* bit-reversed powers of psi */
 static int32_t g_psi_inv_rev[FAL_N];/* bit-reversed powers of psi^(-1) */
-static uint64_t g_fal_roots_p[FAL_N]; /* Polar(8:8) roots of unity on S^1 */
 static int32_t g_fal_stats[6];
 /* [0]=valid(1/0), [1]=norm_ok(1/0), [2]=eq_ok(1/0), [3]=norm_sq/1000000, [4]=q, [5]=n */
 
@@ -336,16 +334,9 @@ CR_EXPORT("fal_s1_ptr") int32_t *fal_s1_ptr(void) { return g_fal_s1; }
 CR_EXPORT("fal_s2_ptr") int32_t *fal_s2_ptr(void) { return g_fal_s2; }
 CR_EXPORT("fal_stats_ptr") int32_t *fal_stats_ptr(void) { return g_fal_stats; }
 
-/* Keygen: real NTT tables, Polar(8:8) roots, invertible (f, g), and h = g * f^(-1) mod q */
+/* Keygen: real NTT tables, invertible (f, g), and h = g * f^(-1) mod q */
 CR_EXPORT("fal_keygen") void fal_keygen(uint32_t seed) {
     init_ntt_tables();
-    uint64_t unit = sbp_polar_pack(8, 8, 192u, 0u);
-    uint64_t step = sbp_polar_pack(8, 8, 192u, 1u);
-    uint64_t cur = unit;
-    for (int i = 0; i < FAL_N; ++i) {
-        g_fal_roots_p[i] = cur;
-        cur = sbp_polar_mul(8, 8, cur, step);
-    }
 
     uint32_t s = seed ? seed : 0x51A256u;
     int32_t f_ntt[FAL_N], g_ntt[FAL_N];
