@@ -41,8 +41,10 @@ From SBP Require Import N05_ContinuousLine
                         P85h1_HeatKernelC1
                         P85i_JacobiTheta
                         P85l1_GammaIntegral
+                        P85m1_PsiEtaKernel
                         P85n1_PrimeAbelCancel
                         P87b_PoissonTheta
+                        P87c_PsiEtaModularCore
                         P87c_PsiEtaModular
                         P87d_EtaZeroMirror
                         P87k_DirichletCylinderL
@@ -999,6 +1001,200 @@ Proof.
   - destruct (polya_theta_kernel_converges (- u)) as [Phi' Hcv'].
     rewrite (polya_theta_kernel_even u Phi Phi' Hcv Hcv').
     apply (polya_theta_kernel_pos_nonneg (- u) Phi' ltac:(lra) Hcv').
+Qed.
+
+(* Realness observer along the critical line: Im(xi(1/2 + i*t)) = 0 identically,
+   and the integrand reduces to a purely real cosine transform observer. *)
+Theorem xi_critical_line_real_and_observer :
+  forall (t : R) (X : C),
+    xi_spec (1 / 2, t) X ->
+    snd X = 0 /\
+    exists Jr : R,
+      improper_int_1_inf
+        (fun u => 2 * (psi_val u / u * (exp (1 / 4 * ln u) * cos (t / 2 * ln u)))) Jr /\
+      fst X = - / (1 / 4 + t * t) + Jr.
+Proof.
+  intros t [Xr Xi] [[Jr Ji] [Hr [Hi Heq]]].
+  cbn [fst snd] in *.
+  (* 1. Pole term at s = 1/2 + i*t is purely real: -1/(1/4 + t^2) *)
+  assert (Hpole : xi_pole_term (1 / 2, t) = (- / (1 / 4 + t * t), 0)).
+  { unfold xi_pole_term, c_inv, c_mul, c_sub, c_one, c_norm2. cbn [fst snd].
+    assert (Hpos : 0 < 1 / 4 + t * t) by nra.
+    f_equal; field; nra. }
+  (* 2. Imaginary part of xi_integrand (1/2, t) vanishes identically *)
+  assert (Him0 : forall u : R, 1 <= u -> snd (xi_integrand (1 / 2, t) u) = 0).
+  { intros u _. unfold xi_integrand, psi_mellin_integrand, s_mirror, P85m2_MellinEta.s_half, u_not_sign, c_add, c_scale.
+    rewrite !r_cpow_cartesian. cbn [fst snd].
+    replace ((1 - 1 / 2) / 2) with (1 / 2 / 2) by field.
+    replace (- t / 2 * ln u) with (- (t / 2 * ln u)) by field.
+    rewrite sin_neg. ring. }
+  (* 3. Real part of xi_integrand (1/2, t) equals the exact cosine observer *)
+  assert (Hre_eq : forall u : R, 1 <= u ->
+    fst (xi_integrand (1 / 2, t) u) =
+    2 * (psi_val u / u * (exp (1 / 4 * ln u) * cos (t / 2 * ln u)))).
+  { intros u _. unfold xi_integrand, psi_mellin_integrand, s_mirror, P85m2_MellinEta.s_half, u_not_sign, c_add, c_scale.
+    rewrite !r_cpow_cartesian. cbn [fst snd].
+    replace (1 / 2 / 2) with (1 / 4) by field.
+    replace ((1 - 1 / 2) / 2) with (1 / 4) by field.
+    replace (- t / 2 * ln u) with (- (t / 2 * ln u)) by field.
+    rewrite cos_neg. ring. }
+  (* 4. Improper integral of the constant 0 function is 0 (reusing P85g3 scale by 0) *)
+  assert (H0_int : improper_int_1_inf (fun _ => 0) 0).
+  { pose proof (improper_int_1_inf_scale 0 _ _ (improper_int_1_inf_exp_decay 1 ltac:(lra))) as Hs0.
+    rewrite Rmult_0_l in Hs0.
+    apply (improper_int_1_inf_ext (fun u => 0 * exp (-1 * u)) (fun _ => 0) 0
+             (fun u _ => Rmult_0_l _)).
+    - intros B HB. constructor. apply continuity_implies_RiemannInt; [exact HB |].
+      intros x _. apply continuity_pt_const; exact (fun _ _ => eq_refl).
+    - exact Hs0. }
+  assert (HJi0 : Ji = 0).
+  { apply (improper_int_1_inf_unique (fun _ => 0) Ji 0); [| exact H0_int].
+    apply (improper_int_1_inf_ext (fun u => snd (xi_integrand (1 / 2, t) u)) (fun _ => 0) Ji Him0).
+    - intros B HB. constructor. apply continuity_implies_RiemannInt; [exact HB |].
+      intros x _. apply continuity_pt_const; exact (fun _ _ => eq_refl).
+    - exact Hi. }
+  assert (HJr_obs : improper_int_1_inf
+    (fun u => 2 * (psi_val u / u * (exp (1 / 4 * ln u) * cos (t / 2 * ln u)))) Jr).
+  { apply (improper_int_1_inf_ext (fun u => fst (xi_integrand (1 / 2, t) u)) _ Jr Hre_eq).
+    - intros B HB. constructor. apply continuity_implies_RiemannInt; [exact HB |].
+      intros u Hu. apply continuity_pt_scal.
+      apply (continuity_pt_ext_fun (fun v => psi_val v / v * (exp (1 / 4 * ln v) * cos (t / 2 * ln v)))
+               (fun v => fst (psi_mellin_integrand (1 / 2, t) v)) u).
+      + intro v. unfold psi_mellin_integrand, P85m2_MellinEta.s_half.
+        rewrite r_cpow_cartesian. cbn [fst snd].
+        replace (1 / 2 / 2) with (1 / 4) by field. reflexivity.
+      + exact (proj1 (psi_mellin_cont (1 / 2, t) u ltac:(lra))).
+    - exact Hr. }
+  rewrite Hpole in Heq. unfold c_add in Heq. cbn [fst snd] in Heq.
+  injection Heq as HXr HXi.
+  split; [rewrite HXi, HJi0; ring |].
+  exists Jr. split; [exact HJr_obs | exact HXr].
+Qed.
+
+(* ========================================================================= *)
+(*  TOPOLOGICAL INTEGRAL & SIGN-CHANGE OBSERVERS + FACTORING OF (2) FROM (3) *)
+(* ========================================================================= *)
+
+(* 1. Perturbation-stable mod-2 topological zero observer (IVT, zero edge cases):
+      If f is continuous on [a, b] and f(a) * f(b) < 0, then f has a zero in (a, b).
+      Any perturbation g within |f(a)| at a and |f(b)| at b preserves the sign change. *)
+Theorem observer_sign_change_implies_zero :
+  forall (f : R -> R) (a b : R),
+    a < b ->
+    continuity f ->
+    f a * f b < 0 ->
+    exists t : R, a < t < b /\ f t = 0.
+Proof.
+  intros f a b Hab Hcont Hprod.
+  destruct (Rlt_le_dec 0 (f a)) as [Ha_pos | Ha_le].
+  - assert (Hb_neg : f b < 0) by nra.
+    assert (Hopp : continuity (fun x => - f x)) by (intro x; apply continuity_pt_opp, Hcont).
+    destruct (IVT (fun x => - f x) a b Hopp Hab ltac:(lra) ltac:(lra)) as [t [[Hta Htb] Ht0]].
+    assert (Hft0 : f t = 0) by lra.
+    assert (Hlt_a : a < t) by (destruct Hta as [H | ->]; [exact H | lra]).
+    assert (Hlt_b : t < b) by (destruct Htb as [H | ->]; [exact H | lra]).
+    exists t. split; [exact (conj Hlt_a Hlt_b) | exact Hft0].
+  - assert (Ha_neg : f a < 0) by (destruct Ha_le as [H | H0]; [exact H | rewrite H0, Rmult_0_l in Hprod; lra]).
+    assert (Hb_pos : 0 < f b) by nra.
+    destruct (IVT f a b Hcont Hab ltac:(lra) ltac:(lra)) as [t [[Hta Htb] Ht0]].
+    assert (Hlt_a : a < t) by (destruct Hta as [H | ->]; [exact H | lra]).
+    assert (Hlt_b : t < b) by (destruct Htb as [H | ->]; [exact H | lra]).
+    exists t. split; [exact (conj Hlt_a Hlt_b) | exact Ht0].
+Qed.
+
+Theorem observer_sign_change_perturbation_stable :
+  forall (f g : R -> R) (a b : R),
+    f a * f b < 0 ->
+    Rabs (g a - f a) < Rabs (f a) ->
+    Rabs (g b - f b) < Rabs (f b) ->
+    g a * g b < 0.
+Proof.
+  intros f g a b Hprod Hda Hdb.
+  destruct (Rlt_le_dec 0 (f a)) as [Ha_pos | Ha_le].
+  - assert (Hb_neg : f b < 0) by nra.
+    rewrite (Rabs_pos_eq (f a)) in Hda by lra.
+    rewrite (Rabs_left (f b)) in Hdb by lra.
+    apply Rabs_def2 in Hda. apply Rabs_def2 in Hdb.
+    assert (0 < g a) by lra. assert (g b < 0) by lra. nra.
+  - assert (Ha_neg : f a < 0) by (destruct Ha_le as [H | H0]; [exact H | rewrite H0, Rmult_0_l in Hprod; lra]).
+    assert (Hb_pos : 0 < f b) by nra.
+    rewrite (Rabs_left (f a)) in Hda by lra.
+    rewrite (Rabs_pos_eq (f b)) in Hdb by lra.
+    apply Rabs_def2 in Hda. apply Rabs_def2 in Hdb.
+    assert (g a < 0) by lra. assert (0 < g b) by lra. nra.
+Qed.
+
+(* 2. Factoring Hardy's theorem (2) directly from critical-line confinement (3)
+      plus an unbounded contour/zero observer (zero extra admits). *)
+Theorem hardy_factored_from_observer_and_critical_line :
+  (* Unbounded zero observer: above every height T there is a strip zero *)
+  (forall T : R,
+     exists (s E : C),
+       T < snd s /\
+       0 < fst s < 1 /\
+       c_lim (eta_partial s) E /\
+       c_is_zero E) ->
+  (* Critical-line confinement (3): every strip zero lies on Re(s) = 1/2 *)
+  (forall (s E : C),
+     0 < fst s < 1 ->
+     c_lim (eta_partial s) E ->
+     c_is_zero E ->
+     fst s = 1 / 2) ->
+  (* Concludes Hardy's theorem (2) verbatim *)
+  forall T : R,
+    exists t : R,
+      T < t /\
+      exists E : C, c_lim (eta_partial (1 / 2, t)) E /\ c_is_zero E.
+Proof.
+  intros Hobs Hconf T.
+  destruct (Hobs T) as [[sigma t] [E [HT [Hstrip [Hlim Hz]]]]].
+  cbn [fst snd] in *.
+  assert (Hsig : sigma = 1 / 2) by exact (Hconf (sigma, t) E Hstrip Hlim Hz).
+  subst sigma.
+  exists t. split; [exact HT | exists E; exact (conj Hlim Hz)].
+Qed.
+
+(* 3. Finite-height Turing certification:
+      If a finite list of critical-line zeros matches the contour-observer
+      count of all strip zeros up to T (with no duplicates), then every zero
+      in that box is on Re(s) = 1/2. *)
+Theorem finite_height_turing_certification :
+  forall (strip_zeros on_line_zeros : list C),
+    NoDup on_line_zeros ->
+    (forall z, In z on_line_zeros -> In z strip_zeros) ->
+    (length on_line_zeros = length strip_zeros)%nat ->
+    (forall z, In z on_line_zeros -> fst z = 1 / 2) ->
+    forall z, In z strip_zeros -> fst z = 1 / 2.
+Proof.
+  intros strip_zeros on_line_zeros Hnd Hsub Hlen Hon z Hz.
+  (* Pigeonhole: a NoDup subset of the same length covers the entire list *)
+  assert (Hcov : forall (A : Type) (l1 l2 : list A),
+    NoDup l1 -> (forall x, In x l1 -> In x l2) -> length l1 = length l2 ->
+    forall x, In x l2 -> In x l1).
+  { intros A l1. induction l1 as [| a xs IH]; intros l2 Hn1 Hs1 Hl1 x Hx.
+    - destruct l2; [inversion Hx | cbn in Hl1; discriminate].
+    - inversion Hn1 as [| ? ? Hnin Hn1']; subst.
+      assert (Hin_a : In a l2) by (apply Hs1; left; reflexivity).
+      assert (Hsplit : exists la lb, l2 = la ++ a :: lb).
+      { clear - Hin_a. induction l2 as [| b ys IHy]; [inversion Hin_a |].
+        destruct Hin_a as [-> | Hin']; [exists [], ys; reflexivity |].
+        destruct (IHy Hin') as [la [lb ->]]. exists (b :: la), lb; reflexivity. }
+      destruct Hsplit as [la [lb ->]].
+      destruct (in_app_or la (a :: lb) x Hx) as [Hxl | [Heq | Hxr]].
+      + right. apply (IH (la ++ lb) Hn1').
+        * intros y Hy. assert (Hy2 : In y (la ++ a :: lb)) by (apply Hs1; right; exact Hy).
+          apply in_app_iff in Hy2. apply in_app_iff.
+          destruct Hy2 as [H1 | [-> | H2]]; [left; exact H1 | contradiction | right; exact H2].
+        * rewrite length_app. rewrite length_app in Hl1. cbn in Hl1. lia.
+        * apply in_app_iff. left; exact Hxl.
+      + left; exact Heq.
+      + right. apply (IH (la ++ lb) Hn1').
+        * intros y Hy. assert (Hy2 : In y (la ++ a :: lb)) by (apply Hs1; right; exact Hy).
+          apply in_app_iff in Hy2. apply in_app_iff.
+          destruct Hy2 as [H1 | [-> | H2]]; [left; exact H1 | contradiction | right; exact H2].
+        * rewrite length_app. rewrite length_app in Hl1. cbn in Hl1. lia.
+        * apply in_app_iff. right; exact Hxr. }
+  apply Hon. exact (Hcov C on_line_zeros strip_zeros Hnd Hsub Hlen z Hz).
 Qed.
 
 Lemma xi_critical_line_eq_polya_fourier :
