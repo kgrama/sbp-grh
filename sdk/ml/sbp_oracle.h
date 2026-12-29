@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include "sbp_ai_kernel.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -205,6 +206,22 @@ static inline void sbp_oracle_cache_free(sbp_oracle_cache_t *c) {
     if (!c) return;
     free(c->cand_idx);
     memset(c, 0, sizeof(*c));
+}
+
+/* Pure SBP16 row scoring via the single rebase-aware adder (zero Q8/Q12 fixed-point!) */
+static inline uint16_t sbp_oracle_score_row_sbp16(const uint16_t *w_row,
+                                                  const uint16_t *x_row,
+                                                  uint16_t row_scale_geo,
+                                                  size_t len,
+                                                  int32_t *beta) {
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+    uint32_t acc = f.msb;
+    for (size_t i = 0u; i < len; ++i) {
+        acc = sbp_ai_dense_mac(&f, acc, (uint32_t)w_row[i], (uint32_t)x_row[i], beta);
+    }
+    int32_t acc_geo = sbp_ai_off_to_geo(&f, (int32_t)acc);
+    uint32_t scaled_geo = sbp_ai_geo_mul(&f, (uint32_t)acc_geo, (uint32_t)row_scale_geo, beta);
+    return (uint16_t)sbp_ai_geo_to_off(&f, (int32_t)scaled_geo);
 }
 
 #ifdef __cplusplus

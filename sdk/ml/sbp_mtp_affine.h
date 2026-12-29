@@ -7,6 +7,7 @@
 #define SBP_MTP_AFFINE_H
 
 #include <stdint.h>
+#include "sbp_ai_kernel.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -24,6 +25,16 @@ static inline void sbp_mtp_affine_init(sbp_mtp_affine_t *m) {
 
 static inline int32_t sbp_mtp_affine_apply(const sbp_mtp_affine_t *m, int32_t est) {
     return ((m->a_q8 * est) >> 8) + (m->b_q8 >> 8);
+}
+
+/* Pure SBP16 affine MTP correction via single rebase-aware adder (zero Q8 fixed-point!) */
+static inline uint16_t sbp_mtp_affine_apply_sbp16(uint16_t a_geo, uint16_t b_off,
+                                                  uint16_t est_off, int32_t *beta) {
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+    int32_t est_geo = sbp_ai_off_to_geo(&f, (int32_t)est_off);
+    uint32_t prod_geo = sbp_ai_geo_mul(&f, (uint32_t)a_geo, (uint32_t)est_geo, beta);
+    int32_t prod_off = sbp_ai_geo_to_off(&f, (int32_t)prod_geo);
+    return (uint16_t)sbp_ai_lin_add(&f, (uint32_t)prod_off, (uint32_t)b_off, beta);
 }
 
 /* Integer ratio-gated acceptance: accept if draft == argmax, or (argmax - draft) <= tol */
