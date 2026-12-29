@@ -576,6 +576,34 @@
         </details>
       </div>
     </div>
+
+    <!-- AlphaSeq Binding Affinity Matrix (P07F_AlphaSeqCylinder.v, pure integer SBP16) -->
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
+      <div class="kicker" style="margin-bottom:4px">Paired With AlphaSeq · How Tightly Proteins Stick Together</div>
+      <p class="sub" style="margin:0 0 10px;font-size:13.5px;color:var(--ink2)"><strong>AlphaSeq</strong> mixes two protein libraries to test how tightly every pair sticks together (from super-tight glue down to weak bounce). Click any square below to inspect its whole-number binding score combined with the protein fold above.</p>
+      <div class="proto-grid">
+        <div>
+          <canvas id="as-canvas" class="proto-canvas" width="288" height="224" style="cursor:pointer" aria-label="8x8 AlphaSeq binder by target binding strength matrix"></canvas>
+          <div class="proto-legend">
+            <span><i class="proto-dot" style="background:#10b981"></i>Tight stick</span>
+            <span><i class="proto-dot" style="background:#f59e0b"></i>Medium</span>
+            <span><i class="proto-dot" style="background:#3b82f6"></i>Weak</span>
+          </div>
+        </div>
+        <div class="proto-controls">
+          <div class="proto-kpis">
+            <div class="proto-kpi"><div class="k">Pair</div><div class="v" id="as-pair">B1 × T1</div></div>
+            <div class="proto-kpi"><div class="k">Stickiness</div><div class="v" id="as-lvl">—</div></div>
+            <div class="proto-kpi"><div class="k">Raw Score</div><div class="v" id="as-kd">—</div></div>
+            <div class="proto-kpi"><div class="k">Joint Fold+Bind</div><div class="v" id="as-joint">—</div></div>
+          </div>
+          <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details: P07F_AlphaSeqCylinder.v</summary>
+            <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Pure integer <strong>SBP16</strong> (<code>MSB = 0x8000</code>, <code>ONE = 0xC000</code>, zero float/log/exp) implementing <a href="engine/P07F_AlphaSeqCylinder.v"><code>P07F_AlphaSeqCylinder.v</code></a>: <code>as_kd(k_off, k_on) = msub(k_off, k_on)</code> (geometric reading, <code>K_D · K_A = 1</code>), <code>as_calibrate(sample, ctrl) = msub(sample, ctrl)</code> (shared internal control cancels identically), and <code>as_joint_score(contact_off, kd_geo) = sadd(contact_off, kd_geo − (ONE − MSB))</code> (explicit <code>ONE → MSB</code> switch, zero <code>+Q</code> drift).</p>
+            <p id="as-tech-raw" style="margin:6px 0 0;font-size:12px;font-family:var(--mono,ui-monospace,monospace);color:var(--ink2)"></p>
+          </details>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- Lab 9: Fluid Flow Wind Tunnel (48x32 = 1,536 cells, Starts Paused) -->
@@ -1703,6 +1731,73 @@
       if (el) obs.observe(el);
     });
   }
+</script>
+<script>
+(() => {
+  // Pure-integer SBP16 AlphaSeq binding matrix (engine/P07F_AlphaSeqCylinder.v)
+  const MSB = 0x8000, ONE = 0xC000, GAP = ONE - MSB;
+  const as_lin_add = (a, b) => (a + b - MSB) | 0;
+  const as_geo_div = (a, b) => (a - b + ONE) | 0; // msub
+  const as_calibrate = (sample, ctrl) => as_geo_div(sample, ctrl);
+  const as_joint_score = (contact_off, kd_geo) => as_lin_add(contact_off, kd_geo - GAP);
+
+  const CTRL_GEO = ONE + 120; // shared internal yeast control
+  const k_off = Array.from({ length: 8 }, (_, r) =>
+    Array.from({ length: 8 }, (_, c) => (ONE - 180 + ((r * 73 + c * 41) % 380)) | 0));
+  const k_on  = Array.from({ length: 8 }, (_, r) =>
+    Array.from({ length: 8 }, (_, c) => (ONE - 60  + ((r * 29 + c * 97) % 240)) | 0));
+
+  let selR = 0, selC = 0;
+  const cv = document.getElementById("as-canvas");
+  if (!cv) return;
+  const ctx = cv.getContext("2d");
+
+  const draw = () => {
+    const cw = (cv.width - 36) / 8, ch = (cv.height - 24) / 8;
+    ctx.fillStyle = "#0b1220"; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.font = "9px ui-monospace,monospace";
+    for (let r = 0; r < 8; r++) {
+      ctx.fillStyle = "rgba(226,232,240,0.75)";
+      ctx.fillText("B" + (r + 1), 6, 20 + r * ch + ch * 0.62);
+      for (let c = 0; c < 8; c++) {
+        if (r === 0) ctx.fillText("T" + (c + 1), 28 + c * cw + cw * 0.25, 13);
+        const kd = as_geo_div(k_off[r][c], k_on[r][c]);
+        const d = kd - ONE; // smaller d = tighter binding
+        const t = Math.max(0, Math.min(1, (d + 300) / 600));
+        ctx.fillStyle = t < 0.35 ? "#10b981" : t < 0.7 ? "#f59e0b" : "#3b82f6";
+        ctx.fillRect(28 + c * cw + 1, 18 + r * ch + 1, cw - 2, ch - 2);
+        if (r === selR && c === selC) {
+          ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+          ctx.strokeRect(28 + c * cw + 1, 18 + r * ch + 1, cw - 2, ch - 2);
+        }
+      }
+    }
+    const kd = as_geo_div(k_off[selR][selC], k_on[selR][selC]);
+    const cal = as_calibrate(kd, CTRL_GEO);
+    const contactTxt = (document.getElementById("af-contacts")?.textContent || "0").split("/")[0];
+    const contacts = parseInt(contactTxt, 10) || 0;
+    const contact_off = (MSB + contacts * 16) | 0;
+    const joint = as_joint_score(contact_off, kd);
+    const d = kd - ONE;
+
+    document.getElementById("as-pair").textContent = `B${selR + 1} × T${selC + 1}`;
+    document.getElementById("as-lvl").textContent = d < -90 ? "Tight" : d < 110 ? "Medium" : "Weak";
+    document.getElementById("as-kd").textContent = "0x" + (kd & 0xFFFF).toString(16).toUpperCase().padStart(4, "0");
+    document.getElementById("as-joint").textContent = String(joint - MSB);
+    document.getElementById("as-tech-raw").textContent =
+      `as_kd=0x${(kd & 0xFFFF).toString(16)}  as_calibrate=0x${(cal & 0xFFFF).toString(16)}  contact_off=0x${(contact_off & 0xFFFF).toString(16)}  joint=0x${(joint & 0xFFFF).toString(16)}`;
+  };
+
+  cv.addEventListener("click", (e) => {
+    const rect = cv.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * cv.width - 28;
+    const y = ((e.clientY - rect.top) / rect.height) * cv.height - 18;
+    const c = Math.floor(x / ((cv.width - 36) / 8));
+    const r = Math.floor(y / ((cv.height - 24) / 8));
+    if (r >= 0 && r < 8 && c >= 0 && c < 8) { selR = r; selC = c; draw(); }
+  });
+  draw();
+})();
 </script>
 </body>
 </html>
