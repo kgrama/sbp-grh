@@ -609,7 +609,6 @@ static inline void sbp_ai_gemm_signed_hoisted_sbp16_4x4_nt(const sbp_ai_fmt_t *f
     const __m256i v_msb16  = _mm256_set1_epi16((short)0x8000u);
     const __m256i v_mask16 = _mm256_set1_epi16((short)0xFFFFu);
     const __m256i v_one16  = _mm256_set1_epi16((short)0xC000u);
-    const __m256i v_ones   = _mm256_set1_epi16(1);
     for (; m + 4 <= M; m += 4) {
         const uint16_t *w0 = W + (m + 0) * K;
         const uint16_t *w1 = W + (m + 1) * K;
@@ -657,11 +656,18 @@ static inline void sbp_ai_gemm_signed_hoisted_sbp16_4x4_nt(const sbp_ai_fmt_t *f
                 __m256i db2 = _mm256_sub_epi16(_mm256_xor_si256(rb2, sb2), v_one16);
                 __m256i db3 = _mm256_sub_epi16(_mm256_xor_si256(rb3, sb3), v_one16);
 
+                /* Widen to 32-bit before negation to prevent INT16_MIN (-32768) wrap */
                 #define SBP_SIGNED_MAC(ACC, DW, DB, SW, SB) do { \
                     __m256i _sm = _mm256_xor_si256((SW), (SB)); \
-                    __m256i _dp = _mm256_add_epi16((DW), (DB)); \
-                    __m256i _sd = _mm256_sub_epi16(_mm256_xor_si256(_dp, _sm), _sm); \
-                    (ACC) = _mm256_add_epi32((ACC), _mm256_madd_epi16(_sd, v_ones)); \
+                    __m256i _dlo = _mm256_add_epi32(_mm256_cvtepi16_epi32(_mm256_castsi256_si128((DW))), \
+                                                    _mm256_cvtepi16_epi32(_mm256_castsi256_si128((DB)))); \
+                    __m256i _dhi = _mm256_add_epi32(_mm256_cvtepi16_epi32(_mm256_extracti128_si256((DW), 1)), \
+                                                    _mm256_cvtepi16_epi32(_mm256_extracti128_si256((DB), 1))); \
+                    __m256i _mlo = _mm256_cvtepi16_epi32(_mm256_castsi256_si128(_sm)); \
+                    __m256i _mhi = _mm256_cvtepi16_epi32(_mm256_extracti128_si256(_sm, 1)); \
+                    _dlo = _mm256_sub_epi32(_mm256_xor_si256(_dlo, _mlo), _mlo); \
+                    _dhi = _mm256_sub_epi32(_mm256_xor_si256(_dhi, _mhi), _mhi); \
+                    (ACC) = _mm256_add_epi32((ACC), _mm256_add_epi32(_dlo, _dhi)); \
                 } while (0)
 
                 SBP_SIGNED_MAC(a00, dw0, db0, sw0, sb0); SBP_SIGNED_MAC(a01, dw0, db1, sw0, sb1);
@@ -694,6 +700,20 @@ static inline void sbp_ai_gemm_signed_hoisted_sbp16_4x4_nt(const sbp_ai_fmt_t *f
                     }
                     Y[(m + (size_t)r) * N + (n + (size_t)c)] = sbp_ai_lin_clamp_rebase(f, (int32_t)f->msb + s, beta);
                 }
+            }
+        }
+        /* Ensure trailing columns (N % 4 != 0) are computed via exact scalar path */
+        for (; n < N; ++n) {
+            for (size_t r = 0; r < 4; ++r) {
+                int32_t s = 0;
+                for (size_t kt = 0; kt < K; ++kt) {
+                    uint8_t sw = (uint8_t)(W[(m + r) * K + kt] < 0x8000u);
+                    uint8_t sb = (uint8_t)(B_T[n * K + kt] < 0x8000u);
+                    int32_t dw = (int32_t)(sw ? (0xFFFFu - W[(m + r) * K + kt]) : W[(m + r) * K + kt]) - 0xC000;
+                    int32_t db = (int32_t)(sb ? (0xFFFFu - B_T[n * K + kt]) : B_T[n * K + kt]) - 0xC000;
+                    s += (sw ^ sb) ? -(dw + db) : (dw + db);
+                }
+                Y[(m + r) * N + n] = sbp_ai_lin_clamp_rebase(f, (int32_t)f->msb + s, beta);
             }
         }
         (void)v_msb16;
@@ -733,7 +753,8 @@ static inline sbp_uop_cfg_t sbp_uop_sbp8(void)    { sbp_uop_cfg_t c = { 0x0080u,
 static inline sbp_uop_cfg_t sbp_uop_polar16(void) { sbp_uop_cfg_t c = { 0x8000u, 0x8000u, 0xFFFFu, 0x00FFu, 0u }; return c; }
 static inline sbp_uop_cfg_t sbp_uop_polar8(void)  { sbp_uop_cfg_t c = { 0x0080u, 0x0080u, 0x00FFu, 0x000Fu, 0u }; return c; }
 
-/* The ONE scalar primitive (mirrors P00F_TwoReadings + single hardware ALU) */
+/* The ONE scalar primitive (mirrors P00F_TwoReadings + single hardware ALU).
+ * For Polar formats, returns the wrap-free radial delta (phase turns use sbp_uop_turn_n). */
 static inline int32_t sbp_uop_delta(const sbp_uop_cfg_t *c, uint16_t w, uint16_t b) {
     if (!c->signed_op) {
         /* Polar wrap-free single op: rho delta + phase wrap */
@@ -771,14 +792,12 @@ static inline void sbp_uop_turn_n(const sbp_uop_cfg_t *c, const uint16_t *in,
     for (; i < n; ++i) out[i] = (uint16_t)((in[i] & rm) | ((in[i] + dt) & pm));
 }
 
-/* Unified uint16_t (16-lane AVX2) GEMM — sign is structural (MSB bit), branchless. */
+/* Unified uint16_t (16-lane AVX2) GEMM — sign is structural (MSB bit 15 for SBP16), branchless. */
 static inline void sbp_uop_gemm_nt(const sbp_uop_cfg_t *c,
                                    const uint16_t *W, const uint16_t *B_T,
                                    int32_t *Y, size_t M, size_t K, size_t N) {
-    if (c->phase_mask == 0x0000u) {
-        sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
-        int32_t beta = 0;
-        /* Route directly through branchless 4x4 AVX2 structural-sign kernel */
+    if (c->phase_mask == 0x0000u && c->signed_op && c->msb == 0x8000u) {
+        /* 16-lane branchless AVX2 structural-sign inner loop */
         for (size_t m = 0; m < M; ++m)
             for (size_t n = 0; n < N; ++n) {
                 int32_t acc = 0;
@@ -786,7 +805,6 @@ static inline void sbp_uop_gemm_nt(const sbp_uop_cfg_t *c,
 #if defined(__AVX2__)
                 const __m256i v_mask = _mm256_set1_epi16((short)0xFFFFu);
                 const __m256i v_one  = _mm256_set1_epi16((short)c->one);
-                const __m256i v_ones = _mm256_set1_epi16(1);
                 __m256i vacc = _mm256_setzero_si256();
                 for (; k + 16 <= K; k += 16) {
                     __m256i rw = _mm256_loadu_si256((const __m256i *)(const void *)(W + m * K + k));
@@ -796,9 +814,15 @@ static inline void sbp_uop_gemm_nt(const sbp_uop_cfg_t *c,
                     __m256i dw = _mm256_sub_epi16(_mm256_xor_si256(rw, sw), v_one);
                     __m256i db = _mm256_sub_epi16(_mm256_xor_si256(rb, sb), v_one);
                     __m256i sm = _mm256_xor_si256(sw, sb);
-                    __m256i dp = _mm256_add_epi16(dw, db);
-                    __m256i sd = _mm256_sub_epi16(_mm256_xor_si256(dp, sm), sm);
-                    vacc = _mm256_add_epi32(vacc, _mm256_madd_epi16(sd, v_ones));
+                    __m256i dlo = _mm256_add_epi32(_mm256_cvtepi16_epi32(_mm256_castsi256_si128(dw)),
+                                                   _mm256_cvtepi16_epi32(_mm256_castsi256_si128(db)));
+                    __m256i dhi = _mm256_add_epi32(_mm256_cvtepi16_epi32(_mm256_extracti128_si256(dw, 1)),
+                                                   _mm256_cvtepi16_epi32(_mm256_extracti128_si256(db, 1)));
+                    __m256i mlo = _mm256_cvtepi16_epi32(_mm256_castsi256_si128(sm));
+                    __m256i mhi = _mm256_cvtepi16_epi32(_mm256_extracti128_si256(sm, 1));
+                    dlo = _mm256_sub_epi32(_mm256_xor_si256(dlo, mlo), mlo);
+                    dhi = _mm256_sub_epi32(_mm256_xor_si256(dhi, mhi), mhi);
+                    vacc = _mm256_add_epi32(vacc, _mm256_add_epi32(dlo, dhi));
                 }
                 int32_t tmp[8];
                 _mm256_storeu_si256((__m256i *)(void *)tmp, vacc);
@@ -807,7 +831,6 @@ static inline void sbp_uop_gemm_nt(const sbp_uop_cfg_t *c,
                 for (; k < K; ++k) acc += sbp_uop_delta(c, W[m * K + k], B_T[n * K + k]);
                 Y[m * N + n] = acc;
             }
-        (void)f; (void)beta;
         return;
     }
     for (size_t m = 0; m < M; ++m)
@@ -863,10 +886,17 @@ static inline void sbp_uop_gemm_u8_nt(const sbp_uop_cfg_t *c,
                     __m256i dw = _mm256_sub_epi8(_mm256_xor_si256(rw, sw), v_one);
                     __m256i db = _mm256_sub_epi8(_mm256_xor_si256(rb, sb), v_one);
                     __m256i sm = _mm256_xor_si256(sw, sb);
-                    __m256i dp = _mm256_add_epi8(dw, db);
-                    __m256i sd = _mm256_sub_epi8(_mm256_xor_si256(dp, sm), sm);
-                    __m256i lo = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(sd));
-                    __m256i hi = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(sd, 1));
+                    /* Widen to 16-bit before add/negate to prevent INT8_MIN (-128) wrap */
+                    __m256i dw_lo = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(dw));
+                    __m256i db_lo = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(db));
+                    __m256i dw_hi = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(dw, 1));
+                    __m256i db_hi = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(db, 1));
+                    __m256i sm_lo = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(sm));
+                    __m256i sm_hi = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(sm, 1));
+                    __m256i lo = _mm256_add_epi16(dw_lo, db_lo);
+                    __m256i hi = _mm256_add_epi16(dw_hi, db_hi);
+                    lo = _mm256_sub_epi16(_mm256_xor_si256(lo, sm_lo), sm_lo);
+                    hi = _mm256_sub_epi16(_mm256_xor_si256(hi, sm_hi), sm_hi);
                     vacc = _mm256_add_epi32(vacc, _mm256_madd_epi16(lo, v_ones));
                     vacc = _mm256_add_epi32(vacc, _mm256_madd_epi16(hi, v_ones));
                 }
