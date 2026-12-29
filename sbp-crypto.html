@@ -1,0 +1,373 @@
+<!doctype html>
+<!-- License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+     Copyright (c) 2026 kgrama. No patent license is granted. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SBP Cryptography — SHA-256 via PDE &amp; Falcon Ring</title>
+<meta name="description" content="Interactive zero-float WebAssembly labs for FIPS 180-4 SHA-256 avalanche vs. linear heat PDE and Falcon-style cyclotomic ring signatures over Z_12289[x]/(x^32 + 1).">
+<link rel="stylesheet" href="papers/cards/assets/card.css?v=4865d82197">
+<link rel="stylesheet" href="assets/shell.css?v=4865d82196">
+<script>if (window.parent !== window) document.documentElement.classList.add('embedded');</script>
+<style>
+  html.embedded { scroll-padding-top: 16px; }
+  html.embedded .topbar, html.embedded .side { display: none; }
+  html.embedded .shell { margin-top: 0; grid-template-columns: 1fr; }
+  body { margin: 0; background: var(--bg); color: var(--ink); }
+  .shell > main { display: grid; gap: 20px; align-content: start; }
+  .shell > main > * { max-width: 1120px; }
+  .panel { background: var(--page); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+  .panel h1 { margin: 0 0 8px; font-size: clamp(22px, 3vw, 30px); line-height: 1.15; }
+  .panel h2 { margin: 0 0 8px; font-size: 18px; }
+  .panel p.lead { margin: 0; font-size: 15px; line-height: 1.55; color: var(--ink2); max-width: 68ch; }
+  .kicker { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent, #1d4ed8); margin-bottom: 6px; }
+  .lab-grid { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 14px; }
+  @media (max-width: 820px) { .lab-grid { grid-template-columns: 1fr; } }
+  .lab-canvas { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #0b1220; }
+  .controls { display: grid; gap: 10px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .go-btn { font: inherit; font-size: 14px; font-weight: 700; padding: 8px 16px; border-radius: 8px;
+    border: 1px solid var(--accent, #1d4ed8); background: var(--accent, #1d4ed8); color: #fff; cursor: pointer; }
+  .go-btn:hover { opacity: 0.92; }
+  .preset-btn { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .preset-btn:hover { border-color: var(--accent, #1d4ed8); color: var(--accent, #1d4ed8); }
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink2); }
+  .field input[type="text"] { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+  .kpi { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .kpi .k { font-size: 10.5px; color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; }
+  .kpi .v { font-size: 14px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px; }
+  .hash-box { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; word-break: break-all; line-height: 1.45; }
+  .badge-ok { color: #166534; background: #f0fdf4; border: 1px solid #86efac; border-radius: 999px; padding: 2px 10px; font-weight: 700; font-size: 12.5px; display: inline-block; }
+  .badge-bad { color: #991b1b; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 999px; padding: 2px 10px; font-weight: 700; font-size: 12.5px; display: inline-block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: var(--ink2); margin-top: 6px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  .story-bridge { margin: -4px 0; padding: 4px 8px 4px 14px; border-left: 3px solid var(--accent-bd, #93c5fd);
+    color: var(--ink2); font-size: 13.5px; line-height: 1.45; }
+  .next-chapter { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    background: var(--accent-bg, #eff6ff); border: 1px solid var(--accent-bd, #93c5fd); border-radius: 10px;
+    padding: 16px 20px; }
+  .next-chapter .nc-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--accent, #1d4ed8); margin-bottom: 3px; }
+  .next-chapter .nc-title { font-size: 16px; font-weight: 700; color: var(--ink); }
+  .next-chapter .nc-sub { font-size: 13.2px; color: var(--ink2); margin-top: 2px; }
+  .next-chapter a.nc-btn { text-decoration: none; font-size: 13.5px; font-weight: 700; padding: 9px 16px;
+    border-radius: 7px; background: var(--accent, #1d4ed8); color: #fff; white-space: nowrap; }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<header class="topbar">
+  <a class="brand" href="index.html#home">SBP</a>
+  <nav class="tabs" aria-label="Sections">
+    <a href="index.html#home" data-top="home">Home</a>
+    <a href="index.html#sbp" data-top="sbp">How It Works</a>
+    <a href="try.html" data-top="sdk">Try It</a>
+    <a href="sim.html" data-top="sim">Simulation</a>
+    <a href="sim-domains.html" data-top="sim-domains">Simulation Domains</a>
+    <a href="sbp-arduino.html" data-top="arduino">Robots &amp; Chips</a>
+    <a href="sbp-crypto.html" data-top="crypto" aria-current="page">Cryptography</a>
+    <a href="index.html#microcode" data-top="microcode">Hardware Core</a>
+    <a href="sbp-systolic.html" data-top="systolic">Systolic Array</a>
+    <a href="index.html#riscv" data-top="riscv">Processors</a>
+    <a href="index.html#llm" data-top="llm">AI &amp; Models</a>
+  </nav>
+  <div class="right-links">
+    <a class="help-link" href="sbp-finances.html" data-top="finances">Finances</a>
+    <a class="help-link" href="index.html#engine" data-top="engine">Proof Map</a>
+    <a class="help-link" href="index.html#pubs" data-top="pubs">Papers</a>
+    <a class="help-link" href="index.html#help">Help</a>
+  </div>
+</header>
+
+<div class="shell" id="shell">
+<aside class="side" id="side">
+  <nav id="side-nav" aria-label="Cryptography sections">
+    <div class="side-h">Cryptography</div>
+    <a href="#sha256-pde">1. Secret Fingerprint</a>
+    <a href="#falcon-pq">2. Unforgeable Seal</a>
+    <div class="side-h">Chapters</div>
+    <a href="sbp-arduino.html">← Robots &amp; Chips</a>
+    <a href="sbp-microcode.html">Next: Hardware Core →</a>
+  </nav>
+</aside>
+
+<main id="main-content">
+  <section class="panel" id="top">
+    <div class="kicker">Exact Whole-Number Puzzles · No Rounding · Runs Live Here</div>
+    <h1>Secret Codes: Scrambled Fingerprints &amp; Future-Proof Seals</h1>
+    <p class="lead">Secret codes and digital seals run on exact whole numbers — so computers never disagree by rounding. Try two live puzzles inside a tiny program (smaller than a single photo): watch one flipped <strong>0/1 switch</strong> explode across a famous fingerprint scrambler (<strong>SHA-256</strong>) like a domino shockwave, and test a mini future-proof clock-math lock (<strong>Falcon</strong>).</p>
+  </section>
+
+  <!-- Lab 1: SHA-256 via Coupled PDE Diffusion-Avalanche -->
+  <section class="panel" id="sha256-pde" aria-labelledby="sha-h">
+    <div class="kicker">Step 1 of 2 · Secret Fingerprint · Exact Whole Numbers</div>
+    <h2 id="sha-h">Secret Fingerprint (SHA-256): Watch 1 Tiny Change Flip Half the Code</h2>
+    <p class="lead">A good digital fingerprint changes wildly when you flip just <strong>one 0/1 switch</strong> in your message. Below, compare a gentle spreading wave (which just blurs smoothly) against <strong>SHA-256</strong>’s 64 scrambling steps — where one flipped switch explodes across about <strong>128 of 256 switches</strong> in just a few steps.</p>
+    <div class="lab-grid">
+      <div>
+        <canvas id="sha-canvas" class="lab-canvas" width="420" height="310" aria-label="SHA-256 64-step switch-flip grid and wave comparison chart"></canvas>
+        <div class="legend">
+          <span><i class="dot" style="background:#38bdf8"></i>Flipped switch (SHA-256)</span>
+          <span><i class="dot" style="background:#f59e0b"></i>Scrambler count</span>
+          <span><i class="dot" style="background:#94a3b8"></i>Gentle spreading wave</span>
+        </div>
+      </div>
+      <div class="controls">
+        <label class="field" for="sha-msg">Your message (type anything!)
+          <input id="sha-msg" type="text" value="abc" maxlength="55" autocomplete="off">
+        </label>
+        <div class="btn-row">
+          <button type="button" class="go-btn" id="sha-run">Flip Next Switch</button>
+          <button type="button" class="preset-btn" data-sha-msg="">Empty</button>
+          <button type="button" class="preset-btn" data-sha-msg="abc">"abc"</button>
+          <button type="button" class="preset-btn" data-sha-msg="hello world">hello world</button>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><div class="k">Flipped at End</div><div class="v" id="sha-final">—</div></div>
+          <div class="kpi"><div class="k">Most at Once</div><div class="v" id="sha-peak">—</div></div>
+          <div class="kpi"><div class="k">Steps to 100</div><div class="v" id="sha-r100">—</div></div>
+          <div class="kpi"><div class="k">Warm Wave Spread</div><div class="v" id="sha-heat">—</div></div>
+        </div>
+        <div class="hash-box"><strong>Fingerprint A (original):</strong> <span id="sha-ha">—</span></div>
+        <div class="hash-box"><strong>Fingerprint B (1 switch flipped):</strong> <span id="sha-hb">—</span></div>
+        <details class="tech-drawer"><summary>Technical details</summary>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Freestanding <code>sdk/wasm/crypto_sbp.wasm</code> (<code>5.7 KB</code>, <code>-msimd128</code>, zero float/double/libm). Implements exact <strong>FIPS 180-4 SHA-256</strong> (verified against official <code>""</code> and <code>"abc"</code> test vectors). Views the 8×32-bit state across 64 rounds as a coupled nonlinear reaction-diffusion-advection update (<code>Ch</code>, <code>Maj</code>, <code>Σ₀/Σ₁</code>, <code>ROTR</code>) contrasted directly against a linear 1D ring heat PDE (<code>u_next = u + (u_{i-1} + u_{i+1} − 2u) / 4</code>, <code>256</code> cells).</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <p class="story-bridge">Fingerprints prove a message didn’t change. Next, see how a <strong>future-proof number seal</strong> signs it so even super-powerful computers of tomorrow can’t fake it.</p>
+
+  <!-- Lab 2: Falcon-Style Cyclotomic Ring Signatures -->
+  <section class="panel" id="falcon-pq" aria-labelledby="fal-h">
+    <div class="kicker">Step 2 of 2 · Future-Proof Seal · Clock-Style Wrap-Around Math</div>
+    <h2 id="fal-h">Falcon: Catch a Fake Seal With Whole-Number Math</h2>
+    <p class="lead"><strong>Falcon</strong> signs messages using a number wheel that wraps around like a clock (just like 12 + 1 wraps back to 1). Here is a mini <strong>32-number wheel</strong> that wraps back to 0 at <strong>12,289</strong> — just like the real Falcon lock. Click <strong>Make Seal</strong> (using the message box above), then try <strong>Change Message</strong> or <strong>Fake the Seal</strong> to watch it catch the trick instantly.</p>
+    <div class="lab-grid">
+      <div>
+        <canvas id="fal-canvas" class="lab-canvas" width="420" height="290" aria-label="Falcon 32 seal numbers and number wheel"></canvas>
+        <div class="legend">
+          <span><i class="dot" style="background:#38bdf8"></i>Seal numbers</span>
+          <span><i class="dot" style="background:#34d399"></i>Helper numbers</span>
+          <span><i class="dot" style="background:#f59e0b"></i>Number wheel</span>
+          <span><i class="dot" style="background:#ef4444"></i>Fake / error</span>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="btn-row">
+          <button type="button" class="go-btn" id="fal-sign">Make Seal</button>
+          <button type="button" class="preset-btn" id="fal-ok">Show Real Seal</button>
+          <button type="button" class="preset-btn" id="fal-tmsg">Change Message</button>
+          <button type="button" class="preset-btn" id="fal-tsig">Fake the Seal</button>
+        </div>
+        <div style="margin-top:2px">Status: <span id="fal-status" class="badge-ok">REAL SEAL ✓</span></div>
+        <div class="kpis">
+          <div class="kpi"><div class="k">Math Match</div><div class="v" id="fal-eq">—</div></div>
+          <div class="kpi"><div class="k">Small Enough?</div><div class="v" id="fal-norm">—</div></div>
+          <div class="kpi"><div class="k">Wheel Spots</div><div class="v" id="fal-n">32</div></div>
+          <div class="kpi"><div class="k">Wraps At</div><div class="v" id="fal-q">12,289</div></div>
+        </div>
+        <details class="tech-drawer"><summary>Technical details</summary>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Educational toy-scale negacyclic ring demo over <code>ℤ<sub>12289</sub>[x]/(x<sup>32</sup> + 1)</code> (real Falcon modulus <code>q = 12289</code>, primitive 64th root of unity <code>ψ = 11<sup>192</sup> mod 12289</code>, wrap-free <code>Polar(8:8)</code> root wheel via unmodified <code>sdk/c/sbp.c</code>). Checks exact ring congruence <code>s₁ + s₂·h ≡ c (mod x<sup>32</sup> + 1, 12289)</code> and squared Euclidean norm <code>‖(s₁, s₂)‖² ≤ β²</code>. <strong>Note:</strong> This is an interactive verifier/ring-equation demo at <code>n = 32</code> — not production Falcon-512/1024 and without full NTRU trapdoor discrete Gaussian sampling.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="next-chapter" aria-label="Next chapter">
+    <div>
+      <div class="nc-label">Next Chapter</div>
+      <div class="nc-title">Hardware Core</div>
+      <div class="nc-sub">See how one tiny adding circuit runs a whole chip — no multiply buttons or cheat sheets needed.</div>
+    </div>
+    <a class="nc-btn" href="index.html#microcode" target="_top">Next: Hardware Core →</a>
+  </section>
+</main>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let cr = null, shaFlipBit = 0, falTamper = 0;
+
+  const toHex = (arr) => Array.from(arr).map(v => (v >>> 0).toString(16).padStart(8, "0")).join("");
+
+  const writeMsg = (str) => {
+    const enc = new TextEncoder().encode(str.slice(0, 55));
+    const buf = new Uint8Array(cr.memory.buffer, cr.sha_msg_a_ptr(), 64);
+    buf.fill(0);
+    buf.set(enc);
+    return enc.length;
+  };
+
+  const drawSha = () => {
+    if (!cr) return;
+    const msg = $("sha-msg").value;
+    const len = writeMsg(msg);
+    cr.sha_run_avalanche(len, shaFlipBit);
+
+    const buf = cr.memory.buffer;
+    const da = new Uint32Array(buf, cr.sha_digest_a_ptr(), 8);
+    const db = new Uint32Array(buf, cr.sha_digest_b_ptr(), 8);
+    const ham = new Int32Array(buf, cr.sha_hamming_ptr(), 64);
+    const heat = new Int32Array(buf, cr.sha_heat_ptr(), 64);
+    const diff = new Uint32Array(buf, cr.sha_diff_bits_ptr(), 64 * 8);
+    const st = new Int32Array(buf, cr.sha_stats_ptr(), 4);
+
+    $("sha-ha").textContent = toHex(da);
+    $("sha-hb").textContent = toHex(db);
+    $("sha-final").textContent = st[0] + " / 256";
+    $("sha-peak").textContent = st[1] + " / 256";
+    $("sha-r100").textContent = st[2] >= 0 ? "Step " + st[2] : "—";
+    $("sha-heat").textContent = st[3] + " / 256";
+
+    const cv = $("sha-canvas"), ctx = cv.getContext("2d");
+    const w = cv.width, h = cv.height;
+    ctx.fillStyle = "#0b1220";
+    ctx.fillRect(0, 0, w, h);
+
+    // Top: 64 rounds x 256 bits heatmap (diff = XOR of state A & B)
+    const hx0 = 12, hy0 = 18, hw = w - 24, hh = 152;
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(hx0, hy0, hw, hh);
+    const cw = hw / 64, ch = hh / 64;
+    ctx.fillStyle = "#38bdf8";
+    for (let r = 0; r < 64; r++) {
+      for (let row = 0; row < 64; row++) {
+        // pack 4 adjacent bits per pixel row for crisp readability
+        const wi = row >> 3;
+        const bi = (row & 7) * 4;
+        if (((diff[r * 8 + wi] >>> bi) & 0xF) !== 0) {
+          ctx.fillRect(hx0 + r * cw, hy0 + row * ch, Math.ceil(cw), Math.ceil(ch));
+        }
+      }
+    }
+    ctx.strokeStyle = "rgba(148,163,184,0.3)";
+    ctx.strokeRect(hx0, hy0, hw, hh);
+    ctx.fillStyle = "rgba(226,232,240,0.9)";
+    ctx.font = "10px ui-monospace,monospace";
+    ctx.fillText("64 Scrambling Steps (switch #" + (shaFlipBit + 1) + " flipped)", hx0 + 4, hy0 - 5);
+
+    // Bottom: Avalanche curve vs Linear Heat PDE
+    const gx0 = 12, gy0 = 188, gw = w - 24, gh = 108;
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(gx0, gy0, gw, gh);
+    ctx.strokeStyle = "rgba(148,163,184,0.22)";
+    ctx.strokeRect(gx0, gy0, gw, gh);
+    // 128-bit target dashed line
+    const y128 = gy0 + gh * 0.5;
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "rgba(245,158,11,0.45)";
+    ctx.beginPath(); ctx.moveTo(gx0, y128); ctx.lineTo(gx0 + gw, y128); ctx.stroke(); ctx.restore();
+
+    const plotLine = (arr, col, lw) => {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+      for (let r = 0; r < 64; r++) {
+        const px = gx0 + (r / 63) * gw;
+        const py = gy0 + gh - (Math.min(256, arr[r]) / 256) * (gh - 6) - 3;
+        if (r === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    };
+    plotLine(heat, "#94a3b8", 1.6);
+    plotLine(ham, "#f59e0b", 2.2);
+    ctx.fillStyle = "rgba(226,232,240,0.9)";
+    ctx.fillText("Scrambler (yellow) vs Gentle Wave (gray) — dashed = half", gx0 + 4, gy0 - 5);
+  };
+
+  const drawFalcon = () => {
+    if (!cr) return;
+    const len = writeMsg($("sha-msg").value);
+    const valid = cr.fal_verify(len, falTamper);
+    const buf = cr.memory.buffer;
+    const s1 = new Int32Array(buf, cr.fal_s1_ptr(), 32);
+    const s2 = new Int32Array(buf, cr.fal_s2_ptr(), 32);
+    const st = new Int32Array(buf, cr.fal_stats_ptr(), 6);
+
+    const badge = $("fal-status");
+    badge.textContent = valid ? "REAL SEAL ✓" : "CAUGHT! FAKE";
+    badge.className = valid ? "badge-ok" : "badge-bad";
+    $("fal-eq").textContent = st[2] ? "MATCH" : "NO MATCH";
+    $("fal-norm").textContent = st[1] ? "YES" : "TOO BIG";
+    $("fal-n").textContent = String(st[5]);
+    $("fal-q").textContent = Number(st[4]).toLocaleString();
+
+    const cv = $("fal-canvas"), ctx = cv.getContext("2d");
+    const w = cv.width, h = cv.height;
+    ctx.fillStyle = "#0b1220";
+    ctx.fillRect(0, 0, w, h);
+
+    // Left: 32 ring coefficients (s1 scaled, s2 scaled)
+    const lx0 = 12, ly0 = 20, lw = 248, lh = h - 34, mid = ly0 + lh / 2;
+    ctx.fillStyle = "#0f172a"; ctx.fillRect(lx0, ly0, lw, lh);
+    ctx.strokeStyle = "rgba(148,163,184,0.25)"; ctx.strokeRect(lx0, ly0, lw, lh);
+    ctx.beginPath(); ctx.moveTo(lx0, mid); ctx.lineTo(lx0 + lw, mid); ctx.stroke();
+    const bw = lw / 32;
+    for (let i = 0; i < 32; i++) {
+      const h1 = (s1[i] / 6200) * (lh * 0.44);
+      ctx.fillStyle = valid ? "#38bdf8" : "#ef4444";
+      ctx.fillRect(lx0 + i * bw + 1, mid - Math.max(0, h1), Math.max(2, bw - 2), Math.abs(h1));
+      const h2 = (s2[i] / 8) * 14;
+      ctx.fillStyle = "#34d399";
+      ctx.fillRect(lx0 + i * bw + 2, mid - h2 - 1, Math.max(2, bw - 4), 2.5);
+    }
+    ctx.fillStyle = "rgba(226,232,240,0.9)"; ctx.font = "10px ui-monospace,monospace";
+    ctx.fillText("32 Seal Numbers", lx0 + 4, ly0 - 5);
+
+    // Right: Polar16 root-of-unity circle wheel
+    const rx0 = 270, ry0 = 20, rw = w - rx0 - 12, rh = h - 34;
+    const cx = rx0 + rw / 2, cy = ry0 + rh / 2 + 4, rad = 52;
+    ctx.fillStyle = "#0f172a"; ctx.fillRect(rx0, ry0, rw, rh);
+    ctx.strokeStyle = "rgba(148,163,184,0.25)"; ctx.strokeRect(rx0, ry0, rw, rh);
+    ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const px = cx + Math.cos(a) * rad, py = cy - Math.sin(a) * rad;
+      ctx.fillStyle = valid ? "#f59e0b" : "#ef4444";
+      ctx.beginPath(); ctx.arc(px, py, 2.8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = valid ? "#34d399" : "#ef4444";
+    ctx.font = "bold 11px ui-monospace,monospace";
+    ctx.fillText(valid ? "PASS" : "FAIL", cx - 14, cy + 4);
+    ctx.fillStyle = "rgba(226,232,240,0.9)"; ctx.font = "10px ui-monospace,monospace";
+    ctx.fillText("Number Wheel", rx0 + 26, ry0 - 5);
+  };
+
+  $("sha-run").addEventListener("click", () => { shaFlipBit = (shaFlipBit + 1) & 15; drawSha(); });
+  $("sha-msg").addEventListener("input", () => { drawSha(); drawFalcon(); });
+  document.querySelectorAll("[data-sha-msg]").forEach((b) => b.addEventListener("click", () => {
+    $("sha-msg").value = b.dataset.shaMsg; drawSha(); drawFalcon();
+  }));
+  $("fal-sign").addEventListener("click", () => {
+    if (!cr) return;
+    const len = writeMsg($("sha-msg").value);
+    cr.fal_keygen(42);
+    cr.fal_sign(len);
+    falTamper = 0;
+    drawFalcon();
+  });
+  $("fal-ok").addEventListener("click", () => { falTamper = 0; drawFalcon(); });
+  $("fal-tmsg").addEventListener("click", () => { falTamper = 1; drawFalcon(); });
+  $("fal-tsig").addEventListener("click", () => { falTamper = 2; drawFalcon(); });
+
+  fetch("sdk/wasm/crypto_sbp.wasm?v=1")
+    .then((r) => r.arrayBuffer())
+    .then((b) => WebAssembly.instantiate(b, {}))
+    .then((m) => {
+      cr = m.instance.exports;
+      drawSha();
+      const len = writeMsg($("sha-msg").value);
+      cr.fal_keygen(42);
+      cr.fal_sign(len);
+      drawFalcon();
+    })
+    .catch((err) => console.error("crypto_sbp.wasm load failed:", err));
+})();
+</script>
+</body>
+</html>
