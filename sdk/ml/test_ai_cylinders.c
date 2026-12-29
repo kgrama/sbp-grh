@@ -51,10 +51,10 @@ int main(void) {
     assert(sbp_ai_relu(&f, f.msb - 10u) == f.msb);
     assert(sbp_ai_relu(&f, f.msb + 10u) == f.msb + 10u);
 
-    /* 5. GRUCell: identity at z=0, replace at z=1 */
+    /* 5. GRUCell: pure Two-Readings blend (z_geo == ONE -> exact h_tilde) */
     uint32_t h = f.msb + 100u, ht = f.msb + 500u;
-    assert(sbp_ai_gru_blend(&f, u1, h, ht, f.msb) == h);
-    assert(sbp_ai_gru_blend(&f, u1, h, ht, f.msb + u1) == ht);
+    assert(sbp_ai_gru_blend(&f, h, ht, f.one, &beta) == ht);
+    assert(sbp_ai_gru_blend(&f, h, h, f.one, &beta) == h);
 
     /* 6 & 7. PolarAttn (RoPE) & PolarSSM: exact zero-drift rotation */
     sbp_ai_polar_t p = { 0xC123u, 0x1234u };

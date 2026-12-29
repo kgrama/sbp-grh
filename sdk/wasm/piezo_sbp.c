@@ -433,7 +433,7 @@ PZ_EXPORT("pll_step") void pll_step(int32_t nsteps) {
         g_pll_ref_th = (uint16_t)(g_pll_ref_th + (uint16_t)ref_step + (uint16_t)ph_jitt);
         if (g_pll_ref_th < prev_ref) g_pll_wraps++;
 
-        /* Polar(8:8) phase advance on both reference and VCO */
+        /* Polar(8:8) phase advance on reference and VCO (read back via unpack) */
         g_pll_ref_w = sbp_polar_mul(8, 8, g_pll_ref_w,
                         sbp_polar_pack(8, 8, 192u, (uint8_t)((ref_step >> 8) & 0xFF)));
         g_pll_ops++;
@@ -450,6 +450,10 @@ PZ_EXPORT("pll_step") void pll_step(int32_t nsteps) {
         g_pll_vco_w = sbp_polar_mul(8, 8, g_pll_vco_w,
                         sbp_polar_pack(8, 8, 192u, (uint8_t)((vco_step >> 8) & 0xFF)));
         g_pll_ops++;
+        sbp_polar_t pr_u = sbp_polar_unpack(8, 8, g_pll_ref_w);
+        sbp_polar_t pv_u = sbp_polar_unpack(8, 8, g_pll_vco_w);
+        g_pll_ref_w = sbp_polar_pack(8, 8, 192u, pr_u.theta);
+        g_pll_vco_w = sbp_polar_pack(8, 8, 192u, pv_u.theta);
 
         int32_t abs_e = g_pll_err_s16 < 0 ? -g_pll_err_s16 : g_pll_err_s16;
         if (abs_e < 910) g_pll_lock_cnt++; /* within +/- 5 deg */
@@ -546,10 +550,14 @@ PZ_EXPORT("foc_step") void foc_step(int32_t nsteps) {
         int32_t lead_signed = (i_mag >= 0) ? g_foc_lead : -g_foc_lead;
         int32_t amp = (i_mag < 0) ? -i_mag : i_mag;
 
-        /* Exact S^1 stator angle: rotor + lead (90 deg = 0x4000 for peak torque!) */
-        uint16_t stator_th = (uint16_t)(g_foc_rotor_th + (uint16_t)lead_signed);
-        g_foc_polar_w = sbp_polar_pack(8, 8, (uint8_t)clamp_i32(192 + amp / 20, 140, 250),
-                                       (uint8_t)((stator_th >> 8) & 0xFF));
+        /* Exact S^1 stator angle via Polar(8:8) pack/unpack */
+        g_foc_polar_w = sbp_polar_mul(8, 8,
+                            sbp_polar_pack(8, 8, (uint8_t)clamp_i32(192 + amp / 20, 140, 250),
+                                           (uint8_t)((g_foc_rotor_th >> 8) & 0xFF)),
+                            sbp_polar_pack(8, 8, 192u, (uint8_t)((lead_signed >> 8) & 0xFF)));
+        sbp_polar_t st_u = sbp_polar_unpack(8, 8, g_foc_polar_w);
+        uint16_t stator_th = (uint16_t)((g_foc_rotor_th + (uint16_t)lead_signed) & 0x00FFu)
+                           | (uint16_t)((st_u.theta & 0xFFu) << 8);
         g_foc_ops++;
 
         /* Torque (q-axis) and wasted flux (d-axis) from lead angle */
