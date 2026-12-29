@@ -1843,17 +1843,19 @@
     draw();
   }
 </script>
-<script>
-(() => {
+<script type="module">
+  import { msb, one, polarTurn } from "./sdk/js/two_readings.js";
+
   // Pure-integer Polar16 2D Quantum Liquid / Condensate (engine/P07G_CondensateGPE.v)
-  const N = 64, HALF = 0x8000, ONE = 0xC000;
+  // Uses real sdk/js/two_readings.js primitives (msb, one, polarTurn).
+  const N = 64, HALF = msb(4, 12), ONE = one(4, 12);
   const rho = new Uint16Array(N * N);
   const th  = new Uint16Array(N * N);
   const thN = new Uint16Array(N * N);
   const rho0Sum = { val: 0 };
   let iter = 0, vortCount = 0, preset = "pair", on = false, timer = 0;
   const cv = document.getElementById("cnd-canvas");
-  if (!cv) return;
+  if (cv) {
   const ctx = cv.getContext("2d");
 
   const addVortex = (cx, cy, charge) => {
@@ -1914,7 +1916,7 @@
         const dE = (th[y0 + xp] - t0) << 16 >> 16;
         const kin = (dN + dS + dW + dE) >> 3;
         const g_nl = ((rho[i] - ONE) >> 2); // nonlinear g*|psi|^2 kick
-        thN[i] = (t0 + kin - g_nl) & 0xFFFF;
+        thN[i] = polarTurn(16, kin - g_nl, { rho: rho[i], theta: t0 }).theta;
       }
     }
     th.set(thN);
@@ -1986,7 +1988,7 @@
     draw();
   });
   init("pair");
-})();
+  }
 </script>
 </body>
 </html>
