@@ -55,10 +55,11 @@ function sideNav(r) {
       sideLink("#sim-domains/chem-md", "", "6. Bouncing Atoms", r.view === "chem-md") +
       sideLink("#sim-domains/chem-eq", "", "7. Acid &amp; Enzymes", r.view === "chem-eq") +
       `<div class="side-h">Biology Labs</div>` +
-      sideLink("#sim-domains/alphafold", "", "8. Protein Fold (AlphaFold)", r.view === "alphafold") +
+      sideLink("#sim-domains/alphafold", "", "8. AlphaFold × AlphaSeq", r.view === "alphafold") +
       `<div class="side-h">Fluids &amp; Gravity</div>` +
       sideLink("#sim-domains/fluid-flow", "", "9. Fluid Flow Tunnel", r.view === "fluid-flow") +
-      sideLink("#sim-domains/kerr-nbody", "", "10. Spinning Black Hole (9 Bodies)", r.view === "kerr-nbody");
+      sideLink("#sim-domains/kerr-nbody", "", "10. Spinning Black Hole (9 Bodies)", r.view === "kerr-nbody") +
+      sideLink("#sim-domains/condensate", "", "11. Quantum Liquid (Condensate)", r.view === "condensate");
   }
   if (r.tab === "arduino") {
     return `<div class="side-h">Microcontroller</div>` +
@@ -79,7 +80,8 @@ function sideNav(r) {
   if (r.tab === "crypto") {
     return `<div class="side-h">Cryptography</div>` +
       sideLink("#crypto/sha256-pde", "", "1. Secret Fingerprint (SHA-256)", !r.view || r.view === "sha256-pde") +
-      sideLink("#crypto/falcon-pq", "", "2. Unforgeable Seal (Falcon)", r.view === "falcon-pq");
+      sideLink("#crypto/falcon-pq", "", "2. Unforgeable Seal (Falcon)", r.view === "falcon-pq") +
+      sideLink("#crypto/ml-kem", "", "3. Shared Secret (ML-KEM)", r.view === "ml-kem");
   }
   if (r.tab === "hpc") {
     return `<div class="side-h">HPC &amp; Accelerators</div>` +

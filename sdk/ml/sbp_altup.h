@@ -7,6 +7,7 @@
 
 #include <stdint.h>
 #include "sbp_ml.h"
+#include "sbp_ai_cylinders.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -26,26 +27,28 @@ static inline int32_t sbp_altup_inv_c(int32_t n_embd, int32_t idx) {
     return idx % n_embd;
 }
 
-/* AltUp predict/correct stream update using SBP16 offset/log ops */
+/* AltUp predict/correct stream update using verified P07B sbp_ai_dense_mac */
 static inline void sbp_altup_combine_sbp16(const uint16_t *streams, const uint16_t *coefs,
                                            uint16_t *out, int32_t n_altup, int32_t n_embd,
                                            int32_t *beta) {
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
     for (int32_t c = 0; c < n_embd; c++) {
-        uint16_t acc = (uint16_t)SBP_ML_SBP16_MSB;
+        uint32_t acc = f.msb;
         for (int32_t s = 0; s < n_altup; s++) {
-            uint16_t term = sbp_ml_sbp16_mul(coefs[s], streams[s * n_embd + c], beta);
-            acc = sbp_ml_sbp16_add(acc, term, beta);
+            acc = sbp_ai_dense_mac(&f, acc, (uint32_t)coefs[s],
+                                   (uint32_t)streams[s * n_embd + c], beta);
         }
-        out[c] = acc;
+        out[c] = (uint16_t)acc;
     }
 }
 
-/* PLE (Per-Layer Embedding) gated residual add in SBP16 */
+/* PLE (Per-Layer Embedding) gated residual add via verified P07B sbp_ai_dense_mac */
 static inline void sbp_ple_apply_sbp16(uint16_t *h, const uint16_t *ple, uint16_t gate,
                                        int32_t n_embd, int32_t *beta) {
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
     for (int32_t i = 0; i < n_embd; i++) {
-        uint16_t term = sbp_ml_sbp16_mul(gate, ple[i], beta);
-        h[i] = sbp_ml_sbp16_add(h[i], term, beta);
+        h[i] = (uint16_t)sbp_ai_dense_mac(&f, (uint32_t)h[i], (uint32_t)gate,
+                                          (uint32_t)ple[i], beta);
     }
 }
 

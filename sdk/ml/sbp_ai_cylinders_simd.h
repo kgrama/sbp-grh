@@ -42,7 +42,14 @@ static inline void sbp_ai_softmax_shift_n(const sbp_ai_fmt_t *f,
     const __m256i v_hi  = _mm256_set1_epi32((int32_t)f->top);
     for (; i + 8 <= n; i += 8) {
         __m256i vx  = _mm256_loadu_si256((const __m256i *)(const void *)(x + i));
-        __m256i raw = _mm256_add_epi32(_mm256_sub_epi32(vx, v_xm), v_msb);
+        __m256i s_x = _mm256_cmpgt_epi32(v_msb, vx);
+        __m256i s_m = _mm256_cmpgt_epi32(v_msb, v_xm);
+        __m256i v_one_i = _mm256_set1_epi32(1);
+        __m256i dx  = _mm256_sub_epi32(_mm256_add_epi32(vx, _mm256_and_si256(s_x, v_one_i)), v_msb);
+        __m256i dm  = _mm256_sub_epi32(_mm256_add_epi32(v_xm, _mm256_and_si256(s_m, v_one_i)), v_msb);
+        __m256i d   = _mm256_sub_epi32(dx, dm);
+        __m256i neg = _mm256_cmpgt_epi32(_mm256_setzero_si256(), d);
+        __m256i raw = _mm256_add_epi32(_mm256_sub_epi32(v_msb, _mm256_and_si256(neg, v_one_i)), d);
         __m256i gt  = _mm256_cmpgt_epi32(raw, v_hi);
         __m256i lt  = _mm256_cmpgt_epi32(v_lo, raw);
         /* Fast path: handle rare multi-step rebase in scalar fallback */
@@ -147,7 +154,13 @@ static inline void sbp_ai_gate_comp_n(const sbp_ai_fmt_t *f, uint32_t unit_off,
     const __m256i v_hi  = _mm256_set1_epi32((int32_t)f->top);
     for (; i + 8 <= n; i += 8) {
         __m256i vz  = _mm256_loadu_si256((const __m256i *)(const void *)(z + i));
-        __m256i raw = _mm256_add_epi32(_mm256_sub_epi32(v_u, vz), v_msb);
+        __m256i s_z = _mm256_cmpgt_epi32(v_msb, vz);
+        __m256i v_one_i = _mm256_set1_epi32(1);
+        __m256i du  = _mm256_sub_epi32(v_u, v_msb);
+        __m256i dz  = _mm256_sub_epi32(_mm256_add_epi32(vz, _mm256_and_si256(s_z, v_one_i)), v_msb);
+        __m256i d   = _mm256_sub_epi32(du, dz);
+        __m256i neg = _mm256_cmpgt_epi32(_mm256_setzero_si256(), d);
+        __m256i raw = _mm256_add_epi32(_mm256_sub_epi32(v_msb, _mm256_and_si256(neg, v_one_i)), d);
         __m256i oob = _mm256_or_si256(_mm256_cmpgt_epi32(raw, v_hi),
                                       _mm256_cmpgt_epi32(v_lo, raw));
         if (_mm256_movemask_epi8(oob) == 0) {

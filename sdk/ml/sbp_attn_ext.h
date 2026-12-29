@@ -8,38 +8,34 @@
 
 #include <stdint.h>
 #include "sbp_ml.h"
+#include "sbp_ai_cylinders.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/* 1. Attention-sink softmax (SBP16, P00F direct dual-reading, 0 exp()) */
+/* 1. Attention-sink softmax (SBP16, verified P07B mirror-safe accumulation, 0 exp()) */
 static inline void sbp_softmax_sink_sbp16(const uint16_t *scores, uint16_t sink_score,
                                           uint16_t *probs, uint32_t n, int32_t *beta) {
     if (n == 0u) return;
-    uint16_t max_w = sink_score;
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+    uint32_t max_w = (uint32_t)sink_score;
     for (uint32_t i = 0u; i < n; i++) if (scores[i] > max_w) max_w = scores[i];
-    uint16_t sd = sbp_ml_sbp16_sub(sink_score, max_w, beta);
-    uint32_t sum_off = sbp_ml_switch_off_to_geo(SBP_ML_SBP16_MSB, SBP_ML_SBP16_ONE,
-                                                SBP_ML_SBP16_MSB, SBP_ML_SBP16_MASK,
-                                                SBP_ML_SBP16_Q, sd, beta);
+    uint32_t sd = sbp_ai_softmax_shift(&f, (uint32_t)sink_score, max_w);
+    uint32_t sum_off = sd;
     for (uint32_t i = 0u; i < n; i++) {
-        uint16_t d = sbp_ml_sbp16_sub(scores[i], max_w, beta);
-        uint32_t g = sbp_ml_switch_off_to_geo(SBP_ML_SBP16_MSB, SBP_ML_SBP16_ONE,
-                                              SBP_ML_SBP16_MSB, SBP_ML_SBP16_MASK,
-                                              SBP_ML_SBP16_Q, d, beta);
+        uint32_t d = sbp_ai_softmax_shift(&f, (uint32_t)scores[i], max_w);
+        uint32_t g = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)d);
         probs[i] = (uint16_t)g;
-        sum_off = sbp_ml_sbp16_add((uint16_t)sum_off, (uint16_t)g, beta);
+        sum_off = sbp_ai_softmax_accum(&f, sum_off, g, beta);
     }
-    uint32_t sum_geo = sbp_ml_switch_off_to_geo(SBP_ML_SBP16_MSB, SBP_ML_SBP16_ONE,
-                                                SBP_ML_SBP16_MSB, SBP_ML_SBP16_MASK,
-                                                SBP_ML_SBP16_Q, sum_off, beta);
+    uint32_t sum_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)sum_off);
     for (uint32_t i = 0u; i < n; i++) {
-        probs[i] = sbp_ml_sbp16_div(probs[i], (uint16_t)sum_geo, beta);
+        probs[i] = (uint16_t)sbp_ai_softmax_norm(&f, (uint32_t)probs[i], sum_geo, beta);
     }
 }
 
-/* 2. Clamped SwiGLU with +1 residual gate in SBP16 */
+/* 2. Clamped SwiGLU with mirror-safe +1 offset residual gate in SBP16 */
 static inline uint16_t sbp_clamp_sbp16(uint16_t x, uint16_t lo, uint16_t hi) {
     if (x < lo) return lo;
     if (x > hi) return hi;
@@ -49,11 +45,12 @@ static inline uint16_t sbp_clamped_swiglu_sbp16(uint16_t x, uint16_t g,
                                                 uint16_t g_lo, uint16_t g_hi,
                                                 uint16_t x_lo, uint16_t x_hi,
                                                 int32_t *beta) {
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
     uint16_t gc = sbp_clamp_sbp16(g, g_lo, g_hi);
     uint16_t xc = sbp_clamp_sbp16(x, x_lo, x_hi);
     uint16_t sg = sbp_ml_silu_sbp16(gc, beta);
-    uint16_t xp1 = sbp_ml_sbp16_add(xc, (uint16_t)SBP_ML_SBP16_ONE, beta);
-    return sbp_ml_sbp16_mul(sg, xp1, beta);
+    uint32_t xp1 = sbp_ai_lin_add(&f, (uint32_t)xc, f.msb + 1u, beta);
+    return (uint16_t)sbp_ai_geo_mul(&f, (uint32_t)sg, xp1, beta);
 }
 
 /* 3. Partial RoPE pairing helpers (split-half NEOX/MROPE vs adjacent NORM) */

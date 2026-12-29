@@ -19,6 +19,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "sbp_ml.h"
+#include "sbp_ai_cylinders.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -304,13 +305,11 @@ static inline uint16_t sbp_rnn_step_p16_88(
 
 static inline uint16_t sbp_gru_step_sbp16(
     uint16_t h, uint16_t x, uint16_t wz, uint16_t wr, uint16_t wh, int32_t *beta) {
-    uint16_t z = sbp_ml_relu_sbp16(sbp_ml_sbp16_mul(wz, x, beta));
-    uint16_t r = sbp_ml_relu_sbp16(sbp_ml_sbp16_mul(wr, h, beta));
-    uint16_t cand = sbp_ml_sbp16_add(sbp_ml_sbp16_mul(wh, r, beta), x, beta);
-    uint16_t one_m_z = sbp_ml_sbp16_sub((uint16_t)SBP_ML_SBP16_ONE, z, beta);
-    return sbp_ml_sbp16_add(
-        sbp_ml_sbp16_mul(one_m_z, h, beta),
-        sbp_ml_sbp16_mul(z, cand, beta), beta);
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+    uint32_t z_geo = sbp_ai_geo_mul(&f, (uint32_t)wz, (uint32_t)x, beta);
+    uint32_t r_geo = sbp_ai_geo_mul(&f, (uint32_t)wr, (uint32_t)h, beta);
+    uint32_t cand  = sbp_ai_dense_mac(&f, (uint32_t)x, (uint32_t)wh, r_geo, beta);
+    return (uint16_t)sbp_ai_gru_blend(&f, (uint32_t)h, cand, z_geo, beta);
 }
 
 static inline void sbp_lstm_step_sbp16(

@@ -412,3 +412,245 @@ CR_EXPORT("fal_verify") int32_t fal_verify(uint32_t msg_len, int32_t tamper_mode
     g_fal_stats[5] = FAL_N;
     return valid;
 }
+
+/* ========================================================================= */
+/* 3. ML-KEM-512 / KYBER (FIPS 203 — n = 256, q = 3329, k = 2)               */
+/*    Matches engine/P07I_MLKEMCylinder.v strictly (ZERO float/double/libm): */
+/*      - Real 7-layer Cooley-Tukey NTT / Gentleman-Sande INTT (zeta = 17)   */
+/*      - Real degree-2 BaseCaseMultiply over Z_3329[x]/(x^2 - gamma)        */
+/*      - t = A*s + e, u = A^T*r + e1, v = t^T*r + e2 + 1665*m               */
+/*      - Exact integer decode window [833, 2497] -> 1, else 0               */
+/* ========================================================================= */
+
+#define KEM_N       256
+#define KEM_Q       3329
+#define KEM_K       2
+#define KEM_ZETA    17
+#define KEM_N_INV   3303 /* 128^(-1) mod 3329 */
+#define KEM_Q_HALF  1665 /* ceil(3329 / 2) */
+
+static int32_t g_kem_zetas[128];
+static int32_t g_kem_msg_orig[KEM_N];
+static int32_t g_kem_msg_dec[KEM_N];
+static int32_t g_kem_diff[KEM_N]; /* centered (v - s^T*u) mod q */
+static int32_t g_kem_stats[6];
+/* [0]=exact_match(1/0), [1]=matching_bits(0..256), [2]=max_noise, [3]=q, [4]=n, [5]=k */
+
+static inline int32_t kmodq(int32_t x) {
+    int32_t r = x % KEM_Q;
+    return (r < 0) ? (r + KEM_Q) : r;
+}
+
+static inline int32_t kcenterq(int32_t x) {
+    int32_t r = kmodq(x);
+    return (r > KEM_Q / 2) ? (r - KEM_Q) : r;
+}
+
+static int32_t kem_pow_modq(int32_t base, int32_t exp) {
+    int32_t res = 1;
+    base = kmodq(base);
+    while (exp > 0) {
+        if (exp & 1) res = (res * base) % KEM_Q;
+        base = (base * base) % KEM_Q;
+        exp >>= 1;
+    }
+    return res;
+}
+
+static void kem_init_zetas(void) {
+    for (int i = 0; i < 128; ++i) {
+        g_kem_zetas[i] = kem_pow_modq(KEM_ZETA, bit_rev(i, 7));
+    }
+}
+
+/* Forward 7-layer Cooley-Tukey incomplete NTT (FIPS 203 Alg. 9) */
+static void kem_ntt(int32_t f[KEM_N]) {
+    int k = 1;
+    for (int len = 128; len >= 2; len >>= 1) {
+        for (int start = 0; start < KEM_N; start += 2 * len) {
+            int32_t zeta = g_kem_zetas[k++];
+            for (int j = start; j < start + len; ++j) {
+                int32_t t = (zeta * f[j + len]) % KEM_Q;
+                int32_t u = f[j];
+                f[j + len] = u - t; if (f[j + len] < 0) f[j + len] += KEM_Q;
+                f[j]       = u + t; if (f[j] >= KEM_Q)  f[j] -= KEM_Q;
+            }
+        }
+    }
+}
+
+/* Inverse 7-layer Gentleman-Sande incomplete NTT (FIPS 203 Alg. 10) */
+static void kem_intt(int32_t f[KEM_N]) {
+    int k = 127;
+    for (int len = 2; len <= 128; len <<= 1) {
+        for (int start = 0; start < KEM_N; start += 2 * len) {
+            int32_t zeta = g_kem_zetas[k--];
+            for (int j = start; j < start + len; ++j) {
+                int32_t t = f[j];
+                int32_t u = f[j + len];
+                f[j]       = t + u; if (f[j] >= KEM_Q) f[j] -= KEM_Q;
+                int32_t d  = u - t; if (d < 0) d += KEM_Q;
+                f[j + len] = (zeta * d) % KEM_Q;
+            }
+        }
+    }
+    for (int j = 0; j < KEM_N; ++j) {
+        f[j] = (f[j] * KEM_N_INV) % KEM_Q;
+    }
+}
+
+/* Degree-2 BaseCaseMultiply (FIPS 203 Alg. 12) */
+static void kem_mul_ntts(const int32_t a[KEM_N], const int32_t b[KEM_N], int32_t c[KEM_N]) {
+    for (int i = 0; i < 128; ++i) {
+        int32_t gamma = g_kem_zetas[64 + (i >> 1)];
+        if (i & 1) gamma = kmodq(-gamma);
+        int idx = 2 * i;
+        int32_t a0 = a[idx], a1 = a[idx + 1];
+        int32_t b0 = b[idx], b1 = b[idx + 1];
+        c[idx]     = kmodq(a0 * b0 + ((a1 * b1) % KEM_Q) * gamma);
+        c[idx + 1] = kmodq(a0 * b1 + a1 * b0);
+    }
+}
+
+/* Centered binomial noise CBD_eta2 in {-2, -1, 0, 1, 2} (FIPS 203) */
+static int32_t kem_cbd2(uint32_t *state) {
+    *state = (*state) * 1664525u + 1013904223u;
+    uint32_t b = (*state >> 24) & 0xFu;
+    int32_t a_sum = (int32_t)((b & 1u) + ((b >> 1) & 1u));
+    int32_t b_sum = (int32_t)(((b >> 2) & 1u) + ((b >> 3) & 1u));
+    return a_sum - b_sum;
+}
+
+static inline int32_t kem_decode_bit(int32_t x) {
+    int32_t r = kmodq(x);
+    return (r >= 833 && r <= 2497) ? 1 : 0;
+}
+
+CR_EXPORT("kem_msg_orig_ptr") int32_t *kem_msg_orig_ptr(void) { return g_kem_msg_orig; }
+CR_EXPORT("kem_msg_dec_ptr") int32_t *kem_msg_dec_ptr(void) { return g_kem_msg_dec; }
+CR_EXPORT("kem_diff_ptr") int32_t *kem_diff_ptr(void) { return g_kem_diff; }
+CR_EXPORT("kem_stats_ptr") int32_t *kem_stats_ptr(void) { return g_kem_stats; }
+
+/* Run full ML-KEM-512 KeyGen -> Encaps -> Decaps round-trip */
+CR_EXPORT("kem_run") int32_t kem_run(uint32_t seed, int32_t tamper_mode) {
+    kem_init_zetas();
+    uint32_t rng = seed ? seed : 0x2033329u;
+
+    /* Public matrix A (2x2 in NTT domain) */
+    int32_t A[KEM_K][KEM_K][KEM_N];
+    for (int i = 0; i < KEM_K; ++i) {
+        for (int j = 0; j < KEM_K; ++j) {
+            for (int c = 0; c < KEM_N; ++c) {
+                rng = rng * 1664525u + 1013904223u;
+                A[i][j][c] = (int32_t)((rng >> 16) % (uint32_t)KEM_Q);
+            }
+        }
+    }
+
+    /* KeyGen: short secret s, error e, public key t = A*s + e (NTT domain) */
+    int32_t s[KEM_K][KEM_N], e[KEM_K][KEM_N], t[KEM_K][KEM_N];
+    for (int i = 0; i < KEM_K; ++i) {
+        for (int c = 0; c < KEM_N; ++c) {
+            s[i][c] = kmodq(kem_cbd2(&rng));
+            e[i][c] = kmodq(kem_cbd2(&rng));
+        }
+        kem_ntt(s[i]);
+        kem_ntt(e[i]);
+    }
+    for (int i = 0; i < KEM_K; ++i) {
+        int32_t acc[KEM_N], prod[KEM_N];
+        for (int c = 0; c < KEM_N; ++c) acc[c] = e[i][c];
+        for (int j = 0; j < KEM_K; ++j) {
+            kem_mul_ntts(A[i][j], s[j], prod);
+            for (int c = 0; c < KEM_N; ++c) acc[c] = kmodq(acc[c] + prod[c]);
+        }
+        for (int c = 0; c < KEM_N; ++c) t[i][c] = acc[c];
+    }
+
+    /* Encaps: sample secret 256-bit message m, short r, e1, e2 */
+    uint32_t dig[8];
+    uint8_t sbuf[4] = { (uint8_t)(seed >> 24), (uint8_t)(seed >> 16), (uint8_t)(seed >> 8), (uint8_t)seed };
+    sha256_single_block(sbuf, 4u, dig, (uint32_t (*)[8])0);
+    for (int c = 0; c < KEM_N; ++c) {
+        g_kem_msg_orig[c] = (int32_t)((dig[c >> 5] >> (c & 31)) & 1u);
+    }
+
+    int32_t r[KEM_K][KEM_N], r_ntt[KEM_K][KEM_N], e1[KEM_K][KEM_N], e2[KEM_N];
+    for (int i = 0; i < KEM_K; ++i) {
+        for (int c = 0; c < KEM_N; ++c) {
+            r[i][c]  = kmodq(kem_cbd2(&rng));
+            r_ntt[i][c] = r[i][c];
+            e1[i][c] = kmodq(kem_cbd2(&rng));
+        }
+        kem_ntt(r_ntt[i]);
+    }
+    for (int c = 0; c < KEM_N; ++c) e2[c] = kmodq(kem_cbd2(&rng));
+
+    /* u = INTT(A^T * r_ntt) + e1 */
+    int32_t u[KEM_K][KEM_N];
+    for (int i = 0; i < KEM_K; ++i) {
+        int32_t acc[KEM_N], prod[KEM_N];
+        for (int c = 0; c < KEM_N; ++c) acc[c] = 0;
+        for (int j = 0; j < KEM_K; ++j) {
+            kem_mul_ntts(A[j][i], r_ntt[j], prod);
+            for (int c = 0; c < KEM_N; ++c) acc[c] = kmodq(acc[c] + prod[c]);
+        }
+        kem_intt(acc);
+        for (int c = 0; c < KEM_N; ++c) u[i][c] = kmodq(acc[c] + e1[i][c]);
+    }
+
+    /* v = INTT(t^T * r_ntt) + e2 + 1665*m */
+    int32_t v[KEM_N], tacc[KEM_N], tprod[KEM_N];
+    for (int c = 0; c < KEM_N; ++c) tacc[c] = 0;
+    for (int i = 0; i < KEM_K; ++i) {
+        kem_mul_ntts(t[i], r_ntt[i], tprod);
+        for (int c = 0; c < KEM_N; ++c) tacc[c] = kmodq(tacc[c] + tprod[c]);
+    }
+    kem_intt(tacc);
+    for (int c = 0; c < KEM_N; ++c) {
+        int32_t enc = g_kem_msg_orig[c] ? KEM_Q_HALF : 0;
+        v[c] = kmodq(tacc[c] + e2[c] + enc);
+    }
+
+    /* Optional tamper on ciphertext v to demonstrate mismatch detection */
+    if (tamper_mode == 1) {
+        v[0] = kmodq(v[0] + KEM_Q_HALF);
+    } else if (tamper_mode == 2) {
+        for (int c = 0; c < 32; ++c) v[c] = kmodq(v[c] + 1000);
+    }
+
+    /* Decaps: diff = v - INTT(s^T * NTT(u)) */
+    int32_t u_ntt[KEM_K][KEM_N];
+    for (int i = 0; i < KEM_K; ++i) {
+        for (int c = 0; c < KEM_N; ++c) u_ntt[i][c] = u[i][c];
+        kem_ntt(u_ntt[i]);
+    }
+    int32_t su[KEM_N];
+    for (int c = 0; c < KEM_N; ++c) su[c] = 0;
+    for (int i = 0; i < KEM_K; ++i) {
+        kem_mul_ntts(s[i], u_ntt[i], tprod);
+        for (int c = 0; c < KEM_N; ++c) su[c] = kmodq(su[c] + tprod[c]);
+    }
+    kem_intt(su);
+
+    int32_t match_bits = 0, max_noise = 0;
+    for (int c = 0; c < KEM_N; ++c) {
+        int32_t d = kmodq(v[c] - su[c]);
+        g_kem_diff[c] = kcenterq(d);
+        g_kem_msg_dec[c] = kem_decode_bit(d);
+        if (g_kem_msg_dec[c] == g_kem_msg_orig[c]) match_bits++;
+        int32_t expected = g_kem_msg_orig[c] ? KEM_Q_HALF : 0;
+        int32_t noise = kcenterq(d - expected);
+        if (noise < 0) noise = -noise;
+        if (noise > max_noise) max_noise = noise;
+    }
+
+    int32_t ok = (match_bits == KEM_N) ? 1 : 0;
+    g_kem_stats[0] = ok;
+    g_kem_stats[1] = match_bits;
+    g_kem_stats[2] = max_noise;
+    g_kem_stats[3] = KEM_Q;
+    g_kem_stats[4] = KEM_N;
+    g_kem_stats[5] = KEM_K;
+    return ok;
+}

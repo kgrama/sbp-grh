@@ -6,6 +6,7 @@
  * Strictly zero uint64_t, zero int64_t, zero float, zero double, zero LUTs.
  */
 #include "sbp_ml.h"
+#include "sbp_ai_cylinders.h"
 
 /* ========================================================================= */
 /* Internal helpers                                                          */
@@ -117,41 +118,35 @@ uint8_t sbp_ml_p8_71_sqrt(uint8_t a) {
     return sbp_ml_p8_71_pack(0u, r);
 }
 
-/* SBP8 (idx=3, lin=5) */
+/* SBP8 (msb=0x80, one=0xC0, q=0x40) — delegates to verified P07B sbp_ai_cylinders.h */
 uint8_t sbp_ml_sbp8_mul(uint8_t a, uint8_t b, int32_t *beta) {
-    sbp_ml_res_t r = sbp_ml_geo_mul(SBP_ML_SBP8_ONE, SBP_ML_SBP8_MSB, SBP_ML_SBP8_MASK,
-                                    SBP_ML_SBP8_Q, (uint32_t)a, (uint32_t)b);
-    if (beta) *beta += r.beta;
-    return (uint8_t)(r.word & SBP_ML_SBP8_MASK);
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp8();
+    return (uint8_t)sbp_ai_geo_mul(&f, (uint32_t)a, (uint32_t)b, beta);
 }
 
 uint8_t sbp_ml_sbp8_div(uint8_t a, uint8_t b, int32_t *beta) {
-    sbp_ml_res_t r = sbp_ml_geo_div(SBP_ML_SBP8_ONE, SBP_ML_SBP8_MSB, SBP_ML_SBP8_MASK,
-                                    SBP_ML_SBP8_Q, (uint32_t)a, (uint32_t)b);
-    if (beta) *beta += r.beta;
-    return (uint8_t)(r.word & SBP_ML_SBP8_MASK);
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp8();
+    return (uint8_t)sbp_ai_geo_div(&f, (uint32_t)a, (uint32_t)b, beta);
 }
 
 uint8_t sbp_ml_sbp8_add(uint8_t a, uint8_t b, int32_t *beta) {
-    sbp_ml_res_t r = sbp_ml_off_add(SBP_ML_SBP8_MSB, SBP_ML_SBP8_MASK,
-                                    SBP_ML_SBP8_MSB, (uint32_t)a, (uint32_t)b);
-    if (beta) *beta += r.beta;
-    return (uint8_t)(r.word & SBP_ML_SBP8_MASK);
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp8();
+    return (uint8_t)sbp_ai_lin_add(&f, (uint32_t)a, (uint32_t)b, beta);
 }
 
 uint8_t sbp_ml_sbp8_sub(uint8_t a, uint8_t b, int32_t *beta) {
-    sbp_ml_res_t r = sbp_ml_off_sub(SBP_ML_SBP8_MSB, SBP_ML_SBP8_MASK,
-                                    SBP_ML_SBP8_MSB, (uint32_t)a, (uint32_t)b);
-    if (beta) *beta += r.beta;
-    return (uint8_t)(r.word & SBP_ML_SBP8_MASK);
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp8();
+    return (uint8_t)sbp_ai_lin_sub(&f, (uint32_t)a, (uint32_t)b, beta);
 }
 
 uint8_t sbp_ml_sbp8_neg(uint8_t a) {
-    return (uint8_t)sbp_ml_off_neg(SBP_ML_SBP8_MSB, SBP_ML_SBP8_MASK, (uint32_t)a);
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp8();
+    return (uint8_t)sbp_ai_lin_neg(&f, (uint32_t)a);
 }
 
 uint8_t sbp_ml_sbp8_sqrt(uint8_t a) {
-    return (uint8_t)(sbp_ml_geo_sqrt(SBP_ML_SBP8_ONE, (uint32_t)a) & SBP_ML_SBP8_MASK);
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp8();
+    return (uint8_t)sbp_ai_geo_sqrt(&f, (uint32_t)a);
 }
 
 /* Polar16 (8:8) */
@@ -195,41 +190,35 @@ uint16_t sbp_ml_p16_88_sqrt(uint16_t a) {
     return sbp_ml_p16_88_pack(r, t);
 }
 
-/* SBP16 (idx=4, lin=12) */
+/* SBP16 (msb=0x8000, one=0xC000, q=0x4000) — delegates to verified P07B sbp_ai_cylinders.h */
 uint16_t sbp_ml_sbp16_mul(uint16_t a, uint16_t b, int32_t *beta) {
-    sbp_ml_res_t r = sbp_ml_geo_mul(SBP_ML_SBP16_ONE, SBP_ML_SBP16_MSB, SBP_ML_SBP16_MASK,
-                                    SBP_ML_SBP16_Q, (uint32_t)a, (uint32_t)b);
-    if (beta) *beta += r.beta;
-    return (uint16_t)(r.word & SBP_ML_SBP16_MASK);
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+    return (uint16_t)sbp_ai_geo_mul(&f, (uint32_t)a, (uint32_t)b, beta);
 }
 
 uint16_t sbp_ml_sbp16_div(uint16_t a, uint16_t b, int32_t *beta) {
-    sbp_ml_res_t r = sbp_ml_geo_div(SBP_ML_SBP16_ONE, SBP_ML_SBP16_MSB, SBP_ML_SBP16_MASK,
-                                    SBP_ML_SBP16_Q, (uint32_t)a, (uint32_t)b);
-    if (beta) *beta += r.beta;
-    return (uint16_t)(r.word & SBP_ML_SBP16_MASK);
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+    return (uint16_t)sbp_ai_geo_div(&f, (uint32_t)a, (uint32_t)b, beta);
 }
 
 uint16_t sbp_ml_sbp16_add(uint16_t a, uint16_t b, int32_t *beta) {
-    sbp_ml_res_t r = sbp_ml_off_add(SBP_ML_SBP16_MSB, SBP_ML_SBP16_MASK,
-                                    SBP_ML_SBP16_MSB, (uint32_t)a, (uint32_t)b);
-    if (beta) *beta += r.beta;
-    return (uint16_t)(r.word & SBP_ML_SBP16_MASK);
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+    return (uint16_t)sbp_ai_lin_add(&f, (uint32_t)a, (uint32_t)b, beta);
 }
 
 uint16_t sbp_ml_sbp16_sub(uint16_t a, uint16_t b, int32_t *beta) {
-    sbp_ml_res_t r = sbp_ml_off_sub(SBP_ML_SBP16_MSB, SBP_ML_SBP16_MASK,
-                                    SBP_ML_SBP16_MSB, (uint32_t)a, (uint32_t)b);
-    if (beta) *beta += r.beta;
-    return (uint16_t)(r.word & SBP_ML_SBP16_MASK);
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+    return (uint16_t)sbp_ai_lin_sub(&f, (uint32_t)a, (uint32_t)b, beta);
 }
 
 uint16_t sbp_ml_sbp16_neg(uint16_t a) {
-    return (uint16_t)sbp_ml_off_neg(SBP_ML_SBP16_MSB, SBP_ML_SBP16_MASK, (uint32_t)a);
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+    return (uint16_t)sbp_ai_lin_neg(&f, (uint32_t)a);
 }
 
 uint16_t sbp_ml_sbp16_sqrt(uint16_t a) {
-    return (uint16_t)(sbp_ml_geo_sqrt(SBP_ML_SBP16_ONE, (uint32_t)a) & SBP_ML_SBP16_MASK);
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+    return (uint16_t)sbp_ai_geo_sqrt(&f, (uint32_t)a);
 }
 
 /* ========================================================================= */
@@ -592,43 +581,37 @@ uint16_t sbp_ml_kv_dot_p8_44_to_p16_88(const uint8_t *q, const uint8_t *k, uint3
 
 void sbp_ml_softmax_sbp8(const uint8_t *logits, uint8_t *probs, uint32_t n, int32_t *beta) {
     if (n == 0u) return;
-    uint8_t max_w = logits[0];
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp8();
+    uint32_t max_w = (uint32_t)logits[0];
     for (uint32_t i = 1u; i < n; i++) if (logits[i] > max_w) max_w = logits[i];
-    uint8_t sum_off = (uint8_t)SBP_ML_SBP8_MSB;
+    uint32_t sum_off = f.msb;
     for (uint32_t i = 0u; i < n; i++) {
-        uint8_t d = sbp_ml_sbp8_sub(logits[i], max_w, beta);
-        uint32_t g = sbp_ml_switch_off_to_geo(SBP_ML_SBP8_MSB, SBP_ML_SBP8_ONE,
-                                              SBP_ML_SBP8_MSB, SBP_ML_SBP8_MASK,
-                                              SBP_ML_SBP8_Q, d, beta);
+        uint32_t d = sbp_ai_softmax_shift(&f, (uint32_t)logits[i], max_w);
+        uint32_t g = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)d);
         probs[i] = (uint8_t)g;
-        sum_off = sbp_ml_sbp8_add(sum_off, (uint8_t)g, beta);
+        sum_off = sbp_ai_softmax_accum(&f, sum_off, g, beta);
     }
-    uint32_t sum_geo = sbp_ml_switch_off_to_geo(SBP_ML_SBP8_MSB, SBP_ML_SBP8_ONE,
-                                                SBP_ML_SBP8_MSB, SBP_ML_SBP8_MASK,
-                                                SBP_ML_SBP8_Q, sum_off, beta);
+    uint32_t sum_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)sum_off);
     for (uint32_t i = 0u; i < n; i++) {
-        probs[i] = sbp_ml_sbp8_div(probs[i], (uint8_t)sum_geo, beta);
+        probs[i] = (uint8_t)sbp_ai_softmax_norm(&f, (uint32_t)probs[i], sum_geo, beta);
     }
 }
 
 void sbp_ml_softmax_sbp16(const uint16_t *logits, uint16_t *probs, uint32_t n, int32_t *beta) {
     if (n == 0u) return;
-    uint16_t max_w = logits[0];
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+    uint32_t max_w = (uint32_t)logits[0];
     for (uint32_t i = 1u; i < n; i++) if (logits[i] > max_w) max_w = logits[i];
-    uint16_t sum_off = (uint16_t)SBP_ML_SBP16_MSB;
+    uint32_t sum_off = f.msb;
     for (uint32_t i = 0u; i < n; i++) {
-        uint16_t d = sbp_ml_sbp16_sub(logits[i], max_w, beta);
-        uint32_t g = sbp_ml_switch_off_to_geo(SBP_ML_SBP16_MSB, SBP_ML_SBP16_ONE,
-                                              SBP_ML_SBP16_MSB, SBP_ML_SBP16_MASK,
-                                              SBP_ML_SBP16_Q, d, beta);
+        uint32_t d = sbp_ai_softmax_shift(&f, (uint32_t)logits[i], max_w);
+        uint32_t g = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)d);
         probs[i] = (uint16_t)g;
-        sum_off = sbp_ml_sbp16_add(sum_off, (uint16_t)g, beta);
+        sum_off = sbp_ai_softmax_accum(&f, sum_off, g, beta);
     }
-    uint32_t sum_geo = sbp_ml_switch_off_to_geo(SBP_ML_SBP16_MSB, SBP_ML_SBP16_ONE,
-                                                SBP_ML_SBP16_MSB, SBP_ML_SBP16_MASK,
-                                                SBP_ML_SBP16_Q, sum_off, beta);
+    uint32_t sum_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)sum_off);
     for (uint32_t i = 0u; i < n; i++) {
-        probs[i] = sbp_ml_sbp16_div(probs[i], (uint16_t)sum_geo, beta);
+        probs[i] = (uint16_t)sbp_ai_softmax_norm(&f, (uint32_t)probs[i], sum_geo, beta);
     }
 }
 
