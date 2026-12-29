@@ -80,7 +80,8 @@ function sideNav(r) {
   if (r.tab === "crypto") {
     return `<div class="side-h">Cryptography</div>` +
       sideLink("#crypto/sha256-pde", "", "1. Secret Fingerprint (SHA-256)", !r.view || r.view === "sha256-pde") +
-      sideLink("#crypto/falcon-pq", "", "2. Unforgeable Seal (Falcon)", r.view === "falcon-pq");
+      sideLink("#crypto/falcon-pq", "", "2. Unforgeable Seal (Falcon)", r.view === "falcon-pq") +
+      sideLink("#crypto/ml-kem", "", "3. Shared Secret (ML-KEM)", r.view === "ml-kem");
   }
   if (r.tab === "hpc") {
     return `<div class="side-h">HPC &amp; Accelerators</div>` +

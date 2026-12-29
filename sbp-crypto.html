@@ -91,6 +91,7 @@
     <div class="side-h">Cryptography</div>
     <a href="#sha256-pde">1. Secret Fingerprint</a>
     <a href="#falcon-pq">2. Unforgeable Seal</a>
+    <a href="#ml-kem">3. Shared Secret (Kyber)</a>
     <div class="side-h">Chapters</div>
     <a href="sbp-arduino.html">← Robots &amp; Chips</a>
     <a href="sbp-microcode.html">Next: Hardware Core →</a>
@@ -181,6 +182,43 @@
     </div>
   </section>
 
+  <p class="story-bridge">Seals prove who sent a message. Next, see how two friends agree on a <strong>secret key</strong> in public using noisy whole-number puzzles — even future quantum computers can’t guess it.</p>
+
+  <!-- Lab 3: ML-KEM-512 / Kyber (FIPS 203) -->
+  <section class="panel" id="ml-kem" aria-labelledby="kem-h">
+    <div class="kicker">Step 3 of 3 · Shared Secret · ML-KEM / Kyber (FIPS 203)</div>
+    <h2 id="kem-h">ML-KEM (Kyber): Agree on a Secret Key Through Static Noise</h2>
+    <p class="lead"><strong>ML-KEM (Kyber)</strong> lets two friends lock a <strong>256-switch secret key</strong> inside a tiny bit of math noise, so only the friend with the matching key can wipe away the noise and read all 256 switches. Click <strong>New Key Exchange</strong> to test a fresh secret, or <strong>Mess With Message</strong> to watch it spot tampering.</p>
+    <div class="lab-grid">
+      <div>
+        <canvas id="kem-canvas" class="lab-canvas" width="420" height="270" aria-label="ML-KEM 256 recovered coefficients showing 0 and 1 clusters separated by noise margin"></canvas>
+        <div class="legend">
+          <span><i class="dot" style="background:#38bdf8"></i>Switch = 0 (near 0)</span>
+          <span><i class="dot" style="background:#34d399"></i>Switch = 1 (near 1665)</span>
+          <span><i class="dot" style="background:#ef4444"></i>Tampered / flipped</span>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="btn-row">
+          <button type="button" class="go-btn" id="kem-new">New Key Exchange</button>
+          <button type="button" class="preset-btn" id="kem-ok">Clean Message</button>
+          <button type="button" class="preset-btn" id="kem-t1">Flip 1 Switch</button>
+          <button type="button" class="preset-btn" id="kem-t2">Mess With 32</button>
+        </div>
+        <div style="margin-top:2px">Status: <span id="kem-status" class="badge-ok">KEYS MATCH ✓</span></div>
+        <div class="kpis">
+          <div class="kpi"><div class="k">Matched Switches</div><div class="v" id="kem-bits">—</div></div>
+          <div class="kpi"><div class="k">Biggest Noise</div><div class="v" id="kem-noise">—</div></div>
+          <div class="kpi"><div class="k">Safe Limit</div><div class="v">831</div></div>
+          <div class="kpi"><div class="k">Wraps At</div><div class="v" id="kem-q">3,329</div></div>
+        </div>
+        <details class="tech-drawer"><summary>Technical details</summary>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Real <strong>ML-KEM-512 / Kyber</strong> ring arithmetic over <code>ℤ<sub>3329</sub>[x]/(x<sup>256</sup> + 1)</code> (<code>k = 2</code>, <code>ζ = 17</code>, <code>128⁻¹ = 3303 mod 3329</code>) inside freestanding <code>sdk/wasm/crypto_sbp.wasm</code> (zero float/double/libm), backed by <code>engine/P07I_MLKEMCylinder.v</code> (0 <code>Admitted</code>/<code>Axiom</code>/<code>R</code>). Implements 7-layer Cooley–Tukey / Gentleman–Sande incomplete NTT/INTT, degree-2 <code>BaseCaseMultiply</code>, <code>t = A·s + e</code>, <code>u = Aᵀ·r + e₁</code>, <code>v = tᵀ·r + e₂ + 1665·m</code>, and exact decode window <code>[833, 2497] → 1</code> (proven zero-error for <code>|e| ≤ 831</code>). <strong>Honest note:</strong> Uses an LCG for demo <code>A</code>/<code>CBD₂</code> sampling; production FIPS 203 uses SHAKE-128/256 XOF, ciphertext compression, and the Fujisaki–Okamoto implicit-rejection transform.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
   <section class="next-chapter" aria-label="Next chapter">
     <div>
       <div class="nc-label">Next Chapter</div>
@@ -195,7 +233,7 @@
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  let cr = null, shaFlipBit = 0, falTamper = 0;
+  let cr = null, shaFlipBit = 0, falTamper = 0, kemSeed = 42, kemTamper = 0;
 
   const toHex = (arr) => Array.from(arr).map(v => (v >>> 0).toString(16).padStart(8, "0")).join("");
 
@@ -339,6 +377,49 @@
     ctx.fillText("Number Wheel", rx0 + 26, ry0 - 5);
   };
 
+  const drawKem = () => {
+    if (!cr) return;
+    const ok = cr.kem_run(kemSeed, kemTamper);
+    const buf = cr.memory.buffer;
+    const orig = new Int32Array(buf, cr.kem_msg_orig_ptr(), 256);
+    const dec = new Int32Array(buf, cr.kem_msg_dec_ptr(), 256);
+    const diff = new Int32Array(buf, cr.kem_diff_ptr(), 256);
+    const st = new Int32Array(buf, cr.kem_stats_ptr(), 6);
+
+    const badge = $("kem-status");
+    badge.textContent = ok ? "KEYS MATCH ✓" : "MISMATCH CAUGHT";
+    badge.className = ok ? "badge-ok" : "badge-bad";
+    $("kem-bits").textContent = st[1] + " / 256";
+    $("kem-noise").textContent = String(st[2]);
+    $("kem-q").textContent = Number(st[3]).toLocaleString();
+
+    const cv = $("kem-canvas"), ctx = cv.getContext("2d");
+    const w = cv.width, h = cv.height;
+    ctx.fillStyle = "#0b1220";
+    ctx.fillRect(0, 0, w, h);
+
+    const gx0 = 14, gy0 = 24, gw = w - 28, gh = h - 42;
+    ctx.fillStyle = "#0f172a"; ctx.fillRect(gx0, gy0, gw, gh);
+    ctx.strokeStyle = "rgba(148,163,184,0.25)"; ctx.strokeRect(gx0, gy0, gw, gh);
+
+    // Map signed centered residue [-1664, 1665] vertically (0 near bottom, +/-1664 near top)
+    const yOf = (val) => gy0 + gh - (Math.abs(val) / 1665) * (gh - 12) - 6;
+    // Decision threshold line at 833
+    const yThr = yOf(833);
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "rgba(245,158,11,0.55)";
+    ctx.beginPath(); ctx.moveTo(gx0, yThr); ctx.lineTo(gx0 + gw, yThr); ctx.stroke(); ctx.restore();
+
+    for (let i = 0; i < 256; i++) {
+      const x = gx0 + (i / 255) * (gw - 6) + 3;
+      const y = yOf(diff[i]);
+      const match = orig[i] === dec[i];
+      ctx.fillStyle = !match ? "#ef4444" : (orig[i] ? "#34d399" : "#38bdf8");
+      ctx.beginPath(); ctx.arc(x, y, match ? 2.2 : 3.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(226,232,240,0.9)"; ctx.font = "10px ui-monospace,monospace";
+    ctx.fillText("256 Secret Switches (|v - s·u| mod 3329; dashed = 833 cutoff)", gx0 + 4, gy0 - 7);
+  };
+
   $("sha-run").addEventListener("click", () => { shaFlipBit = (shaFlipBit + 1) & 15; drawSha(); });
   $("sha-msg").addEventListener("input", () => { drawSha(); drawFalcon(); });
   document.querySelectorAll("[data-sha-msg]").forEach((b) => b.addEventListener("click", () => {
@@ -355,8 +436,12 @@
   $("fal-ok").addEventListener("click", () => { falTamper = 0; drawFalcon(); });
   $("fal-tmsg").addEventListener("click", () => { falTamper = 1; drawFalcon(); });
   $("fal-tsig").addEventListener("click", () => { falTamper = 2; drawFalcon(); });
+  $("kem-new").addEventListener("click", () => { kemSeed = (kemSeed + 7919) | 0; kemTamper = 0; drawKem(); });
+  $("kem-ok").addEventListener("click", () => { kemTamper = 0; drawKem(); });
+  $("kem-t1").addEventListener("click", () => { kemTamper = 1; drawKem(); });
+  $("kem-t2").addEventListener("click", () => { kemTamper = 2; drawKem(); });
 
-  fetch("sdk/wasm/crypto_sbp.wasm?v=2")
+  fetch("sdk/wasm/crypto_sbp.wasm?v=3")
     .then((r) => r.arrayBuffer())
     .then((b) => WebAssembly.instantiate(b, {}))
     .then((m) => {
@@ -366,6 +451,7 @@
       cr.fal_keygen(42);
       cr.fal_sign(len);
       drawFalcon();
+      drawKem();
     })
     .catch((err) => console.error("crypto_sbp.wasm load failed:", err));
 })();
