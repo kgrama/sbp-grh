@@ -14,7 +14,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include "sbp_flash_attn.h"
+#include "sbp_ai_kernel.h"
 
 int main(void) {
     sbp_ai_fmt_t f16 = sbp_ai_fmt_sbp16();

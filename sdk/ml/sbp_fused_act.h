@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include "sbp_ml.h"
-#include "sbp_ai_cylinders.h"
+#include "sbp_ai_kernel.h"
 
 #ifdef __cplusplus
 extern "C" {

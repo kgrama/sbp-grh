@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include "sbp_ml.h"
-#include "sbp_ai_cylinders.h"
+#include "sbp_ai_kernel.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -22,7 +22,9 @@ static inline void sbp_softmax_sink_sbp16(const uint16_t *scores, uint16_t sink_
     uint32_t max_w = (uint32_t)sink_score;
     for (uint32_t i = 0u; i < n; i++) if (scores[i] > max_w) max_w = scores[i];
     uint32_t sd = sbp_ai_softmax_shift(&f, (uint32_t)sink_score, max_w);
-    uint32_t sum_off = sd;
+    uint32_t sg = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)sd);
+    if (sg < f.msb || sg > f.top) sg = 0u;
+    uint32_t sum_off = sbp_ai_softmax_accum(&f, f.msb, sg, beta);
     for (uint32_t i = 0u; i < n; i++) {
         uint32_t d = sbp_ai_softmax_shift(&f, (uint32_t)scores[i], max_w);
         uint32_t g = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)d);
@@ -50,7 +52,8 @@ static inline uint16_t sbp_clamped_swiglu_sbp16(uint16_t x, uint16_t g,
     uint16_t xc = sbp_clamp_sbp16(x, x_lo, x_hi);
     uint16_t sg = sbp_ml_silu_sbp16(gc, beta);
     uint32_t xp1 = sbp_ai_lin_add(&f, (uint32_t)xc, f.msb + 1u, beta);
-    return (uint16_t)sbp_ai_geo_mul(&f, (uint32_t)sg, xp1, beta);
+    uint32_t xp1_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)xp1);
+    return (uint16_t)sbp_ai_geo_mul(&f, (uint32_t)sg, xp1_geo, beta);
 }
 
 /* 3. Partial RoPE pairing helpers (split-half NEOX/MROPE vs adjacent NORM) */

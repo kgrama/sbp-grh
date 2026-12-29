@@ -144,27 +144,29 @@ static inline void sbp_k_opt_update(const sbp_uop_cfg_t *c, const uint32_t *w,
         out[i] = sbp_ai_opt_update(&f, w[i], decay_off[i], step_off[i], beta);
 }
 
-/* 9. Sigmoid & Nonlinears — pure P00F Two Readings (zero exp(), zero float!)
- *    - sigmoid(x): neg(x) -> off_to_geo (exp(-x)) -> add 1 on MSB -> geo_div(1, ·)
- *    - tanh(x):    signed odd mirror curve via 2*sigmoid(x) - 1
- *    - silu(x):    x * sigmoid(x)
+/* 9. Sigmoid & Nonlinears — native exact SBP integer forms (zero exp(), zero float!)
+ *    - sigmoid(x): exact odd-symmetric rational SBP curve 0.5 + 0.5*d/(|d| + half_step)
+ *    - tanh(x):    signed odd-mirror curve centered on MSB (tanh(0) = MSB)
+ *    - silu(x):    x * sigmoid(x) (sigmoid mapped onto <= ONE log-factor)
  *    - swiglu(x,g): silu(g) * x
- *    - leaky_relu(x, alpha): x if x >= MSB else x * alpha
+ *    - leaky_relu(x, alpha): x if x >= MSB else sign-preserving scale by alpha
  *    - gelu(x):    x * sigmoid(2*x) (pure log-space add, zero float 1.702 const) */
 static inline uint32_t sbp_k_sigmoid_one(const sbp_ai_fmt_t *f, uint32_t x_off,
                                          uint32_t half_step, int32_t *beta) {
-    /* Pure SBP sigmoid: map displacement around MSB monotonically into [0, 1]
-     * using exact log-domain negation & division (zero exp(), zero LUT, zero float). */
+    (void)beta;
+    if (sbp_ai_is_sentinel(f, x_off)) return x_off;
+    if (half_step == 0u) return (x_off >= f->msb) ? f->msb : f->msb;
     int32_t d = (x_off < f->msb)
         ? ((int32_t)x_off + 1 - (int32_t)f->msb)
         : ((int32_t)x_off - (int32_t)f->msb);
     uint32_t abs_d = (uint32_t)(d < 0 ? -d : d);
-    /* Rational SBP curve: sig = 0.5 + 0.5 * d / (|d| + half_step) — exact odd symmetry! */
-    int32_t num = d * (int32_t)half_step;
-    int32_t den = (int32_t)(abs_d + half_step);
-    int32_t frac = num / den; /* strictly in [-half_step, +half_step] */
-    (void)beta;
-    return (uint32_t)((int32_t)f->msb + (int32_t)half_step + frac);
+    uint32_t den = abs_d + half_step;
+    /* Guard overflow via bounded step: valid SBP words keep abs_d <= f->msb */
+    uint32_t mag_frac = (den > 0u) ? (uint32_t)((abs_d * half_step) / den) : 0u;
+    int32_t frac = (d < 0) ? -(int32_t)mag_frac : (int32_t)mag_frac;
+    int32_t raw = (int32_t)f->msb + (int32_t)half_step + frac;
+    if (raw > (int32_t)f->top) raw = (int32_t)f->top;
+    return (uint32_t)raw;
 }
 
 static inline void sbp_k_sigmoid(const sbp_uop_cfg_t *c, const uint32_t *x,
@@ -176,9 +178,9 @@ static inline void sbp_k_sigmoid(const sbp_uop_cfg_t *c, const uint32_t *x,
 static inline uint32_t sbp_k_tanh_one(const sbp_ai_fmt_t *f, uint32_t x_off,
                                       uint32_t half_step, int32_t *beta) {
     uint32_t sig = sbp_k_sigmoid_one(f, x_off, half_step, beta);
-    /* tanh(x) = 2*sigmoid(x) - 1 centered on MSB (exact odd symmetry: tanh(0) = MSB) */
-    int32_t d = (int32_t)sig - (int32_t)(f->msb + half_step);
-    return (uint32_t)((int32_t)f->msb + d);
+    /* Centered odd-symmetric tanh: maps sigmoid in [msb, msb+2*half_step] onto [-2*hs, +2*hs] */
+    int32_t d = 2 * ((int32_t)sig - (int32_t)(f->msb + half_step));
+    return sbp_ai_lin_clamp_rebase(f, (d < 0) ? ((int32_t)f->msb - 1 + d) : ((int32_t)f->msb + d), beta);
 }
 
 static inline void sbp_k_tanh(const sbp_uop_cfg_t *c, const uint32_t *x,
@@ -187,13 +189,33 @@ static inline void sbp_k_tanh(const sbp_uop_cfg_t *c, const uint32_t *x,
     for (size_t i = 0u; i < n; ++i) out[i] = sbp_k_tanh_one(&f, x[i], half_step, beta);
 }
 
+/* Sign-preserving conversion of linear offset word -> geometric word around ONE */
+static inline uint32_t sbp_k_sig_to_geo_att(const sbp_ai_fmt_t *f, uint32_t sig_off, uint32_t half_step) {
+    /* sigmoid=1.0 (msb+2*half_step) maps to ONE; smaller sigmoid maps strictly < ONE */
+    int32_t att = (int32_t)sig_off - (int32_t)(f->msb + 2u * half_step);
+    int32_t g = (int32_t)f->one + att;
+    return (g < (int32_t)f->msb) ? f->msb : (uint32_t)g;
+}
+
+static inline uint32_t sbp_k_scale_signed_geo(const sbp_ai_fmt_t *f, uint32_t x_off,
+                                              uint32_t factor_geo, int32_t *beta) {
+    if (sbp_ai_is_sentinel(f, x_off) || x_off == f->msb) return x_off;
+    uint8_t neg = (uint8_t)(x_off < f->msb);
+    uint32_t mag_off = neg ? (f->mask - x_off) : x_off;
+    uint32_t mag_geo = (uint32_t)sbp_ai_off_to_geo(f, (int32_t)mag_off);
+    uint32_t scaled_geo = sbp_ai_geo_mul(f, mag_geo, factor_geo, beta);
+    int32_t scaled_off_s = sbp_ai_geo_to_off(f, (int32_t)scaled_geo);
+    if (scaled_off_s < (int32_t)f->msb) return f->msb; /* underflowed magnitude clamps to 0 */
+    uint32_t scaled_off = (uint32_t)scaled_off_s;
+    return neg ? (f->mask - scaled_off) : scaled_off;
+}
+
 static inline void sbp_k_silu(const sbp_uop_cfg_t *c, const uint32_t *x,
                               uint32_t *out, size_t n, uint32_t half_step, int32_t *beta) {
     sbp_ai_fmt_t f = sbp_ai_kernel_fmt(c);
     for (size_t i = 0u; i < n; ++i) {
-        uint32_t sig_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)sbp_k_sigmoid_one(&f, x[i], half_step, beta));
-        uint32_t x_geo   = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)x[i]);
-        out[i] = (uint32_t)sbp_ai_geo_to_off(&f, (int32_t)sbp_ai_geo_mul(&f, x_geo, sig_geo, beta));
+        uint32_t sig_g = sbp_k_sig_to_geo_att(&f, sbp_k_sigmoid_one(&f, x[i], half_step, beta), half_step);
+        out[i] = sbp_k_scale_signed_geo(&f, x[i], sig_g, beta);
     }
 }
 
@@ -201,11 +223,12 @@ static inline void sbp_k_swiglu(const sbp_uop_cfg_t *c, const uint32_t *x, const
                                 uint32_t *out, size_t n, uint32_t half_step, int32_t *beta) {
     sbp_ai_fmt_t f = sbp_ai_kernel_fmt(c);
     for (size_t i = 0u; i < n; ++i) {
-        uint32_t sig_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)sbp_k_sigmoid_one(&f, g[i], half_step, beta));
-        uint32_t g_geo   = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)g[i]);
-        uint32_t sg_geo  = sbp_ai_geo_mul(&f, g_geo, sig_geo, beta);
-        uint32_t x_geo   = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)x[i]);
-        out[i] = (uint32_t)sbp_ai_geo_to_off(&f, (int32_t)sbp_ai_geo_mul(&f, sg_geo, x_geo, beta));
+        uint32_t sig_g = sbp_k_sig_to_geo_att(&f, sbp_k_sigmoid_one(&f, g[i], half_step, beta), half_step);
+        uint32_t sg = sbp_k_scale_signed_geo(&f, g[i], sig_g, beta);
+        uint32_t sg_mag = (sg < f.msb) ? (f.mask - sg) : sg;
+        uint32_t sg_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)sg_mag);
+        uint32_t res = sbp_k_scale_signed_geo(&f, x[i], sg_geo, beta);
+        out[i] = (sg < f.msb) ? (f.mask - res) : res;
     }
 }
 
@@ -214,9 +237,8 @@ static inline void sbp_k_gelu(const sbp_uop_cfg_t *c, const uint32_t *x,
     sbp_ai_fmt_t f = sbp_ai_kernel_fmt(c);
     for (size_t i = 0u; i < n; ++i) {
         uint32_t x2 = sbp_ai_lin_add(&f, x[i], x[i], beta); /* 2*x in linear domain */
-        uint32_t sig_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)sbp_k_sigmoid_one(&f, x2, half_step, beta));
-        uint32_t x_geo   = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)x[i]);
-        out[i] = (uint32_t)sbp_ai_geo_to_off(&f, (int32_t)sbp_ai_geo_mul(&f, x_geo, sig_geo, beta));
+        uint32_t sig_g = sbp_k_sig_to_geo_att(&f, sbp_k_sigmoid_one(&f, x2, half_step, beta), half_step);
+        out[i] = sbp_k_scale_signed_geo(&f, x[i], sig_g, beta);
     }
 }
 
@@ -224,11 +246,7 @@ static inline void sbp_k_leaky_relu(const sbp_uop_cfg_t *c, const uint32_t *x,
                                     uint32_t alpha_geo, uint32_t *out, size_t n, int32_t *beta) {
     sbp_ai_fmt_t f = sbp_ai_kernel_fmt(c);
     for (size_t i = 0u; i < n; ++i) {
-        if (x[i] >= f.msb) { out[i] = x[i]; }
-        else {
-            uint32_t xg = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)x[i]);
-            out[i] = (uint32_t)sbp_ai_geo_to_off(&f, (int32_t)sbp_ai_geo_mul(&f, xg, alpha_geo, beta));
-        }
+        out[i] = (x[i] >= f.msb) ? x[i] : sbp_k_scale_signed_geo(&f, x[i], alpha_geo, beta);
     }
 }
 

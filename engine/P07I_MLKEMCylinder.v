@@ -10,7 +10,7 @@
  *    - Cooley-Tukey forward / Gentleman-Sande inverse NTT butterfly round-trip:
  *      gs_bf (ct_bf (u, v, z), z_inv) = (2*u mod q, 2*v mod q).
  *    - Message bit encode/decode & exact noise-margin recovery theorem:
- *      for any bit m in {0, 1} and any total noise |e| <= 832 (< q/4),
+ *      for any bit m in {0, 1} and any total noise |e| <= 831 (< q/4),
  *      kem_decode_bit (kem_add (kem_encode_bit m) e) = m.
  *    - Encapsulation/Decapsulation algebraic cancellation:
  *      v - s*u = (t*r - s*A^T*r) + e2 - s*e1 + q_half*m = e_total + q_half*m (mod q).

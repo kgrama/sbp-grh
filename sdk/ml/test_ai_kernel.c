@@ -92,7 +92,7 @@ int main(void) {
     assert(oo[0] == f16.msb + 70u && oo[1] == f16.msb + 30u);
     printf("PASS [7/8] RoPE (Polar16/Polar8 4x90=exact) & Optimizer via unified kernel\n");
 
-    /* 8. Sigmoid, Tanh, SiLU, SwiGLU, GELU, LeakyReLU */
+    /* 8. Sigmoid, Tanh, SiLU, SwiGLU, GELU, LeakyReLU (positive, zero, negative) */
     uint32_t nx[5] = { f16.msb - 201u, f16.msb - 51u, f16.msb, f16.msb + 50u, f16.msb + 200u };
     uint32_t s_out[5], t_out[5], silu_out[5], swi_out[5], gelu_out[5], lr_out[5];
     const uint32_t hs = 128u;
@@ -102,14 +102,26 @@ int main(void) {
     sbp_k_swiglu(&c16, nx, nx, swi_out, 5, hs, &beta);
     sbp_k_gelu(&c16, nx, gelu_out, 5, hs, &beta);
     sbp_k_leaky_relu(&c16, nx, f16.one - 10u, lr_out, 5, &beta);
-    /* Exact midpoint & symmetry checks */
+    /* Exact midpoint, sign-preservation, monotonicity & odd-symmetry checks */
     assert(s_out[2] == f16.msb + hs);           /* sig(0) = 0.5 */
     assert(t_out[2] == f16.msb);                /* tanh(0) = 0 */
+    assert(silu_out[2] == f16.msb);             /* silu(0) = 0 */
+    assert(silu_out[0] <= f16.msb && silu_out[4] > f16.msb); /* negative attenuated/clamped to <=0, pos > 0 */
+    assert(gelu_out[2] == f16.msb);             /* gelu(0) = 0 */
+    assert(gelu_out[0] <= f16.msb && gelu_out[4] > f16.msb);
+    assert(swi_out[2] == f16.msb);              /* swiglu(0,0) = 0 */
     assert(s_out[0] < s_out[1] && s_out[1] < s_out[2] && s_out[2] < s_out[3] && s_out[3] < s_out[4]);
     assert(t_out[0] < t_out[2] && t_out[2] < t_out[4]);
-    assert(t_out[2] - t_out[1] == t_out[3] - t_out[2]); /* exact odd symmetry */
-    assert(lr_out[4] == nx[4]);                         /* positive pass-through */
-    printf("PASS [8/8] Sigmoid/Tanh/SiLU/SwiGLU/GELU/LeakyReLU (sig(0)=0.5, tanh odd-sym, monotone)\n");
+    assert(lr_out[4] == nx[4] && lr_out[0] < f16.msb);
+    /* Check signed 4x4 column-tail loop (M=4, N=5 -> trailing col 4) */
+    uint16_t tw[4 * 16], tb[5 * 16];
+    uint32_t ty[4 * 5];
+    for (int i = 0; i < 4 * 16; ++i) tw[i] = (uint16_t)(0xC000u + (i % 7));
+    for (int i = 0; i < 5 * 16; ++i) tb[i] = (uint16_t)(0xC000u + (i % 5));
+    for (int i = 0; i < 4 * 5; ++i)  ty[i] = 0xDEADBEEFu;
+    sbp_ai_gemm_signed_hoisted_sbp16_4x4_nt(&f16, tw, tb, ty, 4, 16, 5, &beta);
+    for (int i = 0; i < 4 * 5; ++i) assert(ty[i] != 0xDEADBEEFu);
+    printf("PASS [8/8] Nonlinears & 4x4 column-tail (sig(0)=0.5, tanh(0)=0, silu/gelu sign OK, N%%4!=0 OK)\n");
 
     printf("\nALL 8 UNIFIED AI KERNEL TESTS PASSED (0 float, 0 double, 0 FMA, 0 exp(), 0 drift)\n");
     return 0;

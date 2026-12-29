@@ -3,7 +3,7 @@
  */
 #include <assert.h>
 #include <stdio.h>
-#include "sbp_ai_cylinders_simd.h"
+#include "sbp_ai_kernel.h"
 
 #define N 37 /* intentionally non-multiple of 8/16 to exercise tail loops */
 

@@ -14,7 +14,7 @@
  *   In IEEE-754 FlashAttention, online rescaling computes exp(m_prev - m_new)
  *   inside every tile. In SBP Two Readings, (m_prev - m_new) shifted from MSB
  *   to ONE IS the geometric rescaling factor alpha — zero exp(), zero log(),
- *   zero float, zero double, zero uint64_t, zero O(N^2) attention matrix!
+ *   zero float, zero double, zero O(N^2) attention matrix!
  *
  * License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
  * Copyright (c) 2026 kgrama. No patent license is granted.
@@ -213,6 +213,7 @@ static inline void sbp_flash_attn_polar_row(uint8_t wr, uint8_t wt,
     int32_t o_rho_acc[64];
     int32_t o_th_acc[64];
     uint32_t d_use = (d > 64u) ? 64u : d;
+    for (uint32_t c = d_use; c < d; ++c) o_out[c] = 0ULL;
     for (uint32_t c = 0u; c < d_use; ++c) { o_rho_acc[c] = 0; o_th_acc[c] = 0; }
 
     for (uint32_t base = 0u; base < n_kv; base += tile_k) {

@@ -8,7 +8,7 @@
  */
 #include <assert.h>
 #include <stdio.h>
-#include "sbp_ai_cylinders.h"
+#include "sbp_ai_kernel.h"
 
 int main(void) {
     sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();

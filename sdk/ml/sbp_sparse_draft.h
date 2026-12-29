@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "sbp_ml.h"
-#include "sbp_ai_cylinders.h"
+#include "sbp_ai_kernel.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -139,7 +139,7 @@ static inline void sbp_sparse_draft_step_sbp16(sbp_sparse_draft_t *sd,
         }
         next_h[i] = (uint16_t)acc;
     }
-    if (sd) { sd->steps++; sd->drafted++; }
+    if (sd) { sd->steps++; if (use_sparse) sd->drafted++; }
 }
 
 #ifdef __cplusplus
