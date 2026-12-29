@@ -72,12 +72,19 @@ static inline uint32_t sbp_ai_lin_clamp_rebase(const sbp_ai_fmt_t *f, int32_t ra
 }
 
 static inline uint32_t sbp_ai_lin_add(const sbp_ai_fmt_t *f, uint32_t a, uint32_t b, int32_t *beta) {
-    int32_t raw = (int32_t)a + (int32_t)b - (int32_t)f->msb;
+    /* Exact P00F virtual sign-mirror flanks: +0 = msb, -0 = msb - 1 */
+    int32_t da = (a < f->msb) ? ((int32_t)a + 1 - (int32_t)f->msb) : ((int32_t)a - (int32_t)f->msb);
+    int32_t db = (b < f->msb) ? ((int32_t)b + 1 - (int32_t)f->msb) : ((int32_t)b - (int32_t)f->msb);
+    int32_t d = da + db;
+    int32_t raw = (d < 0) ? ((int32_t)f->msb - 1 + d) : ((int32_t)f->msb + d);
     return sbp_ai_lin_clamp_rebase(f, raw, beta);
 }
 
 static inline uint32_t sbp_ai_lin_sub(const sbp_ai_fmt_t *f, uint32_t a, uint32_t b, int32_t *beta) {
-    int32_t raw = (int32_t)a - (int32_t)b + (int32_t)f->msb;
+    int32_t da = (a < f->msb) ? ((int32_t)a + 1 - (int32_t)f->msb) : ((int32_t)a - (int32_t)f->msb);
+    int32_t db = (b < f->msb) ? ((int32_t)b + 1 - (int32_t)f->msb) : ((int32_t)b - (int32_t)f->msb);
+    int32_t d = da - db;
+    int32_t raw = (d < 0) ? ((int32_t)f->msb - 1 + d) : ((int32_t)f->msb + d);
     return sbp_ai_lin_clamp_rebase(f, raw, beta);
 }
 

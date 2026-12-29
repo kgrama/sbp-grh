@@ -72,7 +72,7 @@ int main(void) {
     assert(sbp_ai_opt_update(&f, w, f.msb, f.msb, &beta) == w);
     int32_t d1 = (int32_t)sbp_ai_opt_update(&f, w, f.msb, g, &beta) - (int32_t)w;
     int32_t d2 = (int32_t)sbp_ai_opt_update(&f, w, f.msb, sbp_ai_lin_neg(&f, g), &beta) - (int32_t)w;
-    assert(d1 == -40 && d2 == 41); /* 1-LSB virtual sign mirror (msb vs msb-1) */
+    assert(d1 == -40 && d2 == 40); /* exact P00F virtual sign-mirror symmetry */
 
     printf("test_ai_cylinders: ALL 8 P07B AI CYLINDER CHECKS PASSED (beta=%d)\n", beta);
     return 0;

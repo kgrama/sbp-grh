@@ -8,6 +8,7 @@
 
 #include <stdint.h>
 #include "sbp_ml.h"
+#include "sbp_ai_cylinders.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -21,20 +22,23 @@ static inline void sbp_fused_add_rmsnorm_sbp16(const uint16_t *a,
                                                uint16_t eps,
                                                int32_t *beta) {
     if (n == 0u) return;
-    uint16_t sum_sq = (uint16_t)SBP_ML_SBP16_MSB;
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+    uint32_t sum_sq = f.msb;
     for (uint32_t i = 0u; i < n; i++) {
-        uint16_t s = sbp_ml_sbp16_add(a[i], b[i], beta);
-        out[i] = s;
-        uint16_t sq = sbp_ml_sbp16_mul(s, s, beta);
-        sum_sq = sbp_ml_sbp16_add(sum_sq, sq, beta);
+        uint32_t s = sbp_ai_lin_add(&f, (uint32_t)a[i], (uint32_t)b[i], beta);
+        out[i] = (uint16_t)s;
+        sum_sq = sbp_ai_dense_mac(&f, sum_sq, s, s, beta);
     }
-    uint16_t inv_n = sbp_ml_sbp16_div((uint16_t)SBP_ML_SBP16_ONE,
-                                      (uint16_t)(SBP_ML_SBP16_ONE + (n & 0x0FFFu)), beta);
-    uint16_t mean_sq = sbp_ml_sbp16_add(sbp_ml_sbp16_mul(sum_sq, inv_n, beta), eps, beta);
-    uint16_t inv_rms = sbp_ml_sbp16_div((uint16_t)SBP_ML_SBP16_ONE, sbp_ml_sbp16_sqrt(mean_sq), beta);
+    /* Explicit off->geo switch before halving sqrt & scaling */
+    int32_t mean_disp = ((int32_t)sum_sq - (int32_t)f.msb) / (int32_t)n;
+    uint32_t mean_off = sbp_ai_lin_add(&f, (uint32_t)((int32_t)f.msb + mean_disp), (uint32_t)eps, beta);
+    uint32_t mean_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)mean_off);
+    uint32_t rms_geo  = sbp_ai_geo_sqrt(&f, mean_geo);
+    uint32_t inv_rms  = sbp_ai_geo_div(&f, f.one, rms_geo, beta);
     for (uint32_t i = 0u; i < n; i++) {
-        uint16_t nrm = sbp_ml_sbp16_mul(out[i], inv_rms, beta);
-        out[i] = w ? sbp_ml_sbp16_mul(nrm, w[i], beta) : nrm;
+        uint32_t x_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)out[i]);
+        uint32_t gamma = w ? (uint32_t)w[i] : f.one;
+        out[i] = (uint16_t)sbp_ai_rmsnorm_scale(&f, x_geo, inv_rms, gamma, beta);
     }
 }
 

@@ -99,7 +99,7 @@
     <a class="side-a" href="#chem-md">6. Bouncing Atoms</a>
     <a class="side-a" href="#chem-eq">7. Acid &amp; Enzymes</a>
     <div class="side-h">Biology Labs</div>
-    <a class="side-a" href="#alphafold">8. Protein Fold (AlphaFold)</a>
+    <a class="side-a" href="#alphafold">8. AlphaFold × AlphaSeq</a>
     <div class="side-h">Fluids &amp; Gravity</div>
     <a class="side-a" href="#fluid-flow">9. Fluid Flow Tunnel</a>
     <a class="side-a" href="#kerr-nbody">10. Spinning Black Hole (9 Bodies)</a>
@@ -121,7 +121,7 @@
       <a class="next-pill" href="#protostar">Baby Star Collapse ↓</a>
       <a class="next-pill" href="#fusion-field">Fusion Donut (W7-X) ↓</a>
       <a class="next-pill" href="#chem-kinetics">Chemistry Labs ↓</a>
-      <a class="next-pill" href="#alphafold">Protein Fold (AlphaFold) ↓</a>
+      <a class="next-pill" href="#alphafold">AlphaFold × AlphaSeq ↓</a>
       <a class="next-pill" href="#fluid-flow">Fluid Flow ↓</a>
       <a class="next-pill" href="#kerr-nbody">Spinning Black Hole ↓</a>
     </div>
@@ -517,8 +517,8 @@
 
   <!-- Biology Lab 1: AlphaFold-Style CASP Folding Loop (real sdk/science/js/alphafold_cylinder.js) -->
   <section class="panel" id="alphafold" aria-labelledby="af-h">
-    <div class="kicker">Biology Lab 1 · Protein Folding Game · Starts Paused</div>
-    <h2 id="af-h">Watch an Unfolded String Fold Into a Target Protein <a href="#alphafold" aria-label="Link to AlphaFold protein fold lab" style="font-size:14px;opacity:.65;text-decoration:none">#</a></h2>
+    <div class="kicker">Biology Lab 1 · Protein Fold &amp; Binding (AlphaFold × AlphaSeq) · Starts Paused</div>
+    <h2 id="af-h">Fold a Protein &amp; Check How Tightly It Sticks (AlphaFold × AlphaSeq) <a href="#alphafold" aria-label="Link to AlphaFold and AlphaSeq lab" style="font-size:14px;opacity:.65;text-decoration:none">#</a></h2>
     <p class="lead" style="margin-bottom:12px">AlphaFold won the <strong>2024 Nobel Prize in Chemistry</strong> by figuring out a protein’s 3D shape from its string of beads — turning a flat noodle into the exact target shape. Press <strong>Play</strong> to watch this mini folding loop measure how far apart the beads are, twist the string at each bead, and fold it onto the dashed target shape while tracking how close it gets and how sure it is.</p>
     <div class="proto-grid">
       <div>
@@ -1774,14 +1774,16 @@
     });
   }
 </script>
-<script>
-(() => {
-  // Pure-integer SBP16 AlphaSeq binding matrix (engine/P07F_AlphaSeqCylinder.v)
-  const MSB = 0x8000, ONE = 0xC000, GAP = ONE - MSB;
-  const as_lin_add = (a, b) => (a + b - MSB) | 0;
-  const as_geo_div = (a, b) => (a - b + ONE) | 0; // msub
-  const as_calibrate = (sample, ctrl) => as_geo_div(sample, ctrl);
-  const as_joint_score = (contact_off, kd_geo) => as_lin_add(contact_off, kd_geo - GAP);
+<script type="module">
+  import { msb, one, mirrorGap, sadd, msub, geoRec } from "./sdk/js/two_readings.js";
+
+  // Pure-integer SBP16 (I=4, L=12) AlphaSeq binding matrix (engine/P07F_AlphaSeqCylinder.v)
+  // Uses the real sdk/js/two_readings.js primitives (no inline shift/offset shims).
+  const I = 4, L = 12;
+  const MSB = msb(I, L), ONE = one(I, L), GAP = mirrorGap(I, L);
+  const as_kd          = (k_off, k_on)         => msub(I, L, k_off, k_on);
+  const as_calibrate   = (sample, ctrl)        => msub(I, L, sample, ctrl);
+  const as_joint_score = (contact_off, kd_geo) => sadd(I, L, contact_off, geoRec(I, L, kd_geo) - GAP);
 
   const CTRL_GEO = ONE + 120; // shared internal yeast control
   const k_off = Array.from({ length: 8 }, (_, r) =>
@@ -1791,55 +1793,55 @@
 
   let selR = 0, selC = 0;
   const cv = document.getElementById("as-canvas");
-  if (!cv) return;
-  const ctx = cv.getContext("2d");
+  if (cv) {
+    const ctx = cv.getContext("2d");
 
-  const draw = () => {
-    const cw = (cv.width - 36) / 8, ch = (cv.height - 24) / 8;
-    ctx.fillStyle = "#0b1220"; ctx.fillRect(0, 0, cv.width, cv.height);
-    ctx.font = "9px ui-monospace,monospace";
-    for (let r = 0; r < 8; r++) {
-      ctx.fillStyle = "rgba(226,232,240,0.75)";
-      ctx.fillText("B" + (r + 1), 6, 20 + r * ch + ch * 0.62);
-      for (let c = 0; c < 8; c++) {
-        if (r === 0) ctx.fillText("T" + (c + 1), 28 + c * cw + cw * 0.25, 13);
-        const kd = as_geo_div(k_off[r][c], k_on[r][c]);
-        const d = kd - ONE; // smaller d = tighter binding
-        const t = Math.max(0, Math.min(1, (d + 300) / 600));
-        ctx.fillStyle = t < 0.35 ? "#10b981" : t < 0.7 ? "#f59e0b" : "#3b82f6";
-        ctx.fillRect(28 + c * cw + 1, 18 + r * ch + 1, cw - 2, ch - 2);
-        if (r === selR && c === selC) {
-          ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
-          ctx.strokeRect(28 + c * cw + 1, 18 + r * ch + 1, cw - 2, ch - 2);
+    const draw = () => {
+      const cw = (cv.width - 36) / 8, ch = (cv.height - 24) / 8;
+      ctx.fillStyle = "#0b1220"; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.font = "9px ui-monospace,monospace";
+      for (let r = 0; r < 8; r++) {
+        ctx.fillStyle = "rgba(226,232,240,0.75)";
+        ctx.fillText("B" + (r + 1), 6, 20 + r * ch + ch * 0.62);
+        for (let c = 0; c < 8; c++) {
+          if (r === 0) ctx.fillText("T" + (c + 1), 28 + c * cw + cw * 0.25, 13);
+          const kd = as_kd(k_off[r][c], k_on[r][c]);
+          const d = kd - ONE; // smaller d = tighter binding
+          const t = Math.max(0, Math.min(1, (d + 300) / 600));
+          ctx.fillStyle = t < 0.35 ? "#10b981" : t < 0.7 ? "#f59e0b" : "#3b82f6";
+          ctx.fillRect(28 + c * cw + 1, 18 + r * ch + 1, cw - 2, ch - 2);
+          if (r === selR && c === selC) {
+            ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+            ctx.strokeRect(28 + c * cw + 1, 18 + r * ch + 1, cw - 2, ch - 2);
+          }
         }
       }
-    }
-    const kd = as_geo_div(k_off[selR][selC], k_on[selR][selC]);
-    const cal = as_calibrate(kd, CTRL_GEO);
-    const contactTxt = (document.getElementById("af-contacts")?.textContent || "0").split("/")[0];
-    const contacts = parseInt(contactTxt, 10) || 0;
-    const contact_off = (MSB + contacts * 16) | 0;
-    const joint = as_joint_score(contact_off, kd);
-    const d = kd - ONE;
+      const kd = as_kd(k_off[selR][selC], k_on[selR][selC]);
+      const cal = as_calibrate(kd, CTRL_GEO);
+      const contactTxt = (document.getElementById("af-contacts")?.textContent || "0").split("/")[0];
+      const contacts = parseInt(contactTxt, 10) || 0;
+      const contact_off = (MSB + contacts * 16) | 0;
+      const joint = as_joint_score(contact_off, kd);
+      const d = kd - ONE;
 
-    document.getElementById("as-pair").textContent = `B${selR + 1} × T${selC + 1}`;
-    document.getElementById("as-lvl").textContent = d < -90 ? "Tight" : d < 110 ? "Medium" : "Weak";
-    document.getElementById("as-kd").textContent = "0x" + (kd & 0xFFFF).toString(16).toUpperCase().padStart(4, "0");
-    document.getElementById("as-joint").textContent = String(joint - MSB);
-    document.getElementById("as-tech-raw").textContent =
-      `as_kd=0x${(kd & 0xFFFF).toString(16)}  as_calibrate=0x${(cal & 0xFFFF).toString(16)}  contact_off=0x${(contact_off & 0xFFFF).toString(16)}  joint=0x${(joint & 0xFFFF).toString(16)}`;
-  };
+      document.getElementById("as-pair").textContent = `B${selR + 1} × T${selC + 1}`;
+      document.getElementById("as-lvl").textContent = d < -90 ? "Tight" : d < 110 ? "Medium" : "Weak";
+      document.getElementById("as-kd").textContent = "0x" + (kd & 0xFFFF).toString(16).toUpperCase().padStart(4, "0");
+      document.getElementById("as-joint").textContent = String(joint - MSB);
+      document.getElementById("as-tech-raw").textContent =
+        `as_kd=0x${(kd & 0xFFFF).toString(16)}  as_calibrate=0x${(cal & 0xFFFF).toString(16)}  contact_off=0x${(contact_off & 0xFFFF).toString(16)}  joint=0x${(joint & 0xFFFF).toString(16)}`;
+    };
 
-  cv.addEventListener("click", (e) => {
-    const rect = cv.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * cv.width - 28;
-    const y = ((e.clientY - rect.top) / rect.height) * cv.height - 18;
-    const c = Math.floor(x / ((cv.width - 36) / 8));
-    const r = Math.floor(y / ((cv.height - 24) / 8));
-    if (r >= 0 && r < 8 && c >= 0 && c < 8) { selR = r; selC = c; draw(); }
-  });
-  draw();
-})();
+    cv.addEventListener("click", (e) => {
+      const rect = cv.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * cv.width - 28;
+      const y = ((e.clientY - rect.top) / rect.height) * cv.height - 18;
+      const c = Math.floor(x / ((cv.width - 36) / 8));
+      const r = Math.floor(y / ((cv.height - 24) / 8));
+      if (r >= 0 && r < 8 && c >= 0 && c < 8) { selR = r; selC = c; draw(); }
+    });
+    draw();
+  }
 </script>
 <script>
 (() => {
