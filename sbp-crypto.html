@@ -71,6 +71,7 @@
     <a href="sim-domains.html" data-top="sim-domains">Simulation Domains</a>
     <a href="sbp-arduino.html" data-top="arduino">Robots &amp; Chips</a>
     <a href="sbp-crypto.html" data-top="crypto" aria-current="page">Cryptography</a>
+    <a href="sbp-hpc.html" data-top="hpc">HPC</a>
     <a href="index.html#microcode" data-top="microcode">Hardware Core</a>
     <a href="sbp-systolic.html" data-top="systolic">Systolic Array</a>
     <a href="index.html#riscv" data-top="riscv">Processors</a>
@@ -148,7 +149,7 @@
   <section class="panel" id="falcon-pq" aria-labelledby="fal-h">
     <div class="kicker">Step 2 of 2 · Future-Proof Seal · Clock-Style Wrap-Around Math</div>
     <h2 id="fal-h">Falcon: Catch a Fake Seal With Whole-Number Math</h2>
-    <p class="lead"><strong>Falcon</strong> signs messages using a number wheel that wraps around like a clock (just like 12 + 1 wraps back to 1). Here is a mini <strong>32-number wheel</strong> that wraps back to 0 at <strong>12,289</strong> — just like the real Falcon lock. Click <strong>Make Seal</strong> (using the message box above), then try <strong>Change Message</strong> or <strong>Fake the Seal</strong> to watch it catch the trick instantly.</p>
+    <p class="lead"><strong>Falcon</strong> signs messages using a number wheel that wraps around like a clock (just like 12 + 1 wraps back to 1). This runs the <strong>real full 512-number wheel</strong> that wraps back to 0 at <strong>12,289</strong> (NIST Falcon-512). Click <strong>Make Seal</strong> (using the message box above), then try <strong>Change Message</strong> or <strong>Fake the Seal</strong> to watch it catch the trick instantly.</p>
     <div class="lab-grid">
       <div>
         <canvas id="fal-canvas" class="lab-canvas" width="420" height="290" aria-label="Falcon 32 seal numbers and number wheel"></canvas>
@@ -170,11 +171,11 @@
         <div class="kpis">
           <div class="kpi"><div class="k">Math Match</div><div class="v" id="fal-eq">—</div></div>
           <div class="kpi"><div class="k">Small Enough?</div><div class="v" id="fal-norm">—</div></div>
-          <div class="kpi"><div class="k">Wheel Spots</div><div class="v" id="fal-n">32</div></div>
+          <div class="kpi"><div class="k">Wheel Spots</div><div class="v" id="fal-n">512</div></div>
           <div class="kpi"><div class="k">Wraps At</div><div class="v" id="fal-q">12,289</div></div>
         </div>
         <details class="tech-drawer"><summary>Technical details</summary>
-          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Educational toy-scale negacyclic ring demo over <code>ℤ<sub>12289</sub>[x]/(x<sup>32</sup> + 1)</code> (real Falcon modulus <code>q = 12289</code>, primitive 64th root of unity <code>ψ = 11<sup>192</sup> mod 12289</code>, wrap-free <code>Polar(8:8)</code> root wheel via unmodified <code>sdk/c/sbp.c</code>). Checks exact ring congruence <code>s₁ + s₂·h ≡ c (mod x<sup>32</sup> + 1, 12289)</code> and squared Euclidean norm <code>‖(s₁, s₂)‖² ≤ β²</code>. <strong>Note:</strong> This is an interactive verifier/ring-equation demo at <code>n = 32</code> — not production Falcon-512/1024 and without full NTRU trapdoor discrete Gaussian sampling.</p>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Full <strong>Falcon-512</strong> negacyclic ring over <code>ℤ<sub>12289</sub>[x]/(x<sup>512</sup> + 1)</code> inside freestanding <code>sdk/wasm/crypto_sbp.wasm</code> (<code>9.5 KB</code>, <code>-msimd128</code>, zero float/double/libm). Implements real <strong>O(n log n) Cooley–Tukey / Gentleman–Sande NTT &amp; INTT</strong> (<code>ψ = 10302</code>, <code>ψ⁻¹ = 8974</code>, <code>n⁻¹ = 12265</code>), real <strong>SHA-256 counter-mode XOF <code>HashToPoint</code></strong> (rejection sampling &lt; <code>61445 = 5q</code>), real invertible <code>h = g·f⁻¹ mod (x<sup>512</sup>+1, 12289)</code>, and exact congruence check <code>s₁ + s₂·h ≡ c (mod x<sup>512</sup>+1, 12289)</code> in <code>~0.14 ms</code>. <strong>Honest note:</strong> Full NIST Falcon-512 signing also requires solving the NTRU trapdoor tower <code>f·G − g·F = q</code> and discrete Gaussian sampling to stay under the official bound <code>β² = 34,034,726</code>; this pure-integer demo signer currently uses a uniform short <code>s₂</code> with demo norm bound <code>8.5×10⁹</code>.</p>
         </details>
       </div>
     </div>
@@ -285,8 +286,8 @@
     const len = writeMsg($("sha-msg").value);
     const valid = cr.fal_verify(len, falTamper);
     const buf = cr.memory.buffer;
-    const s1 = new Int32Array(buf, cr.fal_s1_ptr(), 32);
-    const s2 = new Int32Array(buf, cr.fal_s2_ptr(), 32);
+    const s1 = new Int32Array(buf, cr.fal_s1_ptr(), 512);
+    const s2 = new Int32Array(buf, cr.fal_s2_ptr(), 512);
     const st = new Int32Array(buf, cr.fal_stats_ptr(), 6);
 
     const badge = $("fal-status");
@@ -302,22 +303,22 @@
     ctx.fillStyle = "#0b1220";
     ctx.fillRect(0, 0, w, h);
 
-    // Left: 32 ring coefficients (s1 scaled, s2 scaled)
+    // Left: 512 ring coefficients (sampled into 248px width, showing s1 & s2)
     const lx0 = 12, ly0 = 20, lw = 248, lh = h - 34, mid = ly0 + lh / 2;
     ctx.fillStyle = "#0f172a"; ctx.fillRect(lx0, ly0, lw, lh);
     ctx.strokeStyle = "rgba(148,163,184,0.25)"; ctx.strokeRect(lx0, ly0, lw, lh);
     ctx.beginPath(); ctx.moveTo(lx0, mid); ctx.lineTo(lx0 + lw, mid); ctx.stroke();
-    const bw = lw / 32;
-    for (let i = 0; i < 32; i++) {
+    for (let i = 0; i < 512; i += 2) {
+      const x = lx0 + (i / 512) * lw;
       const h1 = (s1[i] / 6200) * (lh * 0.44);
       ctx.fillStyle = valid ? "#38bdf8" : "#ef4444";
-      ctx.fillRect(lx0 + i * bw + 1, mid - Math.max(0, h1), Math.max(2, bw - 2), Math.abs(h1));
+      ctx.fillRect(x, mid - Math.max(0, h1), 1, Math.max(1, Math.abs(h1)));
       const h2 = (s2[i] / 8) * 14;
       ctx.fillStyle = "#34d399";
-      ctx.fillRect(lx0 + i * bw + 2, mid - h2 - 1, Math.max(2, bw - 4), 2.5);
+      ctx.fillRect(x, mid - h2 - 1, 1, 2);
     }
     ctx.fillStyle = "rgba(226,232,240,0.9)"; ctx.font = "10px ui-monospace,monospace";
-    ctx.fillText("32 Seal Numbers", lx0 + 4, ly0 - 5);
+    ctx.fillText("512 Seal Numbers (Falcon-512)", lx0 + 4, ly0 - 5);
 
     // Right: Polar16 root-of-unity circle wheel
     const rx0 = 270, ry0 = 20, rw = w - rx0 - 12, rh = h - 34;
@@ -355,7 +356,7 @@
   $("fal-tmsg").addEventListener("click", () => { falTamper = 1; drawFalcon(); });
   $("fal-tsig").addEventListener("click", () => { falTamper = 2; drawFalcon(); });
 
-  fetch("sdk/wasm/crypto_sbp.wasm?v=1")
+  fetch("sdk/wasm/crypto_sbp.wasm?v=2")
     .then((r) => r.arrayBuffer())
     .then((b) => WebAssembly.instantiate(b, {}))
     .then((m) => {

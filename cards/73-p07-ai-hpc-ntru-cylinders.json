@@ -1,0 +1,110 @@
+{
+  "index": 73,
+  "id": "P07AiHpcNtruCylinders",
+  "slug": "73-p07-ai-hpc-ntru-cylinders",
+  "title": "P07 Series: AI, Tenstorrent/CUDA Tiles, Falcon Composition, NTRU & Log Discrete Gaussian",
+  "cluster": "P07 Cylinders",
+  "classical_statement": "Compose SBP Two Readings (`P00F_TwoReadings.v`) and Polar Mirror Cylinders (`P00J_PolarMirrorCylinder.v`) into exact, float-free integer laws for (1) 8 AI operator cylinders (`DenseMAC`, `SoftmaxNorm`, `RMSNormCyl`, `GatedActCyl`, `GRUCellCyl`, `PolarAttnCyl`, `PolarSSMCyl`, `OptimizerCyl`), (2) Tenstorrent TT-Metalium & CUDA `32×32` `SBP16`/`Polar16` tile kernels with constant-step `±Q` rebase and 5-point PDE stencils, (3) inherited Falcon signer/verifier algebraic composition, and (4) the exact integer NTRU trapdoor basis (`f·G − g·F = q`, `s₁·f + s₂·g = c·f − k₁·q`) and log-domain discrete Gaussian kernel (`dg_log_w(x, c) = −(x − c)²`).",
+  "coq_summary": "`P07B_AICylinders` proves mirror-safe AI operator laws with explicit `ai_off_to_geo` / `ai_geo_to_off` domain switches. `P07C_TTMetalTiles` proves Two Readings roundtrips, exact unbounded `±Q` rebase invariance, log-domain halving square root, zero-relaxer 5-point PDE equilibrium, and Polar16 quarter-turn identity. `P07D_FalconCompose` composes Falcon signer and verifier purely by inheriting `P07B`/`P07C`. `P07E_NTRUDiscreteGaussian` proves `ntru_basis_det_eq_q`, `ntru_sign_verify_exact`, `ntru_sign_verify_mod_q`, `ntru_signed_verifies`, and the log-domain Gaussian laws (`dg_log_nonpos`, `dg_log_peak_at_center`, `dg_log_symmetric`, `dg_log_strict_tail_decay`, `dg_log_shift_invariant`, `dg_log_ratio_exact`, `dg_log_w2_eq_neg_norm_sq`). Extracted via `P07E_Extract.v` to `hardware_specs/p07_ntru_dg.ml` and verified in C (`sdk/crypto/sbp_ntru_dg.h`).",
+  "status": "proved",
+  "status_note": "Closed unconditionally in pure integer `Z` (Rocq 9.1.1): zero `Admitted`, zero custom `Axiom`, zero `Parameter`, zero `R`. Companion C/SIMD/CUDA/TT-Metalium tests pass under `-Wall -Wextra -Werror`.",
+  "gap": "None for the stated integer algebraic laws. Full NIST Falcon-512 production security additionally requires a recursive big-int NTRU solver for `f·G − g·F = q` in `ℤ[x]/(x⁵¹² + 1)` and statistical closeness proofs for the discrete Gaussian sampler.",
+  "literature": "SBP `P00F_TwoReadings`, `P00J_PolarMirrorCylinder`, `P07B_AICylinders`, `P07C_TTMetalTiles`, `P07D_FalconCompose`, `P07E_NTRUDiscreteGaussian`; extracted to `hardware_specs/p07_ntru_dg.ml` and `sdk/crypto/sbp_ntru_dg.h`.",
+  "modules": [
+    "P07B_AICylinders",
+    "P07C_TTMetalTiles",
+    "P07D_FalconCompose",
+    "P07E_NTRUDiscreteGaussian"
+  ],
+  "bands": [
+    "AI & Tile Cylinders (P07B / P07C)",
+    "Falcon Composition (P07D)",
+    "NTRU Trapdoor & Log Discrete Gaussian (P07E)"
+  ],
+  "nodes": [
+    {
+      "id": "N1",
+      "band": 0,
+      "label": "Softmax accumulation has no mirror mix",
+      "coq": "P07B_AICylinders.ai_softmax_accum_no_mirror_mix",
+      "explain": "Explicitly switching `g_geo` from `ONE` back to `MSB` eliminates the spurious `+Q` drift bug in softmax accumulation.",
+      "deps": []
+    },
+    {
+      "id": "N2",
+      "band": 0,
+      "label": "Constant-step ±Q rebase preserves value",
+      "coq": "P07C_TTMetalTiles.tt_rebase_hi_preserves_val",
+      "explain": "Subtracting `Q` on overflow and bumping `beta + 1` leaves `w + beta * Q` unchanged.",
+      "deps": []
+    },
+    {
+      "id": "N3",
+      "band": 0,
+      "label": "5-point PDE stencil preserves constants",
+      "coq": "P07C_TTMetalTiles.tt_stencil5_preserves_const",
+      "explain": "Constant fields have exact zero Laplacian and remain unchanged with zero Fejér projection or relaxers.",
+      "deps": []
+    },
+    {
+      "id": "N4",
+      "band": 1,
+      "label": "Falcon verifier preserves 4×90° identity",
+      "coq": "P07D_FalconCompose.falcon_verifier_4qt_id",
+      "explain": "Inherited directly from `P07C_TTMetalTiles.tt_polar_4qt_identity` with zero new lemmas.",
+      "deps": ["N2"]
+    },
+    {
+      "id": "N5",
+      "band": 2,
+      "label": "NTRU sign–verify identity mod q",
+      "coq": "P07E_NTRUDiscreteGaussian.ntru_sign_verify_mod_q",
+      "explain": "Given `f·G − g·F = q`, `s₁·f + s₂·g = c·f − k₁·q ≡ c·f (mod q)` for all integers `c, k₀, k₁`.",
+      "deps": []
+    },
+    {
+      "id": "N6",
+      "band": 2,
+      "label": "Log-domain discrete Gaussian symmetry",
+      "coq": "P07E_NTRUDiscreteGaussian.dg_log_symmetric",
+      "explain": "`dg_log_w (c + d) c = dg_log_w (c − d) c` in pure integer arithmetic with zero `exp()`.",
+      "deps": []
+    }
+  ],
+  "parts": [
+    "Mirror-safe AI & tile operators (P07B / P07C)",
+    "Inherited Falcon composition & NTRU/Gaussian core (P07D / P07E)"
+  ],
+  "exercises": [
+    {
+      "id": "73.1",
+      "part": 0,
+      "title": "Mirror-safe softmax accumulation without +Q drift",
+      "coq": ["P07B_AICylinders.ai_softmax_accum_no_mirror_mix"],
+      "node": "N1",
+      "statement": "Prove that `ai_softmax_accum sum_off g_geo - ai_msb = (sum_off - ai_msb) + (g_geo - ai_one)`.",
+      "hint": "Unfold `ai_geo_to_off` and `ai_gap = ai_one - ai_msb`.",
+      "solution": "Switching `g_geo` from `ai_one` to `ai_msb` subtracts `ai_gap = ai_one - ai_msb`, so adding it to `sum_off` around `ai_msb` cancels the mirror gap identically with zero `+Q` drift."
+    },
+    {
+      "id": "73.2",
+      "part": 0,
+      "title": "Constant-step ±Q rebase invariance",
+      "coq": ["P07C_TTMetalTiles.tt_rebase_hi_preserves_val"],
+      "node": "N2",
+      "statement": "Verify that `tt_rebase_hi Q w beta = (w - Q, beta + 1)` preserves `tt_unbounded Q w beta = w + beta * Q`.",
+      "hint": "Expand `(w - Q) + (beta + 1) * Q`.",
+      "solution": "`(w - Q) + (beta + 1) * Q = w - Q + beta * Q + Q = w + beta * Q`."
+    },
+    {
+      "id": "73.3",
+      "part": 1,
+      "title": "NTRU sign–verify congruence and log discrete Gaussian symmetry",
+      "coq": ["P07E_NTRUDiscreteGaussian.ntru_sign_verify_mod_q", "P07E_NTRUDiscreteGaussian.dg_log_symmetric"],
+      "node": "N5",
+      "statement": "For `f = 3, g = 2, F = 1, G = 4097, q = 12289`, verify `s₁·f + s₂·g = c·f − k₁·q` at `c = 5, k₀ = 2, k₁ = −1`, and prove `dg_log_w (c + d) c = dg_log_w (c − d) c`.",
+      "hint": "Compute `s₁ = c − (k₀·g + k₁·G)` and `s₂ = k₀·f + k₁·F`.",
+      "solution": "`3·4097 − 2·1 = 12289`; `v₁ = 2·2 + (−1)·4097 = −4093`, `s₁ = 4098`, `s₂ = 5`; `4098·3 + 5·2 = 12304 = 15 − (−1)·12289`. For the Gaussian weight, `−((c + d) − c)² = −d² = −((c − d) − c)²`."
+    }
+  ]
+}

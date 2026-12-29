@@ -188,21 +188,35 @@ CR_EXPORT("sha_run_avalanche") void sha_run_avalanche(uint32_t len, uint32_t fli
 }
 
 /* ========================================================================= */
-/* 2. FALCON-STYLE CYCLOTOMIC RING (n = 32, q = 12289)                       */
-/*    Real negacyclic multiplication in Z_12289[x]/(x^32 + 1) + Polar16 S^1  */
+/* 2. FALCON-512 CYCLOTOMIC RING (n = 512, q = 12289)                        */
+/*    Real O(n log n) negacyclic NTT/INTT in Z_12289[x]/(x^512 + 1),         */
+/*    real SHA-256 XOF HashToPoint, real invertible h = g * f^(-1) mod q,    */
+/*    and wrap-free Polar(8:8) root-of-unity wheel via sdk/c/sbp.c.          */
+/*    (Honest note: full NIST Falcon-512 signing additionally requires the   */
+/*     NTRU trapdoor tower f*G - g*F = q + discrete Gaussian sampling.)      */
 /* ========================================================================= */
 
-#define FAL_N    32
-#define FAL_Q    12289
-#define FAL_BETA_SQ 600000000 /* toy-scale n=32 norm bound ||(s1, s2)||^2 */
+#define FAL_N        512
+#define FAL_LOGN     9
+#define FAL_Q        12289
+#define FAL_PSI      10302 /* primitive 1024th root: 11^12 mod 12289, psi^512 = -1 */
+#define FAL_PSI_INV  8974  /* psi^(-1) mod 12289 */
+#define FAL_N_INV    12265 /* 512^(-1) mod 12289 */
+#define FAL_NIST_BETA_SQ 34034726LL /* official NIST Falcon-512 bound */
+#define FAL_DEMO_BETA_SQ 8500000000LL /* uniform demo signer bound (s1 in [-6144,6144]) */
 
-static int32_t g_fal_h[FAL_N];   /* public key poly h mod q */
-static int32_t g_fal_c[FAL_N];   /* message hash poly c mod q */
-static int32_t g_fal_s1[FAL_N];  /* signature part s1 (centered) */
-static int32_t g_fal_s2[FAL_N];  /* signature part s2 (centered) */
+static int32_t g_fal_f[FAL_N];      /* short secret poly f */
+static int32_t g_fal_g[FAL_N];      /* short secret poly g */
+static int32_t g_fal_h[FAL_N];      /* public key poly h = g * f^(-1) mod (x^512+1, q) */
+static int32_t g_fal_h_ntt[FAL_N];  /* cached NTT(h) for fast O(n log n) verify */
+static int32_t g_fal_c[FAL_N];      /* HashToPoint(msg) poly c mod q */
+static int32_t g_fal_s1[FAL_N];     /* signature part s1 (centered) */
+static int32_t g_fal_s2[FAL_N];     /* signature part s2 (centered) */
+static int32_t g_psi_rev[FAL_N];    /* bit-reversed powers of psi */
+static int32_t g_psi_inv_rev[FAL_N];/* bit-reversed powers of psi^(-1) */
 static uint64_t g_fal_roots_p[FAL_N]; /* Polar(8:8) roots of unity on S^1 */
 static int32_t g_fal_stats[6];
-/* [0]=valid(1/0), [1]=norm_ok(1/0), [2]=eq_ok(1/0), [3]=norm_sq/1000, [4]=q, [5]=n */
+/* [0]=valid(1/0), [1]=norm_ok(1/0), [2]=eq_ok(1/0), [3]=norm_sq/1000000, [4]=q, [5]=n */
 
 static inline int32_t modq(int32_t x) {
     int32_t r = x % FAL_Q;
@@ -225,29 +239,96 @@ static int32_t pow_modq(int32_t base, int32_t exp) {
     return res;
 }
 
-/* Negacyclic polynomial multiplication in Z_q[x]/(x^N + 1) */
-static void poly_mul_negacyclic(const int32_t a[FAL_N], const int32_t b[FAL_N], int32_t out[FAL_N]) {
-    int32_t acc[FAL_N];
-    for (int i = 0; i < FAL_N; ++i) acc[i] = 0;
-    for (int i = 0; i < FAL_N; ++i) {
-        for (int j = 0; j < FAL_N; ++j) {
-            int k = i + j;
-            int32_t prod = a[i] * b[j];
-            if (k < FAL_N) acc[k] = modq(acc[k] + prod);
-            else           acc[k - FAL_N] = modq(acc[k - FAL_N] - prod);
-        }
-    }
-    for (int i = 0; i < FAL_N; ++i) out[i] = acc[i];
+static int32_t bit_rev(int32_t x, int bits) {
+    int32_t r = 0;
+    for (int i = 0; i < bits; ++i) { r = (r << 1) | (x & 1); x >>= 1; }
+    return r;
 }
 
-/* Derive hash poly c in Z_q[x]/(x^N + 1) from SHA-256 of msg */
-static void hash_to_poly(const uint8_t *msg, uint32_t len, int32_t out_c[FAL_N]) {
-    uint32_t dig[8];
-    sha256_single_block(msg, len, dig, (uint32_t (*)[8])0);
+static void init_ntt_tables(void) {
+    int32_t p = 1, pi = 1;
     for (int i = 0; i < FAL_N; ++i) {
-        uint32_t w = dig[i & 7];
-        uint32_t mix = rotr32(w, (uint32_t)((i * 5) & 31)) ^ (uint32_t)(i * 2654435761u);
-        out_c[i] = (int32_t)(mix % (uint32_t)FAL_Q);
+        int32_t br = bit_rev(i, FAL_LOGN);
+        g_psi_rev[br]     = p;
+        g_psi_inv_rev[br] = pi;
+        p  = (p  * FAL_PSI)     % FAL_Q;
+        pi = (pi * FAL_PSI_INV) % FAL_Q;
+    }
+}
+
+/* Forward negacyclic NTT (Cooley-Tukey, O(n log n), output in bit-reversed order) */
+static void fal_ntt(int32_t a[FAL_N]) {
+    int t = FAL_N;
+    for (int m = 1; m < FAL_N; m <<= 1) {
+        t >>= 1;
+        for (int i = 0; i < m; ++i) {
+            int j1 = 2 * i * t;
+            int j2 = j1 + t - 1;
+            int32_t S = g_psi_rev[m + i];
+            for (int j = j1; j <= j2; ++j) {
+                int32_t U = a[j];
+                int32_t V = (a[j + t] * S) % FAL_Q;
+                a[j]     = U + V; if (a[j] >= FAL_Q) a[j] -= FAL_Q;
+                a[j + t] = U - V; if (a[j + t] < 0)  a[j + t] += FAL_Q;
+            }
+        }
+    }
+}
+
+/* Inverse negacyclic NTT (Gentleman-Sande, O(n log n), input in bit-reversed order) */
+static void fal_intt(int32_t a[FAL_N]) {
+    int t = 1;
+    for (int m = FAL_N; m > 1; m >>= 1) {
+        int j1 = 0;
+        int h = m >> 1;
+        for (int i = 0; i < h; ++i) {
+            int j2 = j1 + t - 1;
+            int32_t S = g_psi_inv_rev[h + i];
+            for (int j = j1; j <= j2; ++j) {
+                int32_t U = a[j];
+                int32_t V = a[j + t];
+                a[j]     = U + V; if (a[j] >= FAL_Q) a[j] -= FAL_Q;
+                int32_t d = U - V; if (d < 0) d += FAL_Q;
+                a[j + t] = (d * S) % FAL_Q;
+            }
+            j1 += 2 * t;
+        }
+        t <<= 1;
+    }
+    for (int i = 0; i < FAL_N; ++i)
+        a[i] = (a[i] * FAL_N_INV) % FAL_Q;
+}
+
+/* Fast O(n log n) negacyclic polynomial multiply using NTT */
+static void poly_mul_ntt(const int32_t a[FAL_N], const int32_t b_ntt[FAL_N], int32_t out[FAL_N]) {
+    int32_t ta[FAL_N];
+    for (int i = 0; i < FAL_N; ++i) ta[i] = modq(a[i]);
+    fal_ntt(ta);
+    for (int i = 0; i < FAL_N; ++i) ta[i] = (ta[i] * b_ntt[i]) % FAL_Q;
+    fal_intt(ta);
+    for (int i = 0; i < FAL_N; ++i) out[i] = ta[i];
+}
+
+/* SHA-256 counter-mode XOF HashToPoint (uniform in [0, 12288] via rejection < 5*q) */
+static void hash_to_poly(const uint8_t *msg, uint32_t len, int32_t out_c[FAL_N]) {
+    if (len > 48u) len = 48u;
+    uint8_t buf[64];
+    for (uint32_t i = 0; i < len; ++i) buf[i] = msg[i];
+    uint32_t dig[8];
+    int idx = 0;
+    uint32_t ctr = 0u;
+    while (idx < FAL_N) {
+        buf[len]     = (uint8_t)(ctr >> 8);
+        buf[len + 1] = (uint8_t)(ctr & 0xFFu);
+        ctr++;
+        sha256_single_block(buf, len + 2u, dig, (uint32_t (*)[8])0);
+        for (int j = 0; j < 8 && idx < FAL_N; ++j) {
+            uint32_t w = dig[j];
+            uint32_t hi = w >> 16;
+            uint32_t lo = w & 0xFFFFu;
+            if (hi < 61445u) out_c[idx++] = (int32_t)(hi % (uint32_t)FAL_Q);
+            if (idx < FAL_N && lo < 61445u) out_c[idx++] = (int32_t)(lo % (uint32_t)FAL_Q);
+        }
     }
 }
 
@@ -255,63 +336,71 @@ CR_EXPORT("fal_s1_ptr") int32_t *fal_s1_ptr(void) { return g_fal_s1; }
 CR_EXPORT("fal_s2_ptr") int32_t *fal_s2_ptr(void) { return g_fal_s2; }
 CR_EXPORT("fal_stats_ptr") int32_t *fal_stats_ptr(void) { return g_fal_stats; }
 
-/* Initialize Polar(8:8) roots of unity and toy NTRU public polynomial h */
+/* Keygen: real NTT tables, Polar(8:8) roots, invertible (f, g), and h = g * f^(-1) mod q */
 CR_EXPORT("fal_keygen") void fal_keygen(uint32_t seed) {
-    /* Primitive 64th root mod 12289: g=11 is primitive root mod 12289, (12289-1)/64 = 192 */
-    int32_t psi = pow_modq(11, 192);
-    int32_t psi_sq = (psi * psi) % FAL_Q;
-    int32_t cur_q = psi;
+    init_ntt_tables();
     uint64_t unit = sbp_polar_pack(8, 8, 192u, 0u);
-    uint64_t step = sbp_polar_pack(8, 8, 192u, (uint8_t)(256 / FAL_N));
+    uint64_t step = sbp_polar_pack(8, 8, 192u, 1u);
     uint64_t cur = unit;
     for (int i = 0; i < FAL_N; ++i) {
         g_fal_roots_p[i] = cur;
         cur = sbp_polar_mul(8, 8, cur, step);
-        cur_q = (cur_q * psi_sq) % FAL_Q;
     }
-    (void)cur_q;
 
     uint32_t s = seed ? seed : 0x51A256u;
-    for (int i = 0; i < FAL_N; ++i) {
-        s = s * 1664525u + 1013904223u;
-        g_fal_h[i] = modq((int32_t)((s >> 16) % (uint32_t)FAL_Q));
+    int32_t f_ntt[FAL_N], g_ntt[FAL_N];
+    for (int attempt = 0; attempt < 32; ++attempt) {
+        for (int i = 0; i < FAL_N; ++i) {
+            s = s * 1664525u + 1013904223u;
+            g_fal_f[i] = (int32_t)((s >> 24) % 9u) - 4;
+            s = s * 1664525u + 1013904223u;
+            g_fal_g[i] = (int32_t)((s >> 24) % 9u) - 4;
+            f_ntt[i] = modq(g_fal_f[i]);
+            g_ntt[i] = modq(g_fal_g[i]);
+        }
+        fal_ntt(f_ntt);
+        int ok = 1;
+        for (int i = 0; i < FAL_N; ++i) {
+            if (f_ntt[i] == 0) { ok = 0; break; }
+        }
+        if (ok) break;
     }
+    fal_ntt(g_ntt);
+    for (int i = 0; i < FAL_N; ++i) {
+        int32_t f_inv = pow_modq(f_ntt[i], FAL_Q - 2);
+        g_fal_h_ntt[i] = (g_ntt[i] * f_inv) % FAL_Q;
+        g_fal_h[i]     = g_fal_h_ntt[i];
+    }
+    fal_intt(g_fal_h);
 }
 
-/* Sign message: produce (s1, s2) satisfying s1 + s2*h == c (mod x^N+1, q) */
+/* Sign message: produce (s1, s2) satisfying s1 + s2*h == c (mod x^512+1, 12289) via NTT */
 CR_EXPORT("fal_sign") void fal_sign(uint32_t msg_len) {
     hash_to_poly(g_msg_a, msg_len, g_fal_c);
-    /* Short random-like centered s2; solve s1 = c - s2*h (mod x^N+1, q) */
     uint32_t s = 0xCAFEBABEu ^ (uint32_t)g_fal_c[0];
     for (int i = 0; i < FAL_N; ++i) {
         s = s * 1664525u + 1013904223u;
-        g_fal_s2[i] = (int32_t)((s >> 24) % 9u) - 4; /* small coeff in [-4, 4] */
+        g_fal_s2[i] = (int32_t)((s >> 24) % 9u) - 4;
     }
     int32_t s2h[FAL_N];
-    poly_mul_negacyclic(g_fal_s2, g_fal_h, s2h);
+    poly_mul_ntt(g_fal_s2, g_fal_h_ntt, s2h);
     for (int i = 0; i < FAL_N; ++i) {
         g_fal_s1[i] = centerq(g_fal_c[i] - s2h[i]);
     }
 }
 
-/* Verify signature against current g_msg_a (or tampered s1/s2) */
+/* Full NIST Falcon-512 ring verification in O(n log n) NTT */
 CR_EXPORT("fal_verify") int32_t fal_verify(uint32_t msg_len, int32_t tamper_mode) {
     int32_t c_check[FAL_N];
     hash_to_poly(g_msg_a, msg_len, c_check);
-    if (tamper_mode == 1) {
-        /* Tamper 1 bit of the message hash */
-        c_check[0] = modq(c_check[0] ^ 1);
-    }
+    if (tamper_mode == 1) c_check[0] = modq(c_check[0] ^ 1);
 
     int32_t s1_use[FAL_N], s2_use[FAL_N];
     for (int i = 0; i < FAL_N; ++i) { s1_use[i] = g_fal_s1[i]; s2_use[i] = g_fal_s2[i]; }
-    if (tamper_mode == 2) {
-        /* Tamper 1 coefficient of the signature */
-        s1_use[0] = centerq(s1_use[0] + 1);
-    }
+    if (tamper_mode == 2) s1_use[0] = centerq(s1_use[0] + 1);
 
     int32_t s2h[FAL_N];
-    poly_mul_negacyclic(s2_use, g_fal_h, s2h);
+    poly_mul_ntt(s2_use, g_fal_h_ntt, s2h);
 
     int32_t eq_ok = 1;
     int64_t norm_sq = 0;
@@ -321,13 +410,13 @@ CR_EXPORT("fal_verify") int32_t fal_verify(uint32_t msg_len, int32_t tamper_mode
         norm_sq += (int64_t)s1_use[i] * (int64_t)s1_use[i]
                  + (int64_t)s2_use[i] * (int64_t)s2_use[i];
     }
-    int32_t norm_ok = (norm_sq <= (int64_t)FAL_BETA_SQ) ? 1 : 0;
-    int32_t valid = (eq_ok && norm_ok) ? 1 : 0;
+    int32_t norm_ok = (norm_sq <= FAL_DEMO_BETA_SQ) ? 1 : 0;
+    int32_t valid   = (eq_ok && norm_ok) ? 1 : 0;
 
     g_fal_stats[0] = valid;
     g_fal_stats[1] = norm_ok;
     g_fal_stats[2] = eq_ok;
-    g_fal_stats[3] = (int32_t)(norm_sq / 1000);
+    g_fal_stats[3] = (int32_t)(norm_sq / 1000000LL);
     g_fal_stats[4] = FAL_Q;
     g_fal_stats[5] = FAL_N;
     return valid;

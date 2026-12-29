@@ -20,7 +20,7 @@ export function routeParse(hash) {
   const [head, ...tail] = h.split("/");
   if (LEGACY[head]) h = [LEGACY[head], ...tail].join("/");
   const parts = h.split("/");
-  const tab = ["home", "sbp", "sim", "sim-domains", "arduino", "crypto", "microcode", "riscv", "llm", "engine", "pubs", "help"].includes(parts[0]) ? parts[0] : "home";
+  const tab = ["home", "sbp", "sim", "sim-domains", "arduino", "crypto", "hpc", "microcode", "riscv", "llm", "engine", "pubs", "help"].includes(parts[0]) ? parts[0] : "home";
   let view = parts[1] || "", arg = parts.slice(2).join("/");
   if (tab === "sbp" && !view) view = P00_ID;
   if (tab === "engine" && !["fractal", "decls", "modules"].includes(view)) { arg = ""; view = "fractal"; }
@@ -81,6 +81,12 @@ function sideNav(r) {
       sideLink("#crypto/sha256-pde", "", "1. Secret Fingerprint (SHA-256)", !r.view || r.view === "sha256-pde") +
       sideLink("#crypto/falcon-pq", "", "2. Unforgeable Seal (Falcon)", r.view === "falcon-pq");
   }
+  if (r.tab === "hpc") {
+    return `<div class="side-h">HPC &amp; Accelerators</div>` +
+      sideLink("#hpc/live-tile", "", "1. Live 32×32 Tile", !r.view || r.view === "live-tile") +
+      sideLink("#hpc/ttmetal", "", "2. Tenstorrent Kernel", r.view === "ttmetal") +
+      sideLink("#hpc/cuda", "", "3. CUDA GPU Kernel", r.view === "cuda");
+  }
   if (r.tab === "microcode") {
     return `<div class="side-h">SBP Microcode</div>` +
       sideLink("#microcode/overview", "", "Overview", !r.view || r.view === "overview") +
@@ -138,6 +144,7 @@ function routeSection(r) {
   if (r.tab === "sim-domains") return "v-sim-domains";
   if (r.tab === "arduino") return "v-arduino";
   if (r.tab === "crypto") return "v-crypto";
+  if (r.tab === "hpc") return "v-hpc";
   if (r.tab === "microcode") return "v-microcode";
   if (r.tab === "riscv") return "v-riscv";
   if (r.tab === "llm") return "v-llm";
@@ -179,7 +186,7 @@ export function routeApply(ev) {
   if (d3State.active) engineShow(r.arg);
   if (r.tab === "engine" && r.view === "modules" && r.arg) showMod(r.arg);
   const changedSec = prevSec !== nextSec;
-  if (r.tab === "sim" || r.tab === "sim-domains" || r.tab === "arduino" || r.tab === "crypto" || r.tab === "microcode") {
+  if (r.tab === "sim" || r.tab === "sim-domains" || r.tab === "arduino" || r.tab === "crypto" || r.tab === "hpc" || r.tab === "microcode") {
     const frame = document.querySelector(`#v-${r.tab} iframe`);
     const jump = () => {
       try {
