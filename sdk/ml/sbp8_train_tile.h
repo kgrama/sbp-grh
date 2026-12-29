@@ -17,12 +17,7 @@
 #ifndef SBP8_TRAIN_TILE_H
 #define SBP8_TRAIN_TILE_H
 
-#include <stddef.h>
-#include <stdint.h>
-
-#if defined(__AVX2__)
-#include <immintrin.h>
-#endif
+#include "sbp_ai_kernel.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -47,54 +42,15 @@ static inline uint8_t sbp8_tr_from_disp(int32_t d) {
                    : (uint8_t)((int32_t)SBP8_TR_MSB + d);
 }
 
-/* Single tiled 32-lane AVX2 SBP8 dot product (exact, zero INT8_MIN wrap) */
-static inline int32_t sbp8_tr_dot_tiled(const uint8_t *a, const uint8_t *b, size_t K) {
-    int32_t acc = 0;
-    size_t k = 0u;
-#if defined(__AVX2__)
-    const __m256i v_msb  = _mm256_set1_epi8((char)SBP8_TR_MSB);
-    const __m256i v_one  = _mm256_set1_epi8((char)SBP8_TR_ONE);
-    const __m256i v_zero = _mm256_setzero_si256();
-    const __m256i v_ones = _mm256_set1_epi16(1);
-    __m256i vacc = _mm256_setzero_si256();
-    for (size_t base = 0u; base + 32u <= K; base += SBP8_TR_TILE) {
-        size_t end = base + SBP8_TR_TILE;
-        if (end > K) end = K;
-        for (k = base; k + 32u <= end; k += 32u) {
-            __m256i rw = _mm256_loadu_si256((const __m256i *)(const void *)(a + k));
-            __m256i rb = _mm256_loadu_si256((const __m256i *)(const void *)(b + k));
-            __m256i sw = _mm256_cmpgt_epi8(v_zero, _mm256_xor_si256(rw, v_msb));
-            __m256i sb = _mm256_cmpgt_epi8(v_zero, _mm256_xor_si256(rb, v_msb));
-            __m256i dw = _mm256_sub_epi8(_mm256_xor_si256(rw, sw), v_one);
-            __m256i db = _mm256_sub_epi8(_mm256_xor_si256(rb, sb), v_one);
-            __m256i sm = _mm256_xor_si256(sw, sb);
-            /* Widen to 16-bit before add/negate (zero INT8_MIN wrap) */
-            __m256i lo = _mm256_add_epi16(_mm256_cvtepi8_epi16(_mm256_castsi256_si128(dw)),
-                                          _mm256_cvtepi8_epi16(_mm256_castsi256_si128(db)));
-            __m256i hi = _mm256_add_epi16(_mm256_cvtepi8_epi16(_mm256_extracti128_si256(dw, 1)),
-                                          _mm256_cvtepi8_epi16(_mm256_extracti128_si256(db, 1)));
-            __m256i sml = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(sm));
-            __m256i smh = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(sm, 1));
-            lo = _mm256_sub_epi16(_mm256_xor_si256(lo, sml), sml);
-            hi = _mm256_sub_epi16(_mm256_xor_si256(hi, smh), smh);
-            vacc = _mm256_add_epi32(vacc, _mm256_madd_epi16(lo, v_ones));
-            vacc = _mm256_add_epi32(vacc, _mm256_madd_epi16(hi, v_ones));
-        }
-    }
-    int32_t tmp[8];
-    _mm256_storeu_si256((__m256i *)(void *)tmp, vacc);
-    for (int t = 0; t < 8; ++t) acc += tmp[t];
-#endif
-    for (; k < K; ++k) {
-        uint8_t sw = (uint8_t)(a[k] < SBP8_TR_MSB), sb = (uint8_t)(b[k] < SBP8_TR_MSB);
-        int32_t dw = (int32_t)(sw ? (SBP8_TR_MASK - a[k]) : a[k]) - (int32_t)SBP8_TR_ONE;
-        int32_t db = (int32_t)(sb ? (SBP8_TR_MASK - b[k]) : b[k]) - (int32_t)SBP8_TR_ONE;
-        acc += (sw ^ sb) ? -(dw + db) : (dw + db);
-    }
-    return acc;
+/* Forward pass: delegates directly to the single unified inference/training
+ * 32-lane AVX2 kernel in sdk/ml/sbp_ai_kernel.h (zero duplicated SIMD code!). */
+static inline void sbp8_train_fwd_tile(const uint8_t *W, const uint8_t *x,
+                                       int32_t *y_out, size_t M, size_t K) {
+    sbp_uop_cfg_t c8 = sbp_uop_sbp8();
+    sbp_k_gemv_u8(&c8, W, x, y_out, M, K);
 }
 
-/* Forward pass: Y[m] = dot(W[m], X) (linear-disp dot for exact gradient matching) */
+/* Forward pass: linear-disp dot for exact MSE gradient matching */
 static inline void sbp8_train_fwd_linear(const uint8_t *W, const uint8_t *x,
                                          int32_t *y_out, size_t M, size_t K) {
     for (size_t m = 0u; m < M; ++m) {
@@ -104,14 +60,6 @@ static inline void sbp8_train_fwd_linear(const uint8_t *W, const uint8_t *x,
             acc += sbp8_tr_to_disp(wr[k]) * sbp8_tr_to_disp(x[k]);
         }
         y_out[m] = acc;
-    }
-}
-
-/* Tiled SBP8 forward pass using the pure-add 32-lane AVX2 structural-sign kernel */
-static inline void sbp8_train_fwd_tile(const uint8_t *W, const uint8_t *x,
-                                       int32_t *y_out, size_t M, size_t K) {
-    for (size_t m = 0u; m < M; ++m) {
-        y_out[m] = sbp8_tr_dot_tiled(W + m * K, x, K);
     }
 }
 
