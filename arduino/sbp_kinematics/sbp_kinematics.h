@@ -22,27 +22,29 @@
 #define SBP_KINEMATICS_H
 
 #include <stdint.h>
+#include "../../sdk/c/sbp_micro.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* ========================================================================= */
-/* 1. SBP-16 UNSIGNED WORD CONSTANTS & MIRROR PRIMITIVES                     */
+/* 1. SBP-16 UNSIGNED WORD CONSTANTS & MIRROR PRIMITIVES (via sbp_micro.h)   */
 /* ========================================================================= */
 
 #define SBP16_ZERO       ((uint16_t)0x0000u)
 #define SBP16_NEG_INF    ((uint16_t)0x0001u)
-#define SBP16_HALF       ((uint16_t)0x8000u) /* sign mirror H = pi */
-#define SBP16_QUARTER    ((uint16_t)0x4000u) /* quarter turn Q = pi/2 */
-#define SBP16_ONE        ((uint16_t)0xC000u) /* multiplicative mirror ONE = 3*Q */
+#define SBP16_HALF       SBP_U16_MSB /* sign mirror H = pi */
+#define SBP16_QUARTER    SBP_U16_Q   /* quarter turn Q = pi/2 */
+#define SBP16_ONE        SBP_U16_ONE /* multiplicative mirror ONE = 3*Q */
 #define SBP16_POS_INF    ((uint16_t)0xFFFEu)
-#define SBP16_NAN        ((uint16_t)0xFFFFu)
+#define SBP16_NAN        SBP_U16_MASK
 #define SBP16_THIRD_TURN ((uint16_t)0x5555u) /* 120 deg = 2*pi/3 in S^1 */
 
-/* Structural sentinel separation (checked before sign or arithmetic) */
+/* Structural sentinel separation (delegates to sbp_micro.h) */
 static inline uint8_t sbp16_is_sentinel(uint16_t w) {
-    return (uint8_t)(w <= SBP16_NEG_INF || w >= SBP16_POS_INF);
+    sbp_u_fmt_t f = sbp_u_fmt16();
+    return sbp_u_is_sentinel(&f, w);
 }
 
 /* Native SBP XNOR same-sign check */
