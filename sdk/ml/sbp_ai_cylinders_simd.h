@@ -452,6 +452,442 @@ static inline void sbp_ai_polar8_turn_n(const uint8_t *p_in, uint8_t dtheta4,
         p_out[i] = (uint8_t)((p_in[i] & 0xF0u) | ((p_in[i] + dt) & 0x0Fu));
 }
 
+/* 12. 3-Stage Hoisted Superblock GEMM (engine/P07J_SuperblockScale.v)
+ *     Stage 1 (hot loop): multiply on ONE mirror  -> d_prod = (w - ONE) + (x - ONE)
+ *     Stage 2 (hot loop): sum on MSB mirror       -> acc_d += d_prod (zero rebase in loop!)
+ *     Stage 3 (epilogue): resolve hoisted factor  -> (scale_w + scale_x) * Q once
+ *     Exact 0-LSB match with per-op scaled dot product (zero float/double/libm). */
+static inline int32_t sbp_ai_dot_hoisted_sbp16_n(const uint16_t *w, const uint16_t *x, size_t n) {
+    const int32_t one = 0xC000;
+    int32_t acc = 0;
+    size_t i = 0;
+#if defined(__AVX2__)
+    const __m256i v_one = _mm256_set1_epi32(one);
+    __m256i vacc = _mm256_setzero_si256();
+    for (; i + 8 <= n; i += 8) {
+        __m256i vw = _mm256_cvtepu16_epi32(_mm_loadu_si128((const __m128i *)(const void *)(w + i)));
+        __m256i vx = _mm256_cvtepu16_epi32(_mm_loadu_si128((const __m128i *)(const void *)(x + i)));
+        __m256i dp = _mm256_add_epi32(_mm256_sub_epi32(vw, v_one), _mm256_sub_epi32(vx, v_one));
+        vacc = _mm256_add_epi32(vacc, dp);
+    }
+    int32_t tmp[8];
+    _mm256_storeu_si256((__m256i *)(void *)tmp, vacc);
+    for (int k = 0; k < 8; ++k) acc += tmp[k];
+#endif
+    for (; i < n; ++i)
+        acc += ((int32_t)w[i] - one) + ((int32_t)x[i] - one);
+    return acc;
+}
+
+static inline uint32_t sbp_ai_resolve_hoisted(const sbp_ai_fmt_t *f, int32_t acc_d,
+                                              int32_t total_scale, int32_t *beta) {
+    int32_t raw = (int32_t)f->msb + acc_d + total_scale * (int32_t)f->q;
+    return sbp_ai_lin_clamp_rebase(f, raw, beta);
+}
+
+static inline void sbp_ai_gemm_hoisted_sbp16_nt(const sbp_ai_fmt_t *f,
+                                                const uint16_t *W, const uint16_t *B_T,
+                                                int32_t scale_w, int32_t scale_b,
+                                                uint32_t *Y, size_t M, size_t K, size_t N,
+                                                int32_t *beta) {
+    const int32_t total_scale = (int32_t)K * (scale_w + scale_b);
+    for (size_t m = 0; m < M; ++m) {
+        const uint16_t *wr = W + m * K;
+        uint32_t *yr = Y + m * N;
+        for (size_t n = 0; n < N; ++n) {
+            int32_t acc_d = sbp_ai_dot_hoisted_sbp16_n(wr, B_T + n * K, K);
+            yr[n] = sbp_ai_resolve_hoisted(f, acc_d, total_scale, beta);
+        }
+    }
+}
+
+/* Register-blocked 4x4 O(M*N*K) AVX2 microkernel for 3-stage hoisted SBP16 GEMM.
+ * Uses 16-bit epi16 subtraction around ONE (16 lanes/op) where delta fits in int16,
+ * widening via _mm256_madd_epi16(x, 1) to 32-bit accumulators for zero overflow. */
+static inline void sbp_ai_gemm_hoisted_sbp16_4x4_nt(const sbp_ai_fmt_t *f,
+                                                    const uint16_t *W, const uint16_t *B_T,
+                                                    int32_t scale_w, int32_t scale_b,
+                                                    uint32_t *Y, size_t M, size_t K, size_t N,
+                                                    int32_t *beta) {
+    const int32_t total_scale = (int32_t)K * (scale_w + scale_b);
+    size_t m = 0;
+#if defined(__AVX2__)
+    const __m256i v_one16 = _mm256_set1_epi16((short)0xC000u);
+    const __m256i v_ones  = _mm256_set1_epi16(1);
+    for (; m + 4 <= M; m += 4) {
+        const uint16_t *w0 = W + (m + 0) * K;
+        const uint16_t *w1 = W + (m + 1) * K;
+        const uint16_t *w2 = W + (m + 2) * K;
+        const uint16_t *w3 = W + (m + 3) * K;
+        size_t n = 0;
+        for (; n + 4 <= N; n += 4) {
+            const uint16_t *b0 = B_T + (n + 0) * K;
+            const uint16_t *b1 = B_T + (n + 1) * K;
+            const uint16_t *b2 = B_T + (n + 2) * K;
+            const uint16_t *b3 = B_T + (n + 3) * K;
+            __m256i a00 = _mm256_setzero_si256(), a01 = _mm256_setzero_si256(), a02 = _mm256_setzero_si256(), a03 = _mm256_setzero_si256();
+            __m256i a10 = _mm256_setzero_si256(), a11 = _mm256_setzero_si256(), a12 = _mm256_setzero_si256(), a13 = _mm256_setzero_si256();
+            __m256i a20 = _mm256_setzero_si256(), a21 = _mm256_setzero_si256(), a22 = _mm256_setzero_si256(), a23 = _mm256_setzero_si256();
+            __m256i a30 = _mm256_setzero_si256(), a31 = _mm256_setzero_si256(), a32 = _mm256_setzero_si256(), a33 = _mm256_setzero_si256();
+            size_t k = 0;
+            for (; k + 16 <= K; k += 16) {
+                __m256i vw0 = _mm256_sub_epi16(_mm256_loadu_si256((const __m256i *)(const void *)(w0 + k)), v_one16);
+                __m256i vw1 = _mm256_sub_epi16(_mm256_loadu_si256((const __m256i *)(const void *)(w1 + k)), v_one16);
+                __m256i vw2 = _mm256_sub_epi16(_mm256_loadu_si256((const __m256i *)(const void *)(w2 + k)), v_one16);
+                __m256i vw3 = _mm256_sub_epi16(_mm256_loadu_si256((const __m256i *)(const void *)(w3 + k)), v_one16);
+                __m256i vb0 = _mm256_sub_epi16(_mm256_loadu_si256((const __m256i *)(const void *)(b0 + k)), v_one16);
+                __m256i vb1 = _mm256_sub_epi16(_mm256_loadu_si256((const __m256i *)(const void *)(b1 + k)), v_one16);
+                __m256i vb2 = _mm256_sub_epi16(_mm256_loadu_si256((const __m256i *)(const void *)(b2 + k)), v_one16);
+                __m256i vb3 = _mm256_sub_epi16(_mm256_loadu_si256((const __m256i *)(const void *)(b3 + k)), v_one16);
+                a00 = _mm256_add_epi32(a00, _mm256_madd_epi16(_mm256_add_epi16(vw0, vb0), v_ones));
+                a01 = _mm256_add_epi32(a01, _mm256_madd_epi16(_mm256_add_epi16(vw0, vb1), v_ones));
+                a02 = _mm256_add_epi32(a02, _mm256_madd_epi16(_mm256_add_epi16(vw0, vb2), v_ones));
+                a03 = _mm256_add_epi32(a03, _mm256_madd_epi16(_mm256_add_epi16(vw0, vb3), v_ones));
+                a10 = _mm256_add_epi32(a10, _mm256_madd_epi16(_mm256_add_epi16(vw1, vb0), v_ones));
+                a11 = _mm256_add_epi32(a11, _mm256_madd_epi16(_mm256_add_epi16(vw1, vb1), v_ones));
+                a12 = _mm256_add_epi32(a12, _mm256_madd_epi16(_mm256_add_epi16(vw1, vb2), v_ones));
+                a13 = _mm256_add_epi32(a13, _mm256_madd_epi16(_mm256_add_epi16(vw1, vb3), v_ones));
+                a20 = _mm256_add_epi32(a20, _mm256_madd_epi16(_mm256_add_epi16(vw2, vb0), v_ones));
+                a21 = _mm256_add_epi32(a21, _mm256_madd_epi16(_mm256_add_epi16(vw2, vb1), v_ones));
+                a22 = _mm256_add_epi32(a22, _mm256_madd_epi16(_mm256_add_epi16(vw2, vb2), v_ones));
+                a23 = _mm256_add_epi32(a23, _mm256_madd_epi16(_mm256_add_epi16(vw2, vb3), v_ones));
+                a30 = _mm256_add_epi32(a30, _mm256_madd_epi16(_mm256_add_epi16(vw3, vb0), v_ones));
+                a31 = _mm256_add_epi32(a31, _mm256_madd_epi16(_mm256_add_epi16(vw3, vb1), v_ones));
+                a32 = _mm256_add_epi32(a32, _mm256_madd_epi16(_mm256_add_epi16(vw3, vb2), v_ones));
+                a33 = _mm256_add_epi32(a33, _mm256_madd_epi16(_mm256_add_epi16(vw3, vb3), v_ones));
+            }
+            const __m256i accs[4][4] = {
+                { a00, a01, a02, a03 },
+                { a10, a11, a12, a13 },
+                { a20, a21, a22, a23 },
+                { a30, a31, a32, a33 }
+            };
+            const uint16_t *wrows[4] = { w0, w1, w2, w3 };
+            const uint16_t *brows[4] = { b0, b1, b2, b3 };
+            for (int r = 0; r < 4; ++r) {
+                for (int c = 0; c < 4; ++c) {
+                    int32_t tmp[8], s = 0;
+                    _mm256_storeu_si256((__m256i *)(void *)tmp, accs[r][c]);
+                    for (int t = 0; t < 8; ++t) s += tmp[t];
+                    for (size_t kt = k; kt < K; ++kt)
+                        s += ((int32_t)wrows[r][kt] - 0xC000) + ((int32_t)brows[c][kt] - 0xC000);
+                    Y[(m + (size_t)r) * N + (n + (size_t)c)] = sbp_ai_resolve_hoisted(f, s, total_scale, beta);
+                }
+            }
+        }
+        for (; n < N; ++n) {
+            for (size_t r = 0; r < 4; ++r) {
+                int32_t s = sbp_ai_dot_hoisted_sbp16_n(W + (m + r) * K, B_T + n * K, K);
+                Y[(m + r) * N + n] = sbp_ai_resolve_hoisted(f, s, total_scale, beta);
+            }
+        }
+    }
+#endif
+    for (; m < M; ++m) {
+        const uint16_t *wr = W + m * K;
+        uint32_t *yr = Y + m * N;
+        for (size_t n = 0; n < N; ++n) {
+            int32_t acc_d = sbp_ai_dot_hoisted_sbp16_n(wr, B_T + n * K, K);
+            yr[n] = sbp_ai_resolve_hoisted(f, acc_d, total_scale, beta);
+        }
+    }
+}
+
+/* Signed 4x4 register-blocked O(M*N*K) AVX2 microkernel for 3-stage hoisted SBP16 GEMM.
+ * Handles arbitrary positive & negative SBP16 weights/activations:
+ *   sign bit = (w < 0x8000) ^ (b < 0x8000)  (exact SBP16 sign-mirror XNOR/XOR)
+ *   mag      = sign ? (0xFFFF - word) : word
+ *   d_prod   = (mag_w - ONE) + (mag_b - ONE)
+ *   signed_d = sign ? -d_prod : d_prod      (branchless AVX2 sign apply)
+ * Zero float, zero double, zero FMA, zero inner-loop rebasing. */
+static inline void sbp_ai_gemm_signed_hoisted_sbp16_4x4_nt(const sbp_ai_fmt_t *f,
+                                                           const uint16_t *W, const uint16_t *B_T,
+                                                           uint32_t *Y, size_t M, size_t K, size_t N,
+                                                           int32_t *beta) {
+    size_t m = 0;
+#if defined(__AVX2__)
+    const __m256i v_msb16  = _mm256_set1_epi16((short)0x8000u);
+    const __m256i v_mask16 = _mm256_set1_epi16((short)0xFFFFu);
+    const __m256i v_one16  = _mm256_set1_epi16((short)0xC000u);
+    const __m256i v_ones   = _mm256_set1_epi16(1);
+    for (; m + 4 <= M; m += 4) {
+        const uint16_t *w0 = W + (m + 0) * K;
+        const uint16_t *w1 = W + (m + 1) * K;
+        const uint16_t *w2 = W + (m + 2) * K;
+        const uint16_t *w3 = W + (m + 3) * K;
+        size_t n = 0;
+        for (; n + 4 <= N; n += 4) {
+            const uint16_t *b0 = B_T + (n + 0) * K;
+            const uint16_t *b1 = B_T + (n + 1) * K;
+            const uint16_t *b2 = B_T + (n + 2) * K;
+            const uint16_t *b3 = B_T + (n + 3) * K;
+            __m256i a00 = _mm256_setzero_si256(), a01 = _mm256_setzero_si256(), a02 = _mm256_setzero_si256(), a03 = _mm256_setzero_si256();
+            __m256i a10 = _mm256_setzero_si256(), a11 = _mm256_setzero_si256(), a12 = _mm256_setzero_si256(), a13 = _mm256_setzero_si256();
+            __m256i a20 = _mm256_setzero_si256(), a21 = _mm256_setzero_si256(), a22 = _mm256_setzero_si256(), a23 = _mm256_setzero_si256();
+            __m256i a30 = _mm256_setzero_si256(), a31 = _mm256_setzero_si256(), a32 = _mm256_setzero_si256(), a33 = _mm256_setzero_si256();
+            size_t k = 0;
+            for (; k + 16 <= K; k += 16) {
+                /* Load & extract sign (-1 if neg, 0 if pos) + magnitude delta from ONE */
+                __m256i rw0 = _mm256_loadu_si256((const __m256i *)(const void *)(w0 + k));
+                __m256i rw1 = _mm256_loadu_si256((const __m256i *)(const void *)(w1 + k));
+                __m256i rw2 = _mm256_loadu_si256((const __m256i *)(const void *)(w2 + k));
+                __m256i rw3 = _mm256_loadu_si256((const __m256i *)(const void *)(w3 + k));
+                __m256i rb0 = _mm256_loadu_si256((const __m256i *)(const void *)(b0 + k));
+                __m256i rb1 = _mm256_loadu_si256((const __m256i *)(const void *)(b1 + k));
+                __m256i rb2 = _mm256_loadu_si256((const __m256i *)(const void *)(b2 + k));
+                __m256i rb3 = _mm256_loadu_si256((const __m256i *)(const void *)(b3 + k));
+
+                /* SBP16: neg iff high bit (0x8000) == 0, so sign_mask = ~srai(w, 15) */
+                __m256i sw0 = _mm256_xor_si256(_mm256_srai_epi16(rw0, 15), v_mask16);
+                __m256i sw1 = _mm256_xor_si256(_mm256_srai_epi16(rw1, 15), v_mask16);
+                __m256i sw2 = _mm256_xor_si256(_mm256_srai_epi16(rw2, 15), v_mask16);
+                __m256i sw3 = _mm256_xor_si256(_mm256_srai_epi16(rw3, 15), v_mask16);
+                __m256i sb0 = _mm256_xor_si256(_mm256_srai_epi16(rb0, 15), v_mask16);
+                __m256i sb1 = _mm256_xor_si256(_mm256_srai_epi16(rb1, 15), v_mask16);
+                __m256i sb2 = _mm256_xor_si256(_mm256_srai_epi16(rb2, 15), v_mask16);
+                __m256i sb3 = _mm256_xor_si256(_mm256_srai_epi16(rb3, 15), v_mask16);
+
+                /* mag = (w ^ sign_mask), delta = mag - ONE */
+                __m256i dw0 = _mm256_sub_epi16(_mm256_xor_si256(rw0, sw0), v_one16);
+                __m256i dw1 = _mm256_sub_epi16(_mm256_xor_si256(rw1, sw1), v_one16);
+                __m256i dw2 = _mm256_sub_epi16(_mm256_xor_si256(rw2, sw2), v_one16);
+                __m256i dw3 = _mm256_sub_epi16(_mm256_xor_si256(rw3, sw3), v_one16);
+                __m256i db0 = _mm256_sub_epi16(_mm256_xor_si256(rb0, sb0), v_one16);
+                __m256i db1 = _mm256_sub_epi16(_mm256_xor_si256(rb1, sb1), v_one16);
+                __m256i db2 = _mm256_sub_epi16(_mm256_xor_si256(rb2, sb2), v_one16);
+                __m256i db3 = _mm256_sub_epi16(_mm256_xor_si256(rb3, sb3), v_one16);
+
+                #define SBP_SIGNED_MAC(ACC, DW, DB, SW, SB) do { \
+                    __m256i _sm = _mm256_xor_si256((SW), (SB)); \
+                    __m256i _dp = _mm256_add_epi16((DW), (DB)); \
+                    __m256i _sd = _mm256_sub_epi16(_mm256_xor_si256(_dp, _sm), _sm); \
+                    (ACC) = _mm256_add_epi32((ACC), _mm256_madd_epi16(_sd, v_ones)); \
+                } while (0)
+
+                SBP_SIGNED_MAC(a00, dw0, db0, sw0, sb0); SBP_SIGNED_MAC(a01, dw0, db1, sw0, sb1);
+                SBP_SIGNED_MAC(a02, dw0, db2, sw0, sb2); SBP_SIGNED_MAC(a03, dw0, db3, sw0, sb3);
+                SBP_SIGNED_MAC(a10, dw1, db0, sw1, sb0); SBP_SIGNED_MAC(a11, dw1, db1, sw1, sb1);
+                SBP_SIGNED_MAC(a12, dw1, db2, sw1, sb2); SBP_SIGNED_MAC(a13, dw1, db3, sw1, sb3);
+                SBP_SIGNED_MAC(a20, dw2, db0, sw2, sb0); SBP_SIGNED_MAC(a21, dw2, db1, sw2, sb1);
+                SBP_SIGNED_MAC(a22, dw2, db2, sw2, sb2); SBP_SIGNED_MAC(a23, dw2, db3, sw2, sb3);
+                SBP_SIGNED_MAC(a30, dw3, db0, sw3, sb0); SBP_SIGNED_MAC(a31, dw3, db1, sw3, sb1);
+                SBP_SIGNED_MAC(a32, dw3, db2, sw3, sb2); SBP_SIGNED_MAC(a33, dw3, db3, sw3, sb3);
+                #undef SBP_SIGNED_MAC
+            }
+            const __m256i accs[4][4] = {
+                { a00, a01, a02, a03 }, { a10, a11, a12, a13 },
+                { a20, a21, a22, a23 }, { a30, a31, a32, a33 }
+            };
+            const uint16_t *wrows[4] = { w0, w1, w2, w3 };
+            const uint16_t *brows[4] = { b0, b1, b2, b3 };
+            for (int r = 0; r < 4; ++r) {
+                for (int c = 0; c < 4; ++c) {
+                    int32_t tmp[8], s = 0;
+                    _mm256_storeu_si256((__m256i *)(void *)tmp, accs[r][c]);
+                    for (int t = 0; t < 8; ++t) s += tmp[t];
+                    for (size_t kt = k; kt < K; ++kt) {
+                        uint8_t sw = (uint8_t)(wrows[r][kt] < 0x8000u);
+                        uint8_t sb = (uint8_t)(brows[c][kt] < 0x8000u);
+                        int32_t dw = (int32_t)(sw ? (0xFFFFu - wrows[r][kt]) : wrows[r][kt]) - 0xC000;
+                        int32_t db = (int32_t)(sb ? (0xFFFFu - brows[c][kt]) : brows[c][kt]) - 0xC000;
+                        s += (sw ^ sb) ? -(dw + db) : (dw + db);
+                    }
+                    Y[(m + (size_t)r) * N + (n + (size_t)c)] = sbp_ai_lin_clamp_rebase(f, (int32_t)f->msb + s, beta);
+                }
+            }
+        }
+        (void)v_msb16;
+    }
+#endif
+    for (; m < M; ++m) {
+        for (size_t n = 0; n < N; ++n) {
+            int32_t s = 0;
+            for (size_t k = 0; k < K; ++k) {
+                uint8_t sw = (uint8_t)(W[m * K + k] < 0x8000u);
+                uint8_t sb = (uint8_t)(B_T[n * K + k] < 0x8000u);
+                int32_t dw = (int32_t)(sw ? (0xFFFFu - W[m * K + k]) : W[m * K + k]) - 0xC000;
+                int32_t db = (int32_t)(sb ? (0xFFFFu - B_T[n * K + k]) : B_T[n * K + k]) - 0xC000;
+                s += (sw ^ sb) ? -(dw + db) : (dw + db);
+            }
+            Y[m * N + n] = sbp_ai_lin_clamp_rebase(f, (int32_t)f->msb + s, beta);
+        }
+    }
+}
+
+/* ========================================================================= */
+/* 13. ONE Unified SBP Microkernel Primitive (matches HW single-ALU design)  */
+/*     Every SBP format (SBP16, SBP8, Polar16, Polar8) routes through ONE    */
+/*     branchless mirror-relative displacement op parameterized solely by    */
+/*     (msb, one, q, is_polar, phase_mask). Zero float/double/FMA.           */
+/* ========================================================================= */
+typedef struct {
+    uint16_t msb;        /* sign mirror (0x8000 for SBP16, 0x0080 for SBP8)   */
+    uint16_t one;        /* unit mirror (0xC000 for SBP16, 0x00C0 for SBP8)   */
+    uint16_t mask;       /* word mask   (0xFFFF for SBP16, 0x00FF for SBP8)   */
+    uint16_t phase_mask; /* phase wrap  (0x0000 for linear, 0xFF/0x0F polar)  */
+    uint8_t  signed_op;  /* 1 = sign-mirror XNOR fold, 0 = wrap-free unsigned */
+} sbp_uop_cfg_t;
+
+static inline sbp_uop_cfg_t sbp_uop_sbp16(void)   { sbp_uop_cfg_t c = { 0x8000u, 0xC000u, 0xFFFFu, 0x0000u, 1u }; return c; }
+static inline sbp_uop_cfg_t sbp_uop_sbp8(void)    { sbp_uop_cfg_t c = { 0x0080u, 0x00C0u, 0x00FFu, 0x0000u, 1u }; return c; }
+static inline sbp_uop_cfg_t sbp_uop_polar16(void) { sbp_uop_cfg_t c = { 0x8000u, 0x8000u, 0xFFFFu, 0x00FFu, 0u }; return c; }
+static inline sbp_uop_cfg_t sbp_uop_polar8(void)  { sbp_uop_cfg_t c = { 0x0080u, 0x0080u, 0x00FFu, 0x000Fu, 0u }; return c; }
+
+/* The ONE scalar primitive (mirrors P00F_TwoReadings + single hardware ALU) */
+static inline int32_t sbp_uop_delta(const sbp_uop_cfg_t *c, uint16_t w, uint16_t b) {
+    if (!c->signed_op) {
+        /* Polar wrap-free single op: rho delta + phase wrap */
+        int32_t r_shift = (c->phase_mask == 0x00FFu) ? 8 : 4;
+        int32_t r_mid   = (int32_t)(1u << (r_shift - 1));
+        int32_t rw = (int32_t)((w >> r_shift) & c->phase_mask) - r_mid;
+        int32_t rb = (int32_t)((b >> r_shift) & c->phase_mask) - r_mid;
+        return rw + rb;
+    }
+    uint8_t sw = (uint8_t)(w < c->msb);
+    uint8_t sb = (uint8_t)(b < c->msb);
+    int32_t dw = (int32_t)(sw ? (c->mask - w) : w) - (int32_t)c->one;
+    int32_t db = (int32_t)(sb ? (c->mask - b) : b) - (int32_t)c->one;
+    return (sw ^ sb) ? -(dw + db) : (dw + db);
+}
+
+/* Single unified 16-bit lane phase/word op (Polar8, Polar16, SBP8, SBP16) */
+static inline void sbp_uop_turn_n(const sbp_uop_cfg_t *c, const uint16_t *in,
+                                  uint16_t dth, uint16_t *out, size_t n) {
+    const uint16_t pm = c->phase_mask;
+    const uint16_t rm = (uint16_t)(c->mask ^ pm);
+    const uint16_t dt = (uint16_t)(dth & pm);
+    size_t i = 0;
+#if defined(__AVX2__)
+    const __m256i v_rm = _mm256_set1_epi16((short)rm);
+    const __m256i v_pm = _mm256_set1_epi16((short)pm);
+    const __m256i v_dt = _mm256_set1_epi16((short)dt);
+    for (; i + 16 <= n; i += 16) {
+        __m256i v = _mm256_loadu_si256((const __m256i *)(const void *)(in + i));
+        __m256i hi = _mm256_and_si256(v, v_rm);
+        __m256i lo = _mm256_and_si256(_mm256_add_epi16(_mm256_and_si256(v, v_pm), v_dt), v_pm);
+        _mm256_storeu_si256((__m256i *)(void *)(out + i), _mm256_or_si256(hi, lo));
+    }
+#endif
+    for (; i < n; ++i) out[i] = (uint16_t)((in[i] & rm) | ((in[i] + dt) & pm));
+}
+
+/* Unified uint16_t (16-lane AVX2) GEMM — sign is structural (MSB bit), branchless. */
+static inline void sbp_uop_gemm_nt(const sbp_uop_cfg_t *c,
+                                   const uint16_t *W, const uint16_t *B_T,
+                                   int32_t *Y, size_t M, size_t K, size_t N) {
+    if (c->phase_mask == 0x0000u) {
+        sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+        int32_t beta = 0;
+        /* Route directly through branchless 4x4 AVX2 structural-sign kernel */
+        for (size_t m = 0; m < M; ++m)
+            for (size_t n = 0; n < N; ++n) {
+                int32_t acc = 0;
+                size_t k = 0;
+#if defined(__AVX2__)
+                const __m256i v_mask = _mm256_set1_epi16((short)0xFFFFu);
+                const __m256i v_one  = _mm256_set1_epi16((short)c->one);
+                const __m256i v_ones = _mm256_set1_epi16(1);
+                __m256i vacc = _mm256_setzero_si256();
+                for (; k + 16 <= K; k += 16) {
+                    __m256i rw = _mm256_loadu_si256((const __m256i *)(const void *)(W + m * K + k));
+                    __m256i rb = _mm256_loadu_si256((const __m256i *)(const void *)(B_T + n * K + k));
+                    __m256i sw = _mm256_xor_si256(_mm256_srai_epi16(rw, 15), v_mask);
+                    __m256i sb = _mm256_xor_si256(_mm256_srai_epi16(rb, 15), v_mask);
+                    __m256i dw = _mm256_sub_epi16(_mm256_xor_si256(rw, sw), v_one);
+                    __m256i db = _mm256_sub_epi16(_mm256_xor_si256(rb, sb), v_one);
+                    __m256i sm = _mm256_xor_si256(sw, sb);
+                    __m256i dp = _mm256_add_epi16(dw, db);
+                    __m256i sd = _mm256_sub_epi16(_mm256_xor_si256(dp, sm), sm);
+                    vacc = _mm256_add_epi32(vacc, _mm256_madd_epi16(sd, v_ones));
+                }
+                int32_t tmp[8];
+                _mm256_storeu_si256((__m256i *)(void *)tmp, vacc);
+                for (int t = 0; t < 8; ++t) acc += tmp[t];
+#endif
+                for (; k < K; ++k) acc += sbp_uop_delta(c, W[m * K + k], B_T[n * K + k]);
+                Y[m * N + n] = acc;
+            }
+        (void)f; (void)beta;
+        return;
+    }
+    for (size_t m = 0; m < M; ++m)
+        for (size_t n = 0; n < N; ++n) {
+            int32_t acc = 0;
+            for (size_t k = 0; k < K; ++k)
+                acc += sbp_uop_delta(c, W[m * K + k], B_T[n * K + k]);
+            Y[m * N + n] = acc;
+        }
+}
+
+/* Native uint8_t (32-lane AVX2) path for SBP8 & Polar8 */
+static inline void sbp_uop_turn_u8_n(const sbp_uop_cfg_t *c, const uint8_t *in,
+                                     uint8_t dth, uint8_t *out, size_t n) {
+    const uint8_t pm = (uint8_t)(c->phase_mask & 0xFFu);
+    const uint8_t rm = (uint8_t)(0xFFu ^ pm);
+    const uint8_t dt = (uint8_t)(dth & pm);
+    size_t i = 0;
+#if defined(__AVX2__)
+    const __m256i v_rm = _mm256_set1_epi8((char)rm);
+    const __m256i v_pm = _mm256_set1_epi8((char)pm);
+    const __m256i v_dt = _mm256_set1_epi8((char)dt);
+    for (; i + 32 <= n; i += 32) {
+        __m256i v  = _mm256_loadu_si256((const __m256i *)(const void *)(in + i));
+        __m256i hi = _mm256_and_si256(v, v_rm);
+        __m256i lo = _mm256_and_si256(_mm256_add_epi8(_mm256_and_si256(v, v_pm), v_dt), v_pm);
+        _mm256_storeu_si256((__m256i *)(void *)(out + i), _mm256_or_si256(hi, lo));
+    }
+#endif
+    for (; i < n; ++i) out[i] = (uint8_t)((in[i] & rm) | ((in[i] + dt) & pm));
+}
+
+/* Unified uint8_t (32-lane AVX2) GEMM — sign is structural (MSB bit), branchless. */
+static inline void sbp_uop_gemm_u8_nt(const sbp_uop_cfg_t *c,
+                                      const uint8_t *W, const uint8_t *B_T,
+                                      int32_t *Y, size_t M, size_t K, size_t N) {
+    if (c->phase_mask == 0x0000u) {
+        for (size_t m = 0; m < M; ++m)
+            for (size_t n = 0; n < N; ++n) {
+                int32_t acc = 0;
+                size_t k = 0;
+#if defined(__AVX2__)
+                const __m256i v_one  = _mm256_set1_epi8((char)c->one);
+                const __m256i v_msb  = _mm256_set1_epi8((char)0x80u);
+                const __m256i v_zero = _mm256_setzero_si256();
+                const __m256i v_ones = _mm256_set1_epi16(1);
+                __m256i vacc = _mm256_setzero_si256();
+                for (; k + 32 <= K; k += 32) {
+                    __m256i rw = _mm256_loadu_si256((const __m256i *)(const void *)(W + m * K + k));
+                    __m256i rb = _mm256_loadu_si256((const __m256i *)(const void *)(B_T + n * K + k));
+                    __m256i sw = _mm256_cmpgt_epi8(v_zero, _mm256_xor_si256(rw, v_msb));
+                    __m256i sb = _mm256_cmpgt_epi8(v_zero, _mm256_xor_si256(rb, v_msb));
+                    __m256i dw = _mm256_sub_epi8(_mm256_xor_si256(rw, sw), v_one);
+                    __m256i db = _mm256_sub_epi8(_mm256_xor_si256(rb, sb), v_one);
+                    __m256i sm = _mm256_xor_si256(sw, sb);
+                    __m256i dp = _mm256_add_epi8(dw, db);
+                    __m256i sd = _mm256_sub_epi8(_mm256_xor_si256(dp, sm), sm);
+                    __m256i lo = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(sd));
+                    __m256i hi = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(sd, 1));
+                    vacc = _mm256_add_epi32(vacc, _mm256_madd_epi16(lo, v_ones));
+                    vacc = _mm256_add_epi32(vacc, _mm256_madd_epi16(hi, v_ones));
+                }
+                int32_t tmp[8];
+                _mm256_storeu_si256((__m256i *)(void *)tmp, vacc);
+                for (int t = 0; t < 8; ++t) acc += tmp[t];
+#endif
+                for (; k < K; ++k) acc += sbp_uop_delta(c, (uint16_t)W[m * K + k], (uint16_t)B_T[n * K + k]);
+                Y[m * N + n] = acc;
+            }
+        return;
+    }
+    for (size_t m = 0; m < M; ++m)
+        for (size_t n = 0; n < N; ++n) {
+            int32_t acc = 0;
+            for (size_t k = 0; k < K; ++k)
+                acc += sbp_uop_delta(c, (uint16_t)W[m * K + k], (uint16_t)B_T[n * K + k]);
+            Y[m * N + n] = acc;
+        }
+}
+
 #ifdef __cplusplus
 }
 #endif
