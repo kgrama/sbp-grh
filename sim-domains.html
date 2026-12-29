@@ -103,6 +103,7 @@
     <div class="side-h">Fluids &amp; Gravity</div>
     <a class="side-a" href="#fluid-flow">9. Fluid Flow Tunnel</a>
     <a class="side-a" href="#kerr-nbody">10. Spinning Black Hole (9 Bodies)</a>
+    <a class="side-a" href="#condensate">11. Quantum Liquid (Condensate)</a>
     <div class="side-h">More</div>
     <a class="side-a" href="sim.html">← Core Simulations</a>
     <a class="side-a" href="try.html">Live Two-Number Test →</a>
@@ -115,7 +116,7 @@
   <section class="panel" id="top">
     <div class="kicker">Interactive Science Labs · Runs Right in Your Browser</div>
     <h1>Simulation Domains: Physics &amp; Chemistry</h1>
-    <p class="lead">Run <strong>10 interactive physics, chemistry, biology, fluid, and gravity labs</strong> powered by double-checked whole-number math (no decimal rounding errors — <strong>16× to 4,096× more accurate</strong>). <strong>Every lab starts paused</strong> — pick a domain below and press Play or Step.</p>
+    <p class="lead">Run <strong>11 interactive physics, chemistry, biology, fluid, gravity, and quantum-liquid labs</strong> powered by double-checked whole-number math (no decimal rounding errors — <strong>16× to 4,096× more accurate</strong>). <strong>Every lab starts paused</strong> — pick a domain below and press Play or Step.</p>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
       <a class="next-pill" href="#protostar">Baby Star Collapse ↓</a>
       <a class="next-pill" href="#fusion-field">Fusion Donut (W7-X) ↓</a>
@@ -718,6 +719,47 @@
         <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details</summary>
           <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Freestanding <code>sdk/wasm/fluid_kerr.wasm</code> (<code>28 KB</code>, <code>-msimd128</code>, zero JS imports), linked directly against unmodified <code>sdk/c/sbp.c</code> and <code>sdk/c/sbp_ieee.c</code>. Conservative Cartesian <strong>Kerr–Schild</strong> radial gravity (<code>r⁴ + a²z²</code> denominator, <code>M = 1.0</code>, <code>a* ∈ [0, 0.99]</code>, outer horizon <code>r_+ = M(1 + √(1−a*²))</code>), GR perihelion precession, and energy-conserving Lense–Thirring frame-dragging (<code>v × B_g</code>) plus pairwise softened N-body gravity among <strong>9 bodies</strong> (<strong>3× Solar</strong>, <strong>3× Jupiter</strong>, <strong>2× Earth</strong>, <strong>1× Mercury</strong>; <code>36</code> pairs/step) evaluated via real <code>sbp_unit_mul</code> and <code>sbp_log_offset_add</code>/<code>sub</code>.</p>
           <p id="kbh-tech-raw" style="margin:6px 0 0;font-size:12px;font-family:var(--mono,ui-monospace,monospace);color:var(--ink2)"></p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lab 11: Quantum Liquid / Condensate (Pure-Integer Polar16 GPE, P07G_CondensateGPE.v) -->
+  <section class="panel" id="condensate" aria-labelledby="cnd-h">
+    <div class="kicker">Quantum Liquid Lab · 2D Superfluid · Pure Whole-Number Circle Math · Starts Paused</div>
+    <h2 id="cnd-h">Stir a Quantum Liquid &amp; Make Tiny Spinning Whirlpools <a href="#condensate" aria-label="Link to quantum liquid simulation" style="font-size:14px;opacity:.65;text-decoration:none">#</a></h2>
+    <p class="lead" style="margin-bottom:12px">Cool atoms close to absolute zero and they act like one giant smooth wave with <strong>zero friction</strong>. Inspired by <em>Condensate</em>, click anywhere on the tank to poke in a tiny spinning whirlpool — its swirl angle wraps smoothly around a full circle using pure whole numbers, so <strong>nothing ever leaks or drifts</strong>.</p>
+    <div class="proto-grid">
+      <div>
+        <canvas id="cnd-canvas" class="proto-canvas" width="320" height="320" style="cursor:crosshair;image-rendering:pixelated" aria-label="2D quantum liquid superfluid density and phase swirl canvas"></canvas>
+        <div class="proto-presets" role="group" aria-label="Quantum liquid setups">
+          <button type="button" class="preset-btn" data-cnd-preset="pair">Whirlpool Pair</button>
+          <button type="button" class="preset-btn" data-cnd-preset="lattice">Spin Grid</button>
+          <button type="button" class="preset-btn" data-cnd-preset="soliton">Wave Wall</button>
+          <button type="button" class="preset-btn" data-cnd-preset="flat">Calm Tank</button>
+        </div>
+      </div>
+      <div class="proto-controls">
+        <div class="proto-btns">
+          <button type="button" class="go-btn" id="cnd-toggle">Play</button>
+          <button type="button" class="preset-btn" id="cnd-step">Step</button>
+          <button type="button" class="preset-btn" id="cnd-reset">Reset</button>
+          <label class="field" for="cnd-view" style="flex-direction:row;align-items:center;gap:6px;margin-left:auto">
+            <span>View</span>
+            <select id="cnd-view" style="font-size:13px;padding:6px 8px">
+              <option value="phase" selected>Swirl Colors (Phase)</option>
+              <option value="density">Thickness (Density)</option>
+            </select>
+          </label>
+        </div>
+        <div class="proto-kpis">
+          <div class="proto-kpi"><div class="k">Step</div><div class="v" id="cnd-iter">0</div></div>
+          <div class="proto-kpi"><div class="k">Whirlpools</div><div class="v" id="cnd-vort">2</div></div>
+          <div class="proto-kpi"><div class="k">Leak / Drift</div><div class="v" id="cnd-drift">0 (Exact)</div></div>
+          <div class="proto-kpi"><div class="k">Grid Size</div><div class="v">64 × 64</div></div>
+        </div>
+        <details class="tech-drawer" style="margin:2px 0 0"><summary>Technical details: P07G_CondensateGPE.v</summary>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Inspired by <em>Condensate</em> (<a href="https://arxiv.org/abs/2611.04060" target="_blank" rel="noopener">arXiv:2611.04060</a>). Stores the <code>64×64</code> wavefunction <code>ψ = √ρ · e^{iθ}</code> directly as pure-integer <code>Polar16</code> words (<code>Uint16Array</code> <code>rho</code> on <code>L_rho</code>, <code>theta</code> on <code>S¹_theta</code>). Every unitary potential/interaction kick executes <code>θ ← (θ + dθ) mod 2¹⁶</code> matching <a href="engine/P07G_CondensateGPE.v"><code>P07G_CondensateGPE.v</code></a> (<code>gpe_kick_preserves_rho</code>: <strong>0-LSB norm drift</strong>, <code>gpe_kick_reversible</code>, <code>gpe_vortex_full_loop_closed</code>).</p>
         </details>
       </div>
     </div>
@@ -1797,6 +1839,151 @@
     if (r >= 0 && r < 8 && c >= 0 && c < 8) { selR = r; selC = c; draw(); }
   });
   draw();
+})();
+</script>
+<script>
+(() => {
+  // Pure-integer Polar16 2D Quantum Liquid / Condensate (engine/P07G_CondensateGPE.v)
+  const N = 64, HALF = 0x8000, ONE = 0xC000;
+  const rho = new Uint16Array(N * N);
+  const th  = new Uint16Array(N * N);
+  const thN = new Uint16Array(N * N);
+  const rho0Sum = { val: 0 };
+  let iter = 0, vortCount = 0, preset = "pair", on = false, timer = 0;
+  const cv = document.getElementById("cnd-canvas");
+  if (!cv) return;
+  const ctx = cv.getContext("2d");
+
+  const addVortex = (cx, cy, charge) => {
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const dx = x - cx, dy = y - cy;
+        const d2 = dx * dx + dy * dy;
+        const ang = Math.round(((Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI)) * 65536) & 0xFFFF;
+        const idx = y * N + x;
+        th[idx] = (th[idx] + charge * ang) & 0xFFFF;
+        // Integer core depletion around vortex center
+        const dep = d2 < 9 ? (9 - d2) * 280 : 0;
+        const r = Math.max(HALF + 64, rho[idx] - dep);
+        rho[idx] = r;
+      }
+    }
+    vortCount++;
+  };
+
+  const init = (name) => {
+    preset = name || preset;
+    rho.fill(ONE);
+    th.fill(0);
+    iter = 0;
+    vortCount = 0;
+    if (preset === "pair") {
+      addVortex(22, 32, 1);
+      addVortex(42, 32, -1);
+    } else if (preset === "lattice") {
+      addVortex(20, 20, 1); addVortex(44, 20, 1);
+      addVortex(20, 44, 1); addVortex(44, 44, 1);
+    } else if (preset === "soliton") {
+      for (let y = 0; y < N; y++)
+        for (let x = 0; x < N; x++) {
+          const idx = y * N + x;
+          if (x >= 32) th[idx] = 0x8000;
+          if (Math.abs(x - 32) <= 2) rho[idx] = ONE - (3 - Math.abs(x - 32)) * 800;
+        }
+      vortCount = 1;
+    }
+    let s = 0; for (let i = 0; i < N * N; i++) s += rho[i];
+    rho0Sum.val = s;
+    draw();
+  };
+
+  const step = () => {
+    // Unitary integer GPE phase kick (gpe_kick: exact 0-LSB rho conservation!)
+    for (let y = 0; y < N; y++) {
+      const ym = ((y + N - 1) % N) * N, y0 = y * N, yp = ((y + 1) % N) * N;
+      for (let x = 0; x < N; x++) {
+        const xm = (x + N - 1) % N, xp = (x + 1) % N;
+        const i = y0 + x;
+        const t0 = th[i];
+        // Signed 16-bit neighbor differences mod 2^16 (zero branch cut!)
+        const dN = (th[ym + x] - t0) << 16 >> 16;
+        const dS = (th[yp + x] - t0) << 16 >> 16;
+        const dW = (th[y0 + xm] - t0) << 16 >> 16;
+        const dE = (th[y0 + xp] - t0) << 16 >> 16;
+        const kin = (dN + dS + dW + dE) >> 3;
+        const g_nl = ((rho[i] - ONE) >> 2); // nonlinear g*|psi|^2 kick
+        thN[i] = (t0 + kin - g_nl) & 0xFFFF;
+      }
+    }
+    th.set(thN);
+    iter++;
+    draw();
+  };
+
+  const draw = () => {
+    const mode = document.getElementById("cnd-view").value;
+    const img = ctx.createImageData(N, N);
+    const data = img.data;
+    let s = 0;
+    for (let i = 0; i < N * N; i++) {
+      s += rho[i];
+      const amp = Math.max(0.12, Math.min(1, (rho[i] - (ONE - 2600)) / 2600));
+      let r, g, b;
+      if (mode === "density") {
+        r = Math.round(14 + amp * 90);
+        g = Math.round(28 + amp * 190);
+        b = Math.round(70 + amp * 185);
+      } else {
+        const h = (th[i] / 65536) * 6;
+        const f = h - Math.floor(h), q = 1 - f;
+        let rr = 0, gg = 0, bb = 0;
+        switch (Math.floor(h) % 6) {
+          case 0: rr = 1; gg = f; bb = 0; break;
+          case 1: rr = q; gg = 1; bb = 0; break;
+          case 2: rr = 0; gg = 1; bb = f; break;
+          case 3: rr = 0; gg = q; bb = 1; break;
+          case 4: rr = f; gg = 0; bb = 1; break;
+          case 5: rr = 1; gg = 0; bb = q; break;
+        }
+        r = Math.round(rr * amp * 255);
+        g = Math.round(gg * amp * 255);
+        b = Math.round(bb * amp * 255);
+      }
+      const p = i * 4;
+      data[p] = r; data[p + 1] = g; data[p + 2] = b; data[p + 3] = 255;
+    }
+    const off = document.createElement("canvas");
+    off.width = N; off.height = N;
+    off.getContext("2d").putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(off, 0, 0, cv.width, cv.height);
+
+    const drift = s - rho0Sum.val;
+    document.getElementById("cnd-iter").textContent = String(iter);
+    document.getElementById("cnd-vort").textContent = String(vortCount);
+    document.getElementById("cnd-drift").textContent = drift === 0 ? "0 (Exact)" : String(drift);
+  };
+
+  const loop = () => { if (!on) return; step(); timer = setTimeout(loop, 40); };
+  document.getElementById("cnd-toggle").addEventListener("click", (e) => {
+    on = !on; e.target.textContent = on ? "Pause" : "Play";
+    if (on) loop(); else clearTimeout(timer);
+  });
+  document.getElementById("cnd-step").addEventListener("click", () => { on = false; clearTimeout(timer); document.getElementById("cnd-toggle").textContent = "Play"; step(); });
+  document.getElementById("cnd-reset").addEventListener("click", () => { on = false; clearTimeout(timer); document.getElementById("cnd-toggle").textContent = "Play"; init(preset); });
+  document.getElementById("cnd-view").addEventListener("change", draw);
+  document.querySelectorAll("[data-cnd-preset]").forEach((b) => b.addEventListener("click", () => {
+    on = false; clearTimeout(timer); document.getElementById("cnd-toggle").textContent = "Play"; init(b.dataset.cndPreset);
+  }));
+  cv.addEventListener("click", (e) => {
+    const rect = cv.getBoundingClientRect();
+    const x = Math.floor(((e.clientX - rect.left) / rect.width) * N);
+    const y = Math.floor(((e.clientY - rect.top) / rect.height) * N);
+    addVortex(x, y, vortCount % 2 === 0 ? 1 : -1);
+    let s = 0; for (let i = 0; i < N * N; i++) s += rho[i]; rho0Sum.val = s;
+    draw();
+  });
+  init("pair");
 })();
 </script>
 </body>

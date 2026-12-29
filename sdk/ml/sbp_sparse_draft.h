@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "sbp_ml.h"
+#include "sbp_ai_cylinders.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -128,15 +129,15 @@ static inline void sbp_sparse_draft_step_sbp16(sbp_sparse_draft_t *sd,
                                                uint32_t nrow,
                                                uint32_t ncol,
                                                int32_t *beta) {
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
     int32_t use_sparse = sbp_sparse_draft_layer_is_approx(sd, layer_idx);
     for (uint32_t i = 0u; i < nrow; i++) {
-        uint16_t acc = h[i];
+        uint32_t acc = (uint32_t)h[i];
         for (uint32_t j = 0u; j < ncol; j++) {
             if (use_sparse && !sbp_sparse_draft_is_live(sd, j)) continue;
-            uint16_t p = sbp_ml_sbp16_mul(W[i * ncol + j], emb[j], beta);
-            acc = sbp_ml_sbp16_add(acc, p, beta);
+            acc = sbp_ai_dense_mac(&f, acc, (uint32_t)W[i * ncol + j], (uint32_t)emb[j], beta);
         }
-        next_h[i] = acc;
+        next_h[i] = (uint16_t)acc;
     }
     if (sd) { sd->steps++; sd->drafted++; }
 }

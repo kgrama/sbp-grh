@@ -58,7 +58,8 @@ function sideNav(r) {
       sideLink("#sim-domains/alphafold", "", "8. Protein Fold (AlphaFold)", r.view === "alphafold") +
       `<div class="side-h">Fluids &amp; Gravity</div>` +
       sideLink("#sim-domains/fluid-flow", "", "9. Fluid Flow Tunnel", r.view === "fluid-flow") +
-      sideLink("#sim-domains/kerr-nbody", "", "10. Spinning Black Hole (9 Bodies)", r.view === "kerr-nbody");
+      sideLink("#sim-domains/kerr-nbody", "", "10. Spinning Black Hole (9 Bodies)", r.view === "kerr-nbody") +
+      sideLink("#sim-domains/condensate", "", "11. Quantum Liquid (Condensate)", r.view === "condensate");
   }
   if (r.tab === "arduino") {
     return `<div class="side-h">Microcontroller</div>` +
