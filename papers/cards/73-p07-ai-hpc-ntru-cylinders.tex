@@ -1,0 +1,218 @@
+% License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+% Copyright (c) 2026 kgrama. No patent license is granted.
+\documentclass[11pt,a4paper,reqno]{amsart}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings,xcolor}
+\usepackage{xurl}
+\usepackage[pdfencoding=auto,psdextra]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\emergencystretch=1.8em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{exercise}{Exercise}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cn}[1]{\texttt{\nolinkurl{#1}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,
+  columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},xleftmargin=2pt,xrightmargin=2pt,
+  extendedchars=true,inputencoding=utf8,
+  literate={→}{{$\to$}}1{←}{{$\leftarrow$}}1{↔}{{$\leftrightarrow$}}1{∀}{{$\forall$}}1{∃}{{$\exists$}}1{≤}{{$\le$}}1{≥}{{$\ge$}}1{≠}{{$\ne$}}1{×}{{$\times$}}1{·}{{$\cdot$}}1{—}{{---}}1{–}{{--}}1{ℝ}{{$\mathbb{R}$}}1{ℕ}{{$\mathbb{N}$}}1{ℤ}{{$\mathbb{Z}$}}1{ℚ}{{$\mathbb{Q}$}}1{ℂ}{{$\mathbb{C}$}}1{√}{{$\surd$}}1{π}{{$\pi$}}1{ρ}{{$\rho$}}1{χ}{{$\chi$}}1{ζ}{{$\zeta$}}1{Ω}{{$\Omega$}}1{ε}{{$\varepsilon$}}1{δ}{{$\delta$}}1{λ}{{$\lambda$}}1{ν}{{$\nu$}}1{σ}{{$\sigma$}}1{α}{{$\alpha$}}1{β}{{$\beta$}}1{γ}{{$\gamma$}}1{θ}{{$\theta$}}1{μ}{{$\mu$}}1{φ}{{$\varphi$}}1{ψ}{{$\psi$}}1{ω}{{$\omega$}}1{Δ}{{$\Delta$}}1{Λ}{{$\Lambda$}}1{∘}{{$\circ$}}1{≡}{{$\equiv$}}1{⊆}{{$\subseteq$}}1{∈}{{$\in$}}1{∉}{{$\notin$}}1{¬}{{$\neg$}}1{∧}{{$\wedge$}}1{∨}{{$\vee$}}1{²}{{$^2$}}1{³}{{$^3$}}1{⁻}{{$^{-}$}}1{¹}{{$^1$}}1{₀}{{$_0$}}1{₁}{{$_1$}}1{₂}{{$_2$}}1{₃}{{$_3$}}1{‖}{{$\|$}}1{∞}{{$\infty$}}1{≈}{{$\approx$}}1{⟨}{{$\langle$}}1{⟩}{{$\rangle$}}1{ö}{{\"o}}1{é}{{\'e}}1{ó}{{\'o}}1{ő}{{\H{o}}}1{‘}{{'}}1{’}{{'}}1{“}{{"}}1{”}{{"}}1}
+\subjclass[2020]{Primary 68V20; Secondary 11M26, 11G50}
+\keywords{SBP Formal Proof Engine, Rocq/Coq 9.1.1, P07 Cylinders, P07AiHpcNtruCylinders}
+\title[P07AiHpcNtruCylinders]{P07 Series: AI, Tenstorrent/CUDA Tiles, Falcon Composition, NTRU \& Log Discrete Gaussian\\[4pt]{\normalsize\normalfont Statement Card \#73 \textperiodcentered{} P07 Cylinders \textperiodcentered{} Proved in Coq}}
+\author{K.~Grama}
+\date{Rocq/Coq 9.1.1 Formal Proof Verification Dossier}
+
+\begin{document}
+\sloppy
+\begin{abstract}
+\texttt{P07B\_\allowbreak{}AICylinders} proves mirror-safe AI operator laws with explicit \texttt{ai\_\allowbreak{}off\_\allowbreak{}to\_\allowbreak{}geo} / \texttt{ai\_\allowbreak{}geo\_\allowbreak{}to\_\allowbreak{}off} domain switches. \texttt{P07C\_\allowbreak{}TTMetalTiles} proves Two Readings roundtrips, exact unbounded \texttt{±Q} rebase invariance, log-domain halving square root, zero-relaxer 5-point PDE equilibrium, and Polar16 quarter-turn identity. \texttt{P07D\_\allowbreak{}FalconCompose} composes Falcon signer and verifier purely by inheriting \texttt{P07B}/\texttt{P07C}. \texttt{P07E\_\allowbreak{}NTRUDiscreteGaussian} proves \texttt{ntru\_\allowbreak{}basis\_\allowbreak{}det\_\allowbreak{}eq\_\allowbreak{}q}, \texttt{ntru\_\allowbreak{}sign\_\allowbreak{}verify\_\allowbreak{}exact}, \texttt{ntru\_\allowbreak{}sign\_\allowbreak{}verify\_\allowbreak{}mod\_\allowbreak{}q}, \texttt{ntru\_\allowbreak{}signed\_\allowbreak{}verifies}, and the log-domain Gaussian laws (\texttt{dg\_\allowbreak{}log\_\allowbreak{}nonpos}, \texttt{dg\_\allowbreak{}log\_\allowbreak{}peak\_\allowbreak{}at\_\allowbreak{}center}, \texttt{dg\_\allowbreak{}log\_\allowbreak{}symmetric}, \texttt{dg\_\allowbreak{}log\_\allowbreak{}strict\_\allowbreak{}tail\_\allowbreak{}decay}, \texttt{dg\_\allowbreak{}log\_\allowbreak{}shift\_\allowbreak{}invariant}, \texttt{dg\_\allowbreak{}log\_\allowbreak{}ratio\_\allowbreak{}exact}, \texttt{dg\_\allowbreak{}log\_\allowbreak{}w2\_\allowbreak{}eq\_\allowbreak{}neg\_\allowbreak{}norm\_\allowbreak{}sq}). Extracted via \texttt{P07E\_\allowbreak{}Extract.v} to \texttt{hardware\_\allowbreak{}specs/p07\_\allowbreak{}ntru\_\allowbreak{}dg.ml} and verified in C (\texttt{sdk/crypto/sbp\_\allowbreak{}ntru\_\allowbreak{}dg.h}). Closed unconditionally in pure integer \texttt{Z} (Rocq 9.1.1): zero \texttt{Admitted}, zero custom \texttt{Axiom}, zero \texttt{Parameter}, zero \texttt{R}. Companion C/SIMD/CUDA/TT-Metalium tests pass under \texttt{-Wall -Wextra -Werror}.
+\end{abstract}
+
+\maketitle
+
+\section{Classical Statement and Mathematical Context}
+
+Compose SBP Two Readings (\texttt{P00F\_\allowbreak{}TwoReadings.v}) and Polar Mirror Cylinders (\texttt{P00J\_\allowbreak{}PolarMirrorCylinder.v}) into exact, float-free integer laws for (1) 8 AI operator cylinders (\texttt{DenseMAC}, \texttt{SoftmaxNorm}, \texttt{RMSNormCyl}, \texttt{GatedActCyl}, \texttt{GRUCellCyl}, \texttt{PolarAttnCyl}, \texttt{PolarSSMCyl}, \texttt{OptimizerCyl}), (2) Tenstorrent TT-Metalium \& CUDA \texttt{32×32} \texttt{SBP16}/\texttt{Polar16} tile kernels with constant-step \texttt{±Q} rebase and 5-point PDE stencils, (3) inherited Falcon signer/verifier algebraic composition, and (4) the exact integer NTRU trapdoor basis (\texttt{f$\cdot$G − g$\cdot$F = q}, \texttt{s₁$\cdot$f + s₂$\cdot$g = c$\cdot$f − k₁$\cdot$q}) and log-domain discrete Gaussian kernel (\texttt{dg\_\allowbreak{}log\_\allowbreak{}w(x, c) = −(x − c)²}).
+
+\begin{remark}[Bibliographic and Historical Context]
+SBP \texttt{P00F\_\allowbreak{}TwoReadings}, \texttt{P00J\_\allowbreak{}PolarMirrorCylinder}, \texttt{P07B\_\allowbreak{}AICylinders}, \texttt{P07C\_\allowbreak{}TTMetalTiles}, \texttt{P07D\_\allowbreak{}FalconCompose}, \texttt{P07E\_\allowbreak{}NTRUDiscreteGaussian}; extracted to \texttt{hardware\_\allowbreak{}specs/p07\_\allowbreak{}ntru\_\allowbreak{}dg.ml} and \texttt{sdk/crypto/sbp\_\allowbreak{}ntru\_\allowbreak{}dg.h}.
+\end{remark}
+
+\section{Formal Verification Scope and Axiom Audit}
+
+The deciding formal declaration for this dossier is \cn{P07E_NTRUDiscreteGaussian.dg_log_symmetric} (\cn{engine/P07E_NTRUDiscreteGaussian.v}, line~141; assumption footprint: \emph{no axioms}). The verified dependency closure spans 6 machine-checked declaration(s) across \cn{P07B_AICylinders.v}, \cn{P07C_TTMetalTiles.v}, \cn{P07D_FalconCompose.v}, \cn{P07E_NTRUDiscreteGaussian.v}.
+
+\begin{remark}[Scope Boundary Relative to the Classical Statement]
+None for the stated integer algebraic laws. Full NIST Falcon-512 production security additionally requires a recursive big-int NTRU solver for \texttt{f$\cdot$G − g$\cdot$F = q} in \texttt{ℤ[x]/(x⁵¹² + 1)} and statistical closeness proofs for the discrete Gaussian sampler.
+\end{remark}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Mechanical \texttt{coqtop} \texttt{Print Assumptions} audit for Statement Card \#73.}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Node & Coq Declaration & Source Location & Axiom Footprint \\
+\midrule
+N1 & \cn{P07B_AICylinders.ai_softmax_accum_no_mirror_mix} & \cn{engine/P07B_AICylinders.v}:149 & no axioms \\
+\addlinespace[2pt]
+N2 & \cn{P07C_TTMetalTiles.tt_rebase_hi_preserves_val} & \cn{engine/P07C_TTMetalTiles.v}:84 & no axioms \\
+\addlinespace[2pt]
+N3 & \cn{P07C_TTMetalTiles.tt_stencil5_preserves_const} & \cn{engine/P07C_TTMetalTiles.v}:141 & no axioms \\
+\addlinespace[2pt]
+N4 & \cn{P07D_FalconCompose.falcon_verifier_4qt_id} & \cn{engine/P07D_FalconCompose.v}:63 & no axioms \\
+\addlinespace[2pt]
+N5 & \cn{P07E_NTRUDiscreteGaussian.ntru_sign_verify_mod_q} & \cn{engine/P07E_NTRUDiscreteGaussian.v}:61 & no axioms \\
+\addlinespace[2pt]
+N6 & \cn{P07E_NTRUDiscreteGaussian.dg_log_symmetric} & \cn{engine/P07E_NTRUDiscreteGaussian.v}:141 & no axioms \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Dependency Chain}
+
+\subsection{AI \& Tile Cylinders (P07B / P07C)}
+
+\noindent\textbf{N1. Softmax accumulation has no mirror mix} (\cn{P07B_AICylinders.ai_softmax_accum_no_mirror_mix}, \cn{engine/P07B_AICylinders.v}:149).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
+
+Explicitly switching \texttt{g\_\allowbreak{}geo} from \texttt{ONE} back to \texttt{MSB} eliminates the spurious \texttt{+Q} drift bug in softmax accumulation.
+
+\begin{lstlisting}
+  Theorem ai_softmax_accum_no_mirror_mix : forall sum_off g_geo,
+    ai_softmax_accum sum_off g_geo - ai_msb =
+    (sum_off - ai_msb) + (g_geo - ai_one).
+\end{lstlisting}
+\medskip
+
+\noindent\textbf{N2. Constant-step ±Q rebase preserves value} (\cn{P07C_TTMetalTiles.tt_rebase_hi_preserves_val}, \cn{engine/P07C_TTMetalTiles.v}:84).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
+
+Subtracting \texttt{Q} on overflow and bumping \texttt{beta + 1} leaves \texttt{w + beta * Q} unchanged.
+
+\begin{lstlisting}
+  Theorem tt_rebase_hi_preserves_val : forall Q w beta,
+    let '(w', b') := tt_rebase_hi Q w beta in
+    tt_unbounded Q w' b' = tt_unbounded Q w beta.
+\end{lstlisting}
+\medskip
+
+\noindent\textbf{N3. 5-point PDE stencil preserves constants} (\cn{P07C_TTMetalTiles.tt_stencil5_preserves_const}, \cn{engine/P07C_TTMetalTiles.v}:141).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
+
+Constant fields have exact zero Laplacian and remain unchanged with zero Fejér projection or relaxers.
+
+\begin{lstlisting}
+  Theorem tt_stencil5_preserves_const : forall alpha_shift c,
+    0 <= alpha_shift ->
+    tt_stencil5_step alpha_shift c c c c c = c.
+\end{lstlisting}
+\medskip
+
+\subsection{Falcon Composition (P07D)}
+
+\noindent\textbf{N4. Falcon verifier preserves 4×90° identity} (\cn{P07D_FalconCompose.falcon_verifier_4qt_id}, \cn{engine/P07D_FalconCompose.v}:63).\\
+{\small\emph{Prerequisites:} N2 \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
+
+Inherited directly from \texttt{P07C\_\allowbreak{}TTMetalTiles.tt\_\allowbreak{}polar\_\allowbreak{}4qt\_\allowbreak{}identity} with zero new lemmas.
+
+\begin{lstlisting}
+  Definition falcon_verifier_4qt_id :=
+    tt_polar_4qt_identity Wt HWt.
+\end{lstlisting}
+\medskip
+
+\subsection{NTRU Trapdoor \& Log Discrete Gaussian (P07E)}
+
+\noindent\textbf{N5. NTRU sign--verify identity mod q} (\cn{P07E_NTRUDiscreteGaussian.ntru_sign_verify_mod_q}, \cn{engine/P07E_NTRUDiscreteGaussian.v}:61).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
+
+Given \texttt{f$\cdot$G − g$\cdot$F = q}, \texttt{s₁$\cdot$f + s₂$\cdot$g = c$\cdot$f − k₁$\cdot$q ≡ c$\cdot$f (mod q)} for all integers \texttt{c, k₀, k₁}.
+
+\begin{lstlisting}
+  Theorem ntru_sign_verify_mod_q : forall c k0 k1,
+    (ntru_s1 c k0 k1 * f + ntru_s2 k0 k1 * g) mod q = (c * f) mod q.
+\end{lstlisting}
+\medskip
+
+\noindent\textbf{N6. Log-domain discrete Gaussian symmetry} (\cn{P07E_NTRUDiscreteGaussian.dg_log_symmetric}, \cn{engine/P07E_NTRUDiscreteGaussian.v}:141).\\
+{\small\emph{Prerequisites:} none (root declaration) \textperiodcentered{} \emph{Transitive axioms:} closed under the global context.}
+
+\texttt{dg\_\allowbreak{}log\_\allowbreak{}w (c + d) c = dg\_\allowbreak{}log\_\allowbreak{}w (c − d) c} in pure integer arithmetic with zero \texttt{exp()}.
+
+\begin{lstlisting}
+  Theorem dg_log_symmetric : forall c d,
+    dg_log_w (c + d) c = dg_log_w (c - d) c.
+\end{lstlisting}
+\medskip
+
+\section{Guided Verification Exercises and Complete Solutions}
+
+\subsection{Part 1: Mirror-safe AI \& tile operators (P07B / P07C)}
+
+\begin{exercise}[73.1: Mirror-safe softmax accumulation without +Q drift]
+{\small\emph{Verified Coq anchors:} \cn{P07B_AICylinders.ai_softmax_accum_no_mirror_mix}.}\\[3pt]
+Prove that \texttt{ai\_\allowbreak{}softmax\_\allowbreak{}accum sum\_\allowbreak{}off g\_\allowbreak{}geo - ai\_\allowbreak{}msb = (sum\_\allowbreak{}off - ai\_\allowbreak{}msb) + (g\_\allowbreak{}geo - ai\_\allowbreak{}one)}.
+\end{exercise}
+
+\noindent\emph{Hint.} Unfold \texttt{ai\_\allowbreak{}geo\_\allowbreak{}to\_\allowbreak{}off} and \texttt{ai\_\allowbreak{}gap = ai\_\allowbreak{}one - ai\_\allowbreak{}msb}.
+
+\begin{proof}[Solution]
+Switching \texttt{g\_\allowbreak{}geo} from \texttt{ai\_\allowbreak{}one} to \texttt{ai\_\allowbreak{}msb} subtracts \texttt{ai\_\allowbreak{}gap = ai\_\allowbreak{}one - ai\_\allowbreak{}msb}, so adding it to \texttt{sum\_\allowbreak{}off} around \texttt{ai\_\allowbreak{}msb} cancels the mirror gap identically with zero \texttt{+Q} drift.
+\end{proof}
+
+\begin{exercise}[73.2: Constant-step ±Q rebase invariance]
+{\small\emph{Verified Coq anchors:} \cn{P07C_TTMetalTiles.tt_rebase_hi_preserves_val}.}\\[3pt]
+Verify that \texttt{tt\_\allowbreak{}rebase\_\allowbreak{}hi Q w beta = (w - Q, beta + 1)} preserves \texttt{tt\_\allowbreak{}unbounded Q w beta = w + beta * Q}.
+\end{exercise}
+
+\noindent\emph{Hint.} Expand \texttt{(w - Q) + (beta + 1) * Q}.
+
+\begin{proof}[Solution]
+\texttt{(w - Q) + (beta + 1) * Q = w - Q + beta * Q + Q = w + beta * Q}.
+\end{proof}
+
+\subsection{Part 2: Inherited Falcon composition \& NTRU/Gaussian core (P07D / P07E)}
+
+\begin{exercise}[73.3: NTRU sign--verify congruence and log discrete Gaussian symmetry]
+{\small\emph{Verified Coq anchors:} \cn{P07E_NTRUDiscreteGaussian.ntru_sign_verify_mod_q}, \cn{P07E_NTRUDiscreteGaussian.dg_log_symmetric}.}\\[3pt]
+For \texttt{f = 3, g = 2, F = 1, G = 4097, q = 12289}, verify \texttt{s₁$\cdot$f + s₂$\cdot$g = c$\cdot$f − k₁$\cdot$q} at \texttt{c = 5, k₀ = 2, k₁ = −1}, and prove \texttt{dg\_\allowbreak{}log\_\allowbreak{}w (c + d) c = dg\_\allowbreak{}log\_\allowbreak{}w (c − d) c}.
+\end{exercise}
+
+\noindent\emph{Hint.} Compute \texttt{s₁ = c − (k₀$\cdot$g + k₁$\cdot$G)} and \texttt{s₂ = k₀$\cdot$f + k₁$\cdot$F}.
+
+\begin{proof}[Solution]
+\texttt{3$\cdot$4097 − 2$\cdot$1 = 12289}; \texttt{v₁ = 2$\cdot$2 + (−1)$\cdot$4097 = −4093}, \texttt{s₁ = 4098}, \texttt{s₂ = 5}; \texttt{4098$\cdot$3 + 5$\cdot$2 = 12304 = 15 − (−1)$\cdot$12289}. For the Gaussian weight, \texttt{−((c + d) − c)² = −d² = −((c − d) − c)²}.
+\end{proof}
+
+\section*{AI Usage Disclosure}
+
+The SBP mathematical architecture, formalization design, and exact scoping of unconditional versus conditional or open statements in this verification dossier are due to the author. AI assistance was used in Rocq/Coq~9.1.1 proof engineering across the 332-module \cn{engine/}, mechanical \cn{coqtop} \cn{Print Assumptions} auditing, guided exercise and solution drafting, and \LaTeX{} typesetting. Every formal declaration cited above is machine-checked without \cn{Admitted} proofs or custom axioms, and the author takes full responsibility for the final text.
+
+\end{document}

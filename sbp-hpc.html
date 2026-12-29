@@ -1,0 +1,239 @@
+<!doctype html>
+<!-- License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+     Copyright (c) 2026 kgrama. No patent license is granted. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SBP HPC — Tenstorrent TT-Metalium &amp; CUDA Kernels</title>
+<meta name="description" content="Whole-number SBP16 and Polar16 scientific compute kernels for Tenstorrent TT-Metalium 32x32 tiles and NVIDIA CUDA GPUs, backed by Rocq 9.1.1 proofs (P07C_TTMetalTiles.v).">
+<link rel="stylesheet" href="papers/cards/assets/card.css?v=4865d82197">
+<link rel="stylesheet" href="assets/shell.css?v=4865d82196">
+<script>if (window.parent !== window) document.documentElement.classList.add('embedded');</script>
+<style>
+  html.embedded { scroll-padding-top: 16px; }
+  html.embedded .topbar, html.embedded .side { display: none; }
+  html.embedded .shell { margin-top: 0; grid-template-columns: 1fr; }
+  body { margin: 0; background: var(--bg); color: var(--ink); }
+  .shell > main { display: grid; gap: 20px; align-content: start; }
+  .shell > main > * { max-width: 1120px; }
+  .panel { background: var(--page); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+  .panel h1 { margin: 0 0 8px; font-size: clamp(22px, 3vw, 30px); line-height: 1.15; }
+  .panel h2 { margin: 0 0 8px; font-size: 18px; }
+  .panel p.lead { margin: 0; font-size: 15px; line-height: 1.55; color: var(--ink2); max-width: 68ch; }
+  .kicker { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent, #1d4ed8); margin-bottom: 6px; }
+  .dl-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+  .dl-btn { text-decoration: none; padding: 7px 13px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font-size: 13px; font-weight: 600; }
+  .dl-btn.primary { border-color: var(--accent-bd, #93c5fd); background: var(--accent-bg, #eff6ff); color: var(--accent, #1d4ed8); }
+  .tile-grid { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 12px; }
+  @media (max-width: 780px) { .tile-grid { grid-template-columns: 1fr; } }
+  .tile-canvas { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #0b1220; image-rendering: pixelated; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .go-btn { font: inherit; font-size: 14px; font-weight: 700; padding: 8px 16px; border-radius: 8px;
+    border: 1px solid var(--accent, #1d4ed8); background: var(--accent, #1d4ed8); color: #fff; cursor: pointer; }
+  .preset-btn { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 10px; }
+  .kpi { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .kpi .k { font-size: 10.5px; color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; }
+  .kpi .v { font-size: 14px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px; }
+  pre.code-view { margin: 10px 0 0; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; line-height: 1.45; overflow: auto; white-space: pre; max-height: 300px; }
+  .next-chapter { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    background: var(--accent-bg, #eff6ff); border: 1px solid var(--accent-bd, #93c5fd); border-radius: 10px;
+    padding: 16px 20px; }
+  .next-chapter .nc-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--accent, #1d4ed8); margin-bottom: 3px; }
+  .next-chapter .nc-title { font-size: 16px; font-weight: 700; color: var(--ink); }
+  .next-chapter .nc-sub { font-size: 13.2px; color: var(--ink2); margin-top: 2px; }
+  .next-chapter a.nc-btn { text-decoration: none; font-size: 13.5px; font-weight: 700; padding: 9px 16px;
+    border-radius: 7px; background: var(--accent, #1d4ed8); color: #fff; white-space: nowrap; }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<header class="topbar">
+  <a class="brand" href="index.html#home">SBP</a>
+  <nav class="tabs" aria-label="Sections">
+    <a href="index.html#home" data-top="home">Home</a>
+    <a href="index.html#sbp" data-top="sbp">How It Works</a>
+    <a href="try.html" data-top="sdk">Try It</a>
+    <a href="sim.html" data-top="sim">Simulation</a>
+    <a href="sim-domains.html" data-top="sim-domains">Simulation Domains</a>
+    <a href="sbp-arduino.html" data-top="arduino">Robots &amp; Chips</a>
+    <a href="sbp-crypto.html" data-top="crypto">Cryptography</a>
+    <a href="sbp-hpc.html" data-top="hpc" aria-current="page">HPC</a>
+    <a href="index.html#microcode" data-top="microcode">Hardware Core</a>
+    <a href="sbp-systolic.html" data-top="systolic">Systolic Array</a>
+    <a href="index.html#riscv" data-top="riscv">Processors</a>
+    <a href="index.html#llm" data-top="llm">AI &amp; Models</a>
+  </nav>
+  <div class="right-links">
+    <a class="help-link" href="sbp-finances.html" data-top="finances">Finances</a>
+    <a class="help-link" href="index.html#engine" data-top="engine">Proof Map</a>
+    <a class="help-link" href="index.html#pubs" data-top="pubs">Papers</a>
+    <a class="help-link" href="index.html#help">Help</a>
+  </div>
+</header>
+
+<div class="shell" id="shell">
+<aside class="side" id="side">
+  <nav id="side-nav" aria-label="HPC sections">
+    <div class="side-h">HPC &amp; Accelerators</div>
+    <a href="#live-tile">1. Live 32×32 Tile</a>
+    <a href="#ttmetal">2. Tenstorrent Kernel</a>
+    <a href="#cuda">3. CUDA GPU Kernel</a>
+  </nav>
+</aside>
+
+<main id="main-content">
+  <section class="panel" id="top">
+    <div class="kicker">High-Performance Compute · 16-Bit Whole Numbers · Verified in Rocq 9.1.1</div>
+    <h1>HPC: Big Science Grids on Tenstorrent &amp; NVIDIA GPUs</h1>
+    <p class="lead">Run heat waves, fluid flows, and spinning circle math across thousands of tiny fast workers at once using <strong>16-bit whole numbers</strong> — half the memory of normal decimals, with zero rounding glitches and zero lookup tables. Every rule is double-checked first in <a href="engine/P07C_TTMetalTiles.v"><code>P07C_TTMetalTiles.v</code></a>.</p>
+  </section>
+
+  <!-- 1. Interactive 32x32 Tile Preview -->
+  <section class="panel" id="live-tile" aria-labelledby="tile-h">
+    <div class="kicker">Step 1 of 3 · Try It Live · Exact 32×32 Tile Math</div>
+    <h2 id="tile-h">Watch Heat Spread Across One 32×32 Tile (2 KB)</h2>
+    <p class="lead">Both the Tenstorrent chip and the CUDA GPU break big science grids into squares of <strong>32×32 numbers</strong> (just 1,024 spots). Click <strong>Step</strong> or <strong>Play</strong> to watch a hot center spread smoothly to its four neighbors using whole numbers only.</p>
+    <div class="tile-grid">
+      <canvas id="tile-canvas" class="tile-canvas" width="256" height="256" aria-label="Live 32x32 SBP16 heat diffusion tile"></canvas>
+      <div>
+        <div class="btn-row">
+          <button type="button" class="go-btn" id="tile-play">Play</button>
+          <button type="button" class="preset-btn" id="tile-step">Step</button>
+          <button type="button" class="preset-btn" id="tile-reset">Reset</button>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><div class="k">Step</div><div class="v" id="tile-n">0</div></div>
+          <div class="kpi"><div class="k">Center Heat</div><div class="v" id="tile-c">1024</div></div>
+          <div class="kpi"><div class="k">Neighbor</div><div class="v" id="tile-nb">0</div></div>
+          <div class="kpi"><div class="k">Tile Size</div><div class="v">2 KB</div></div>
+        </div>
+        <details class="tech-drawer" style="margin-top:10px"><summary>Technical details</summary>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Exact <code>sbp16_tile_stencil5</code> rule from <code>P07C_TTMetalTiles.v</code> (<code>H = 0x8000</code>, <code>alpha_shift = 3</code>, zero Fejér projection, zero damping relaxers, zero floats).</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Tenstorrent TT-Metalium Kernel -->
+  <section class="panel" id="ttmetal" aria-labelledby="tt-h">
+    <div class="kicker">Step 2 of 3 · Tenstorrent Wormhole / Blackhole · 32×32 Tensix Tiles</div>
+    <h2 id="tt-h">Tenstorrent TT-Metalium Kernel (SBP16 &amp; Polar16)</h2>
+    <p class="lead">Designed for Tenstorrent’s <strong>32×32 tile</strong> memory model: each tile fits in just <strong>2 KB</strong> of fast local chip memory and supports whole-number add, multiply, divide, square-root halving, 5-point neighbor waves, and exact wrap-free circle turns.</p>
+    <div class="dl-row">
+      <a class="dl-btn primary" href="sdk/ttmetal/sbp16_polar16_sfpu.hpp" download>sbp16_polar16_sfpu.hpp</a>
+      <a class="dl-btn" href="sdk/ttmetal/test_ttmetal_sbp16.cpp" download>test_ttmetal_sbp16.cpp</a>
+      <a class="dl-btn" href="sdk/ttmetal/README.md" download>README.md</a>
+      <a class="dl-btn" href="engine/P07C_TTMetalTiles.v" download>P07C_TTMetalTiles.v</a>
+    </div>
+    <pre class="code-view">// Tenstorrent 32x32 tile (2 KB in L1 SRAM) — zero float, zero LUT
+sbp16_tile_add(a, b, out, &amp;beta);         // sign mirror H = 0x8000
+sbp16_tile_mul(a, b, out, &amp;beta);         // unit mirror ONE = 0xC000
+sbp16_tile_geo_sqrt(a, out);              // exact log-domain halving
+sbp16_tile_stencil5(u_in, u_out, 3);      // 2D 5-pt PDE, zero relaxers
+polar16_tile_turn(p, 0x40u, p_rot90);     // exact 90° turn, 0 rho drift</pre>
+    <details class="tech-drawer" style="margin-top:10px"><summary>Technical details: host verification &amp; TT-Metal wrapper</summary>
+      <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Verified under <code>g++ -std=c++17 -O2 -Wall -Wextra -Werror -o /tmp/test_ttmetal_sbp16 sdk/ttmetal/test_ttmetal_sbp16.cpp</code> — all <strong>6/6</strong> 32×32 tile checks passed. Includes <code>#ifdef __TT_METAL__</code> TRISC compute wrapper (<code>cb_wait_front</code> / <code>cb_push_back</code>).</p>
+    </details>
+  </section>
+
+  <!-- 3. NVIDIA CUDA Kernel -->
+  <section class="panel" id="cuda" aria-labelledby="cu-h">
+    <div class="kicker">Step 3 of 3 · NVIDIA GPUs · One Fast Thread Per Spot</div>
+    <h2 id="cu-h">NVIDIA CUDA Kernel (SBP16 &amp; Polar16)</h2>
+    <p class="lead">The exact same whole-number math wired for <strong>NVIDIA graphics cards</strong>: one tiny thread handles each grid spot in parallel — adding, multiplying, spreading heat waves, or spinning circle arrows without needing decimal math hardware.</p>
+    <div class="dl-row">
+      <a class="dl-btn primary" href="sdk/cuda/sbp16_polar16.cuh" download>sbp16_polar16.cuh</a>
+      <a class="dl-btn" href="sdk/cuda/test_cuda_sbp16.cpp" download>test_cuda_sbp16.cpp</a>
+    </div>
+    <pre class="code-view">// CUDA GPU kernels (compiles with nvcc OR host g++ -std=c++17)
+__global__ void sbp16_add_kernel(const uint16_t* a, const uint16_t* b,
+                                 uint16_t* out, int32_t* beta, size_t n);
+__global__ void sbp16_mul_kernel(const uint16_t* a, const uint16_t* b,
+                                 uint16_t* out, int32_t* beta, size_t n);
+__global__ void sbp16_geo_sqrt_kernel(const uint16_t* a, uint16_t* out, size_t n);
+__global__ void sbp16_stencil5_kernel(const uint16_t* u_in, uint16_t* u_out,
+                                      int rows, int cols, int alpha_shift, uint16_t bc);
+__global__ void polar16_turn_kernel(const uint16_t* a, uint8_t dtheta,
+                                    uint16_t* out, size_t n);</pre>
+    <details class="tech-drawer" style="margin-top:10px"><summary>Technical details: host verification</summary>
+      <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Verified under <code>g++ -std=c++17 -O2 -Wall -Wextra -Werror -o /tmp/test_cuda_sbp16 sdk/cuda/test_cuda_sbp16.cpp</code> — all <strong>4/4</strong> host checks passed (Two Readings, constant-step <code>±Q</code> rebase, halving sqrt, 5-point stencil, Polar16 4×90° identity).</p>
+    </details>
+  </section>
+
+  <section class="next-chapter" aria-label="Next chapter">
+    <div>
+      <div class="nc-label">Next Chapter</div>
+      <div class="nc-title">Hardware Core</div>
+      <div class="nc-sub">See how one tiny adding circuit runs a whole chip — no multiply buttons or cheat sheets needed.</div>
+    </div>
+    <a class="nc-btn" href="index.html#microcode" target="_top">Next: Hardware Core →</a>
+  </section>
+</main>
+</div>
+
+<script>
+(() => {
+  const N = 32, HALF = 0x8000;
+  let u = new Uint16Array(N * N), next = new Uint16Array(N * N), steps = 0, raf = 0, on = false;
+  const cv = document.getElementById('tile-canvas'), ctx = cv.getContext('2d');
+
+  const reset = () => {
+    u.fill(HALF);
+    u[16 * N + 16] = HALF + 1024;
+    steps = 0;
+    draw();
+  };
+  const step = () => {
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const uc = u[r * N + c];
+        const un = r > 0 ? u[(r - 1) * N + c] : HALF;
+        const us = r + 1 < N ? u[(r + 1) * N + c] : HALF;
+        const uw = c > 0 ? u[r * N + (c - 1)] : HALF;
+        const ue = c + 1 < N ? u[r * N + (c + 1)] : HALF;
+        const dc = uc - HALF, dn = un - HALF, ds = us - HALF, dw = uw - HALF, de = ue - HALF;
+        let raw = HALF + dc + (((dn + ds + dw + de) - (dc << 2)) >> 3);
+        if (raw < 0) raw = 0; if (raw > 0xFFFF) raw = 0xFFFF;
+        next[r * N + c] = raw;
+      }
+    }
+    const tmp = u; u = next; next = tmp;
+    steps++;
+    draw();
+  };
+  const draw = () => {
+    const px = cv.width / N;
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const v = Math.min(1, Math.max(0, (u[r * N + c] - HALF) / 600));
+        const red = Math.round(11 + v * 234);
+        const grn = Math.round(18 + v * 170);
+        const blu = Math.round(32 + (1 - v) * 90 + v * 10);
+        ctx.fillStyle = `rgb(${red},${grn},${blu})`;
+        ctx.fillRect(c * px, r * px, px, px);
+      }
+    }
+    document.getElementById('tile-n').textContent = String(steps);
+    document.getElementById('tile-c').textContent = String(u[16 * N + 16] - HALF);
+    document.getElementById('tile-nb').textContent = String(u[16 * N + 17] - HALF);
+  };
+  const loop = () => { if (!on) return; step(); raf = setTimeout(loop, 80); };
+  document.getElementById('tile-play').addEventListener('click', (e) => {
+    on = !on;
+    e.target.textContent = on ? 'Pause' : 'Play';
+    if (on) loop(); else clearTimeout(raf);
+  });
+  document.getElementById('tile-step').addEventListener('click', () => { on = false; clearTimeout(raf); document.getElementById('tile-play').textContent = 'Play'; step(); });
+  document.getElementById('tile-reset').addEventListener('click', () => { on = false; clearTimeout(raf); document.getElementById('tile-play').textContent = 'Play'; reset(); });
+  reset();
+})();
+</script>
+</body>
+</html>
