@@ -66,9 +66,17 @@ static inline void sbp_ai_softmax_shift_n(const sbp_ai_fmt_t *f,
     const v128_t v_xm  = wasm_i32x4_splat((int32_t)x_max);
     const v128_t v_lo  = wasm_i32x4_splat(2);
     const v128_t v_hi  = wasm_i32x4_splat((int32_t)f->top);
+    const v128_t v_one_i = wasm_i32x4_splat(1);
+    const v128_t v_zero  = wasm_i32x4_splat(0);
     for (; i + 4 <= n; i += 4) {
         v128_t vx  = wasm_v128_load(x + i);
-        v128_t raw = wasm_i32x4_add(wasm_i32x4_sub(vx, v_xm), v_msb);
+        v128_t s_x = wasm_i32x4_gt(v_msb, vx);
+        v128_t s_m = wasm_i32x4_gt(v_msb, v_xm);
+        v128_t dx  = wasm_i32x4_sub(wasm_i32x4_add(vx, wasm_v128_and(s_x, v_one_i)), v_msb);
+        v128_t dm  = wasm_i32x4_sub(wasm_i32x4_add(v_xm, wasm_v128_and(s_m, v_one_i)), v_msb);
+        v128_t d   = wasm_i32x4_sub(dx, dm);
+        v128_t neg = wasm_i32x4_gt(v_zero, d);
+        v128_t raw = wasm_i32x4_add(wasm_i32x4_sub(v_msb, wasm_v128_and(neg, v_one_i)), d);
         v128_t oob = wasm_v128_or(wasm_i32x4_gt(raw, v_hi), wasm_i32x4_gt(v_lo, raw));
         if (!wasm_v128_any_true(oob)) {
             wasm_v128_store(out + i, raw);
@@ -175,9 +183,16 @@ static inline void sbp_ai_gate_comp_n(const sbp_ai_fmt_t *f, uint32_t unit_off,
     const v128_t v_msb = wasm_i32x4_splat((int32_t)f->msb);
     const v128_t v_lo  = wasm_i32x4_splat(2);
     const v128_t v_hi  = wasm_i32x4_splat((int32_t)f->top);
+    const v128_t v_one_i = wasm_i32x4_splat(1);
+    const v128_t v_zero  = wasm_i32x4_splat(0);
     for (; i + 4 <= n; i += 4) {
         v128_t vz  = wasm_v128_load(z + i);
-        v128_t raw = wasm_i32x4_add(wasm_i32x4_sub(v_u, vz), v_msb);
+        v128_t s_z = wasm_i32x4_gt(v_msb, vz);
+        v128_t du  = wasm_i32x4_sub(v_u, v_msb);
+        v128_t dz  = wasm_i32x4_sub(wasm_i32x4_add(vz, wasm_v128_and(s_z, v_one_i)), v_msb);
+        v128_t d   = wasm_i32x4_sub(du, dz);
+        v128_t neg = wasm_i32x4_gt(v_zero, d);
+        v128_t raw = wasm_i32x4_add(wasm_i32x4_sub(v_msb, wasm_v128_and(neg, v_one_i)), d);
         v128_t oob = wasm_v128_or(wasm_i32x4_gt(raw, v_hi), wasm_i32x4_gt(v_lo, raw));
         if (!wasm_v128_any_true(oob)) {
             wasm_v128_store(out + i, raw);
@@ -360,12 +375,18 @@ static inline int32_t sbp_ai_dot_sbp8_n(const uint8_t *w, const uint8_t *x, size
         /* Unsigned displacement magnitude around one=0xC0 (saturating in 8b lane) */
         __m256i dw  = _mm256_sub_epi8(mw, v_one);
         __m256i dx  = _mm256_sub_epi8(mx, v_one);
-        __m256i dm  = _mm256_add_epi8(dw, dx);
-        __m256i sdm = _mm256_blendv_epi8(dm, _mm256_sub_epi8(v_zero, dm), neg);
-        /* Sum 32 signed bytes using AVX2 maddubs on sign/mag -> 4x 64b accum */
-        __m256i lo_s = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(sdm));
-        __m256i hi_s = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(sdm, 1));
-        __m256i sum16 = _mm256_add_epi16(lo_s, hi_s);
+        /* Widen to 16-bit before add/negate to prevent INT8_MIN (-128) wrap */
+        __m256i dw_lo = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(dw));
+        __m256i dx_lo = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(dx));
+        __m256i dw_hi = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(dw, 1));
+        __m256i dx_hi = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(dx, 1));
+        __m256i neg_lo = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(neg));
+        __m256i neg_hi = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(neg, 1));
+        __m256i dm_lo = _mm256_add_epi16(dw_lo, dx_lo);
+        __m256i dm_hi = _mm256_add_epi16(dw_hi, dx_hi);
+        dm_lo = _mm256_sub_epi16(_mm256_xor_si256(dm_lo, neg_lo), neg_lo);
+        dm_hi = _mm256_sub_epi16(_mm256_xor_si256(dm_hi, neg_hi), neg_hi);
+        __m256i sum16 = _mm256_add_epi16(dm_lo, dm_hi);
         __m256i sum32 = _mm256_madd_epi16(sum16, _mm256_set1_epi16(1));
         int32_t tmp[8];
         _mm256_storeu_si256((__m256i *)(void *)tmp, sum32);
@@ -750,15 +771,18 @@ typedef struct {
 
 static inline sbp_uop_cfg_t sbp_uop_sbp16(void)   { sbp_uop_cfg_t c = { 0x8000u, 0xC000u, 0xFFFFu, 0x0000u, 1u }; return c; }
 static inline sbp_uop_cfg_t sbp_uop_sbp8(void)    { sbp_uop_cfg_t c = { 0x0080u, 0x00C0u, 0x00FFu, 0x0000u, 1u }; return c; }
+static inline sbp_uop_cfg_t sbp_uop_sbp4(void)    { sbp_uop_cfg_t c = { 0x0008u, 0x000Cu, 0x000Fu, 0x0000u, 1u }; return c; }
 static inline sbp_uop_cfg_t sbp_uop_polar16(void) { sbp_uop_cfg_t c = { 0x8000u, 0x8000u, 0xFFFFu, 0x00FFu, 0u }; return c; }
 static inline sbp_uop_cfg_t sbp_uop_polar8(void)  { sbp_uop_cfg_t c = { 0x0080u, 0x0080u, 0x00FFu, 0x000Fu, 0u }; return c; }
+static inline sbp_uop_cfg_t sbp_uop_polar4(void)  { sbp_uop_cfg_t c = { 0x0008u, 0x0008u, 0x000Fu, 0x0003u, 0u }; return c; }
 
 /* The ONE scalar primitive (mirrors P00F_TwoReadings + single hardware ALU).
  * For Polar formats, returns the wrap-free radial delta (phase turns use sbp_uop_turn_n). */
 static inline int32_t sbp_uop_delta(const sbp_uop_cfg_t *c, uint16_t w, uint16_t b) {
     if (!c->signed_op) {
         /* Polar wrap-free single op: rho delta + phase wrap */
-        int32_t r_shift = (c->phase_mask == 0x00FFu) ? 8 : 4;
+        int32_t r_shift = (c->phase_mask == 0x00FFu) ? 8 :
+                          (c->phase_mask == 0x000Fu) ? 4 : 2;
         int32_t r_mid   = (int32_t)(1u << (r_shift - 1));
         int32_t rw = (int32_t)((w >> r_shift) & c->phase_mask) - r_mid;
         int32_t rb = (int32_t)((b >> r_shift) & c->phase_mask) - r_mid;
@@ -867,7 +891,7 @@ static inline void sbp_uop_turn_u8_n(const sbp_uop_cfg_t *c, const uint8_t *in,
 static inline void sbp_uop_gemm_u8_nt(const sbp_uop_cfg_t *c,
                                       const uint8_t *W, const uint8_t *B_T,
                                       int32_t *Y, size_t M, size_t K, size_t N) {
-    if (c->phase_mask == 0x0000u) {
+    if (c->phase_mask == 0x0000u && c->msb == 0x0080u && c->signed_op) {
         for (size_t m = 0; m < M; ++m)
             for (size_t n = 0; n < N; ++n) {
                 int32_t acc = 0;

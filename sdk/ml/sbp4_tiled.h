@@ -79,18 +79,41 @@ static inline int32_t sbp4_qs_dot_delta(const uint8_t *aq, const uint8_t *bq) {
     _mm256_storeu_si256((__m256i *)(void *)tmp, s32);
     for (int t = 0; t < 8; ++t) sum += tmp[t];
     return sum;
+#elif defined(__wasm_simd128__)
+    const v128_t va16 = wasm_v128_load(aq);
+    const v128_t vb16 = wasm_v128_load(bq);
+    const v128_t lo_m   = wasm_i8x16_splat(0x0F);
+    const v128_t v_msb  = wasm_i8x16_splat((int8_t)SBP4_MSB);
+    const v128_t v_one  = wasm_i8x16_splat((int8_t)SBP4_ONE);
+    const v128_t v_mask = wasm_i8x16_splat((int8_t)SBP4_MASK);
+    v128_t aw0 = wasm_v128_and(va16, lo_m);
+    v128_t bw0 = wasm_v128_and(vb16, lo_m);
+    v128_t aw1 = wasm_v128_and(wasm_u16x8_shr(va16, 4), lo_m);
+    v128_t bw1 = wasm_v128_and(wasm_u16x8_shr(vb16, 4), lo_m);
+    v128_t sa0 = wasm_i8x16_gt(v_msb, aw0);
+    v128_t sb0 = wasm_i8x16_gt(v_msb, bw0);
+    v128_t ma0 = wasm_v128_bitselect(wasm_i8x16_sub(v_mask, aw0), aw0, sa0);
+    v128_t mb0 = wasm_v128_bitselect(wasm_i8x16_sub(v_mask, bw0), bw0, sb0);
+    v128_t dp0 = wasm_i8x16_add(wasm_i8x16_sub(ma0, v_one), wasm_i8x16_sub(mb0, v_one));
+    v128_t sm0 = wasm_v128_xor(sa0, sb0);
+    v128_t sd0 = wasm_i8x16_sub(wasm_v128_xor(dp0, sm0), sm0);
+    v128_t sa1 = wasm_i8x16_gt(v_msb, aw1);
+    v128_t sb1 = wasm_i8x16_gt(v_msb, bw1);
+    v128_t ma1 = wasm_v128_bitselect(wasm_i8x16_sub(v_mask, aw1), aw1, sa1);
+    v128_t mb1 = wasm_v128_bitselect(wasm_i8x16_sub(v_mask, bw1), bw1, sb1);
+    v128_t dp1 = wasm_i8x16_add(wasm_i8x16_sub(ma1, v_one), wasm_i8x16_sub(mb1, v_one));
+    v128_t sm1 = wasm_v128_xor(sa1, sb1);
+    v128_t sd1 = wasm_i8x16_sub(wasm_v128_xor(dp1, sm1), sm1);
+    v128_t s16 = wasm_i16x8_extadd_pairwise_i8x16(wasm_i8x16_add(sd0, sd1));
+    v128_t s32 = wasm_i32x4_extadd_pairwise_i16x8(s16);
+    return wasm_i32x4_extract_lane(s32, 0) + wasm_i32x4_extract_lane(s32, 1)
+         + wasm_i32x4_extract_lane(s32, 2) + wasm_i32x4_extract_lane(s32, 3);
 #else
     int32_t sum = 0;
     for (uint32_t i = 0u; i < SBP4_BYTES; ++i) {
         uint8_t a0 = (uint8_t)(aq[i] & 0x0Fu), a1 = (uint8_t)(aq[i] >> 4);
         uint8_t b0 = (uint8_t)(bq[i] & 0x0Fu), b1 = (uint8_t)(bq[i] >> 4);
-        uint8_t sa0 = (uint8_t)(a0 < SBP4_MSB), sb0 = (uint8_t)(b0 < SBP4_MSB);
-        uint8_t sa1 = (uint8_t)(a1 < SBP4_MSB), sb1 = (uint8_t)(b1 < SBP4_MSB);
-        int32_t d0 = ((int32_t)(sa0 ? (SBP4_MASK - a0) : a0) - (int32_t)SBP4_ONE)
-                   + ((int32_t)(sb0 ? (SBP4_MASK - b0) : b0) - (int32_t)SBP4_ONE);
-        int32_t d1 = ((int32_t)(sa1 ? (SBP4_MASK - a1) : a1) - (int32_t)SBP4_ONE)
-                   + ((int32_t)(sb1 ? (SBP4_MASK - b1) : b1) - (int32_t)SBP4_ONE);
-        sum += ((sa0 ^ sb0) ? -d0 : d0) + ((sa1 ^ sb1) ? -d1 : d1);
+        sum += sbp4_delta_uop(a0, b0) + sbp4_delta_uop(a1, b1);
     }
     return sum;
 #endif
@@ -345,7 +368,8 @@ static inline void sbp4_gemm_soa_4x4(const sbp4_soa_t *W_rows, size_t M,
                                      const sbp4_soa_t *B_rows, size_t N,
                                      sbp4_dot_res_t *Y) {
     const size_t n_blocks = W_rows[0].n_blocks;
-    const size_t total_bytes = n_blocks * SBP4_BYTES;
+    const size_t total_blocks = n_blocks;
+    (void)total_blocks;
     size_t m = 0u;
 #if defined(__AVX2__)
     const __m256i lo_mask = _mm256_set1_epi8(0x0F);
