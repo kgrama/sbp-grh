@@ -7,13 +7,13 @@
  *  [Axiom], zero [Parameter], zero [R]. Directly inherits from:
  *    - [P00F_TwoReadings]
  *    - [P00J_PolarMirrorCylinder]
- *    - [P07B_AICylinders]
+ *    - [P09B_AICylinders]
  *    - [P07C_TTMetalTiles]
  *  Verified with Rocq Prover 9.1.1. *)
 
 From Stdlib Require Import ZArith.
 From SBP Require Import P00F_TwoReadings P00H_SignMirrorPlane
-                        P00J_PolarMirrorCylinder P07B_AICylinders
+                        P00J_PolarMirrorCylinder P09B_AICylinders
                         P07C_TTMetalTiles.
 
 Open Scope Z_scope.

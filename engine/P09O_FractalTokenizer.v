@@ -1,8 +1,8 @@
 (* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
    Copyright (c) 2026 kgrama. No patent license is granted. *)
-(** * P07O_FractalTokenizer.v — Dual Structure + Content Fractal Tokenizer
- *  on SBP Finite Words & Wrap-Free Polar Phase (inherits [P07N_SBP8TrainFinite]
- *  and [P07J_SuperblockScale]).
+(** * P09O_FractalTokenizer.v — Dual Structure + Content Fractal Tokenizer
+ *  on SBP Finite Words & Wrap-Free Polar Phase (inherits [P09N_SBP8TrainFinite]
+ *  and [P09J_SuperblockScale]).
  *
  *  Each token [ftok] pairs:
  *    - Structure : [ft_depth] (tree level), [ft_path] (branch index),
@@ -12,7 +12,7 @@
  *
  *  Proves:
  *    1. Every encoded content word is strictly finite SBP8 (NEVER 0, -INF,
- *       +INF, or NaN) via [P07N_SBP8TrainFinite.from_disp_is_finite].
+ *       +INF, or NaN) via [P09N_SBP8TrainFinite.from_disp_is_finite].
  *    2. Exact structure/content independence: changing content never alters
  *       structure; changing depth/path/phase never alters content.
  *    3. Matching structural roles share exact zero phase difference
@@ -28,7 +28,7 @@
 
 From Stdlib Require Import ZArith Lia List.
 Import ListNotations.
-From SBP Require Import P07J_SuperblockScale P07N_SBP8TrainFinite.
+From SBP Require Import P09J_SuperblockScale P09N_SBP8TrainFinite.
 
 Open Scope Z_scope.
 
@@ -151,7 +151,7 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------------- *)
-(* 5. Superblock Scale Hoisting Across Token Spans (P07J_SuperblockScale)    *)
+(* 5. Superblock Scale Hoisting Across Token Spans (P09J_SuperblockScale)    *)
 (* ------------------------------------------------------------------------- *)
 
 Definition ftok_to_sb (t : ftok) : sb_num :=

@@ -1,12 +1,12 @@
 (* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
    Copyright (c) 2026 kgrama. No patent license is granted. *)
-(** * P07P_SBP8Polar8SNR.v — Standalone SBP8 & Rebaseable Polar8 Relative-Error
+(** * P09P_SBP8Polar8SNR.v — Standalone SBP8 & Rebaseable Polar8 Relative-Error
  *  and SQNR Theorems (No Block Encoding).
  *
  *  Directly builds on:
- *    - [P07J_SuperblockScale]  ([cfg_sbp8], [cfg_polar8], [uop_msb], [uop_one],
+ *    - [P09J_SuperblockScale]  ([cfg_sbp8], [cfg_polar8], [uop_msb], [uop_one],
  *                               [uop_phase_mod], [uop_r_mid])
- *    - [P07N_SBP8TrainFinite]  ([SBP8_MSB_Z], [SBP8_TOP_Z], [is_finite_sbp8])
+ *    - [P09N_SBP8TrainFinite]  ([SBP8_MSB_Z], [SBP8_TOP_Z], [is_finite_sbp8])
  *
  *  Key properties (standalone 8-bit words, ZERO per-block max scale):
  *    1. Exact SBP log-step worst-case relative error:
@@ -31,7 +31,7 @@
  *  Verified with Rocq Prover 9.1.1. *)
 
 From Stdlib Require Import ZArith Lia Reals Lra Ranalysis1 MVT.
-From SBP Require Import P07J_SuperblockScale P07N_SBP8TrainFinite.
+From SBP Require Import P09J_SuperblockScale P09N_SBP8TrainFinite.
 
 Open Scope R_scope.
 
@@ -235,7 +235,7 @@ Qed.
 Definition sbp_sqnr (eps : R) : R := 12 / (eps * eps).
 Definition polar_sqnr (eps_r dth : R) : R := 12 / (eps_r * eps_r + dth * dth).
 
-(** Exact Polar8 phase step from [P07J_SuperblockScale.cfg_polar8]:
+(** Exact Polar8 phase step from [P09J_SuperblockScale.cfg_polar8]:
       uop_phase_mod cfg_polar8 = 16  =>  dth = 2*PI / 16 = PI / 8. *)
 Definition polar8_phase_step : R := 2 * PI / IZR (uop_phase_mod cfg_polar8).
 

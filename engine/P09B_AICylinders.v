@@ -1,6 +1,6 @@
 (* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
    Copyright (c) 2026 kgrama. No patent license is granted. *)
-(** * P07B_AICylinders.v — Verified P07 Series of AI Operator Cylinders
+(** * P09B_AICylinders.v — Verified P07 Series of AI Operator Cylinders
  *  on the SBP Two-Reading & Polar Mirror Lines.
  *
  *  Directly composes:

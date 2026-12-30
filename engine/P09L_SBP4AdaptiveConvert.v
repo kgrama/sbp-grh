@@ -1,6 +1,6 @@
 (* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
    Copyright (c) 2026 kgrama. No patent license is granted. *)
-(** * P07L_SBP4AdaptiveConvert.v — Verified SBP4 / Polar 3:1 & Polar 2:2
+(** * P09L_SBP4AdaptiveConvert.v — Verified SBP4 / Polar 3:1 & Polar 2:2
  *  Adaptive Superblock Conversion (exact 4.50 bpe = 18 bytes / 32 elements).
  *
  *  Formalizes:
@@ -14,14 +14,14 @@
  *       exact identity on [0, 7]).
  *    4. Polar 2:2 adaptive angular window (theta0, dtheta) encode/decode:
  *         exact round-trip, range preservation, and 4x90 wrap-free identity.
- *    5. Direct bridge to [P07J_SuperblockScale.sb_pos] & hoisting law.
+ *    5. Direct bridge to [P09J_SuperblockScale.sb_pos] & hoisting law.
  *
  *  Zero [Admitted], zero custom [Axiom], zero [Parameter], zero [Conjecture],
  *  zero [R], zero [Classical].
  *  Verified with Rocq Prover 9.1.1. *)
 
 From Stdlib Require Import ZArith Lia.
-From SBP Require Import P07J_SuperblockScale.
+From SBP Require Import P09J_SuperblockScale.
 
 Open Scope Z_scope.
 
@@ -181,7 +181,7 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------------- *)
-(* 5. Direct Bridge to SBP Superblock Number Line (P07J_SuperblockScale)     *)
+(* 5. Direct Bridge to SBP Superblock Number Line (P09J_SuperblockScale)     *)
 (* ------------------------------------------------------------------------- *)
 
 Definition sbp4_to_sb (hdr w : Z) : sb_num :=

@@ -1,6 +1,6 @@
 (* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
    Copyright (c) 2026 kgrama. No patent license is granted. *)
-(** * P07N_SBP8TrainFinite.v — Formal Proof That 8-Bit SBP8 Training Never
+(** * P09N_SBP8TrainFinite.v — Formal Proof That 8-Bit SBP8 Training Never
  *  Hits ZERO (0x00), -INF (0x01), +INF (0xFE), or NaN (0xFF).
  *
  *  Models [sdk/ml/sbp8_train_tile.h]:
@@ -19,28 +19,33 @@
  *  Verified with Rocq Prover 9.1.1. *)
 
 From Stdlib Require Import ZArith Lia List.
+From SBP Require Import P00_NumberLine.
 Import ListNotations.
 
 Open Scope Z_scope.
 
-Definition SBP8_ZERO_Z    : Z := 0.
-Definition SBP8_NEG_INF_Z : Z := 1.
-Definition SBP8_MSB_Z     : Z := 128.
-Definition SBP8_TOP_Z     : Z := 253.
-Definition SBP8_POS_INF_Z : Z := 254.
-Definition SBP8_NAN_Z     : Z := 255.
+Definition SBP8_HALF_Z    : Z := 128.
+Definition SBP8_ZERO_Z    : Z := c_zero.
+Definition SBP8_NEG_INF_Z : Z := c_neg_inf.
+Definition SBP8_MSB_Z     : Z := c_smallest_pos SBP8_HALF_Z.
+Definition SBP8_TOP_Z     : Z := c_largest_pos SBP8_HALF_Z.
+Definition SBP8_POS_INF_Z : Z := c_pos_inf SBP8_HALF_Z.
+Definition SBP8_NAN_Z     : Z := c_nan SBP8_HALF_Z.
 
 Definition is_finite_sbp8 (w : Z) : Prop :=
   2 <= w <= SBP8_TOP_Z.
 
 Definition is_sentinel_sbp8 (w : Z) : Prop :=
-  w = SBP8_ZERO_Z \/ w = SBP8_NEG_INF_Z \/ w = SBP8_POS_INF_Z \/ w = SBP8_NAN_Z.
+  is_sentinel SBP8_HALF_Z w.
 
 Lemma finite_disjoint_sentinel : forall w,
   is_finite_sbp8 w -> ~ is_sentinel_sbp8 w.
 Proof.
-  intros w Hf [H | [H | [H | H]]];
-    unfold is_finite_sbp8, SBP8_TOP_Z, SBP8_ZERO_Z, SBP8_NEG_INF_Z, SBP8_POS_INF_Z, SBP8_NAN_Z in *;
+  intros w Hf.
+  apply (finite_not_sentinel SBP8_HALF_Z).
+  - unfold SBP8_HALF_Z; lia.
+  - unfold is_finite_sbp8, SBP8_TOP_Z, c_largest_pos, full, SBP8_HALF_Z in Hf.
+    unfold is_finite_neg, is_finite_pos, full, SBP8_HALF_Z.
     lia.
 Qed.
 
@@ -62,7 +67,9 @@ Definition from_disp (d : Z) : Z :=
 Theorem from_disp_is_finite : forall d,
   is_finite_sbp8 (from_disp d).
 Proof.
-  intros d. unfold is_finite_sbp8, from_disp, clamp_disp, SBP8_MSB_Z, SBP8_TOP_Z.
+  intros d.
+  unfold is_finite_sbp8, from_disp, clamp_disp,
+    SBP8_MSB_Z, SBP8_TOP_Z, c_smallest_pos, c_largest_pos, full, SBP8_HALF_Z.
   destruct (Z_lt_ge_dec d (-125));
   try (destruct (Z_le_gt_dec d 125));
   destruct (Z_lt_ge_dec _ 0); lia.
@@ -78,7 +85,8 @@ Corollary from_disp_never_nan_or_zero : forall d,
 Proof.
   intros d.
   assert (H := finite_disjoint_sentinel (from_disp d) (from_disp_is_finite d)).
-  unfold is_sentinel_sbp8 in H.
+  unfold is_sentinel_sbp8, is_sentinel in H.
+  unfold SBP8_ZERO_Z, SBP8_NEG_INF_Z, SBP8_POS_INF_Z, SBP8_NAN_Z.
   repeat split; intro Heq; apply H; auto.
 Qed.
 

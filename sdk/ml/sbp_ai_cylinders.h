@@ -56,18 +56,23 @@ static inline int32_t sbp_ai_geo_to_off(const sbp_ai_fmt_t *f, int32_t a) {
     return a - (int32_t)f->gap;
 }
 
-/* Mirror-safe linear add/sub/neg on sign mirror f->msb with +/-Q rebase */
+/* True SBP L_beta base-change rebase (N06_RebaseLine / P00M1_RebaseCore):
+ * L_beta supports ANY positive base ratio alpha = ln(B)/ln(B0) via
+ * rebase_compose / rebase_ratio / rebase_inv / rebase_pow. This C helper uses
+ * the alpha = 2 integer step (d -> d / 2, (*beta)++) as a fast path on overflow. */
 static inline uint32_t sbp_ai_lin_clamp_rebase(const sbp_ai_fmt_t *f, int32_t raw, int32_t *beta) {
-    int32_t lo = 2; /* skip 0 (ZERO) and 1 (-INF) */
-    int32_t hi = (int32_t)f->top;
-    while (raw > hi) {
-        raw -= (int32_t)f->q;
+    const int32_t lo = 2; /* skip 0 (ZERO) and 1 (-INF) */
+    const int32_t hi = (int32_t)f->top;
+    const int32_t mp = (int32_t)f->msb;
+    while (raw > hi || raw < lo) {
+        int32_t d = (raw < mp) ? (raw + 1 - mp) : (raw - mp);
+        int32_t d_half = (d < 0) ? -((-d + 1) >> 1) : ((d + 1) >> 1);
+        if (d_half == d) break;
+        raw = (d_half < 0) ? (mp - 1 + d_half) : (mp + d_half);
         if (beta) (*beta)++;
     }
-    while (raw < lo) {
-        raw += (int32_t)f->q;
-        if (beta) (*beta)--;
-    }
+    if (raw > hi) raw = hi;
+    if (raw < lo) raw = lo;
     return (uint32_t)raw;
 }
 
@@ -78,11 +83,19 @@ static inline int32_t sbp_ai_vadd(int32_t mp_pos, int32_t a, int32_t b_eff, int3
 }
 
 static inline uint32_t sbp_ai_lin_add(const sbp_ai_fmt_t *f, uint32_t a, uint32_t b, int32_t *beta) {
+    if (a == f->mask || b == f->mask) return f->mask; /* NaN */
+    if (a == 0u) return b;
+    if (b == 0u) return a;
+    if ((a == 1u && b == f->mask - 1u) || (a == f->mask - 1u && b == 1u)) return f->mask; /* -INF + +INF = NaN */
+    if (sbp_ai_is_sentinel(f, a)) return a;
+    if (sbp_ai_is_sentinel(f, b)) return b;
     const int32_t mp = (int32_t)f->msb;
     const int32_t ai = (int32_t)a, bi = (int32_t)b;
     const int32_t same_neg = (int32_t)((~(ai | bi) & mp) != 0);
     const int32_t mixed    = (int32_t)(((ai ^ bi) & mp) != 0);
-    const int32_t carry    = (int32_t)((ai + bi) >= (mp << 1));
+    /* Complement/unit-mirror carry threshold (2*mp - 1 = mask); reconciled with
+     * sign-mirror threshold (2*mp) in engine/P09A_CommonSBPKernel.v §3b. */
+    const int32_t carry    = (int32_t)((ai + bi) >= ((mp << 1) - 1));
     const int32_t raw      = sbp_ai_vadd(mp, ai, bi, same_neg | (mixed & carry));
     return sbp_ai_lin_clamp_rebase(f, raw, beta);
 }
@@ -99,10 +112,15 @@ static inline uint32_t sbp_ai_lin_neg(const sbp_ai_fmt_t *f, uint32_t a) {
 
 /* Signed geometric mul/div/rec on unit mirror f->one (sign-fold + XNOR restore) */
 static inline uint32_t sbp_ai_geo_mul(const sbp_ai_fmt_t *f, uint32_t a, uint32_t b, int32_t *beta) {
+    const uint32_t pos_inf = f->mask - 1u;
+    const uint8_t a_inf = (uint8_t)(a == 1u || a == pos_inf);
+    const uint8_t b_inf = (uint8_t)(b == 1u || b == pos_inf);
     if (a == f->mask || b == f->mask) return f->mask; /* NaN */
+    if ((a_inf && b == 0u) || (b_inf && a == 0u)) return f->mask; /* INF * 0 = NaN */
     if (a == 0u || b == 0u) return 0u;                 /* ZERO */
     uint8_t sa = (uint8_t)(a < f->msb);
     uint8_t sb = (uint8_t)(b < f->msb);
+    if (a_inf || b_inf) return (sa ^ sb) ? 1u : pos_inf; /* signed INF */
     uint32_t ma = sa ? (f->mask - a) : a;
     uint32_t mb = sb ? (f->mask - b) : b;
     int32_t raw = (int32_t)ma + (int32_t)mb - (int32_t)f->one;
@@ -121,10 +139,15 @@ static inline uint32_t sbp_ai_geo_mul(const sbp_ai_fmt_t *f, uint32_t a, uint32_
 }
 
 static inline uint32_t sbp_ai_geo_div(const sbp_ai_fmt_t *f, uint32_t a, uint32_t b, int32_t *beta) {
-    if (a == f->mask || b == f->mask || b == 0u) return f->mask;
-    if (a == 0u) return 0u;
+    const uint32_t pos_inf = f->mask - 1u;
+    const uint8_t a_inf = (uint8_t)(a == 1u || a == pos_inf);
+    const uint8_t b_inf = (uint8_t)(b == 1u || b == pos_inf);
+    if (a == f->mask || b == f->mask || b == 0u) return f->mask; /* NaN / div0 */
+    if (a_inf && b_inf) return f->mask;                          /* INF / INF = NaN */
+    if (a == 0u || b_inf) return 0u;                             /* 0 / x or x / INF = 0 */
     uint8_t sa = (uint8_t)(a < f->msb);
     uint8_t sb = (uint8_t)(b < f->msb);
+    if (a_inf) return (sa ^ sb) ? 1u : pos_inf;                  /* INF / finite */
     uint32_t ma = sa ? (f->mask - a) : a;
     uint32_t mb = sb ? (f->mask - b) : b;
     int32_t raw = (int32_t)ma - (int32_t)mb + (int32_t)f->one;
@@ -149,11 +172,11 @@ static inline uint32_t sbp_ai_dense_mac(const sbp_ai_fmt_t *f, uint32_t acc,
                                         uint32_t w, uint32_t x, int32_t *beta) {
     uint32_t prod_geo = sbp_ai_geo_mul(f, w, x, beta);
     if (sbp_ai_is_sentinel(f, prod_geo)) return acc;
-    /* Sign-aware geo->off: positive subtracts gap, negative adds gap */
-    int32_t d = (prod_geo < f->msb)
-        ? -((int32_t)(f->mask - prod_geo) - (int32_t)f->one)
-        :  ((int32_t)prod_geo - (int32_t)f->one);
-    return sbp_ai_lin_clamp_rebase(f, (int32_t)acc + d, beta);
+    /* Sign-aware explicit P00F/P07B geo->off switch, accumulated via mirror-safe sbp_ai_lin_add */
+    uint32_t term_off = (prod_geo < f->msb)
+        ? (f->mask - (uint32_t)sbp_ai_geo_to_off(f, (int32_t)(f->mask - prod_geo)))
+        : (uint32_t)sbp_ai_geo_to_off(f, (int32_t)prod_geo);
+    return sbp_ai_lin_add(f, acc, term_off, beta);
 }
 
 /* ========================================================================= */
@@ -165,7 +188,10 @@ static inline uint32_t sbp_ai_softmax_shift(const sbp_ai_fmt_t *f, uint32_t x, u
 
 static inline uint32_t sbp_ai_softmax_accum(const sbp_ai_fmt_t *f, uint32_t sum_off,
                                             uint32_t g_geo, int32_t *beta) {
+    if (g_geo == 0u || sbp_ai_is_sentinel(f, g_geo) || g_geo < f->msb) return sum_off;
     int32_t g_off = sbp_ai_geo_to_off(f, (int32_t)g_geo);
+    if (g_off < (int32_t)f->msb) g_off = (int32_t)f->msb;
+    if (g_off > (int32_t)f->top) g_off = (int32_t)f->top;
     return sbp_ai_lin_add(f, sum_off, (uint32_t)g_off, beta);
 }
 
@@ -201,14 +227,25 @@ static inline uint32_t sbp_ai_relu(const sbp_ai_fmt_t *f, uint32_t x) {
 }
 
 /* ========================================================================= */
-/* 5. GRUCellCyl (Pure P00F Two-Readings Blend — zero plain-int div)        */
+/* 5. GRUCellCyl (Pure P00F Two-Readings Blend — sign-aware mirror switches) */
 static inline uint32_t sbp_ai_gru_blend(const sbp_ai_fmt_t *f, uint32_t h,
                                         uint32_t h_tilde, uint32_t z_geo, int32_t *beta) {
     uint32_t dh_off = sbp_ai_lin_sub(f, h_tilde, h, beta);
-    int32_t  dh_geo = sbp_ai_off_to_geo(f, (int32_t)dh_off);
+    if (sbp_ai_is_sentinel(f, dh_off) || dh_off == f->msb) return h;
+    if (sbp_ai_is_sentinel(f, z_geo)) return h;
+    uint8_t neg = (uint8_t)(dh_off < f->msb);
+    uint32_t mag_off = neg ? (f->mask - dh_off) : dh_off;
+    if (mag_off > f->top - f->gap) mag_off = f->top - f->gap;
+    int32_t  dh_geo = sbp_ai_off_to_geo(f, (int32_t)mag_off);
     uint32_t scaled_geo = sbp_ai_geo_mul(f, z_geo, (uint32_t)dh_geo, beta);
-    int32_t  scaled_off = sbp_ai_geo_to_off(f, (int32_t)scaled_geo);
-    return sbp_ai_lin_add(f, h, (uint32_t)scaled_off, beta);
+    if (sbp_ai_is_sentinel(f, scaled_geo)) return h;
+    uint8_t sneg = (uint8_t)(scaled_geo < f->msb);
+    uint32_t smag_geo = sneg ? (f->mask - scaled_geo) : scaled_geo;
+    int32_t  smag_off = sbp_ai_geo_to_off(f, (int32_t)smag_geo);
+    if (smag_off < (int32_t)f->msb) smag_off = (int32_t)f->msb;
+    if (smag_off > (int32_t)f->top) smag_off = (int32_t)f->top;
+    uint32_t scaled_off = (neg ^ sneg) ? (f->mask - (uint32_t)smag_off) : (uint32_t)smag_off;
+    return sbp_ai_lin_add(f, h, scaled_off, beta);
 }
 
 /* ========================================================================= */

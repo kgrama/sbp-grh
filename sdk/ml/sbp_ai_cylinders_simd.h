@@ -271,7 +271,11 @@ static inline uint32_t sbp_ai_dot_n(const sbp_ai_fmt_t *f, uint32_t acc,
             int32_t s_arr[8];
             _mm256_storeu_si256((__m256i *)(void *)s_arr, s4);
             int32_t blk = s_arr[0] + s_arr[2] + s_arr[4] + s_arr[6];
-            int32_t raw = (int32_t)acc + blk;
+            int32_t acc_d = (acc < f->msb) ? ((int32_t)acc + 1 - (int32_t)f->msb)
+                                           : ((int32_t)acc - (int32_t)f->msb);
+            int32_t d_new = acc_d + blk;
+            int32_t raw   = (d_new < 0) ? ((int32_t)f->msb - 1 + d_new)
+                                        : ((int32_t)f->msb + d_new);
             if (raw >= 2 && raw <= (int32_t)f->top) {
                 acc = (uint32_t)raw;
             } else {
@@ -307,7 +311,12 @@ static inline uint32_t sbp_ai_dot_n(const sbp_ai_fmt_t *f, uint32_t acc,
             v128_t d    = wasm_v128_bitselect(wasm_i32x4_sub(v_zero, dmag), dmag, neg);
             int32_t tmp[4];
             wasm_v128_store(tmp, d);
-            int32_t raw = (int32_t)acc + tmp[0] + tmp[1] + tmp[2] + tmp[3];
+            int32_t blk = tmp[0] + tmp[1] + tmp[2] + tmp[3];
+            int32_t acc_d = (acc < f->msb) ? ((int32_t)acc + 1 - (int32_t)f->msb)
+                                           : ((int32_t)acc - (int32_t)f->msb);
+            int32_t d_new = acc_d + blk;
+            int32_t raw   = (d_new < 0) ? ((int32_t)f->msb - 1 + d_new)
+                                        : ((int32_t)f->msb + d_new);
             if (raw >= 2 && raw <= (int32_t)f->top) {
                 acc = (uint32_t)raw;
             } else {
@@ -519,6 +528,8 @@ static inline int32_t sbp_uop_delta(const sbp_uop_cfg_t *c, uint16_t w, uint16_t
     const int32_t bv       = (int32_t)(b & c->mask);
     const int32_t same_neg = (int32_t)((~(a | bv) & mp_pos) != 0);
     const int32_t mixed    = (int32_t)(((a ^ bv) & mp_pos) != 0);
+    /* Sign-mirror carry threshold (2*mp); reconciled with complement/unit-mirror
+     * threshold (2*mp - 1) in engine/P09A_CommonSBPKernel.v §3b. */
     const int32_t carry    = (int32_t)((a + bv) >= (mp_pos << 1));
     const int32_t cin      = same_neg | (mixed & carry);
     return sbp_vadd(mp_pos, a, bv, cin);
@@ -558,31 +569,32 @@ static inline int32_t sbp_row_sum_u16(const sbp_uop_cfg_t *c, const uint16_t *ro
     int32_t s = 0;
     size_t k = 0;
     if (c->phase_mask != 0x0000u) {
+        int32_t r_shift = (c->phase_mask == 0x00FFu) ? 8 :
+                          (c->phase_mask == 0x000Fu) ? 4 : 2;
+        int32_t r_mid   = (int32_t)(1u << (r_shift - 1));
 #if defined(__AVX2__)
-        const __m256i v_ones = _mm256_set1_epi16(1);
-        __m256i vs = _mm256_setzero_si256();
-        for (; k + 16 <= K; k += 16) {
-            __m256i v = _mm256_loadu_si256((const __m256i *)(const void *)(row + k));
-            vs = _mm256_add_epi32(vs, _mm256_madd_epi16(_mm256_srli_epi16(v, 8), v_ones));
+        if (r_shift == 8) {
+            const __m256i v_ones = _mm256_set1_epi16(1);
+            __m256i vs = _mm256_setzero_si256();
+            for (; k + 16 <= K; k += 16) {
+                __m256i v = _mm256_loadu_si256((const __m256i *)(const void *)(row + k));
+                vs = _mm256_add_epi32(vs, _mm256_madd_epi16(_mm256_srli_epi16(v, 8), v_ones));
+            }
+            s = sbp_hsum_i32(vs);
         }
-        s = sbp_hsum_i32(vs);
 #endif
-        for (; k < K; ++k) s += (int32_t)((row[k] >> 8) & 0xFFu);
-        return s - (int32_t)K * 128;
+        for (; k < K; ++k) s += (int32_t)((row[k] >> r_shift) & c->phase_mask);
+        return s - (int32_t)K * r_mid;
     }
-#if defined(__AVX2__)
-    const __m256i v_zero = _mm256_setzero_si256();
-    __m256i vs = v_zero;
-    for (; k + 16 <= K; k += 16) {
-        __m256i v = _mm256_loadu_si256((const __m256i *)(const void *)(row + k));
-        __m256i lo = _mm256_unpacklo_epi16(v, v_zero);
-        __m256i hi = _mm256_unpackhi_epi16(v, v_zero);
-        vs = _mm256_add_epi32(vs, _mm256_add_epi32(lo, hi));
+    const uint32_t top = (c->mask >= 2u) ? (c->mask - 2u) : c->mask;
+    for (; k < K; ++k) {
+        uint32_t w = (uint32_t)(row[k] & c->mask);
+        if (w <= 1u || w > top) continue; /* skip sentinels */
+        uint32_t mag = (w < c->msb) ? (c->mask - w) : w;
+        int32_t d = (int32_t)mag - (int32_t)c->one;
+        s += (w < c->msb) ? -d : d;
     }
-    s = sbp_hsum_i32(vs);
-#endif
-    for (; k < K; ++k) s += (int32_t)(row[k] & c->mask);
-    return s - (int32_t)K * (int32_t)c->one;
+    return s;
 }
 
 static inline void sbp_uop_gemm_nt(const sbp_uop_cfg_t *c,

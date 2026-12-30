@@ -27,7 +27,12 @@ static inline void sbp_fused_add_rmsnorm_sbp16(const uint16_t *a,
     for (uint32_t i = 0u; i < n; i++) {
         uint32_t s = sbp_ai_lin_add(&f, (uint32_t)a[i], (uint32_t)b[i], beta);
         out[i] = (uint16_t)s;
-        sum_sq = sbp_ai_dense_mac(&f, sum_sq, s, s, beta);
+        if (!sbp_ai_is_sentinel(&f, s) && s != f.msb) {
+            uint32_t s_mag = (s < f.msb) ? (f.mask - s) : s;
+            if (s_mag > f.top - f.gap) s_mag = f.top - f.gap;
+            uint32_t s_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)s_mag);
+            sum_sq = sbp_ai_dense_mac(&f, sum_sq, s_geo, s_geo, beta);
+        }
     }
     /* Explicit off->geo switch before halving sqrt & scaling */
     int32_t mean_disp = ((int32_t)sum_sq - (int32_t)f.msb) / (int32_t)n;

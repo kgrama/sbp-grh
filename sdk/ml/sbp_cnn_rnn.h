@@ -145,10 +145,19 @@ static inline uint16_t sbp_tensor_reduce_max_sbp16(const uint16_t *x, uint32_t n
 /* 2. CNN Primitives (Conv2D & MaxPool2D across SBP/Polar 8 & 16)            */
 /* ========================================================================= */
 
+/* Exact P00F_TwoReadings.v sign-aware geo->off switch for SBP8/SBP16 products */
+static inline uint32_t sbp_cr_geo_to_off(const sbp_ai_fmt_t *f, uint32_t prod_geo) {
+    if (sbp_ai_is_sentinel(f, prod_geo)) return (uint32_t)f->msb;
+    return (prod_geo < f->msb)
+        ? (f->mask - (uint32_t)sbp_ai_geo_to_off(f, (int32_t)(f->mask - prod_geo)))
+        : (uint32_t)sbp_ai_geo_to_off(f, (int32_t)prod_geo);
+}
+
 static inline void sbp_cnn_conv2d_sbp8(
     const uint8_t *img, uint32_t H, uint32_t W,
     const uint8_t *kern, uint32_t kH, uint32_t kW,
     uint8_t *out, uint32_t stride, int32_t *beta) {
+    const sbp_ai_fmt_t f = sbp_ai_fmt_sbp8();
     uint32_t oH = (H >= kH) ? ((H - kH) / stride + 1u) : 0u;
     uint32_t oW = (W >= kW) ? ((W - kW) / stride + 1u) : 0u;
     for (uint32_t y = 0u; y < oH; y++) {
@@ -156,9 +165,9 @@ static inline void sbp_cnn_conv2d_sbp8(
             uint8_t acc = (uint8_t)SBP_ML_SBP8_MSB;
             for (uint32_t ky = 0u; ky < kH; ky++) {
                 for (uint32_t kx = 0u; kx < kW; kx++) {
-                    uint8_t prod = sbp_ml_sbp8_mul(
+                    uint8_t prod = (uint8_t)sbp_cr_geo_to_off(&f, (uint32_t)sbp_ml_sbp8_mul(
                         img[(y * stride + ky) * W + (x * stride + kx)],
-                        kern[ky * kW + kx], beta);
+                        kern[ky * kW + kx], beta));
                     acc = sbp_ml_sbp8_add(acc, prod, beta);
                 }
             }
@@ -171,6 +180,7 @@ static inline void sbp_cnn_conv2d_sbp16(
     const uint16_t *img, uint32_t H, uint32_t W,
     const uint16_t *kern, uint32_t kH, uint32_t kW,
     uint16_t *out, uint32_t stride, int32_t *beta) {
+    const sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
     uint32_t oH = (H >= kH) ? ((H - kH) / stride + 1u) : 0u;
     uint32_t oW = (W >= kW) ? ((W - kW) / stride + 1u) : 0u;
     for (uint32_t y = 0u; y < oH; y++) {
@@ -178,9 +188,9 @@ static inline void sbp_cnn_conv2d_sbp16(
             uint16_t acc = (uint16_t)SBP_ML_SBP16_MSB;
             for (uint32_t ky = 0u; ky < kH; ky++) {
                 for (uint32_t kx = 0u; kx < kW; kx++) {
-                    uint16_t prod = sbp_ml_sbp16_mul(
+                    uint16_t prod = (uint16_t)sbp_cr_geo_to_off(&f, (uint32_t)sbp_ml_sbp16_mul(
                         img[(y * stride + ky) * W + (x * stride + kx)],
-                        kern[ky * kW + kx], beta);
+                        kern[ky * kW + kx], beta));
                     acc = sbp_ml_sbp16_add(acc, prod, beta);
                 }
             }
@@ -271,16 +281,18 @@ static inline void sbp_cnn_maxpool2d_sbp16(
 
 static inline uint8_t sbp_rnn_step_sbp8(
     uint8_t h, uint8_t x, uint8_t wx, uint8_t wh, uint8_t b, int32_t *beta) {
-    uint8_t ix = sbp_ml_sbp8_mul(wx, x, beta);
-    uint8_t hh = sbp_ml_sbp8_mul(wh, h, beta);
+    const sbp_ai_fmt_t f = sbp_ai_fmt_sbp8();
+    uint8_t ix = (uint8_t)sbp_cr_geo_to_off(&f, (uint32_t)sbp_ml_sbp8_mul(wx, x, beta));
+    uint8_t hh = (uint8_t)sbp_cr_geo_to_off(&f, (uint32_t)sbp_ml_sbp8_mul(wh, h, beta));
     uint8_t s  = sbp_ml_sbp8_add(sbp_ml_sbp8_add(ix, hh, beta), b, beta);
     return sbp_ml_relu_sbp8(s);
 }
 
 static inline uint16_t sbp_rnn_step_sbp16(
     uint16_t h, uint16_t x, uint16_t wx, uint16_t wh, uint16_t b, int32_t *beta) {
-    uint16_t ix = sbp_ml_sbp16_mul(wx, x, beta);
-    uint16_t hh = sbp_ml_sbp16_mul(wh, h, beta);
+    const sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+    uint16_t ix = (uint16_t)sbp_cr_geo_to_off(&f, (uint32_t)sbp_ml_sbp16_mul(wx, x, beta));
+    uint16_t hh = (uint16_t)sbp_cr_geo_to_off(&f, (uint32_t)sbp_ml_sbp16_mul(wh, h, beta));
     uint16_t s  = sbp_ml_sbp16_add(sbp_ml_sbp16_add(ix, hh, beta), b, beta);
     return sbp_ml_relu_sbp16(s);
 }

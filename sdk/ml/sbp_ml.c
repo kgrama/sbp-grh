@@ -339,12 +339,20 @@ void sbp_ml_gemv_p8_71(const uint8_t *W, const uint8_t *x, uint8_t *y,
     }
 }
 
+static inline uint32_t sbp_ml_geo_to_off_word(const sbp_ai_fmt_t *f, uint32_t prod_geo) {
+    if (sbp_ai_is_sentinel(f, prod_geo)) return (uint32_t)f->msb;
+    return (prod_geo < f->msb)
+        ? (f->mask - (uint32_t)sbp_ai_geo_to_off(f, (int32_t)(f->mask - prod_geo)))
+        : (uint32_t)sbp_ai_geo_to_off(f, (int32_t)prod_geo);
+}
+
 void sbp_ml_gemv_sbp8(const uint8_t *W, const uint8_t *x, uint8_t *y,
                       uint32_t M, uint32_t K, int32_t *beta) {
+    const sbp_ai_fmt_t f = sbp_ai_fmt_sbp8();
     for (uint32_t i = 0u; i < M; i++) {
         uint8_t acc = (uint8_t)SBP_ML_SBP8_MSB;
         for (uint32_t j = 0u; j < K; j++) {
-            uint8_t prod = sbp_ml_sbp8_mul(W[i * K + j], x[j], beta);
+            uint8_t prod = (uint8_t)sbp_ml_geo_to_off_word(&f, (uint32_t)sbp_ml_sbp8_mul(W[i * K + j], x[j], beta));
             acc = sbp_ml_sbp8_add(acc, prod, beta);
         }
         y[i] = acc;
@@ -353,10 +361,11 @@ void sbp_ml_gemv_sbp8(const uint8_t *W, const uint8_t *x, uint8_t *y,
 
 void sbp_ml_gemv_sbp16(const uint16_t *W, const uint16_t *x, uint16_t *y,
                        uint32_t M, uint32_t K, int32_t *beta) {
+    const sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
     for (uint32_t i = 0u; i < M; i++) {
         uint16_t acc = (uint16_t)SBP_ML_SBP16_MSB;
         for (uint32_t j = 0u; j < K; j++) {
-            uint16_t prod = sbp_ml_sbp16_mul(W[i * K + j], x[j], beta);
+            uint16_t prod = (uint16_t)sbp_ml_geo_to_off_word(&f, (uint32_t)sbp_ml_sbp16_mul(W[i * K + j], x[j], beta));
             acc = sbp_ml_sbp16_add(acc, prod, beta);
         }
         y[i] = acc;
@@ -377,10 +386,11 @@ void sbp_ml_gemv_p8_71_to_sbp16(const uint8_t *W, const uint8_t *x, uint16_t *y,
 
 void sbp_ml_gemv_sbp8_to_sbp16(const uint8_t *W, const uint8_t *x, uint16_t *y,
                                uint32_t M, uint32_t K, int32_t *beta) {
+    const sbp_ai_fmt_t f = sbp_ai_fmt_sbp8();
     for (uint32_t i = 0u; i < M; i++) {
         uint16_t acc = (uint16_t)SBP_ML_SBP16_MSB;
         for (uint32_t j = 0u; j < K; j++) {
-            uint8_t prod8 = sbp_ml_sbp8_mul(W[i * K + j], x[j], beta);
+            uint8_t prod8 = (uint8_t)sbp_ml_geo_to_off_word(&f, (uint32_t)sbp_ml_sbp8_mul(W[i * K + j], x[j], beta));
             acc = sbp_ml_sbp16_add(acc, sbp_ml_conv_sbp8_to_sbp16(prod8), beta);
         }
         y[i] = acc;

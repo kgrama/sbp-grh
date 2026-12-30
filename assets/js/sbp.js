@@ -293,7 +293,7 @@ function renderHomeBenchmarks() {
     `<figure class="sbp-bench-fig">${benchPicture("precision_profile_64bit", "64-bit precision and rebase dynamic range profile versus IEEE f128")}<figcaption><strong>64-bit Precision &amp; Rebase Dynamic Range Profile (vs. IEEE f128).</strong> Half-width SBP64 holds 50.8 bits at <code>k=1</code> (base <code>plastic</code>), covers <code>f128</code>'s range with base <code>2</code>, and reaches <code>10±7115</code> at <code>k=1</code> (base <code>e</code>).</figcaption></figure>` +
     `<figure class="sbp-bench-fig">${benchPicture("triad_width_32", "32-bit mathlib triad: sqrt, exp, and log")}<figcaption><strong>32-bit Mathlib Triad (<code>sqrt</code>, <code>exp</code>, <code>log</code>, strict <code>k=1</code>).</strong> See <a href="sdk.html#mathlib-triads">all four widths in SDK report</a>.</figcaption></figure>` +
     `<figure class="sbp-bench-fig">${benchPicture("triad_complex_ops", "Complex Ops Triad: SBP Polar and L_C offset math versus iterative CORDIC and Cartesian complex")}<figcaption><strong>Complex Ops Triad (Pure SDK Offset Math, Zero Precomputed Tables).</strong> See <a href="sdk.html#mathlib-triads">full complex triad in SDK report</a>.</figcaption></figure>` +
-    `<figure class="sbp-bench-fig">${benchPicture("l96_forced_no_relaxers", "Forced chaotic Lorenz-96 (N=4, F=9..32, no relaxers) with SBP (rho, theta)")}<figcaption><strong>Forced Chaotic Lorenz-96 (<code>N = 4</code>, <code>F = 9..32</code>, No Relaxers).</strong> Zero-conversion SBP <code>(rho, theta)</code> RK4 survives <code>6/6</code> forcing regimes finite (see <a href="sdk.html#lorenz96">L96 benchmark in SDK report</a>).</figcaption></figure>` +
+    `<figure class="sbp-bench-fig">${benchPicture("l96_forced_no_relaxers", "Forced chaotic Lorenz-96 (N=4, F=9..32, no relaxers) with SBP (rho, theta)")}<figcaption><strong>Forced Chaotic Lorenz-96 (<code>N = 4</code>, <code>F = 9..32</code>, No Relaxers).</strong> Zero-conversion SBP <code>(rho, theta)</code> RK4 survives <code>6/6</code> forcing regimes finite (see <a href="sdk.html#universal-report">SDK benchmark report</a>).</figcaption></figure>` +
     `<figure class="sbp-bench-fig">${benchPicture("closure_maps_8bit", "8-bit exhaustive arithmetic closure maps matching site theme")}<figcaption><strong>8-bit Arithmetic Closure Maps (256 × 256 pairs).</strong> Both <code>unit_mul</code> and <code>P00F.vadd</code> keep 0.0% rounding error and 0.0% underflow; out-of-range carries auto-rebase.</figcaption></figure>` +
     `</details>` +
     `<p class="bench-links"><a class="paper-pill" href="sdk.html#universal-report">Full SDK benchmark tables &amp; live browser suites →</a> <a class="paper-pill" href="#pubs/a-sign-is-a-wasted-bit">Monograph: A Sign Is a Wasted Bit →</a></p>` +
@@ -314,22 +314,29 @@ export function renderHome() {
   ).join("");
   const host = $("#v-home");
   host.innerHTML = `<article class="doc">` +
-    `<div class="kicker">Single Rebase-Aware Adder · Zero Float · Verified in Rocq 9.1.1</div>` +
-    `<h1>One Adder Runs the Entire Stack.</h1>` +
-    `<p class="lead">SBP replaces separate integer, float, transcendental, and FMA units with a <strong>single universal rebase-aware adder</strong> (<code>sbp_ai_kernel.h</code> / <code>sbp_uop_delta</code> / <code>sbp_vec_t</code>). One code path compiles to <strong>AVX2 (8-lane)</strong>, <strong>WASM SIMD128 (4-lane)</strong>, <strong>scalar</strong>, and lowered <strong>Verilog RTL</strong> — driving AI/ML, Vision &amp; Audio, Robotics, Physics Sims, Cryptography, and formal math proofs.</p>` +
+    `<div class="kicker">Simple Whole-Number Math · Single Rebase-Aware Adder · Verified in Rocq 9.1.1</div>` +
+    `<h1>A Sign Is a Wasted Bit.</h1>` +
+    `<p class="lead">For fifty years, computers have patched together separate units for integers, floats, transcendentals, and FMA — wasting bits, silicon, and extra checks. One simpler rule replaces the patchwork: a <strong>single universal rebase-aware adder</strong> on a balanced whole-number line that stays fast, avoids subnormal cliffs, and rescales smoothly instead of crashing — driving AI/ML, Robotics, Physics Sims, Cryptography, and formal math proofs.</p>` +
     `<div class="paper-acts">` +
-    `<a class="pdf-go" href="#ai-demo">Try Live 8-Demo WASM AI Lab →</a>` +
-    `<a class="paper-pill" href="sdk/ml/sbp_ai_kernel.h">Inspect Single Adder Code</a>` +
-    `<a class="paper-pill" href="#engine/fractal/P00F_TwoReadings">Open Verified Proof Map</a>` +
+    `<a class="pdf-go" href="#sbp">How It Works →</a>` +
+    `<a class="paper-pill" href="#ai-demo">Try Live 8-Demo AI Lab</a>` +
+    `<a class="paper-pill" href="#home-benchmarks">See How It Performs</a>` +
     `</div>` +
     `<div class="stats bench-kpis">` +
     kpi("0 float", "Pure integer ALU", "Zero float, double, exp, sin, cos, sqrt, or divide") +
-    kpi("1 op", "Universal kernel", "GEMM, GEMV, Softmax, RMSNorm, SiLU, SwiGLU, GeLU, RoPE, GRU, Opt") +
+    kpi("1 op", "Universal kernel", "GEMM, GEMV, Softmax, RMSNorm, SiLU, SwiGLU, RoPE, GRU, Opt") +
     kpi("12 KB", "Browser WASM SIMD128", "8 live looped demos, zero Emscripten, zero libc") +
     kpi(`${DATA.modules.length} modules`, "Rocq 9.1.1 proofs", "Zero Admitted, zero custom axioms in engine/") +
     `</div>` +
-    `<h2>Measured 1-Thread CPU Benchmarks</h2>` +
-    `<p class="sub">Single-threaded on host CPU: <code>cc -O2 -march=native</code> vs. system <code>llama.cpp / ggml 0.9.7</code> (<code>libggml-cpu.so</code>) and <code>PyTorch 2.9.1+cu128</code>. <code>vLLM</code> is not installed locally.</p>` +
+    storyLead(`The whole idea fits in one picture: put every value on a single balanced line and let position do the work.`) +
+    `<figure class="sbp-hero-fig">${svgSbpLine()}` +
+    `<figcaption><strong>Figure 1.</strong> The symmetric mirror word line behind the universal rebase-aware adder. Flipping every bit swaps negative and positive partners (and −∞ ↔ +∞), leaving 0 and undefined values fixed; the same spacing supports both linear offset addition and geometric multiplication.</figcaption>` +
+    `</figure>` +
+    storyLead(`A simpler idea only matters if it holds up under real testing — here is how SBP compares to standard computer numbers and ML runtimes.`) +
+    `<h2 id="home-benchmarks">How Does It Perform?</h2>` +
+    svgHomeBenchSummary() +
+    `<details class="tech-drawer"><summary>Show measured 1-thread CPU ML benchmarks (vs. llama.cpp &amp; PyTorch)</summary>` +
+    `<p class="sub">Single-threaded on host CPU: <code>cc -O2 -march=native</code> vs. system <code>llama.cpp / ggml 0.9.7</code> (<code>libggml-cpu.so</code>) and <code>PyTorch 2.9.1+cu128</code>.</p>` +
     `<div class="tbl-wrap"><table><thead><tr><th>Op (1-thread CPU)</th><th>SBP (<code>sdk/ml/</code> AVX2)</th><th><code>llama.cpp / ggml 0.9.7</code></th><th><code>PyTorch 2.9.1</code></th></tr></thead><tbody>` +
     `<tr><td><strong>RoPE 4,096</strong></td><td><strong><code>Polar8</code> 0.07 µs · <code>Polar16</code> 0.14 µs</strong> (0 drift)</td><td>—</td><td><code>f32</code> 10.69 µs</td></tr>` +
     `<tr><td><strong>RMSNorm-scale 4,096</strong></td><td><strong><code>SBP16</code> 0.43 µs</strong> (scale step)</td><td><code>F32</code> 3.53 µs (full norm)</td><td><code>f32</code> 12.59 µs (full norm)</td></tr>` +
@@ -340,19 +347,34 @@ export function renderHome() {
     `<tr><td><strong>GEMM 128×512×128</strong></td><td><code>SBP4</code> <strong>236.07 µs</strong> · <code>SBP8</code> 251.30 µs · <code>SBP16</code> 428.42 µs</td><td><code>Q8_0</code> 196.39 µs · <code>Q4_0</code> 242.14 µs · <code>BF16</code> 268.22 µs</td><td><code>f32</code> 177.59 µs · <code>bf16</code> 4,930.65 µs · <code>f16</code> 5,113.48 µs</td></tr>` +
     `<tr><td><strong>4-bit <code>SBP4</code> / <code>Q4_0</code></strong></td><td>4.50 bpe (18 B/32) · 5.7 GOPS WASM SIMD128</td><td>4.50 bpe (18 B/32, FP16 scale)</td><td>—</td></tr>` +
     `</tbody></table></div>` +
-    `<h2>Applications Built on the Single Adder</h2>` +
+    `</details>` +
+    renderHomeBenchmarks().replace(
+      storyLead(`A simpler idea only matters if it holds up under real testing — here is how SBP compares to standard computer numbers.`) +
+      `<h2 id="home-benchmarks">How Does It Perform?</h2>` +
+      svgHomeBenchSummary(),
+      ""
+    ) +
+    storyLead(`Now that you have seen the rule and the proof, choose the path that matches what you want to explore next.`) +
+    `<h2>Pick Your Next Chapter</h2>` +
     `<div class="entries">` +
-    entry("#ai-demo", "AI Demos (Live WASM)", "8 looped 50M-equivalent demos: Fractal Tokenizer + FlashAttn, Oracle + Self-MTP + Guardrail, MoE + AltUp, CNN, RNN/PolarSSM, Vision Tower, Audio Tower, and Shape Finder.") +
+    entry("#ai-demo", "Try AI &amp; Live Demos", "Run 8 looped 50M-equivalent demos in browser WASM SIMD128 — Fractal Tokenizer, FlashAttn, Oracle, Self-MTP, MoE, AltUp, CNN, RNN, Vision, and Audio — or inspect <code>sdk/ml/sbp_ai_kernel.h</code>.") +
+    entry("#microcode", "Simpler Hardware &amp; Robotics", "Coq-to-Verilog lowered single mirror adder (<code>0</code> multipliers, <code>0</code> shifters, <code>0</code> DSP/BRAM), 4×4 systolic array, and zero-FPU kinematics &amp; motor control.") +
+    entry("#engine", "Formal Proofs &amp; Papers", `${DATA.modules.length} Rocq 9.1.1 modules covering <code>P00F_TwoReadings</code>, the unified ML/LLM stack (<code>P09A</code>–<code>P09Y</code>), Langlands special cases (<code>P205</code>), Bloch surface (<code>P206</code>), and RH/ERH/GRH conditional closures.`) +
+    `</div>` +
+    `<details class="tech-drawer"><summary>Show all 7 application areas</summary>` +
+    `<div class="entries" style="margin-top:12px">` +
     entry("#llm", "AI &amp; Models", "Full <code>sdk/ml/</code> library across <code>SBP4</code>/<code>SBP8</code>/<code>SBP16</code>/<code>Polar4</code>/<code>Polar8</code>/<code>Polar16</code>, finite 8-bit training (<code>[2, 253]</code>), and 6-language ports.") +
-    entry("#microcode", "Hardware Core &amp; RISC-V", "Coq-to-Verilog lowered single mirror adder (<code>0</code> multipliers, <code>0</code> shifters, <code>0</code> DSP/BRAM) and 4×4 systolic array.") +
     entry("#arduino", "Robotics &amp; Embedded", "Zero-FPU kinematics, quadcopter mixer, Piezo actuator, PLL clock sync, and BLDC FOC motor labs.") +
     entry("#sim-domains", "Sims &amp; Sim Domains", "10 interactive physics, chemistry, biology, fluid, and gravity labs compiled to freestanding <code>wasm32</code>.") +
     entry("#crypto", "Cryptography", "Zero-float SHA-256 64-round avalanche vs. linear heat PDE and Falcon-style cyclotomic ring signature verifier.") +
-    entry("#engine", "Formal Proofs &amp; Papers", `${DATA.modules.length} Rocq 9.1.1 modules covering <code>P00F_TwoReadings</code>, <code>P07B_AICylinders</code>, <code>P07J</code>–<code>P07P</code>, Langlands special cases (<code>P205</code>), Bloch surface (<code>P206</code>), and RH/ERH/GRH conditional closures.`) +
     `</div>` +
-    `<figure class="sbp-hero-fig">${svgSbpLine()}` +
-    `<figcaption><strong>Figure 1.</strong> The symmetric mirror word line behind the universal rebase-aware adder. Bitwise complement flips sign and swaps −∞ ↔ +∞; the same spacing supports both linear offset addition and geometric multiplication.</figcaption>` +
-    `</figure>` +
+    `</details>` +
+    `<div class="why-hero"><div class="kicker">Why Choose SBP</div><h2>Exact Math With Smaller Chips and Fewer Errors</h2><p>SBP replaces fragile decimal arithmetic with one computer-checked whole-number rule that eliminates 8-bit rounding errors and finishes 1,000 of 1,000 long test runs. Teams gain identical answers across seven languages and simpler hardware, with research use free and commercial licensing available via <a href="https://github.com/kgrama/sbp-grh/issues" target="_blank" rel="noopener">GitHub Issues</a>.</p></div>` +
+    nextChapterBox(
+      `How It Works`,
+      `See step by step how one row of whole numbers replaces four separate math systems — with zero wasted bits.`,
+      `<a class="pdf-go" href="#sbp">Next: How It Works →</a>`
+    ) +
     `<details class="tech-drawer"><summary>Show technical details: 3 visual primitives &amp; all 7 number-line families</summary>` +
     `<div class="sbp-fig-grid" style="margin-top:12px">` +
     `<figure class="sbp-mini-fig">${svgLogRebase()}<figcaption><strong>Log &amp; rebase.</strong> Multiplicative spacing removes subnormals; <code>~r</code> inverts magnitude and <code>~β</code> inverts the log base.</figcaption></figure>` +
@@ -742,11 +764,11 @@ function renderP00() {
 
     `<div class="why-hero"><div class="kicker">Why Choose SBP</div><h2>One Simple Rule Replaces Four Separate Systems</h2><p>By deriving sign from order, multiplying through addition, dividing with a single flip, and rescaling automatically, SBP removes duplicate-zero bugs and sudden overflow crashes. Your engineers maintain a smaller, clearer foundation that stays predictable from software prototypes through finished chips.</p></div>` +
     nextChapterBox(
-      `Try It Live`,
-      `Don't take our word for it — enter any two numbers and watch SBP whole-number math run side by side against standard computer math.`,
-      `<a class="pdf-go" href="try.html">Next: Try It Live →</a>` +
-      `<a class="paper-pill" href="sdk.html#universal-report">Speed &amp; Accuracy</a>` +
-      `<a class="paper-pill" href="#riscv">Processors (Simulated)</a>`
+      `Live AI Lab`,
+      `Watch the same whole-number rule run 8 live AI demos directly in your browser — or test any two numbers side by side.`,
+      `<a class="pdf-go" href="#ai-demo">Next: Live AI Lab →</a>` +
+      `<a class="paper-pill" href="try.html">Try It Live</a>` +
+      `<a class="paper-pill" href="sdk.html#universal-report">Speed &amp; Accuracy</a>`
     ) +
 
     `<details class="tech-drawer"><summary>Show all 8 lessons &amp; technical details</summary>` +

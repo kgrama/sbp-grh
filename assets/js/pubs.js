@@ -257,11 +257,11 @@ export function renderPubCatalog() {
   html += `<div class="why-hero"><div class="kicker">Why Choose SBP</div><h2>Transparent Evidence Ready for Technical Review</h2><p>Every claim across SBP’s software, robotics, and processor work is backed by open monographs, research notes, and technical datasheets your specialists can review directly. Complete documentation lowers due-diligence risk and keeps commercial licensing evaluations straightforward via <a href="https://github.com/kgrama/sbp-grh/issues" target="_blank" rel="noopener">GitHub Issues</a>.</p></div>` +
     `<section style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;padding:16px 20px;margin:26px 0 18px;border:1px solid var(--accent-bd);border-radius:12px;background:var(--accent-bg)">` +
     `<div style="min-width:220px;flex:1">` +
-    `<div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:3px">Next Chapter</div>` +
-    `<div style="font-size:15.5px;font-weight:700;color:var(--ink)">Proof Map</div>` +
-    `<div style="font-size:13.5px;line-height:1.45;color:var(--ink2);margin-top:2px">Explore how the computer-checked proof modules connect behind every paper in this library.</div>` +
+    `<div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:3px">Explore Further</div>` +
+    `<div style="font-size:15.5px;font-weight:700;color:var(--ink)">Try SBP Yourself</div>` +
+    `<div style="font-size:13.5px;line-height:1.45;color:var(--ink2);margin-top:2px">Run live comparisons in your browser or return to the overview.</div>` +
     `</div>` +
-    `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><a class="pdf-go" href="#engine">Next: Proof Map →</a></div>` +
+    `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><a class="pdf-go" href="try.html">Try It Live →</a><a class="paper-pill" href="#home">Back to Home</a></div>` +
     `</section>`;
   html += `<p class="legend">All papers are licensed under <a href="LICENSE.md">PolyForm Noncommercial 1.0.0 (modified: no patent license)</a> · <a href="https://github.com/kgrama/sbp-grh/issues" target="_blank" rel="noopener">Commercial licensing &amp; inquiries</a>.</p></article>`;
   host.innerHTML = html;
