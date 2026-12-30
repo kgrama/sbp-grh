@@ -28,15 +28,12 @@ int main(void) {
         X[k] = sbp8_tr_from_disp((int32_t)((k * 5 + 1) % 7) - 3);
     }
 
+    sbp_uop_cfg_t c8 = sbp_uop_sbp8();
     sbp8_train_fwd_tile(W_true, X, y_true, M, K);
     for (size_t m = 0; m < M; ++m) {
         int32_t ref = 0;
         for (size_t k = 0; k < K; ++k) {
-            uint8_t sw = (uint8_t)(W_true[m * K + k] < SBP8_TR_MSB);
-            uint8_t sb = (uint8_t)(X[k] < SBP8_TR_MSB);
-            int32_t dw = (int32_t)(sw ? (SBP8_TR_MASK - W_true[m * K + k]) : W_true[m * K + k]) - (int32_t)SBP8_TR_ONE;
-            int32_t db = (int32_t)(sb ? (SBP8_TR_MASK - X[k]) : X[k]) - (int32_t)SBP8_TR_ONE;
-            ref += (sw ^ sb) ? -(dw + db) : (dw + db);
+            ref += sbp_uop_delta(&c8, (uint16_t)W_true[m * K + k], (uint16_t)X[k]);
         }
         assert(y_true[m] == ref);
     }

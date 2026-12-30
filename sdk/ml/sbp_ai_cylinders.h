@@ -71,21 +71,25 @@ static inline uint32_t sbp_ai_lin_clamp_rebase(const sbp_ai_fmt_t *f, int32_t ra
     return (uint32_t)raw;
 }
 
+/* Exact P00F_TwoReadings.v virtual sign-mirror adder:
+ *   vadd a b_eff cin = a + b_eff - mp_pos + cin */
+static inline int32_t sbp_ai_vadd(int32_t mp_pos, int32_t a, int32_t b_eff, int32_t cin) {
+    return a + b_eff - mp_pos + cin;
+}
+
 static inline uint32_t sbp_ai_lin_add(const sbp_ai_fmt_t *f, uint32_t a, uint32_t b, int32_t *beta) {
-    /* Exact P00F virtual sign-mirror flanks: +0 = msb, -0 = msb - 1 */
-    int32_t da = (a < f->msb) ? ((int32_t)a + 1 - (int32_t)f->msb) : ((int32_t)a - (int32_t)f->msb);
-    int32_t db = (b < f->msb) ? ((int32_t)b + 1 - (int32_t)f->msb) : ((int32_t)b - (int32_t)f->msb);
-    int32_t d = da + db;
-    int32_t raw = (d < 0) ? ((int32_t)f->msb - 1 + d) : ((int32_t)f->msb + d);
+    const int32_t mp = (int32_t)f->msb;
+    const int32_t ai = (int32_t)a, bi = (int32_t)b;
+    const int32_t same_neg = (int32_t)((~(ai | bi) & mp) != 0);
+    const int32_t mixed    = (int32_t)(((ai ^ bi) & mp) != 0);
+    const int32_t carry    = (int32_t)((ai + bi) >= (mp << 1));
+    const int32_t raw      = sbp_ai_vadd(mp, ai, bi, same_neg | (mixed & carry));
     return sbp_ai_lin_clamp_rebase(f, raw, beta);
 }
 
 static inline uint32_t sbp_ai_lin_sub(const sbp_ai_fmt_t *f, uint32_t a, uint32_t b, int32_t *beta) {
-    int32_t da = (a < f->msb) ? ((int32_t)a + 1 - (int32_t)f->msb) : ((int32_t)a - (int32_t)f->msb);
-    int32_t db = (b < f->msb) ? ((int32_t)b + 1 - (int32_t)f->msb) : ((int32_t)b - (int32_t)f->msb);
-    int32_t d = da - db;
-    int32_t raw = (d < 0) ? ((int32_t)f->msb - 1 + d) : ((int32_t)f->msb + d);
-    return sbp_ai_lin_clamp_rebase(f, raw, beta);
+    const uint32_t b_neg = sbp_ai_is_sentinel(f, b) ? b : (uint32_t)(f->mask - b);
+    return sbp_ai_lin_add(f, a, b_neg, beta);
 }
 
 static inline uint32_t sbp_ai_lin_neg(const sbp_ai_fmt_t *f, uint32_t a) {

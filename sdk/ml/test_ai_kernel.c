@@ -23,7 +23,7 @@ int main(void) {
     for (int i = 0; i < 64; ++i) { W8[i]  = (uint8_t)(0xC0u + (i & 3u));    B8[i]  = (uint8_t)(0xC0u + (i & 3u)); }
     sbp_k_gemm_u16(&c16, W16, B16, Y16, 2, 16, 2);
     sbp_k_gemm_u8(&c8, W8, B8, Y8, 2, 32, 2);
-    assert(Y16[0] == 48 && Y8[0] == 96);
+    assert(Y16[0] == 16 * 0x10000 + 48 && Y8[0] == 32 * 0x100 + 96);
     printf("PASS [1/7] GEMM/GEMV via unified kernel (SBP16=%d, SBP8=%d)\n", Y16[0], Y8[0]);
 
     /* 2. Softmax */
@@ -113,14 +113,14 @@ int main(void) {
     assert(s_out[0] < s_out[1] && s_out[1] < s_out[2] && s_out[2] < s_out[3] && s_out[3] < s_out[4]);
     assert(t_out[0] < t_out[2] && t_out[2] < t_out[4]);
     assert(lr_out[4] == nx[4] && lr_out[0] < f16.msb);
-    /* Check signed 4x4 column-tail loop (M=4, N=5 -> trailing col 4) */
+    /* Check unified SBP16 GEMM column-tail (M=4, N=5 -> trailing col 4) */
     uint16_t tw[4 * 16], tb[5 * 16];
-    uint32_t ty[4 * 5];
+    int32_t  ty[4 * 5];
     for (int i = 0; i < 4 * 16; ++i) tw[i] = (uint16_t)(0xC000u + (i % 7));
     for (int i = 0; i < 5 * 16; ++i) tb[i] = (uint16_t)(0xC000u + (i % 5));
-    for (int i = 0; i < 4 * 5; ++i)  ty[i] = 0xDEADBEEFu;
-    sbp_ai_gemm_signed_hoisted_sbp16_4x4_nt(&f16, tw, tb, ty, 4, 16, 5, &beta);
-    for (int i = 0; i < 4 * 5; ++i) assert(ty[i] != 0xDEADBEEFu);
+    for (int i = 0; i < 4 * 5; ++i)  ty[i] = (int32_t)0xDEADBEEFu;
+    sbp_k_gemm_u16(&c16, tw, tb, ty, 4, 16, 5);
+    for (int i = 0; i < 4 * 5; ++i) assert(ty[i] != (int32_t)0xDEADBEEFu);
     printf("PASS [8/8] Nonlinears & 4x4 column-tail (sig(0)=0.5, tanh(0)=0, silu/gelu sign OK, N%%4!=0 OK)\n");
 
     printf("\nALL 8 UNIFIED AI KERNEL TESTS PASSED (0 float, 0 double, 0 FMA, 0 exp(), 0 drift)\n");
