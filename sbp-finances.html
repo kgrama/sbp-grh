@@ -129,13 +129,13 @@
 <main id="main-content">
   <div class="sub-hero">
     <div>
-      <div class="kicker">Chip Economics · Published IP Costs</div>
+      <div class="kicker">Chip Economics · Published Semiconductor IP (Intellectual Property) Costs</div>
       <h1>One Shared Block Instead of Four Separate Licenses.</h1>
-      <p class="lead">Chip teams normally pay separate upfront fees, annual support, and per-chip royalties for integer math, multiply/divide, decimal (FPU), and angle/wave units. SBP merges all four jobs into one compact block with zero DSPs, zero block memory, and zero cheat-sheet tables.</p>
+      <p class="lead">Chip teams normally pay separate upfront fees, annual support, and per-chip royalties for an integer ALU (arithmetic logic unit), multiply/divide hardware, an FPU (floating-point unit for decimal math), and trigonometry/rotation units. SBP consolidates all four roles into one compact block with zero DSPs (dedicated multiply-accumulate units), zero BRAM (on-chip block memory), and zero lookup tables.</p>
     </div>
     <div style="display:flex;align-items:center;justify-content:center">
       <svg viewBox="0 0 360 175" role="img" aria-label="Four separate licensed chip blocks merged into one SBP block" style="width:100%;max-width:360px;border-radius:10px;border:1px solid var(--line);background:var(--page)">
-        <text x="16" y="22" fill="currentColor" font-size="11" font-weight="700" opacity="0.85">Typical SoC Math Stack → One SBP Block</text>
+        <text x="16" y="22" fill="currentColor" font-size="11" font-weight="700" opacity="0.85">Typical SoC (System on Chip) Math Stack → One SBP Block</text>
         <g font-size="9.5" font-weight="600" text-anchor="middle">
           <rect x="18" y="38" width="126" height="24" rx="5" fill="#fef3c7" stroke="#d97706"/>
           <text x="81" y="54" fill="#92400e">Integer ALU</text>
@@ -160,7 +160,12 @@
   <section class="panel" id="benchmarks">
     <div class="story-tag">1. Published Vendor &amp; Filing Data</div>
     <h2>Real Published Semiconductor IP Costs</h2>
-    <p class="sub">Exact custom quotes from Cadence, Synopsys, Arm, and SiFive sit under NDA, but several pricing programs, SEC filings, and trade disclosures publish real figures:</p>
+    <p class="sub">Exact custom quotes from Cadence, Synopsys, Arm, and SiFive sit under NDA (non-disclosure agreement), so exact contract numbers are private. Published pricing programs, SEC filings (public U.S. Securities and Exchange Commission reports: Form F-1 registration statements and Form 10-K annual reports), and trade disclosures give verified reference points:</p>
+    <ul style="margin:0 0 12px;padding-left:18px;color:var(--ink2);font-size:13.5px;line-height:1.55">
+      <li><strong>Annual access:</strong> subscription programs grant design access only; separate license fees apply at tape-out (manufacturing release).</li>
+      <li><strong>Per-chip royalties:</strong> ongoing fees scale with chip ASP (average selling price) or a fixed fee per shipped unit.</li>
+      <li><strong>Annual support:</strong> maintenance contracts typically add 15%–20% of the upfront license fee each year.</li>
+    </ul>
     <div class="stat-row">
       <div class="stat-box"><div class="k">Arm Flexible Access (Entry)</div><div class="v">$75k–$85k/yr</div></div>
       <div class="stat-box"><div class="k">Arm Flexible Access (Unlimited)</div><div class="v">$200k/yr</div></div>
@@ -205,11 +210,11 @@
     <div class="tbl-wrap">
       <table>
         <thead>
-          <tr><th>Separate IP Block</th><th>Typical Upfront License (NRE)</th><th>Typical Per-Chip Royalty</th><th>Annual Support (SMA)</th></tr>
+          <tr><th>Separate IP Block</th><th>Typical Upfront License (NRE — Non-Recurring Engineering)</th><th>Typical Per-Chip Royalty</th><th>Annual Support (SMA — Support &amp; Maintenance)</th></tr>
         </thead>
         <tbody>
           <tr>
-            <td><strong>Dedicated Math Unit / Coprocessor</strong> (e.g., CORDIC, custom math)</td>
+            <td><strong>Dedicated Math Unit / Coprocessor</strong> (e.g., CORDIC — shift-add angle solver, custom math)</td>
             <td><strong>$50k – $250k+</strong></td>
             <td><strong>$0.01 – $0.10 / chip</strong> (0.5%–1.5% ASP)</td>
             <td>15%–20% / yr</td>
@@ -258,20 +263,20 @@
             <td><strong>Protostar Collapse:</strong> persistent <code>unitMul</code> auto-rebases runaway core energy while IEEE-754 double hits <code>OVERFLOW (∞)</code>. <strong>Long walks:</strong> <code>1,000 / 1,000</code> finish finite (vs <code>64 / 1,000</code> for 16-bit float). <a href="sim-domains.html#protostar">sim-domains.html#protostar →</a></td>
           </tr>
           <tr>
-            <td><strong>CORDIC / Trig LUT / Complex Unit</strong><br>(angle tables, iterative rotations)</td>
+            <td><strong>CORDIC / Trig LUT / Complex Unit</strong><br>(trigonometry lookup tables, iterative rotations)</td>
             <td>SBP Polar <code>(ρ, θ)</code> runs rotation and scaling as two whole-number adds/subtracts with <strong>0 trig LUTs</strong>.</td>
             <td><strong>Polar SBP:</strong> <strong>0.0 LSB</strong> drift across <code>100,000</code> turns, <strong>4.83× faster</strong> 32-bit complex divide vs hardware FPU (<strong>91.7×</strong> AVX2). <strong>4×4 Systolic Grid:</strong> <code>0-LSB ρ drift</code>, SWE mass drift <code>0</code>, MAC cavity leak cut <strong>56×</strong> (<code>4096 → 72</code>) with 0 multipliers. <a href="sim.html#polar">sim.html#polar →</a> · <a href="sbp-systolic.html">sbp-systolic.html →</a></td>
           </tr>
         </tbody>
       </table>
     </div>
-    <div class="story-next"><span>Next: inspect the exact gate counts for each consolidated SBP RTL block.</span><a href="#consolidation">4. One Block vs. Four →</a></div>
+    <div class="story-next"><span>Next: inspect the exact gate counts for each consolidated SBP RTL (register-transfer level — hardware description code) block.</span><a href="#consolidation">4. One Block vs. Four →</a></div>
   </section>
 
   <section class="panel" id="consolidation">
     <div class="story-tag">4. Measured Consolidation</div>
     <h2>What One SBP Block Merges (Measured Chip Sizes)</h2>
-    <p class="sub">Instead of licensing and verifying four separate math engines, one shared SBP mirror-adder block handles signed integer, log/multiplicative, angle/wave rotation, and self-scaling arithmetic together:</p>
+    <p class="sub">Instead of licensing and verifying four separate math engines, one shared SBP mirror-adder RTL block handles signed integer, log/multiplicative, angle/wave rotation, and self-scaling arithmetic together:</p>
     <div class="tbl-wrap">
       <table>
         <thead>
