@@ -44,33 +44,79 @@
   .stat-box .k { font-size: 12px; color: var(--ink2); }
   .stat-box .v { font-size: 19px; font-weight: 700; margin-top: 2px; }
   .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-</style>
+    html.embedded { scroll-padding-top: 16px; }
+    html.embedded .topbar, html.embedded .side { display: none; }
+    html.embedded .shell { margin-top: 0; grid-template-columns: 1fr; }
+    /* Unified 6-pillar topbar dropdowns */
+    .topbar .tabs { overflow: visible; }
+    .nav-dd { position: relative; display: flex; align-items: center; height: 100%; }
+    .nav-dd-btn { display: flex; align-items: center; gap: 4px; padding: 0 13px; height: 100%;
+      background: transparent; border: 0; border-bottom: 3px solid transparent; cursor: pointer;
+      font: inherit; font-size: 15.5px; color: var(--ink2, #475569); white-space: nowrap; }
+    .nav-dd-btn::after { content: "▾"; font-size: 10px; opacity: .7; }
+    .nav-dd-btn:hover, .nav-dd:hover > .nav-dd-btn, .nav-dd:focus-within > .nav-dd-btn { color: var(--ink, #0f172a); }
+    .nav-dd-btn[aria-current="page"] { color: var(--ink, #0f172a); border-bottom-color: var(--accent, #1d4ed8); font-weight: 600; }
+    .nav-dd-menu { display: none; position: absolute; top: 100%; left: 0; min-width: 170px; z-index: 60;
+      flex-direction: column; padding: 6px 0; background: var(--page, #fff); border: 1px solid var(--line, #cbd5e1);
+      border-radius: 10px; box-shadow: 0 10px 28px rgba(15, 23, 42, .14); }
+    .nav-dd:hover .nav-dd-menu, .nav-dd:focus-within .nav-dd-menu { display: flex; }
+    .nav-dd-menu a { display: flex; align-items: center; height: auto; padding: 8px 14px; font-size: 14px;
+      color: var(--ink2, #475569); text-decoration: none; border-bottom: 0; white-space: nowrap; }
+    .nav-dd-menu a:hover { background: var(--bg, #f1f5f9); color: var(--ink, #0f172a); }
+    .nav-dd-menu a[aria-current="page"] { color: var(--accent, #1d4ed8); font-weight: 600; background: var(--accent-bg, #eff6ff); }
+    @media (max-width: 860px) {
+      .nav-dd-btn { padding: 0 8px; font-size: 14px; }
+    }
+    .nc-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; flex: none; }
+    .nc-btn-prev { background: var(--page, #fff) !important; color: var(--ink, #0f172a) !important; border: 1px solid var(--line, #cbd5e1) !important; }
+    .nc-btn-prev:hover { border-color: var(--accent, #1d4ed8) !important; color: var(--accent, #1d4ed8) !important; }
+  </style>
+  <script>if (window.parent !== window) document.documentElement.classList.add('embedded');</script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="topbar">
-  <a class="brand" href="index.html#home">SBP</a>
+  <a class="brand" href="index.html#home" target="_top">SBP</a>
   <nav class="tabs" aria-label="Sections">
-    <a href="index.html#home" data-top="home">Home</a>
-    <a href="index.html#sbp" data-top="sbp">How It Works</a>
-    <a href="try.html" data-top="sdk">Try It</a>
-    <a href="index.html#microcode" data-top="microcode">Core</a>
-    <a href="sbp-systolic.html" data-top="systolic" aria-current="page">Systolic</a>
-    <a href="index.html#riscv" data-top="riscv">RISC-V</a>
-    <a href="index.html#arduino" data-top="arduino">Robotics</a>
-    <a href="sim.html" data-top="sim">Sims</a>
-    <a href="sim-domains.html" data-top="sim-domains">Sim Domains</a>
-    <a href="sbp-crypto.html" data-top="crypto">Crypto</a>
-    <a href="sbp-hpc.html" data-top="hpc">HPC</a>
-    <a href="index.html#llm" data-top="llm">AI &amp; Models</a>
-    <a href="index.html#ai-demo" data-top="ai-demo">AI Demos</a>
+    <a href="index.html#home" target="_top">Home</a>
+    <a href="index.html#sbp" target="_top">How It Works</a>
+    <div class="nav-dd">
+      <button type="button" class="nav-dd-btn" aria-haspopup="true">AI</button>
+      <div class="nav-dd-menu" role="menu">
+        <a href="index.html#llm" target="_top">AI &amp; Models</a>
+        <a href="index.html#ai-demo" target="_top">AI Demos</a>
+        <a href="sdk.html" target="_top">SDK</a>
+      </div>
+    </div>
+    <div class="nav-dd">
+      <button type="button" class="nav-dd-btn" aria-haspopup="true" aria-current="page">Hardware</button>
+      <div class="nav-dd-menu" role="menu">
+        <a href="index.html#microcode" target="_top">Core</a>
+        <a href="sbp-systolic.html" target="_top" aria-current="page">Systolic</a>
+        <a href="index.html#riscv" target="_top">RISC-V</a>
+        <a href="index.html#arduino" target="_top">Robotics</a>
+        <a href="sbp-finances.html" target="_top">Finances</a>
+      </div>
+    </div>
+    <div class="nav-dd">
+      <button type="button" class="nav-dd-btn" aria-haspopup="true">Labs</button>
+      <div class="nav-dd-menu" role="menu">
+        <a href="try.html" target="_top">Try It</a>
+        <a href="index.html#sim" target="_top">Sims</a>
+        <a href="index.html#sim-domains" target="_top">Sim Domains</a>
+        <a href="index.html#crypto" target="_top">Crypto</a>
+        <a href="index.html#hpc" target="_top">HPC</a>
+      </div>
+    </div>
+    <div class="nav-dd">
+      <button type="button" class="nav-dd-btn" aria-haspopup="true">Proofs</button>
+      <div class="nav-dd-menu" role="menu">
+        <a href="index.html#engine" target="_top">Proofs</a>
+        <a href="index.html#pubs" target="_top">Papers</a>
+        <a href="index.html#help" target="_top">Help</a>
+      </div>
+    </div>
   </nav>
-  <div class="right-links">
-    <a class="help-link" href="sbp-finances.html" data-top="finances">Finances</a>
-    <a class="help-link" href="index.html#engine" data-top="engine">Proofs</a>
-    <a class="help-link" href="index.html#pubs" data-top="pubs">Papers</a>
-    <a class="help-link" href="index.html#help" data-top="help">Help</a>
-  </div>
 </header>
 <div class="shell" id="shell">
 <aside class="side" id="side">
@@ -192,8 +238,8 @@
     </div>
 
     <details class="tech-drawer" style="margin-top:12px"><summary>Chip design files, formulas &amp; test commands</summary>
-      <p class="sub" style="margin-top:8px"><strong>Core 4×4 array (16-bit polar + 16-bit LIN):</strong> <a href="riscv/sbp_rtl/sbp_systolic_pe.v"><code>sbp_systolic_pe.v</code></a> (4-state FSM: <code>UC_IDLE → UC_LOAD → UC_EXEC → UC_WB</code>; Mode 0 and Mode 1 use separate datapaths — Mode 0 polar at <code>MIRROR_LOG = 0xC000</code>: <code>ρ_out = ρ_in + w_ρ − MIRROR_LOG</code> with constant-step <code>±Q</code> rebase matching <code>sbp_rebasing_mirror_adder_lowered.v</code> and <code>rebase_sf</code> counter, <code>θ_out = (θ_in + w_θ) mod 2^WT</code>; Mode 1 stencil at <code>MIRROR_LIN = 0x8000</code>: <code>u_next = u + ((u_N+u_S+u_E+u_W−4u) &gt;&gt;&gt; 3)</code>, zero Fejér projection, zero damping relaxers), <a href="riscv/sbp_rtl/sbp_systolic_array.v"><code>sbp_systolic_array.v</code></a>, <a href="riscv/sbp_rtl/tb_sbp_systolic_array.v"><code>tb_sbp_systolic_array.v</code></a>. Result: <code>0-LSB ρ drift</code>, <code>+16,384</code> counts (<code>90°</code>); PDE 20 steps from north <code>+1024</code>: <code>row0 = +575</code>, <code>row1 = +285</code>; constant-step <code>−Q</code> rebase <code>0xF000 × 0xF000 → 0xE000</code> (<code>rebase_sf = 1</code>).</p>
-      <p class="sub"><strong>32-bit real-physics tile (<code>LIN</code>-only, <code>32'h8000_0000</code>):</strong> <a href="riscv/sbp_rtl/sbp_systolic_pde_suite.v"><code>sbp_systolic_pde_suite.v</code></a> &amp; <a href="riscv/sbp_rtl/tb_sbp_systolic_pde_suite.v"><code>tb_sbp_systolic_pde_suite.v</code></a>. SWE (<code>8×8</code> periodic, Coriolis <code>f = 2⁻⁴</code>, 100 steps): <code>mass0 = 65536 → mass1 = 65536 (drift = 0)</code>, <code>h_center = −327169</code>, <code>h_ring = +1386295</code>. Seismic (<code>8×8</code> 2nd-order leapfrog, <code>4:1 c²</code> jump at row 4, 30 steps): <code>upper_echo = −22673</code>, <code>interface = +3778</code>, <code>lower_trans = −3466</code>. Staggered-MAC cavity (<code>6×6</code> compatible <code>D·G = L₅</code>, Neumann walls, 80 integer Gauss-Seidel sweeps): <code>max |∇·u|: 4096 → 72</code> (<code>56×</code> reduction).</p>
+      <p class="sub" style="margin-top:8px"><strong>Core 4×4 array (16-bit polar + 16-bit LIN):</strong> <a href="riscv/sbp_rtl/sbp_systolic_pe.v" target="_blank" rel="noopener"><code>sbp_systolic_pe.v</code></a> (4-state FSM: <code>UC_IDLE → UC_LOAD → UC_EXEC → UC_WB</code>; Mode 0 and Mode 1 use separate datapaths — Mode 0 polar at <code>MIRROR_LOG = 0xC000</code>: <code>ρ_out = ρ_in + w_ρ − MIRROR_LOG</code> with constant-step <code>±Q</code> rebase matching <code>sbp_rebasing_mirror_adder_lowered.v</code> and <code>rebase_sf</code> counter, <code>θ_out = (θ_in + w_θ) mod 2^WT</code>; Mode 1 stencil at <code>MIRROR_LIN = 0x8000</code>: <code>u_next = u + ((u_N+u_S+u_E+u_W−4u) &gt;&gt;&gt; 3)</code>, zero Fejér projection, zero damping relaxers), <a href="riscv/sbp_rtl/sbp_systolic_array.v" target="_blank" rel="noopener"><code>sbp_systolic_array.v</code></a>, <a href="riscv/sbp_rtl/tb_sbp_systolic_array.v" target="_blank" rel="noopener"><code>tb_sbp_systolic_array.v</code></a>. Result: <code>0-LSB ρ drift</code>, <code>+16,384</code> counts (<code>90°</code>); PDE 20 steps from north <code>+1024</code>: <code>row0 = +575</code>, <code>row1 = +285</code>; constant-step <code>−Q</code> rebase <code>0xF000 × 0xF000 → 0xE000</code> (<code>rebase_sf = 1</code>).</p>
+      <p class="sub"><strong>32-bit real-physics tile (<code>LIN</code>-only, <code>32'h8000_0000</code>):</strong> <a href="riscv/sbp_rtl/sbp_systolic_pde_suite.v" target="_blank" rel="noopener"><code>sbp_systolic_pde_suite.v</code></a> &amp; <a href="riscv/sbp_rtl/tb_sbp_systolic_pde_suite.v" target="_blank" rel="noopener"><code>tb_sbp_systolic_pde_suite.v</code></a>. SWE (<code>8×8</code> periodic, Coriolis <code>f = 2⁻⁴</code>, 100 steps): <code>mass0 = 65536 → mass1 = 65536 (drift = 0)</code>, <code>h_center = −327169</code>, <code>h_ring = +1386295</code>. Seismic (<code>8×8</code> 2nd-order leapfrog, <code>4:1 c²</code> jump at row 4, 30 steps): <code>upper_echo = −22673</code>, <code>interface = +3778</code>, <code>lower_trans = −3466</code>. Staggered-MAC cavity (<code>6×6</code> compatible <code>D·G = L₅</code>, Neumann walls, 80 integer Gauss-Seidel sweeps): <code>max |∇·u|: 4096 → 72</code> (<code>56×</code> reduction).</p>
       <pre class="code-view">iverilog -Wall -g2001 -o /tmp/tb_sbp_systolic_array \
   riscv/sbp_rtl/sbp_systolic_pe.v riscv/sbp_rtl/sbp_systolic_array.v riscv/sbp_rtl/tb_sbp_systolic_array.v
 vvp /tmp/tb_sbp_systolic_array
@@ -260,13 +306,16 @@ vvp /tmp/tb_sbp_systolic_pde_suite</pre>
     <h2>16 Wave &amp; Grid Engines in Under 15,000 Tiny Parts</h2>
     <p>Every core tile takes just <strong>908 tiny switches and memory bits</strong> — no heavy multiplier circuits, no lookup tables, no separate decimal-math chip, and no hidden cleanup passes. A full 4×4 grid fits in <strong>14,469 parts</strong> with predictable, linear growth, and the same whole-number math scales cleanly to a 32-bit physics tile running weather, seismic echoes, and water flow with zero drift and zero lost water.</p>
     <div class="next-chapter" style="margin-top:14px">
-      <div>
-        <div class="nc-label">Next Chapter</div>
-        <div class="nc-title">Processors</div>
-        <div class="nc-sub">See these exact same whole-number rules built into an open, free-to-build (RISC-V) computer chip.</div>
-      </div>
-      <a class="nc-btn" href="index.html#riscv">Next: Processors →</a>
+    <div>
+      <div class="nc-label">Next Chapter</div>
+      <div class="nc-title">RISC-V</div>
+      <div class="nc-sub">See these exact same whole-number rules built into an open, free-to-build (RISC-V) computer chip.</div>
     </div>
+    <div class="nc-acts">
+      <a class="nc-btn nc-btn-prev" href="index.html#microcode" target="_top">← Previous: Hardware Core</a>
+      <a class="nc-btn" href="index.html#riscv" target="_top">Next: RISC-V →</a>
+    </div>
+  </div>
   </section>
 </main>
 </div>

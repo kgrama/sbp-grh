@@ -314,19 +314,19 @@ export function renderHome() {
   ).join("");
   const host = $("#v-home");
   host.innerHTML = `<article class="doc">` +
-    `<div class="kicker">Simple Whole-Number Math · Single Rebase-Aware Adder · Verified in Rocq 9.1.1</div>` +
+    `<div class="kicker">Edge AI &amp; Tiny-Sensor Arithmetic · Universal Mirror Adder · Verified in Rocq 9.1.1</div>` +
     `<h1>A Sign Is a Wasted Bit.</h1>` +
-    `<p class="lead">For fifty years, computers have patched together separate units for integers, floats, transcendentals, and FMA — wasting bits, silicon, and extra checks. One simpler rule replaces the patchwork: a <strong>single universal rebase-aware adder</strong> on a balanced whole-number line that stays fast, avoids subnormal cliffs, and rescales smoothly instead of crashing — driving AI/ML, Robotics, Physics Sims, Cryptography, and formal math proofs.</p>` +
+    `<p class="lead">Small edge devices and sensors rarely have spare silicon, power, or a floating-point unit. SBP (Sign By Position) puts signed, logarithmic, and polar math onto one balanced integer number line using a <strong>single universal mirror adder</strong>. The same integer path handles telemetry tokenization, tiny-sensor neural inference, and compressed language models without floats, lookup tables, or subnormal cliffs — and rescales smoothly instead of overflowing.</p>` +
     `<div class="paper-acts">` +
-    `<a class="pdf-go" href="#sbp">How It Works →</a>` +
-    `<a class="paper-pill" href="#ai-demo">Try Live 9-Demo AI Lab</a>` +
-    `<a class="paper-pill" href="#home-benchmarks">See How It Performs</a>` +
+    `<a class="pdf-go" href="#ai-demo">Try Live AI &amp; Sensor Demo →</a>` +
+    `<a class="paper-pill" href="#sbp">How It Works</a>` +
+    `<a class="paper-pill" href="#home-benchmarks">See Benchmarks</a>` +
     `</div>` +
     `<div class="stats bench-kpis">` +
-    kpi("0 float", "Pure integer ALU", "Zero float, double, exp, sin, cos, sqrt, or divide") +
-    kpi("1 op", "Universal kernel", "GEMM, GEMV, Softmax, RMSNorm, SiLU, SwiGLU, RoPE, GRU, Opt") +
-    kpi("12 KB", "Browser WASM SIMD128", "9 live demos (8 looped + 50M S4), zero Emscripten, zero libc") +
-    kpi(`${DATA.modules.length} modules`, "Rocq 9.1.1 proofs", "Zero Admitted, zero custom axioms in engine/") +
+    kpi("0.11 µs / 0.58 µs", "Edge telemetry", "Tokenize / + 4L CNN (64 B sensor frame, p50)") +
+    kpi("4.50 bpe / 265 MB", "Qwen2.5-0.5B", "SBP4 rebased from SBP8, 3.56× smaller") +
+    kpi("0 float / FPU", "Integer mirror adder", "Pure integer universal mirror adder") +
+    kpi(`${DATA.modules.length} modules`, "Rocq 9.1.1 proofs", "Zero Admitted / custom axioms") +
     `</div>` +
     storyLead(`The whole idea fits in one picture: put every value on a single balanced line and let position do the work.`) +
     `<figure class="sbp-hero-fig">${svgSbpLine()}` +

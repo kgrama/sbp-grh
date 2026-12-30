@@ -52,13 +52,75 @@
   .nav-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .nav-pills a { font-size: 12.5px; font-weight: 600; text-decoration: none; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); background: var(--bg); }
   .nav-pills a:hover { border-color: var(--accent, #1d4ed8); color: var(--accent, #1d4ed8); }
-</style>
+    /* Unified 6-pillar topbar dropdowns */
+    .topbar .tabs { overflow: visible; }
+    .nav-dd { position: relative; display: flex; align-items: center; height: 100%; }
+    .nav-dd-btn { display: flex; align-items: center; gap: 4px; padding: 0 13px; height: 100%;
+      background: transparent; border: 0; border-bottom: 3px solid transparent; cursor: pointer;
+      font: inherit; font-size: 15.5px; color: var(--ink2, #475569); white-space: nowrap; }
+    .nav-dd-btn::after { content: "▾"; font-size: 10px; opacity: .7; }
+    .nav-dd-btn:hover, .nav-dd:hover > .nav-dd-btn, .nav-dd:focus-within > .nav-dd-btn { color: var(--ink, #0f172a); }
+    .nav-dd-btn[aria-current="page"] { color: var(--ink, #0f172a); border-bottom-color: var(--accent, #1d4ed8); font-weight: 600; }
+    .nav-dd-menu { display: none; position: absolute; top: 100%; left: 0; min-width: 170px; z-index: 60;
+      flex-direction: column; padding: 6px 0; background: var(--page, #fff); border: 1px solid var(--line, #cbd5e1);
+      border-radius: 10px; box-shadow: 0 10px 28px rgba(15, 23, 42, .14); }
+    .nav-dd:hover .nav-dd-menu, .nav-dd:focus-within .nav-dd-menu { display: flex; }
+    .nav-dd-menu a { display: flex; align-items: center; height: auto; padding: 8px 14px; font-size: 14px;
+      color: var(--ink2, #475569); text-decoration: none; border-bottom: 0; white-space: nowrap; }
+    .nav-dd-menu a:hover { background: var(--bg, #f1f5f9); color: var(--ink, #0f172a); }
+    .nav-dd-menu a[aria-current="page"] { color: var(--accent, #1d4ed8); font-weight: 600; background: var(--accent-bg, #eff6ff); }
+    @media (max-width: 860px) {
+      .nav-dd-btn { padding: 0 8px; font-size: 14px; }
+    }
+    .nc-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; flex: none; }
+    .nc-btn-prev { background: var(--page, #fff) !important; color: var(--ink, #0f172a) !important; border: 1px solid var(--line, #cbd5e1) !important; }
+    .nc-btn-prev:hover { border-color: var(--accent, #1d4ed8) !important; color: var(--accent, #1d4ed8) !important; }
+  </style>
 </head>
 <body>
-<div class="topbar" style="padding:10px 18px;border-bottom:1px solid var(--line);background:var(--page);display:flex;justify-content:space-between;align-items:center">
-  <strong>SBP AI Demos</strong>
-  <a href="index.html#ai-demo" target="_top" style="font-size:13px">← Back to Proof Map</a>
-</div>
+<header class="topbar">
+  <a class="brand" href="index.html#home" target="_top">SBP</a>
+  <nav class="tabs" aria-label="Sections">
+    <a href="index.html#home" target="_top">Home</a>
+    <a href="index.html#sbp" target="_top">How It Works</a>
+    <div class="nav-dd">
+      <button type="button" class="nav-dd-btn" aria-haspopup="true" aria-current="page">AI</button>
+      <div class="nav-dd-menu" role="menu">
+        <a href="index.html#llm" target="_top">AI &amp; Models</a>
+        <a href="index.html#ai-demo" target="_top" aria-current="page">AI Demos</a>
+        <a href="sdk.html" target="_top">SDK</a>
+      </div>
+    </div>
+    <div class="nav-dd">
+      <button type="button" class="nav-dd-btn" aria-haspopup="true">Hardware</button>
+      <div class="nav-dd-menu" role="menu">
+        <a href="index.html#microcode" target="_top">Core</a>
+        <a href="sbp-systolic.html" target="_top">Systolic</a>
+        <a href="index.html#riscv" target="_top">RISC-V</a>
+        <a href="index.html#arduino" target="_top">Robotics</a>
+        <a href="sbp-finances.html" target="_top">Finances</a>
+      </div>
+    </div>
+    <div class="nav-dd">
+      <button type="button" class="nav-dd-btn" aria-haspopup="true">Labs</button>
+      <div class="nav-dd-menu" role="menu">
+        <a href="try.html" target="_top">Try It</a>
+        <a href="index.html#sim" target="_top">Sims</a>
+        <a href="index.html#sim-domains" target="_top">Sim Domains</a>
+        <a href="index.html#crypto" target="_top">Crypto</a>
+        <a href="index.html#hpc" target="_top">HPC</a>
+      </div>
+    </div>
+    <div class="nav-dd">
+      <button type="button" class="nav-dd-btn" aria-haspopup="true">Proofs</button>
+      <div class="nav-dd-menu" role="menu">
+        <a href="index.html#engine" target="_top">Proofs</a>
+        <a href="index.html#pubs" target="_top">Papers</a>
+        <a href="index.html#help" target="_top">Help</a>
+      </div>
+    </div>
+  </nav>
+</header>
 <div class="shell">
 <main>
 
@@ -99,7 +161,7 @@
       <span class="msg" id="weight-msg">Using tiny built-in test numbers (not a real trained AI — just for trying the demos, no download needed).</span>
     </div>
     <details class="tech"><summary>Technical details: external <code>.bin</code> weight header &amp; Coq links</summary>
-      <p>External binary format uses a 16-byte little-endian header: <code>magic = "SBP4" (0x34504253)</code>, <code>version = 1</code>, <code>n_layers (5 or 7)</code>, <code>n_blocks</code>, followed by packed 18-byte <code>sbp4_blk32_t</code> superblocks (4.50 bpe). Compiled with <code>clang --target=wasm32 -O2 -nostdlib</code> from <a href="sdk/ml/sbp_ai_demo_wasm.c"><code>sbp_ai_demo_wasm.c</code></a> into <a href="assets/wasm/sbp_ai_demo.wasm"><code>assets/wasm/sbp_ai_demo.wasm</code></a>. Backed by <a href="engine/P09J_SuperblockScale.v"><code>P09J</code></a>, <a href="engine/P09L_SBP4AdaptiveConvert.v"><code>P09L</code></a>, <a href="engine/P09M_SBP4TiledAoSSoA.v"><code>P09M</code></a>, <a href="engine/P09N_SBP8TrainFinite.v"><code>P09N</code></a>, <a href="engine/P09O_FractalTokenizer.v"><code>P09O</code></a>, and <a href="engine/P09P_SBP8Polar8SNR.v"><code>P09P</code></a>.</p>
+      <p>External binary format uses a 16-byte little-endian header: <code>magic = "SBP4" (0x34504253)</code>, <code>version = 1</code>, <code>n_layers (5 or 7)</code>, <code>n_blocks</code>, followed by packed 18-byte <code>sbp4_blk32_t</code> superblocks (4.50 bpe). Compiled with <code>clang --target=wasm32 -O2 -nostdlib</code> from <a href="sdk/ml/sbp_ai_demo_wasm.c" target="_blank" rel="noopener"><code>sbp_ai_demo_wasm.c</code></a> into <a href="assets/wasm/sbp_ai_demo.wasm"><code>assets/wasm/sbp_ai_demo.wasm</code></a>. Backed by <a href="engine/P09J_SuperblockScale.v" target="_blank" rel="noopener"><code>P09J</code></a>, <a href="engine/P09L_SBP4AdaptiveConvert.v" target="_blank" rel="noopener"><code>P09L</code></a>, <a href="engine/P09M_SBP4TiledAoSSoA.v" target="_blank" rel="noopener"><code>P09M</code></a>, <a href="engine/P09N_SBP8TrainFinite.v" target="_blank" rel="noopener"><code>P09N</code></a>, <a href="engine/P09O_FractalTokenizer.v" target="_blank" rel="noopener"><code>P09O</code></a>, and <a href="engine/P09P_SBP8Polar8SNR.v" target="_blank" rel="noopener"><code>P09P</code></a>.</p>
     </details>
   </section>
 
@@ -114,7 +176,7 @@
       <button class="go-btn" id="btn-train" type="button">Run 1 Practice Step</button>
     </div>
     <div class="kpis" id="kpi-train"></div>
-    <div class="float-ref" hidden><strong>How regular AI does it:</strong> Tiny normal decimal formats can shrink down to exact <code>0</code> or turn into error values during big updates. Here every number stays safe between <code>2</code> and <code>253</code> (<a href="engine/P09N_SBP8TrainFinite.v"><code>P09N_SBP8TrainFinite.v</code></a>).</div>
+    <div class="float-ref" hidden><strong>How regular AI does it:</strong> Tiny normal decimal formats can shrink down to exact <code>0</code> or turn into error values during big updates. Here every number stays safe between <code>2</code> and <code>253</code> (<a href="engine/P09N_SBP8TrainFinite.v" target="_blank" rel="noopener"><code>P09N_SBP8TrainFinite.v</code></a>).</div>
   </section>
 
   <section class="panel" id="demo-1">
@@ -129,7 +191,7 @@
     </div>
     <div class="kpis" id="kpi-d1"></div>
     <div class="float-ref" hidden><strong>How regular AI does it:</strong> Regular attention builds a huge table and uses fancy decimal math to score words. This version reads in small chunks using whole-number adds and shifts.</div>
-    <details class="tech"><summary>Technical details</summary><p>Uses <code>sbp_ftok_encode_text</code> (<a href="sdk/ml/sbp_fractal_tok.h"><code>sbp_fractal_tok.h</code></a>), <code>sbp4_dot_blocks</code> (<a href="sdk/ml/sbp4_block.h"><code>sbp4_block.h</code></a>), <code>polar4_rot90</code>, and <code>sbp_ai_lin_add</code> (<a href="sdk/ml/sbp_ai_kernel.h"><code>sbp_ai_kernel.h</code></a>).</p></details>
+    <details class="tech"><summary>Technical details</summary><p>Uses <code>sbp_ftok_encode_text</code> (<a href="sdk/ml/sbp_fractal_tok.h" target="_blank" rel="noopener"><code>sbp_fractal_tok.h</code></a>), <code>sbp4_dot_blocks</code> (<a href="sdk/ml/sbp4_block.h" target="_blank" rel="noopener"><code>sbp4_block.h</code></a>), <code>polar4_rot90</code>, and <code>sbp_ai_lin_add</code> (<a href="sdk/ml/sbp_ai_kernel.h" target="_blank" rel="noopener"><code>sbp_ai_kernel.h</code></a>).</p></details>
   </section>
 
   <section class="panel" id="demo-2">
@@ -144,7 +206,7 @@
     </div>
     <div class="kpis" id="kpi-d2"></div>
     <div class="float-ref" hidden><strong>How regular AI does it:</strong> Regular guess-and-check uses decimal ratios to decide what to keep. This version aligns guesses and checks the safety gap using the same whole-number adder.</div>
-    <details class="tech"><summary>Technical details</summary><p>Uses <a href="sdk/ml/sbp_self_mtp.h"><code>sbp_self_mtp.h</code></a>, <a href="sdk/ml/sbp_mtp_affine.h"><code>sbp_mtp_affine.h</code></a>, <a href="sdk/ml/sbp_oracle.h"><code>sbp_oracle.h</code></a>, and <a href="sdk/ml/sbp_guardrail.h"><code>sbp_guardrail.h</code></a>.</p></details>
+    <details class="tech"><summary>Technical details</summary><p>Uses <a href="sdk/ml/sbp_self_mtp.h" target="_blank" rel="noopener"><code>sbp_self_mtp.h</code></a>, <a href="sdk/ml/sbp_mtp_affine.h" target="_blank" rel="noopener"><code>sbp_mtp_affine.h</code></a>, <a href="sdk/ml/sbp_oracle.h" target="_blank" rel="noopener"><code>sbp_oracle.h</code></a>, and <a href="sdk/ml/sbp_guardrail.h" target="_blank" rel="noopener"><code>sbp_guardrail.h</code></a>.</p></details>
   </section>
 
   <section class="panel" id="demo-3">
@@ -160,7 +222,7 @@
     <div class="kpis" id="kpi-d3"></div>
     <div class="bars" id="bars-d3"></div>
     <div class="float-ref" hidden><strong>Comparison note:</strong> MoE routing counts are pure integers, and AltUp lane mixing stays exact with zero float rounding across all looped layers.</div>
-    <details class="tech"><summary>Technical details</summary><p>Uses <a href="sdk/ml/sbp_moe.h"><code>sbp_moe.h</code></a>, <a href="sdk/ml/sbp_altup.h"><code>sbp_altup.h</code></a>, and <code>sbp4_dot_blocks</code> (<a href="sdk/ml/sbp4_block.h"><code>sbp4_block.h</code></a>).</p></details>
+    <details class="tech"><summary>Technical details</summary><p>Uses <a href="sdk/ml/sbp_moe.h" target="_blank" rel="noopener"><code>sbp_moe.h</code></a>, <a href="sdk/ml/sbp_altup.h" target="_blank" rel="noopener"><code>sbp_altup.h</code></a>, and <code>sbp4_dot_blocks</code> (<a href="sdk/ml/sbp4_block.h" target="_blank" rel="noopener"><code>sbp4_block.h</code></a>).</p></details>
   </section>
 
   <section class="panel" id="demo-4">
@@ -176,7 +238,7 @@
     <div class="kpis" id="kpi-d4"></div>
     <div class="bars" id="bars-d4"></div>
     <div class="float-ref" hidden><strong>How regular AI does it:</strong> Regular window scanners do decimal multiply-and-add at every step. This version uses one simple whole-number add per step.</div>
-    <details class="tech"><summary>Technical details</summary><p>Uses <code>sbp_uop_sbp4()</code>, <code>sbp_uop_delta</code> (<a href="sdk/ml/sbp_ai_cylinders_simd.h"><code>sbp_ai_cylinders_simd.h</code></a>), and <code>sbp_ai_relu</code> (<a href="sdk/ml/sbp_ai_cylinders.h"><code>sbp_ai_cylinders.h</code></a>).</p></details>
+    <details class="tech"><summary>Technical details</summary><p>Uses <code>sbp_uop_sbp4()</code>, <code>sbp_uop_delta</code> (<a href="sdk/ml/sbp_ai_cylinders_simd.h" target="_blank" rel="noopener"><code>sbp_ai_cylinders_simd.h</code></a>), and <code>sbp_ai_relu</code> (<a href="sdk/ml/sbp_ai_cylinders.h" target="_blank" rel="noopener"><code>sbp_ai_cylinders.h</code></a>).</p></details>
   </section>
 
   <section class="panel" id="demo-5">
@@ -192,7 +254,7 @@
     <div class="kpis" id="kpi-d5"></div>
     <div class="bars" id="bars-d5"></div>
     <div class="float-ref" hidden><strong>How regular AI does it:</strong> Spinning arrows with decimal triangle math slowly wobble off-course. Turning by exact 90° whole-number steps gives <strong>0 wobble forever</strong>.</div>
-    <details class="tech"><summary>Technical details</summary><p>Uses <code>sbp_uop_polar4()</code>, <code>sbp_uop_delta</code> (<a href="sdk/ml/sbp_ai_cylinders_simd.h"><code>sbp_ai_cylinders_simd.h</code></a>), <code>polar4_rot90</code> / <code>polar4_turn</code> (<a href="sdk/ml/sbp4_block.h"><code>sbp4_block.h</code></a>), and <code>sbp_ai_lin_add</code>.</p></details>
+    <details class="tech"><summary>Technical details</summary><p>Uses <code>sbp_uop_polar4()</code>, <code>sbp_uop_delta</code> (<a href="sdk/ml/sbp_ai_cylinders_simd.h" target="_blank" rel="noopener"><code>sbp_ai_cylinders_simd.h</code></a>), <code>polar4_rot90</code> / <code>polar4_turn</code> (<a href="sdk/ml/sbp4_block.h" target="_blank" rel="noopener"><code>sbp4_block.h</code></a>), and <code>sbp_ai_lin_add</code>.</p></details>
   </section>
 
   <section class="panel" id="demo-6">
@@ -218,7 +280,7 @@
     </div>
     <div class="kpis" id="kpi-d6"></div>
     <div class="bars" id="bars-d6"></div>
-    <details class="tech"><summary>Technical details</summary><p>Calls <code>sbp_demo_run_6_vision(loops)</code> in <a href="sdk/ml/sbp_ai_demo_wasm.c"><code>sbp_ai_demo_wasm.c</code></a>: encodes pixels with <code>sbp8_tr_from_disp</code> (<code>[2, 253]</code>) and runs 16-patch <code>sbp_uop_delta(&amp;c_s4, ...)</code> + <code>sbp_ai_relu</code> + <code>sbp_ai_lin_add</code>.</p></details>
+    <details class="tech"><summary>Technical details</summary><p>Calls <code>sbp_demo_run_6_vision(loops)</code> in <a href="sdk/ml/sbp_ai_demo_wasm.c" target="_blank" rel="noopener"><code>sbp_ai_demo_wasm.c</code></a>: encodes pixels with <code>sbp8_tr_from_disp</code> (<code>[2, 253]</code>) and runs 16-patch <code>sbp_uop_delta(&amp;c_s4, ...)</code> + <code>sbp_ai_relu</code> + <code>sbp_ai_lin_add</code>.</p></details>
   </section>
 
   <section class="panel" id="demo-7">
@@ -282,20 +344,20 @@
           <tr><td style="padding:4px 6px">Causal <code>P09Q</code> Fractal CNN</td><td style="padding:4px 6px">1.33M</td><td style="padding:4px 6px">0.71 MB (4b)</td><td style="padding:4px 6px">21.3 ms</td><td style="padding:4px 6px">29.3% / 28.3%</td><td style="padding:4px 6px">—</td></tr>
         </tbody>
       </table>
-      <p style="margin-top:8px">Parameter split: <code>cnn0</code> 25.56M (51.1%) · <code>rnn0</code> 10.65M (21.3%) · <code>c0(KV0)</code> 10.65M (21.3%) · <code>diff0</code> 3.19M (6.4%). Verified in Coq: <a href="engine/P09Q_FractalCNNTokenizer.v"><code>P09Q_FractalCNNTokenizer.v</code></a>, <a href="engine/P09R_FractalCNNTraining.v"><code>P09R_FractalCNNTraining.v</code></a>, <a href="engine/P09S_Looped7LayerModel.v"><code>P09S_Looped7LayerModel.v</code></a>, <a href="engine/P09T_S4RepoPipelineFix.v"><code>P09T_S4RepoPipelineFix.v</code></a>, <a href="engine/P09U_SGDToAdamWHandoff.v"><code>P09U_SGDToAdamWHandoff.v</code></a>, <a href="engine/P09V_SBPInferTrainUnified.v"><code>P09V_SBPInferTrainUnified.v</code></a> (0 <code>Admitted</code>, 0 custom axioms). C header: <a href="sdk/ml/sbp_ftok_cnn.h"><code>sbp_ftok_cnn.h</code></a>.</p>
-      <p style="margin-top:8px"><strong>Audited Llama-3-8B trainer (<a href="sdk/ml/bench_s4_native_wide.c"><code>sdk/ml/bench_s4_native_wide.c</code></a>, TinyShakespeare <code>V=2048</code>, 90/10 split, <code>D=128</code>, 0 <code>int16_t</code> shadow accumulators, 0 float/exp/log in train/gate):</strong> Adversarial audit cleared at <strong><code>0 CRITICAL, 0 HIGH, 5 MEDIUM</code></strong> (followed by finite-saturation fix in <code>sbp8_train_sgd_step_beta</code>, <code>b_max</code> fix, <code>(-INF)+(+INF)=NaN</code>, and replacing hand-packed <code>p8_71</code> cliffs with <code>sbp_ml_conv_sbp8_to_p8_71</code>). Epoch 3 best (Ep 4 triggered integer <code>ROLLBACK_ALL_LAYERS</code>): <code>P71-8bit</code> <code>val_nll=14.2490 nats</code>, <code>top1=4.95% (198/3999)</code>; direct packed <code>P09L-4.5bpe</code> (<code>147,456 B</code> vs <code>262,144 B</code>, <code>1.78×</code> smaller, zero 8-bit unpack) <strong><code>val_nll=7.4580 nats</code> (<code>2.911 BPC eq</code>, <code>ppl=1733.69</code>, <code>top1=3.48%</code>)</strong>. All layers updated (<code>W_out=46.1M</code>, <code>E=37.4M</code>, <code>CNN0=1.7M</code>, <code>RNN0=90.7K</code>, <code>W_q/W_k=873.1M</code>, <code>W_v=897.2M</code>). Greedy decode currently collapses to repeated <code>','</code> tokens.</p>
+      <p style="margin-top:8px">Parameter split: <code>cnn0</code> 25.56M (51.1%) · <code>rnn0</code> 10.65M (21.3%) · <code>c0(KV0)</code> 10.65M (21.3%) · <code>diff0</code> 3.19M (6.4%). Verified in Coq: <a href="engine/P09Q_FractalCNNTokenizer.v" target="_blank" rel="noopener"><code>P09Q_FractalCNNTokenizer.v</code></a>, <a href="engine/P09R_FractalCNNTraining.v" target="_blank" rel="noopener"><code>P09R_FractalCNNTraining.v</code></a>, <a href="engine/P09S_Looped7LayerModel.v" target="_blank" rel="noopener"><code>P09S_Looped7LayerModel.v</code></a>, <a href="engine/P09T_S4RepoPipelineFix.v" target="_blank" rel="noopener"><code>P09T_S4RepoPipelineFix.v</code></a>, <a href="engine/P09U_SGDToAdamWHandoff.v" target="_blank" rel="noopener"><code>P09U_SGDToAdamWHandoff.v</code></a>, <a href="engine/P09V_SBPInferTrainUnified.v" target="_blank" rel="noopener"><code>P09V_SBPInferTrainUnified.v</code></a> (0 <code>Admitted</code>, 0 custom axioms). C header: <a href="sdk/ml/sbp_ftok_cnn.h" target="_blank" rel="noopener"><code>sbp_ftok_cnn.h</code></a>.</p>
+      <p style="margin-top:8px"><strong>Audited Llama-3-8B trainer (<a href="sdk/ml/bench_s4_native_wide.c" target="_blank" rel="noopener"><code>sdk/ml/bench_s4_native_wide.c</code></a>, TinyShakespeare <code>V=2048</code>, 90/10 split, <code>D=128</code>, 0 <code>int16_t</code> shadow accumulators, 0 float/exp/log in train/gate):</strong> Adversarial audit cleared at <strong><code>0 CRITICAL, 0 HIGH, 5 MEDIUM</code></strong> (followed by finite-saturation fix in <code>sbp8_train_sgd_step_beta</code>, <code>b_max</code> fix, <code>(-INF)+(+INF)=NaN</code>, and replacing hand-packed <code>p8_71</code> cliffs with <code>sbp_ml_conv_sbp8_to_p8_71</code>). Epoch 3 best (Ep 4 triggered integer <code>ROLLBACK_ALL_LAYERS</code>): <code>P71-8bit</code> <code>val_nll=14.2490 nats</code>, <code>top1=4.95% (198/3999)</code>; direct packed <code>P09L-4.5bpe</code> (<code>147,456 B</code> vs <code>262,144 B</code>, <code>1.78×</code> smaller, zero 8-bit unpack) <strong><code>val_nll=7.4580 nats</code> (<code>2.911 BPC eq</code>, <code>ppl=1733.69</code>, <code>top1=3.48%</code>)</strong>. All layers updated (<code>W_out=46.1M</code>, <code>E=37.4M</code>, <code>CNN0=1.7M</code>, <code>RNN0=90.7K</code>, <code>W_q/W_k=873.1M</code>, <code>W_v=897.2M</code>). Greedy decode currently collapses to repeated <code>','</code> tokens.</p>
     </details>
   </section>
 
     <div class="story-next" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;padding:14px 18px;border:1px solid var(--accent-bd,#bfdbfe);border-radius:10px;background:var(--accent-bg,#eff6ff)">
       <div>
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent,#1d4ed8)">Next Chapter</div>
-        <div style="font-size:15px;font-weight:700">Hardware Core &amp; RISC-V</div>
-        <div style="font-size:13px;opacity:.85">See the same single mirror adder lowered straight to Verilog RTL with zero multipliers.</div>
+        <div style="font-size:15px;font-weight:700">SDK</div>
+        <div style="font-size:13px;opacity:.85">Explore the zero-dependency C and WebAssembly SDK, API reference, and full benchmark suite.</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <a href="index.html#microcode" target="_top" style="padding:8px 14px;border-radius:8px;background:var(--accent,#1d4ed8);color:#fff;text-decoration:none;font-weight:600;font-size:13px">Next: Hardware Core →</a>
-        <a href="index.html#engine" target="_top" style="padding:8px 14px;border-radius:8px;border:1px solid var(--line,#cbd5e1);color:inherit;text-decoration:none;font-size:13px">Proofs (P09A–P09Z)</a>
+        <a href="index.html#llm" target="_top" style="padding:8px 14px;border-radius:8px;border:1px solid var(--line,#cbd5e1);color:inherit;text-decoration:none;font-size:13px">← Previous: AI &amp; Models</a>
+        <a href="sdk.html" target="_top" style="padding:8px 14px;border-radius:8px;background:var(--accent,#1d4ed8);color:#fff;text-decoration:none;font-weight:600;font-size:13px">Next: SDK →</a>
       </div>
     </div>
 </main>
