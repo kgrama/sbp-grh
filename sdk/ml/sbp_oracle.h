@@ -219,9 +219,8 @@ static inline uint16_t sbp_oracle_score_row_sbp16(const uint16_t *w_row,
     for (size_t i = 0u; i < len; ++i) {
         acc = sbp_ai_dense_mac(&f, acc, (uint32_t)w_row[i], (uint32_t)x_row[i], beta);
     }
-    int32_t acc_geo = sbp_ai_off_to_geo(&f, (int32_t)acc);
-    uint32_t scaled_geo = sbp_ai_geo_mul(&f, (uint32_t)acc_geo, (uint32_t)row_scale_geo, beta);
-    return (uint16_t)sbp_ai_geo_to_off(&f, (int32_t)scaled_geo);
+    uint32_t scaled = sbp_k_scale_signed_geo(&f, acc, (uint32_t)row_scale_geo, beta);
+    return (uint16_t)scaled;
 }
 
 #ifdef __cplusplus

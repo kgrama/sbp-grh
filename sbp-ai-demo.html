@@ -1,0 +1,566 @@
+<!doctype html>
+<!-- License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+     Copyright (c) 2026 kgrama. No patent license is granted. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SBP AI Demos — 8 Live Whole-Number AI Labs</title>
+<meta name="description" content="Eight live WebAssembly AI demos running whole-number math inside your browser: practice step, tree reader, guess-and-check, team of experts, pattern window, spinning-arrow memory, vision tower, audio tower, and shape recognition.">
+<link rel="stylesheet" href="papers/cards/assets/card.css?v=4865d82197">
+<link rel="stylesheet" href="assets/shell.css?v=4865d82196">
+<script>if (window.parent !== window) document.documentElement.classList.add('embedded');</script>
+<style>
+  html.embedded { scroll-padding-top: 16px; }
+  html.embedded .topbar, html.embedded .side { display: none; }
+  html.embedded .shell { margin-top: 0; grid-template-columns: 1fr; }
+  body { margin: 0; background: var(--bg); color: var(--ink); }
+  .shell > main { display: grid; gap: 18px; align-content: start; padding: 18px; }
+  .shell > main > * { max-width: 1140px; width: 100%; }
+  .panel { background: var(--page); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+  .panel h1 { margin: 0 0 8px; font-size: clamp(22px, 3vw, 30px); line-height: 1.15; }
+  .panel h2 { margin: 0 0 6px; font-size: 18px; }
+  .panel p.lead { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--ink2); max-width: 72ch; }
+  .kicker { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent, #1d4ed8); margin-bottom: 6px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .go-btn { font: inherit; font-size: 13.5px; font-weight: 700; padding: 7px 14px; border-radius: 8px;
+    border: 1px solid var(--accent, #1d4ed8); background: var(--accent, #1d4ed8); color: #fff; cursor: pointer; }
+  .go-btn:hover { opacity: 0.92; }
+  .preset-btn { font: inherit; font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .preset-btn.active, .preset-btn:hover { border-color: var(--accent, #1d4ed8); color: var(--accent, #1d4ed8); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; margin-top: 12px; }
+  .kpi { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .kpi .k { font-size: 11px; color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; }
+  .kpi .v { font-size: 18px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px; }
+  .kpi .v.ok { color: #059669; }
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink2); flex: 1; min-width: 220px; }
+  .field input[type="text"], .field textarea { font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: var(--bg); border: 1px solid var(--line); color: var(--ink2); }
+  .status-pill.live { border-color: #10b981; color: #059669; }
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 76px; margin-top: 12px; padding: 8px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; }
+  .bar-fill { width: 100%; min-height: 3px; border-radius: 4px 4px 0 0; background: var(--accent, #1d4ed8); }
+  .bar-lbl { font-size: 10.5px; color: var(--ink2); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .float-ref { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: var(--bg); border: 1px dashed var(--line); font-size: 12.5px; color: var(--ink2); }
+  details.tech { margin-top: 10px; font-size: 12.5px; color: var(--ink2); }
+  details.tech summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+  .msg { font-size: 12.5px; color: var(--ink2); }
+  .nav-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .nav-pills a { font-size: 12.5px; font-weight: 600; text-decoration: none; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); background: var(--bg); }
+  .nav-pills a:hover { border-color: var(--accent, #1d4ed8); color: var(--accent, #1d4ed8); }
+</style>
+</head>
+<body>
+<div class="topbar" style="padding:10px 18px;border-bottom:1px solid var(--line);background:var(--page);display:flex;justify-content:space-between;align-items:center">
+  <strong>SBP AI Demos</strong>
+  <a href="index.html#ai-demo" style="font-size:13px">← Back to Proof Map</a>
+</div>
+<div class="shell">
+<main>
+
+  <section class="panel" id="top">
+    <div class="kicker">Runs Live in Your Browser · Whole Numbers Only · Tiny 12 KB File</div>
+    <h1>8 Mini AI Demos on One Tiny Whole-Number Adder</h1>
+    <p class="lead">Every demo below runs real math directly inside your browser—no server needed. All <strong>8 demos</strong> reuse the same small brain looped <strong>5 or 7 times</strong> (about <strong>50 million effective dials</strong> when repeated 7×), practicing in safe <strong>8-bit</strong> numbers and answering in super-compact <strong>4.5-bit</strong> packs—all using one shared whole-number adder that can shift its ruler anytime.</p>
+    <div class="nav-pills">
+      <a href="#train-box">Shared Practice Step</a>
+      <a href="#demo-1">1. Tree Reader</a>
+      <a href="#demo-2">2. Guess &amp; Check</a>
+      <a href="#demo-3">3. Team of Experts</a>
+      <a href="#demo-4">4. Pattern Window (CNN)</a>
+      <a href="#demo-5">5. Spinning-Arrow Memory</a>
+      <a href="#demo-6">6. Vision Tower</a>
+      <a href="#demo-7">7. Audio Tower</a>
+      <a href="#demo-8">8. Shape Finder</a>
+    </div>
+    <div class="bar">
+      <span class="status-pill" id="wasm-status">Loading live engine…</span>
+      <span class="btn-row">
+        <strong style="font-size:12.5px">Repeats:</strong>
+        <button class="preset-btn" id="btn-5l" type="button">5 Repeats (~36M dials)</button>
+        <button class="preset-btn active" id="btn-7l" type="button">7 Repeats (~50M dials)</button>
+      </span>
+      <label style="font-size:12.5px;display:inline-flex;align-items:center;gap:5px;cursor:pointer">
+        <input type="checkbox" id="chk-float"> Show "how regular AI does it" notes
+      </label>
+      <button class="go-btn" id="btn-run-all" type="button">Run All 8 Demos</button>
+    </div>
+    <div class="bar">
+      <strong style="font-size:12.5px">Test Numbers:</strong>
+      <button class="preset-btn active" id="btn-smoke" type="button">Use Built-In Test Numbers</button>
+      <label class="preset-btn" style="cursor:pointer">Load Your Own File (<code>.bin</code>) <input type="file" id="file-weights" accept=".bin" hidden></label>
+      <input type="text" id="url-weights" placeholder="https://…/model_sbp4.bin" style="font-size:12px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:220px">
+      <button class="preset-btn" id="btn-fetch" type="button">Fetch URL</button>
+      <span class="msg" id="weight-msg">Using tiny built-in test numbers (not a real trained AI — just for trying the demos, no download needed).</span>
+    </div>
+    <details class="tech"><summary>Technical details: external <code>.bin</code> weight header &amp; Coq links</summary>
+      <p>External binary format uses a 16-byte little-endian header: <code>magic = "SBP4" (0x34504253)</code>, <code>version = 1</code>, <code>n_layers (5 or 7)</code>, <code>n_blocks</code>, followed by packed 18-byte <code>sbp4_blk32_t</code> superblocks (4.50 bpe). Compiled with <code>clang --target=wasm32 -O2 -nostdlib</code> from <a href="sdk/ml/sbp_ai_demo_wasm.c"><code>sbp_ai_demo_wasm.c</code></a> into <a href="assets/wasm/sbp_ai_demo.wasm"><code>assets/wasm/sbp_ai_demo.wasm</code></a>. Backed by <a href="engine/P07J_SuperblockScale.v"><code>P07J</code></a>, <a href="engine/P07L_SBP4AdaptiveConvert.v"><code>P07L</code></a>, <a href="engine/P07M_SBP4TiledAoSSoA.v"><code>P07M</code></a>, <a href="engine/P07N_SBP8TrainFinite.v"><code>P07N</code></a>, <a href="engine/P07O_FractalTokenizer.v"><code>P07O</code></a>, and <a href="engine/P07P_SBP8Polar8SNR.v"><code>P07P</code></a>.</p>
+    </details>
+  </section>
+
+  <section class="panel" id="train-box">
+    <div class="kicker">Shared Practice Step · Safe 8-Bit Whole Numbers</div>
+    <h2>Shared Practice Step (Never Breaks into 0, Infinity, or Error)</h2>
+    <p class="lead">Before running any demo, click below to practice one update step using safe 8-bit whole numbers. Because every number stays strictly inside <code>2</code> to <code>253</code>, the computer guarantees <strong>zero crashes</strong> into 0, infinity, or error values.</p>
+    <div class="bar">
+      <label class="field" style="max-width:220px">How big each practice step is (<span id="lbl-lr">2</span>)
+        <input type="range" id="rng-lr" min="0" max="6" value="2">
+      </label>
+      <button class="go-btn" id="btn-train" type="button">Run 1 Practice Step</button>
+    </div>
+    <div class="kpis" id="kpi-train"></div>
+    <div class="float-ref" hidden><strong>How regular AI does it:</strong> Tiny normal decimal formats can shrink down to exact <code>0</code> or turn into error values during big updates. Here every number stays safe between <code>2</code> and <code>253</code> (<a href="engine/P07N_SBP8TrainFinite.v"><code>P07N_SBP8TrainFinite.v</code></a>).</div>
+  </section>
+
+  <section class="panel" id="demo-1">
+    <div class="kicker">Demo 1 · Fractal Tokenizer + Radix Prefix KV + FlashAttention</div>
+    <h2>1. Read Sentences as a Tidy Tree &amp; Read in Small Chunks</h2>
+    <p class="lead">Splits your text into sections, clauses, and bytes—keeping every byte safe inside <code>[2, 253]</code>—counts how many times a shared role can be reused (KV hit), and runs looped <strong>SBP4 / Polar4</strong> attention accumulation with an exact 4×90° arrow check.</p>
+    <div class="bar">
+      <label class="field">Input text
+        <input type="text" id="in-text" value="Hello world! SBP4 looped AI demo 123.">
+      </label>
+      <button class="go-btn" id="btn-d1" type="button">Run Demo 1</button>
+    </div>
+    <div class="kpis" id="kpi-d1"></div>
+    <div class="float-ref" hidden><strong>How regular AI does it:</strong> Regular attention builds a huge table and uses fancy decimal math to score words. This version reads in small chunks using whole-number adds and shifts.</div>
+    <details class="tech"><summary>Technical details</summary><p>Uses <code>sbp_ftok_encode_text</code> (<a href="sdk/ml/sbp_fractal_tok.h"><code>sbp_fractal_tok.h</code></a>), <code>sbp4_dot_blocks</code> (<a href="sdk/ml/sbp4_block.h"><code>sbp4_block.h</code></a>), <code>polar4_rot90</code>, and <code>sbp_ai_lin_add</code> (<a href="sdk/ml/sbp_ai_kernel.h"><code>sbp_ai_kernel.h</code></a>).</p></details>
+  </section>
+
+  <section class="panel" id="demo-2">
+    <div class="kicker">Demo 2 · Oracle + Self-MTP (8 Slots) + Affine Align + Diffusion + Guardrail</div>
+    <h2>2. Guess Ahead, Check Fast &amp; Guard Against Bad Answers</h2>
+    <p class="lead">Guesses up to 7 next words ahead on its own, checks how many match the real answer, rewinds cleanly on the first mistake, scores the answer with the rebase-aware adder, and uses a confidence check before accepting it.</p>
+    <div class="bar">
+      <label class="field" style="max-width:240px">Matching guessed words (<span id="lbl-agree">5</span> / 7)
+        <input type="range" id="rng-agree" min="0" max="7" value="5">
+      </label>
+      <button class="go-btn" id="btn-d2" type="button">Run Demo 2</button>
+    </div>
+    <div class="kpis" id="kpi-d2"></div>
+    <div class="float-ref" hidden><strong>How regular AI does it:</strong> Regular guess-and-check uses decimal ratios to decide what to keep. This version aligns guesses and checks the safety gap using the same whole-number adder.</div>
+    <details class="tech"><summary>Technical details</summary><p>Uses <a href="sdk/ml/sbp_self_mtp.h"><code>sbp_self_mtp.h</code></a>, <a href="sdk/ml/sbp_mtp_affine.h"><code>sbp_mtp_affine.h</code></a>, <a href="sdk/ml/sbp_oracle.h"><code>sbp_oracle.h</code></a>, and <a href="sdk/ml/sbp_guardrail.h"><code>sbp_guardrail.h</code></a>.</p></details>
+  </section>
+
+  <section class="panel" id="demo-3">
+    <div class="kicker">Demo 3 · MoE Router + AltUp 4-Lane Mix + Sparse Draft + Fused Act</div>
+    <h2>3. Send Each Question to the Right Mini-Team of Experts</h2>
+    <p class="lead">Routes 32 work items across a team of experts, skips quiet layers to save effort, and mixes parallel thought lanes with the same rebase-aware adder.</p>
+    <div class="bar">
+      <label class="field" style="max-width:220px">Number of experts (<span id="lbl-exp">4</span>)
+        <input type="range" id="rng-exp" min="2" max="8" value="4">
+      </label>
+      <button class="go-btn" id="btn-d3" type="button">Run Demo 3</button>
+    </div>
+    <div class="kpis" id="kpi-d3"></div>
+    <div class="bars" id="bars-d3"></div>
+    <div class="float-ref" hidden><strong>Comparison note:</strong> MoE routing counts are pure integers, and AltUp lane mixing stays exact with zero float rounding across all looped layers.</div>
+    <details class="tech"><summary>Technical details</summary><p>Uses <a href="sdk/ml/sbp_moe.h"><code>sbp_moe.h</code></a>, <a href="sdk/ml/sbp_altup.h"><code>sbp_altup.h</code></a>, and <code>sbp4_dot_blocks</code> (<a href="sdk/ml/sbp4_block.h"><code>sbp4_block.h</code></a>).</p></details>
+  </section>
+
+  <section class="panel" id="demo-4">
+    <div class="kicker">Demo 4 · Looped CNN / Conv-Mixer (SBP4 + ReLU)</div>
+    <h2>4. Slide a Small Pattern-Finder Window (CNN)</h2>
+    <p class="lead">Slides a window of size 3, 5, or 7 across 16 spots, adds up each chunk using whole numbers, and sets negative scores to 0.</p>
+    <div class="bar">
+      <label class="field" style="max-width:220px">Window size (<span id="lbl-k">3</span>)
+        <input type="range" id="rng-k" min="3" max="7" step="2" value="3">
+      </label>
+      <button class="go-btn" id="btn-d4" type="button">Run Demo 4</button>
+    </div>
+    <div class="kpis" id="kpi-d4"></div>
+    <div class="bars" id="bars-d4"></div>
+    <div class="float-ref" hidden><strong>How regular AI does it:</strong> Regular window scanners do decimal multiply-and-add at every step. This version uses one simple whole-number add per step.</div>
+    <details class="tech"><summary>Technical details</summary><p>Uses <code>sbp_uop_sbp4()</code>, <code>sbp_uop_delta</code> (<a href="sdk/ml/sbp_ai_cylinders_simd.h"><code>sbp_ai_cylinders_simd.h</code></a>), and <code>sbp_ai_relu</code> (<a href="sdk/ml/sbp_ai_cylinders.h"><code>sbp_ai_cylinders.h</code></a>).</p></details>
+  </section>
+
+  <section class="panel" id="demo-5">
+    <div class="kicker">Demo 5 · Looped RNN / GRU + PolarSSM (Wrap-Free Polar4)</div>
+    <h2>5. Step-by-Step Memory &amp; Wobble-Free Spinning Arrows (RNN + SSM)</h2>
+    <p class="lead">Updates a running memory one step at a time while spinning a <strong>Polar4</strong> compass arrow 90° every layer. At the end, it double-checks the arrow angle—proving <strong>0 wobble (0 drift)</strong> every single time.</p>
+    <div class="bar">
+      <label class="field" style="max-width:220px">Sequence steps (<span id="lbl-seq">8</span>)
+        <input type="range" id="rng-seq" min="4" max="16" value="8">
+      </label>
+      <button class="go-btn" id="btn-d5" type="button">Run Demo 5</button>
+    </div>
+    <div class="kpis" id="kpi-d5"></div>
+    <div class="bars" id="bars-d5"></div>
+    <div class="float-ref" hidden><strong>How regular AI does it:</strong> Spinning arrows with decimal triangle math slowly wobble off-course. Turning by exact 90° whole-number steps gives <strong>0 wobble forever</strong>.</div>
+    <details class="tech"><summary>Technical details</summary><p>Uses <code>sbp_uop_polar4()</code>, <code>sbp_uop_delta</code> (<a href="sdk/ml/sbp_ai_cylinders_simd.h"><code>sbp_ai_cylinders_simd.h</code></a>), <code>polar4_rot90</code> / <code>polar4_turn</code> (<a href="sdk/ml/sbp4_block.h"><code>sbp4_block.h</code></a>), and <code>sbp_ai_lin_add</code>.</p></details>
+  </section>
+
+  <section class="panel" id="demo-6">
+    <div class="kicker">Demo 6 · Vision Tower (16×16 Patchify + SBP4 Conv + Attention)</div>
+    <h2>6. Chop a Picture into Patches &amp; Spot Edges (Vision Tower)</h2>
+    <p class="lead">Draw a shape on the 16×16 grid (or pick a preset). The WASM vision tower chops it into <strong>4×4 = 16 patches</strong>, checks every pixel stays inside safe <strong>SBP8 <code>[2, 253]</code></strong>, counts horizontal edges, and runs looped <strong>SBP4</strong> patch mixing.</p>
+    <div class="bar" style="align-items:flex-start">
+      <canvas id="cv-img" width="192" height="192" style="border:1px solid var(--line);border-radius:8px;cursor:crosshair;background:#0b1220;image-rendering:pixelated"></canvas>
+      <div style="display:grid;gap:8px;flex:1;min-width:220px">
+        <div class="btn-row">
+          <button class="preset-btn active" data-shape="0" type="button">Square</button>
+          <button class="preset-btn" data-shape="1" type="button">Plus (+)</button>
+          <button class="preset-btn" data-shape="2" type="button">Cross (X)</button>
+          <button class="preset-btn" data-shape="3" type="button">Bar (−)</button>
+          <button class="preset-btn" id="btn-img-clear" type="button">Clear</button>
+        </div>
+        <div class="btn-row">
+          <button class="go-btn" id="btn-d6" type="button">Run Vision Tower</button>
+          <button class="go-btn" id="btn-d8-top" type="button">Classify Shape (Demo 8)</button>
+        </div>
+        <span class="msg">Tip: click or drag on the black grid to draw your own picture!</span>
+      </div>
+    </div>
+    <div class="kpis" id="kpi-d6"></div>
+    <div class="bars" id="bars-d6"></div>
+    <details class="tech"><summary>Technical details</summary><p>Calls <code>sbp_demo_run_6_vision(loops)</code> in <a href="sdk/ml/sbp_ai_demo_wasm.c"><code>sbp_ai_demo_wasm.c</code></a>: encodes pixels with <code>sbp8_tr_from_disp</code> (<code>[2, 253]</code>) and runs 16-patch <code>sbp_uop_delta(&amp;c_s4, ...)</code> + <code>sbp_ai_relu</code> + <code>sbp_ai_lin_add</code>.</p></details>
+  </section>
+
+  <section class="panel" id="demo-7">
+    <div class="kicker">Demo 7 · Audio Tower (Waveform → Polar4 Quarter-Turn Spectrum)</div>
+    <h2>7. Turn Sound Waves into Frequency Bars with Zero Drift (Audio Tower)</h2>
+    <p class="lead">Pick a sound wave below. The WASM audio tower reads 64 samples using exact <strong>90° quarter-turn steps</strong> (zero <code>cos()</code>/<code>sin()</code>, zero decimals!) and tracks phase with wrap-free <strong>Polar4</strong> arrows.</p>
+    <div class="bar">
+      <div class="btn-row">
+        <button class="preset-btn active" data-aud="16" type="button">Low Tone (Slot 0)</button>
+        <button class="preset-btn" data-aud="8" type="button">Mid Tone (Slot 1)</button>
+        <button class="preset-btn" data-aud="4" type="button">High Tone (Slot 3)</button>
+        <button class="preset-btn" data-aud="chord" type="button">Chord (0+3)</button>
+        <button class="preset-btn" data-aud="click" type="button">Click / Pulse</button>
+      </div>
+      <button class="go-btn" id="btn-d7" type="button">Run Audio Tower</button>
+    </div>
+    <canvas id="cv-aud" width="640" height="84" style="width:100%;height:84px;margin-top:10px;border:1px solid var(--line);border-radius:8px;background:#0b1220"></canvas>
+    <div class="kpis" id="kpi-d7"></div>
+    <div class="bars" id="bars-d7"></div>
+    <div class="float-ref" hidden><strong>Comparison note:</strong> Standard FFT uses floating-point <code>sin</code>/<code>cos</code> twiddle tables; this integer quarter-turn transform keeps phase drift at exact <strong>0</strong> across all looped layers.</div>
+    <details class="tech"><summary>Technical details</summary><p>Calls <code>sbp_demo_run_7_audio(loops)</code> using <code>sbp_uop_polar4()</code>, <code>sbp_uop_delta</code>, <code>polar4_rot90</code>, and <code>sbp8_tr_from_disp</code>.</p></details>
+  </section>
+
+  <section class="panel" id="demo-8">
+    <div class="kicker">Demo 8 · Image Recognition (SBP4 SIMD128 Classifier + Guardrail Margin)</div>
+    <h2>8. Name the Drawn Shape &amp; Check Confidence (Image Recognition)</h2>
+    <p class="lead">Compares your 16×16 picture from Demo 6 to 4 built-in shapes using fast whole-number matching, then checks how clearly the winner beats 2nd place.</p>
+    <div class="bar">
+      <button class="go-btn" id="btn-d8" type="button">Classify Current Drawing</button>
+      <span class="msg" id="img-recog-msg">Draw or pick a shape in Demo 6 above, then classify.</span>
+    </div>
+    <div class="kpis" id="kpi-d8"></div>
+    <div class="bars" id="bars-d8"></div>
+    <details class="tech"><summary>Technical details</summary><p>Calls <code>sbp_demo_run_8_img_recog(loops)</code> using <code>sbp4_dot_blocks</code> (<code>wasm_simd128</code>), <code>sbp_guardrail_margin_u16_rebase</code>, and <code>sbp_guardrail_accept_margin</code>.</p></details>
+  </section>
+
+</main>
+</div>
+
+<script>
+(() => {
+  let wasm = null;
+  let loops = 7;
+  const $ = id => document.getElementById(id);
+  const ioView = () => new Int32Array(wasm.memory.buffer, wasm.sbp_demo_io_ptr(), 32);
+
+  function kpis(elId, items) {
+    $(elId).innerHTML = items.map(([k, v, cls]) =>
+      `<div class="kpi"><div class="k">${k}</div><div class="v ${cls || ''}">${v}</div></div>`
+    ).join('');
+  }
+
+  function bars(elId, vals, labels) {
+    const maxAbs = Math.max(1, ...vals.map(v => Math.abs(v)));
+    $(elId).innerHTML = vals.map((v, i) => {
+      const pct = Math.max(4, Math.round((Math.abs(v) / maxAbs) * 100));
+      const color = v < 0 ? '#dc2626' : 'var(--accent, #1d4ed8)';
+      return `<div class="bar-col" title="${labels ? labels[i] : i}: ${v}"><div class="bar-fill" style="height:${pct}%;background:${color}"></div><div class="bar-lbl">${labels ? labels[i] : v}</div></div>`;
+    }).join('');
+  }
+
+  function runTrain() {
+    if (!wasm) return;
+    const lr = +$('rng-lr').value;
+    wasm.sbp_demo_train_step(loops, lr);
+    const io = ioView();
+    kpis('kpi-train', [
+      ['Repeats', io[0]], ['Effective Dials', `~${io[1]}M`],
+      ['Error Values (goal: 0)', io[2], io[2] === 0 ? 'ok' : ''],
+      ['Total Change', io[3]], ['8-bit #1', io[4]], ['8-bit #2', io[5]],
+      ['Arrow #1', io[6]], ['Test File?', io[7] ? 'Loaded' : 'Built-in']
+    ]);
+  }
+
+  function runD1() {
+    if (!wasm) return;
+    const enc = new TextEncoder().encode($('in-text').value);
+    const mem = new Uint8Array(wasm.memory.buffer);
+    const len = Math.min(enc.length, 512);
+    mem.set(enc.subarray(0, len), wasm.sbp_demo_text_ptr());
+    wasm.sbp_demo_run_1_transformer(loops, len);
+    const io = ioView();
+    kpis('kpi-d1', [
+      ['Pieces', io[2]], ['Sections', io[3]], ['Clauses', io[4]], ['Letters', io[5]],
+      ['Reused Roles', io[6], 'ok'], ['New Roles', io[7]],
+      ['Error Values (goal: 0)', io[8], io[8] === 0 ? 'ok' : ''],
+      ['Match Total', io[9]], ['Attention Total', io[11]], ['4×90° Exact?', io[13] ? 'YES' : 'NO', io[13] ? 'ok' : '']
+    ]);
+  }
+
+  function runD2() {
+    if (!wasm) return;
+    wasm.sbp_demo_run_2_speculative(loops, +$('rng-agree').value);
+    const io = ioView();
+    kpis('kpi-d2', [
+      ['Right Guesses', `${io[2]} / 7`, 'ok'],
+      ['Rewind At', io[3] === -1 ? 'None' : io[3]],
+      ['Score Total', io[4]],
+      ['Winner Slot', io[5]],
+      ['Lead Over #2', io[6]],
+      ['Accepted?', io[7] ? 'YES' : 'NO', io[7] ? 'ok' : '']
+    ]);
+  }
+
+  function runD3() {
+    if (!wasm) return;
+    const nExp = +$('rng-exp').value;
+    wasm.sbp_demo_run_3_moe_altup(loops, nExp);
+    const io = ioView();
+    const counts = Array.from(io.slice(6, 6 + nExp));
+    kpis('kpi-d3', [
+      ['Experts', io[2]], ['Active Layers', `${io[3]} / ${loops}`],
+      ['Lane Mix Total', io[4]], ['Scale Reset (beta)', io[5]]
+    ]);
+    bars('bars-d3', counts, counts.map((_, i) => `E${i}:${counts[i]}`));
+  }
+
+  function runD4() {
+    if (!wasm) return;
+    wasm.sbp_demo_run_4_cnn(loops, +$('rng-k').value);
+    const io = ioView();
+    const outs = Array.from(io.slice(4, 20));
+    kpis('kpi-d4', [
+      ['Repeats', io[0]], ['Effective Dials', `~${io[1]}M`],
+      ['Window Size', io[2]], ['Active Spots (> 0)', `${io[3]} / 16`, 'ok']
+    ]);
+    bars('bars-d4', outs, outs.map(v => `${v}`));
+  }
+
+  function runD5() {
+    if (!wasm) return;
+    const seq = +$('rng-seq').value;
+    wasm.sbp_demo_run_5_rnn_ssm(loops, seq);
+    const io = ioView();
+    const trace = Array.from(io.slice(5, 5 + seq));
+    kpis('kpi-d5', [
+      ['Repeats', io[0]], ['Memory Steps', io[2]],
+      ['Final Memory', io[3]],
+      ['Arrow Wobble (goal: 0)', io[4], io[4] === 0 ? 'ok' : ''],
+      ['Scale Reset (beta)', io[21]]
+    ]);
+    bars('bars-d5', trace, trace.map((_, i) => `t${i}`));
+  }
+
+  function runAll() { runTrain(); runD1(); runD2(); runD3(); runD4(); runD5(); runD6(); runD7(); runD8(); }
+
+  const SHAPE_NAMES = ['Square', 'Plus (+)', 'Cross (X)', 'Bar (−)'];
+  const imgData = new Uint8Array(256);
+  const audData = new Int16Array(64);
+  let drawing = false;
+
+  function drawImgCanvas() {
+    const cv = $('cv-img'), ctx = cv.getContext('2d');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const v = imgData[y * 16 + x];
+      ctx.fillStyle = `rgb(${v},${Math.min(255, v + 12)},${Math.min(255, v + 28)})`;
+      ctx.fillRect(x * 12, y * 12, 12, 12);
+    }
+  }
+  function setShape(kind) {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let on = false;
+      if (kind === 0) on = x >= 3 && x <= 12 && y >= 3 && y <= 12;
+      else if (kind === 1) on = (x >= 6 && x <= 9) || (y >= 6 && y <= 9);
+      else if (kind === 2) on = Math.abs(x - y) <= 2 || Math.abs(x + y - 15) <= 2;
+      else if (kind === 3) on = y >= 6 && y <= 9;
+      imgData[y * 16 + x] = on ? 240 : 12;
+    }
+    drawImgCanvas();
+    if (wasm) { runD6(); runD8(); }
+  }
+  function paintAt(ev) {
+    const rect = $('cv-img').getBoundingClientRect();
+    const x = Math.floor(((ev.clientX - rect.left) / rect.width) * 16);
+    const y = Math.floor(((ev.clientY - rect.top) / rect.height) * 16);
+    if (x >= 0 && x < 16 && y >= 0 && y < 16) {
+      imgData[y * 16 + x] = 240;
+      if (x + 1 < 16) imgData[y * 16 + x + 1] = Math.max(imgData[y * 16 + x + 1], 180);
+      drawImgCanvas();
+    }
+  }
+  $('cv-img').onpointerdown = e => { drawing = true; paintAt(e); };
+  $('cv-img').onpointermove = e => { if (drawing) paintAt(e); };
+  window.addEventListener('pointerup', () => { if (drawing) { drawing = false; if (wasm) { runD6(); runD8(); } } });
+  document.querySelectorAll('[data-shape]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-shape]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      setShape(+btn.dataset.shape);
+    };
+  });
+  $('btn-img-clear').onclick = () => { imgData.fill(12); drawImgCanvas(); if (wasm) { runD6(); runD8(); } };
+
+  function drawAudCanvas() {
+    const cv = $('cv-aud'), ctx = cv.getContext('2d');
+    ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i < 64; i++) {
+      const px = (i / 63) * cv.width;
+      const py = cv.height / 2 - (audData[i] / 28000) * (cv.height * 0.42);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+  function setAudio(kind) {
+    for (let n = 0; n < 64; n++) {
+      if (kind === 'chord') audData[n] = Math.round(12000 * Math.sin(2 * Math.PI * n / 16) + 12000 * Math.sin(2 * Math.PI * n / 4));
+      else if (kind === 'click') audData[n] = (n === 8 || n === 24 || n === 40) ? 26000 : 0;
+      else audData[n] = Math.round(20000 * Math.sin(2 * Math.PI * n / (+kind)));
+    }
+    drawAudCanvas();
+    if (wasm) runD7();
+  }
+  document.querySelectorAll('[data-aud]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-aud]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      setAudio(btn.dataset.aud);
+    };
+  });
+
+  function runD6() {
+    if (!wasm) return;
+    new Uint8Array(wasm.memory.buffer, wasm.sbp_demo_img_ptr(), 256).set(imgData);
+    wasm.sbp_demo_run_6_vision(loops);
+    const io = ioView();
+    const patches = Array.from(io.slice(6, 22));
+    kpis('kpi-d6', [
+      ['Repeats', io[0]], ['Active Patches', `${io[2]} / 16`, 'ok'],
+      ['Edges Found', io[3]], ['Error Values (goal: 0)', io[4], io[4] === 0 ? 'ok' : ''],
+      ['Attention Total', io[5]], ['Scale Reset (beta)', io[22]]
+    ]);
+    bars('bars-d6', patches, patches.map((_, i) => `P${i}`));
+  }
+
+  function runD7() {
+    if (!wasm) return;
+    new Int16Array(wasm.memory.buffer, wasm.sbp_demo_audio_ptr(), 64).set(audData);
+    wasm.sbp_demo_run_7_audio(loops);
+    const io = ioView();
+    const bins = Array.from(io.slice(6, 14));
+    kpis('kpi-d7', [
+      ['Repeats', io[0]], ['Loudest Pitch', `Slot ${io[2]}`, 'ok'],
+      ['Loudness', io[3]], ['Arrow Wobble (goal: 0)', io[4], io[4] === 0 ? 'ok' : ''],
+      ['Error Values (goal: 0)', io[5], io[5] === 0 ? 'ok' : '']
+    ]);
+    bars('bars-d7', bins, bins.map((_, i) => `B${i}`));
+  }
+
+  function runD8() {
+    if (!wasm) return;
+    new Uint8Array(wasm.memory.buffer, wasm.sbp_demo_img_ptr(), 256).set(imgData);
+    wasm.sbp_demo_run_8_img_recog(loops);
+    const io = ioView();
+    const scores = Array.from(io.slice(6, 10));
+    const pred = SHAPE_NAMES[io[2]] || 'Unknown';
+    $('img-recog-msg').textContent = `Predicted: ${pred} (guardrail margin = ${io[3]}, ${io[4] ? 'ACCEPTED' : 'LOW CONFIDENCE'})`;
+    kpis('kpi-d8', [
+      ['Best Guess', pred, 'ok'], ['Lead Over #2', io[3]],
+      ['Accepted?', io[4] ? 'YES' : 'NO', io[4] ? 'ok' : ''],
+      ['Scale Reset (beta)', io[5]]
+    ]);
+    bars('bars-d8', scores, SHAPE_NAMES);
+  }
+  $('btn-d6').onclick = runD6;
+  $('btn-d7').onclick = runD7;
+  $('btn-d8').onclick = runD8;
+  $('btn-d8-top').onclick = () => { runD8(); $('demo-8').scrollIntoView({ behavior: 'smooth' }); };
+
+  function loadWeightBytes(buf) {
+    const cap = wasm.sbp_demo_weights_cap();
+    if (buf.byteLength > cap) {
+      $('weight-msg').textContent = `File too large (${buf.byteLength} B > ${cap} B arena).`;
+      return;
+    }
+    const mem = new Uint8Array(wasm.memory.buffer);
+    mem.set(new Uint8Array(buf), wasm.sbp_demo_weights_ptr());
+    const nBlk = wasm.sbp_demo_load_weights(buf.byteLength);
+    if (nBlk > 0) {
+      $('weight-msg').textContent = `Loaded ${nBlk} SBP4 superblocks from external .bin!`;
+      $('btn-smoke').classList.remove('active');
+      runAll();
+    } else {
+      $('weight-msg').textContent = 'Invalid header (expected magic "SBP4", version 1). Kept current weights.';
+    }
+  }
+
+  $('btn-5l').onclick = () => { loops = 5; $('btn-5l').classList.add('active'); $('btn-7l').classList.remove('active'); runAll(); };
+  $('btn-7l').onclick = () => { loops = 7; $('btn-7l').classList.add('active'); $('btn-5l').classList.remove('active'); runAll(); };
+  $('chk-float').onchange = e => document.querySelectorAll('.float-ref').forEach(el => el.hidden = !e.target.checked);
+  $('btn-run-all').onclick = runAll;
+  $('btn-train').onclick = runTrain;
+  $('btn-d1').onclick = runD1;
+  $('btn-d2').onclick = runD2;
+  $('btn-d3').onclick = runD3;
+  $('btn-d4').onclick = runD4;
+  $('btn-d5').onclick = runD5;
+  $('rng-lr').oninput = e => $('lbl-lr').textContent = e.target.value;
+  $('rng-agree').oninput = e => $('lbl-agree').textContent = e.target.value;
+  $('rng-exp').oninput = e => $('lbl-exp').textContent = e.target.value;
+  $('rng-k').oninput = e => $('lbl-k').textContent = e.target.value;
+  $('rng-seq').oninput = e => $('lbl-seq').textContent = e.target.value;
+
+  $('btn-smoke').onclick = () => {
+    if (!wasm) return;
+    wasm.sbp_demo_init_smoke_weights();
+    $('btn-smoke').classList.add('active');
+    $('weight-msg').textContent = 'Using tiny built-in test numbers (not a real trained AI — just for trying the demos, no download needed).';
+    runAll();
+  };
+  $('file-weights').onchange = async e => {
+    const f = e.target.files[0];
+    if (f && wasm) loadWeightBytes(await f.arrayBuffer());
+  };
+  $('btn-fetch').onclick = async () => {
+    const url = $('url-weights').value.trim();
+    if (!url || !wasm) return;
+    try {
+      $('weight-msg').textContent = 'Downloading weights…';
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      loadWeightBytes(await resp.arrayBuffer());
+    } catch (err) {
+      $('weight-msg').textContent = `Download failed: ${err.message}`;
+    }
+  };
+
+  fetch('assets/wasm/sbp_ai_demo.wasm')
+    .then(r => r.arrayBuffer())
+    .then(b => WebAssembly.instantiate(b, {}))
+    .then(({ instance }) => {
+      wasm = instance.exports;
+      wasm.sbp_demo_init_smoke_weights();
+      $('wasm-status').textContent = 'WASM SIMD128 Ready (12 KB, 0 float)';
+      $('wasm-status').classList.add('live');
+      setShape(0);
+      setAudio('16');
+      runAll();
+    })
+    .catch(err => {
+      $('wasm-status').textContent = `WASM load error: ${err.message}`;
+    });
+})();
+</script>
+</body>
+</html>

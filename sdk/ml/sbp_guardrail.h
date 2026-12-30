@@ -7,6 +7,7 @@
 #define SBP_GUARDRAIL_H
 
 #include <stdint.h>
+#include "sbp_ai_kernel.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -38,6 +39,20 @@ static inline sbp_argmax_margin_t sbp_guardrail_margin_u16(const uint16_t *logit
 
 static inline int32_t sbp_guardrail_accept_margin(const sbp_argmax_margin_t *m, int32_t min_margin) {
     return (m && m->top1_idx >= 0 && m->margin >= min_margin) ? 1 : 0;
+}
+
+/* Rebase-aware margin check routing subtraction through P07B sbp_ai_lin_sub.
+ * beta is updated in place if the margin subtraction triggers a rebase. */
+static inline sbp_argmax_margin_t sbp_guardrail_margin_u16_rebase(const uint16_t *logits,
+                                                                  uint32_t n,
+                                                                  int32_t *beta) {
+    sbp_argmax_margin_t r = sbp_guardrail_margin_u16(logits, n);
+    if (r.top1_idx >= 0) {
+        sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+        uint32_t diff_off = sbp_ai_lin_sub(&f, (uint32_t)r.top1_val, (uint32_t)r.top2_val, beta);
+        r.margin = (int32_t)diff_off - (int32_t)f.msb;
+    }
+    return r;
 }
 
 #ifdef __cplusplus

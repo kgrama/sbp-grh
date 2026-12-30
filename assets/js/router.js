@@ -20,7 +20,7 @@ export function routeParse(hash) {
   const [head, ...tail] = h.split("/");
   if (LEGACY[head]) h = [LEGACY[head], ...tail].join("/");
   const parts = h.split("/");
-  const tab = ["home", "sbp", "sim", "sim-domains", "arduino", "crypto", "hpc", "microcode", "riscv", "llm", "engine", "pubs", "help"].includes(parts[0]) ? parts[0] : "home";
+  const tab = ["home", "sbp", "sim", "sim-domains", "arduino", "crypto", "hpc", "microcode", "riscv", "llm", "ai-demo", "engine", "pubs", "help"].includes(parts[0]) ? parts[0] : "home";
   let view = parts[1] || "", arg = parts.slice(2).join("/");
   if (tab === "sbp" && !view) view = P00_ID;
   if (tab === "engine" && !["fractal", "decls", "modules"].includes(view)) { arg = ""; view = "fractal"; }
@@ -150,6 +150,7 @@ function routeSection(r) {
   if (r.tab === "microcode") return "v-microcode";
   if (r.tab === "riscv") return "v-riscv";
   if (r.tab === "llm") return "v-llm";
+  if (r.tab === "ai-demo") return "v-ai-demo";
   if (r.tab === "sbp") return renderSbp(r.view) ? "v-sbp" : null;
   if (r.tab === "engine") return "v-" + (r.view === "fractal" ? "engine" : r.view);
   if (r.view === "openai" || r.view === "anthropic") return "v-" + r.view;
@@ -188,7 +189,7 @@ export function routeApply(ev) {
   if (d3State.active) engineShow(r.arg);
   if (r.tab === "engine" && r.view === "modules" && r.arg) showMod(r.arg);
   const changedSec = prevSec !== nextSec;
-  if (r.tab === "sim" || r.tab === "sim-domains" || r.tab === "arduino" || r.tab === "crypto" || r.tab === "hpc" || r.tab === "microcode") {
+  if (r.tab === "sim" || r.tab === "sim-domains" || r.tab === "arduino" || r.tab === "crypto" || r.tab === "hpc" || r.tab === "microcode" || r.tab === "ai-demo") {
     const frame = document.querySelector(`#v-${r.tab} iframe`);
     const jump = () => {
       try {

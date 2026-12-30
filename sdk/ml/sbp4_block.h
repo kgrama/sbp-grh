@@ -22,9 +22,12 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "sbp_ai_kernel.h"
 
 #if defined(__AVX2__)
 #include <immintrin.h>
+#elif defined(__wasm_simd128__)
+#include <wasm_simd128.h>
 #endif
 
 #ifdef __cplusplus
@@ -73,6 +76,16 @@ static inline uint8_t polar4_turn(uint8_t w, uint8_t dth) {
 }
 static inline uint8_t polar4_rot90(uint8_t w) { return polar4_turn(w, 1u); }
 
+/* Rebase-aware adder bridge: routes SBP4 / Polar4 scalar deltas through sbp_uop_delta */
+static inline int32_t sbp4_delta_uop(uint8_t a, uint8_t b) {
+    sbp_uop_cfg_t c = sbp_uop_sbp4();
+    return sbp_uop_delta(&c, (uint16_t)(a & 0x0Fu), (uint16_t)(b & 0x0Fu));
+}
+static inline int32_t polar4_delta_uop(uint8_t a, uint8_t b) {
+    sbp_uop_cfg_t c = sbp_uop_polar4();
+    return sbp_uop_delta(&c, (uint16_t)(a & 0x0Fu), (uint16_t)(b & 0x0Fu));
+}
+
 /* Result of a hoisted SBP4 block dot: local delta sum + combined superblock scale */
 typedef struct {
     int32_t delta_sum; /* pure-add hot-loop delta sum across all blocks */
@@ -94,7 +107,6 @@ static inline int32_t sbp4_dot_block_delta(const sbp4_blk32_t *a, const sbp4_blk
     const __m256i v_msb  = _mm256_set1_epi8((char)SBP4_MSB);
     const __m256i v_one  = _mm256_set1_epi8((char)SBP4_ONE);
     const __m256i v_mask = _mm256_set1_epi8((char)SBP4_MASK);
-    const __m256i v_zero = _mm256_setzero_si256();
     /* Structural sign mask: -1 if nibble < 8, 0 if nibble >= 8 */
     __m256i sa = _mm256_cmpgt_epi8(v_msb, aw);
     __m256i sb = _mm256_cmpgt_epi8(v_msb, bw);
@@ -113,19 +125,46 @@ static inline int32_t sbp4_dot_block_delta(const sbp4_blk32_t *a, const sbp4_blk
     __m256i s16 = _mm256_add_epi16(lo, hi);
     __m256i ones = _mm256_set1_epi16(1);
     __m256i s32 = _mm256_madd_epi16(s16, ones);
-    (void)v_zero;
     int32_t tmp[8], sum = 0;
     _mm256_storeu_si256((__m256i *)(void *)tmp, s32);
     for (int t = 0; t < 8; ++t) sum += tmp[t];
     return sum;
+#elif defined(__wasm_simd128__)
+    const v128_t va16 = wasm_v128_load(a->qs);
+    const v128_t vb16 = wasm_v128_load(b->qs);
+    const v128_t lo_m   = wasm_i8x16_splat(0x0F);
+    const v128_t v_msb  = wasm_i8x16_splat((int8_t)SBP4_MSB);
+    const v128_t v_one  = wasm_i8x16_splat((int8_t)SBP4_ONE);
+    const v128_t v_mask = wasm_i8x16_splat((int8_t)SBP4_MASK);
+    v128_t aw0 = wasm_v128_and(va16, lo_m);
+    v128_t bw0 = wasm_v128_and(vb16, lo_m);
+    v128_t aw1 = wasm_v128_and(wasm_u16x8_shr(va16, 4), lo_m);
+    v128_t bw1 = wasm_v128_and(wasm_u16x8_shr(vb16, 4), lo_m);
+    /* Even 16 nibbles */
+    v128_t sa0 = wasm_i8x16_gt(v_msb, aw0);
+    v128_t sb0 = wasm_i8x16_gt(v_msb, bw0);
+    v128_t ma0 = wasm_v128_bitselect(wasm_i8x16_sub(v_mask, aw0), aw0, sa0);
+    v128_t mb0 = wasm_v128_bitselect(wasm_i8x16_sub(v_mask, bw0), bw0, sb0);
+    v128_t dp0 = wasm_i8x16_add(wasm_i8x16_sub(ma0, v_one), wasm_i8x16_sub(mb0, v_one));
+    v128_t sm0 = wasm_v128_xor(sa0, sb0);
+    v128_t sd0 = wasm_i8x16_sub(wasm_v128_xor(dp0, sm0), sm0);
+    /* Odd 16 nibbles */
+    v128_t sa1 = wasm_i8x16_gt(v_msb, aw1);
+    v128_t sb1 = wasm_i8x16_gt(v_msb, bw1);
+    v128_t ma1 = wasm_v128_bitselect(wasm_i8x16_sub(v_mask, aw1), aw1, sa1);
+    v128_t mb1 = wasm_v128_bitselect(wasm_i8x16_sub(v_mask, bw1), bw1, sb1);
+    v128_t dp1 = wasm_i8x16_add(wasm_i8x16_sub(ma1, v_one), wasm_i8x16_sub(mb1, v_one));
+    v128_t sm1 = wasm_v128_xor(sa1, sb1);
+    v128_t sd1 = wasm_i8x16_sub(wasm_v128_xor(dp1, sm1), sm1);
+    /* Combine & horizontal widen sum: i8x16 -> i16x8 -> i32x4 -> i32 */
+    v128_t s16 = wasm_i16x8_extadd_pairwise_i8x16(wasm_i8x16_add(sd0, sd1));
+    v128_t s32 = wasm_i32x4_extadd_pairwise_i16x8(s16);
+    return wasm_i32x4_extract_lane(s32, 0) + wasm_i32x4_extract_lane(s32, 1)
+         + wasm_i32x4_extract_lane(s32, 2) + wasm_i32x4_extract_lane(s32, 3);
 #else
     int32_t sum = 0;
     for (uint32_t i = 0u; i < SBP4_QK; ++i) {
-        uint8_t wa = sbp4_get(a, i), wb = sbp4_get(b, i);
-        uint8_t sa = (uint8_t)(wa < SBP4_MSB), sb = (uint8_t)(wb < SBP4_MSB);
-        int32_t da = (int32_t)(sa ? (SBP4_MASK - wa) : wa) - (int32_t)SBP4_ONE;
-        int32_t db = (int32_t)(sb ? (SBP4_MASK - wb) : wb) - (int32_t)SBP4_ONE;
-        sum += (sa ^ sb) ? -(da + db) : (da + db);
+        sum += sbp4_delta_uop(sbp4_get(a, i), sbp4_get(b, i));
     }
     return sum;
 #endif

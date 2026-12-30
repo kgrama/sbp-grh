@@ -30,8 +30,15 @@
 extern "C" {
 #endif
 
+static inline sbp_ai_fmt_t sbp_ai_fmt_sbp4(void) {
+    sbp_ai_fmt_t f = { 0x0008u, 0x000Cu, 0x000Fu, 0x000Du, 4u, 4u };
+    return f;
+}
+
 static inline sbp_ai_fmt_t sbp_ai_kernel_fmt(const sbp_uop_cfg_t *c) {
-    return (c->msb == 0x8000u) ? sbp_ai_fmt_sbp16() : sbp_ai_fmt_sbp8();
+    if (c->msb == 0x8000u) return sbp_ai_fmt_sbp16();
+    if (c->msb == 0x0008u) return sbp_ai_fmt_sbp4();
+    return sbp_ai_fmt_sbp8();
 }
 
 /* 1. GEMM & GEMV (native uint16_t for SBP16/Polar16, native uint8_t for SBP8/Polar8) */
@@ -228,7 +235,7 @@ static inline void sbp_k_swiglu(const sbp_uop_cfg_t *c, const uint32_t *x, const
         uint32_t sg_mag = (sg < f.msb) ? (f.mask - sg) : sg;
         uint32_t sg_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)sg_mag);
         uint32_t res = sbp_k_scale_signed_geo(&f, x[i], sg_geo, beta);
-        out[i] = (sg < f.msb) ? (f.mask - res) : res;
+        out[i] = (sg < f.msb && !sbp_ai_is_sentinel(&f, res)) ? (f.mask - res) : res;
     }
 }
 

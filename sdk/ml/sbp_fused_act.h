@@ -36,9 +36,9 @@ static inline void sbp_fused_add_rmsnorm_sbp16(const uint16_t *a,
     uint32_t rms_geo  = sbp_ai_geo_sqrt(&f, mean_geo);
     uint32_t inv_rms  = sbp_ai_geo_div(&f, f.one, rms_geo, beta);
     for (uint32_t i = 0u; i < n; i++) {
-        uint32_t x_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)out[i]);
         uint32_t gamma = w ? (uint32_t)w[i] : f.one;
-        out[i] = (uint16_t)sbp_ai_rmsnorm_scale(&f, x_geo, inv_rms, gamma, beta);
+        uint32_t scale_geo = sbp_ai_geo_mul(&f, inv_rms, gamma, beta);
+        out[i] = (uint16_t)sbp_k_scale_signed_geo(&f, (uint32_t)out[i], scale_geo, beta);
     }
 }
 
