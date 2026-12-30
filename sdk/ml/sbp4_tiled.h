@@ -459,6 +459,239 @@ static inline void sbp4_gemm_soa_4x4(const sbp4_soa_t *W_rows, size_t M,
             Y[m * N + n] = sbp4_dot_soa_tiled(&W_rows[m], &B_rows[n]);
 }
 
+/* ========================================================================= */
+/* 6. Tiled SBP4 & Polar4 SoA GEMV (4x1 input reuse) + Polar4 4x4 GEMM       */
+/* ========================================================================= */
+static inline void sbp4_gemv_soa_tiled(const sbp4_soa_t *W_rows, size_t M,
+                                       const sbp4_soa_t *x,
+                                       sbp4_dot_res_t *y) {
+    const size_t n_blocks = x->n_blocks;
+    const size_t total_bytes = n_blocks * SBP4_BYTES;
+    int32_t x_hsum = 0;
+    for (size_t i = 0u; i < n_blocks; ++i) x_hsum += (int32_t)x->hdrs[i];
+    size_t m = 0u;
+#if defined(__AVX2__)
+    const __m256i lo_mask = _mm256_set1_epi8(0x0F);
+    const __m256i v_sev   = _mm256_set1_epi8(7);
+    const __m256i v_ones  = _mm256_set1_epi16(1);
+    const __m256i v_lut   = _mm256_broadcastsi128_si256(
+        _mm_setr_epi8(3, 2, 1, 0, -1, -2, -3, -4, -4, -3, -2, -1, 0, 1, 2, 3));
+    for (; m + 4u <= M; m += 4u) {
+        __m256i acc32[4] = {
+            _mm256_setzero_si256(), _mm256_setzero_si256(),
+            _mm256_setzero_si256(), _mm256_setzero_si256()
+        };
+        size_t off = 0u;
+        while (off + 32u <= total_bytes) {
+            size_t chunk_end = off + 32u * 7u;
+            if (chunk_end > total_bytes) chunk_end = total_bytes;
+            __m256i acc8[4] = {
+                _mm256_setzero_si256(), _mm256_setzero_si256(),
+                _mm256_setzero_si256(), _mm256_setzero_si256()
+            };
+            for (; off + 32u <= chunk_end; off += 32u) {
+                __m256i vx  = _mm256_loadu_si256((const __m256i *)(const void *)(x->qs + off));
+                __m256i x0  = _mm256_and_si256(vx, lo_mask);
+                __m256i x1  = _mm256_and_si256(_mm256_srli_epi16(vx, 4), lo_mask);
+                __m256i xl0 = _mm256_shuffle_epi8(v_lut, x0);
+                __m256i xl1 = _mm256_shuffle_epi8(v_lut, x1);
+                for (int r = 0; r < 4; ++r) {
+                    __m256i vw  = _mm256_loadu_si256((const __m256i *)(const void *)(W_rows[m + (size_t)r].qs + off));
+                    __m256i a0  = _mm256_and_si256(vw, lo_mask);
+                    __m256i a1  = _mm256_and_si256(_mm256_srli_epi16(vw, 4), lo_mask);
+                    __m256i dp0 = _mm256_add_epi8(_mm256_shuffle_epi8(v_lut, a0), xl0);
+                    __m256i sm0 = _mm256_cmpgt_epi8(_mm256_xor_si256(a0, x0), v_sev);
+                    __m256i sd0 = _mm256_sub_epi8(_mm256_xor_si256(dp0, sm0), sm0);
+                    __m256i dp1 = _mm256_add_epi8(_mm256_shuffle_epi8(v_lut, a1), xl1);
+                    __m256i sm1 = _mm256_cmpgt_epi8(_mm256_xor_si256(a1, x1), v_sev);
+                    __m256i sd1 = _mm256_sub_epi8(_mm256_xor_si256(dp1, sm1), sm1);
+                    acc8[r] = _mm256_add_epi8(acc8[r], _mm256_add_epi8(sd0, sd1));
+                }
+            }
+            for (int r = 0; r < 4; ++r) {
+                __m256i s16 = _mm256_add_epi16(_mm256_cvtepi8_epi16(_mm256_castsi256_si128(acc8[r])),
+                                               _mm256_cvtepi8_epi16(_mm256_extracti128_si256(acc8[r], 1)));
+                acc32[r] = _mm256_add_epi32(acc32[r], _mm256_madd_epi16(s16, v_ones));
+            }
+        }
+        for (int r = 0; r < 4; ++r) {
+            int32_t tmp[8], dsum = 0, w_hsum = 0;
+            _mm256_storeu_si256((__m256i *)(void *)tmp, acc32[r]);
+            for (int t = 0; t < 8; ++t) dsum += tmp[t];
+            for (size_t to = off; to + SBP4_BYTES <= total_bytes; to += SBP4_BYTES)
+                dsum += sbp4_qs_dot_delta(W_rows[m + (size_t)r].qs + to, x->qs + to);
+            for (size_t i = 0u; i < n_blocks; ++i)
+                w_hsum += (int32_t)W_rows[m + (size_t)r].hdrs[i];
+            y[m + (size_t)r].delta_sum = dsum;
+            y[m + (size_t)r].scale_sum = w_hsum + x_hsum;
+        }
+    }
+#endif
+    (void)x_hsum;
+    for (; m < M; ++m)
+        y[m] = sbp4_dot_soa_tiled(&W_rows[m], x);
+}
+
+static inline void polar4_gemv_soa_tiled(const sbp4_soa_t *W_rows, size_t M,
+                                         const sbp4_soa_t *x,
+                                         sbp4_dot_res_t *y) {
+    const size_t n_blocks = x->n_blocks;
+    const size_t total_bytes = n_blocks * SBP4_BYTES;
+    int32_t x_hsum = 0;
+    for (size_t i = 0u; i < n_blocks; ++i) x_hsum += (int32_t)x->hdrs[i];
+    size_t m = 0u;
+#if defined(__AVX2__)
+    const __m256i lo_mask = _mm256_set1_epi8(0x0F);
+    const __m256i m3      = _mm256_set1_epi8(0x03);
+    const __m256i v_ones  = _mm256_set1_epi16(1);
+    const __m256i v_rlut  = _mm256_broadcastsi128_si256(
+        _mm_setr_epi8(-2, -2, -2, -2, -1, -1, -1, -1, 0, 0, 0, 0, 1, 1, 1, 1));
+    const __m256i v_alut  = _mm256_broadcastsi128_si256(
+        _mm_setr_epi8(2, 0, -2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+    for (; m + 4u <= M; m += 4u) {
+        __m256i acc32[4] = {
+            _mm256_setzero_si256(), _mm256_setzero_si256(),
+            _mm256_setzero_si256(), _mm256_setzero_si256()
+        };
+        size_t off = 0u;
+        while (off + 32u <= total_bytes) {
+            size_t chunk_end = off + 32u * 7u;
+            if (chunk_end > total_bytes) chunk_end = total_bytes;
+            __m256i acc8[4] = {
+                _mm256_setzero_si256(), _mm256_setzero_si256(),
+                _mm256_setzero_si256(), _mm256_setzero_si256()
+            };
+            for (; off + 32u <= chunk_end; off += 32u) {
+                __m256i vx  = _mm256_loadu_si256((const __m256i *)(const void *)(x->qs + off));
+                __m256i x0  = _mm256_and_si256(vx, lo_mask);
+                __m256i x1  = _mm256_and_si256(_mm256_srli_epi16(vx, 4), lo_mask);
+                __m256i xr0 = _mm256_shuffle_epi8(v_rlut, x0);
+                __m256i xr1 = _mm256_shuffle_epi8(v_rlut, x1);
+                for (int r = 0; r < 4; ++r) {
+                    __m256i vw = _mm256_loadu_si256((const __m256i *)(const void *)(W_rows[m + (size_t)r].qs + off));
+                    __m256i a0 = _mm256_and_si256(vw, lo_mask);
+                    __m256i a1 = _mm256_and_si256(_mm256_srli_epi16(vw, 4), lo_mask);
+                    __m256i r0 = _mm256_add_epi8(_mm256_shuffle_epi8(v_rlut, a0), xr0);
+                    __m256i t0 = _mm256_shuffle_epi8(v_alut, _mm256_and_si256(_mm256_sub_epi8(a0, x0), m3));
+                    __m256i r1 = _mm256_add_epi8(_mm256_shuffle_epi8(v_rlut, a1), xr1);
+                    __m256i t1 = _mm256_shuffle_epi8(v_alut, _mm256_and_si256(_mm256_sub_epi8(a1, x1), m3));
+                    acc8[r] = _mm256_add_epi8(acc8[r], _mm256_add_epi8(_mm256_add_epi8(r0, t0), _mm256_add_epi8(r1, t1)));
+                }
+            }
+            for (int r = 0; r < 4; ++r) {
+                __m256i s16 = _mm256_add_epi16(_mm256_cvtepi8_epi16(_mm256_castsi256_si128(acc8[r])),
+                                               _mm256_cvtepi8_epi16(_mm256_extracti128_si256(acc8[r], 1)));
+                acc32[r] = _mm256_add_epi32(acc32[r], _mm256_madd_epi16(s16, v_ones));
+            }
+        }
+        for (int r = 0; r < 4; ++r) {
+            int32_t tmp[8], dsum = 0, w_hsum = 0;
+            _mm256_storeu_si256((__m256i *)(void *)tmp, acc32[r]);
+            for (int t = 0; t < 8; ++t) dsum += tmp[t];
+            for (size_t to = off; to + SBP4_BYTES <= total_bytes; to += SBP4_BYTES)
+                dsum += polar4_qs_dot_delta(W_rows[m + (size_t)r].qs + to, x->qs + to);
+            for (size_t i = 0u; i < n_blocks; ++i)
+                w_hsum += (int32_t)W_rows[m + (size_t)r].hdrs[i];
+            y[m + (size_t)r].delta_sum = dsum;
+            y[m + (size_t)r].scale_sum = w_hsum + x_hsum;
+        }
+    }
+#endif
+    (void)x_hsum;
+    for (; m < M; ++m)
+        y[m] = polar4_dot_soa_tiled(&W_rows[m], x);
+}
+
+static inline void polar4_gemm_soa_4x4(const sbp4_soa_t *W_rows, size_t M,
+                                       const sbp4_soa_t *B_rows, size_t N,
+                                       sbp4_dot_res_t *Y) {
+    const size_t n_blocks = W_rows[0].n_blocks;
+    const size_t total_bytes = n_blocks * SBP4_BYTES;
+    size_t m = 0u;
+#if defined(__AVX2__)
+    const __m256i lo_mask = _mm256_set1_epi8(0x0F);
+    const __m256i m3      = _mm256_set1_epi8(0x03);
+    const __m256i v_ones  = _mm256_set1_epi16(1);
+    const __m256i v_rlut  = _mm256_broadcastsi128_si256(
+        _mm_setr_epi8(-2, -2, -2, -2, -1, -1, -1, -1, 0, 0, 0, 0, 1, 1, 1, 1));
+    const __m256i v_alut  = _mm256_broadcastsi128_si256(
+        _mm_setr_epi8(2, 0, -2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+    for (; m + 4u <= M; m += 4u) {
+        size_t n = 0u;
+        for (; n + 4u <= N; n += 4u) {
+            __m256i acc32[4][4];
+            for (int r = 0; r < 4; ++r)
+                for (int c = 0; c < 4; ++c)
+                    acc32[r][c] = _mm256_setzero_si256();
+            size_t off = 0u;
+            while (off + 32u <= total_bytes) {
+                size_t chunk_end = off + 32u * 7u;
+                if (chunk_end > total_bytes) chunk_end = total_bytes;
+                __m256i acc8[4][4];
+                for (int r = 0; r < 4; ++r)
+                    for (int c = 0; c < 4; ++c)
+                        acc8[r][c] = _mm256_setzero_si256();
+                for (; off + 32u <= chunk_end; off += 32u) {
+                    __m256i wa0[4], wa1[4], wra0[4], wra1[4];
+                    __m256i wb0[4], wb1[4], wrb0[4], wrb1[4];
+                    for (int r = 0; r < 4; ++r) {
+                        __m256i v = _mm256_loadu_si256((const __m256i *)(const void *)(W_rows[m + (size_t)r].qs + off));
+                        wa0[r]  = _mm256_and_si256(v, lo_mask);
+                        wa1[r]  = _mm256_and_si256(_mm256_srli_epi16(v, 4), lo_mask);
+                        wra0[r] = _mm256_shuffle_epi8(v_rlut, wa0[r]);
+                        wra1[r] = _mm256_shuffle_epi8(v_rlut, wa1[r]);
+                    }
+                    for (int c = 0; c < 4; ++c) {
+                        __m256i v = _mm256_loadu_si256((const __m256i *)(const void *)(B_rows[n + (size_t)c].qs + off));
+                        wb0[c]  = _mm256_and_si256(v, lo_mask);
+                        wb1[c]  = _mm256_and_si256(_mm256_srli_epi16(v, 4), lo_mask);
+                        wrb0[c] = _mm256_shuffle_epi8(v_rlut, wb0[c]);
+                        wrb1[c] = _mm256_shuffle_epi8(v_rlut, wb1[c]);
+                    }
+                    for (int r = 0; r < 4; ++r) {
+                        for (int c = 0; c < 4; ++c) {
+                            __m256i r0 = _mm256_add_epi8(wra0[r], wrb0[c]);
+                            __m256i t0 = _mm256_shuffle_epi8(v_alut, _mm256_and_si256(_mm256_sub_epi8(wa0[r], wb0[c]), m3));
+                            __m256i r1 = _mm256_add_epi8(wra1[r], wrb1[c]);
+                            __m256i t1 = _mm256_shuffle_epi8(v_alut, _mm256_and_si256(_mm256_sub_epi8(wa1[r], wb1[c]), m3));
+                            acc8[r][c] = _mm256_add_epi8(acc8[r][c], _mm256_add_epi8(_mm256_add_epi8(r0, t0), _mm256_add_epi8(r1, t1)));
+                        }
+                    }
+                }
+                for (int r = 0; r < 4; ++r)
+                    for (int c = 0; c < 4; ++c) {
+                        __m256i s16 = _mm256_add_epi16(_mm256_cvtepi8_epi16(_mm256_castsi256_si128(acc8[r][c])),
+                                                       _mm256_cvtepi8_epi16(_mm256_extracti128_si256(acc8[r][c], 1)));
+                        acc32[r][c] = _mm256_add_epi32(acc32[r][c], _mm256_madd_epi16(s16, v_ones));
+                    }
+            }
+            int32_t w_hsum[4] = { 0, 0, 0, 0 }, b_hsum[4] = { 0, 0, 0, 0 };
+            for (size_t i = 0u; i < n_blocks; ++i) {
+                for (int r = 0; r < 4; ++r) w_hsum[r] += (int32_t)W_rows[m + (size_t)r].hdrs[i];
+                for (int c = 0; c < 4; ++c) b_hsum[c] += (int32_t)B_rows[n + (size_t)c].hdrs[i];
+            }
+            for (int r = 0; r < 4; ++r) {
+                for (int c = 0; c < 4; ++c) {
+                    int32_t tmp[8], dsum = 0;
+                    _mm256_storeu_si256((__m256i *)(void *)tmp, acc32[r][c]);
+                    for (int t = 0; t < 8; ++t) dsum += tmp[t];
+                    for (size_t to = off; to + SBP4_BYTES <= total_bytes; to += SBP4_BYTES)
+                        dsum += polar4_qs_dot_delta(W_rows[m + (size_t)r].qs + to, B_rows[n + (size_t)c].qs + to);
+                    Y[(m + (size_t)r) * N + (n + (size_t)c)].delta_sum = dsum;
+                    Y[(m + (size_t)r) * N + (n + (size_t)c)].scale_sum = w_hsum[r] + b_hsum[c];
+                }
+            }
+        }
+        for (; n < N; ++n)
+            for (size_t r = 0u; r < 4u; ++r)
+                Y[(m + r) * N + n] = polar4_dot_soa_tiled(&W_rows[m + r], &B_rows[n]);
+    }
+#endif
+    for (; m < M; ++m)
+        for (size_t n = 0u; n < N; ++n)
+            Y[m * N + n] = polar4_dot_soa_tiled(&W_rows[m], &B_rows[n]);
+}
+
 #ifdef __cplusplus
 }
 #endif

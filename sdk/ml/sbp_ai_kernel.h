@@ -152,16 +152,20 @@ static inline void sbp_k_softmax(const sbp_uop_cfg_t *c, const uint32_t *logits,
                                          _mm256_cmpgt_epi32(_mm256_add_epi32(v_top, _mm256_set1_epi32(1)), vg));
         vg = _mm256_and_si256(vg, ok);
         _mm256_storeu_si256((__m256i *)(void *)(probs + j), vg);
-        /* Accumulate valid geometric displacements (g - one) around MSB */
-        __m256i dg = _mm256_and_si256(_mm256_sub_epi32(vg, v_one), ok);
+        /* Accumulate valid geometric weights (g - msb >= 0) around MSB */
+        __m256i dg = _mm256_and_si256(_mm256_sub_epi32(vg, v_msb), ok);
         __m256i pos = _mm256_cmpgt_epi32(dg, v_zero);
         __m256i term = _mm256_and_si256(dg, pos);
         int32_t tt[8];
         _mm256_storeu_si256((__m256i *)(void *)tt, term);
         for (int k = 0; k < 8; ++k) disp_acc += tt[k];
     }
-    if (disp_acc != 0)
-        sum_off = sbp_ai_lin_add(&f, sum_off, (uint32_t)((int32_t)f.msb + disp_acc), beta);
+    if (disp_acc != 0) {
+        int32_t sw = (int32_t)f.msb + disp_acc;
+        if (sw > (int32_t)f.top) sw = (int32_t)f.top;
+        sum_off = sbp_ai_lin_add(&f, sum_off, (uint32_t)sw, beta);
+    }
+    (void)v_one;
 #elif defined(__wasm_simd128__)
     const v128_t v_gap = wasm_i32x4_splat((int32_t)f.gap);
     const v128_t v_msb = wasm_i32x4_splat((int32_t)f.msb);
@@ -175,13 +179,17 @@ static inline void sbp_k_softmax(const sbp_uop_cfg_t *c, const uint32_t *logits,
         v128_t ok = wasm_v128_andnot(wasm_i32x4_gt(v_top1, vg), wasm_i32x4_gt(v_msb, vg));
         vg = wasm_v128_and(vg, ok);
         wasm_v128_store(probs + j, vg);
-        v128_t dg = wasm_v128_and(wasm_i32x4_sub(vg, v_one), ok);
+        v128_t dg = wasm_v128_and(wasm_i32x4_sub(vg, v_msb), ok);
         v128_t term = wasm_v128_and(dg, wasm_i32x4_gt(dg, v_zero));
         disp_acc += wasm_i32x4_extract_lane(term, 0) + wasm_i32x4_extract_lane(term, 1)
                   + wasm_i32x4_extract_lane(term, 2) + wasm_i32x4_extract_lane(term, 3);
     }
-    if (disp_acc != 0)
-        sum_off = sbp_ai_lin_add(&f, sum_off, (uint32_t)((int32_t)f.msb + disp_acc), beta);
+    if (disp_acc != 0) {
+        int32_t sw = (int32_t)f.msb + disp_acc;
+        if (sw > (int32_t)f.top) sw = (int32_t)f.top;
+        sum_off = sbp_ai_lin_add(&f, sum_off, (uint32_t)sw, beta);
+    }
+    (void)v_one;
 #endif
     for (; j < n; ++j) {
         uint32_t g = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)probs[j]);

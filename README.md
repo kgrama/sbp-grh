@@ -41,9 +41,9 @@ Measured single-threaded (`cc -O2 -march=native`) against system **`llama.cpp / 
   6. Vision Tower (live 16×16 drawable canvas → 4×4 patches)
   7. Audio Tower (64-sample waveform → quarter-turn DFT spectrum, 0 drift)
   8. Image Recognition (4-shape `SBP4` SIMD128 classifier + guardrail margin)
-- **AI & ML SDK (`sdk/ml/`):** `sbp_ai_kernel.h` (`gemm`/`gemv`, `softmax`, `rmsnorm_scale`, `relu`, `gate_comp`, `gru_blend`, `rope`, `opt_update`, `sigmoid`, `tanh`, `silu`, `swiglu`, `gelu`, `leaky_relu`), `sbp4_block.h`, `sbp4_tiled.h`, `sbp8_train_tile.h`, `sbp_fractal_tok.h`, plus Rust/Go/Java/JS ports.
+- **AI & ML SDK (`sdk/ml/`):** `sbp_ai_kernel.h` (`gemm`/`gemv`, `softmax`, `rmsnorm_scale`, `relu`, `gate_comp`, `gru_blend`, `rope`, `opt_update`, `sigmoid`, `tanh`, `silu`, `swiglu`, `gelu`, `leaky_relu`), `sbp_ai_cylinders_simd.h` (`sbp_ai_dot_sbp8_n`, `sbp_ai_dot_sbp4_n`), `sbp_extracted_base.h` (`P09Z_ExtractedBaseMatmul.v` table-free dense dot + extracted complex bases & row-variability classifier), `sbp4_block.h`, `sbp4_tiled.h` (`sbp4_gemv_soa_tiled`, `polar4_gemv_soa_tiled`, `sbp4_gemm_soa_4x4`, `polar4_gemm_soa_4x4`), `sbp8_train_tile.h`, `sbp_radix_kv.h`, `sbp_fractal_tok.h` + `sbp_ftok_cnn.h` (`0.11 µs` encode / `0.58 µs` + 4L CNN p50 on 64 B sensor frames), plus Rust/Go/Java/JS ports.
 - **Hardware & RTL (`riscv/`, `arduino/`):** Coq→Verilog lowered single mirror adder (`sbp_mirror_adder_lowered.v`, `sbp_rebasing_mirror_adder_lowered.v`), `4×4` systolic array (`sbp-systolic.html`), zero-FPU robotics (`sbp-arduino.html`).
-- **Science, Crypto & Formal Proofs:** 10 freestanding WASM physics/chem/bio/fluid labs (`sim-domains.html`), SHA-256 & Falcon ring lab (`sbp-crypto.html`), and **516 Rocq 9.1.1 modules** (`engine/`), including `P07P_SBP8Polar8SNR.v`, `N35_TQOrbitLine.v`, `P205_LanglandsSpecialCases.v`, and `P206_BlochSpinSurface.v`.
+- **Science, Crypto & Formal Proofs:** 10 freestanding WASM physics/chem/bio/fluid labs (`sim-domains.html`), SHA-256 & Falcon ring lab (`sbp-crypto.html`), and **528 Rocq 9.1.1 modules** (`engine/`), including `P09A_CommonSBPKernel.v`, `P09B_AICylinders.v`, `P09K_SBPQuants.v`, `P09P_SBP8Polar8SNR.v`, `P09Z_ExtractedBaseMatmul.v`, `N35_TQOrbitLine.v`, `P205_LanglandsSpecialCases.v`, and `P206_BlochSpinSurface.v`.
 
 ## Rebuilding
 

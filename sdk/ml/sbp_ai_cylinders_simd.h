@@ -447,6 +447,98 @@ static inline void sbp_ai_gemm_sbp8_nt(const uint8_t *W, const uint8_t *B_T,
     }
 }
 
+/* 10b. Packed SBP4 dot/GEMV/GEMM (2 nibbles/byte: lo=even, hi=odd; msb=0x8, one=0xC, mask=0xF)
+ *      Exact sign-mirror semantics matching P09B.ai_dense_mac & sbp_ai_dot_sbp8_n. */
+static inline int32_t sbp_ai_dot_sbp4_n(const uint8_t *w, const uint8_t *x, size_t k_len) {
+    const size_t kb = k_len >> 1;
+    int32_t acc = 0;
+    size_t i = 0;
+#if defined(__AVX2__)
+    const __m256i v_0f  = _mm256_set1_epi8(0x0F);
+    const __m256i v_7   = _mm256_set1_epi8(0x07);
+    const __m256i v_one = _mm256_set1_epi8(0x0C);
+    const __m256i v_o16 = _mm256_set1_epi16(1);
+    for (; i + 32 <= kb; i += 32) {
+        __m256i rw = _mm256_loadu_si256((const __m256i *)(const void *)(w + i));
+        __m256i rx = _mm256_loadu_si256((const __m256i *)(const void *)(x + i));
+
+        /* Low nibbles (even indices) */
+        __m256i wl = _mm256_and_si256(rw, v_0f);
+        __m256i xl = _mm256_and_si256(rx, v_0f);
+        __m256i swl = _mm256_cmpgt_epi8(wl, v_7);
+        __m256i sxl = _mm256_cmpgt_epi8(xl, v_7);
+        __m256i mwl = _mm256_blendv_epi8(_mm256_xor_si256(wl, v_0f), wl, swl);
+        __m256i mxl = _mm256_blendv_epi8(_mm256_xor_si256(xl, v_0f), xl, sxl);
+        __m256i negl = _mm256_xor_si256(swl, sxl);
+        __m256i dml = _mm256_add_epi8(_mm256_sub_epi8(mwl, v_one), _mm256_sub_epi8(mxl, v_one));
+        __m256i sdml = _mm256_sub_epi8(_mm256_xor_si256(dml, negl), negl);
+
+        /* High nibbles (odd indices) */
+        __m256i wh = _mm256_and_si256(_mm256_srli_epi16(rw, 4), v_0f);
+        __m256i xh = _mm256_and_si256(_mm256_srli_epi16(rx, 4), v_0f);
+        __m256i swh = _mm256_cmpgt_epi8(wh, v_7);
+        __m256i sxh = _mm256_cmpgt_epi8(xh, v_7);
+        __m256i mwh = _mm256_blendv_epi8(_mm256_xor_si256(wh, v_0f), wh, swh);
+        __m256i mxh = _mm256_blendv_epi8(_mm256_xor_si256(xh, v_0f), xh, sxh);
+        __m256i negh = _mm256_xor_si256(swh, sxh);
+        __m256i dmh = _mm256_add_epi8(_mm256_sub_epi8(mwh, v_one), _mm256_sub_epi8(mxh, v_one));
+        __m256i sdmh = _mm256_sub_epi8(_mm256_xor_si256(dmh, negh), negh);
+
+        /* Sum pair in int8 ([-16, +12]), widen to int16, reduce to int32 */
+        __m256i sp = _mm256_add_epi8(sdml, sdmh);
+        __m256i lo16 = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(sp));
+        __m256i hi16 = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(sp, 1));
+        __m256i sum32 = _mm256_madd_epi16(_mm256_add_epi16(lo16, hi16), v_o16);
+        int32_t tmp[8];
+        _mm256_storeu_si256((__m256i *)(void *)tmp, sum32);
+        acc += tmp[0] + tmp[1] + tmp[2] + tmp[3] + tmp[4] + tmp[5] + tmp[6] + tmp[7];
+    }
+#endif
+    for (; i < kb; ++i) {
+        uint8_t wb = w[i], xb = x[i];
+        uint8_t wl = wb & 0x0Fu, xl = xb & 0x0Fu;
+        int swl = (wl >= 0x08u), sxl = (xl >= 0x08u);
+        int32_t mwl = (int32_t)(swl ? wl : (0x0Fu ^ wl));
+        int32_t mxl = (int32_t)(sxl ? xl : (0x0Fu ^ xl));
+        int32_t dml = (mwl - 0x0C) + (mxl - 0x0C);
+        acc += (swl ^ sxl) ? -dml : dml;
+
+        uint8_t wh = (uint8_t)(wb >> 4), xh = (uint8_t)(xb >> 4);
+        int swh = (wh >= 0x08u), sxh = (xh >= 0x08u);
+        int32_t mwh = (int32_t)(swh ? wh : (0x0Fu ^ wh));
+        int32_t mxh = (int32_t)(sxh ? xh : (0x0Fu ^ xh));
+        int32_t dmh = (mwh - 0x0C) + (mxh - 0x0C);
+        acc += (swh ^ sxh) ? -dmh : dmh;
+    }
+    if (k_len & 1u) {
+        uint8_t wl = w[kb] & 0x0Fu, xl = x[kb] & 0x0Fu;
+        int swl = (wl >= 0x08u), sxl = (xl >= 0x08u);
+        int32_t mwl = (int32_t)(swl ? wl : (0x0Fu ^ wl));
+        int32_t mxl = (int32_t)(sxl ? xl : (0x0Fu ^ xl));
+        int32_t dml = (mwl - 0x0C) + (mxl - 0x0C);
+        acc += (swl ^ sxl) ? -dml : dml;
+    }
+    return acc;
+}
+
+static inline void sbp_ai_gemv_sbp4_n(const uint8_t *W, const uint8_t *x,
+                                      int32_t *y, size_t M, size_t K) {
+    const size_t kb = K >> 1;
+    for (size_t m = 0; m < M; ++m)
+        y[m] = sbp_ai_dot_sbp4_n(W + m * kb, x, K);
+}
+
+static inline void sbp_ai_gemm_sbp4_nt(const uint8_t *W, const uint8_t *B_T,
+                                       int32_t *Y, size_t M, size_t K, size_t N) {
+    const size_t kb = K >> 1;
+    for (size_t m = 0; m < M; ++m) {
+        const uint8_t *wr = W + m * kb;
+        int32_t *yr = Y + m * N;
+        for (size_t n = 0; n < N; ++n)
+            yr[n] = sbp_ai_dot_sbp4_n(wr, B_T + n * kb, K);
+    }
+}
+
 /* 11. Packed Polar8 (4:4 = high nibble rho[0..15], low nibble theta[0..15])
  *     Exact wrap-free S^1_4 phase turn: theta' = (theta + dtheta) & 0xF */
 static inline void sbp_ai_polar8_turn_n(const uint8_t *p_in, uint8_t dtheta4,

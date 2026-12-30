@@ -89,6 +89,43 @@ int main(void) {
     printf("  Polar4 AoS tiled : %.4f ms  (%.1f GOPS)\n", t_paos, 2.0 * N / (t_paos * 1e6));
     printf("  Polar4 SoA tiled : %.4f ms  (%.1f GOPS)\n", t_psoa, 2.0 * N / (t_psoa * 1e6));
     printf("  Polar4 SoA turn  : %.4f ms  (%.1f GE/s)\n", t_pturn, (double)N / (t_pturn * 1e6));
+    /* 5. Exact parity: sbp4_gemv_soa_tiled, polar4_gemv_soa_tiled, polar4_gemm_soa_4x4 */
+    enum { GM = 5, GN = 5, GNB = 17 }; /* non-multiples of 4 + odd block count for tail coverage */
+    static int16_t wh[GM][GNB], gbh[GN][GNB];
+    static uint8_t wq[GM][GNB * SBP4_BYTES], gbq[GN][GNB * SBP4_BYTES];
+    sbp4_soa_t W_rows[GM], B_rows[GN];
+    for (size_t r = 0; r < GM; ++r) {
+        W_rows[r].hdrs = wh[r]; W_rows[r].qs = wq[r]; W_rows[r].n_blocks = GNB;
+        for (size_t b = 0; b < GNB; ++b) {
+            wh[r][b] = (int16_t)((r + b) % 5 - 2);
+            for (size_t i = 0; i < SBP4_BYTES; ++i)
+                wq[r][b * SBP4_BYTES + i] = (uint8_t)((r * 13 + b * 7 + i * 3) & 0xFFu);
+        }
+    }
+    for (size_t c = 0; c < GN; ++c) {
+        B_rows[c].hdrs = gbh[c]; B_rows[c].qs = gbq[c]; B_rows[c].n_blocks = GNB;
+        for (size_t b = 0; b < GNB; ++b) {
+            gbh[c][b] = (int16_t)((c * 3 + b) % 7 - 3);
+            for (size_t i = 0; i < SBP4_BYTES; ++i)
+                gbq[c][b * SBP4_BYTES + i] = (uint8_t)((c * 17 + b * 5 + i * 11) & 0xFFu);
+        }
+    }
+    sbp4_dot_res_t y_s[GM], y_p[GM], Y_p[GM * GN];
+    sbp4_gemv_soa_tiled(W_rows, GM, &B_rows[0], y_s);
+    polar4_gemv_soa_tiled(W_rows, GM, &B_rows[0], y_p);
+    polar4_gemm_soa_4x4(W_rows, GM, B_rows, GN, Y_p);
+    for (size_t r = 0; r < GM; ++r) {
+        sbp4_dot_res_t rs = sbp4_dot_soa_tiled(&W_rows[r], &B_rows[0]);
+        sbp4_dot_res_t rp = polar4_dot_soa_tiled(&W_rows[r], &B_rows[0]);
+        assert(y_s[r].delta_sum == rs.delta_sum && y_s[r].scale_sum == rs.scale_sum);
+        assert(y_p[r].delta_sum == rp.delta_sum && y_p[r].scale_sum == rp.scale_sum);
+        for (size_t c = 0; c < GN; ++c) {
+            sbp4_dot_res_t rm = polar4_dot_soa_tiled(&W_rows[r], &B_rows[c]);
+            assert(Y_p[r * GN + c].delta_sum == rm.delta_sum && Y_p[r * GN + c].scale_sum == rm.scale_sum);
+        }
+    }
+    printf("PASS [5/5] sbp4_gemv_soa_tiled, polar4_gemv_soa_tiled, polar4_gemm_soa_4x4: 0-LSB exact\n");
+
     (void)sink;
     return 0;
 }
