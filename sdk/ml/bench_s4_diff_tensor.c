@@ -187,29 +187,6 @@ static void m_pack_p07l(model_t *m) {
     }
 }
 
-/* Direct packed P07L 18-byte sbp4_blk32_t dot product aligned to 8-bit scale (zero 8-bit unpack!) */
-static inline int32_t p07l_dot_blk32_aligned(const sbp4_blk32_t *w_blks, const sbp4_blk32_t *z_blks) {
-    int32_t total = 0;
-    for (uint32_t b = 0u; b < N_BLKS; b++) {
-        uint32_t bw = ((uint32_t)(uint16_t)w_blks[b].s >> 12) & 0x0Fu;
-        uint32_t bz = ((uint32_t)(uint16_t)z_blks[b].s >> 12) & 0x0Fu;
-        int32_t bacc = 0;
-        for (uint32_t i = 0u; i < SBP4_QK; i++) {
-            uint8_t wn = sbp4_get(&w_blks[b], i);
-            uint8_t zn = sbp4_get(&z_blks[b], i);
-            int ws = (wn >= SBP4_MSB) ? 0 : 1;
-            int zs = (zn >= SBP4_MSB) ? 0 : 1;
-            int32_t wm = ws ? (int32_t)(7u - wn) : (int32_t)(wn - SBP4_MSB);
-            int32_t zm = zs ? (int32_t)(7u - zn) : (int32_t)(zn - SBP4_MSB);
-            int32_t p = wm * zm;
-            bacc += (ws ^ zs) ? -p : p;
-        }
-        uint32_t sh = bw + bz;
-        total += (sh > 0u) ? (bacc << sh) : bacc;
-    }
-    return total;
-}
-
 /* Forward using ONLY existing repo SBP8 CNN/RNN/ML functions */
 static void m_forward(model_t *m, const uint16_t *ctx4, int add_noise, int use_q4,
                       uint8_t *z_out, int32_t *raw_scores) {
@@ -280,8 +257,8 @@ static void m_forward(model_t *m, const uint16_t *ctx4, int add_noise, int use_q
         p07l_pack_s8_row(z, z_q4);
 #pragma omp parallel for schedule(static) if(m->V >= 1024u)
         for (uint32_t v = 1u; v < m->V; v++) {
-            int32_t acc = p07l_dot_blk32_aligned(&m->W_out_q4[v * N_BLKS], z_q4);
-            raw_scores[v] = sbp_u_align_delta(acc, m->beta_wout + m->beta_act, b_max, SB_Q);
+            sbp4_dot_res_t r = sbp4_dot_blocks_p07l(&m->W_out_q4[v * N_BLKS], z_q4, N_BLKS);
+            raw_scores[v] = sbp_u_align_delta(r.delta_sum, m->beta_wout + m->beta_act, b_max, SB_Q);
         }
     }
 }

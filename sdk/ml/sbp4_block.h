@@ -180,6 +180,39 @@ static inline sbp4_dot_res_t sbp4_dot_blocks(const sbp4_blk32_t *A, const sbp4_b
     return r;
 }
 
+/* P07L header field extractors (hdr_pack(base_id, s_off) = base_id * 4096 + s_off) */
+static inline uint32_t p07l_hdr_base_id(int16_t hdr) {
+    return ((uint32_t)(uint16_t)hdr >> 12) & 0x0Fu;
+}
+static inline uint32_t p07l_hdr_s_off(int16_t hdr) {
+    return (uint32_t)(uint16_t)hdr & 0x0FFFu;
+}
+
+/* Direct packed P07L 18-byte sbp4_blk32_t linear dot product (zero 8-bit unpack).
+ * Separates hdr_base_id (shift exponent) from hdr_s_off (scale offset). */
+static inline sbp4_dot_res_t sbp4_dot_blocks_p07l(const sbp4_blk32_t *A, const sbp4_blk32_t *B, size_t n_blocks) {
+    sbp4_dot_res_t r = { 0, 0 };
+    for (size_t b = 0u; b < n_blocks; ++b) {
+        uint32_t ba = p07l_hdr_base_id(A[b].s);
+        uint32_t bb = p07l_hdr_base_id(B[b].s);
+        r.scale_sum += (int32_t)p07l_hdr_s_off(A[b].s) + (int32_t)p07l_hdr_s_off(B[b].s);
+        int32_t bacc = 0;
+        for (uint32_t i = 0u; i < SBP4_QK; ++i) {
+            uint8_t wn = sbp4_get(&A[b], i);
+            uint8_t zn = sbp4_get(&B[b], i);
+            int ws = (wn >= SBP4_MSB) ? 0 : 1;
+            int zs = (zn >= SBP4_MSB) ? 0 : 1;
+            int32_t wm = ws ? (int32_t)(7u - wn) : (int32_t)(wn - SBP4_MSB);
+            int32_t zm = zs ? (int32_t)(7u - zn) : (int32_t)(zn - SBP4_MSB);
+            int32_t p = wm * zm;
+            bacc += (ws ^ zs) ? -p : p;
+        }
+        uint32_t sh = ba + bb;
+        r.delta_sum += (sh > 0u) ? (bacc << sh) : bacc;
+    }
+    return r;
+}
+
 /* Polar4 (2:2) exact block turn (32 elements in 16 bytes, wrap-free mod 4) */
 static inline void polar4_turn_block(const sbp4_blk32_t *in, uint8_t dth, sbp4_blk32_t *out) {
     uint8_t dt = (uint8_t)(dth & 0x03u);
