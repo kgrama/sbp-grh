@@ -13,10 +13,14 @@
 /* ========================================================================= */
 
 static inline uint32_t sbp_ml_gate_sig8(uint8_t x) {
-    return SBP_ML_SBP8_MSB + ((uint32_t)x >> 2);
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp8();
+    uint32_t off_w = SBP_ML_SBP8_MSB + ((uint32_t)x >> 2);
+    return sbp_ai_off_to_geo(&f, off_w);
 }
 static inline uint32_t sbp_ml_gate_sig16(uint16_t x) {
-    return SBP_ML_SBP16_MSB + ((uint32_t)x >> 2);
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+    uint32_t off_w = SBP_ML_SBP16_MSB + ((uint32_t)x >> 2);
+    return sbp_ai_off_to_geo(&f, off_w);
 }
 
 /* ========================================================================= */

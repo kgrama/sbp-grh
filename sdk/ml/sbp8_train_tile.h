@@ -96,14 +96,19 @@ static inline void sbp8_train_bwd_w_tile(const int32_t *dy, const uint8_t *x,
     }
 }
 
-/* Pure-integer SBP8 SGD update: W -= dW >> lr_shift (zero float LR, clamped finite) */
+/* Pure-SBP8 SGD update via unified P00F vadd (sbp_ai_lin_sub, zero float LR) */
 static inline void sbp8_train_sgd_step(uint8_t *W, const int32_t *dw_acc,
                                        size_t count, uint32_t lr_shift) {
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp8();
+    int32_t beta = 0;
     for (size_t i = 0u; i < count; ++i) {
-        int32_t w = sbp8_tr_to_disp(W[i]);
         int32_t g = dw_acc[i];
         int32_t step = (g < 0) ? -((-g) >> lr_shift) : (g >> lr_shift);
-        W[i] = sbp8_tr_from_disp(w - step);
+        uint32_t step_w = sbp8_tr_from_disp(step);
+        uint32_t w_new = sbp_ai_lin_sub(&f, (uint32_t)W[i], step_w, &beta);
+        if (w_new < 2u) w_new = 2u;
+        if (w_new > 253u) w_new = 253u;
+        W[i] = (uint8_t)w_new;
     }
 }
 

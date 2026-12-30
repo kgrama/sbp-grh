@@ -368,8 +368,8 @@ static inline void sbp4_gemm_soa_4x4(const sbp4_soa_t *W_rows, size_t M,
                                      const sbp4_soa_t *B_rows, size_t N,
                                      sbp4_dot_res_t *Y) {
     const size_t n_blocks = W_rows[0].n_blocks;
-    const size_t total_blocks = n_blocks;
-    (void)total_blocks;
+    const size_t total_bytes = n_blocks * SBP4_BYTES;
+    (void)total_bytes;
     size_t m = 0u;
 #if defined(__AVX2__)
     const __m256i lo_mask = _mm256_set1_epi8(0x0F);

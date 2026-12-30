@@ -69,7 +69,8 @@ static inline sbp_vec_t sbp_v_sel(sbp_vec_t t, sbp_vec_t f, sbp_vec_t m) { retur
 #endif
 
 static inline sbp_ai_fmt_t sbp_ai_fmt_sbp4(void) {
-    sbp_ai_fmt_t f = { 0x0008u, 0x000Cu, 0x000Fu, 0x000Du, 4u, 4u };
+    /* field order: { msb, one, q, gap, mask, top } */
+    sbp_ai_fmt_t f = { 0x0008u, 0x000Cu, 0x0004u, 0x0004u, 0x000Fu, 0x000Du };
     return f;
 }
 
