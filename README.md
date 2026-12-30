@@ -1,78 +1,61 @@
-# SBP — Sign By Position
+# SBP — One Universal Rebase-Aware Adder
 
-**SBP (Sign By Position)** is a unified, **float-free, whole-number arithmetic system** spanning **formal proofs, chip RTL, embedded robotics, cryptography, AI/ML, physics simulations, and finance** — all built on the same mirror-relative integer word and formally verified in **Coq / Rocq 9.1.1** (`engine/`).
+**SBP (Sign By Position)** replaces separate integer, floating-point, transcendental, and FMA units with **one universal rebase-aware adder** (`sdk/ml/sbp_ai_kernel.h` / `sbp_uop_delta` / `sbp_vec_t`), formally verified in **Coq / Rocq 9.1.1** (`engine/`, **516 modules**, zero `Admitted` and zero custom axioms in `engine/`).
 
-This repository holds the full stack plus the static GitHub Pages documentation and interactive WebAssembly lab suite:
+One code path compiles identically to **AVX2 (8-lane)**, **WebAssembly SIMD128 (4-lane)**, **scalar**, and lowered **Verilog RTL** (`0` multipliers, `0` shifters, `0` DSP/BRAM).
 
-- **Formal Proofs (`engine/`)** — **500** Rocq 9.1.1 modules covering number lines, Two Readings, Polar mirror cylinders, geometry, algebra, matrix multiplication, physics/biology/AI cylinders, universal solver witnesses, and analytic/spectral theory.
-- **Hardware & RTL (`riscv/`, `arduino/`)** — Coq→Verilog lowered single-adder core (`0` multipliers, `0` shifters, `0` DSP/BRAM), `4×4` polar/PDE systolic array with constant-step `±Q` rebase, and zero-FPU microcontroller kinematics (`ATtiny85` to `Pi 5` / `ESP32`).
-- **Multi-Language SDKs & SIMD (`sdk/`)** — Zero-dependency C11, C++17, Rust, Go, Java, and JS across Core, Two Readings, Science Cylinders, AI Cylinders (`P07B`), AVX2 / WASM SIMD128 batch kernels, freestanding `wasm32`, and WebGPU.
-- **Interactive Labs** — Physics, chemistry, biology, fluids & gravity (`sim-domains.html`), robots, drones, Piezo, PLL & FOC (`sbp-arduino.html`), SHA-256 via PDE & Falcon ring (`sbp-crypto.html`), Hardware Core (`sbp-microcode.html`), Systolic Array (`sbp-systolic.html`), AI & Models (`index.html#llm`), and Finance (`sbp-finances.html`).
-- **Statement Cards, Papers & Monographs (`cards/`, `papers/`)** — **8** explainers, **72** statement cards, workbooks, flowcharts, LaTeX sources, and compiled PDFs mechanically audited with `coqtop` (`About` and `Print Assumptions`).
+## Quick Links
 
-## Repository Layout
+1. **Try Live 8-Demo WASM AI Lab:** [`sbp-ai-demo.html`](sbp-ai-demo.html) / `index.html#ai-demo` (**12 KB** freestanding `wasm32 -msimd128`, zero Emscripten, zero libc, zero float)
+2. **Inspect the Single Adder Code:** [`sdk/ml/sbp_ai_kernel.h`](sdk/ml/sbp_ai_kernel.h) & [`sdk/ml/sbp_ai_cylinders_simd.h`](sdk/ml/sbp_ai_cylinders_simd.h)
+3. **Open Verified Proof Map:** `index.html#engine/fractal/P00F_TwoReadings` ([`engine/P00F_TwoReadings.v`](engine/P00F_TwoReadings.v), [`engine/P07B_AICylinders.v`](engine/P07B_AICylinders.v), [`engine/P07J_SuperblockScale.v`](engine/P07J_SuperblockScale.v)–[`engine/P07P_SBP8Polar8SNR.v`](engine/P07P_SBP8Polar8SNR.v))
 
-- `engine/` — **500 pure-math `.v` modules** (`engine/_CoqProject`, `engine/README.md`): 1D number lines (`N01`–`N33`), core cylinders & Two Readings (`P00*`, including `P00F_TwoReadings.v`, `P00J_PolarMirrorCylinder.v`, `P00X_TensorGeometryCylinder.v`, `P00Y_AlphaFoldCylinder.v`, `P00Z_SimCylinders.v`), master cylinders and polyhedra (`P01`–`P07`, including `P07B_AICylinders.v` for 8 verified AI operator cylinders), analytic/spectral core (`P85*`, `P87*`), conjecture pinpoints (`P108`–`P119`), universal solver witnesses (`P120`–`P120g`, audited by `engine/audit_assumptions.sh`), and explicit card closures (`P201`–`P204`). Zero `Admitted`, zero custom `Axiom`, zero `Parameter`, zero `Conjecture`.
-- `cards/` — **8 top-level SBP Explainer cards**, **72 numbered statement cards** (validated by `build_cards.py`), and the standalone NS-ERH monograph (`cards/special-ns-erh.json`).
-- `papers/` and `papers/cards/` — Generated per-card workbooks (`*-workbook.html`), dependency flowcharts (`*-flowchart.html`), LaTeX sources (`*.tex`), compiled PDFs (`*.pdf`), and companion papers/monographs.
-- `index.html` — Static GitHub Pages entry point built from `map_template.html` by `build_index.py`, listing all 8 explainers, 72 cards, cited Coq declarations with `Print Assumptions` status, and all 500 engine modules. All internal links are relative (`.nojekyll` is present for static hosting).
-- `sdk/` and `sdk.html` — Multi-language **SBP 4–64-bit Number System SDK** (zero-dependency C11, C++17, Rust, Go 1.22+, Java 21+, and JavaScript ES module), including:
-  - **Two Readings (`sdk/*/two_readings.*`)** with halve-and-square error reduction and AVX2 / WASM SIMD128 / scalar batch kernels (`sdk/c/sbp_two_readings.h`).
-  - **Science & Simulation Cylinders (`sdk/science/`)** across all 6 languages (`P00Z_SimCylinders.v` + `sim_cylinders.wasm`).
-  - **AI & ML Cylinders (`sdk/ml/`)** — verified `P07B_AICylinders.v` pure 32-bit C header (`sbp_ai_cylinders.h`), batch SIMD kernels (`sbp_ai_cylinders_simd.h`: AVX2 8/32-lane, WASM SIMD128 4/16-lane, scalar fallback for `dot`, `GEMV`, `GEMM`, `SBP8`, `Polar8`, `Softmax`, `RMSNorm`, `ReLU`, `RoPE`), plus `sbp_cnn_rnn.h` and `sbp_ml.h`.
-  - **Freestanding WebAssembly (`sdk/wasm/`)** compiled with `-msimd128 -nostdlib` (`protostar_mhd.wasm`, `fusion_fieldlines.wasm`, `chem_suite.wasm`, `md_sbp.wasm`, `fluid_kerr.wasm`, `piezo_sbp.wasm`, `crypto_sbp.wasm`, `sim_cylinders.wasm`).
-- **Interactive Pages:**
-  - `sim-domains.html` — **10 physics, chemistry, biology, fluid & gravity labs** (Baby Star Collapse `100×100`, Fusion Donut W7-X/Tokamak, Chain Reaction Kinetics, Gray-Scott Pattern Dish, 2D Quantum Wave, Bouncing Atoms `3,000` zero-float MD, Acid & Enzymes, AlphaFold Protein Fold, Fluid Flow Tunnel `144×96`, Kerr Black Hole 9-Body).
-  - `sbp-arduino.html` — **Robots & Chips** (7 interactive labs: 2-Joint Arm, Dual-Arm SCARA, 3-Arm Delta, Quadcopter Mixer, plus zero-float `piezo_sbp.wasm` **Piezo Actuator**, **PLL Clock Sync**, and **BLDC FOC Drone Motor**).
-  - `sbp-crypto.html` — **Cryptography** (zero-float `crypto_sbp.wasm`, `5.7 KB`: exact FIPS 180-4 **SHA-256** 64-round avalanche vs. linear heat PDE, and toy-scale `n=32, q=12289` **Falcon** cyclotomic ring signature verifier).
-  - `sbp-microcode.html` — **Hardware Core** (single shared mirror adder `sbp_mirror_adder_lowered.v` / `sbp_rebasing_mirror_adder_lowered.v`, 0 multipliers, 0 shifters, 0 DSP/BRAM).
-  - `sbp-systolic.html` — **Systolic Array** (`4×4` polar/PDE grid with constant-step `±Q` rebase and 32-bit `LIN` physics tile).
-  - `sbp-finances.html` — **Financial math** examples and comparisons.
-- `archive/` — Historical Lean 4 `grh-lean` skeleton map (`archive/index-lean-map.html`, plus legacy `build.py` / `template.html`; text from [grh-lean](https://github.com/lsernau/grh-lean) is Apache 2.0, Copyright 2026 Anthropic, PBC).
+## Measured 1-Thread CPU Benchmarks
 
-## Key Verified Benchmarks (`gcc -O2 -march=native`, single-threaded)
+Measured single-threaded (`cc -O2 -march=native`) against system **`llama.cpp / ggml 0.9.7`** (`libggml-cpu.so`) and **`PyTorch 2.9.1+cu128`**. `vLLM` is not installed locally.
 
-| Kernel | Size | Measured Time | Reference |
-| :--- | :--- | ---: | :--- |
-| **SBP8 AVX2 GEMV** (`uint8_t`, 32-lane) | `128×512` | **`6.75 µs`** | `6.97×` vs. plain `f16` loop (`47.05 µs`) |
-| **SBP8 AVX2 GEMM** (`uint8_t`, 32-lane) | `128×512 × 128×512` | **`0.78 ms`** | `7.76×` vs. plain `f16` loop (`6.05 ms`) |
-| **SBP16 AVX2 GEMV** (`uint32_t`, 8-lane) | `128×512` | **`20.32 µs`** | `2.32×` vs. plain `f16` (`47.05 µs`) / `2.09×` vs. `f32` (`42.43 µs`) |
-| **SBP16 AVX2 GEMM** (`uint32_t`, 8-lane) | `128×512 × 128×512` | **`2.63 ms`** | `2.30×` vs. plain `f16` (`6.05 ms`) / `2.08×` vs. `f32` (`5.46 ms`) |
-| **Polar8 (`4:4`) Phase Turn** (32-lane) | `65,536` elements | **`1.11 µs`** | `59.15 GE/s`, exact wrap-free `S¹` |
+| Op (1-thread CPU) | SBP (`sdk/ml/` AVX2) | `llama.cpp / ggml 0.9.7` | `PyTorch 2.9.1` |
+| :--- | ---: | ---: | ---: |
+| **RoPE 4,096** | **`Polar8` 0.07 µs · `Polar16` 0.14 µs** (0 drift) | — | `f32` 10.69 µs |
+| **RMSNorm-scale 4,096** | **`SBP16` 0.43 µs** (scale step) | `F32` 3.53 µs (full norm) | `f32` 12.59 µs (full norm) |
+| **SiLU 4,096** | **`SBP16` 0.95 µs** | `F32` 1.51 µs | `f32` 4.44 µs |
+| **SwiGLU 4,096** | **`SBP16` 1.24 µs** | — | `f32` 6.36 µs |
+| **Softmax 4,096** | **`SBP16` 1.65 µs** | `F32` 4.25 µs | `f32` 4.36 µs |
+| **GEMV 128×512** | `SBP8` 6.16 µs · `SBP16` 11.36 µs | `Q8_0` **2.86 µs** · `F16` 2.96 µs · `Q4_0` 3.63 µs | `f32` 8.16 µs · `bf16` 11.68 µs · `f16` 16.05 µs |
+| **GEMM 128×512×128** | `SBP8` 785.37 µs · `SBP16` 1,474.01 µs | `F32` **176.46 µs** · `Q8_0` 203.88 µs · `Q4_0` 246.29 µs | `f32` 193.04 µs · `f16` 1,107.15 µs · `bf16` 1,343.54 µs |
+| **4-bit `SBP4` / `Q4_0`** | 4.50 bpe (18 B/32) · 5.7 GOPS WASM SIMD128 | 4.50 bpe (18 B/32, FP16 scale) | — |
 
-## Screenshots
+## What Runs on the Single Adder
 
-Captured from the built `index.html` served locally (headless Firefox, 1600×1000).
+- **AI Demos (`sbp-ai-demo.html`, `assets/wasm/sbp_ai_demo.wasm`):** 8 looped 50M-equivalent demos using `SBP8`+`Polar8` training (`[2, 253]`, zero sentinels) and `SBP4`+`Polar4` inference (4.50 bpe):
+  1. Fractal Tokenizer + Radix Prefix KV + FlashAttention
+  2. Oracle + Self-MTP (8 slots) + Affine Align + Guardrail
+  3. MoE Router + AltUp + Sparse Draft
+  4. Looped CNN / Conv-Mixer
+  5. Looped RNN / GRU + PolarSSM (0 phase drift)
+  6. Vision Tower (live 16×16 drawable canvas → 4×4 patches)
+  7. Audio Tower (64-sample waveform → quarter-turn DFT spectrum, 0 drift)
+  8. Image Recognition (4-shape `SBP4` SIMD128 classifier + guardrail margin)
+- **AI & ML SDK (`sdk/ml/`):** `sbp_ai_kernel.h` (`gemm`/`gemv`, `softmax`, `rmsnorm_scale`, `relu`, `gate_comp`, `gru_blend`, `rope`, `opt_update`, `sigmoid`, `tanh`, `silu`, `swiglu`, `gelu`, `leaky_relu`), `sbp4_block.h`, `sbp4_tiled.h`, `sbp8_train_tile.h`, `sbp_fractal_tok.h`, plus Rust/Go/Java/JS ports.
+- **Hardware & RTL (`riscv/`, `arduino/`):** Coq→Verilog lowered single mirror adder (`sbp_mirror_adder_lowered.v`, `sbp_rebasing_mirror_adder_lowered.v`), `4×4` systolic array (`sbp-systolic.html`), zero-FPU robotics (`sbp-arduino.html`).
+- **Science, Crypto & Formal Proofs:** 10 freestanding WASM physics/chem/bio/fluid labs (`sim-domains.html`), SHA-256 & Falcon ring lab (`sbp-crypto.html`), and **516 Rocq 9.1.1 modules** (`engine/`), including `P07P_SBP8Polar8SNR.v`, `N35_TQOrbitLine.v`, `P205_LanglandsSpecialCases.v`, and `P206_BlochSpinSurface.v`.
 
-**Fractal View (default tab).** The core — P00 foundations (31 modules), N number lines (50), P01–P10 cylinders & polyhedra (20) — is drawn as a seed of three rings. Each module above the core is a copy of the seed with the core modules it reuses lit, orbited by copies of the modules it builds on. The right half shows the selected module's core reuse, cards and Coq source.
-
-![Fractal View at the engine level: the core seed and the 16 top modules](docs/screenshots/01-main-dashboard.png)
-
-![Fractal View opened on P108w_PrimeBlowupFilterErh, with its cards in the right half](docs/screenshots/02-fractal-view.png)
-
-**Statements.** Explainers and statement cards, filterable by Coq status, cluster and module.
-
-![Statements tab](docs/screenshots/03-statements.png)
-
-**Monographs & Papers.** Flagship and suite monographs, classical hand-solved papers, with PDF, workbook, flowchart and Coq links.
-
-![Monographs & Papers tab](docs/screenshots/04-monographs-papers.png)
-
-Deep link to any module in the Fractal View: `index.html#fractal/<Module>`.
-
-## Hosting & Rebuilding
-
-To host on GitHub Pages, enable GitHub Pages from the repository root (`/`).
-
-To rebuild the Coq engine, audit assumptions, regenerate cards/PDFs, and rebuild `index.html`:
+## Rebuilding
 
 ```bash
+# 1. Coq / Rocq engine & audit
 cd engine && make -j12 && make audit
-cd .. && python3 build_cards.py && python3 build_index.py
-```
 
-Pass `--no-pdf` to `build_cards.py` to skip the Docker `texlive/texlive` (`--user 1000:1000`) PDF build and emit HTML/TeX only.
+# 2. Freestanding WASM SIMD128 AI demos (12 KB)
+clang --target=wasm32 -msimd128 -O2 -nostdlib -Wall -Wextra \
+  -I sdk/ml/wasm_compat -I sdk/ml -I sdk \
+  -Wl,--no-entry -Wl,--export-dynamic -Wl,--allow-undefined \
+  -o assets/wasm/sbp_ai_demo.wasm sdk/ml/sbp_ai_demo_wasm.c
+
+# 3. Cards & GitHub Pages site
+python3 build_cards.py --no-pdf && python3 build_index.py
+```
 
 ## License
 
-The files written for this repository are under `LICENSE.md`: the PolyForm Noncommercial License 1.0.0 with its patent license and patent defense sections removed, and modified to state explicitly that AI/ML model training is a commercial use (not permitted without a separate written license). No patent license is granted. Text taken from other repositories keeps the license of its source, as stated above.
+The files written for this repository are under `LICENSE.md`: the PolyForm Noncommercial License 1.0.0 with its patent license and patent defense sections removed, and modified to state explicitly that AI/ML model training is a commercial use (not permitted without a separate written license). No patent license is granted. Text taken from other repositories keeps the license of its source.
