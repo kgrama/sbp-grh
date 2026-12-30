@@ -52,11 +52,14 @@ static inline uint16_t sbp_clamped_swiglu_sbp16(uint16_t x, uint16_t g,
     uint16_t gc = sbp_clamp_sbp16(g, g_lo, g_hi);
     uint16_t xc = sbp_clamp_sbp16(x, x_lo, x_hi);
     uint16_t sg = sbp_ml_silu_sbp16(gc, beta);
+    if (sbp_ai_is_sentinel(&f, (uint32_t)sg) || sg == f.msb) return (uint16_t)f.msb;
     uint32_t xp1 = sbp_ai_lin_add(&f, (uint32_t)xc, f.msb + 1u, beta);
     uint32_t sg_mag = (sg < f.msb) ? (f.mask - sg) : sg;
+    if (sg_mag > f.top - f.gap) sg_mag = f.top - f.gap;
     uint32_t sg_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)sg_mag);
     uint32_t res = sbp_k_scale_signed_geo(&f, xp1, sg_geo, beta);
-    return (uint16_t)((sg < f.msb && !sbp_ai_is_sentinel(&f, res)) ? (f.mask - res) : res);
+    if (res == f.msb || sbp_ai_is_sentinel(&f, res)) return (uint16_t)res;
+    return (uint16_t)((sg < f.msb) ? (f.mask - res) : res);
 }
 
 /* 3. Partial RoPE pairing helpers (split-half NEOX/MROPE vs adjacent NORM) */

@@ -1,6 +1,6 @@
 (* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
    Copyright (c) 2026 kgrama. No patent license is granted. *)
-(** * P07J_SuperblockScale.v — Superblock-Scale Number-Line Arithmetic.
+(** * P09J_SuperblockScale.v — Superblock-Scale Number-Line Arithmetic.
  *
  *  Treats the SBP base multiple [Q] as a superblock scale.
  *  A number at dissimilar scale is represented by [(d, s) : sb_num], where:
@@ -42,7 +42,7 @@ Record sb_num : Type := mk_sb {
   sb_scale : Z    (* superblock scale index *)
 }.
 
-Section P07J_SuperblockScale.
+Section P09J_SuperblockScale.
 
   Variable Q : Z.      (* base / superblock stride, e.g. 2^LIN *)
   Variable M : Z.      (* mirror anchor: MSB for linear, ONE for geometric *)
@@ -382,7 +382,7 @@ Section P07J_SuperblockScale.
     lia.
   Qed.
 
-End P07J_SuperblockScale.
+End P09J_SuperblockScale.
 
 (* ------------------------------------------------------------------------- *)
 (* 8. Unified Single-Primitive Dispatch (SBP16, SBP8, Polar16, Polar8)       *)

@@ -27,7 +27,12 @@ Measured single-threaded (`cc -O2 -march=native`) against system **`llama.cpp / 
 
 ## What Runs on the Single Adder
 
-- **AI Demos (`sbp-ai-demo.html`, `assets/wasm/sbp_ai_demo.wasm`):** 8 looped 50M-equivalent demos using `SBP8`+`Polar8` training (`[2, 253]`, zero sentinels) and `SBP4`+`Polar4` inference (4.50 bpe):
+- **50.05M-Param `S4` Hybrid (`diff0 → cnn0 → rnn0 → c0(KV0)`, TinyShakespeare `1.0M` train / `111.5K` val, 1 CPU thread, 0 float, 0 GPU):**
+  - `Polar8 (7:1)` 8-bit: **`50.05%`** top-1 · **`1.904 nats`** (`2.747 BPC`, ppl `6.7`) · `47.73 MB` · **`41.7 ms` train** (`24.1 M tok/s`)
+  - `P07L` 4.50-bpe 4-bit: **`49.90%`** top-1 (`-0.15 pt`) · **`1.917 nats`** (`2.765 BPC`, ppl `6.8`) · **`26.85 MB`** (`1.78×` smaller)
+  - Formal proofs: `P07Q_FractalCNNTokenizer.v`, `P07R_FractalCNNTraining.v`, `P07S_Looped7LayerModel.v`, `P07T_S4RepoPipelineFix.v`, `P07U_SGDToAdamWHandoff.v`, `P07V_SBPInferTrainUnified.v` (0 `Admitted`, 0 custom axioms); C headers: `sdk/ml/sbp_ftok_cnn.h`, `sdk/ml/bench_s4_native_wide.c`.
+  - Audited Llama-3-8B `bench_s4_native_wide.c` (`V=2048`, `D=128`, 0 `int16_t` shadow, 0 float/exp/log in train/gate, audit **`0 CRITICAL / 0 HIGH / 5 MEDIUM`**): `P71-8bit` Ep 3 best `val_nll=14.2490 nats` / `top1=4.95%` (Ep 4 rolled back via integer `ROLLBACK_ALL_LAYERS`); direct packed `P07L-4.5bpe` (`147,456 B`, `1.78×` smaller, zero unpack) `val_nll=7.4580 nats` (`2.911 BPC eq`, `ppl=1733.69`, `top1=3.48%`). Greedy decode currently repeats `','`.
+- **AI Demos (`sbp-ai-demo.html`, `assets/wasm/sbp_ai_demo.wasm`):** 9 demos (8 live WASM SIMD128 looped demos + Demo 9: 50.05M S4 Hybrid benchmark & sample viewer) using `SBP8`+`Polar8` training (`[2, 253]`, zero sentinels) and `SBP4`+`Polar4` inference (4.50 bpe):
   1. Fractal Tokenizer + Radix Prefix KV + FlashAttention
   2. Oracle + Self-MTP (8 slots) + Affine Align + Guardrail
   3. MoE Router + AltUp + Sparse Draft

@@ -55,7 +55,7 @@ static inline int32_t sbp_self_mtp_verify(sbp_self_mtp_t *m, const int32_t targe
     for (int32_t s = 0; s < SBP_SELF_MTP_SLOTS - 1; s++) {
         int32_t fed = m->tok_buf[s + 1];
         int32_t drf = m->draft_top1[s];
-        int32_t ok  = (fed == drf) ? (fed == target_top1[s]) : (drf == target_top1[s]);
+        int32_t ok  = (fed == drf && drf == target_top1[s]);
         if (ok) n_acc++;
         else break;
     }
@@ -64,7 +64,7 @@ static inline int32_t sbp_self_mtp_verify(sbp_self_mtp_t *m, const int32_t targe
     } else {
         m->rollback_pos = -1;
     }
-    m->count = sbp_self_mtp_next_count(1, m->active_slot);
+    m->count = sbp_self_mtp_next_count(0, m->active_slot);
     return n_acc;
 }
 

@@ -24,13 +24,17 @@ typedef struct {
 static inline sbp_argmax_margin_t sbp_guardrail_margin_u16(const uint16_t *logits, uint32_t n) {
     sbp_argmax_margin_t r = { -1, -1, 0, 0, 0 };
     if (!logits || n == 0u) return r;
-    int32_t i1 = 0, i2 = -1;
-    int32_t v1 = (int32_t)logits[0], v2 = -1;
-    for (uint32_t i = 1u; i < n; i++) {
-        int32_t v = (int32_t)logits[i];
-        if (v > v1) { v2 = v1; i2 = i1; v1 = v; i1 = (int32_t)i; }
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+    int32_t i1 = -1, i2 = -1;
+    int32_t v1 = 0, v2 = 0;
+    for (uint32_t i = 0u; i < n; i++) {
+        uint32_t u = (uint32_t)logits[i];
+        if (sbp_ai_is_sentinel(&f, u)) continue; /* never let NaN / +-INF / 0 win argmax */
+        int32_t v = (int32_t)u;
+        if (i1 < 0 || v > v1) { v2 = v1; i2 = i1; v1 = v; i1 = (int32_t)i; }
         else if (i2 < 0 || v > v2) { v2 = v; i2 = (int32_t)i; }
     }
+    if (i1 < 0) return r;
     r.top1_idx = i1; r.top2_idx = i2;
     r.top1_val = v1; r.top2_val = (i2 >= 0) ? v2 : v1;
     r.margin   = v1 - r.top2_val;

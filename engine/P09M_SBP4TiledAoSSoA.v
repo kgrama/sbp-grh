@@ -1,9 +1,9 @@
 (* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
    Copyright (c) 2026 kgrama. No patent license is granted. *)
-(** * P07M_SBP4TiledAoSSoA.v — Verified Tiled AoS/SoA Conversion & 4x4
+(** * P09M_SBP4TiledAoSSoA.v — Verified Tiled AoS/SoA Conversion & 4x4
  *  Weight-Reuse GEMM for SBP4 / Polar4 (2:2) Block 4 (4.50 bpe).
  *
- *  Directly extends [P07J_SuperblockScale] and [P07L_SBP4AdaptiveConvert].
+ *  Directly extends [P09J_SuperblockScale] and [P09L_SBP4AdaptiveConvert].
  *  Formalizes:
  *    1. Lossless AoS <-> SoA layout round-trip ([aos_soa_roundtrip],
  *       [soa_aos_roundtrip]).
@@ -21,7 +21,7 @@
 
 From Stdlib Require Import ZArith Lia List.
 Import ListNotations.
-From SBP Require Import P07J_SuperblockScale P07L_SBP4AdaptiveConvert.
+From SBP Require Import P09J_SuperblockScale P09L_SBP4AdaptiveConvert.
 
 Open Scope Z_scope.
 

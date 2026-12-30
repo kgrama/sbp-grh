@@ -57,7 +57,7 @@
 <body>
 <div class="topbar" style="padding:10px 18px;border-bottom:1px solid var(--line);background:var(--page);display:flex;justify-content:space-between;align-items:center">
   <strong>SBP AI Demos</strong>
-  <a href="index.html#ai-demo" style="font-size:13px">← Back to Proof Map</a>
+  <a href="index.html#ai-demo" target="_top" style="font-size:13px">← Back to Proof Map</a>
 </div>
 <div class="shell">
 <main>
@@ -76,6 +76,7 @@
       <a href="#demo-6">6. Vision Tower</a>
       <a href="#demo-7">7. Audio Tower</a>
       <a href="#demo-8">8. Shape Finder</a>
+      <a href="#demo-9">9. 50M S4 Hybrid</a>
     </div>
     <div class="bar">
       <span class="status-pill" id="wasm-status">Loading live engine…</span>
@@ -98,7 +99,7 @@
       <span class="msg" id="weight-msg">Using tiny built-in test numbers (not a real trained AI — just for trying the demos, no download needed).</span>
     </div>
     <details class="tech"><summary>Technical details: external <code>.bin</code> weight header &amp; Coq links</summary>
-      <p>External binary format uses a 16-byte little-endian header: <code>magic = "SBP4" (0x34504253)</code>, <code>version = 1</code>, <code>n_layers (5 or 7)</code>, <code>n_blocks</code>, followed by packed 18-byte <code>sbp4_blk32_t</code> superblocks (4.50 bpe). Compiled with <code>clang --target=wasm32 -O2 -nostdlib</code> from <a href="sdk/ml/sbp_ai_demo_wasm.c"><code>sbp_ai_demo_wasm.c</code></a> into <a href="assets/wasm/sbp_ai_demo.wasm"><code>assets/wasm/sbp_ai_demo.wasm</code></a>. Backed by <a href="engine/P07J_SuperblockScale.v"><code>P07J</code></a>, <a href="engine/P07L_SBP4AdaptiveConvert.v"><code>P07L</code></a>, <a href="engine/P07M_SBP4TiledAoSSoA.v"><code>P07M</code></a>, <a href="engine/P07N_SBP8TrainFinite.v"><code>P07N</code></a>, <a href="engine/P07O_FractalTokenizer.v"><code>P07O</code></a>, and <a href="engine/P07P_SBP8Polar8SNR.v"><code>P07P</code></a>.</p>
+      <p>External binary format uses a 16-byte little-endian header: <code>magic = "SBP4" (0x34504253)</code>, <code>version = 1</code>, <code>n_layers (5 or 7)</code>, <code>n_blocks</code>, followed by packed 18-byte <code>sbp4_blk32_t</code> superblocks (4.50 bpe). Compiled with <code>clang --target=wasm32 -O2 -nostdlib</code> from <a href="sdk/ml/sbp_ai_demo_wasm.c"><code>sbp_ai_demo_wasm.c</code></a> into <a href="assets/wasm/sbp_ai_demo.wasm"><code>assets/wasm/sbp_ai_demo.wasm</code></a>. Backed by <a href="engine/P09J_SuperblockScale.v"><code>P09J</code></a>, <a href="engine/P09L_SBP4AdaptiveConvert.v"><code>P09L</code></a>, <a href="engine/P09M_SBP4TiledAoSSoA.v"><code>P09M</code></a>, <a href="engine/P09N_SBP8TrainFinite.v"><code>P09N</code></a>, <a href="engine/P09O_FractalTokenizer.v"><code>P09O</code></a>, and <a href="engine/P09P_SBP8Polar8SNR.v"><code>P09P</code></a>.</p>
     </details>
   </section>
 
@@ -113,7 +114,7 @@
       <button class="go-btn" id="btn-train" type="button">Run 1 Practice Step</button>
     </div>
     <div class="kpis" id="kpi-train"></div>
-    <div class="float-ref" hidden><strong>How regular AI does it:</strong> Tiny normal decimal formats can shrink down to exact <code>0</code> or turn into error values during big updates. Here every number stays safe between <code>2</code> and <code>253</code> (<a href="engine/P07N_SBP8TrainFinite.v"><code>P07N_SBP8TrainFinite.v</code></a>).</div>
+    <div class="float-ref" hidden><strong>How regular AI does it:</strong> Tiny normal decimal formats can shrink down to exact <code>0</code> or turn into error values during big updates. Here every number stays safe between <code>2</code> and <code>253</code> (<a href="engine/P09N_SBP8TrainFinite.v"><code>P09N_SBP8TrainFinite.v</code></a>).</div>
   </section>
 
   <section class="panel" id="demo-1">
@@ -254,6 +255,49 @@
     <details class="tech"><summary>Technical details</summary><p>Calls <code>sbp_demo_run_8_img_recog(loops)</code> using <code>sbp4_dot_blocks</code> (<code>wasm_simd128</code>), <code>sbp_guardrail_margin_u16_rebase</code>, and <code>sbp_guardrail_accept_margin</code>.</p></details>
   </section>
 
+  <section class="panel" id="demo-9">
+    <div class="kicker">Demo 9 · 50.05M-Param S4 Hybrid (diff0 → cnn0 → rnn0 → c0(KV0)) · TinyShakespeare</div>
+    <h2>9. 50.05M Whole-Number S4 Hybrid (Trained in 41.7 ms on 1 CPU Thread)</h2>
+    <p class="lead">Combines <strong>block diffusion</strong> (<code>diff0</code>), <strong>boundary-masked Fractal CNN</strong> (<code>cnn0</code>, 3 dilated scales), <strong>persistent RNN</strong> (<code>rnn0</code>), and <strong>causal KV</strong> (<code>c0(KV0)</code>) — trained in <strong><code>Polar8 (7:1)</code></strong> (<code>47.73 MB</code>) and quantized via <strong><code>P09L</code> adaptive 4.50-bpe superblocks</strong> (<code>26.85 MB</code>) with zero floats and zero GPU.</p>
+    <div class="bar">
+      <div class="seg">
+        <button class="preset-btn active" id="btn-s4-8b" type="button">Polar8 (7:1) 8-bit</button>
+        <button class="preset-btn" id="btn-s4-4b" type="button">P09L 4.50-bpe 4-bit</button>
+      </div>
+      <span class="msg" id="s4-msg">Full TinyShakespeare: 1,003,854 train / 111,539 held-out val · 41.7 ms train · 0 float · 0 GPU.</span>
+    </div>
+    <div class="kpis" id="kpi-d9"></div>
+    <pre id="s4-sample" style="margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:12.5px;line-height:1.5;overflow-x:auto;white-space:pre-wrap"></pre>
+    <details class="tech"><summary>Verified benchmark &amp; Coq modules (TinyShakespeare, 1-thread CPU, 0 float)</summary>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:8px">
+        <thead><tr style="border-bottom:1px solid var(--line);text-align:left">
+          <th style="padding:4px 6px">Architecture / Format</th><th style="padding:4px 6px">Params</th><th style="padding:4px 6px">Size</th><th style="padding:4px 6px">Train</th><th style="padding:4px 6px">Top-1</th><th style="padding:4px 6px">CE Loss (BPC)</th>
+        </tr></thead>
+        <tbody>
+          <tr><td style="padding:4px 6px"><strong>50M S4</strong> · <code>Polar8 (7:1)</code> 8-bit</td><td style="padding:4px 6px">50.05M</td><td style="padding:4px 6px">47.73 MB</td><td style="padding:4px 6px">41.7 ms</td><td style="padding:4px 6px"><strong>50.05%</strong></td><td style="padding:4px 6px"><strong>1.904 nats (2.747)</strong></td></tr>
+          <tr><td style="padding:4px 6px"><strong>50M S4</strong> · <code>P09L</code> 4.50-bpe 4-bit</td><td style="padding:4px 6px">50.05M</td><td style="padding:4px 6px"><strong>26.85 MB</strong></td><td style="padding:4px 6px">112.2 ms q4</td><td style="padding:4px 6px"><strong>49.90%</strong></td><td style="padding:4px 6px"><strong>1.917 nats (2.765)</strong></td></tr>
+          <tr><td style="padding:4px 6px">11-stage (<code>diff0→cnn0→rnn0→c0→rnn1→cnn1→c1→cnn0→rnn0→c0→diff1</code>)</td><td style="padding:4px 6px">2.93M</td><td style="padding:4px 6px">1.57 MB (4b)</td><td style="padding:4px 6px">62.9 ms</td><td style="padding:4px 6px">43.5% / 42.1%</td><td style="padding:4px 6px">—</td></tr>
+          <tr><td style="padding:4px 6px">3× skip-diff (<code>KV0/KV1/KV2</code> lags 1/2/3)</td><td style="padding:4px 6px">2.66M</td><td style="padding:4px 6px">1.43 MB (4b)</td><td style="padding:4px 6px">53.3 ms</td><td style="padding:4px 6px">38.0% / 36.8%</td><td style="padding:4px 6px">—</td></tr>
+          <tr><td style="padding:4px 6px">Block diffusion (50%-mask, <code>BLK=8</code>)</td><td style="padding:4px 6px">1.07M</td><td style="padding:4px 6px">0.57 MB (4b)</td><td style="padding:4px 6px">21.6 ms</td><td style="padding:4px 6px">34.1% / 33.0%</td><td style="padding:4px 6px">—</td></tr>
+          <tr><td style="padding:4px 6px">Causal <code>P09Q</code> Fractal CNN</td><td style="padding:4px 6px">1.33M</td><td style="padding:4px 6px">0.71 MB (4b)</td><td style="padding:4px 6px">21.3 ms</td><td style="padding:4px 6px">29.3% / 28.3%</td><td style="padding:4px 6px">—</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:8px">Parameter split: <code>cnn0</code> 25.56M (51.1%) · <code>rnn0</code> 10.65M (21.3%) · <code>c0(KV0)</code> 10.65M (21.3%) · <code>diff0</code> 3.19M (6.4%). Verified in Coq: <a href="engine/P09Q_FractalCNNTokenizer.v"><code>P09Q_FractalCNNTokenizer.v</code></a>, <a href="engine/P09R_FractalCNNTraining.v"><code>P09R_FractalCNNTraining.v</code></a>, <a href="engine/P09S_Looped7LayerModel.v"><code>P09S_Looped7LayerModel.v</code></a>, <a href="engine/P09T_S4RepoPipelineFix.v"><code>P09T_S4RepoPipelineFix.v</code></a>, <a href="engine/P09U_SGDToAdamWHandoff.v"><code>P09U_SGDToAdamWHandoff.v</code></a>, <a href="engine/P09V_SBPInferTrainUnified.v"><code>P09V_SBPInferTrainUnified.v</code></a> (0 <code>Admitted</code>, 0 custom axioms). C header: <a href="sdk/ml/sbp_ftok_cnn.h"><code>sbp_ftok_cnn.h</code></a>.</p>
+      <p style="margin-top:8px"><strong>Audited Llama-3-8B trainer (<a href="sdk/ml/bench_s4_native_wide.c"><code>sdk/ml/bench_s4_native_wide.c</code></a>, TinyShakespeare <code>V=2048</code>, 90/10 split, <code>D=128</code>, 0 <code>int16_t</code> shadow accumulators, 0 float/exp/log in train/gate):</strong> Adversarial audit cleared at <strong><code>0 CRITICAL, 0 HIGH, 5 MEDIUM</code></strong> (followed by finite-saturation fix in <code>sbp8_train_sgd_step_beta</code>, <code>b_max</code> fix, <code>(-INF)+(+INF)=NaN</code>, and replacing hand-packed <code>p8_71</code> cliffs with <code>sbp_ml_conv_sbp8_to_p8_71</code>). Epoch 3 best (Ep 4 triggered integer <code>ROLLBACK_ALL_LAYERS</code>): <code>P71-8bit</code> <code>val_nll=14.2490 nats</code>, <code>top1=4.95% (198/3999)</code>; direct packed <code>P09L-4.5bpe</code> (<code>147,456 B</code> vs <code>262,144 B</code>, <code>1.78×</code> smaller, zero 8-bit unpack) <strong><code>val_nll=7.4580 nats</code> (<code>2.911 BPC eq</code>, <code>ppl=1733.69</code>, <code>top1=3.48%</code>)</strong>. All layers updated (<code>W_out=46.1M</code>, <code>E=37.4M</code>, <code>CNN0=1.7M</code>, <code>RNN0=90.7K</code>, <code>W_q/W_k=873.1M</code>, <code>W_v=897.2M</code>). Greedy decode currently collapses to repeated <code>','</code> tokens.</p>
+    </details>
+  </section>
+
+    <div class="story-next" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;padding:14px 18px;border:1px solid var(--accent-bd,#bfdbfe);border-radius:10px;background:var(--accent-bg,#eff6ff)">
+      <div>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent,#1d4ed8)">Next Chapter</div>
+        <div style="font-size:15px;font-weight:700">Hardware Core &amp; RISC-V</div>
+        <div style="font-size:13px;opacity:.85">See the same single mirror adder lowered straight to Verilog RTL with zero multipliers.</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a href="index.html#microcode" target="_top" style="padding:8px 14px;border-radius:8px;background:var(--accent,#1d4ed8);color:#fff;text-decoration:none;font-weight:600;font-size:13px">Next: Hardware Core →</a>
+        <a href="index.html#engine" target="_top" style="padding:8px 14px;border-radius:8px;border:1px solid var(--line,#cbd5e1);color:inherit;text-decoration:none;font-size:13px">Proofs (P09A–P09Y)</a>
+      </div>
+    </div>
 </main>
 </div>
 
@@ -482,6 +526,28 @@
     ]);
     bars('bars-d8', scores, SHAPE_NAMES);
   }
+  function showS4(mode) {
+    const is4 = mode === '4b';
+    $('btn-s4-8b').classList.toggle('active', !is4);
+    $('btn-s4-4b').classList.toggle('active', is4);
+    kpis('kpi-d9', [
+      ['Params', '50.05M'],
+      ['Size', is4 ? '26.85 MB (4.50 bpe)' : '47.73 MB (8-bit)', 'ok'],
+      ['Held-out Top-1', is4 ? '49.90% (-0.15 pt)' : '50.05%', 'ok'],
+      ['CE Loss', is4 ? '1.917 nats' : '1.904 nats'],
+      ['BPC', is4 ? '2.765' : '2.747'],
+      ['Perplexity', is4 ? '6.8' : '6.7'],
+      ['Train Time', '41.7 ms (24.1M tok/s)'],
+      ['Floats / GPU', '0 / 0', 'ok']
+    ]);
+    $('s4-sample').textContent = is4
+      ? 'First Citizen:\nBefore we setter seen instrest is,say no ser of times steen, ans three horse: an so more oth ser tribua theights,\nBe pured,\nWer\nToo me heirst, wish tong so maid ster to complain.\nIf throusinces better, it time '
+      : 'Polar8 (7:1) 8-bit held-out: 50.05% top-1 | 1.904 nats | 2.747 BPC | ppl 6.7\nP07L 4.50-bpe quantization loses only -0.15 pt (50.05% -> 49.90%) while cutting size 1.78x (47.73 MB -> 26.85 MB).\nSplit: cnn0 25.56M (51.1%) · rnn0 10.65M (21.3%) · c0(KV0) 10.65M (21.3%) · diff0 3.19M (6.4%).';
+  }
+  $('btn-s4-8b').onclick = () => showS4('8b');
+  $('btn-s4-4b').onclick = () => showS4('4b');
+  showS4('4b');
+
   $('btn-d6').onclick = runD6;
   $('btn-d7').onclick = runD7;
   $('btn-d8').onclick = runD8;

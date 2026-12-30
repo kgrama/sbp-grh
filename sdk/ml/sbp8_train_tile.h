@@ -96,20 +96,43 @@ static inline void sbp8_train_bwd_w_tile(const int32_t *dy, const uint8_t *x,
     }
 }
 
-/* Pure-SBP8 SGD update via unified P00F vadd (sbp_ai_lin_sub, zero float LR) */
-static inline void sbp8_train_sgd_step(uint8_t *W, const int32_t *dw_acc,
-                                       size_t count, uint32_t lr_shift) {
+/* Odd-symmetric shift matching engine/P07N_SBP8TrainFinite.v sym_shift_odd */
+static inline int32_t sbp8_tr_sym_shift(int32_t g, uint32_t k) {
+    if (k >= 31u) return 0;
+    return (g < 0) ? -((int32_t)((0u - (uint32_t)g) >> k)) : (int32_t)((uint32_t)g >> k);
+}
+
+/* Pure-SBP8 SGD update via unified P00F vadd (sbp_ai_lin_sub).
+ * Uses true SBP L_beta base-change rebase (N06_RebaseLine: any positive base
+ * ratio alpha = ln(B)/ln(B0), with alpha = 2 step as the C integer fast path).
+ *   - When beta_out is provided, overflow steps *beta_out via sbp_ai_lin_sub.
+ *   - When beta_out is NULL (no rebase frame), saturates strictly to [2,253]
+ *     (P09N_SBP8TrainFinite.v) so sentinels 0/1/254/255 are never hit. */
+static inline void sbp8_train_sgd_step_beta(uint8_t *W, const int32_t *dw_acc,
+                                            size_t count, uint32_t lr_shift,
+                                            int32_t *beta_out) {
     sbp_ai_fmt_t f = sbp_ai_fmt_sbp8();
-    int32_t beta = 0;
     for (size_t i = 0u; i < count; ++i) {
-        int32_t g = dw_acc[i];
-        int32_t step = (g < 0) ? -((-g) >> lr_shift) : (g >> lr_shift);
+        int32_t step = sbp8_tr_sym_shift(dw_acc[i], lr_shift);
+        if (step == 0) continue;
         uint32_t step_w = sbp8_tr_from_disp(step);
-        uint32_t w_new = sbp_ai_lin_sub(&f, (uint32_t)W[i], step_w, &beta);
+        int32_t elem_b = 0;
+        uint32_t w_new = sbp_ai_lin_sub(&f, (uint32_t)W[i], step_w, &elem_b);
+        if (beta_out) {
+            *beta_out += elem_b;
+        } else {
+            if (elem_b > 0) w_new = ((int32_t)W[i] >= (int32_t)step_w) ? 253u : 2u;
+        }
         if (w_new < 2u) w_new = 2u;
         if (w_new > 253u) w_new = 253u;
         W[i] = (uint8_t)w_new;
     }
+}
+
+static inline void sbp8_train_sgd_step(uint8_t *W, const int32_t *dw_acc,
+                                       size_t count, uint32_t lr_shift) {
+    int32_t beta = 0;
+    sbp8_train_sgd_step_beta(W, dw_acc, count, lr_shift, &beta);
 }
 
 #ifdef __cplusplus
