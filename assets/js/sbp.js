@@ -319,13 +319,13 @@ export function renderHome() {
     `<p class="lead">For fifty years, computers have patched together separate units for integers, floats, transcendentals, and FMA — wasting bits, silicon, and extra checks. One simpler rule replaces the patchwork: a <strong>single universal rebase-aware adder</strong> on a balanced whole-number line that stays fast, avoids subnormal cliffs, and rescales smoothly instead of crashing — driving AI/ML, Robotics, Physics Sims, Cryptography, and formal math proofs.</p>` +
     `<div class="paper-acts">` +
     `<a class="pdf-go" href="#sbp">How It Works →</a>` +
-    `<a class="paper-pill" href="#ai-demo">Try Live 8-Demo AI Lab</a>` +
+    `<a class="paper-pill" href="#ai-demo">Try Live 9-Demo AI Lab</a>` +
     `<a class="paper-pill" href="#home-benchmarks">See How It Performs</a>` +
     `</div>` +
     `<div class="stats bench-kpis">` +
     kpi("0 float", "Pure integer ALU", "Zero float, double, exp, sin, cos, sqrt, or divide") +
     kpi("1 op", "Universal kernel", "GEMM, GEMV, Softmax, RMSNorm, SiLU, SwiGLU, RoPE, GRU, Opt") +
-    kpi("12 KB", "Browser WASM SIMD128", "8 live looped demos, zero Emscripten, zero libc") +
+    kpi("12 KB", "Browser WASM SIMD128", "9 live demos (8 looped + 50M S4), zero Emscripten, zero libc") +
     kpi(`${DATA.modules.length} modules`, "Rocq 9.1.1 proofs", "Zero Admitted, zero custom axioms in engine/") +
     `</div>` +
     storyLead(`The whole idea fits in one picture: put every value on a single balanced line and let position do the work.`) +
@@ -357,15 +357,15 @@ export function renderHome() {
     storyLead(`Now that you have seen the rule and the proof, choose the path that matches what you want to explore next.`) +
     `<h2>Pick Your Next Chapter</h2>` +
     `<div class="entries">` +
-    entry("#ai-demo", "Try AI &amp; Live Demos", "Run 8 looped 50M-equivalent demos in browser WASM SIMD128 — Fractal Tokenizer, FlashAttn, Oracle, Self-MTP, MoE, AltUp, CNN, RNN, Vision, and Audio — or inspect <code>sdk/ml/sbp_ai_kernel.h</code>.") +
+    entry("#ai-demo", "Try AI &amp; Live Demos", "Run 9 live demos (8 looped + 50M S4) in browser WASM SIMD128 — Fractal Tokenizer, FlashAttn, Oracle, Self-MTP, MoE, AltUp, CNN, RNN, Vision, and Audio — or inspect <code>sdk/ml/sbp_ai_kernel.h</code>.") +
     entry("#microcode", "Simpler Hardware &amp; Robotics", "Coq-to-Verilog lowered single mirror adder (<code>0</code> multipliers, <code>0</code> shifters, <code>0</code> DSP/BRAM), 4×4 systolic array, and zero-FPU kinematics &amp; motor control.") +
-    entry("#engine", "Formal Proofs &amp; Papers", `${DATA.modules.length} Rocq 9.1.1 modules covering <code>P00F_TwoReadings</code>, the unified ML/LLM stack (<code>P09A</code>–<code>P09Y</code>), Langlands special cases (<code>P205</code>), Bloch surface (<code>P206</code>), and RH/ERH/GRH conditional closures.`) +
+    entry("#engine", "Formal Proofs &amp; Papers", `${DATA.modules.length} Rocq 9.1.1 modules covering <code>P00F_TwoReadings</code>, the unified ML/LLM stack (<code>P09A</code>–<code>P09Z</code>), Langlands special cases (<code>P205</code>), Bloch surface (<code>P206</code>), and RH/ERH/GRH conditional closures.`) +
     `</div>` +
     `<details class="tech-drawer"><summary>Show all 7 application areas</summary>` +
     `<div class="entries" style="margin-top:12px">` +
     entry("#llm", "AI &amp; Models", "Full <code>sdk/ml/</code> library across <code>SBP4</code>/<code>SBP8</code>/<code>SBP16</code>/<code>Polar4</code>/<code>Polar8</code>/<code>Polar16</code>, finite 8-bit training (<code>[2, 253]</code>), and 6-language ports.") +
     entry("#arduino", "Robotics &amp; Embedded", "Zero-FPU kinematics, quadcopter mixer, Piezo actuator, PLL clock sync, and BLDC FOC motor labs.") +
-    entry("#sim-domains", "Sims &amp; Sim Domains", "10 interactive physics, chemistry, biology, fluid, and gravity labs compiled to freestanding <code>wasm32</code>.") +
+    entry("#sim-domains", "Sims &amp; Sim Domains", "11 interactive physics, chemistry, biology, fluid, and gravity labs compiled to freestanding <code>wasm32</code>.") +
     entry("#crypto", "Cryptography", "Zero-float SHA-256 64-round avalanche vs. linear heat PDE and Falcon-style cyclotomic ring signature verifier.") +
     `</div>` +
     `</details>` +
@@ -393,6 +393,11 @@ export function renderHome() {
     `</details>` +
     `<p class="legend"><strong>License:</strong> Free for noncommercial research and evaluation under <a href="LICENSE.md">PolyForm Noncommercial 1.0.0 (modified: no patent license)</a>. Commercial use, patent rights, and AI/ML model training or retrieval indexing require a separate written license from the author (K.&nbsp;Grama).</p>` +
     `</article>`;
+  const benchBtn = host.querySelector('a[href="#home-benchmarks"]');
+  if (benchBtn) benchBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    document.getElementById("home-benchmarks")?.scrollIntoView({ behavior: "smooth" });
+  });
   math(host);
 }
 
@@ -765,7 +770,7 @@ function renderP00() {
     `<div class="why-hero"><div class="kicker">Why Choose SBP</div><h2>One Simple Rule Replaces Four Separate Systems</h2><p>By deriving sign from order, multiplying through addition, dividing with a single flip, and rescaling automatically, SBP removes duplicate-zero bugs and sudden overflow crashes. Your engineers maintain a smaller, clearer foundation that stays predictable from software prototypes through finished chips.</p></div>` +
     nextChapterBox(
       `Live AI Lab`,
-      `Watch the same whole-number rule run 8 live AI demos directly in your browser — or test any two numbers side by side.`,
+      `Watch the same whole-number rule run 9 live AI demos directly in your browser — or test any two numbers side by side.`,
       `<a class="pdf-go" href="#ai-demo">Next: Live AI Lab →</a>` +
       `<a class="paper-pill" href="try.html">Try It Live</a>` +
       `<a class="paper-pill" href="sdk.html#universal-report">Speed &amp; Accuracy</a>`
