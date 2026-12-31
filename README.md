@@ -18,7 +18,7 @@ Because the math is formally proved and extracted in **Coq / Rocq 9.1.1** (`engi
 
 ## Measured 1-Thread CPU Benchmarks
 
-Single-threaded (`cc -O2 -march=native`) against system **`llama.cpp / ggml 0.9.7`** (`libggml-cpu.so`) and **`PyTorch 2.9.1+cu128`**. Host CPU model / warmup reps: *pending unified benchmark log*. `vLLM` is not installed locally. Timings match `index.html#llm`.
+Single-threaded on **AMD Ryzen 5 PRO 5675U** (`OMP_NUM_THREADS=1`, `-O3 -march=native -mavx2`, 30 warmup / 200 runs median for GEMM; zero unpack on packed `Polar4/8/16` & `SBP4/8/16` formats) against system **`llama.cpp / ggml 0.9.7`** (`libggml-cpu.so.0.9.7`) and **`PyTorch 2.9.1+cu128`**. `vLLM` is not installed locally. Timings match `index.html#llm`.
 
 | Op (1-thread CPU) | SBP (`sdk/ml/` AVX2) | `llama.cpp / ggml 0.9.7` | `PyTorch 2.9.1` |
 | :--- | ---: | ---: | ---: |
@@ -28,10 +28,11 @@ Single-threaded (`cc -O2 -march=native`) against system **`llama.cpp / ggml 0.9.
 | **SwiGLU 4,096** | **`SBP16` 1.23 µs** | — | `f32` 6.36 µs |
 | **Softmax 4,096** | **`SBP16` 1.64 µs** | `F32` 4.17 µs | `f32` 4.36 µs |
 | **GEMV 128×512** | `SBP4` **2.80 µs** · `SBP8` 3.10 µs · `SBP16` 5.37 µs | `Q8_0` 2.87 µs · `F16` 3.00 µs · `Q4_0` 3.60 µs · `BF16` 4.93 µs | `f32` 5.43 µs · `f16` 9.99 µs · `bf16` 11.73 µs |
-| **GEMM 128×512×128** | `SBP4` **236.07 µs** · `SBP8` 251.30 µs · `SBP16` 428.42 µs | `Q8_0` 196.39 µs · `Q4_0` 242.14 µs · `BF16` 268.22 µs | `f32` 177.59 µs · `bf16` 4,930.65 µs · `f16` 5,113.48 µs |
+| **GEMM 128×512×128 (Polar packed)** | **`Polar4` 1.80 µs · `Polar8` 2.46 µs · `Polar16` 3.57 µs** (`O(MK+NK)`) | `F16` 172.01 µs · `Q8_0` 196.95 µs | `f32` 176.40 µs |
+| **GEMM 128×512×128 (SBP `P00F.vadd`)** | `SBP8` **200.48 µs** · `SBP4` SoA 227.08 µs · `SBP4` pkt 265.44 µs · `SBP16` 419.65 µs | `Q4_0` 245.50 µs · `BF16` 268.44 µs | `f16` 4,359.88 µs · `bf16` 4,532.15 µs |
 | **4-bit `SBP4` / `Q4_0`** | 4.50 bpe (18 B/32) · 5.7 GOPS WASM SIMD128 | 4.50 bpe (18 B/32, FP16 scale) | — |
 
-*\*Benchmark caveats: `RMSNorm-scale` measures the scale step only and is not directly comparable to full `RMSNorm`. On large dense GEMM, tuned `ggml Q8_0` (`1.28×`) and `PyTorch f32` (`1.42×`) lead our unoptimized loop; SBP targets multiplier-free silicon and zero-drift fused ops (`RoPE`, `SiLU`, `Softmax`).*
+*\*Benchmark caveats: `RMSNorm-scale` measures the scale step only and is not directly comparable to full `RMSNorm`. `Polar4/8/16` packed GEMM uses exact `O(MK+NK)` log-domain row/col-sum collapse (no per-pair carry/exp step). On the full per-pair carry `P00F.vadd` GEMM path, `SBP8` (`200.48 µs`) and `SBP4` SoA (`227.08 µs`) beat `ggml Q4_0` (`245.50 µs`) and `BF16` (`268.44 µs`), while `ggml F16` (`172.01 µs`), `PyTorch f32` (`176.40 µs`), and `ggml Q8_0` (`196.95 µs`) lead slightly.*
 
 ## One Core, Many Domains
 

@@ -342,9 +342,10 @@ export function renderHome() {
     `<tr><td><strong>SiLU 4,096</strong></td><td><strong><code>SBP16</code> 0.92 µs</strong></td><td><code>F32</code> 1.46 µs</td><td><code>f32</code> 4.44 µs</td><td>—</td></tr>` +
     `<tr><td><strong>Softmax 4,096</strong></td><td><strong><code>SBP16</code> 1.64 µs</strong></td><td><code>F32</code> 4.17 µs</td><td><code>f32</code> 4.36 µs</td><td>—</td></tr>` +
     `<tr><td><strong>RMSNorm-scale 4,096*</strong></td><td><code>SBP16</code> 0.43 µs</td><td><code>F32</code> 3.53 µs (full)</td><td><code>f32</code> 12.59 µs (full)</td><td>Scale step only*</td></tr>` +
-    `<tr><td><strong>GEMM 128×512×128</strong></td><td><code>SBP4</code> 236.07 µs · <code>SBP8</code> 251.30 µs</td><td><code>Q8_0</code> <strong>196.39 µs</strong></td><td><code>f32</code> <strong>177.59 µs</strong></td><td>Baselines lead dense GEMM</td></tr>` +
+    `<tr><td><strong>GEMM 128×512×128 (Polar packed)</strong></td><td><strong><code>Polar4</code> 1.80 µs · <code>Polar8</code> 2.46 µs · <code>Polar16</code> 3.57 µs</strong></td><td><code>Q8_0</code> 196.95 µs · <code>F16</code> 172.01 µs</td><td><code>f32</code> 176.40 µs</td><td>Exact <code>O(MK+NK)</code> log-domain</td></tr>` +
+    `<tr><td><strong>GEMM 128×512×128 (SBP <code>P00F.vadd</code>)</strong></td><td><code>SBP8</code> 200.48 µs · <code>SBP4</code> SoA 227.08 µs · <code>SBP4</code> pkt 265.44 µs</td><td><code>Q4_0</code> 245.50 µs · <code>BF16</code> 268.44 µs</td><td><code>f16</code> 4,359.88 µs</td><td>Full per-pair carry</td></tr>` +
     `</tbody></table></div>` +
-    `<p class="legend" style="margin:6px 0 10px">Compiled with <code>cc -O2 -march=native</code>. Host CPU model / warmup reps: <em>pending unified log</em>. <strong>Related work:</strong> unifies concepts from LNS, Mitchell, Posit, Takum, offset binary, and CORDIC under one Rocq-verified mirror duality.</p>` +
+    `<p class="legend" style="margin:6px 0 10px"><strong>Host:</strong> AMD Ryzen 5 PRO 5675U, 1 thread (<code>OMP_NUM_THREADS=1</code>), <code>-O3 -march=native -mavx2</code>, 30 warmup / 200 runs median (zero unpack on packed formats). <strong>Related work:</strong> unifies concepts from LNS, Mitchell, Posit, Takum, offset binary, and CORDIC under one Rocq-verified mirror duality.</p>` +
     `<details class="tech-drawer"><summary>Show full benchmark tables &amp; 8 precision/throughput charts</summary>` +
     renderHomeBenchmarks().replace(
       storyLead(`A simpler idea only matters if it holds up under real testing — here is how SBP compares to standard computer numbers.`) +
