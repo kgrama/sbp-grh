@@ -225,6 +225,109 @@ static inline void polar4_turn_block(const sbp4_blk32_t *in, uint8_t dth, sbp4_b
     }
 }
 
+/* ========================================================================= */
+/* Rebaseable Polar4 (2:2) <-> Dual SBP4 Coordinate Split (mirror of P09AG)  */
+/*   Polar4 is a complex number (rho:2 | theta:2) on L_rho x S^1_theta.      */
+/*   SBP4 is a 1D real log number (MSB=0x8, ONE=0xC, TOP=0xD, MASK=0xF).     */
+/*   Coordinate split (100% lossless on all 16 Polar4 words):                */
+/*     rho_sbp4   = SBP4_ONE + (rho - POLAR4_R_MID)  in {10, 11, 12, 13}     */
+/*     theta_sbp4 = SBP4_MSB + theta                 in { 8,  9, 10, 11}     */
+/*   1 Polar4 blk32 (18 B, 4.5 bpe) <-> 2 SBP4 blk32 (rho + theta, 36 B).    */
+/* ========================================================================= */
+
+#define SBP4_TOP       0x0Du
+
+typedef struct {
+    uint8_t rho_sbp4;   /* SBP4 log-magnitude coordinate [10..13] (R_MID=2 -> ONE=12) */
+    uint8_t theta_sbp4; /* SBP4 phase coordinate [8..11] (theta = theta_sbp4 & 3)     */
+} sbp4_coords_t;
+
+typedef struct {
+    uint8_t word;  /* rebased Polar4 (2:2) nibble [0..15] */
+    int32_t carry; /* floor((rho + drho) / 4) carried to block header */
+} polar4_rebase_res_t;
+
+static inline uint8_t polar4_clamp_rho(int32_t m) {
+    if (m < 0) return 0u;
+    if (m > 3) return 3u;
+    return (uint8_t)m;
+}
+
+static inline uint8_t polar4_rot180(uint8_t w) { return polar4_turn(w, 2u); }
+
+static inline uint8_t polar4_conj(uint8_t w) {
+    uint8_t r = polar4_rho(w);
+    uint8_t t = (uint8_t)((4u - polar4_theta(w)) & POLAR4_T_MASK);
+    return polar4_pack(r, t);
+}
+
+/* Split 1 Polar4 complex word -> (rho_sbp4, theta_sbp4) (lossless on all 16 words) */
+static inline sbp4_coords_t polar4_split_to_sbp4_coords(uint8_t w) {
+    int32_t r = (int32_t)polar4_rho(w);
+    uint8_t t = polar4_theta(w);
+    sbp4_coords_t c;
+    c.rho_sbp4   = (uint8_t)((int32_t)SBP4_ONE + (r - (int32_t)POLAR4_R_MID));
+    c.theta_sbp4 = (uint8_t)(SBP4_MSB + t);
+    return c;
+}
+
+/* Recombine (rho_sbp4, theta_sbp4) -> 1 Polar4 complex word */
+static inline uint8_t sbp4_coords_to_polar4(uint8_t rho_sbp4, uint8_t theta_sbp4) {
+    int32_t r_raw = ((int32_t)rho_sbp4 - (int32_t)SBP4_ONE) + (int32_t)POLAR4_R_MID;
+    uint8_t r = polar4_clamp_rho(r_raw);
+    uint8_t t = (uint8_t)(((int32_t)theta_sbp4 - (int32_t)SBP4_MSB) & (int32_t)POLAR4_T_MASK);
+    return polar4_pack(r, t);
+}
+
+/* Exact radial rebase step: new_rho + 4 * carry == old_rho + drho (Euclidean div/mod) */
+static inline polar4_rebase_res_t polar4_rebase_rho(uint8_t w, int32_t drho) {
+    int32_t raw = (int32_t)polar4_rho(w) + drho;
+    int32_t carry = raw >> 2; /* arithmetic right shift = floor(raw / 4) for 2's complement */
+    uint8_t r_new = (uint8_t)(raw - carry * 4);
+    polar4_rebase_res_t res = { polar4_pack(r_new, polar4_theta(w)), carry };
+    return res;
+}
+
+/* P09L 16-bit header rebase offset shift (preserves 4-bit base_id, wraps 12-bit s_off) */
+static inline int16_t p07l_hdr_pack(uint32_t base_id, uint32_t s_off) {
+    return (int16_t)(((base_id & 0x0Fu) << 12) | (s_off & 0x0FFFu));
+}
+
+static inline int16_t p07l_hdr_shift_s(int16_t hdr, int32_t ds) {
+    uint32_t bid = p07l_hdr_base_id(hdr);
+    uint32_t s   = p07l_hdr_s_off(hdr);
+    uint32_t s_new = (uint32_t)((int32_t)s + ds) & 0x0FFFu;
+    return p07l_hdr_pack(bid, s_new);
+}
+
+/* Block-level fast switch: 1 Polar4 blk32 (18 B) -> 2 SBP4 blk32 (rho + theta, 36 B) */
+static inline void polar4_blk_split_to_sbp4_coords(const sbp4_blk32_t *in,
+                                                   sbp4_blk32_t *rho_out,
+                                                   sbp4_blk32_t *theta_out) {
+    rho_out->s = in->s;
+    theta_out->s = in->s;
+    for (uint32_t i = 0u; i < SBP4_BYTES; ++i) {
+        uint8_t b = in->qs[i];
+        sbp4_coords_t c0 = polar4_split_to_sbp4_coords((uint8_t)(b & 0x0Fu));
+        sbp4_coords_t c1 = polar4_split_to_sbp4_coords((uint8_t)(b >> 4));
+        rho_out->qs[i]   = (uint8_t)((c1.rho_sbp4 << 4)   | c0.rho_sbp4);
+        theta_out->qs[i] = (uint8_t)((c1.theta_sbp4 << 4) | c0.theta_sbp4);
+    }
+}
+
+/* Block-level fast switch: 2 SBP4 blk32 (rho + theta) -> 1 Polar4 blk32 (18 B) */
+static inline void sbp4_coords_blks_to_polar4(const sbp4_blk32_t *rho_in,
+                                              const sbp4_blk32_t *theta_in,
+                                              sbp4_blk32_t *out) {
+    out->s = rho_in->s;
+    for (uint32_t i = 0u; i < SBP4_BYTES; ++i) {
+        uint8_t rb = rho_in->qs[i], tb = theta_in->qs[i];
+        uint8_t w0 = sbp4_coords_to_polar4((uint8_t)(rb & 0x0Fu), (uint8_t)(tb & 0x0Fu));
+        uint8_t w1 = sbp4_coords_to_polar4((uint8_t)(rb >> 4),    (uint8_t)(tb >> 4));
+        out->qs[i] = (uint8_t)((w1 << 4) | w0);
+    }
+}
+
 #ifdef __cplusplus
 }
 #endif
