@@ -116,20 +116,21 @@
 <main id="main-content">
 
   <section class="panel" id="top">
-    <div class="kicker">Experimental Integer-Only Edge AI · 12 KB WASM SIMD128</div>
-    <h1>8 Live Browser AI Demos + 50M S4 Benchmark on One Universal Core</h1>
-    <p class="lead">Every demo below executes directly in your browser with no server required. <strong>Quickest first try: jump straight to <a href="#demo-6">Demo 6 (Draw a Shape)</a></strong> and sketch on the 16×16 grid. Demos 1–8 reuse compact looped weights evaluated across <strong>5 or 7 recurrent passes</strong> (equivalent compute depth, not unique stored parameters), training in finite <strong>8-bit</strong> integers and running inference in <strong>4.50-bpe</strong> packed weights. Demo 9 shows the <strong>50.05M S4 Hybrid</strong> benchmark snapshot.</p>
+    <div class="kicker">Experimental Integer-Only Kernels · 12 KB WASM SIMD128</div>
+    <h1>8 Live WASM Operator Demos + S4 Benchmark Snapshot</h1>
+    <div class="scope-badge" style="margin:6px 0 10px">Built-in weights are <strong>synthetic smoke-test integers</strong> — kernel execution sanity check in 12 KB WASM, <strong>not</strong> a trained LLM.</div>
+    <p class="lead">Every demo runs locally in your browser with no server. <strong>Quickest interactive try: jump to <a href="#demo-6">Demo 6 (Drawable 16×16 Canvas)</a></strong> and classify your sketch in Demo 8. Demos 1–8 execute across 5 or 7 recurrent passes (weight sharing, not unique parameters).</p>
     <div class="nav-pills">
-      <a href="#demo-6" style="border-color:var(--accent);color:var(--accent)">★ Start: Demo 6 (Draw a Shape)</a>
-      <a href="#train-box">Shared Training Step</a>
-      <a href="#demo-1">1. Tree Reader</a>
-      <a href="#demo-2">2. Guess &amp; Check</a>
-      <a href="#demo-3">3. Team of Experts</a>
-      <a href="#demo-4">4. Pattern Window (CNN)</a>
-      <a href="#demo-5">5. Polar Memory</a>
-      <a href="#demo-7">7. Audio Tower</a>
-      <a href="#demo-8">8. Shape Finder</a>
-      <a href="#demo-9">9. 50M S4 Benchmark</a>
+      <a href="#demo-6" style="border-color:var(--accent);color:var(--accent)">★ Start: Demo 6 (Draw &amp; Classify)</a>
+      <a href="#train-box">Training Step</a>
+      <a href="#demo-1">1. Fractal Tokenizer</a>
+      <a href="#demo-2">2. Self-MTP</a>
+      <a href="#demo-3">3. MoE Router</a>
+      <a href="#demo-4">4. 1D Conv-Mixer</a>
+      <a href="#demo-5">5. Polar SSM</a>
+      <a href="#demo-7">7. 4-Phase DFT</a>
+      <a href="#demo-8">8. Classifier</a>
+      <a href="#demo-9">9. S4 Benchmark</a>
     </div>
     <div class="bar">
       <span class="status-pill" id="wasm-status">Loading live engine…</span>
@@ -158,8 +159,8 @@
 
   <section class="panel" id="train-box">
     <div class="kicker">Shared Training Step · Finite 8-Bit Integers</div>
-    <h2>Shared Training Step (Never Hits 0, Infinity, or NaN)</h2>
-    <p class="lead">Before running any demo, run one update step using finite 8-bit integers. Because every value stays strictly inside <code>[2, 253]</code>, the step never collapses to zero, infinity, or NaN.</p>
+    <h2>Shared Training Step (Finite <code>[2, 253]</code> Clamping)</h2>
+    <p class="lead">Runs one integer update step clamped strictly inside <code>[2, 253]</code>. This guarantees finiteness (no <code>0</code>, <code>±∞</code>, or <code>NaN</code> sentinels), not convergence or unsaturated gradients.</p>
     <div class="bar">
       <label class="field" style="max-width:220px">Step size (<span id="lbl-lr">2</span>)
         <input type="range" id="rng-lr" min="0" max="6" value="2">
@@ -171,9 +172,9 @@
   </section>
 
   <section class="panel" id="demo-1">
-    <div class="kicker">Demo 1 · Fractal Tokenizer + Radix Prefix KV + FlashAttention</div>
-    <h2>1. Read Sentences as a Tidy Tree &amp; Read in Small Chunks</h2>
-    <p class="lead">Splits your text into sections, clauses, and bytes—keeping every byte safe inside <code>[2, 253]</code>—counts how many times a shared role can be reused (KV hit), and runs looped <strong>SBP4 / Polar4</strong> attention accumulation with an exact 4×90° arrow check.</p>
+    <div class="kicker">Demo 1 · Fractal Tokenizer + Radix Prefix KV + SBP4 Attention</div>
+    <h2>1. Fractal Tokenizer &amp; Looped Attention</h2>
+    <p class="lead">Encodes text into byte tokens clamped to <code>[2, 253]</code>, counts prefix KV hits, and accumulates looped <strong>SBP4 / Polar4</strong> attention scores.</p>
     <div class="bar">
       <label class="field">Input text
         <input type="text" id="in-text" value="Hello world! SBP4 looped AI demo 123.">
@@ -181,29 +182,29 @@
       <button class="go-btn" id="btn-d1" type="button">Run Demo 1</button>
     </div>
     <div class="kpis" id="kpi-d1"></div>
-    <div class="float-ref" hidden><strong>How regular AI does it:</strong> Regular attention builds a huge table and uses fancy decimal math to score words. This version reads in small chunks using whole-number adds and shifts.</div>
+    <div class="float-ref" hidden><strong>Baseline note:</strong> Standard scaled dot-product attention uses floating-point <code>exp</code>/softmax over the full context matrix; this kernel runs tiled integer accumulation.</div>
     <details class="tech"><summary>Technical details</summary><p>Uses <code>sbp_ftok_encode_text</code> (<a href="sdk/ml/sbp_fractal_tok.h" target="_blank" rel="noopener"><code>sbp_fractal_tok.h</code></a>), <code>sbp4_dot_blocks</code> (<a href="sdk/ml/sbp4_block.h" target="_blank" rel="noopener"><code>sbp4_block.h</code></a>), <code>polar4_rot90</code>, and <code>sbp_ai_lin_add</code> (<a href="sdk/ml/sbp_ai_kernel.h" target="_blank" rel="noopener"><code>sbp_ai_kernel.h</code></a>).</p></details>
   </section>
 
   <section class="panel" id="demo-2">
-    <div class="kicker">Demo 2 · Oracle + Self-MTP (8 Slots) + Affine Align + Diffusion + Guardrail</div>
-    <h2>2. Guess Ahead, Check Fast &amp; Guard Against Bad Answers</h2>
-    <p class="lead">Guesses up to 7 next words ahead on its own, checks how many match the real answer, rewinds cleanly on the first mistake, scores the answer with the rebase-aware adder, and uses a confidence check before accepting it.</p>
+    <div class="kicker">Demo 2 · Oracle + Self-MTP (8 Slots) + Affine Align + Guardrail</div>
+    <h2>2. Speculative Self-MTP &amp; Margin Guardrail</h2>
+    <p class="lead">Drafts up to 7 tokens ahead, rewinds on the first mismatch, scores with the rebase-aware adder, and checks the top-2 acceptance margin.</p>
     <div class="bar">
-      <label class="field" style="max-width:240px">Matching guessed words (<span id="lbl-agree">5</span> / 7)
+      <label class="field" style="max-width:240px">Matching draft tokens (<span id="lbl-agree">5</span> / 7)
         <input type="range" id="rng-agree" min="0" max="7" value="5">
       </label>
       <button class="go-btn" id="btn-d2" type="button">Run Demo 2</button>
     </div>
     <div class="kpis" id="kpi-d2"></div>
-    <div class="float-ref" hidden><strong>How regular AI does it:</strong> Regular guess-and-check uses decimal ratios to decide what to keep. This version aligns guesses and checks the safety gap using the same whole-number adder.</div>
+    <div class="float-ref" hidden><strong>Baseline note:</strong> Standard speculative decoding uses floating-point acceptance ratios; this kernel evaluates integer margin checks on the same adder.</div>
     <details class="tech"><summary>Technical details</summary><p>Uses <a href="sdk/ml/sbp_self_mtp.h" target="_blank" rel="noopener"><code>sbp_self_mtp.h</code></a>, <a href="sdk/ml/sbp_mtp_affine.h" target="_blank" rel="noopener"><code>sbp_mtp_affine.h</code></a>, <a href="sdk/ml/sbp_oracle.h" target="_blank" rel="noopener"><code>sbp_oracle.h</code></a>, and <a href="sdk/ml/sbp_guardrail.h" target="_blank" rel="noopener"><code>sbp_guardrail.h</code></a>.</p></details>
   </section>
 
   <section class="panel" id="demo-3">
-    <div class="kicker">Demo 3 · MoE Router + AltUp 4-Lane Mix + Sparse Draft + Fused Act</div>
-    <h2>3. Send Each Question to the Right Mini-Team of Experts</h2>
-    <p class="lead">Routes 32 work items across a team of experts, skips quiet layers to save effort, and mixes parallel thought lanes with the same rebase-aware adder.</p>
+    <div class="kicker">Demo 3 · MoE Router + AltUp 4-Lane Mix</div>
+    <h2>3. MoE Router &amp; AltUp Lane Mixing</h2>
+    <p class="lead">Dispatches 32 tokens across experts using integer routing counts and mixes 4 parallel lanes on the rebase-aware adder.</p>
     <div class="bar">
       <label class="field" style="max-width:220px">Number of experts (<span id="lbl-exp">4</span>)
         <input type="range" id="rng-exp" min="2" max="8" value="4">
@@ -217,25 +218,25 @@
   </section>
 
   <section class="panel" id="demo-4">
-    <div class="kicker">Demo 4 · Looped CNN / Conv-Mixer (SBP4 + ReLU)</div>
-    <h2>4. Slide a Small Pattern-Finder Window (CNN)</h2>
-    <p class="lead">Slides a window of size 3, 5, or 7 across 16 spots, adds up each chunk using whole numbers, and sets negative scores to 0.</p>
+    <div class="kicker">Demo 4 · Looped 1D CNN / Conv-Mixer (SBP4 + ReLU)</div>
+    <h2>4. 1D Conv-Mixer (SBP4 + ReLU)</h2>
+    <p class="lead">Slides a kernel of width 3, 5, or 7 across 16 positions using integer delta adds and ReLU clamping.</p>
     <div class="bar">
-      <label class="field" style="max-width:220px">Window size (<span id="lbl-k">3</span>)
+      <label class="field" style="max-width:220px">Kernel width (<span id="lbl-k">3</span>)
         <input type="range" id="rng-k" min="3" max="7" step="2" value="3">
       </label>
       <button class="go-btn" id="btn-d4" type="button">Run Demo 4</button>
     </div>
     <div class="kpis" id="kpi-d4"></div>
     <div class="bars" id="bars-d4"></div>
-    <div class="float-ref" hidden><strong>How regular AI does it:</strong> Regular window scanners do decimal multiply-and-add at every step. This version uses one simple whole-number add per step.</div>
+    <div class="float-ref" hidden><strong>Baseline note:</strong> Standard 1D conv uses float MACs; this kernel uses SBP4 delta adds and integer ReLU.</div>
     <details class="tech"><summary>Technical details</summary><p>Uses <code>sbp_uop_sbp4()</code>, <code>sbp_uop_delta</code> (<a href="sdk/ml/sbp_ai_cylinders_simd.h" target="_blank" rel="noopener"><code>sbp_ai_cylinders_simd.h</code></a>), and <code>sbp_ai_relu</code> (<a href="sdk/ml/sbp_ai_cylinders.h" target="_blank" rel="noopener"><code>sbp_ai_cylinders.h</code></a>).</p></details>
   </section>
 
   <section class="panel" id="demo-5">
-    <div class="kicker">Demo 5 · Looped RNN / GRU + PolarSSM (Wrap-Free Polar4)</div>
-    <h2>5. Step-by-Step Memory &amp; Wobble-Free Spinning Arrows (RNN + SSM)</h2>
-    <p class="lead">Updates a running memory one step at a time while spinning a <strong>Polar4</strong> compass arrow 90° every layer. At the end, it double-checks the arrow angle—proving <strong>0 wobble (0 drift)</strong> every single time.</p>
+    <div class="kicker">Demo 5 · Looped RNN / GRU + PolarSSM (Polar4 mod-4)</div>
+    <h2>5. Polar SSM &amp; Recurrent State</h2>
+    <p class="lead">Updates recurrent state step by step while applying exact mod-4 quarter-turns in <strong>Polar4</strong> (zero drift by construction on 90° integer steps).</p>
     <div class="bar">
       <label class="field" style="max-width:220px">Sequence steps (<span id="lbl-seq">8</span>)
         <input type="range" id="rng-seq" min="4" max="16" value="8">
@@ -244,14 +245,14 @@
     </div>
     <div class="kpis" id="kpi-d5"></div>
     <div class="bars" id="bars-d5"></div>
-    <div class="float-ref" hidden><strong>How regular AI does it:</strong> Spinning arrows with decimal triangle math slowly wobble off-course. Turning by exact 90° whole-number steps gives <strong>0 wobble forever</strong>.</div>
+    <div class="float-ref" hidden><strong>Baseline note:</strong> Mod-4 integer phase increments avoid floating-point rounding drift for quarter-turn steps (general arbitrary-angle rotations quantize to the phase grid).</div>
     <details class="tech"><summary>Technical details</summary><p>Uses <code>sbp_uop_polar4()</code>, <code>sbp_uop_delta</code> (<a href="sdk/ml/sbp_ai_cylinders_simd.h" target="_blank" rel="noopener"><code>sbp_ai_cylinders_simd.h</code></a>), <code>polar4_rot90</code> / <code>polar4_turn</code> (<a href="sdk/ml/sbp4_block.h" target="_blank" rel="noopener"><code>sbp4_block.h</code></a>), and <code>sbp_ai_lin_add</code>.</p></details>
   </section>
 
   <section class="panel" id="demo-6">
-    <div class="kicker">Demo 6 · Vision Tower (16×16 Patchify + SBP4 Conv + Attention)</div>
-    <h2>6. Chop a Picture into Patches &amp; Spot Edges (Vision Tower)</h2>
-    <p class="lead">Draw a shape on the 16×16 grid (or pick a preset). The WASM vision tower chops it into <strong>4×4 = 16 patches</strong>, checks every pixel stays inside safe <strong>SBP8 <code>[2, 253]</code></strong>, counts horizontal edges, and runs looped <strong>SBP4</strong> patch mixing.</p>
+    <div class="kicker">Demo 6 · Vision Patch Tower (16×16 → 4×4 Patches)</div>
+    <h2>6. Vision Patch Tower (Drawable 16×16 Canvas)</h2>
+    <p class="lead">Draw a shape on the 16×16 grid (or pick a preset). The WASM module splits it into <strong>4×4 = 16 patches</strong> clamped to <strong>SBP8 <code>[2, 253]</code></strong> and runs looped <strong>SBP4</strong> patch mixing.</p>
     <div class="bar" style="align-items:flex-start">
       <canvas id="cv-img" width="192" height="192" style="border:1px solid var(--line);border-radius:8px;cursor:crosshair;background:#0b1220;image-rendering:pixelated"></canvas>
       <div style="display:grid;gap:8px;flex:1;min-width:220px">
@@ -275,9 +276,9 @@
   </section>
 
   <section class="panel" id="demo-7">
-    <div class="kicker">Demo 7 · Audio Tower (Waveform → Polar4 Quarter-Turn Spectrum)</div>
-    <h2>7. Turn Sound Waves into Frequency Bars with Zero Drift (Audio Tower)</h2>
-    <p class="lead">Pick a sound wave below. The WASM audio tower reads 64 samples using exact <strong>90° quarter-turn steps</strong> (zero <code>cos()</code>/<code>sin()</code>, zero decimals!) and tracks phase with wrap-free <strong>Polar4</strong> arrows.</p>
+    <div class="kicker">Demo 7 · Quarter-Turn (4-Phase) Integer DFT</div>
+    <h2>7. Quarter-Turn (4-Phase) Integer Spectrum</h2>
+    <p class="lead">Projects a 64-sample waveform onto exact 90° roots of unity <code>{1, i, -1, -i}</code> (zero <code>cos</code>/<code>sin</code> calls). <em>Note: not a general N-point FFT replacement — covers 4-phase bins only.</em></p>
     <div class="bar">
       <div class="btn-row">
         <button class="preset-btn active" data-aud="16" type="button">Low Tone (Slot 0)</button>
@@ -291,14 +292,14 @@
     <canvas id="cv-aud" width="640" height="84" style="width:100%;height:84px;margin-top:10px;border:1px solid var(--line);border-radius:8px;background:#0b1220"></canvas>
     <div class="kpis" id="kpi-d7"></div>
     <div class="bars" id="bars-d7"></div>
-    <div class="float-ref" hidden><strong>Comparison note:</strong> Standard FFT uses floating-point <code>sin</code>/<code>cos</code> twiddle tables; this integer quarter-turn transform keeps phase drift at exact <strong>0</strong> across all looped layers.</div>
+    <div class="float-ref" hidden><strong>Baseline note:</strong> A full N-point FFT requires arbitrary-angle twiddle factors; this 4-phase integer transform uses exact quarter-turns only.</div>
     <details class="tech"><summary>Technical details</summary><p>Calls <code>sbp_demo_run_7_audio(loops)</code> using <code>sbp_uop_polar4()</code>, <code>sbp_uop_delta</code>, <code>polar4_rot90</code>, and <code>sbp8_tr_from_disp</code>.</p></details>
   </section>
 
   <section class="panel" id="demo-8">
-    <div class="kicker">Demo 8 · Image Recognition (SBP4 SIMD128 Classifier + Guardrail Margin)</div>
-    <h2>8. Name the Drawn Shape &amp; Check Confidence (Image Recognition)</h2>
-    <p class="lead">Compares your 16×16 picture from Demo 6 to 4 built-in shapes using fast whole-number matching, then checks how clearly the winner beats 2nd place.</p>
+    <div class="kicker">Demo 8 · SBP4 SIMD128 Classifier + Margin Guardrail</div>
+    <h2>8. SBP4 Shape Classifier &amp; Guardrail Margin</h2>
+    <p class="lead">Scores your 16×16 drawing from Demo 6 against 4 reference templates via <code>sbp4_dot_blocks</code> and checks the top-2 margin.</p>
     <div class="bar">
       <button class="go-btn" id="btn-d8" type="button">Classify Current Drawing</button>
       <span class="msg" id="img-recog-msg">Draw or pick a shape in Demo 6 above, then classify.</span>
@@ -312,7 +313,7 @@
     <div class="kicker">Demo 9 · Benchmark Snapshot · Experimental Research (Not Production LLM Ready)</div>
     <h2>9. 50.05M Integer-Only S4 Hybrid (TinyShakespeare, 1 CPU Thread)</h2>
     <div class="scope-badge">Experimental Research — Not Production LLM Ready</div>
-    <p class="lead">A compact character-level benchmark testing our integer-only training and 4-bit packing pipeline on TinyShakespeare with zero floats and zero GPU. Open <em>Technical details</em> below for the four-stage architecture, loss metrics, and audited Llama-3-8B template bring-up (whose greedy decode currently repeats <code>','</code>).</p>
+    <p class="lead">A compact character-level benchmark on TinyShakespeare (zero floats, zero GPU). <strong>The <code>41.7 ms</code> timing is a single-pass integer count/update accumulation — not dense gradient backprop.</strong> Open <em>Technical details</em> below for the four-stage architecture, loss metrics, and audited Llama-3-8B template bring-up (whose greedy decode currently repeats <code>','</code>).</p>
     <div class="bar">
       <div class="seg">
         <button class="preset-btn active" id="btn-s4-8b" type="button">Polar8 (7:1) 8-bit</button>
@@ -336,7 +337,7 @@
           <tr><td style="padding:4px 6px">Causal <code>P09Q</code> Fractal CNN</td><td style="padding:4px 6px">1.33M</td><td style="padding:4px 6px">0.71 MB (4b)</td><td style="padding:4px 6px">21.3 ms</td><td style="padding:4px 6px">29.3% / 28.3%</td><td style="padding:4px 6px">—</td></tr>
         </tbody>
       </table>
-      <p style="margin-top:8px">Parameter split: <code>cnn0</code> 25.56M (51.1%) · <code>rnn0</code> 10.65M (21.3%) · <code>c0(KV0)</code> 10.65M (21.3%) · <code>diff0</code> 3.19M (6.4%). Verified in Coq: <a href="engine/P09Q_FractalCNNTokenizer.v" target="_blank" rel="noopener"><code>P09Q_FractalCNNTokenizer.v</code></a>, <a href="engine/P09R_FractalCNNTraining.v" target="_blank" rel="noopener"><code>P09R_FractalCNNTraining.v</code></a>, <a href="engine/P09S_Looped7LayerModel.v" target="_blank" rel="noopener"><code>P09S_Looped7LayerModel.v</code></a>, <a href="engine/P09T_S4RepoPipelineFix.v" target="_blank" rel="noopener"><code>P09T_S4RepoPipelineFix.v</code></a>, <a href="engine/P09U_SGDToAdamWHandoff.v" target="_blank" rel="noopener"><code>P09U_SGDToAdamWHandoff.v</code></a>, <a href="engine/P09V_SBPInferTrainUnified.v" target="_blank" rel="noopener"><code>P09V_SBPInferTrainUnified.v</code></a> (0 <code>Admitted</code>, 0 custom axioms). C header: <a href="sdk/ml/sbp_ftok_cnn.h" target="_blank" rel="noopener"><code>sbp_ftok_cnn.h</code></a>.</p>
+      <p style="margin-top:8px">Parameter split: <code>cnn0</code> 25.56M (51.1%) · <code>rnn0</code> 10.65M (21.3%) · <code>c0(KV0)</code> 10.65M (21.3%) · <code>diff0</code> 3.19M (6.4%). Verified in Coq: <a href="engine/P09Q_FractalCNNTokenizer.v" target="_blank" rel="noopener"><code>P09Q_FractalCNNTokenizer.v</code></a>, <a href="engine/P09R_FractalCNNTraining.v" target="_blank" rel="noopener"><code>P09R_FractalCNNTraining.v</code></a>, <a href="engine/P09S_Looped7LayerModel.v" target="_blank" rel="noopener"><code>P09S_Looped7LayerModel.v</code></a>, <a href="engine/P09T_S4RepoPipelineFix.v" target="_blank" rel="noopener"><code>P09T_S4RepoPipelineFix.v</code></a>, <a href="engine/P09U_SGDToAdamWHandoff.v" target="_blank" rel="noopener"><code>P09U_SGDToAdamWHandoff.v</code></a>, <a href="engine/P09V_SBPInferTrainUnified.v" target="_blank" rel="noopener"><code>P09V_SBPInferTrainUnified.v</code></a> (0 <code>Admitted</code>, 0 custom axioms in <code>engine/</code>). C header: <a href="sdk/ml/sbp_ftok_cnn.h" target="_blank" rel="noopener"><code>sbp_ftok_cnn.h</code></a>.</p>
       <p style="margin-top:8px"><strong>Audited D=128 TinyShakespeare check (Llama-3-8B architecture template, <a href="sdk/ml/bench_s4_native_wide.c" target="_blank" rel="noopener"><code>sdk/ml/bench_s4_native_wide.c</code></a>, TinyShakespeare <code>V=2048</code>, 90/10 split, <code>D=128</code>, 0 <code>int16_t</code> shadow accumulators, 0 float/exp/log in train/gate):</strong> Adversarial audit cleared at <strong><code>0 CRITICAL, 0 HIGH, 5 MEDIUM</code></strong> (followed by finite-saturation fix in <code>sbp8_train_sgd_step_beta</code>, <code>b_max</code> fix, <code>(-INF)+(+INF)=NaN</code>, and replacing hand-packed <code>p8_71</code> cliffs with <code>sbp_ml_conv_sbp8_to_p8_71</code>). Epoch 3 best (Ep 4 triggered integer <code>ROLLBACK_ALL_LAYERS</code>): <code>P71-8bit</code> <code>val_nll=14.2490 nats</code>, <code>top1=4.95% (198/3999)</code>; direct packed <code>P09L-4.5bpe</code> (<code>147,456 B</code> vs <code>262,144 B</code>, <code>1.78×</code> smaller, zero 8-bit unpack) <strong><code>val_nll=7.4580 nats</code> (<code>2.911 BPC eq</code>, <code>ppl=1733.69</code>, <code>top1=3.48%</code>)</strong>. All layers updated (<code>W_out=46.1M</code>, <code>E=37.4M</code>, <code>CNN0=1.7M</code>, <code>RNN0=90.7K</code>, <code>W_q/W_k=873.1M</code>, <code>W_v=897.2M</code>). Greedy decode currently collapses to repeated <code>','</code> tokens.</p>
     </details>
   </section>
@@ -383,7 +384,7 @@
     wasm.sbp_demo_train_step(loops, lr);
     const io = ioView();
     kpis('kpi-train', [
-      ['Repeats', io[0]], ['Effective Dials', `~${io[1]}M`],
+      ['Passes', io[0]], ['Looped Depth', `~${io[1]}M`],
       ['Error Values (goal: 0)', io[2], io[2] === 0 ? 'ok' : ''],
       ['Total Change', io[3]], ['8-bit #1', io[4]], ['8-bit #2', io[5]],
       ['Arrow #1', io[6]], ['Test File?', io[7] ? 'Loaded' : 'Built-in']
@@ -439,7 +440,7 @@
     const io = ioView();
     const outs = Array.from(io.slice(4, 20));
     kpis('kpi-d4', [
-      ['Repeats', io[0]], ['Effective Dials', `~${io[1]}M`],
+      ['Passes', io[0]], ['Looped Depth', `~${io[1]}M`],
       ['Window Size', io[2]], ['Active Spots (> 0)', `${io[3]} / 16`, 'ok']
     ]);
     bars('bars-d4', outs, outs.map(v => `${v}`));

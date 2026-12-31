@@ -124,10 +124,9 @@
 <main id="main-content">
   <div class="sub-hero">
     <div>
-      <div class="kicker">Real Physics, Chaos &amp; Rotations</div>
-      <h1>Does Whole-Number Math Hold Up When Every Step Feeds the Next?</h1>
-      <p>Single-number demos are easy. Real engineering multiplies tiny errors across thousands of feedback steps. Here we push the SBP engine through three escalating tests: <strong>60 seconds of chaotic weather-style forecasts (Lorenz-96)</strong>, <strong>3D air flowing over a wing (Navier-Stokes)</strong> that stays non-squishing to machine accuracy, and <strong>100,000 continuous spins (Polar: distance + angle)</strong> with zero length drift — showing every result honestly against standard computer math.</p>
-      <p style="font-size:12.5px;color:var(--ink2);margin-top:8px"><em>Quick reading tip:</em> Tiny numbers like <code>1.9e-06</code> mean 1.9 shifted 6 decimal places left (about 2 millionths). <code>0.0 LSB</code> means zero rounding steps of drift.</p>
+      <div class="kicker">Numerical Stability · Chaos, 3D Flow &amp; Polar Drift</div>
+      <h1>SBP32/64 Stability: Lorenz-96, 3D Navier-Stokes &amp; Polar Drift</h1>
+      <p>Multi-step feedback tests comparing SBP against IEEE-754: <strong>Lorenz-96 (12 regimes, T = 60 s)</strong>, <strong>3D incompressible Navier-Stokes (<code>max |∇·u| = 1.9e-6</code>)</strong>, and <strong>100,000 Polar rotations (0.0 LSB radial drift)</strong>.</p>
     </div>
     <div style="display:flex;align-items:center;justify-content:center">
       <svg viewBox="0 0 360 190" role="img" aria-label="3D streamlines flowing over a finite-span wing section" style="width:100%;max-width:360px;border-radius:10px;border:1px solid var(--line);background:var(--page)">
@@ -156,13 +155,13 @@
   <section class="panel" id="lorenz96" data-title="1. Lorenz-96 Chaos">
     <div class="story-tag">Test 1 · Weather-Style Chaos</div>
     <h2>Keeping Weather-Style Simulations on Track (60-Second Runs)</h2>
-    <p class="sub">In chaotic weather models, tiny rounding errors snowball until a forecast stops matching reality. <code>t_valid</code> is simply how many seconds a forecast stayed accurate before drifting. Across twelve 60-second tests, <strong>32-bit SBP stays accurate as long as or longer than standard 32-bit math in every single test</strong> (up to <strong>8.3× longer</strong>: 53.4 s vs 6.4 s), and <strong>64-bit SBP matches or beats standard 64-bit math in 9 of 12 tests</strong> — with zero crashes and no hidden floating-point shortcuts.</p>
+    <p class="sub">Across 12 Lorenz-96 runs (<code>T = 60 s</code>, divergence threshold <code>E(t) ≤ 0.10</code>), <strong>SBP32</strong> matches or exceeds IEEE <code>float</code> in 12/12 runs (median <code>4.7 s vs 3.7 s</code>; chaotic <code>N=4, F=24</code>: <code>2.1 s vs 1.4 s</code>; non-chaotic/long-period outlier <code>N=4, F=16</code>: <code>53.4 s vs 6.4 s</code>). <strong>SBP64</strong> matches or exceeds IEEE <code>double</code> in 9/12 runs.</p>
 
     <div class="stat-row">
-      <div class="stat-box"><div class="k">Each Test Runs</div><div class="v">60 Seconds</div></div>
-      <div class="stat-box"><div class="k">Tests Completed Cleanly</div><div class="v">12 / 12</div></div>
-      <div class="stat-box"><div class="k">32-bit SBP vs Standard</div><div class="v">53.4 s vs 6.4 s</div></div>
-      <div class="stat-box"><div class="k">64-bit SBP vs Standard</div><div class="v">11.7 s vs 9.2 s</div></div>
+      <div class="stat-box"><div class="k">Horizon (T)</div><div class="v">60 s</div></div>
+      <div class="stat-box"><div class="k">SBP32 ≥ FP32</div><div class="v">12 / 12</div></div>
+      <div class="stat-box"><div class="k">32-bit Median (6 runs shown)</div><div class="v">4.7 s vs 3.7 s</div></div>
+      <div class="stat-box"><div class="k">64-bit ≥ FP64</div><div class="v">9 / 12</div></div>
     </div>
 
     <div style="margin:12px 0 16px">

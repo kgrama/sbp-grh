@@ -149,9 +149,9 @@
 <main id="main-content">
   <div class="sub-hero">
     <div>
-      <div class="kicker">Compact Hardware Core · The Core Trade-Off</div>
-      <h1>Can One Shared Adder Run a Whole Math Engine?</h1>
-      <p class="lead">Yes — by trading a few extra clock cycles for far fewer parts. Instead of wiring separate multipliers, shifters, and lookup tables, this computer-verified controller routes all 34 math operations through one shared adder and a compact scale counter.</p>
+      <div class="kicker">SBP Microcode Core · Singleton Mirror Adder</div>
+      <h1>SBP Microcode Core: 34 Ops, 7–8 Cycles, 1 Shared Adder</h1>
+      <p class="lead">Area-for-latency trade-off: routes all 34 SBP instructions through one shared mirror adder (<code>u_the_alu</code>) and one rebasing adder (<code>u_the_ralu</code>) at 7–8 cycles/op (vs. 1 cycle on a dedicated ALU/FPU).</p>
       <div class="sub-hero-acts">
         <a style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--accent-bd, #93c5fd);background:var(--accent-bg, #eff6ff);color:var(--accent, #1d4ed8);font-size:13px;font-weight:600" href="papers/sbp-microcode-datasheet.pdf" target="_blank" rel="noopener">Datasheet (PDF)</a>
         <a style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:600" href="index.html#riscv" target="_top">Open Processor Options →</a>
@@ -176,7 +176,7 @@
         <text x="302" y="72" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">UPDATE &amp; SAVE</text>
         <text x="302" y="86" text-anchor="middle" font-size="8.5" fill="var(--ink2)">Steps 5–8 (7–8 cyc)</text>
         <path d="M 302 96 L 302 136 L 47 136 L 47 96" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 3"/>
-        <text x="175" y="146" text-anchor="middle" font-size="8.5" fill="var(--ink2)">Shared loop · No shifters · No multiplier blocks · No block memory</text>
+        <text x="175" y="146" text-anchor="middle" font-size="8.5" fill="var(--ink2)">Shared loop · 0 DSP · 0 BRAM · 0 shifters in mirror adder</text>
       </svg>
     </div>
   </div>
@@ -188,14 +188,14 @@
       <a class="btn primary" style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--accent-bd, #93c5fd);background:var(--accent-bg, #eff6ff);color:var(--accent, #1d4ed8);font-size:13px;font-weight:600" href="papers/sbp-microcode-datasheet.pdf" target="_blank" rel="noopener">Datasheet (PDF)</a>
       <a class="btn" style="text-decoration:none;padding:7px 13px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:600" href="papers/sbp-microcode-datasheet.tex" download>Datasheet Source</a>
     </div>
-    <p class="sub">One compact controller runs all 34 math operations through a single shared adder and scale counter—with no separate multiplier or shifter blocks.</p>
+    <p class="sub">Dispatches all 34 SBP instructions through one shared mirror adder and rebasing counter. <em>Note: pre-P&amp;R Artix-7/ECP5 synthesis counts below use Yosys generic flows — verify exact module match vs. <code>sbp_ibex_ucode_top</code> (5,588 Artix-7 cells in <code>sbp-finances.html</code>).</em></p>
     <div class="kpi-grid">
       <div class="kv"><div class="k">Instructions (34 / 34)</div><div class="v">4 core + 22 custom + 8 scaling</div></div>
-      <div class="kv"><div class="k">Verified Operation Coverage</div><div class="v">124 / 124 operations</div></div>
-      <div class="kv"><div class="k">Cycles per Instruction</div><div class="v">7 standard · 8 complex</div></div>
-      <div class="kv"><div class="k">Xilinx Reprogrammable Chip (FPGA)</div><div class="v">2,199 logic cells · 1,350 slots</div></div>
-      <div class="kv"><div class="k">Lattice Low-Power Chip (FPGA)</div><div class="v">3,501 logic cells · 1,350 slots</div></div>
-      <div class="kv"><div class="k">Longest Switch Chain</div><div class="v">34 steps</div></div>
+      <div class="kv"><div class="k">Verified Coverage</div><div class="v">124 / 124 operations</div></div>
+      <div class="kv"><div class="k">Latency</div><div class="v">7 cycles std · 8 complex</div></div>
+      <div class="kv"><div class="k">Artix-7 (FPGA)</div><div class="v">2,199 LUTs · 1,350 FFs</div></div>
+      <div class="kv"><div class="k">ECP5 (FPGA)</div><div class="v">3,501 LUTs · 1,350 FFs</div></div>
+      <div class="kv"><div class="k">Critical Path (<code>ltp</code>)</div><div class="v">34 logic levels (Fmax pending)</div></div>
     </div>
     <details class="tech-drawer" style="margin-top:8px">
       <summary>Show technical details &amp; 15 Coq, Verilog &amp; Synthesis Files</summary>
@@ -227,15 +227,11 @@
     </details>
   </section>
 
-  <p class="story-bridge"><strong>How one unit handles 34 jobs:</strong> Start with the four simple design rules that let a single shared core handle arithmetic, safety checks, and scaling.</p>
-
   <section class="panel" id="architecture" data-title="Shared-Unit Design">
     <div class="story-tag">How One Unit Handles 34 Jobs · 1 of 6</div>
     <h2>Shared-Unit Hardware Architecture</h2>
     <p class="sub">
-      The entire core contains exactly <strong>one</strong> command reader (decoder), <strong>one</strong> main adding unit,
-      and <strong>one</strong> size-counter adder — shared across math operations, 2D spinning-arrow math,
-      step-by-step order control, and performance counters.
+      The entire core contains one decoder, one primary mirror adder, and one rebasing adder — shared across scalar arithmetic, complex/polar ops, control flow, and performance counters.
     </p>
     <div class="layer-grid">
       <div class="layer-card">
@@ -256,8 +252,6 @@
       </div>
     </div>
   </section>
-
-  <p class="story-bridge">Because everything shares that single unit, each operation steps through the loop in a fixed, predictable number of clock cycles.</p>
 
   <section class="panel" id="phases" data-title="Timing &amp; Cycles">
     <div class="story-tag">How One Unit Handles 34 Jobs · 2 of 6</div>
@@ -292,8 +286,6 @@
       <strong>8 clock cycles</strong> for 2D spinning-arrow multiply and divide.
     </p>
   </section>
-
-  <p class="story-bridge">Those predictable cycles let us chain basic steps into 18 built-in programs for geometry, matrices, safety checks, and rotations.</p>
 
   <section class="panel" id="ucode-seqs" data-title="Built-In Programs">
     <div class="story-tag">How One Unit Handles 34 Jobs · 3 of 6</div>
@@ -333,8 +325,6 @@
     </table>
     </details>
   </section>
-
-  <p class="story-bridge">Underneath those programs sit 34 simple commands organized neatly into three clean groups.</p>
 
   <section class="panel" id="isa" data-title="34 Instructions">
     <div class="story-tag">How One Unit Handles 34 Jobs · 4 of 6</div>
@@ -410,8 +400,6 @@
     </p>
   </section>
 
-  <p class="story-bridge">When a result grows too big or too small for one number word, the core shifts a tiny scale counter instead of wrapping or crashing.</p>
-
   <section class="panel" id="selfscaling" data-title="Self-Scaling Range">
     <div class="story-tag">How One Unit Handles 34 Jobs · 5 of 6</div>
     <h2>Self-Scaling Dynamic Range</h2>
@@ -450,8 +438,6 @@
     </p>
     </details>
   </section>
-
-  <p class="story-bridge">Finally, the same shared adder handles both ordinary addition and multiplication simply by switching which reference point it compares against.</p>
 
   <section class="panel" id="log-ops" data-title="Dual-Mode Math">
     <div class="story-tag">How One Unit Handles 34 Jobs · 6 of 6</div>
@@ -497,8 +483,6 @@
     </details>
   </section>
 
-  <p class="story-bridge"><strong>What we removed:</strong> Sharing one adder across all 34 jobs lets us drop entire blocks that conventional math units have to wire in separately.</p>
-
   <section class="panel" id="vs-ibex" data-title="vs. Conventional Core">
     <div class="story-tag">What We Removed</div>
     <h2>How This Core Differs from a Conventional Math Unit</h2>
@@ -527,8 +511,6 @@
     </details>
   </section>
 
-  <p class="story-bridge"><strong>Measured chip size &amp; verification:</strong> First, the hardware description is generated straight from the verified rules — never hand-edited.</p>
-
   <section class="panel" id="lowering" data-title="Proof-to-Chip Pipeline">
     <div class="story-tag">Measured Chip Size &amp; Verification · 1 of 3</div>
     <h2>Automated Proof-to-Hardware Pipeline</h2>
@@ -551,8 +533,6 @@ make -C riscv/sbp_semantics verilog W=32
 ./riscv/sbp_rtl/synth_yosys.sh</pre>
     </details>
   </section>
-
-  <p class="story-bridge">Running that generated design through two independent chip toolchains shows how small it stays with zero multiplier or memory blocks.</p>
 
   <section class="panel" id="synth" data-title="Chip Size &amp; Depth">
     <div class="story-tag">Measured Chip Size &amp; Verification · 2 of 3</div>
@@ -595,8 +575,6 @@ make -C riscv/sbp_semantics verilog W=32
     </table>
     </details>
   </section>
-
-  <p class="story-bridge">Last, the built hardware matches the mathematical proofs across every simulation test covering timing, scaling, and invalid inputs.</p>
 
   <section class="panel" id="verify" data-title="Verification &amp; Tests">
     <div class="story-tag">Measured Chip Size &amp; Verification · 3 of 3</div>

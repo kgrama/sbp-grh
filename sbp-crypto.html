@@ -133,44 +133,44 @@
 
 <main id="main-content">
   <section class="panel" id="top">
-    <div class="kicker">Zero-Float Cryptography · Extracted from Rocq 9.1.1 · Bit-Exact Parity</div>
-    <h1>Zero-Float Cryptography: SHA-256 Avalanche &amp; Falcon-512 Verification</h1>
-    <p class="lead"><em>Unforgeable digital seals and scramble-wave tests built with clock math.</em> Exact integer arithmetic eliminates floating-point rounding bugs across cryptographic implementations. Watch one flipped 0/1 bit trigger a SHA-256 avalanche, test a Falcon-512 clock-math signature, and explore an ML-KEM ring demo — all running locally in WebAssembly.</p>
-    <div class="scope-badge">Cross-language parity: Coq (<code>P09AA</code>–<code>P09AE</code>) → OCaml → C99 → Python → JS · Demo scope: ML-KEM uses LCG sampling (not production FIPS 203/204)</div>
+    <div class="kicker">Zero-Float Cryptography · Extracted from Rocq 9.1.1 · 20/20 KATs</div>
+    <h1>Zero-Float Cryptography: SHA-256, Falcon-512 &amp; ML-KEM</h1>
+    <p class="lead">Integer-only implementations eliminate floating-point rounding discrepancies across cryptographic targets. Verified zero-float <strong>FIPS 202 + Falcon-512</strong> stack matches bit-for-bit across Coq (<code>P09AA</code>–<code>P09AE</code>, 0 <code>Admitted</code> in <code>engine/</code>), OCaml, C99, Python, and JS.</p>
+    <div class="scope-badge">Browser widget scope: Falcon-512 uses a uniform short-<code>s₂</code> demo signer (full <code>n=512</code> NTRU keygen pending) · ML-KEM uses LCG demo sampling (not production FIPS 203/204).</div>
   </section>
 
   <!-- Lab 1: SHA-256 via Coupled PDE Diffusion-Avalanche -->
   <section class="panel" id="sha256-pde" aria-labelledby="sha-h">
-    <div class="kicker">Step 1 of 3 · Secret Fingerprint · Exact Whole Numbers</div>
-    <h2 id="sha-h">Secret Fingerprint (SHA-256): Watch 1 Tiny Change Flip Half the Code</h2>
-    <p class="lead">A good digital fingerprint changes wildly when you flip just <strong>one 0/1 switch</strong> in your message. Below, compare a gentle spreading wave (which just blurs smoothly) against <strong>SHA-256</strong>’s 64 scrambling steps — where one flipped switch explodes across about <strong>128 of 256 switches</strong> in just a few steps.</p>
+    <div class="kicker">1 of 3 · FIPS 180-4 SHA-256</div>
+    <h2 id="sha-h">SHA-256 Avalanche vs. 1D Linear Heat PDE</h2>
+    <p class="lead">Flipping 1 input bit diffuses across ~128 of 256 digest bits within a few rounds of SHA-256, compared directly against smooth linear heat diffusion on a 256-cell ring.</p>
     <div class="lab-grid">
       <div>
-        <canvas id="sha-canvas" class="lab-canvas" width="420" height="310" aria-label="SHA-256 64-step switch-flip grid and wave comparison chart"></canvas>
+        <canvas id="sha-canvas" class="lab-canvas" width="420" height="310" aria-label="SHA-256 64-round bit-flip grid and diffusion comparison chart"></canvas>
         <div class="legend">
-          <span><i class="dot" style="background:#38bdf8"></i>Flipped switch (SHA-256)</span>
-          <span><i class="dot" style="background:#f59e0b"></i>Scrambler count</span>
-          <span><i class="dot" style="background:#94a3b8"></i>Gentle spreading wave</span>
+          <span><i class="dot" style="background:#38bdf8"></i>Flipped bit (SHA-256)</span>
+          <span><i class="dot" style="background:#f59e0b"></i>SHA-256 Hamming distance</span>
+          <span><i class="dot" style="background:#94a3b8"></i>Linear heat PDE</span>
         </div>
       </div>
       <div class="controls">
-        <label class="field" for="sha-msg">Your message (type anything!)
+        <label class="field" for="sha-msg">Message
           <input id="sha-msg" type="text" value="abc" maxlength="55" autocomplete="off">
         </label>
         <div class="btn-row">
-          <button type="button" class="go-btn" id="sha-run">Flip Next Switch</button>
+          <button type="button" class="go-btn" id="sha-run">Flip Next Bit</button>
           <button type="button" class="preset-btn" data-sha-msg="">Empty</button>
           <button type="button" class="preset-btn" data-sha-msg="abc">"abc"</button>
           <button type="button" class="preset-btn" data-sha-msg="hello world">hello world</button>
         </div>
         <div class="kpis">
-          <div class="kpi"><div class="k">Flipped at End</div><div class="v" id="sha-final">—</div></div>
-          <div class="kpi"><div class="k">Most at Once</div><div class="v" id="sha-peak">—</div></div>
-          <div class="kpi"><div class="k">Steps to 100</div><div class="v" id="sha-r100">—</div></div>
-          <div class="kpi"><div class="k">Warm Wave Spread</div><div class="v" id="sha-heat">—</div></div>
+          <div class="kpi"><div class="k">Final Bit Diff</div><div class="v" id="sha-final">—</div></div>
+          <div class="kpi"><div class="k">Peak Bit Diff</div><div class="v" id="sha-peak">—</div></div>
+          <div class="kpi"><div class="k">Rounds to 100</div><div class="v" id="sha-r100">—</div></div>
+          <div class="kpi"><div class="k">Heat PDE Spread</div><div class="v" id="sha-heat">—</div></div>
         </div>
-        <div class="hash-box"><strong>Fingerprint A (original):</strong> <span id="sha-ha">—</span></div>
-        <div class="hash-box"><strong>Fingerprint B (1 switch flipped):</strong> <span id="sha-hb">—</span></div>
+        <div class="hash-box"><strong>Digest A (original):</strong> <span id="sha-ha">—</span></div>
+        <div class="hash-box"><strong>Digest B (1 bit flipped):</strong> <span id="sha-hb">—</span></div>
         <details class="tech-drawer"><summary>Technical details</summary>
           <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Freestanding <code>sdk/wasm/crypto_sbp.wasm</code> (<code>5.7 KB</code>, <code>-msimd128</code>, zero float/double/libm). Implements exact <strong>FIPS 180-4 SHA-256</strong> (verified against official <code>""</code> and <code>"abc"</code> test vectors). Views the 8×32-bit state across 64 rounds as a coupled nonlinear reaction-diffusion-advection update (<code>Ch</code>, <code>Maj</code>, <code>Σ₀/Σ₁</code>, <code>ROTR</code>) contrasted directly against a linear 1D ring heat PDE (<code>u_next = u + (u_{i-1} + u_{i+1} − 2u) / 4</code>, <code>256</code> cells).</p>
         </details>
@@ -178,73 +178,69 @@
     </div>
   </section>
 
-  <p class="story-bridge">Fingerprints prove a message didn’t change. Next, see how a <strong>future-proof number seal</strong> signs it so even super-powerful computers of tomorrow can’t fake it.</p>
-
   <!-- Lab 2: Falcon-Style Cyclotomic Ring Signatures -->
   <section class="panel" id="falcon-pq" aria-labelledby="fal-h">
-    <div class="kicker">Step 2 of 3 · Post-Quantum Signatures (Falcon-512) · Clock Math</div>
-    <h2 id="fal-h">Falcon: Catch a Fake Seal With Whole-Number Math</h2>
-    <p class="lead"><strong>Falcon</strong> signs messages using a number wheel that wraps around like a clock (just like 12 + 1 wraps back to 1). This runs the <strong>real full 512-number wheel</strong> that wraps back to 0 at <strong>12,289</strong> (NIST Falcon-512). Click <strong>Make Seal</strong> (using the message box above), then try <strong>Change Message</strong> or <strong>Fake the Seal</strong> to watch it catch the trick instantly.</p>
+    <div class="kicker">2 of 3 · Post-Quantum Signatures · ℤ₁₂₂₈₉[x]/(x⁵¹² + 1)</div>
+    <h2 id="fal-h">Falcon-512 Ring Verification</h2>
+    <p class="lead">Runs Cooley–Tukey / Gentleman–Sande NTT over <code>ℤ₁₂₂₈₉[x]/(x⁵¹² + 1)</code> and checks <code>s₁ + s₂·h ≡ c (mod x⁵¹²+1, 12289)</code>. <em>Demo signer uses uniform short-<code>s₂</code>; full <code>n=512</code> NTRU keygen is pending.</em></p>
     <div class="lab-grid">
       <div>
-        <canvas id="fal-canvas" class="lab-canvas" width="420" height="290" aria-label="Falcon 32 seal numbers and number wheel"></canvas>
+        <canvas id="fal-canvas" class="lab-canvas" width="420" height="290" aria-label="Falcon-512 polynomial coefficients and ring view"></canvas>
         <div class="legend">
-          <span><i class="dot" style="background:#38bdf8"></i>Seal numbers</span>
-          <span><i class="dot" style="background:#34d399"></i>Helper numbers</span>
-          <span><i class="dot" style="background:#f59e0b"></i>Number wheel</span>
-          <span><i class="dot" style="background:#ef4444"></i>Fake / error</span>
+          <span><i class="dot" style="background:#38bdf8"></i>Signature s₂</span>
+          <span><i class="dot" style="background:#34d399"></i>Public key h</span>
+          <span><i class="dot" style="background:#f59e0b"></i>Ring modulus q</span>
+          <span><i class="dot" style="background:#ef4444"></i>Invalid / tamper</span>
         </div>
       </div>
       <div class="controls">
         <div class="btn-row">
-          <button type="button" class="go-btn" id="fal-sign">Make Seal</button>
-          <button type="button" class="preset-btn" id="fal-ok">Show Real Seal</button>
-          <button type="button" class="preset-btn" id="fal-tmsg">Change Message</button>
-          <button type="button" class="preset-btn" id="fal-tsig">Fake the Seal</button>
+          <button type="button" class="go-btn" id="fal-sign">Sign</button>
+          <button type="button" class="preset-btn" id="fal-ok">Valid Sig</button>
+          <button type="button" class="preset-btn" id="fal-tmsg">Tamper Msg</button>
+          <button type="button" class="preset-btn" id="fal-tsig">Tamper Sig</button>
         </div>
-        <div style="margin-top:2px">Status: <span id="fal-status" class="badge-ok">REAL SEAL ✓</span></div>
+        <div style="margin-top:2px">Status: <span id="fal-status" class="badge-ok">VALID ✓</span></div>
         <div class="kpis">
-          <div class="kpi"><div class="k">Math Match</div><div class="v" id="fal-eq">—</div></div>
-          <div class="kpi"><div class="k">Small Enough?</div><div class="v" id="fal-norm">—</div></div>
-          <div class="kpi"><div class="k">Wheel Spots</div><div class="v" id="fal-n">512</div></div>
-          <div class="kpi"><div class="k">Wraps At</div><div class="v" id="fal-q">12,289</div></div>
+          <div class="kpi"><div class="k">Congruence</div><div class="v" id="fal-eq">—</div></div>
+          <div class="kpi"><div class="k">Norm Check</div><div class="v" id="fal-norm">—</div></div>
+          <div class="kpi"><div class="k">Degree n</div><div class="v" id="fal-n">512</div></div>
+          <div class="kpi"><div class="k">Modulus q</div><div class="v" id="fal-q">12,289</div></div>
         </div>
         <details class="tech-drawer"><summary>Technical details</summary>
-          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Full <strong>Falcon-512</strong> negacyclic ring over <code>ℤ<sub>12289</sub>[x]/(x<sup>512</sup> + 1)</code> inside freestanding <code>sdk/wasm/crypto_sbp.wasm</code> (<code>9.5 KB</code>, <code>-msimd128</code>, zero float/double/libm). Implements real <strong>O(n log n) Cooley–Tukey / Gentleman–Sande NTT &amp; INTT</strong> (<code>ψ = 10302</code>, <code>ψ⁻¹ = 8974</code>, <code>n⁻¹ = 12265</code>), real <strong>SHA-256 counter-mode XOF <code>HashToPoint</code></strong> (rejection sampling &lt; <code>61445 = 5q</code>), real invertible <code>h = g·f⁻¹ mod (x<sup>512</sup>+1, 12289)</code>, and exact congruence check <code>s₁ + s₂·h ≡ c (mod x<sup>512</sup>+1, 12289)</code> in <code>~0.14 ms</code>. <strong>Coq/OCaml/C/Python/JS stack:</strong> Standalone zero-float <strong>FIPS 202</strong> (<code>Keccak-f[1600]</code>, <code>SHA3-256</code>, <code>SHAKE-128/256</code>), <code>HashToPoint</code>, 14-bit PK wire codec (<code>897 B</code>), Golomb-Rice sig codec, integer discrete Gaussian trapdoor sampler, and recursive integer <code>ffSampling</code> are formalized in <code>engine/P09AA</code>–<code>P09AE</code> (0 <code>Admitted</code>/axioms), extracted to OCaml (<code>hardware_specs/p09ad_falcon512_stack.ml</code>), and ported to <code>sdk/crypto/falcon512_sbp.{h,py,mjs}</code> — all passing 20/20 matching KATs. The browser WASM widget above still uses the uniform short-<code>s₂</code> demo signer (bound <code>8.5×10⁹</code>); full <code>n = 512</code> NTRU tower solving for keygen remains pending.</p>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Full <strong>Falcon-512</strong> negacyclic ring over <code>ℤ<sub>12289</sub>[x]/(x<sup>512</sup> + 1)</code> inside freestanding <code>sdk/wasm/crypto_sbp.wasm</code> (<code>9.5 KB</code>, <code>-msimd128</code>, zero float/double/libm). Implements real <strong>O(n log n) Cooley–Tukey / Gentleman–Sande NTT &amp; INTT</strong> (<code>ψ = 10302</code>, <code>ψ⁻¹ = 8974</code>, <code>n⁻¹ = 12265</code>), real <strong>SHA-256 counter-mode XOF <code>HashToPoint</code></strong> (rejection sampling &lt; <code>61445 = 5q</code>), real invertible <code>h = g·f⁻¹ mod (x<sup>512</sup>+1, 12289)</code>, and exact congruence check <code>s₁ + s₂·h ≡ c (mod x<sup>512</sup>+1, 12289)</code> in <code>~0.14 ms</code>. <strong>Coq/OCaml/C/Python/JS stack:</strong> Standalone zero-float <strong>FIPS 202</strong> (<code>Keccak-f[1600]</code>, <code>SHA3-256</code>, <code>SHAKE-128/256</code>), <code>HashToPoint</code>, 14-bit PK wire codec (<code>897 B</code>), Golomb-Rice sig codec, integer discrete Gaussian trapdoor sampler, and recursive integer <code>ffSampling</code> are formalized in <code>engine/P09AA</code>–<code>P09AE</code> (0 <code>Admitted</code>/axioms in <code>engine/</code>), extracted to OCaml (<code>hardware_specs/p09ad_falcon512_stack.ml</code>), and ported to <code>sdk/crypto/falcon512_sbp.{h,py,mjs}</code> — all passing 20/20 matching KATs.</p>
         </details>
       </div>
     </div>
   </section>
 
-  <p class="story-bridge">Seals prove who sent a message. Next, see how two friends agree on a <strong>secret key</strong> in public using noisy whole-number puzzles — even future quantum computers can’t guess it.</p>
-
   <!-- Lab 3: ML-KEM-512 / Kyber (FIPS 203) -->
   <section class="panel" id="ml-kem" aria-labelledby="kem-h">
-    <div class="kicker">Step 3 of 3 · Shared Secret · ML-KEM / Kyber (FIPS 203)</div>
-    <h2 id="kem-h">ML-KEM (Kyber): Agree on a Secret Key Through Static Noise</h2>
-    <p class="lead"><strong>ML-KEM (Kyber)</strong> lets two friends lock a <strong>256-switch secret key</strong> inside a tiny bit of math noise, so only the friend with the matching key can wipe away the noise and read all 256 switches. Click <strong>New Key Exchange</strong> to test a fresh secret, or <strong>Mess With Message</strong> to watch it spot tampering.</p>
+    <div class="kicker">3 of 3 · ML-KEM-512 / Kyber (Demo Sampling)</div>
+    <h2 id="kem-h">ML-KEM-512 Ring Encapsulation (Demo)</h2>
+    <p class="lead">Demonstrates 256-bit key recovery over <code>ℤ₃₃₂₉[x]/(x²⁵⁶ + 1)</code> with bounded noise decoding (<code>|e| ≤ 831</code>). <em>Uses LCG demo sampling; production FIPS 203 requires SHAKE-128/256 XOF, compression, and Fujisaki–Okamoto.</em></p>
     <div class="lab-grid">
       <div>
         <canvas id="kem-canvas" class="lab-canvas" width="420" height="270" aria-label="ML-KEM 256 recovered coefficients showing 0 and 1 clusters separated by noise margin"></canvas>
         <div class="legend">
-          <span><i class="dot" style="background:#38bdf8"></i>Switch = 0 (near 0)</span>
-          <span><i class="dot" style="background:#34d399"></i>Switch = 1 (near 1665)</span>
+          <span><i class="dot" style="background:#38bdf8"></i>Bit = 0 (near 0)</span>
+          <span><i class="dot" style="background:#34d399"></i>Bit = 1 (near 1665)</span>
           <span><i class="dot" style="background:#ef4444"></i>Tampered / flipped</span>
         </div>
       </div>
       <div class="controls">
         <div class="btn-row">
           <button type="button" class="go-btn" id="kem-new">New Key Exchange</button>
-          <button type="button" class="preset-btn" id="kem-ok">Clean Message</button>
-          <button type="button" class="preset-btn" id="kem-t1">Flip 1 Switch</button>
-          <button type="button" class="preset-btn" id="kem-t2">Mess With 32</button>
+          <button type="button" class="preset-btn" id="kem-ok">Clean Ciphertext</button>
+          <button type="button" class="preset-btn" id="kem-t1">Flip 1 Bit</button>
+          <button type="button" class="preset-btn" id="kem-t2">Perturb 32</button>
         </div>
         <div style="margin-top:2px">Status: <span id="kem-status" class="badge-ok">KEYS MATCH ✓</span></div>
         <div class="kpis">
-          <div class="kpi"><div class="k">Matched Switches</div><div class="v" id="kem-bits">—</div></div>
-          <div class="kpi"><div class="k">Biggest Noise</div><div class="v" id="kem-noise">—</div></div>
-          <div class="kpi"><div class="k">Safe Limit</div><div class="v">831</div></div>
-          <div class="kpi"><div class="k">Wraps At</div><div class="v" id="kem-q">3,329</div></div>
+          <div class="kpi"><div class="k">Matched Bits</div><div class="v" id="kem-bits">—</div></div>
+          <div class="kpi"><div class="k">Max |noise|</div><div class="v" id="kem-noise">—</div></div>
+          <div class="kpi"><div class="k">Decode Bound</div><div class="v">831</div></div>
+          <div class="kpi"><div class="k">Modulus q</div><div class="v" id="kem-q">3,329</div></div>
         </div>
         <details class="tech-drawer"><summary>Technical details</summary>
           <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.5">Real <strong>ML-KEM-512 / Kyber</strong> ring arithmetic over <code>ℤ<sub>3329</sub>[x]/(x<sup>256</sup> + 1)</code> (<code>k = 2</code>, <code>ζ = 17</code>, <code>128⁻¹ = 3303 mod 3329</code>) inside freestanding <code>sdk/wasm/crypto_sbp.wasm</code> (zero float/double/libm), backed by <code>engine/P07I_MLKEMCylinder.v</code> (0 <code>Admitted</code>/<code>Axiom</code>/<code>R</code>). Implements 7-layer Cooley–Tukey / Gentleman–Sande incomplete NTT/INTT, degree-2 <code>BaseCaseMultiply</code>, <code>t = A·s + e</code>, <code>u = Aᵀ·r + e₁</code>, <code>v = tᵀ·r + e₂ + 1665·m</code>, and exact decode window <code>[833, 2497] → 1</code> (proven zero-error for <code>|e| ≤ 831</code>). <strong>Honest note:</strong> Uses an LCG for demo <code>A</code>/<code>CBD₂</code> sampling; production FIPS 203 uses SHAKE-128/256 XOF, ciphertext compression, and the Fujisaki–Okamoto implicit-rejection transform.</p>

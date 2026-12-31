@@ -18,7 +18,7 @@ export const PAPER_CATALOG = [
     badge: "Main Paper",
     title: "A Sign Is a Wasted Bit: The Virtual-Mirror Integer Line and Unified Offset, Logarithmic, and Polar Arithmetic in SBP",
     summary: "Develops the generic virtual-mirror theory unifying the symmetric signed integer line, Gray integers, balanced $\\mathbb{F}_p$ encoding, sign-mirror offset sums (`P00F.vadd`), subnormal-free logarithmic and polar arithmetic, CSD shift-add ladders, $\\mathbb{RP}^1/S^2$ compactification, auto-rebasing laws, Rocq/Coq 9.1.1 formal audit (${DATA.modules.length} modules), and 16/32/64-bit (vs. `f128`) evaluation across seven SDK targets.",
-    plainSummary: "Unifies plus/minus whole-number, multiplying-step, and turning-angle math on one compact line — replacing sign flags, cheat-sheet tables, and sudden number-overflow errors with verified proofs and tests across seven programming languages.",
+    plainSummary: "Unifies signed, logarithmic, and polar integer arithmetic on one symmetric word line — replacing separate sign flags, lookup tables, and silent overflow with Rocq-verified proofs and tests across seven languages.",
     modules: ["P00_NumberLine", "P00A_WordStructure", "P00B_NoSubnormals", "P00C_Integers", "P00D_GrayAdder", "P00E_NumberLineOps", "P00F_TwoReadings", "P00G_ReadingDomains", "P00H_SignMirrorPlane", "P00I_MirrorIntersections", "P00J_PolarMirrorCylinder", "P126a_SbpFpIntegerLine"]
   },
   {

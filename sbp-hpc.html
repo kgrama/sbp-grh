@@ -123,16 +123,17 @@
 
 <main id="main-content">
   <section class="panel" id="top">
-    <div class="kicker">HPC (High-Performance Computing) · 16-Bit Whole Numbers · Verified in Rocq 9.1.1</div>
-    <h1>HPC: Parallel Grid Kernels on Tenstorrent &amp; NVIDIA GPUs</h1>
-    <p class="lead">Run heat diffusion, fluid stencils, and polar rotations across thousands of parallel hardware lanes using <strong>16-bit whole numbers</strong> — half the memory footprint of 32-bit floats, with zero rounding drift and zero lookup tables. Every kernel rule is formally proved in <a href="engine/P07C_TTMetalTiles.v" target="_blank" rel="noopener"><code>P07C_TTMetalTiles.v</code></a>.</p>
+    <div class="kicker">HPC · 16-Bit Integer Tile Kernels · Rocq 9.1.1 (P07C_TTMetalTiles.v)</div>
+    <h1>HPC: 16-Bit Integer Tile Kernels (Tenstorrent &amp; CUDA)</h1>
+    <div class="scope-badge" style="margin:6px 0 10px"><strong>Host C++17 verified (6/6 TT, 4/4 CUDA)</strong> — on-device Wormhole / Blackhole / GPU throughput benchmarks pending.</div>
+    <p class="lead">32×32 tile kernels (2 KB per tile) implementing bit-exact integer 5-point stencils (fixed <code>&gt;&gt;&gt; 3</code> truncation, 0 floats, 0 trig LUTs) and polar rotations (0 <code>ρ</code> drift). Proved in <a href="engine/P07C_TTMetalTiles.v" target="_blank" rel="noopener"><code>P07C_TTMetalTiles.v</code></a>.</p>
   </section>
 
   <!-- 1. Interactive 32x32 Tile Preview -->
   <section class="panel" id="live-tile" aria-labelledby="tile-h">
-    <div class="kicker">Step 1 of 3 · Interactive Preview · Exact 32×32 Tile Math</div>
+    <div class="kicker">1 of 3 · Interactive Preview · 32×32 Stencil Tile</div>
     <h2 id="tile-h">Heat Diffusion Across One 32×32 Tile (2 KB)</h2>
-    <p class="lead">Both Tenstorrent chips and NVIDIA GPUs (graphics processing units) partition large simulation grids into <strong>32×32 tiles</strong> (1,024 elements each). Click <strong>Step</strong> or <strong>Play</strong> to watch a hot center diffuse to its four cardinal neighbors using integer-only arithmetic.</p>
+    <p class="lead">Both Tenstorrent and CUDA partition large grids into <strong>32×32 tiles</strong> (1,024 elements). Click <strong>Step</strong> or <strong>Play</strong> to run <code>sbp16_tile_stencil5</code> (<code>alpha_shift = 3</code>) directly in the browser.</p>
     <div class="tile-grid">
       <canvas id="tile-canvas" class="tile-canvas" width="256" height="256" aria-label="Live 32x32 SBP16 heat diffusion tile"></canvas>
       <div>
@@ -156,9 +157,9 @@
 
   <!-- 2. Tenstorrent TT-Metalium Kernel -->
   <section class="panel" id="ttmetal" aria-labelledby="tt-h">
-    <div class="kicker">Step 2 of 3 · Tenstorrent Wormhole / Blackhole (AI Accelerator Chips) · Tensix (Tile-Based Compute Cores)</div>
+    <div class="kicker">2 of 3 · Tenstorrent TT-Metalium · 32×32 L1 Tiles</div>
     <h2 id="tt-h">Tenstorrent TT-Metalium Kernel (SBP16 &amp; Polar16)</h2>
-    <p class="lead">Built for <strong>TT-Metalium</strong> (Tenstorrent's low-level kernel framework) and its <strong>32×32 tile</strong> memory model: each tile fits in <strong>2 KB</strong> of <strong>L1 SRAM</strong> (fast on-core scratchpad memory) and targets the <strong>SFPU</strong> (special function processing unit) for integer add, multiply, divide, geometric square root, 5-point stencils, and wrap-free polar rotations.</p>
+    <p class="lead">Targets TT-Metalium's 32×32 tile model (2 KB per tile in L1 SRAM) for integer add, mul, div, geometric sqrt, 5-point stencils, and polar rotations. <em>Host g++ test verified (6/6); Wormhole/Blackhole device run pending.</em></p>
     <div class="dl-row">
       <a class="dl-btn primary" href="sdk/ttmetal/sbp16_polar16_sfpu.hpp" download>sbp16_polar16_sfpu.hpp</a>
       <a class="dl-btn" href="sdk/ttmetal/test_ttmetal_sbp16.cpp" download>test_ttmetal_sbp16.cpp</a>
