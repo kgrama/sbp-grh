@@ -50,6 +50,23 @@ static inline void sbp4_soa_to_aos(const sbp4_soa_t *soa, sbp4_blk32_t *aos) {
     }
 }
 
+/* Vectorized int16 header sum helper (16 headers/iter on AVX2, 0 stack spill) */
+static inline int32_t sbp4_hdr_sum_i16(const int16_t *hdrs, size_t n) {
+    int32_t s = 0;
+    size_t i = 0u;
+#if defined(__AVX2__)
+    const __m256i v_ones = _mm256_set1_epi16(1);
+    __m256i acc = _mm256_setzero_si256();
+    for (; i + 16u <= n; i += 16u) {
+        __m256i h = _mm256_loadu_si256((const __m256i *)(const void *)(hdrs + i));
+        acc = _mm256_add_epi32(acc, _mm256_madd_epi16(h, v_ones));
+    }
+    s = sbp_hsum_i32(acc);
+#endif
+    for (; i < n; ++i) s += (int32_t)hdrs[i];
+    return s;
+}
+
 /* ========================================================================= */
 /* 2. Core Nibble-Stream Delta Helpers (16 contiguous bytes = 32 nibbles)    */
 /* ========================================================================= */
@@ -75,10 +92,7 @@ static inline int32_t sbp4_qs_dot_delta(const uint8_t *aq, const uint8_t *bq) {
     __m256i s16 = _mm256_add_epi16(_mm256_cvtepi8_epi16(_mm256_castsi256_si128(sd)),
                                    _mm256_cvtepi8_epi16(_mm256_extracti128_si256(sd, 1)));
     __m256i s32 = _mm256_madd_epi16(s16, _mm256_set1_epi16(1));
-    int32_t tmp[8], sum = 0;
-    _mm256_storeu_si256((__m256i *)(void *)tmp, s32);
-    for (int t = 0; t < 8; ++t) sum += tmp[t];
-    return sum;
+    return sbp_hsum_i32(s32);
 #elif defined(__wasm_simd128__)
     const v128_t va16 = wasm_v128_load(aq);
     const v128_t vb16 = wasm_v128_load(bq);
@@ -145,10 +159,7 @@ static inline int32_t polar4_qs_dot_delta(const uint8_t *aq, const uint8_t *bq) 
     __m256i s16 = _mm256_add_epi16(_mm256_cvtepi8_epi16(_mm256_castsi256_si128(tot)),
                                    _mm256_cvtepi8_epi16(_mm256_extracti128_si256(tot, 1)));
     __m256i s32 = _mm256_madd_epi16(s16, _mm256_set1_epi16(1));
-    int32_t tmp[8], sum = 0;
-    _mm256_storeu_si256((__m256i *)(void *)tmp, s32);
-    for (int t = 0; t < 8; ++t) sum += tmp[t];
-    return sum;
+    return sbp_hsum_i32(s32);
 #else
     int32_t sum = 0;
     for (uint32_t i = 0u; i < SBP4_BYTES; ++i) {
@@ -250,10 +261,8 @@ static inline sbp4_dot_res_t sbp4_dot_soa_tiled(const sbp4_soa_t *A,
                                        _mm256_cvtepi8_epi16(_mm256_extracti128_si256(vacc8, 1)));
         vacc32 = _mm256_add_epi32(vacc32, _mm256_madd_epi16(s16, v_ones));
     }
-    int32_t tmp[8];
-    _mm256_storeu_si256((__m256i *)(void *)tmp, vacc32);
-    for (int t = 0; t < 8; ++t) res.delta_sum += tmp[t];
-    /* Vectorized header scale pass (16 int16 headers/iter) */
+    res.delta_sum += sbp_hsum_i32(vacc32);
+    /* Vectorized header scale pass (16 int16 headers/iter, 0 stack spill) */
     __m256i hs32 = _mm256_setzero_si256();
     size_t hi = 0u;
     for (; hi + 16u <= n; hi += 16u) {
@@ -261,8 +270,7 @@ static inline sbp4_dot_res_t sbp4_dot_soa_tiled(const sbp4_soa_t *A,
         __m256i hb = _mm256_loadu_si256((const __m256i *)(const void *)(B->hdrs + hi));
         hs32 = _mm256_add_epi32(hs32, _mm256_madd_epi16(_mm256_add_epi16(ha, hb), v_ones));
     }
-    _mm256_storeu_si256((__m256i *)(void *)tmp, hs32);
-    for (int t = 0; t < 8; ++t) res.scale_sum += tmp[t];
+    res.scale_sum += sbp_hsum_i32(hs32);
     for (; hi < n; ++hi) res.scale_sum += (int32_t)A->hdrs[hi] + (int32_t)B->hdrs[hi];
 #else
     for (size_t i = 0u; i < n; ++i) res.scale_sum += (int32_t)A->hdrs[i] + (int32_t)B->hdrs[i];
@@ -312,9 +320,7 @@ static inline sbp4_dot_res_t polar4_dot_soa_tiled(const sbp4_soa_t *A,
                                        _mm256_cvtepi8_epi16(_mm256_extracti128_si256(vacc8, 1)));
         vacc32 = _mm256_add_epi32(vacc32, _mm256_madd_epi16(s16, v_ones));
     }
-    int32_t tmp[8];
-    _mm256_storeu_si256((__m256i *)(void *)tmp, vacc32);
-    for (int t = 0; t < 8; ++t) res.delta_sum += tmp[t];
+    res.delta_sum += sbp_hsum_i32(vacc32);
     __m256i hs32 = _mm256_setzero_si256();
     size_t hi = 0u;
     for (; hi + 16u <= n; hi += 16u) {
@@ -322,8 +328,7 @@ static inline sbp4_dot_res_t polar4_dot_soa_tiled(const sbp4_soa_t *A,
         __m256i hb = _mm256_loadu_si256((const __m256i *)(const void *)(B->hdrs + hi));
         hs32 = _mm256_add_epi32(hs32, _mm256_madd_epi16(_mm256_add_epi16(ha, hb), v_ones));
     }
-    _mm256_storeu_si256((__m256i *)(void *)tmp, hs32);
-    for (int t = 0; t < 8; ++t) res.scale_sum += tmp[t];
+    res.scale_sum += sbp_hsum_i32(hs32);
     for (; hi < n; ++hi) res.scale_sum += (int32_t)A->hdrs[hi] + (int32_t)B->hdrs[hi];
 #else
     for (size_t i = 0u; i < n; ++i) res.scale_sum += (int32_t)A->hdrs[i] + (int32_t)B->hdrs[i];
@@ -431,17 +436,13 @@ static inline void sbp4_gemm_soa_4x4(const sbp4_soa_t *W_rows, size_t M,
                         acc32[r][c] = _mm256_add_epi32(acc32[r][c], _mm256_madd_epi16(s16, v_ones));
                     }
             }
-            /* Epilogue: reduce 16 tiles & sum headers once */
-            int32_t w_hsum[4] = { 0, 0, 0, 0 }, b_hsum[4] = { 0, 0, 0, 0 };
-            for (size_t i = 0u; i < n_blocks; ++i) {
-                for (int r = 0; r < 4; ++r) w_hsum[r] += (int32_t)W_rows[m + (size_t)r].hdrs[i];
-                for (int c = 0; c < 4; ++c) b_hsum[c] += (int32_t)B_rows[n + (size_t)c].hdrs[i];
-            }
+            /* Epilogue: register-only reduction & vectorized header sums */
+            int32_t w_hsum[4], b_hsum[4];
+            for (int r = 0; r < 4; ++r) w_hsum[r] = sbp4_hdr_sum_i16(W_rows[m + (size_t)r].hdrs, n_blocks);
+            for (int c = 0; c < 4; ++c) b_hsum[c] = sbp4_hdr_sum_i16(B_rows[n + (size_t)c].hdrs, n_blocks);
             for (int r = 0; r < 4; ++r) {
                 for (int c = 0; c < 4; ++c) {
-                    int32_t tmp[8], dsum = 0;
-                    _mm256_storeu_si256((__m256i *)(void *)tmp, acc32[r][c]);
-                    for (int t = 0; t < 8; ++t) dsum += tmp[t];
+                    int32_t dsum = sbp_hsum_i32(acc32[r][c]);
                     for (size_t to = off; to + SBP4_BYTES <= total_bytes; to += SBP4_BYTES)
                         dsum += sbp4_qs_dot_delta(W_rows[m + (size_t)r].qs + to, B_rows[n + (size_t)c].qs + to);
                     Y[(m + (size_t)r) * N + (n + (size_t)c)].delta_sum = dsum;
@@ -467,8 +468,7 @@ static inline void sbp4_gemv_soa_tiled(const sbp4_soa_t *W_rows, size_t M,
                                        sbp4_dot_res_t *y) {
     const size_t n_blocks = x->n_blocks;
     const size_t total_bytes = n_blocks * SBP4_BYTES;
-    int32_t x_hsum = 0;
-    for (size_t i = 0u; i < n_blocks; ++i) x_hsum += (int32_t)x->hdrs[i];
+    int32_t x_hsum = sbp4_hdr_sum_i16(x->hdrs, n_blocks);
     size_t m = 0u;
 #if defined(__AVX2__)
     const __m256i lo_mask = _mm256_set1_epi8(0x0F);
@@ -515,13 +515,10 @@ static inline void sbp4_gemv_soa_tiled(const sbp4_soa_t *W_rows, size_t M,
             }
         }
         for (int r = 0; r < 4; ++r) {
-            int32_t tmp[8], dsum = 0, w_hsum = 0;
-            _mm256_storeu_si256((__m256i *)(void *)tmp, acc32[r]);
-            for (int t = 0; t < 8; ++t) dsum += tmp[t];
+            int32_t dsum = sbp_hsum_i32(acc32[r]);
             for (size_t to = off; to + SBP4_BYTES <= total_bytes; to += SBP4_BYTES)
                 dsum += sbp4_qs_dot_delta(W_rows[m + (size_t)r].qs + to, x->qs + to);
-            for (size_t i = 0u; i < n_blocks; ++i)
-                w_hsum += (int32_t)W_rows[m + (size_t)r].hdrs[i];
+            int32_t w_hsum = sbp4_hdr_sum_i16(W_rows[m + (size_t)r].hdrs, n_blocks);
             y[m + (size_t)r].delta_sum = dsum;
             y[m + (size_t)r].scale_sum = w_hsum + x_hsum;
         }
@@ -537,8 +534,7 @@ static inline void polar4_gemv_soa_tiled(const sbp4_soa_t *W_rows, size_t M,
                                          sbp4_dot_res_t *y) {
     const size_t n_blocks = x->n_blocks;
     const size_t total_bytes = n_blocks * SBP4_BYTES;
-    int32_t x_hsum = 0;
-    for (size_t i = 0u; i < n_blocks; ++i) x_hsum += (int32_t)x->hdrs[i];
+    int32_t x_hsum = sbp4_hdr_sum_i16(x->hdrs, n_blocks);
     size_t m = 0u;
 #if defined(__AVX2__)
     const __m256i lo_mask = _mm256_set1_epi8(0x0F);
@@ -585,13 +581,10 @@ static inline void polar4_gemv_soa_tiled(const sbp4_soa_t *W_rows, size_t M,
             }
         }
         for (int r = 0; r < 4; ++r) {
-            int32_t tmp[8], dsum = 0, w_hsum = 0;
-            _mm256_storeu_si256((__m256i *)(void *)tmp, acc32[r]);
-            for (int t = 0; t < 8; ++t) dsum += tmp[t];
+            int32_t dsum = sbp_hsum_i32(acc32[r]);
             for (size_t to = off; to + SBP4_BYTES <= total_bytes; to += SBP4_BYTES)
                 dsum += polar4_qs_dot_delta(W_rows[m + (size_t)r].qs + to, x->qs + to);
-            for (size_t i = 0u; i < n_blocks; ++i)
-                w_hsum += (int32_t)W_rows[m + (size_t)r].hdrs[i];
+            int32_t w_hsum = sbp4_hdr_sum_i16(W_rows[m + (size_t)r].hdrs, n_blocks);
             y[m + (size_t)r].delta_sum = dsum;
             y[m + (size_t)r].scale_sum = w_hsum + x_hsum;
         }
@@ -665,16 +658,12 @@ static inline void polar4_gemm_soa_4x4(const sbp4_soa_t *W_rows, size_t M,
                         acc32[r][c] = _mm256_add_epi32(acc32[r][c], _mm256_madd_epi16(s16, v_ones));
                     }
             }
-            int32_t w_hsum[4] = { 0, 0, 0, 0 }, b_hsum[4] = { 0, 0, 0, 0 };
-            for (size_t i = 0u; i < n_blocks; ++i) {
-                for (int r = 0; r < 4; ++r) w_hsum[r] += (int32_t)W_rows[m + (size_t)r].hdrs[i];
-                for (int c = 0; c < 4; ++c) b_hsum[c] += (int32_t)B_rows[n + (size_t)c].hdrs[i];
-            }
+            int32_t w_hsum[4], b_hsum[4];
+            for (int r = 0; r < 4; ++r) w_hsum[r] = sbp4_hdr_sum_i16(W_rows[m + (size_t)r].hdrs, n_blocks);
+            for (int c = 0; c < 4; ++c) b_hsum[c] = sbp4_hdr_sum_i16(B_rows[n + (size_t)c].hdrs, n_blocks);
             for (int r = 0; r < 4; ++r) {
                 for (int c = 0; c < 4; ++c) {
-                    int32_t tmp[8], dsum = 0;
-                    _mm256_storeu_si256((__m256i *)(void *)tmp, acc32[r][c]);
-                    for (int t = 0; t < 8; ++t) dsum += tmp[t];
+                    int32_t dsum = sbp_hsum_i32(acc32[r][c]);
                     for (size_t to = off; to + SBP4_BYTES <= total_bytes; to += SBP4_BYTES)
                         dsum += polar4_qs_dot_delta(W_rows[m + (size_t)r].qs + to, B_rows[n + (size_t)c].qs + to);
                     Y[(m + (size_t)r) * N + (n + (size_t)c)].delta_sum = dsum;

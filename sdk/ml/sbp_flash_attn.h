@@ -22,7 +22,7 @@
 #ifndef SBP_FLASH_ATTN_H
 #define SBP_FLASH_ATTN_H
 
-#include "sbp_ai_cylinders.h"
+#include "sbp_ai_cylinders_simd.h"
 #include "../c/sbp.h"
 
 #ifdef __cplusplus
@@ -44,15 +44,11 @@ static inline uint32_t sbp_fa_rescale_off(const sbp_ai_fmt_t *f, uint32_t val_of
     return neg ? (f->mask - (uint32_t)scaled_off) : (uint32_t)scaled_off;
 }
 
-/* Compute exact dot product score Q . K[j] in linear domain (around MSB). */
+/* Compute exact dot product score Q . K[j] in linear domain (around MSB, SIMD accelerated). */
 static inline uint32_t sbp_fa_qk_score(const sbp_ai_fmt_t *f, const uint32_t *q,
                                        const uint32_t *k_row, uint32_t d,
                                        int32_t *beta) {
-    uint32_t acc = f->msb;
-    for (uint32_t i = 0u; i < d; ++i) {
-        acc = sbp_ai_dense_mac(f, acc, q[i], k_row[i], beta);
-    }
-    return acc;
+    return sbp_ai_dot_n(f, f->msb, q, k_row, (size_t)d, beta);
 }
 
 /*
@@ -81,45 +77,108 @@ static inline void sbp_flash_attn_row(const sbp_ai_fmt_t *f,
     uint32_t prev_count = 0u;
     uint8_t have_m = 0u;
 
-    /* Stream over K/V in tiles of tile_k (no N-length score buffer needed) */
+    /* Stream over K/V in tiles of tile_k (O(tile_k) stack score buffer avoids 2x Q*K^T recompute) */
+    uint32_t score_buf[64];
     for (uint32_t base = 0u; base < n_kv; base += tile_k) {
         uint32_t end = base + tile_k;
         if (end > n_kv) end = n_kv;
+        uint32_t tlen = end - base;
+        uint8_t use_buf = (uint8_t)(tlen <= 64u);
 
-        /* 1. Find tile max score m_tile (recomputes score during accumulation below
-         *    to keep register/SRAM footprint strictly O(d) — FlashAttention IO-aware style) */
+        /* 1. Find tile max score m_tile (cached in score_buf when tlen <= 64) */
         uint32_t m_tile = 0u;
         for (uint32_t j = base; j < end; ++j) {
             uint32_t s = sbp_fa_qk_score(f, q, K + j * d, d, beta);
+            if (use_buf) score_buf[j - base] = s;
             if (j == base || s > m_tile) m_tile = s;
         }
         uint32_t m_new = (!have_m || m_tile > m_prev) ? m_tile : m_prev;
 
-        /* 2. Exact online rescale of previous running sum l and output O:
-         *    each of the prev_count accumulated SBP log-domain terms shifts by -(m_new - m_prev),
-         *    giving exact 0-LSB tile-size invariance with zero exp() or log(). */
+        /* 2. Exact online rescale of previous running sum l and output O (AVX2 fast path) */
         if (have_m && m_new > m_prev && prev_count > 0u) {
             int32_t dm = (int32_t)(m_new - m_prev);
             int32_t total_shift = (int32_t)prev_count * dm;
             l_off = sbp_ai_lin_clamp_rebase(f, (int32_t)l_off - total_shift, beta);
-            for (uint32_t c = 0u; c < d; ++c) {
+            uint32_t c = 0u;
+#if defined(__AVX2__)
+            const __m256i v_sh = _mm256_set1_epi32(total_shift);
+            const __m256i v_lo = _mm256_set1_epi32(2);
+            const __m256i v_hi = _mm256_set1_epi32((int32_t)f->top);
+            for (; c + 8u <= d; c += 8u) {
+                __m256i vo  = _mm256_loadu_si256((const __m256i *)(const void *)(o_out + c));
+                __m256i raw = _mm256_sub_epi32(vo, v_sh);
+                __m256i oob = _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, raw),
+                                              _mm256_cmpgt_epi32(raw, v_hi));
+                if (_mm256_movemask_epi8(oob) == 0) {
+                    _mm256_storeu_si256((__m256i *)(void *)(o_out + c), raw);
+                } else {
+                    for (uint32_t k = 0u; k < 8u; ++k)
+                        o_out[c + k] = sbp_ai_lin_clamp_rebase(f, (int32_t)o_out[c + k] - total_shift, beta);
+                }
+            }
+#endif
+            for (; c < d; ++c) {
                 o_out[c] = sbp_ai_lin_clamp_rebase(f, (int32_t)o_out[c] - total_shift, beta);
             }
         }
         m_prev = m_new;
         have_m = 1u;
 
-        /* 3. Accumulate tile contribution into l_off and o_out */
+        /* 3. Accumulate tile contribution into l_off and o_out (AVX2 P*V MAC fast path) */
         for (uint32_t j = base; j < end; ++j) {
-            uint32_t s = sbp_fa_qk_score(f, q, K + j * d, d, beta);
+            uint32_t s = use_buf ? score_buf[j - base] : sbp_fa_qk_score(f, q, K + j * d, d, beta);
             uint32_t p_off = sbp_ai_softmax_shift(f, s, m_new);
             uint32_t p_geo = (uint32_t)sbp_ai_off_to_geo(f, (int32_t)p_off);
             /* Clamp underflowed weight below MSB to ZERO sentinel */
             if (p_geo < f->msb || p_geo > f->top) p_geo = 0u;
             l_off = sbp_ai_softmax_accum(f, l_off, p_geo, beta);
             const uint32_t *v_row = V + j * d;
-            for (uint32_t c = 0u; c < d; ++c) {
-                o_out[c] = sbp_ai_dense_mac(f, o_out[c], p_geo, v_row[c], beta);
+            if (p_geo != 0u) {
+                uint32_t c = 0u;
+#if defined(__AVX2__)
+                if (!sbp_ai_is_sentinel(f, p_geo)) {
+                    const __m256i v_msb  = _mm256_set1_epi32((int32_t)f->msb);
+                    const __m256i v_one  = _mm256_set1_epi32((int32_t)f->one);
+                    const __m256i v_mask = _mm256_set1_epi32((int32_t)f->mask);
+                    const __m256i v_top  = _mm256_set1_epi32((int32_t)f->top);
+                    const __m256i v_lo   = _mm256_set1_epi32(2);
+                    const __m256i v_1    = _mm256_set1_epi32(1);
+                    const __m256i v_zero = _mm256_setzero_si256();
+                    const __m256i v_mp   = _mm256_set1_epi32((int32_t)p_geo);
+                    for (; c + 8u <= d; c += 8u) {
+                        __m256i vv   = _mm256_loadu_si256((const __m256i *)(const void *)(v_row + c));
+                        __m256i vo   = _mm256_loadu_si256((const __m256i *)(const void *)(o_out + c));
+                        __m256i sent = _mm256_or_si256(
+                            _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, vv), _mm256_cmpgt_epi32(vv, v_top)),
+                            _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, vo), _mm256_cmpgt_epi32(vo, v_top)));
+                        __m256i sv   = _mm256_cmpgt_epi32(v_msb, vv);
+                        __m256i mv   = _mm256_blendv_epi8(vv, _mm256_sub_epi32(v_mask, vv), sv);
+                        __m256i rg   = _mm256_sub_epi32(_mm256_add_epi32(v_mp, mv), v_one);
+                        __m256i roob = _mm256_or_si256(_mm256_cmpgt_epi32(rg, v_top),
+                                                       _mm256_cmpgt_epi32(v_msb, rg));
+                        if (_mm256_movemask_epi8(_mm256_or_si256(sent, roob)) == 0) {
+                            __m256i dmag = _mm256_sub_epi32(rg, v_one);
+                            __m256i dt   = _mm256_blendv_epi8(dmag, _mm256_sub_epi32(v_zero, dmag), sv);
+                            __m256i so   = _mm256_cmpgt_epi32(v_msb, vo);
+                            __m256i do_v = _mm256_sub_epi32(_mm256_add_epi32(vo, _mm256_and_si256(so, v_1)), v_msb);
+                            __m256i dsum = _mm256_add_epi32(do_v, dt);
+                            __m256i sneg = _mm256_cmpgt_epi32(v_zero, dsum);
+                            __m256i raw  = _mm256_add_epi32(_mm256_sub_epi32(v_msb, _mm256_and_si256(sneg, v_1)), dsum);
+                            __m256i aoob = _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, raw),
+                                                           _mm256_cmpgt_epi32(raw, v_top));
+                            if (_mm256_movemask_epi8(aoob) == 0) {
+                                _mm256_storeu_si256((__m256i *)(void *)(o_out + c), raw);
+                                continue;
+                            }
+                        }
+                        for (uint32_t k = 0u; k < 8u; ++k)
+                            o_out[c + k] = sbp_ai_dense_mac(f, o_out[c + k], p_geo, v_row[c + k], beta);
+                    }
+                }
+#endif
+                for (; c < d; ++c) {
+                    o_out[c] = sbp_ai_dense_mac(f, o_out[c], p_geo, v_row[c], beta);
+                }
             }
             prev_count++;
         }
@@ -216,13 +275,16 @@ static inline void sbp_flash_attn_polar_row(uint8_t wr, uint8_t wt,
     for (uint32_t c = d_use; c < d; ++c) o_out[c] = 0ULL;
     for (uint32_t c = 0u; c < d_use; ++c) { o_rho_acc[c] = 0; o_th_acc[c] = 0; }
 
+    int32_t score_buf[64];
     for (uint32_t base = 0u; base < n_kv; base += tile_k) {
         uint32_t end = base + tile_k;
         if (end > n_kv) end = n_kv;
+        uint8_t use_buf = (uint8_t)((end - base) <= 64u);
 
         int32_t m_tile = 0;
         for (uint32_t j = base; j < end; ++j) {
             int32_t s = sbp_fa_polar_qk_score(wr, wt, q, K + j * d, pos_q, j, d_use);
+            if (use_buf) score_buf[j - base] = s;
             if (j == base || s > m_tile) m_tile = s;
         }
         int32_t m_new = (!have_m || m_tile > m_prev) ? m_tile : m_prev;
@@ -234,11 +296,30 @@ static inline void sbp_flash_attn_polar_row(uint8_t wr, uint8_t wt,
         have_m = 1u;
 
         for (uint32_t j = base; j < end; ++j) {
-            int32_t s = sbp_fa_polar_qk_score(wr, wt, q, K + j * d, pos_q, j, d_use);
+            int32_t s = use_buf ? score_buf[j - base] : sbp_fa_polar_qk_score(wr, wt, q, K + j * d, pos_q, j, d_use);
             int32_t w = s - m_new;
             l_acc += w;
             const uint64_t *v_row = V + j * d;
-            for (uint32_t c = 0u; c < d_use; ++c) {
+            uint32_t c = 0u;
+#if defined(__AVX2__)
+            const __m256i v_w  = _mm256_set1_epi32(w);
+            const __m256i v_rm = _mm256_set1_epi32((int32_t)r_mask);
+            const __m256i v_tm = _mm256_set1_epi32((int32_t)t_mask);
+            for (; c + 8u <= d_use; c += 8u) {
+                __m256i vv = _mm256_setr_epi32((int32_t)v_row[c + 0u], (int32_t)v_row[c + 1u],
+                                               (int32_t)v_row[c + 2u], (int32_t)v_row[c + 3u],
+                                               (int32_t)v_row[c + 4u], (int32_t)v_row[c + 5u],
+                                               (int32_t)v_row[c + 6u], (int32_t)v_row[c + 7u]);
+                __m256i vr = _mm256_and_si256(_mm256_srli_epi32(vv, (int)wt), v_rm);
+                __m256i vt = _mm256_and_si256(vv, v_tm);
+                __m256i or_v = _mm256_loadu_si256((const __m256i *)(const void *)(o_rho_acc + c));
+                __m256i ot_v = _mm256_loadu_si256((const __m256i *)(const void *)(o_th_acc + c));
+                _mm256_storeu_si256((__m256i *)(void *)(o_rho_acc + c),
+                                    _mm256_add_epi32(or_v, _mm256_add_epi32(vr, v_w)));
+                _mm256_storeu_si256((__m256i *)(void *)(o_th_acc + c), _mm256_add_epi32(ot_v, vt));
+            }
+#endif
+            for (; c < d_use; ++c) {
                 sbp_polar_t vp = sbp_polar_unpack(wr, wt, v_row[c]);
                 o_rho_acc[c] += (int32_t)vp.rho + w;
                 o_th_acc[c]  += (int32_t)vp.theta;

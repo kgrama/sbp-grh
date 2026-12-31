@@ -114,9 +114,8 @@ static inline void sbp_k_softmax(const sbp_uop_cfg_t *c, const uint32_t *logits,
         for (i = 8u; i + 8u <= n; i += 8u) {
             vmax = _mm256_max_epu32(vmax, _mm256_loadu_si256((const __m256i *)(const void *)(logits + i)));
         }
-        uint32_t mt[8];
-        _mm256_storeu_si256((__m256i *)(void *)mt, vmax);
-        for (int k = 0; k < 8; ++k) if (mt[k] > max_w) max_w = mt[k];
+        uint32_t vmax_s = sbp_hmax_u32(vmax);
+        if (vmax_s > max_w) max_w = vmax_s;
     }
 #elif defined(__wasm_simd128__)
     if (n >= 4u) {
@@ -144,22 +143,21 @@ static inline void sbp_k_softmax(const sbp_uop_cfg_t *c, const uint32_t *logits,
     const __m256i v_top = _mm256_set1_epi32((int32_t)f.top);
     const __m256i v_one = _mm256_set1_epi32((int32_t)f.one);
     const __m256i v_zero = _mm256_setzero_si256();
-    int32_t disp_acc = 0;
+    const __m256i v_top1 = _mm256_add_epi32(v_top, _mm256_set1_epi32(1));
+    __m256i vdisp = v_zero;
     for (; j + 8u <= n; j += 8u) {
         __m256i vd = _mm256_loadu_si256((const __m256i *)(const void *)(probs + j));
         __m256i vg = _mm256_add_epi32(vd, v_gap);
         __m256i ok = _mm256_andnot_si256(_mm256_cmpgt_epi32(v_msb, vg),
-                                         _mm256_cmpgt_epi32(_mm256_add_epi32(v_top, _mm256_set1_epi32(1)), vg));
+                                         _mm256_cmpgt_epi32(v_top1, vg));
         vg = _mm256_and_si256(vg, ok);
         _mm256_storeu_si256((__m256i *)(void *)(probs + j), vg);
-        /* Accumulate valid geometric weights (g - msb >= 0) around MSB */
+        /* Accumulate valid geometric weights (g - msb >= 0) in vector register (0 stack spills) */
         __m256i dg = _mm256_and_si256(_mm256_sub_epi32(vg, v_msb), ok);
         __m256i pos = _mm256_cmpgt_epi32(dg, v_zero);
-        __m256i term = _mm256_and_si256(dg, pos);
-        int32_t tt[8];
-        _mm256_storeu_si256((__m256i *)(void *)tt, term);
-        for (int k = 0; k < 8; ++k) disp_acc += tt[k];
+        vdisp = _mm256_add_epi32(vdisp, _mm256_and_si256(dg, pos));
     }
+    int32_t disp_acc = sbp_hsum_i32(vdisp);
     if (disp_acc != 0) {
         int32_t sw = (int32_t)f.msb + disp_acc;
         if (sw > (int32_t)f.top) sw = (int32_t)f.top;
@@ -172,7 +170,7 @@ static inline void sbp_k_softmax(const sbp_uop_cfg_t *c, const uint32_t *logits,
     const v128_t v_top1 = wasm_i32x4_splat((int32_t)f.top + 1);
     const v128_t v_one = wasm_i32x4_splat((int32_t)f.one);
     const v128_t v_zero = wasm_i32x4_splat(0);
-    int32_t disp_acc = 0;
+    v128_t vdisp = v_zero;
     for (; j + 4u <= n; j += 4u) {
         v128_t vd = wasm_v128_load(probs + j);
         v128_t vg = wasm_i32x4_add(vd, v_gap);
@@ -180,10 +178,10 @@ static inline void sbp_k_softmax(const sbp_uop_cfg_t *c, const uint32_t *logits,
         vg = wasm_v128_and(vg, ok);
         wasm_v128_store(probs + j, vg);
         v128_t dg = wasm_v128_and(wasm_i32x4_sub(vg, v_msb), ok);
-        v128_t term = wasm_v128_and(dg, wasm_i32x4_gt(dg, v_zero));
-        disp_acc += wasm_i32x4_extract_lane(term, 0) + wasm_i32x4_extract_lane(term, 1)
-                  + wasm_i32x4_extract_lane(term, 2) + wasm_i32x4_extract_lane(term, 3);
+        vdisp = wasm_i32x4_add(vdisp, wasm_v128_and(dg, wasm_i32x4_gt(dg, v_zero)));
     }
+    int32_t disp_acc = wasm_i32x4_extract_lane(vdisp, 0) + wasm_i32x4_extract_lane(vdisp, 1)
+                     + wasm_i32x4_extract_lane(vdisp, 2) + wasm_i32x4_extract_lane(vdisp, 3);
     if (disp_acc != 0) {
         int32_t sw = (int32_t)f.msb + disp_acc;
         if (sw > (int32_t)f.top) sw = (int32_t)f.top;

@@ -125,10 +125,7 @@ static inline int32_t sbp4_dot_block_delta(const sbp4_blk32_t *a, const sbp4_blk
     __m256i s16 = _mm256_add_epi16(lo, hi);
     __m256i ones = _mm256_set1_epi16(1);
     __m256i s32 = _mm256_madd_epi16(s16, ones);
-    int32_t tmp[8], sum = 0;
-    _mm256_storeu_si256((__m256i *)(void *)tmp, s32);
-    for (int t = 0; t < 8; ++t) sum += tmp[t];
-    return sum;
+    return sbp_hsum_i32(s32);
 #elif defined(__wasm_simd128__)
     const v128_t va16 = wasm_v128_load(a->qs);
     const v128_t vb16 = wasm_v128_load(b->qs);
@@ -192,11 +189,28 @@ static inline uint32_t p07l_hdr_s_off(int16_t hdr) {
  * Separates hdr_base_id (shift exponent) from hdr_s_off (scale offset). */
 static inline sbp4_dot_res_t sbp4_dot_blocks_p07l(const sbp4_blk32_t *A, const sbp4_blk32_t *B, size_t n_blocks) {
     sbp4_dot_res_t r = { 0, 0 };
+#if defined(__AVX2__)
+    const __m128i m0f  = _mm_set1_epi8(0x0F);
+    const __m128i v8_8 = _mm_set1_epi8(8);
+#endif
     for (size_t b = 0u; b < n_blocks; ++b) {
         uint32_t ba = p07l_hdr_base_id(A[b].s);
         uint32_t bb = p07l_hdr_base_id(B[b].s);
         r.scale_sum += (int32_t)p07l_hdr_s_off(A[b].s) + (int32_t)p07l_hdr_s_off(B[b].s);
         int32_t bacc = 0;
+#if defined(__AVX2__)
+        __m128i va = _mm_loadu_si128((const __m128i *)(const void *)A[b].qs);
+        __m128i vb = _mm_loadu_si128((const __m128i *)(const void *)B[b].qs);
+        __m128i al = _mm_and_si128(va, m0f), ah = _mm_and_si128(_mm_srli_epi16(va, 4), m0f);
+        __m128i bl = _mm_and_si128(vb, m0f), bh = _mm_and_si128(_mm_srli_epi16(vb, 4), m0f);
+        __m128i dal = _mm_sub_epi8(_mm_sub_epi8(al, v8_8), _mm_cmpgt_epi8(v8_8, al));
+        __m128i dah = _mm_sub_epi8(_mm_sub_epi8(ah, v8_8), _mm_cmpgt_epi8(v8_8, ah));
+        __m128i dbl = _mm_sub_epi8(_mm_sub_epi8(bl, v8_8), _mm_cmpgt_epi8(v8_8, bl));
+        __m128i dbh = _mm_sub_epi8(_mm_sub_epi8(bh, v8_8), _mm_cmpgt_epi8(v8_8, bh));
+        __m256i p_lo = _mm256_madd_epi16(_mm256_cvtepi8_epi16(dal), _mm256_cvtepi8_epi16(dbl));
+        __m256i p_hi = _mm256_madd_epi16(_mm256_cvtepi8_epi16(dah), _mm256_cvtepi8_epi16(dbh));
+        bacc = sbp_hsum_i32(_mm256_add_epi32(p_lo, p_hi));
+#else
         for (uint32_t i = 0u; i < SBP4_QK; ++i) {
             uint8_t wn = sbp4_get(&A[b], i);
             uint8_t zn = sbp4_get(&B[b], i);
@@ -207,22 +221,42 @@ static inline sbp4_dot_res_t sbp4_dot_blocks_p07l(const sbp4_blk32_t *A, const s
             int32_t p = wm * zm;
             bacc += (ws ^ zs) ? -p : p;
         }
+#endif
         uint32_t sh = ba + bb;
         r.delta_sum += (sh > 0u) ? (bacc << sh) : bacc;
     }
     return r;
 }
 
-/* Polar4 (2:2) exact block turn (32 elements in 16 bytes, wrap-free mod 4) */
+/* Polar4 (2:2) exact block turn (32 elements in 16 bytes, wrap-free mod 4, 1x 128b SIMD op) */
 static inline void polar4_turn_block(const sbp4_blk32_t *in, uint8_t dth, sbp4_blk32_t *out) {
     uint8_t dt = (uint8_t)(dth & 0x03u);
+    uint8_t dt_pair = (uint8_t)(dt | (dt << 4));
     out->s = in->s;
+#if defined(__AVX2__)
+    __m128i v  = _mm_loadu_si128((const __m128i *)(const void *)in->qs);
+    __m128i rm = _mm_set1_epi8((char)0xCCu);
+    __m128i pm = _mm_set1_epi8((char)0x33u);
+    __m128i vd = _mm_set1_epi8((char)dt_pair);
+    __m128i o  = _mm_or_si128(_mm_and_si128(v, rm),
+                              _mm_and_si128(_mm_add_epi8(_mm_and_si128(v, pm), vd), pm));
+    _mm_storeu_si128((__m128i *)(void *)out->qs, o);
+#elif defined(__wasm_simd128__)
+    v128_t v  = wasm_v128_load(in->qs);
+    v128_t rm = wasm_i8x16_splat((char)0xCCu);
+    v128_t pm = wasm_i8x16_splat((char)0x33u);
+    v128_t vd = wasm_i8x16_splat((char)dt_pair);
+    wasm_v128_store(out->qs, wasm_v128_or(wasm_v128_and(v, rm),
+                                          wasm_v128_and(wasm_i8x16_add(wasm_v128_and(v, pm), vd), pm)));
+#else
+    (void)dt_pair;
     for (uint32_t i = 0u; i < SBP4_BYTES; ++i) {
         uint8_t b = in->qs[i];
         uint8_t lo = (uint8_t)((b & 0x0Cu) | ((b + dt) & 0x03u));
         uint8_t hi = (uint8_t)((b & 0xC0u) | ((((b >> 4) + dt) & 0x03u) << 4));
         out->qs[i] = (uint8_t)(hi | lo);
     }
+#endif
 }
 
 /* ========================================================================= */
@@ -306,6 +340,23 @@ static inline void polar4_blk_split_to_sbp4_coords(const sbp4_blk32_t *in,
                                                    sbp4_blk32_t *theta_out) {
     rho_out->s = in->s;
     theta_out->s = in->s;
+#if defined(__AVX2__)
+    __m128i v    = _mm_loadu_si128((const __m128i *)(const void *)in->qs);
+    __m128i m33  = _mm_set1_epi8((char)0x33u);
+    __m128i v_aa = _mm_set1_epi8((char)0xAAu); /* (10 << 4) | 10 */
+    __m128i v_88 = _mm_set1_epi8((char)0x88u); /* ( 8 << 4) |  8 */
+    __m128i r_nib = _mm_add_epi8(v_aa, _mm_and_si128(_mm_srli_epi16(v, 2), m33));
+    __m128i t_nib = _mm_add_epi8(v_88, _mm_and_si128(v, m33));
+    _mm_storeu_si128((__m128i *)(void *)rho_out->qs, r_nib);
+    _mm_storeu_si128((__m128i *)(void *)theta_out->qs, t_nib);
+#elif defined(__wasm_simd128__)
+    v128_t v    = wasm_v128_load(in->qs);
+    v128_t m33  = wasm_i8x16_splat((char)0x33u);
+    v128_t v_aa = wasm_i8x16_splat((char)0xAAu);
+    v128_t v_88 = wasm_i8x16_splat((char)0x88u);
+    wasm_v128_store(rho_out->qs,   wasm_i8x16_add(v_aa, wasm_v128_and(wasm_u16x8_shr(v, 2), m33)));
+    wasm_v128_store(theta_out->qs, wasm_i8x16_add(v_88, wasm_v128_and(v, m33)));
+#else
     for (uint32_t i = 0u; i < SBP4_BYTES; ++i) {
         uint8_t b = in->qs[i];
         sbp4_coords_t c0 = polar4_split_to_sbp4_coords((uint8_t)(b & 0x0Fu));
@@ -313,6 +364,7 @@ static inline void polar4_blk_split_to_sbp4_coords(const sbp4_blk32_t *in,
         rho_out->qs[i]   = (uint8_t)((c1.rho_sbp4 << 4)   | c0.rho_sbp4);
         theta_out->qs[i] = (uint8_t)((c1.theta_sbp4 << 4) | c0.theta_sbp4);
     }
+#endif
 }
 
 /* Block-level fast switch: 2 SBP4 blk32 (rho + theta) -> 1 Polar4 blk32 (18 B) */
@@ -320,12 +372,38 @@ static inline void sbp4_coords_blks_to_polar4(const sbp4_blk32_t *rho_in,
                                               const sbp4_blk32_t *theta_in,
                                               sbp4_blk32_t *out) {
     out->s = rho_in->s;
+#if defined(__AVX2__)
+    __m128i vr  = _mm_loadu_si128((const __m128i *)(const void *)rho_in->qs);
+    __m128i vt  = _mm_loadu_si128((const __m128i *)(const void *)theta_in->qs);
+    __m128i m0f = _mm_set1_epi8(0x0F);
+    __m128i v10 = _mm_set1_epi8(10);
+    __m128i v0  = _mm_setzero_si128();
+    __m128i v3  = _mm_set1_epi8(3);
+    __m128i rl  = _mm_min_epi8(_mm_max_epi8(_mm_sub_epi8(_mm_and_si128(vr, m0f), v10), v0), v3);
+    __m128i rh  = _mm_min_epi8(_mm_max_epi8(_mm_sub_epi8(_mm_and_si128(_mm_srli_epi16(vr, 4), m0f), v10), v0), v3);
+    __m128i r_pk = _mm_or_si128(_mm_slli_epi16(rl, 2), _mm_slli_epi16(rh, 6));
+    __m128i t_pk = _mm_and_si128(vt, _mm_set1_epi8((char)0x33u));
+    _mm_storeu_si128((__m128i *)(void *)out->qs, _mm_or_si128(r_pk, t_pk));
+#elif defined(__wasm_simd128__)
+    v128_t vr  = wasm_v128_load(rho_in->qs);
+    v128_t vt  = wasm_v128_load(theta_in->qs);
+    v128_t m0f = wasm_i8x16_splat(0x0F);
+    v128_t v10 = wasm_i8x16_splat(10);
+    v128_t v0  = wasm_i8x16_splat(0);
+    v128_t v3  = wasm_i8x16_splat(3);
+    v128_t rl  = wasm_i8x16_min(wasm_i8x16_max(wasm_i8x16_sub(wasm_v128_and(vr, m0f), v10), v0), v3);
+    v128_t rh  = wasm_i8x16_min(wasm_i8x16_max(wasm_i8x16_sub(wasm_v128_and(wasm_u16x8_shr(vr, 4), m0f), v10), v0), v3);
+    v128_t r_pk = wasm_v128_or(wasm_i16x8_shl(rl, 2), wasm_i16x8_shl(rh, 6));
+    v128_t t_pk = wasm_v128_and(vt, wasm_i8x16_splat((char)0x33u));
+    wasm_v128_store(out->qs, wasm_v128_or(r_pk, t_pk));
+#else
     for (uint32_t i = 0u; i < SBP4_BYTES; ++i) {
         uint8_t rb = rho_in->qs[i], tb = theta_in->qs[i];
         uint8_t w0 = sbp4_coords_to_polar4((uint8_t)(rb & 0x0Fu), (uint8_t)(tb & 0x0Fu));
         uint8_t w1 = sbp4_coords_to_polar4((uint8_t)(rb >> 4),    (uint8_t)(tb >> 4));
         out->qs[i] = (uint8_t)((w1 << 4) | w0);
     }
+#endif
 }
 
 #ifdef __cplusplus
