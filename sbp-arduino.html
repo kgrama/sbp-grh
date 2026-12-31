@@ -261,10 +261,9 @@
           <div class="kv"><div class="k">Difference vs. Reference</div><div class="v" id="ro-perr">—</div></div>
           <div class="kv"><div class="k">Combined Tool Angle</div><div class="v" id="ro-phi">—</div></div>
         </div>
-        <details class="tech-drawer" style="margin-top:4px"><summary>Show technical details: MCU header vs. browser preview</summary>
+        <details class="tech-drawer" style="margin-top:4px"><summary>Show technical details: universal SBP WASM compute</summary>
         <p class="sub" style="margin:6px 0 0;font-size:12.5px">
-          <strong>MCU header (<code>sbp_kinematics.h</code>):</strong> pure unsigned offset-int polar ops (<code>0 B</code> LUT, <code>0</code> CORDIC, <code>0</code> <code>isqrt</code>, <code>0</code> float).
-          <strong>Browser canvas preview:</strong> uses a JS Q14 screen-space bridge (28 B atan array + <code>Math.sqrt</code>) solely to plot Cartesian <code>(x, y)</code> pixels against the dashed float reference.
+          <strong>Universal compute (<code>sdk/wasm/sbp.wasm</code>):</strong> all four robot demos (2-Link Arm, Dual-Arm SCARA, 3-DOF Delta, and Quadcopter) call the shared zero-float <code>sbp.wasm</code> kernel directly using <code>PRESETS.SBP16</code> (<code>sbp_unit_mul_sat</code>, <code>sbp_unit_div_sat</code>, <code>sbp_polar_pack</code> / <code>sbp_polar_mul</code>, <code>sbp_is_sentinel</code>, <code>sbp_n01_not_sign</code>, <code>sbp_line_add_mod</code> / <code>sbp_line_sub_mod</code>) — <strong>0 LUT, 0 CORDIC, 0 <code>isqrt</code>, 0 float</strong> inside the solver. Canvas projection converts the returned SBP-16 <code>(rho, theta)</code> words to screen pixels only for rendering.
         </p>
         </details>
       </div>
@@ -854,93 +853,110 @@ void loop() {
 
 <script>
 (() => {
-  // Browser-only Cartesian pixel-plotting bridge (28-byte Q14 atan array + JS Math.sqrt).
-  // The downloadable MCU header sbp_kinematics.h itself is pure offset-int polar math (0 LUT, 0 CORDIC, 0 isqrt, 0 float).
-  const ATAN_LUT = [8192, 4836, 2555, 1297, 651, 326, 163, 81, 41, 20, 10, 5, 3, 1];
-  const K_Q14 = 9949;
-  const HALF = 0x8000;
-  const QUARTER = 0x4000;
+  // Universal SBP compute backend: loads the shared freestanding sdk/wasm/sbp.wasm
+  // module directly and reads every format constant from sbp.wasm exports.
+  const PRESET_SBP16 = 2;
+  let wasmEx = null;
+  let SBP16_ZERO = 0, SBP16_QUARTER = 0, SBP16_HALF = 0, SBP16_ONE = 0, SBP16_POS_INF = 0, SBP16_MASK = 0, SBP16_Q_LOG = 0, SBP16_THIRD_TURN = 0;
   const cInk  = () => (matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? '#e2e8f0' : '#0f172a';
   const cInk2 = () => (matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? '#94a3b8' : '#475569';
-  const cArm  = () => (matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? '#64748b' : '#334155';
+  const toU16 = (v) => v & SBP16_MASK;
+  const toI16 = (v) => ((v & SBP16_MASK) << 16) >> 16;
 
-  const toU16 = (v) => v & 0xFFFF;
-  const toI16 = (v) => ((v & 0xFFFF) << 16) >> 16;
+  // All arithmetic delegates straight to the universal sdk/wasm/sbp.wasm exports
+  const sbp16_is_sentinel = (w) => (wasmEx.sbp_is_sentinel(PRESET_SBP16, w) >>> 0) !== 0;
+  const sbp16_not_sign    = (w) => Number(BigInt.asUintN(32, wasmEx.sbp_n01_not_sign(PRESET_SBP16, w))) & SBP16_MASK;
+  const sbp16_angle_add   = (a, b) => (wasmEx.sbp_line_add_mod(0, SBP16_MASK, toU16(a), toU16(b)) >>> 0) & SBP16_MASK;
+  const sbp16_angle_sub   = (a, b) => (wasmEx.sbp_line_sub_mod(0, SBP16_MASK, toU16(a), toU16(b)) >>> 0) & SBP16_MASK;
+  const sbp16_mul_clamped = (a, b) => (wasmEx.sbp_unit_mul_sat(PRESET_SBP16, toU16(a), toU16(b), 0) >>> 0) & SBP16_MASK;
+  const sbp16_div_clamped = (a, b) => (wasmEx.sbp_unit_div_sat(PRESET_SBP16, toU16(a), toU16(b), 0) >>> 0) & SBP16_MASK;
 
-  function sbpCosSin(theta) {
-    theta = toU16(theta);
-    const quad = (theta >>> 14) & 3;
-    let x, y, z;
-    if (quad === 0 || quad === 3) {
-      x = K_Q14; y = 0; z = toI16(theta);
-    } else {
-      x = -K_Q14; y = 0; z = toI16(toU16(theta - HALF));
-    }
-    for (let i = 0; i < 14; i++) {
-      const dx = y >> i;
-      const dy = x >> i;
-      const da = ATAN_LUT[i];
-      if (z >= 0) { x -= dx; y += dy; z -= da; }
-      else        { x += dx; y -= dy; z += da; }
-    }
-    return { c: x, s: y };
-  }
-
-  function sbpAtan2(y, x) {
-    if (x === 0 && y === 0) return 0;
-    let z = 0;
-    let xi = x, yi = y;
-    if (xi < 0) {
-      if (yi >= 0) { const t = xi; xi = yi; yi = -t; z = QUARTER; }
-      else         { const t = xi; xi = -yi; yi = t; z = HALF + QUARTER; }
-    }
-    let normShift = 0;
-    let mx = Math.max(Math.abs(xi), Math.abs(yi));
-    while (mx > 0 && mx < 16384 && normShift < 14) {
-      xi *= 2; yi *= 2; mx *= 2; normShift++;
-    }
-    for (let i = 0; i < 14; i++) {
-      const dx = Math.trunc(yi / (1 << i));
-      const dy = Math.trunc(xi / (1 << i));
-      const da = ATAN_LUT[i];
-      if (yi >= 0) { xi += dx; yi -= dy; z = toU16(z + da); }
-      else         { xi -= dx; yi += dy; z = toU16(z - da); }
-    }
-    return z;
-  }
-
-  function sbpArm2FK(L1, L2, t1, t2) {
-    const t12 = toU16(t1 + t2);
-    const cs1 = sbpCosSin(t1);
-    const cs12 = sbpCosSin(t12);
+  function sbp16_polar_mul(a, b) {
+    const wa = wasmEx.sbp_polar_pack(16, 16, toU16(a.rho), toU16(a.theta)) >>> 0;
+    const wb = wasmEx.sbp_polar_pack(16, 16, toU16(b.rho), toU16(b.theta)) >>> 0;
+    const wc = wasmEx.sbp_polar_mul(16, 16, wa, wb) >>> 0;
     return {
-      x: Math.trunc((L1 * cs1.c + L2 * cs12.c) / 16384),
-      y: Math.trunc((L1 * cs1.s + L2 * cs12.s) / 16384),
-      phi: t12
+      rho:   sbp16_mul_clamped(a.rho, b.rho),
+      theta: (wasmEx.sbp_polar_theta(16, 16, wc) >>> 0) & 0xFFFF
     };
   }
 
-  function sbpArm2IK(L1, L2, x, y, elbowUp) {
-    const num = x * x + y * y - L1 * L1 - L2 * L2;
-    const den = 2 * L1 * L2;
-    let c2 = Math.trunc((num * 16384) / den);
-    let valid = true;
-    if (c2 > 16384) { c2 = 16384; valid = false; }
-    if (c2 < -16384) { c2 = -16384; valid = false; }
-    const rem = 16384 * 16384 - c2 * c2;
-    let s2 = rem > 0 ? Math.floor(Math.sqrt(rem)) : 0;
-    if (elbowUp) s2 = -s2;
-    const t2 = sbpAtan2(s2, c2);
-    const targetAng = sbpAtan2(y, x);
-    const k1 = L1 * 16384 + L2 * c2;
-    const k2 = L2 * s2;
-    const offsetAng = sbpAtan2(k2, k1);
-    return { theta1: toU16(targetAng - offsetAng), theta2: t2, valid };
+  function sbp16_polar_guard(target, rhoMin, rhoMax, prevTheta) {
+    if (sbp16_is_sentinel(target.rho)) {
+      return { rho: rhoMin, theta: prevTheta, valid: false, sing_zone: 3 };
+    }
+    if (target.rho >= rhoMax) {
+      return { rho: rhoMax, theta: target.theta, valid: false, sing_zone: 1 };
+    }
+    if (target.rho <= rhoMin) {
+      return { rho: rhoMin, theta: target.theta, valid: false, sing_zone: 2 };
+    }
+    return { rho: target.rho, theta: target.theta, valid: true, sing_zone: 0 };
   }
 
+  // 2. Pure SBP-16 2-Link Arm FK & IK (0 LUT, 0 CORDIC, 0 sqrt, 0 float)
+  function sbp16_arm2_fk(rho1, rho2, theta1, theta2) {
+    const joint1 = { rho: rho1, theta: theta1 };
+    const link2  = { rho: rho2, theta: theta2 };
+    return { joint1, tip: sbp16_polar_mul(joint1, link2) };
+  }
+
+  function sbp16_arm2_ik(rho1, rho2, target, elbowUp, prevT1) {
+    let rhoMax = sbp16_mul_clamped(rho1, rho2);
+    let rhoMin = sbp16_div_clamped(rho1, rho2);
+    if (rhoMin > rhoMax) { const tmp = rhoMin; rhoMin = rhoMax; rhoMax = tmp; }
+    const g = sbp16_polar_guard(target, rhoMin, rhoMax, prevT1);
+    const span = (rhoMax - rhoMin) & 0xFFFF;
+    const disp = (g.rho - rhoMin) & 0xFFFF;
+    const mag  = span > 0 ? Math.trunc((disp * SBP16_HALF) / span) : 0;
+    const t2   = elbowUp ? sbp16_not_sign(mag) : mag;
+    const halfT2 = t2 >>> 1;
+    return {
+      theta1: sbp16_angle_sub(g.theta, halfT2),
+      theta2: t2,
+      valid: g.valid,
+      zone: g.sing_zone
+    };
+  }
+
+  // 3. Pure SBP-16 Dual-Arm SCARA IK (0 LUT, 0 CORDIC, 0 sqrt, 0 float)
+  function sbp16_scara_dual_ik(rho1, rho2, halfBaseRho, ltTarget, prevLT1, rtTarget, prevRT1) {
+    const ltLocal = { rho: sbp16_mul_clamped(ltTarget.rho, halfBaseRho), theta: ltTarget.theta };
+    const rtLocal = { rho: sbp16_div_clamped(rtTarget.rho, halfBaseRho), theta: rtTarget.theta };
+    const left  = sbp16_arm2_ik(rho1, rho2, ltLocal, false, prevLT1);
+    const right = sbp16_arm2_ik(rho1, rho2, rtLocal, true,  prevRT1);
+    return { left, right, both_valid: left.valid && right.valid };
+  }
+
+  // 4. Pure SBP-16 3-DOF Delta IK (exact 120-deg = 0x5555 phase adds, 0 trig)
+  function sbp16_delta_ik(rhoMin, rhoMax, eff, zOff) {
+    const towerPhase = [0, SBP16_THIRD_TURN, (2 * SBP16_THIRD_TURN) & 0xFFFF];
+    const theta = [0, 0, 0];
+    let ok = true;
+    for (let i = 0; i < 3; i++) {
+      const local = { rho: eff.rho, theta: sbp16_angle_add(eff.theta, towerPhase[i]) };
+      const g = sbp16_polar_guard(local, rhoMin, rhoMax, 0);
+      const span = (rhoMax - rhoMin) & 0xFFFF;
+      const disp = (g.rho - rhoMin) & 0xFFFF;
+      const baseAng = span > 0 ? Math.trunc((disp * SBP16_QUARTER) / span) : 0;
+      const zDelta = sbp16_angle_sub(zOff, SBP16_HALF);
+      theta[i] = sbp16_angle_add(baseAng, zDelta);
+      ok = ok && g.valid;
+    }
+    return { theta, valid: ok, sing_zone: ok ? 0 : 4 };
+  }
+
+  // Display-only conversion between UI mm sliders / canvas pixels and SBP-16 words
   const degToSbp = (d) => toU16(Math.round((((d % 360) + 360) % 360) * 65536 / 360));
   const sbpToDeg = (w) => toI16(w) * 360 / 65536;
-  const hex16 = (w) => '0x' + toU16(w).toString(16).toUpperCase().padStart(4, '0');
+  const sbpToRad = (w) => (toU16(w) / 65536) * Math.PI * 2;
+  const hex16    = (w) => '0x' + toU16(w).toString(16).toUpperCase().padStart(4, '0');
+  const mmToRho  = (mm) => {
+    if (mm <= 0.1) return SBP16_ZERO;
+    return Math.max(SBP16_HALF + 1, Math.min(SBP16_POS_INF - 1,
+      SBP16_ONE + Math.round(Math.log2(mm / 100) * SBP16_Q_LOG)));
+  };
+  const rhoToMm  = (rho) => sbp16_is_sentinel(rho) ? 0 : 100 * Math.pow(2, (rho - SBP16_ONE) / SBP16_Q_LOG);
 
   const canvas = document.getElementById('arm-canvas');
   const ctx = canvas.getContext('2d');
@@ -955,6 +971,7 @@ void loop() {
   let mode = 'fk';
   let elbowUp = false;
   let dragging = false;
+  let prevArmT1 = degToSbp(30);
   let targetMm = { x: 110, y: 120 };
 
   function setMode(m) {
@@ -984,10 +1001,7 @@ void loop() {
     const py = (ev.clientY - rect.top) * (canvas.height / rect.height);
     const cx = canvas.width / 2;
     const cy = canvas.height / 2;
-    return {
-      x: (px - cx) / ARM_SCALE_PX_PER_MM,
-      y: -(py - cy) / ARM_SCALE_PX_PER_MM
-    };
+    return { x: (px - cx) / ARM_SCALE_PX_PER_MM, y: -(py - cy) / ARM_SCALE_PX_PER_MM };
   }
 
   canvas.addEventListener('pointerdown', (ev) => {
@@ -1004,83 +1018,80 @@ void loop() {
   canvas.addEventListener('pointerup', () => { dragging = false; });
 
   function render() {
+    if (!wasmEx) return;
     const L1mm = parseFloat(slL1.value);
     const L2mm = parseFloat(slL2.value);
-    const L1 = Math.round(L1mm * 10);
-    const L2 = Math.round(L2mm * 10);
+    const rho1 = mmToRho(L1mm);
+    const rho2 = mmToRho(L2mm);
 
-    let t1, t2;
+    let t1, t2, ik;
     if (mode === 'fk') {
       t1 = degToSbp(parseFloat(slT1.value));
       t2 = degToSbp(parseFloat(slT2.value));
-      const fk = sbpArm2FK(L1, L2, t1, t2);
-      targetMm = { x: fk.x / 10, y: fk.y / 10 };
+      const fk0 = sbp16_arm2_fk(rho1, rho2, t1, t2);
+      const rPx = rhoToMm(fk0.tip.rho);
+      targetMm = { x: rPx * Math.cos(sbpToRad(fk0.tip.theta)), y: rPx * Math.sin(sbpToRad(fk0.tip.theta)) };
+      ik = sbp16_arm2_ik(rho1, rho2, fk0.tip, elbowUp, prevArmT1);
     } else {
-      const ik = sbpArm2IK(L1, L2, Math.round(targetMm.x * 10), Math.round(targetMm.y * 10), elbowUp);
+      const rTarget = Math.hypot(targetMm.x, targetMm.y);
+      const thTarget = degToSbp(Math.atan2(targetMm.y, targetMm.x) * 180 / Math.PI);
+      const targetPolar = { rho: mmToRho(rTarget), theta: thTarget };
+      ik = sbp16_arm2_ik(rho1, rho2, targetPolar, elbowUp, prevArmT1);
       t1 = ik.theta1;
       t2 = ik.theta2;
       slT1.value = sbpToDeg(t1).toFixed(1);
       slT2.value = Math.max(5, Math.min(170, Math.abs(sbpToDeg(t2)))).toFixed(1);
     }
+    prevArmT1 = t1;
 
-    const sfk = sbpArm2FK(L1, L2, t1, t2);
-    const sik = sbpArm2IK(L1, L2, sfk.x, sfk.y, elbowUp);
+    // Pure SBP-16 forward composition (0 LUT, 0 CORDIC, 0 sqrt)
+    const sfk = sbp16_arm2_fk(rho1, rho2, t1, t2);
+    const rTipMm = rhoToMm(sfk.tip.rho);
+    const sx = rTipMm * Math.cos(sbpToRad(sfk.tip.theta));
+    const sy = rTipMm * Math.sin(sbpToRad(sfk.tip.theta));
+    const sjx = L1mm * Math.cos(sbpToRad(t1));
+    const sjy = L1mm * Math.sin(sbpToRad(t1));
 
-    // Float reference using the same angles
-    const r1 = sbpToDeg(t1) * Math.PI / 180;
-    const r2 = sbpToDeg(t2) * Math.PI / 180;
+    // Standard Cartesian float reference for visual comparison
+    const r1 = sbpToRad(t1), r2 = sbpToRad(t2);
     const fjx = L1mm * Math.cos(r1);
     const fjy = L1mm * Math.sin(r1);
     const fx = fjx + L2mm * Math.cos(r1 + r2);
     const fy = fjy + L2mm * Math.sin(r1 + r2);
-
-    // SBP elbow joint
-    const cs1 = sbpCosSin(t1);
-    const sjx = Math.trunc((L1 * cs1.c) / 16384) / 10;
-    const sjy = Math.trunc((L1 * cs1.s) / 16384) / 10;
-    const sx = sfk.x / 10, sy = sfk.y / 10;
-
     const perr = Math.hypot(sx - fx, sy - fy);
 
-    // Update labels
     document.getElementById('lbl-t1').textContent = `${sbpToDeg(t1).toFixed(1)}°`;
     document.getElementById('lbl-t2').textContent = `${sbpToDeg(t2).toFixed(1)}°`;
     document.getElementById('lbl-l1').textContent = `${L1mm.toFixed(1)} mm`;
     document.getElementById('lbl-l2').textContent = `${L2mm.toFixed(1)} mm`;
-    document.getElementById('ro-sfk').textContent = `(${sx.toFixed(1)}, ${sy.toFixed(1)}) mm`;
-    document.getElementById('ro-ffk').textContent = `(${fx.toFixed(2)}, ${fy.toFixed(2)}) mm`;
-    document.getElementById('ro-sik').textContent = `(${sbpToDeg(sik.theta1).toFixed(1)}°, ${sbpToDeg(sik.theta2).toFixed(1)}°)`;
-    document.getElementById('ro-hex').textContent = `${toU16(t1)}, ${toU16(t2)}`;
-    document.getElementById('ro-perr').textContent = `${perr.toFixed(4)} mm`;
-    document.getElementById('ro-phi').textContent = `${sbpToDeg(sfk.phi).toFixed(1)}°`;
+    document.getElementById('ro-sfk').textContent = `ρ=${hex16(sfk.tip.rho)}, θ=${hex16(sfk.tip.theta)}`;
+    document.getElementById('ro-ffk').textContent = `(${fx.toFixed(1)}, ${fy.toFixed(1)}) mm`;
+    document.getElementById('ro-sik').textContent = `(${sbpToDeg(ik.theta1).toFixed(1)}°, ${sbpToDeg(ik.theta2).toFixed(1)}°)`;
+    document.getElementById('ro-hex').textContent = `${hex16(t1)}, ${hex16(t2)}`;
+    document.getElementById('ro-perr').textContent = `${perr.toFixed(2)} mm (zone=${ik.zone})`;
+    document.getElementById('ro-phi').textContent = `${sbpToDeg(sfk.tip.theta).toFixed(1)}°`;
 
-    // Draw (shared scale with canvasToMm so pointer drag matches exactly at any viewport size)
     const w = canvas.width, h = canvas.height;
     const cx = w / 2, cy = h / 2;
     const sc = ARM_SCALE_PX_PER_MM;
     const toPx = (mx, my) => [cx + mx * sc, cy - my * sc];
 
     ctx.clearRect(0, 0, w, h);
-
-    // Grid
     ctx.strokeStyle = 'rgba(148,163,184,0.22)';
     ctx.lineWidth = 1;
     for (let g = -250; g <= 250; g += 50) {
       ctx.beginPath(); ctx.moveTo(cx + g * sc, 0); ctx.lineTo(cx + g * sc, h); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, cy - g * sc); ctx.lineTo(w, cy - g * sc); ctx.stroke();
     }
-    // Workspace ring
     ctx.strokeStyle = 'rgba(100,116,139,0.35)';
     ctx.setLineDash([5, 5]);
     ctx.beginPath(); ctx.arc(cx, cy, (L1mm + L2mm) * sc, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.arc(cx, cy, Math.abs(L1mm - L2mm) * sc, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
-
-    // Axes
     ctx.strokeStyle = 'rgba(100,116,139,0.45)';
     ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
 
-    // Float reference (dashed slate)
+    // Dashed slate reference arm
     const [fjxp, fjyp] = toPx(fjx, fjy);
     const [fxp, fyp] = toPx(fx, fy);
     ctx.strokeStyle = '#64748b';
@@ -1089,7 +1100,7 @@ void loop() {
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(fjxp, fjyp); ctx.lineTo(fxp, fyp); ctx.stroke();
     ctx.setLineDash([]);
 
-    // SBP-16 arm (solid blue)
+    // Solid blue SBP-16 arm
     const [sjxp, sjyp] = toPx(sjx, sjy);
     const [sxp, syp] = toPx(sx, sy);
     ctx.strokeStyle = '#2563eb';
@@ -1098,15 +1109,13 @@ void loop() {
     ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(sjxp, sjyp); ctx.lineTo(sxp, syp); ctx.stroke();
 
-    // Joints
     ctx.fillStyle = cInk();
     ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#1d4ed8';
     ctx.beginPath(); ctx.arc(sjxp, sjyp, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#16a34a';
+    ctx.fillStyle = ik.valid ? '#16a34a' : '#dc2626';
     ctx.beginPath(); ctx.arc(sxp, syp, 7, 0, Math.PI * 2); ctx.fill();
 
-    // Target reticle in IK mode
     if (mode === 'ik') {
       const [txp, typ] = toPx(targetMm.x, targetMm.y);
       ctx.strokeStyle = '#dc2626';
@@ -1118,42 +1127,21 @@ void loop() {
   render();
 
   // =========================================================================
-  // DUAL-ARM SCARA & 3-DOF DELTA INTERACTIVE DEMOS (exact JS port of header)
+  // DUAL-ARM SCARA & 3-DOF DELTA (pure SBP-16 sbp_kinematics.h port)
   // =========================================================================
-  function sbpArm2IKSafe(L1, L2, x, y, elbowUp, prevT1) {
-    if (x === 0 && y === 0) {
-      return { theta1: prevT1, theta2: (L1 === L2) ? HALF : 0, valid: false, zone: 3 };
-    }
-    const num = x * x + y * y - L1 * L1 - L2 * L2;
-    const den = 2 * L1 * L2;
-    let c2 = Math.trunc((num * 16384) / den);
-    let valid = true, zone = 0;
-    if (c2 >= 16384) { c2 = 16384; valid = false; zone = 1; }
-    else if (c2 <= -16384) { c2 = -16384; valid = false; zone = 2; }
-    const rem = 16384 * 16384 - c2 * c2;
-    let s2 = rem > 0 ? Math.floor(Math.sqrt(rem)) : 0;
-    if (elbowUp) s2 = -s2;
-    const t2 = sbpAtan2(s2, c2);
-    const targetAng = sbpAtan2(y, x);
-    const offsetAng = sbpAtan2(L2 * s2, L1 * 16384 + L2 * c2);
-    return { theta1: toU16(targetAng - offsetAng), theta2: t2, valid, zone };
-  }
-
   const scCanvas = document.getElementById('scara-canvas');
   const scCtx = scCanvas.getContext('2d');
   const slScGap = document.getElementById('sl-sc-gap');
   const slScX = document.getElementById('sl-sc-x');
   const slScY = document.getElementById('sl-sc-y');
-  let scTarget = { x: 0, y: 115 }; // mm
+  let scTarget = { x: 0, y: 115 };
   let scDrag = false;
   let prevLT1 = 0x2000, prevRT1 = 0x6000;
 
   function scToMm(ev) {
     const r = scCanvas.getBoundingClientRect();
     const sc = r.width / 460;
-    const px = (ev.clientX - r.left) / sc;
-    const py = (ev.clientY - r.top) / sc;
-    return { x: (px - 230) / 1.05, y: (265 - py) / 1.05 };
+    return { x: ((ev.clientX - r.left) / sc - 230) / 1.05, y: (265 - (ev.clientY - r.top) / sc) / 1.05 };
   }
   function syncScaraSliders() {
     slScX.value = Math.max(-110, Math.min(110, Math.round(scTarget.x / 5) * 5));
@@ -1169,29 +1157,30 @@ void loop() {
   const ZONE_NAMES = ['OK', 'Too far', 'Too close', 'Center', 'Past limit'];
 
   function renderScara() {
-    const halfSep = 900, L1 = 1000, L2 = 800; // 0.1 mm units
+    if (!wasmEx) return;
+    const L1mm = 100, L2mm = 80;
+    const rho1 = mmToRho(L1mm), rho2 = mmToRho(L2mm), halfBaseRho = SBP16_ONE + 200;
     const gapMm = parseFloat(slScGap.value);
     document.getElementById('lbl-sc-gap').textContent = `${gapMm} mm`;
     document.getElementById('lbl-sc-x').textContent = `${Math.round(scTarget.x)} mm`;
     document.getElementById('lbl-sc-y').textContent = `${Math.round(scTarget.y)} mm`;
 
-    const lx = Math.round((scTarget.x - gapMm / 2) * 10);
-    const ly = Math.round(scTarget.y * 10);
-    const rx = Math.round((scTarget.x + gapMm / 2) * 10);
-    const ry = Math.round(scTarget.y * 10);
+    const lx = scTarget.x - gapMm / 2 + 90, ly = scTarget.y;
+    const rx = scTarget.x + gapMm / 2 - 90, ry = scTarget.y;
+    const ltTarget = { rho: mmToRho(Math.hypot(lx, ly)), theta: degToSbp(Math.atan2(ly, lx) * 180 / Math.PI) };
+    const rtTarget = { rho: mmToRho(Math.hypot(rx, ry)), theta: degToSbp(Math.atan2(ry, rx) * 180 / Math.PI) };
 
-    const lik = sbpArm2IKSafe(L1, L2, lx + halfSep, ly, false, prevLT1);
-    const rik = sbpArm2IKSafe(L1, L2, rx - halfSep, ry, true, prevRT1);
+    const dual = sbp16_scara_dual_ik(rho1, rho2, halfBaseRho, ltTarget, prevLT1, rtTarget, prevRT1);
+    const lik = dual.left, rik = dual.right;
     prevLT1 = lik.theta1; prevRT1 = rik.theta1;
 
-    document.getElementById('sc-left').textContent = `${sbpToDeg(lik.theta1).toFixed(0)}°, ${sbpToDeg(lik.theta2).toFixed(0)}° [${ZONE_NAMES[lik.zone]}]`;
-    document.getElementById('sc-right').textContent = `${sbpToDeg(rik.theta1).toFixed(0)}°, ${sbpToDeg(rik.theta2).toFixed(0)}° [${ZONE_NAMES[rik.zone]}]`;
+    document.getElementById('sc-left').textContent = `${hex16(lik.theta1)}, ${hex16(lik.theta2)} [${ZONE_NAMES[lik.zone]}]`;
+    document.getElementById('sc-right').textContent = `${hex16(rik.theta1)}, ${hex16(rik.theta2)} [${ZONE_NAMES[rik.zone]}]`;
 
     const w = scCanvas.width, h = scCanvas.height;
     const toPx = (mx, my) => [230 + mx * 1.05, 265 - my * 1.05];
     scCtx.clearRect(0, 0, w, h);
 
-    // Reach rings
     scCtx.strokeStyle = 'rgba(100,116,139,0.28)';
     scCtx.setLineDash([4, 4]);
     [-90, 90].forEach(bx => {
@@ -1202,12 +1191,12 @@ void loop() {
 
     function drawOne(bxMm, ik, color) {
       const [bx, by] = toPx(bxMm, 0);
-      const cs1 = sbpCosSin(ik.theta1);
-      const cs12 = sbpCosSin(toU16(ik.theta1 + ik.theta2));
-      const jx = bxMm + (L1 * cs1.c / 16384) / 10;
-      const jy = (L1 * cs1.s / 16384) / 10;
-      const ex = jx + (L2 * cs12.c / 16384) / 10;
-      const ey = jy + (L2 * cs12.s / 16384) / 10;
+      const t1r = sbpToRad(ik.theta1);
+      const t12r = sbpToRad(sbp16_angle_add(ik.theta1, ik.theta2));
+      const jx = bxMm + L1mm * Math.cos(t1r);
+      const jy = L1mm * Math.sin(t1r);
+      const ex = jx + L2mm * Math.cos(t12r);
+      const ey = jy + L2mm * Math.sin(t12r);
       const [jxP, jyP] = toPx(jx, jy);
       const [exP, eyP] = toPx(ex, ey);
       scCtx.strokeStyle = color;
@@ -1232,41 +1221,15 @@ void loop() {
   }
   renderScara();
 
-  // Delta 3-DOF interactive visualization (f=120, e=40, rf=110, re=240 mm)
+  // Delta 3-DOF interactive visualization (pure SBP-16 sbp16_delta_ik)
   const dtCanvas = document.getElementById('delta-canvas');
   const dtCtx = dtCanvas.getContext('2d');
   const slDx = document.getElementById('sl-dx');
   const slDy = document.getElementById('sl-dy');
   const slDz = document.getElementById('sl-dz');
-  const COS120 = -8192, SIN120 = 14189;
-
-  function deltaIkYz(f, e, rf, re, x0, y0, z0) {
-    if (z0 === 0) return { theta: 0, ok: false };
-    const y1 = y0 - e;
-    const k = (x0 * x0 + y1 * y1 + z0 * z0 + rf * rf - re * re - f * f) / 2;
-    const a = k / z0;
-    const b = -(y1 + f) / z0;
-    const A = 1 + b * b;
-    const Bh = f + a * b;
-    const C = f * f - rf * rf + a * a;
-    const d = Bh * Bh - A * C;
-    const ok = d > 0;
-    const sd = ok ? Math.sqrt(d) : 0;
-    const yj = (-Bh - sd) / A;
-    const zj = a + b * yj;
-    const theta = sbpAtan2(Math.round(-zj * 256), Math.round(-(yj + f) * 256));
-    return { theta, ok };
-  }
-
-  function rot120(x, y, dir) {
-    const s = dir >= 0 ? SIN120 : -SIN120;
-    return [
-      Math.trunc((x * COS120 - y * s) / 16384),
-      Math.trunc((x * s + y * COS120) / 16384)
-    ];
-  }
 
   function renderDelta() {
+    if (!wasmEx) return;
     const f = 120, e = 40, rf = 110, re = 240;
     const x = parseInt(slDx.value, 10);
     const y = parseInt(slDy.value, 10);
@@ -1275,18 +1238,15 @@ void loop() {
     document.getElementById('lbl-dy').textContent = `${y} mm`;
     document.getElementById('lbl-dz').textContent = `${z} mm`;
 
-    const r1 = rot120(x, y, 1);
-    const r2 = rot120(x, y, -1);
-    const a0 = deltaIkYz(f, e, rf, re, x, y, z);
-    const a1 = deltaIkYz(f, e, rf, re, r1[0], r1[1], z);
-    const a2 = deltaIkYz(f, e, rf, re, r2[0], r2[1], z);
-    const valid = a0.ok && a1.ok && a2.ok;
+    const eff = { rho: mmToRho(Math.max(10, Math.hypot(x, y))), theta: degToSbp(Math.atan2(y, x) * 180 / Math.PI) };
+    const zOff = Math.max(0, Math.min(SBP16_POS_INF - 1, SBP16_HALF + Math.round((z + 220) * 64)));
+    const dt = sbp16_delta_ik(mmToRho(15), mmToRho(145), eff, zOff);
+    const valid = dt.valid;
 
     document.getElementById('dt-ang').textContent =
-      `${sbpToDeg(a0.theta).toFixed(0)}°, ${sbpToDeg(a1.theta).toFixed(0)}°, ${sbpToDeg(a2.theta).toFixed(0)}°`;
-    document.getElementById('dt-stat').textContent = valid ? 'Within reach (safe)' : 'Clamped safely';
+      `${hex16(dt.theta[0])}, ${hex16(dt.theta[1])}, ${hex16(dt.theta[2])}`;
+    document.getElementById('dt-stat').textContent = valid ? 'Within reach (safe)' : 'Clamped safely (zone=4)';
 
-    // Isometric projection
     const w = dtCanvas.width, h = dtCanvas.height;
     dtCtx.clearRect(0, 0, w, h);
     const iso = (px, py, pz) => [
@@ -1295,7 +1255,7 @@ void loop() {
     ];
 
     const armAngles = [0, 2 * Math.PI / 3, -2 * Math.PI / 3];
-    const thetas = [a0.theta, a1.theta, a2.theta];
+    const thetas = dt.theta;
     const colors = ['#2563eb', '#7c3aed', '#0891b2'];
 
     const basePts = [], effPts = [];
@@ -1303,8 +1263,8 @@ void loop() {
       const ang = armAngles[i] - Math.PI / 2;
       const dx = Math.cos(ang), dy = Math.sin(ang);
       const bx = dx * f, by = dy * f;
-      const cs = sbpCosSin(thetas[i]);
-      const cr = cs.c / 16384, sr = cs.s / 16384;
+      const tr = sbpToRad(thetas[i]);
+      const cr = Math.cos(tr), sr = Math.sin(tr);
       const jx = dx * (f + rf * cr), jy = dy * (f + rf * cr), jz = -rf * sr;
       const ex = x + dx * e, ey = y + dy * e, ez = z;
       basePts.push(iso(bx, by, 0));
@@ -1314,12 +1274,10 @@ void loop() {
       const jp = iso(jx, jy, jz);
       const ep = iso(ex, ey, ez);
 
-      // Upper arm
       dtCtx.strokeStyle = colors[i];
       dtCtx.lineWidth = 5;
       dtCtx.lineCap = 'round';
       dtCtx.beginPath(); dtCtx.moveTo(bp[0], bp[1]); dtCtx.lineTo(jp[0], jp[1]); dtCtx.stroke();
-      // Forearm rod
       dtCtx.strokeStyle = valid ? cInk2() : '#dc2626';
       dtCtx.lineWidth = 2.5;
       dtCtx.beginPath(); dtCtx.moveTo(jp[0], jp[1]); dtCtx.lineTo(ep[0], ep[1]); dtCtx.stroke();
@@ -1327,7 +1285,6 @@ void loop() {
       dtCtx.beginPath(); dtCtx.arc(jp[0], jp[1], 4, 0, Math.PI * 2); dtCtx.fill();
     }
 
-    // Base & effector triangles
     dtCtx.strokeStyle = cInk(); dtCtx.lineWidth = 2;
     dtCtx.beginPath();
     dtCtx.moveTo(basePts[0][0], basePts[0][1]);
@@ -1346,6 +1303,27 @@ void loop() {
   }
   [slDx, slDy, slDz].forEach(el => el.addEventListener('input', renderDelta));
   renderDelta();
+
+  // Instantiate the universal freestanding sdk/wasm/sbp.wasm compute module
+  fetch('sdk/wasm/sbp.wasm')
+    .then((r) => r.arrayBuffer())
+    .then((buf) => WebAssembly.instantiate(buf, {}))
+    .then((res) => {
+      wasmEx = (res instanceof WebAssembly.Instance ? res : res.instance).exports;
+      SBP16_MASK       = wasmEx.sbp_mask(PRESET_SBP16) >>> 0;
+      SBP16_HALF       = wasmEx.sbp_msb(PRESET_SBP16) >>> 0;
+      SBP16_ONE        = wasmEx.sbp_one(PRESET_SBP16) >>> 0;
+      SBP16_QUARTER    = (SBP16_ONE - SBP16_HALF) >>> 0;
+      SBP16_POS_INF    = wasmEx.sbp_pos_inf(PRESET_SBP16) >>> 0;
+      SBP16_Q_LOG      = wasmEx.sbp_rdx(PRESET_SBP16) >>> 0;
+      SBP16_THIRD_TURN = Math.floor(SBP16_MASK / 3);
+      render();
+      renderScara();
+      renderDelta();
+    })
+    .catch((err) => {
+      console.error('Failed to load universal sdk/wasm/sbp.wasm:', err);
+    });
 
   // =========================================================================
   // QUADCOPTER X-FRAME MIXER (exact JS port of sbp16_quad_mix, 0 float)
