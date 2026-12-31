@@ -17,7 +17,7 @@ export const PAPER_CATALOG = [
     tex: "papers/a-sign-is-a-wasted-bit.tex",
     badge: "Main Paper",
     title: "A Sign Is a Wasted Bit: The Virtual-Mirror Integer Line and Unified Offset, Logarithmic, and Polar Arithmetic in SBP",
-    summary: "Develops the generic virtual-mirror theory unifying the symmetric signed integer line, Gray integers, balanced $\\mathbb{F}_p$ encoding, sign-mirror offset sums (`P00F.vadd`), subnormal-free logarithmic and polar arithmetic, CSD shift-add ladders, $\\mathbb{RP}^1/S^2$ compactification, auto-rebasing laws, Rocq/Coq 9.1.1 formal audit (528 modules), and 16/32/64-bit (vs. `f128`) evaluation across seven SDK targets.",
+    summary: "Develops the generic virtual-mirror theory unifying the symmetric signed integer line, Gray integers, balanced $\\mathbb{F}_p$ encoding, sign-mirror offset sums (`P00F.vadd`), subnormal-free logarithmic and polar arithmetic, CSD shift-add ladders, $\\mathbb{RP}^1/S^2$ compactification, auto-rebasing laws, Rocq/Coq 9.1.1 formal audit (${DATA.modules.length} modules), and 16/32/64-bit (vs. `f128`) evaluation across seven SDK targets.",
     plainSummary: "Unifies plus/minus whole-number, multiplying-step, and turning-angle math on one compact line — replacing sign flags, cheat-sheet tables, and sudden number-overflow errors with verified proofs and tests across seven programming languages.",
     modules: ["P00_NumberLine", "P00A_WordStructure", "P00B_NoSubnormals", "P00C_Integers", "P00D_GrayAdder", "P00E_NumberLineOps", "P00F_TwoReadings", "P00G_ReadingDomains", "P00H_SignMirrorPlane", "P00I_MirrorIntersections", "P00J_PolarMirrorCylinder", "P126a_SbpFpIntegerLine"]
   },
@@ -254,7 +254,7 @@ export function renderPubCatalog() {
     }
     html += `</div>`;
   }
-  html += `<div class="why-hero"><div class="kicker">Why Choose SBP</div><h2>Transparent Evidence Ready for Technical Review</h2><p>Every claim across SBP’s software, robotics, and processor work is backed by open monographs, research notes, and technical datasheets your specialists can review directly. Complete documentation lowers due-diligence risk and keeps commercial licensing evaluations straightforward via <a href="https://github.com/kgrama/sbp-grh/issues" target="_blank" rel="noopener">GitHub Issues</a>.</p></div>` +
+  html += `<div class="why-hero"><div class="kicker">Why Choose SBP</div><h2>Transparent Evidence Ready for Technical Review</h2><p>Every claim across SBP’s software, robotics, and processor work is backed by open monographs, research notes, and technical datasheets your specialists can review directly. Complete documentation lowers due-diligence risk and keeps commercial licensing evaluations straightforward via <a href="mailto:info@threetwoimc.com?subject=SBP%20Commercial%20%2F%20Eval%20License%20Inquiry">info@threetwoimc.com</a> (NDA available).</p></div>` +
     `<section style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;padding:16px 20px;margin:26px 0 18px;border:1px solid var(--accent-bd);border-radius:12px;background:var(--accent-bg)">` +
     `<div style="min-width:220px;flex:1">` +
     `<div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:3px">Explore Further</div>` +
@@ -263,7 +263,7 @@ export function renderPubCatalog() {
     `</div>` +
     `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><a class="pdf-go" href="try.html">Try It Live →</a><a class="paper-pill" href="#home">Back to Home</a></div>` +
     `</section>`;
-  html += `<p class="legend">All papers are licensed under <a href="LICENSE.md">PolyForm Noncommercial 1.0.0 (modified: no patent license)</a> · <a href="https://github.com/kgrama/sbp-grh/issues" target="_blank" rel="noopener">Commercial licensing &amp; inquiries</a>.</p></article>`;
+  html += `<p class="legend">All papers are licensed under <a href="LICENSE.md">PolyForm Noncommercial 1.0.0 (modified: no patent license)</a> · Patent pending · <a href="mailto:info@threetwoimc.com?subject=SBP%20Commercial%20%2F%20Eval%20License%20Inquiry">Commercial licensing &amp; inquiries (info@threetwoimc.com)</a>.</p></article>`;
   host.innerHTML = html;
   math(host);
   return true;

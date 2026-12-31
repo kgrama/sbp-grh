@@ -55,6 +55,17 @@ export function renderHelp() {
     `<h2 style="margin-top:4px">What this site is</h2>` +
     `<p>Each card takes one classical statement (ABC, Bombieri–Lang, Vojta, ERH, …) and records what the Coq/Rocq 9.1.1 engine in <code>engine/</code> proves about it. ` +
     `The card text refers only to Coq declarations; every declaration is listed with its file, line and the output of <code>Print Assumptions</code>.</p>` +
+    `<p class="legend"><strong>Repository naming note:</strong> This repo began as a formalization exploring the Generalized Riemann Hypothesis (<code>grh-lean-map</code>, originally planned in Lean and built in <strong>Coq / Rocq 9.1.1</strong>). The balanced, arbitrary-bitwidth integer arithmetic developed for those proofs (<strong>SBP</strong>) grew into a standalone universal core and SDK; the GRH/Langlands work remains cleanly separated in the <strong>Research</strong> track.</p>` +
+    `<div class="box" style="margin:14px 0"><strong>Formal Core (10 lines) — <code>engine/P00F_TwoReadings.v</code></strong>` +
+    `<pre style="margin:8px 0">geo d = exp(lnB * d / Q)   (* addition of displacements = multiplication; bitwise reflection = reciprocal *)\noff d = lnB * d / Q        (* addition of displacements = linear addition; bitwise reflection = negation *)</pre>` +
+    `<p class="legend" style="margin:0 0 8px">The Coq specification is parameterized by width <code>W</code>; shipped SDK/WASM targets instantiate concrete widths (<code>SBP4/8/16/32/64</code>, <code>Polar4/8/16</code>).</p>` +
+    `<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="border-bottom:1px solid var(--line);text-align:left"><th style="padding:5px 8px">Plain term</th><th style="padding:5px 8px">Coq / SDK symbol</th><th style="padding:5px 8px">Meaning</th></tr></thead><tbody>` +
+    `<tr style="border-bottom:1px solid var(--line)"><td style="padding:5px 8px">Mirror / sign flip</td><td style="padding:5px 8px"><code>c_smallest_pos</code> / <code>~w</code></td><td style="padding:5px 8px">Symmetric center &amp; bitwise involution (<code>neg</code> / <code>1/x</code>)</td></tr>` +
+    `<tr style="border-bottom:1px solid var(--line)"><td style="padding:5px 8px">Offset reading</td><td style="padding:5px 8px"><code>off</code> / <code>P00F.vadd</code></td><td style="padding:5px 8px">Linear signed displacement reading</td></tr>` +
+    `<tr style="border-bottom:1px solid var(--line)"><td style="padding:5px 8px">Geometric reading</td><td style="padding:5px 8px"><code>geo</code> / <code>unit_mul</code></td><td style="padding:5px 8px">Logarithmic/multiplicative reading</td></tr>` +
+    `<tr style="border-bottom:1px solid var(--line)"><td style="padding:5px 8px">Rebase</td><td style="padding:5px 8px"><code>beta</code> / <code>sbp_kfmt</code></td><td style="padding:5px 8px">Explicit integer scale counter eliminating silent underflow within finite <code>beta</code> range</td></tr>` +
+    `<tr><td style="padding:5px 8px">Cylinder</td><td style="padding:5px 8px"><code>P00J_PolarMirrorCylinder</code></td><td style="padding:5px 8px">Mirrored 1D lines composed into <code>(rho, theta)</code> polar / operator surfaces</td></tr>` +
+    `</tbody></table></div>` +
     `<h2>Finding a statement and working through it</h2>${walkHTML()}` +
     `<h2>Tabs</h2>` +
     lgRow("Home", "What the project is, with counts and links into each tab.") +

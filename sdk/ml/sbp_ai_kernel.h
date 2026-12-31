@@ -2,7 +2,7 @@
  * sbp_ai_kernel.h — Single Unified AI Operator Kernel on SBP
  *
  * Routes ALL AI operations through ONE unified SBP primitive layer
- * (engine/P07B_AICylinders.v + engine/P07J_SuperblockScale.v):
+ * (engine/P09B_AICylinders.v + engine/P09J_SuperblockScale.v):
  *   - Format dispatch : sbp_uop_sbp16() / sbp_uop_sbp8() /
  *                       sbp_uop_polar16() / sbp_uop_polar8()
  *   - GEMM / GEMV     : sbp_uop_gemm_nt (uint16_t 16-lane AVX2) &

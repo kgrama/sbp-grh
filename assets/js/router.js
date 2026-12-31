@@ -18,6 +18,7 @@ const ROUTE = { tab: "home", view: "", arg: "" };
 export function routeParse(hash) {
   let h = decodeURIComponent((hash || "").replace(/^#/, ""));
   const [head, ...tail] = h.split("/");
+  if (head === "licensing") return { tab: "home", view: "licensing", arg: "" };
   if (LEGACY[head]) h = [LEGACY[head], ...tail].join("/");
   const parts = h.split("/");
   const tab = ["home", "sbp", "sim", "sim-domains", "arduino", "crypto", "hpc", "microcode", "riscv", "llm", "ai-demo", "engine", "pubs", "help"].includes(parts[0]) ? parts[0] : "home";
@@ -63,19 +64,19 @@ function sideNav(r) {
   }
   if (r.tab === "arduino") {
     return `<div class="side-h">Microcontroller</div>` +
-      sideLink("#arduino/arm2", "", "2-Link Planar Arm", !r.view || r.view === "arm2") +
-      sideLink("#arduino/dual-scara", "", "Dual-Arm SCARA", r.view === "dual-scara") +
-      sideLink("#arduino/delta", "", "3-DOF Parallel Delta", r.view === "delta") +
-      sideLink("#arduino/quadcopter", "", "Quadcopter Controller", r.view === "quadcopter") +
-      sideLink("#arduino/piezo-control", "", "5. Tiny Crystal Mover", r.view === "piezo-control") +
-      sideLink("#arduino/pll-sync", "", "6. Clock Sync", r.view === "pll-sync") +
-      sideLink("#arduino/foc-motor", "", "7. Drone Motor", r.view === "foc-motor") +
-      sideLink("#arduino/singularities", "", "Virtual Singularities", r.view === "singularities") +
-      sideLink("#arduino/why-sbp", "", "Offset-Int Architecture", r.view === "why-sbp") +
-      sideLink("#arduino/boards", "", "Supported Boards & SBCs", r.view === "boards") +
-      sideLink("#arduino/benchmarks", "", "Verified Host Metrics", r.view === "benchmarks") +
-      sideLink("#arduino/polar-vs-cart", "", "Native Polar vs Bridge", r.view === "polar-vs-cart") +
-      sideLink("#arduino/sketch", "", "MCU / SBC Quickstart", r.view === "sketch");
+      sideLink("#arduino/arm2", "", "1. 2-Link Planar Arm", !r.view || r.view === "arm2") +
+      sideLink("#arduino/dual-scara", "", "2. Dual-Arm SCARA", r.view === "dual-scara") +
+      sideLink("#arduino/delta", "", "3. 3-DOF Parallel Delta", r.view === "delta") +
+      sideLink("#arduino/quadcopter", "", "4. Quadcopter Controller", r.view === "quadcopter") +
+      sideLink("#arduino/piezo-control", "", "5. Piezo Actuator Control", r.view === "piezo-control") +
+      sideLink("#arduino/pll-sync", "", "6. PLL Clock Sync", r.view === "pll-sync") +
+      sideLink("#arduino/foc-motor", "", "7. BLDC FOC Motor", r.view === "foc-motor") +
+      sideLink("#arduino/singularities", "", "8. Virtual Singularities", r.view === "singularities") +
+      sideLink("#arduino/why-sbp", "", "9. Offset-Int Architecture", r.view === "why-sbp") +
+      sideLink("#arduino/boards", "", "10. Supported Boards & SBCs", r.view === "boards") +
+      sideLink("#arduino/benchmarks", "", "11. Verified Host Metrics", r.view === "benchmarks") +
+      sideLink("#arduino/polar-vs-cart", "", "12. Native Polar vs Bridge", r.view === "polar-vs-cart") +
+      sideLink("#arduino/sketch", "", "13. MCU / SBC Quickstart", r.view === "sketch");
   }
   if (r.tab === "crypto") {
     return `<div class="side-h">Cryptography</div>` +
@@ -119,10 +120,10 @@ function sideNav(r) {
   }
   if (r.tab === "llm") {
     return `<div class="side-h">AI &amp; Models</div>` +
-      sideLink("#llm/overview", "", "1. Tiny &amp; Medium Boxes", !r.view || r.view === "overview") +
-      sideLink("#llm/bench", "", "2. Speed &amp; Accuracy Races", r.view === "bench") +
-      sideLink("#llm/ext", "", "3. 11 Add-On Tools", r.view === "ext") +
-      sideLink("#llm/artifacts", "", "Download the Code", r.view === "artifacts");
+      sideLink("#llm/overview", "", "1. 8-bit & 16-bit Formats", !r.view || r.view === "overview") +
+      sideLink("#llm/bench", "", "2. Benchmarks vs. llama.cpp & PyTorch", r.view === "bench") +
+      sideLink("#llm/ext", "", "3. 21 AI Kernel Headers", r.view === "ext") +
+      sideLink("#llm/artifacts", "", "4. Download the Code", r.view === "artifacts");
   }
   if (r.tab === "pubs") {
     return `<div class="side-h">Publications</div>` +
@@ -178,7 +179,9 @@ export function routeApply(ev) {
   const nextSec = document.getElementById(sec);
   document.querySelectorAll("#main > section").forEach((s) => (s.hidden = s.id !== sec));
   document.querySelectorAll(".topbar [data-top]").forEach((a) => {
-    if (a.dataset.top === r.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    const isLic = r.tab === "home" && r.view === "licensing";
+    const match = isLic ? a.dataset.top === "licensing" : a.dataset.top === r.tab;
+    if (match) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   const nav = sideNav(r);
   $("#shell").classList.toggle("empty-side", !nav);
@@ -208,10 +211,17 @@ export function routeApply(ev) {
     else if (frame) frame.addEventListener("load", jump, { once: true });
     return;
   }
+  if (r.tab === "home" && r.view === "licensing") {
+    const lic = document.getElementById("licensing");
+    if (typeof window.sbpApplyMode === "function") window.sbpApplyMode();
+    if (lic) { lic.scrollIntoView({ behavior: "smooth", block: "start" }); focusTarget(lic); return; }
+  }
   if ((r.tab === "riscv" || r.tab === "llm") && r.view) {
     const target = document.getElementById(r.tab + "-" + r.view);
+    if (typeof window.sbpApplyMode === "function") window.sbpApplyMode();
     if (target) { target.scrollIntoView({ behavior: "smooth", block: "start" }); focusTarget(target); return; }
   }
+  if (typeof window.sbpApplyMode === "function") window.sbpApplyMode();
   window.scrollTo(0, 0);
   if (ev && (wasInMain || changedSec)) {
     const heading = nextSec && nextSec.querySelector("h1, h2");

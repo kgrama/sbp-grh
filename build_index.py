@@ -94,6 +94,7 @@ def main():
     js = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     html = (tpl.replace("__DATA__", js)
                .replace("__ASSET_V__", ver)
+               .replace("__MOD_COUNT__", str(len(mods)))
                .replace("__IMPORTMAP__", js_import_map(ver)))
     (ROOT / "index.html").write_text(html, encoding="utf-8")
     print(f"index.html: {len(explainers)} explainers, {len(cards)} cards, {len(data['modules'])} modules (assets v={ver})")
