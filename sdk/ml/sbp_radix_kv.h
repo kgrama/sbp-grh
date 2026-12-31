@@ -17,10 +17,33 @@ extern "C" {
 
 #define SBP_RADIX_KV_MAX_DIM    128u
 #define SBP_RADIX_DEDUP_SLOTS   8u
+#define SBP_RADIX_CNN_TAPS      5u
+#define SBP_RADIX_CNN_MAX_BLK   64u
 
 /* Shared activation tags (unified weight/activation SBP word format) */
 #define SBP_ACT_TAG_QKV         1u
 #define SBP_ACT_TAG_GATE_UP     2u
+
+/* Per-session PP-CNN logit config stored on a Radix KV prefix node
+ * (pure 32-bit/16-bit integer — zero float/double/uint64_t/int64_t). */
+typedef struct {
+    uint32_t valid;
+    uint32_t session_id;
+    uint16_t hidden_dim;
+    uint16_t n_blocks;
+    uint16_t k_active_blks;
+    uint16_t shortlist_k;
+    uint16_t shortlist_max;
+    uint16_t cut_q8;
+    uint32_t pp_steps;
+    uint32_t pp_updates;
+    int16_t  w_time[SBP_RADIX_CNN_TAPS];
+    int16_t  w_emb[SBP_RADIX_CNN_TAPS];
+    int16_t  w_ch3[SBP_RADIX_CNN_MAX_BLK][3];
+    int32_t  blk_salience[SBP_RADIX_CNN_MAX_BLK];
+    int16_t  blk_gain_q8[SBP_RADIX_CNN_MAX_BLK];
+    uint8_t  active_blks[SBP_RADIX_CNN_MAX_BLK];
+} sbp_radix_cnn_cfg_t;
 
 typedef struct {
     uint16_t k[SBP_RADIX_KV_MAX_DIM];
@@ -50,6 +73,7 @@ typedef struct sbp_radix_node {
     int32_t                 tok;
     int32_t                 has_val;
     sbp_radix_kv_entry_t    val;
+    sbp_radix_cnn_cfg_t    *cnn_cfg;      /* optional session CNN config at this prefix */
     struct sbp_radix_node **children;
     size_t                  n_children;
     size_t                  cap_children;
@@ -65,6 +89,8 @@ static inline void sbp_radix_free(sbp_radix_node_t *node) {
         sbp_radix_free(node->children[i]);
         free(node->children[i]);
     }
+    free(node->cnn_cfg);
+    node->cnn_cfg = NULL;
     free(node->children);
     node->children = NULL;
     node->n_children = 0;
@@ -125,7 +151,7 @@ static inline size_t sbp_radix_lookup_prefix(sbp_radix_node_t *root,
     return matched;
 }
 
-/* Roll back values along a sequence beyond keep_len tokens */
+/* Roll back values & cached CNN configs along a sequence beyond keep_len tokens */
 static inline void sbp_radix_rollback(sbp_radix_node_t *root,
                                       const int32_t *toks,
                                       size_t len,
@@ -133,8 +159,57 @@ static inline void sbp_radix_rollback(sbp_radix_node_t *root,
     sbp_radix_node_t *cur = root;
     for (size_t i = 0; i < len && cur != NULL; i++) {
         cur = sbp_radix_find_child(cur, toks[i]);
-        if (cur && i >= keep_len) cur->has_val = 0;
+        if (cur && i >= keep_len) {
+            cur->has_val = 0;
+            if (cur->cnn_cfg) cur->cnn_cfg->valid = 0u;
+        }
     }
+}
+
+/* Store a session's learned PP-CNN config on the Radix KV node for toks[0..len-1].
+ * Returns 1 on success, 0 on allocation/argument failure. */
+static inline int32_t sbp_radix_store_cnn_cfg(sbp_radix_node_t *root,
+                                              const int32_t *toks,
+                                              size_t len,
+                                              const sbp_radix_cnn_cfg_t *cfg) {
+    if (!root || !cfg || (len > 0u && !toks)) return 0;
+    sbp_radix_node_t *cur = root;
+    for (size_t i = 0; i < len && cur != NULL; i++) {
+        cur = sbp_radix_get_or_add_child(cur, toks[i]);
+    }
+    if (!cur) return 0;
+    if (!cur->cnn_cfg) {
+        cur->cnn_cfg = (sbp_radix_cnn_cfg_t *)calloc(1, sizeof(sbp_radix_cnn_cfg_t));
+        if (!cur->cnn_cfg) return 0;
+    }
+    *cur->cnn_cfg = *cfg;
+    cur->cnn_cfg->valid = 1u;
+    return 1;
+}
+
+/* Look up the deepest cached session CNN config along prefix toks[0..len-1].
+ * Returns 1 if a valid config was found (written to cfg_out and matched_len_out), 0 otherwise. */
+static inline int32_t sbp_radix_lookup_cnn_cfg(sbp_radix_node_t *root,
+                                               const int32_t *toks,
+                                               size_t len,
+                                               sbp_radix_cnn_cfg_t *cfg_out,
+                                               size_t *matched_len_out) {
+    if (!root || (len > 0u && !toks)) return 0;
+    sbp_radix_node_t *cur = root;
+    const sbp_radix_cnn_cfg_t *best = (root->cnn_cfg && root->cnn_cfg->valid) ? root->cnn_cfg : NULL;
+    size_t best_len = 0u;
+    for (size_t i = 0; i < len && cur != NULL; i++) {
+        cur = sbp_radix_find_child(cur, toks[i]);
+        if (!cur) break;
+        if (cur->cnn_cfg && cur->cnn_cfg->valid) {
+            best = cur->cnn_cfg;
+            best_len = i + 1u;
+        }
+    }
+    if (!best) return 0;
+    if (cfg_out) *cfg_out = *best;
+    if (matched_len_out) *matched_len_out = best_len;
+    return 1;
 }
 
 /* ---- Unified Activation Dedup Cache (SBP weight format == activation format) ---- */
