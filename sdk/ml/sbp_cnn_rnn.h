@@ -82,27 +82,135 @@ static inline void sbp_tensor_transpose2d_sbp16(
 static inline void sbp_tensor_broadcast_add_sbp8(
     const uint8_t *x, const uint8_t *bias, uint8_t *out,
     uint32_t rows, uint32_t cols, int32_t *beta) {
-    for (uint32_t r = 0u; r < rows; r++)
-        for (uint32_t c = 0u; c < cols; c++)
-            out[r * cols + c] = sbp_ml_sbp8_add(x[r * cols + c], bias[c], beta);
+#if defined(__AVX2__)
+    const __m256i v_msb    = _mm256_set1_epi32((int32_t)SBP_ML_SBP8_MSB);
+    const __m256i v_2mp_m2 = _mm256_set1_epi32((int32_t)(SBP_ML_SBP8_MASK - 1u));
+    const __m256i v_lo     = _mm256_set1_epi32(2);
+    const __m256i v_hi     = _mm256_set1_epi32(0xFD);
+#endif
+    for (uint32_t r = 0u; r < rows; r++) {
+        const uint8_t *xr = x + r * cols;
+        uint8_t *orow = out + r * cols;
+        uint32_t c = 0u;
+#if defined(__AVX2__)
+        for (; c + 8u <= cols; c += 8u) {
+            __m256i va   = _mm256_cvtepu8_epi32(_mm_loadl_epi64((const __m128i *)(const void *)(xr + c)));
+            __m256i vb   = _mm256_cvtepu8_epi32(_mm_loadl_epi64((const __m128i *)(const void *)(bias + c)));
+            __m256i sent = _mm256_or_si256(
+                _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, va), _mm256_cmpgt_epi32(va, v_hi)),
+                _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, vb), _mm256_cmpgt_epi32(vb, v_hi)));
+            __m256i raw  = sbp_vadd_i32_avx2(v_msb, v_2mp_m2, va, vb);
+            __m256i oob  = _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, raw), _mm256_cmpgt_epi32(raw, v_hi));
+            if (_mm256_movemask_epi8(_mm256_or_si256(sent, oob)) == 0) {
+                __m128i p16 = _mm_packus_epi32(_mm256_castsi256_si128(raw), _mm256_extracti128_si256(raw, 1));
+                _mm_storel_epi64((__m128i *)(void *)(orow + c), _mm_packus_epi16(p16, p16));
+            } else {
+                for (uint32_t k = 0u; k < 8u; ++k) orow[c + k] = sbp_ml_sbp8_add(xr[c + k], bias[c + k], beta);
+            }
+        }
+#endif
+        for (; c < cols; c++) orow[c] = sbp_ml_sbp8_add(xr[c], bias[c], beta);
+    }
 }
 
 static inline void sbp_tensor_broadcast_add_sbp16(
     const uint16_t *x, const uint16_t *bias, uint16_t *out,
     uint32_t rows, uint32_t cols, int32_t *beta) {
-    for (uint32_t r = 0u; r < rows; r++)
-        for (uint32_t c = 0u; c < cols; c++)
-            out[r * cols + c] = sbp_ml_sbp16_add(x[r * cols + c], bias[c], beta);
+#if defined(__AVX2__)
+    const __m256i v_msb    = _mm256_set1_epi32((int32_t)SBP_ML_SBP16_MSB);
+    const __m256i v_2mp_m2 = _mm256_set1_epi32((int32_t)(SBP_ML_SBP16_MASK - 1u));
+    const __m256i v_lo     = _mm256_set1_epi32(2);
+    const __m256i v_hi     = _mm256_set1_epi32(0xFFFD);
+#endif
+    for (uint32_t r = 0u; r < rows; r++) {
+        const uint16_t *xr = x + r * cols;
+        uint16_t *orow = out + r * cols;
+        uint32_t c = 0u;
+#if defined(__AVX2__)
+        for (; c + 8u <= cols; c += 8u) {
+            __m256i va   = _mm256_cvtepu16_epi32(_mm_loadu_si128((const __m128i *)(const void *)(xr + c)));
+            __m256i vb   = _mm256_cvtepu16_epi32(_mm_loadu_si128((const __m128i *)(const void *)(bias + c)));
+            __m256i sent = _mm256_or_si256(
+                _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, va), _mm256_cmpgt_epi32(va, v_hi)),
+                _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, vb), _mm256_cmpgt_epi32(vb, v_hi)));
+            __m256i raw  = sbp_vadd_i32_avx2(v_msb, v_2mp_m2, va, vb);
+            __m256i oob  = _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, raw), _mm256_cmpgt_epi32(raw, v_hi));
+            if (_mm256_movemask_epi8(_mm256_or_si256(sent, oob)) == 0) {
+                __m128i p16 = _mm_packus_epi32(_mm256_castsi256_si128(raw), _mm256_extracti128_si256(raw, 1));
+                _mm_storeu_si128((__m128i *)(void *)(orow + c), p16);
+            } else {
+                for (uint32_t k = 0u; k < 8u; ++k) orow[c + k] = sbp_ml_sbp16_add(xr[c + k], bias[c + k], beta);
+            }
+        }
+#endif
+        for (; c < cols; c++) orow[c] = sbp_ml_sbp16_add(xr[c], bias[c], beta);
+    }
 }
 
 static inline void sbp_tensor_hadamard_sbp8(
     const uint8_t *a, const uint8_t *b, uint8_t *out, uint32_t n, int32_t *beta) {
-    for (uint32_t i = 0u; i < n; i++) out[i] = sbp_ml_sbp8_mul(a[i], b[i], beta);
+    uint32_t i = 0u;
+#if defined(__AVX2__)
+    const __m256i v_msb  = _mm256_set1_epi32((int32_t)SBP_ML_SBP8_MSB);
+    const __m256i v_one  = _mm256_set1_epi32((int32_t)SBP_ML_SBP8_ONE);
+    const __m256i v_mask = _mm256_set1_epi32((int32_t)SBP_ML_SBP8_MASK);
+    const __m256i v_lo   = _mm256_set1_epi32(2);
+    const __m256i v_hi   = _mm256_set1_epi32(0xFD);
+    for (; i + 8u <= n; i += 8u) {
+        __m256i va = _mm256_cvtepu8_epi32(_mm_loadl_epi64((const __m128i *)(const void *)(a + i)));
+        __m256i vb = _mm256_cvtepu8_epi32(_mm_loadl_epi64((const __m128i *)(const void *)(b + i)));
+        __m256i sent = _mm256_or_si256(
+            _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, va), _mm256_cmpgt_epi32(va, v_hi)),
+            _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, vb), _mm256_cmpgt_epi32(vb, v_hi)));
+        __m256i sa  = _mm256_cmpgt_epi32(v_msb, va);
+        __m256i sb  = _mm256_cmpgt_epi32(v_msb, vb);
+        __m256i ma  = _mm256_blendv_epi8(va, _mm256_sub_epi32(v_mask, va), sa);
+        __m256i mb  = _mm256_blendv_epi8(vb, _mm256_sub_epi32(v_mask, vb), sb);
+        __m256i rg  = _mm256_sub_epi32(_mm256_add_epi32(ma, mb), v_one);
+        __m256i oob = _mm256_or_si256(_mm256_cmpgt_epi32(v_msb, rg), _mm256_cmpgt_epi32(rg, v_hi));
+        if (_mm256_movemask_epi8(_mm256_or_si256(sent, oob)) == 0) {
+            __m256i res = _mm256_blendv_epi8(rg, _mm256_sub_epi32(v_mask, rg), _mm256_xor_si256(sa, sb));
+            __m128i p16 = _mm_packus_epi32(_mm256_castsi256_si128(res), _mm256_extracti128_si256(res, 1));
+            _mm_storel_epi64((__m128i *)(void *)(out + i), _mm_packus_epi16(p16, p16));
+        } else {
+            for (uint32_t k = 0u; k < 8u; ++k) out[i + k] = sbp_ml_sbp8_mul(a[i + k], b[i + k], beta);
+        }
+    }
+#endif
+    for (; i < n; i++) out[i] = sbp_ml_sbp8_mul(a[i], b[i], beta);
 }
 
 static inline void sbp_tensor_hadamard_sbp16(
     const uint16_t *a, const uint16_t *b, uint16_t *out, uint32_t n, int32_t *beta) {
-    for (uint32_t i = 0u; i < n; i++) out[i] = sbp_ml_sbp16_mul(a[i], b[i], beta);
+    uint32_t i = 0u;
+#if defined(__AVX2__)
+    const __m256i v_msb  = _mm256_set1_epi32((int32_t)SBP_ML_SBP16_MSB);
+    const __m256i v_one  = _mm256_set1_epi32((int32_t)SBP_ML_SBP16_ONE);
+    const __m256i v_mask = _mm256_set1_epi32((int32_t)SBP_ML_SBP16_MASK);
+    const __m256i v_lo   = _mm256_set1_epi32(2);
+    const __m256i v_hi   = _mm256_set1_epi32(0xFFFD);
+    for (; i + 8u <= n; i += 8u) {
+        __m256i va = _mm256_cvtepu16_epi32(_mm_loadu_si128((const __m128i *)(const void *)(a + i)));
+        __m256i vb = _mm256_cvtepu16_epi32(_mm_loadu_si128((const __m128i *)(const void *)(b + i)));
+        __m256i sent = _mm256_or_si256(
+            _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, va), _mm256_cmpgt_epi32(va, v_hi)),
+            _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, vb), _mm256_cmpgt_epi32(vb, v_hi)));
+        __m256i sa  = _mm256_cmpgt_epi32(v_msb, va);
+        __m256i sb  = _mm256_cmpgt_epi32(v_msb, vb);
+        __m256i ma  = _mm256_blendv_epi8(va, _mm256_sub_epi32(v_mask, va), sa);
+        __m256i mb  = _mm256_blendv_epi8(vb, _mm256_sub_epi32(v_mask, vb), sb);
+        __m256i rg  = _mm256_sub_epi32(_mm256_add_epi32(ma, mb), v_one);
+        __m256i oob = _mm256_or_si256(_mm256_cmpgt_epi32(v_msb, rg), _mm256_cmpgt_epi32(rg, v_hi));
+        if (_mm256_movemask_epi8(_mm256_or_si256(sent, oob)) == 0) {
+            __m256i res = _mm256_blendv_epi8(rg, _mm256_sub_epi32(v_mask, rg), _mm256_xor_si256(sa, sb));
+            __m128i p16 = _mm_packus_epi32(_mm256_castsi256_si128(res), _mm256_extracti128_si256(res, 1));
+            _mm_storeu_si128((__m128i *)(void *)(out + i), p16);
+        } else {
+            for (uint32_t k = 0u; k < 8u; ++k) out[i + k] = sbp_ml_sbp16_mul(a[i + k], b[i + k], beta);
+        }
+    }
+#endif
+    for (; i < n; i++) out[i] = sbp_ml_sbp16_mul(a[i], b[i], beta);
 }
 
 static inline void sbp_tensor_hadamard_p8_44(
@@ -130,14 +238,41 @@ static inline uint16_t sbp_tensor_reduce_sum_sbp16(const uint16_t *x, uint32_t n
 static inline uint8_t sbp_tensor_reduce_max_sbp8(const uint8_t *x, uint32_t n) {
     if (n == 0u) return (uint8_t)SBP_ML_SBP8_MSB;
     uint8_t m = x[0];
-    for (uint32_t i = 1u; i < n; i++) if (x[i] > m) m = x[i];
+    uint32_t i = 1u;
+#if defined(__AVX2__)
+    if (n >= 32u) {
+        __m256i vmax = _mm256_loadu_si256((const __m256i *)(const void *)x);
+        for (i = 32u; i + 32u <= n; i += 32u)
+            vmax = _mm256_max_epu8(vmax, _mm256_loadu_si256((const __m256i *)(const void *)(x + i)));
+        __m128i r = _mm_max_epu8(_mm256_castsi256_si128(vmax), _mm256_extracti128_si256(vmax, 1));
+        r = _mm_max_epu8(r, _mm_srli_si128(r, 8));
+        r = _mm_max_epu8(r, _mm_srli_si128(r, 4));
+        r = _mm_max_epu8(r, _mm_srli_si128(r, 2));
+        r = _mm_max_epu8(r, _mm_srli_si128(r, 1));
+        m = (uint8_t)_mm_cvtsi128_si32(r);
+    }
+#endif
+    for (; i < n; i++) if (x[i] > m) m = x[i];
     return m;
 }
 
 static inline uint16_t sbp_tensor_reduce_max_sbp16(const uint16_t *x, uint32_t n) {
     if (n == 0u) return (uint16_t)SBP_ML_SBP16_MSB;
     uint16_t m = x[0];
-    for (uint32_t i = 1u; i < n; i++) if (x[i] > m) m = x[i];
+    uint32_t i = 1u;
+#if defined(__AVX2__)
+    if (n >= 16u) {
+        __m256i vmax = _mm256_loadu_si256((const __m256i *)(const void *)x);
+        for (i = 16u; i + 16u <= n; i += 16u)
+            vmax = _mm256_max_epu16(vmax, _mm256_loadu_si256((const __m256i *)(const void *)(x + i)));
+        __m128i r = _mm_max_epu16(_mm256_castsi256_si128(vmax), _mm256_extracti128_si256(vmax, 1));
+        r = _mm_max_epu16(r, _mm_srli_si128(r, 8));
+        r = _mm_max_epu16(r, _mm_srli_si128(r, 4));
+        r = _mm_max_epu16(r, _mm_srli_si128(r, 2));
+        m = (uint16_t)_mm_cvtsi128_si32(r);
+    }
+#endif
+    for (; i < n; i++) if (x[i] > m) m = x[i];
     return m;
 }
 

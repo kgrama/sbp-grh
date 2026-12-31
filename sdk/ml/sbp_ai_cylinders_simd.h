@@ -56,62 +56,75 @@ static inline uint32_t sbp_hmax_u32(__m256i v) {
     m = _mm_max_epu32(m, _mm_shuffle_epi32(m, _MM_SHUFFLE(2, 3, 0, 1)));
     return (uint32_t)_mm_cvtsi128_si32(m);
 }
+
+/* Exact P00F_TwoReadings.v virtual sign-mirror adder on 8 raw SBP words:
+ *   vadd(mp, a, b, cin) = a + b - mp + cin
+ *   cin = same_neg | (mixed & (a + b >= 2*mp - 1))
+ * Operates directly on raw SBP numberline codes — zero displacement conversion. */
+static inline __m256i sbp_vadd_i32_avx2(__m256i v_msb, __m256i v_2mp_m2,
+                                        __m256i va, __m256i vb) {
+    const __m256i v_zero = _mm256_setzero_si256();
+    __m256i sneg  = _mm256_cmpeq_epi32(_mm256_and_si256(_mm256_or_si256(va, vb), v_msb), v_zero);
+    __m256i mixed = _mm256_cmpgt_epi32(_mm256_and_si256(_mm256_xor_si256(va, vb), v_msb), v_zero);
+    __m256i carry = _mm256_cmpgt_epi32(_mm256_add_epi32(va, vb), v_2mp_m2);
+    __m256i cin   = _mm256_srli_epi32(_mm256_or_si256(sneg, _mm256_and_si256(mixed, carry)), 31);
+    return _mm256_add_epi32(_mm256_sub_epi32(_mm256_add_epi32(va, vb), v_msb), cin);
+}
+#elif defined(__wasm_simd128__)
+static inline v128_t sbp_vadd_i32_wasm(v128_t v_msb, v128_t v_2mp_m2,
+                                       v128_t va, v128_t vb) {
+    const v128_t v_zero = wasm_i32x4_splat(0);
+    v128_t sneg  = wasm_i32x4_eq(wasm_v128_and(wasm_v128_or(va, vb), v_msb), v_zero);
+    v128_t mixed = wasm_i32x4_gt(wasm_v128_and(wasm_v128_xor(va, vb), v_msb), v_zero);
+    v128_t carry = wasm_i32x4_gt(wasm_i32x4_add(va, vb), v_2mp_m2);
+    v128_t cin   = wasm_u32x4_shr(wasm_v128_or(sneg, wasm_v128_and(mixed, carry)), 31);
+    return wasm_i32x4_add(wasm_i32x4_sub(wasm_i32x4_add(va, vb), v_msb), cin);
+}
 #endif
 
-/* 1. Softmax shift: out[i] = sbp_ai_softmax_shift(f, x[i], x_max) */
+/* 1. Softmax shift: out[i] = sbp_ai_softmax_shift(f, x[i], x_max) via P00F vadd */
 static inline void sbp_ai_softmax_shift_n(const sbp_ai_fmt_t *f,
                                           const uint32_t *x, uint32_t x_max,
                                           uint32_t *out, size_t n) {
     size_t i = 0;
 #if defined(__AVX2__)
-    const __m256i v_msb = _mm256_set1_epi32((int32_t)f->msb);
-    const __m256i v_xm  = _mm256_set1_epi32((int32_t)x_max);
-    const __m256i v_q   = _mm256_set1_epi32((int32_t)f->q);
-    const __m256i v_lo  = _mm256_set1_epi32(2);
-    const __m256i v_hi  = _mm256_set1_epi32((int32_t)f->top);
-    for (; i + 8 <= n; i += 8) {
-        __m256i vx  = _mm256_loadu_si256((const __m256i *)(const void *)(x + i));
-        __m256i s_x = _mm256_cmpgt_epi32(v_msb, vx);
-        __m256i s_m = _mm256_cmpgt_epi32(v_msb, v_xm);
-        __m256i v_one_i = _mm256_set1_epi32(1);
-        __m256i dx  = _mm256_sub_epi32(_mm256_add_epi32(vx, _mm256_and_si256(s_x, v_one_i)), v_msb);
-        __m256i dm  = _mm256_sub_epi32(_mm256_add_epi32(v_xm, _mm256_and_si256(s_m, v_one_i)), v_msb);
-        __m256i d   = _mm256_sub_epi32(dx, dm);
-        __m256i neg = _mm256_cmpgt_epi32(_mm256_setzero_si256(), d);
-        __m256i raw = _mm256_add_epi32(_mm256_sub_epi32(v_msb, _mm256_and_si256(neg, v_one_i)), d);
-        __m256i gt  = _mm256_cmpgt_epi32(raw, v_hi);
-        __m256i lt  = _mm256_cmpgt_epi32(v_lo, raw);
-        /* Fast path: handle rare multi-step rebase in scalar fallback */
-        if (_mm256_movemask_epi8(_mm256_or_si256(gt, lt)) == 0) {
-            _mm256_storeu_si256((__m256i *)(void *)(out + i), raw);
-        } else {
-            for (size_t k = 0; k < 8; ++k)
-                out[i + k] = sbp_ai_softmax_shift(f, x[i + k], x_max);
+    if (!sbp_ai_is_sentinel(f, x_max)) {
+        const __m256i v_msb    = _mm256_set1_epi32((int32_t)f->msb);
+        const __m256i v_2mp_m2 = _mm256_set1_epi32((int32_t)(f->mask - 1u));
+        const __m256i v_xm_neg = _mm256_set1_epi32((int32_t)(f->mask - x_max));
+        const __m256i v_lo     = _mm256_set1_epi32(2);
+        const __m256i v_hi     = _mm256_set1_epi32((int32_t)f->top);
+        for (; i + 8 <= n; i += 8) {
+            __m256i vx   = _mm256_loadu_si256((const __m256i *)(const void *)(x + i));
+            __m256i sent = _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, vx), _mm256_cmpgt_epi32(vx, v_hi));
+            __m256i raw  = sbp_vadd_i32_avx2(v_msb, v_2mp_m2, vx, v_xm_neg);
+            __m256i oob  = _mm256_or_si256(_mm256_cmpgt_epi32(raw, v_hi), _mm256_cmpgt_epi32(v_lo, raw));
+            if (_mm256_movemask_epi8(_mm256_or_si256(sent, oob)) == 0) {
+                _mm256_storeu_si256((__m256i *)(void *)(out + i), raw);
+            } else {
+                for (size_t k = 0; k < 8; ++k)
+                    out[i + k] = sbp_ai_softmax_shift(f, x[i + k], x_max);
+            }
         }
     }
-    (void)v_q;
 #elif defined(__wasm_simd128__)
-    const v128_t v_msb = wasm_i32x4_splat((int32_t)f->msb);
-    const v128_t v_xm  = wasm_i32x4_splat((int32_t)x_max);
-    const v128_t v_lo  = wasm_i32x4_splat(2);
-    const v128_t v_hi  = wasm_i32x4_splat((int32_t)f->top);
-    const v128_t v_one_i = wasm_i32x4_splat(1);
-    const v128_t v_zero  = wasm_i32x4_splat(0);
-    for (; i + 4 <= n; i += 4) {
-        v128_t vx  = wasm_v128_load(x + i);
-        v128_t s_x = wasm_i32x4_gt(v_msb, vx);
-        v128_t s_m = wasm_i32x4_gt(v_msb, v_xm);
-        v128_t dx  = wasm_i32x4_sub(wasm_i32x4_add(vx, wasm_v128_and(s_x, v_one_i)), v_msb);
-        v128_t dm  = wasm_i32x4_sub(wasm_i32x4_add(v_xm, wasm_v128_and(s_m, v_one_i)), v_msb);
-        v128_t d   = wasm_i32x4_sub(dx, dm);
-        v128_t neg = wasm_i32x4_gt(v_zero, d);
-        v128_t raw = wasm_i32x4_add(wasm_i32x4_sub(v_msb, wasm_v128_and(neg, v_one_i)), d);
-        v128_t oob = wasm_v128_or(wasm_i32x4_gt(raw, v_hi), wasm_i32x4_gt(v_lo, raw));
-        if (!wasm_v128_any_true(oob)) {
-            wasm_v128_store(out + i, raw);
-        } else {
-            for (size_t k = 0; k < 4; ++k)
-                out[i + k] = sbp_ai_softmax_shift(f, x[i + k], x_max);
+    if (!sbp_ai_is_sentinel(f, x_max)) {
+        const v128_t v_msb    = wasm_i32x4_splat((int32_t)f->msb);
+        const v128_t v_2mp_m2 = wasm_i32x4_splat((int32_t)(f->mask - 1u));
+        const v128_t v_xm_neg = wasm_i32x4_splat((int32_t)(f->mask - x_max));
+        const v128_t v_lo     = wasm_i32x4_splat(2);
+        const v128_t v_hi     = wasm_i32x4_splat((int32_t)f->top);
+        for (; i + 4 <= n; i += 4) {
+            v128_t vx   = wasm_v128_load(x + i);
+            v128_t sent = wasm_v128_or(wasm_i32x4_gt(v_lo, vx), wasm_i32x4_gt(vx, v_hi));
+            v128_t raw  = sbp_vadd_i32_wasm(v_msb, v_2mp_m2, vx, v_xm_neg);
+            v128_t oob  = wasm_v128_or(wasm_i32x4_gt(raw, v_hi), wasm_i32x4_gt(v_lo, raw));
+            if (!wasm_v128_any_true(wasm_v128_or(sent, oob))) {
+                wasm_v128_store(out + i, raw);
+            } else {
+                for (size_t k = 0; k < 4; ++k)
+                    out[i + k] = sbp_ai_softmax_shift(f, x[i + k], x_max);
+            }
         }
     }
 #endif
@@ -256,11 +269,66 @@ static inline void sbp_ai_rope_turn_n(const uint16_t *theta_in, uint16_t dtheta,
         theta_out[i] = (uint16_t)(theta_in[i] + dtheta);
 }
 
-/* 6. Mirror-safe Softmax accumulation (switches ONE->MSB before sum) */
+/* 6. Mirror-safe Softmax accumulation (AVX2 / WASM SIMD128 fast path; switches ONE->MSB before sum) */
 static inline uint32_t sbp_ai_softmax_accum_n(const sbp_ai_fmt_t *f, uint32_t sum_off,
                                               const uint32_t *g_geo, size_t n,
                                               int32_t *beta) {
-    for (size_t i = 0; i < n; ++i)
+    size_t i = 0u;
+#if defined(__AVX2__)
+    const __m256i v_msb  = _mm256_set1_epi32((int32_t)f->msb);
+    const __m256i v_gap  = _mm256_set1_epi32((int32_t)f->gap);
+    const __m256i v_top1 = _mm256_set1_epi32((int32_t)f->top + 1);
+    const __m256i v_zero = _mm256_setzero_si256();
+    __m256i vdisp = v_zero;
+    for (; i + 8u <= n; i += 8u) {
+        __m256i vg  = _mm256_loadu_si256((const __m256i *)(const void *)(g_geo + i));
+        __m256i ok  = _mm256_andnot_si256(_mm256_cmpgt_epi32(v_msb, vg),
+                                          _mm256_cmpgt_epi32(v_top1, vg));
+        __m256i go  = _mm256_sub_epi32(vg, v_gap);
+        __m256i d   = _mm256_sub_epi32(go, v_msb);
+        __m256i pos = _mm256_and_si256(ok, _mm256_cmpgt_epi32(d, v_zero));
+        vdisp = _mm256_add_epi32(vdisp, _mm256_and_si256(d, pos));
+    }
+    int32_t d_sum = sbp_hsum_i32(vdisp);
+    if (d_sum > 0) {
+        int32_t cur_d = (sum_off < f->msb) ? ((int32_t)sum_off + 1 - (int32_t)f->msb)
+                                           : ((int32_t)sum_off - (int32_t)f->msb);
+        int32_t raw   = (cur_d + d_sum < 0) ? ((int32_t)f->msb - 1 + cur_d + d_sum)
+                                            : ((int32_t)f->msb + cur_d + d_sum);
+        if (!sbp_ai_is_sentinel(f, sum_off) && raw >= 2 && raw <= (int32_t)f->top) {
+            sum_off = (uint32_t)raw;
+        } else {
+            for (size_t k = 0u; k < i; ++k) sum_off = sbp_ai_softmax_accum(f, sum_off, g_geo[k], beta);
+        }
+    }
+#elif defined(__wasm_simd128__)
+    const v128_t v_msb  = wasm_i32x4_splat((int32_t)f->msb);
+    const v128_t v_gap  = wasm_i32x4_splat((int32_t)f->gap);
+    const v128_t v_top1 = wasm_i32x4_splat((int32_t)f->top + 1);
+    const v128_t v_zero = wasm_i32x4_splat(0);
+    v128_t vdisp = v_zero;
+    for (; i + 4u <= n; i += 4u) {
+        v128_t vg  = wasm_v128_load(g_geo + i);
+        v128_t ok  = wasm_v128_andnot(wasm_i32x4_gt(v_top1, vg), wasm_i32x4_gt(v_msb, vg));
+        v128_t d   = wasm_i32x4_sub(wasm_i32x4_sub(vg, v_gap), v_msb);
+        v128_t pos = wasm_v128_and(ok, wasm_i32x4_gt(d, v_zero));
+        vdisp = wasm_i32x4_add(vdisp, wasm_v128_and(d, pos));
+    }
+    int32_t d_sum = wasm_i32x4_extract_lane(vdisp, 0) + wasm_i32x4_extract_lane(vdisp, 1)
+                  + wasm_i32x4_extract_lane(vdisp, 2) + wasm_i32x4_extract_lane(vdisp, 3);
+    if (d_sum > 0) {
+        int32_t cur_d = (sum_off < f->msb) ? ((int32_t)sum_off + 1 - (int32_t)f->msb)
+                                           : ((int32_t)sum_off - (int32_t)f->msb);
+        int32_t raw   = (cur_d + d_sum < 0) ? ((int32_t)f->msb - 1 + cur_d + d_sum)
+                                            : ((int32_t)f->msb + cur_d + d_sum);
+        if (!sbp_ai_is_sentinel(f, sum_off) && raw >= 2 && raw <= (int32_t)f->top) {
+            sum_off = (uint32_t)raw;
+        } else {
+            for (size_t k = 0u; k < i; ++k) sum_off = sbp_ai_softmax_accum(f, sum_off, g_geo[k], beta);
+        }
+    }
+#endif
+    for (; i < n; ++i)
         sum_off = sbp_ai_softmax_accum(f, sum_off, g_geo[i], beta);
     return sum_off;
 }
@@ -522,6 +590,35 @@ static inline int32_t sbp_ai_dot_sbp4_n(const uint8_t *w, const uint8_t *x, size
         vacc = _mm256_add_epi32(vacc, _mm256_madd_epi16(_mm256_add_epi16(lo16, hi16), v_o16));
     }
     acc += sbp_hsum_i32(vacc);
+#elif defined(__wasm_simd128__)
+    const v128_t v_0f  = wasm_i8x16_splat(0x0F);
+    const v128_t v_7   = wasm_i8x16_splat(0x07);
+    const v128_t v_one = wasm_i8x16_splat(0x0C);
+    v128_t vacc = wasm_i32x4_splat(0);
+    for (; i + 16 <= kb; i += 16) {
+        v128_t rw = wasm_v128_load(w + i);
+        v128_t rx = wasm_v128_load(x + i);
+        v128_t wl = wasm_v128_and(rw, v_0f), xl = wasm_v128_and(rx, v_0f);
+        v128_t swl = wasm_i8x16_gt(wl, v_7), sxl = wasm_i8x16_gt(xl, v_7);
+        v128_t mwl = wasm_v128_bitselect(wl, wasm_v128_xor(wl, v_0f), swl);
+        v128_t mxl = wasm_v128_bitselect(xl, wasm_v128_xor(xl, v_0f), sxl);
+        v128_t negl = wasm_v128_xor(swl, sxl);
+        v128_t dml = wasm_i8x16_add(wasm_i8x16_sub(mwl, v_one), wasm_i8x16_sub(mxl, v_one));
+        v128_t sdml = wasm_i8x16_sub(wasm_v128_xor(dml, negl), negl);
+
+        v128_t wh = wasm_v128_and(wasm_u16x8_shr(rw, 4), v_0f), xh = wasm_v128_and(wasm_u16x8_shr(rx, 4), v_0f);
+        v128_t swh = wasm_i8x16_gt(wh, v_7), sxh = wasm_i8x16_gt(xh, v_7);
+        v128_t mwh = wasm_v128_bitselect(wh, wasm_v128_xor(wh, v_0f), swh);
+        v128_t mxh = wasm_v128_bitselect(xh, wasm_v128_xor(xh, v_0f), sxh);
+        v128_t negh = wasm_v128_xor(swh, sxh);
+        v128_t dmh = wasm_i8x16_add(wasm_i8x16_sub(mwh, v_one), wasm_i8x16_sub(mxh, v_one));
+        v128_t sdmh = wasm_i8x16_sub(wasm_v128_xor(dmh, negh), negh);
+
+        v128_t sp = wasm_i8x16_add(sdml, sdmh);
+        vacc = wasm_i32x4_add(vacc, wasm_i32x4_extadd_pairwise_i16x8(wasm_i16x8_extadd_pairwise_i8x16(sp)));
+    }
+    acc += wasm_i32x4_extract_lane(vacc, 0) + wasm_i32x4_extract_lane(vacc, 1)
+         + wasm_i32x4_extract_lane(vacc, 2) + wasm_i32x4_extract_lane(vacc, 3);
 #endif
     for (; i < kb; ++i) {
         uint8_t wb = w[i], xb = x[i];
@@ -673,6 +770,16 @@ static inline void sbp_uop_turn_n(const sbp_uop_cfg_t *c, const uint16_t *in,
         __m256i lo = _mm256_and_si256(_mm256_add_epi16(_mm256_and_si256(v, v_pm), v_dt), v_pm);
         _mm256_storeu_si256((__m256i *)(void *)(out + i), _mm256_or_si256(hi, lo));
     }
+#elif defined(__wasm_simd128__)
+    const v128_t v_rm = wasm_i16x8_splat((int16_t)rm);
+    const v128_t v_pm = wasm_i16x8_splat((int16_t)pm);
+    const v128_t v_dt = wasm_i16x8_splat((int16_t)dt);
+    for (; i + 8 <= n; i += 8) {
+        v128_t v  = wasm_v128_load(in + i);
+        v128_t hi = wasm_v128_and(v, v_rm);
+        v128_t lo = wasm_v128_and(wasm_i16x8_add(wasm_v128_and(v, v_pm), v_dt), v_pm);
+        wasm_v128_store(out + i, wasm_v128_or(hi, lo));
+    }
 #endif
     for (; i < n; ++i) out[i] = (uint16_t)((in[i] & rm) | ((in[i] + dt) & pm));
 }
@@ -702,6 +809,25 @@ static inline int32_t sbp_row_sum_u16(const sbp_uop_cfg_t *c, const uint16_t *ro
         return s - (int32_t)K * r_mid;
     }
     const uint32_t top = (c->mask >= 2u) ? (c->mask - 2u) : c->mask;
+#if defined(__AVX2__)
+    const __m256i v_msk  = _mm256_set1_epi32((int32_t)c->mask);
+    const __m256i v_msb  = _mm256_set1_epi32((int32_t)c->msb);
+    const __m256i v_one  = _mm256_set1_epi32((int32_t)c->one);
+    const __m256i v_top  = _mm256_set1_epi32((int32_t)top);
+    const __m256i v_lo   = _mm256_set1_epi32(2);
+    const __m256i v_zero = _mm256_setzero_si256();
+    __m256i vacc = v_zero;
+    for (; k + 8 <= K; k += 8) {
+        __m256i vw  = _mm256_and_si256(_mm256_cvtepu16_epi32(_mm_loadu_si128((const __m128i *)(const void *)(row + k))), v_msk);
+        __m256i bad = _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, vw), _mm256_cmpgt_epi32(vw, v_top));
+        __m256i neg = _mm256_cmpgt_epi32(v_msb, vw);
+        __m256i mag = _mm256_blendv_epi8(vw, _mm256_sub_epi32(v_msk, vw), neg);
+        __m256i d   = _mm256_sub_epi32(mag, v_one);
+        __m256i sd  = _mm256_blendv_epi8(d, _mm256_sub_epi32(v_zero, d), neg);
+        vacc = _mm256_add_epi32(vacc, _mm256_andnot_si256(bad, sd));
+    }
+    s += sbp_hsum_i32(vacc);
+#endif
     for (; k < K; ++k) {
         uint32_t w = (uint32_t)(row[k] & c->mask);
         if (w <= 1u || w > top) continue; /* skip sentinels */
@@ -844,6 +970,16 @@ static inline void sbp_uop_turn_u8_n(const sbp_uop_cfg_t *c, const uint8_t *in,
         __m256i hi = _mm256_and_si256(v, v_rm);
         __m256i lo = _mm256_and_si256(_mm256_add_epi8(_mm256_and_si256(v, v_pm), v_dt), v_pm);
         _mm256_storeu_si256((__m256i *)(void *)(out + i), _mm256_or_si256(hi, lo));
+    }
+#elif defined(__wasm_simd128__)
+    const v128_t v_rm = wasm_i8x16_splat((char)rm);
+    const v128_t v_pm = wasm_i8x16_splat((char)pm);
+    const v128_t v_dt = wasm_i8x16_splat((char)dt);
+    for (; i + 16 <= n; i += 16) {
+        v128_t v  = wasm_v128_load(in + i);
+        v128_t hi = wasm_v128_and(v, v_rm);
+        v128_t lo = wasm_v128_and(wasm_i8x16_add(wasm_v128_and(v, v_pm), v_dt), v_pm);
+        wasm_v128_store(out + i, wasm_v128_or(hi, lo));
     }
 #endif
     for (; i < n; ++i) out[i] = (uint8_t)((in[i] & rm) | ((in[i] + dt) & pm));
@@ -1133,6 +1269,18 @@ static inline int32_t sbp_polar4_packed_row_sum(const uint8_t *row, size_t Kb) {
         vsad = _mm256_add_epi64(vsad, _mm256_sad_epu8(_mm256_add_epi8(r0, r1), v_zero));
     }
     s = sbp_hsum_u64_i32(vsad);
+#elif defined(__wasm_simd128__)
+    const v128_t v_03 = wasm_i8x16_splat(0x03);
+    v128_t vacc = wasm_i32x4_splat(0);
+    for (; k + 16 <= Kb; k += 16) {
+        v128_t v  = wasm_v128_load(row + k);
+        v128_t r0 = wasm_v128_and(wasm_u16x8_shr(v, 2), v_03);
+        v128_t r1 = wasm_v128_and(wasm_u16x8_shr(v, 6), v_03);
+        v128_t rs = wasm_i8x16_add(r0, r1);
+        vacc = wasm_i32x4_add(vacc, wasm_i32x4_extadd_pairwise_i16x8(wasm_u16x8_extadd_pairwise_u8x16(rs)));
+    }
+    s = wasm_i32x4_extract_lane(vacc, 0) + wasm_i32x4_extract_lane(vacc, 1)
+      + wasm_i32x4_extract_lane(vacc, 2) + wasm_i32x4_extract_lane(vacc, 3);
 #endif
     for (; k < Kb; ++k) s += (int32_t)((row[k] >> 2) & 3u) + (int32_t)((row[k] >> 6) & 3u);
     return s - (int32_t)(Kb * 2u) * 2;

@@ -27,7 +27,33 @@ static inline sbp_argmax_margin_t sbp_guardrail_margin_u16(const uint16_t *logit
     sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
     int32_t i1 = -1, i2 = -1;
     int32_t v1 = 0, v2 = 0;
-    for (uint32_t i = 0u; i < n; i++) {
+    uint32_t i = 0u;
+#if defined(__AVX2__)
+    /* AVX2 16-lane fast-skip top-2 scan: skips 16-elem blocks whose max valid word <= v2
+     * in 4 instructions while preserving exact scalar tie-breaking & index order. */
+    const __m256i v_lo = _mm256_set1_epi16(2);
+    const __m256i v_hi = _mm256_set1_epi16((short)0xFFFDu);
+    for (; i + 16u <= n; i += 16u) {
+        __m256i v  = _mm256_loadu_si256((const __m256i *)(const void *)(logits + i));
+        __m256i ok = _mm256_and_si256(_mm256_cmpeq_epi16(_mm256_max_epu16(v, v_lo), v),
+                                      _mm256_cmpeq_epi16(_mm256_min_epu16(v, v_hi), v));
+        __m256i vm = _mm256_and_si256(v, ok);
+        __m128i m  = _mm_max_epu16(_mm256_castsi256_si128(vm), _mm256_extracti128_si256(vm, 1));
+        m = _mm_max_epu16(m, _mm_srli_si128(m, 8));
+        m = _mm_max_epu16(m, _mm_srli_si128(m, 4));
+        m = _mm_max_epu16(m, _mm_srli_si128(m, 2));
+        int32_t bmax = (int32_t)(uint16_t)_mm_cvtsi128_si32(m);
+        if (bmax == 0 || (i2 >= 0 && bmax <= v2)) continue;
+        for (uint32_t k = 0u; k < 16u; ++k) {
+            uint32_t u = (uint32_t)logits[i + k];
+            if (sbp_ai_is_sentinel(&f, u)) continue;
+            int32_t val = (int32_t)u;
+            if (i1 < 0 || val > v1) { v2 = v1; i2 = i1; v1 = val; i1 = (int32_t)(i + k); }
+            else if (i2 < 0 || val > v2) { v2 = val; i2 = (int32_t)(i + k); }
+        }
+    }
+#endif
+    for (; i < n; i++) {
         uint32_t u = (uint32_t)logits[i];
         if (sbp_ai_is_sentinel(&f, u)) continue; /* never let NaN / +-INF / 0 win argmax */
         int32_t v = (int32_t)u;

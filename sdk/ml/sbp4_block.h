@@ -76,10 +76,14 @@ static inline uint8_t polar4_turn(uint8_t w, uint8_t dth) {
 }
 static inline uint8_t polar4_rot90(uint8_t w) { return polar4_turn(w, 1u); }
 
-/* Rebase-aware adder bridge: routes SBP4 / Polar4 scalar deltas through sbp_uop_delta */
+/* Rebase-aware adder bridge: exact SBP4 sign-folded delta (matches AVX2/WASM 0-LSB)
+ * and Polar4 radial delta via sbp_uop_delta */
 static inline int32_t sbp4_delta_uop(uint8_t a, uint8_t b) {
-    sbp_uop_cfg_t c = sbp_uop_sbp4();
-    return sbp_uop_delta(&c, (uint16_t)(a & 0x0Fu), (uint16_t)(b & 0x0Fu));
+    uint8_t wa = (uint8_t)(a & 0x0Fu), wb = (uint8_t)(b & 0x0Fu);
+    uint8_t sa = (uint8_t)(wa < SBP4_MSB), sb = (uint8_t)(wb < SBP4_MSB);
+    int32_t da = (int32_t)(sa ? (SBP4_MASK - wa) : wa) - (int32_t)SBP4_ONE;
+    int32_t db = (int32_t)(sb ? (SBP4_MASK - wb) : wb) - (int32_t)SBP4_ONE;
+    return (sa ^ sb) ? -(da + db) : (da + db);
 }
 static inline int32_t polar4_delta_uop(uint8_t a, uint8_t b) {
     sbp_uop_cfg_t c = sbp_uop_polar4();

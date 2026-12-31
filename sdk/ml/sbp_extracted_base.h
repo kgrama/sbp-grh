@@ -81,7 +81,23 @@ static inline sbp_cbase_t sbp_factored_dot_sbp4(sbp_cbase_t bw, sbp_cbase_t bx,
 
 static inline void sbp_apply_cbase_rows(const int32_t *dense_y, const sbp_cbase_t *w_bases,
                                         sbp_cbase_t x_base, sbp_cbase_t *y_cb, size_t M) {
-    for (size_t r = 0u; r < M; ++r) {
+    size_t r = 0u;
+#if defined(__AVX2__)
+    const __m256i v_xre     = _mm256_set1_epi32(x_base.re);
+    const __m256i v_xim_alt = _mm256_setr_epi32(-x_base.im, x_base.im, -x_base.im, x_base.im,
+                                                -x_base.im, x_base.im, -x_base.im, x_base.im);
+    for (; r + 4u <= M; r += 4u) {
+        __m256i vw    = _mm256_loadu_si256((const __m256i *)(const void *)(w_bases + r));
+        __m256i vw_sw = _mm256_shuffle_epi32(vw, _MM_SHUFFLE(2, 3, 0, 1));
+        __m256i vp    = _mm256_add_epi32(_mm256_mullo_epi32(vw, v_xre),
+                                         _mm256_mullo_epi32(vw_sw, v_xim_alt));
+        __m128i vd4   = _mm_loadu_si128((const __m128i *)(const void *)(dense_y + r));
+        __m256i vd    = _mm256_set_m128i(_mm_unpackhi_epi32(vd4, vd4),
+                                         _mm_unpacklo_epi32(vd4, vd4));
+        _mm256_storeu_si256((__m256i *)(void *)(y_cb + r), _mm256_mullo_epi32(vp, vd));
+    }
+#endif
+    for (; r < M; ++r) {
         y_cb[r] = sbp_cb_scale(sbp_cb_mul(w_bases[r], x_base), dense_y[r]);
     }
 }
@@ -94,19 +110,52 @@ typedef struct {
     sbp_cbase_t tensor_base;
 } sbp_tensor_policy_t;
 
+/* Exact P00C_Integers.v signed_int for SBP8 (HALF=128):
+ *   2..127 -> -126..-1, 128..253 -> +1..+126 (virtual sign mirror; never 0). */
 static inline int32_t sbp_cbase_sbp8_disp(uint8_t w) {
-    return (w < 0x80u) ? ((int32_t)w + 1 - 128) : ((int32_t)w - 128);
+    return (w < 0x80u) ? ((int32_t)w - 128) : ((int32_t)w - 127);
 }
 
 static inline sbp_cbase_t sbp_extract_cbase_sbp8(const uint8_t *w, size_t n) {
     int32_t max_d = 0, sign_bal = 0;
-    for (size_t i = 0u; i < n; ++i) {
+    size_t i = 0u;
+#if defined(__AVX2__)
+    const __m256i v_sign  = _mm256_set1_epi8((char)0x80);
+    const __m256i v_lo    = _mm256_set1_epi8(-127);
+    const __m256i v_hi    = _mm256_set1_epi8(126);
+    const __m256i v_m1    = _mm256_set1_epi8(-1);
+    const __m256i v_one   = _mm256_set1_epi8(1);
+    const __m256i v_zero  = _mm256_setzero_si256();
+    __m256i vmax = v_zero;
+    for (; i + 32u <= n; i += 32u) {
+        __m256i vu    = _mm256_loadu_si256((const __m256i *)(const void *)(w + i));
+        __m256i vs    = _mm256_xor_si256(vu, v_sign); /* u in [2,253] <=> vs in [-126,125] */
+        __m256i valid = _mm256_and_si256(_mm256_cmpgt_epi8(vs, v_lo),
+                                         _mm256_cmpgt_epi8(v_hi, vs));
+        /* |signed_int(u)|: vs >= 0 -> vs + 1; vs < 0 -> -vs = (~vs) + 1 = (vs ^ neg) + 1 */
+        __m256i neg_m = _mm256_cmpgt_epi8(v_zero, vs);
+        __m256i va    = _mm256_and_si256(_mm256_add_epi8(_mm256_xor_si256(vs, neg_m), v_one), valid);
+        vmax = _mm256_max_epu8(vmax, va);
+        /* P00_NumberLine sign_by_position: u >= 128 <=> vs >= 0 <=> vs > -1 */
+        __m256i is_pos  = _mm256_and_si256(valid, _mm256_cmpgt_epi8(vs, v_m1));
+        int32_t n_valid = __builtin_popcount((uint32_t)_mm256_movemask_epi8(valid));
+        int32_t n_pos   = __builtin_popcount((uint32_t)_mm256_movemask_epi8(is_pos));
+        sign_bal += 2 * n_pos - n_valid;
+    }
+    __m128i m = _mm_max_epu8(_mm256_castsi256_si128(vmax), _mm256_extracti128_si256(vmax, 1));
+    m = _mm_max_epu8(m, _mm_srli_si128(m, 8));
+    m = _mm_max_epu8(m, _mm_srli_si128(m, 4));
+    m = _mm_max_epu8(m, _mm_srli_si128(m, 2));
+    m = _mm_max_epu8(m, _mm_srli_si128(m, 1));
+    max_d = _mm_cvtsi128_si32(m) & 0xFF;
+#endif
+    for (; i < n; ++i) {
         uint8_t u = w[i];
         if (u <= 1u || u >= 0xFEu) continue;
         int32_t d = sbp_cbase_sbp8_disp(u);
         int32_t a = (d < 0) ? -d : d;
         if (a > max_d) max_d = a;
-        sign_bal += (d >= 0) ? 1 : -1;
+        sign_bal += (d > 0) ? 1 : -1;
     }
     sbp_cbase_t cb = { (max_d > 0) ? max_d : 1, sign_bal };
     return cb;

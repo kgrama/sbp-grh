@@ -16,16 +16,28 @@
 
 /* Freestanding wasm32 memory primitives (no libc dependency) */
 #if defined(__wasm__)
+#if defined(__wasm_simd128__)
+#include <wasm_simd128.h>
+#endif
 #define WASM_EXPORT(name) __attribute__((export_name(name)))
 void *memset(void *dst, int c, size_t n) {
     unsigned char *d = (unsigned char *)dst;
-    for (size_t i = 0; i < n; ++i) d[i] = (unsigned char)c;
+    size_t i = 0;
+#if defined(__wasm_simd128__)
+    v128_t vc = wasm_i8x16_splat((int8_t)(unsigned char)c);
+    for (; i + 16 <= n; i += 16) wasm_v128_store(d + i, vc);
+#endif
+    for (; i < n; ++i) d[i] = (unsigned char)c;
     return dst;
 }
 void *memcpy(void *dst, const void *src, size_t n) {
     unsigned char *d = (unsigned char *)dst;
     const unsigned char *s = (const unsigned char *)src;
-    for (size_t i = 0; i < n; ++i) d[i] = s[i];
+    size_t i = 0;
+#if defined(__wasm_simd128__)
+    for (; i + 16 <= n; i += 16) wasm_v128_store(d + i, wasm_v128_load(s + i));
+#endif
+    for (; i < n; ++i) d[i] = s[i];
     return dst;
 }
 void *calloc(size_t nmemb, size_t size) { (void)nmemb; (void)size; return NULL; }

@@ -334,12 +334,55 @@ static inline void sbp_k_gate_comp(const sbp_uop_cfg_t *c, uint32_t unit_off,
     sbp_ai_gate_comp_n(&f, unit_off, z, out, n);
 }
 
-/* 6. GRU blend (single unified P00F/P09B Two-Readings kernel across all lanes) */
+/* 6. GRU blend (AVX2 fast path; pure P00F vadd on raw SBP numberline codes) */
 static inline void sbp_k_gru_blend(const sbp_uop_cfg_t *c, const uint32_t *h,
                                    const uint32_t *h_tilde, const uint32_t *z_geo,
                                    uint32_t *out, size_t n, int32_t *beta) {
     sbp_ai_fmt_t f = sbp_ai_kernel_fmt(c);
-    for (size_t i = 0u; i < n; ++i)
+    size_t i = 0u;
+#if defined(__AVX2__)
+    const __m256i v_msb    = _mm256_set1_epi32((int32_t)f.msb);
+    const __m256i v_one    = _mm256_set1_epi32((int32_t)f.one);
+    const __m256i v_gap    = _mm256_set1_epi32((int32_t)f.gap);
+    const __m256i v_mask   = _mm256_set1_epi32((int32_t)f.mask);
+    const __m256i v_2mp_m2 = _mm256_set1_epi32((int32_t)(f.mask - 1u));
+    const __m256i v_top    = _mm256_set1_epi32((int32_t)f.top);
+    const __m256i v_lo     = _mm256_set1_epi32(2);
+    const __m256i v_mmax   = _mm256_set1_epi32((int32_t)(f.top - f.gap));
+    for (; i + 8u <= n; i += 8u) {
+        __m256i vh = _mm256_loadu_si256((const __m256i *)(const void *)(h + i));
+        __m256i vt = _mm256_loadu_si256((const __m256i *)(const void *)(h_tilde + i));
+        __m256i vz = _mm256_loadu_si256((const __m256i *)(const void *)(z_geo + i));
+        __m256i bad = _mm256_or_si256(
+            _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, vh), _mm256_cmpgt_epi32(vh, v_top)),
+            _mm256_or_si256(
+                _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, vt), _mm256_cmpgt_epi32(vt, v_top)),
+                _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, vz), _mm256_cmpgt_epi32(vz, v_top))));
+        if (_mm256_movemask_epi8(bad) == 0) {
+            __m256i dh_w    = sbp_vadd_i32_avx2(v_msb, v_2mp_m2, vt, _mm256_sub_epi32(v_mask, vh));
+            __m256i oob1    = _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, dh_w), _mm256_cmpgt_epi32(dh_w, v_top));
+            __m256i is_eq   = _mm256_cmpeq_epi32(dh_w, v_msb);
+            __m256i dneg    = _mm256_cmpgt_epi32(v_msb, dh_w);
+            __m256i mag_off = _mm256_min_epi32(v_mmax, _mm256_blendv_epi8(dh_w, _mm256_sub_epi32(v_mask, dh_w), dneg));
+            __m256i dh_geo  = _mm256_add_epi32(mag_off, v_gap);
+            __m256i sz      = _mm256_cmpgt_epi32(v_msb, vz);
+            __m256i mz      = _mm256_blendv_epi8(vz, _mm256_sub_epi32(v_mask, vz), sz);
+            __m256i rg      = _mm256_sub_epi32(_mm256_add_epi32(mz, dh_geo), v_one);
+            __m256i oob2    = _mm256_andnot_si256(is_eq, _mm256_or_si256(_mm256_cmpgt_epi32(v_msb, rg), _mm256_cmpgt_epi32(rg, v_top)));
+            __m256i sm_off  = _mm256_min_epi32(v_top, _mm256_max_epi32(v_msb, _mm256_sub_epi32(rg, v_gap)));
+            __m256i sc_off  = _mm256_blendv_epi8(sm_off, _mm256_sub_epi32(v_mask, sm_off), _mm256_xor_si256(dneg, sz));
+            __m256i raw     = sbp_vadd_i32_avx2(v_msb, v_2mp_m2, vh, sc_off);
+            __m256i oob3    = _mm256_andnot_si256(is_eq, _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, raw), _mm256_cmpgt_epi32(raw, v_top)));
+            if (_mm256_movemask_epi8(_mm256_or_si256(_mm256_or_si256(oob1, oob2), oob3)) == 0) {
+                _mm256_storeu_si256((__m256i *)(void *)(out + i), _mm256_blendv_epi8(raw, vh, is_eq));
+                continue;
+            }
+        }
+        for (size_t k = 0u; k < 8u; ++k)
+            out[i + k] = sbp_ai_gru_blend(&f, h[i + k], h_tilde[i + k], z_geo[i + k], beta);
+    }
+#endif
+    for (; i < n; ++i)
         out[i] = sbp_ai_gru_blend(&f, h[i], h_tilde[i], z_geo[i], beta);
 }
 

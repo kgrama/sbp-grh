@@ -7,7 +7,9 @@
 #define SBP_SELF_MTP_H
 
 #include <stdint.h>
+#if !defined(__wasm__)
 #include <string.h>
+#endif
 
 #ifdef __cplusplus
 extern "C" {

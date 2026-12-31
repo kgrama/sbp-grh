@@ -50,46 +50,130 @@ static inline void sbp8_train_fwd_tile(const uint8_t *W, const uint8_t *x,
     sbp_k_gemv_u8(&c8, W, x, y_out, M, K);
 }
 
-/* Forward pass: linear-disp dot for exact MSE gradient matching */
+/* Forward pass: linear-disp dot for exact MSE gradient matching (AVX2 / WASM SIMD128) */
 static inline void sbp8_train_fwd_linear(const uint8_t *W, const uint8_t *x,
                                          int32_t *y_out, size_t M, size_t K) {
+#if defined(__AVX2__)
+    const __m256i v_msb = _mm256_set1_epi16((short)SBP8_TR_MSB);
+#elif defined(__wasm_simd128__)
+    const v128_t v_msb  = wasm_i16x8_splat((int16_t)SBP8_TR_MSB);
+#endif
     for (size_t m = 0u; m < M; ++m) {
         int32_t acc = 0;
         const uint8_t *wr = W + m * K;
-        for (size_t k = 0u; k < K; ++k) {
+        size_t k = 0u;
+#if defined(__AVX2__)
+        __m256i vacc = _mm256_setzero_si256();
+        for (; k + 16u <= K; k += 16u) {
+            __m256i vw = _mm256_cvtepu8_epi16(_mm_loadu_si128((const __m128i *)(const void *)(wr + k)));
+            __m256i vx = _mm256_cvtepu8_epi16(_mm_loadu_si128((const __m128i *)(const void *)(x + k)));
+            __m256i dw = _mm256_sub_epi16(_mm256_sub_epi16(vw, v_msb), _mm256_cmpgt_epi16(v_msb, vw));
+            __m256i dx = _mm256_sub_epi16(_mm256_sub_epi16(vx, v_msb), _mm256_cmpgt_epi16(v_msb, vx));
+            vacc = _mm256_add_epi32(vacc, _mm256_madd_epi16(dw, dx));
+        }
+        acc += sbp_hsum_i32(vacc);
+#elif defined(__wasm_simd128__)
+        v128_t vacc = wasm_i32x4_splat(0);
+        for (; k + 8u <= K; k += 8u) {
+            v128_t vw = wasm_u16x8_load8x8(wr + k);
+            v128_t vx = wasm_u16x8_load8x8(x + k);
+            v128_t dw = wasm_i16x8_sub(wasm_i16x8_sub(vw, v_msb), wasm_i16x8_gt(v_msb, vw));
+            v128_t dx = wasm_i16x8_sub(wasm_i16x8_sub(vx, v_msb), wasm_i16x8_gt(v_msb, vx));
+            vacc = wasm_i32x4_add(vacc, wasm_i32x4_dot_i16x8(dw, dx));
+        }
+        acc += wasm_i32x4_extract_lane(vacc, 0) + wasm_i32x4_extract_lane(vacc, 1)
+             + wasm_i32x4_extract_lane(vacc, 2) + wasm_i32x4_extract_lane(vacc, 3);
+#endif
+        for (; k < K; ++k) {
             acc += sbp8_tr_to_disp(wr[k]) * sbp8_tr_to_disp(x[k]);
         }
         y_out[m] = acc;
     }
 }
 
-/* Backward dX = W^T * dY (reuses identical inner loop in tiled slices) */
+/* Backward dX = W^T * dY (AVX2 / WASM SIMD128 tiled outer-accumulate) */
 static inline void sbp8_train_bwd_x_tile(const uint8_t *W, const int32_t *dy,
                                          int32_t *dx_out, size_t M, size_t K) {
     for (size_t k = 0u; k < K; ++k) dx_out[k] = 0;
+#if defined(__AVX2__)
+    const __m256i v_msb = _mm256_set1_epi32((int32_t)SBP8_TR_MSB);
+#elif defined(__wasm_simd128__)
+    const v128_t v_msb  = wasm_i32x4_splat((int32_t)SBP8_TR_MSB);
+#endif
     for (size_t m = 0u; m < M; ++m) {
         int32_t g = dy[m];
+        if (g == 0) continue;
         const uint8_t *wr = W + m * K;
+#if defined(__AVX2__)
+        const __m256i vg = _mm256_set1_epi32(g);
+#elif defined(__wasm_simd128__)
+        const v128_t vg  = wasm_i32x4_splat(g);
+#endif
         for (size_t base = 0u; base < K; base += SBP8_TR_TILE) {
             size_t end = base + SBP8_TR_TILE;
             if (end > K) end = K;
-            for (size_t k = base; k < end; ++k) {
+            size_t k = base;
+#if defined(__AVX2__)
+            for (; k + 8u <= end; k += 8u) {
+                __m256i vw = _mm256_cvtepu8_epi32(_mm_loadl_epi64((const __m128i *)(const void *)(wr + k)));
+                __m256i dw = _mm256_sub_epi32(_mm256_sub_epi32(vw, v_msb), _mm256_cmpgt_epi32(v_msb, vw));
+                __m256i vd = _mm256_loadu_si256((const __m256i *)(const void *)(dx_out + k));
+                _mm256_storeu_si256((__m256i *)(void *)(dx_out + k),
+                                    _mm256_add_epi32(vd, _mm256_mullo_epi32(vg, dw)));
+            }
+#elif defined(__wasm_simd128__)
+            for (; k + 4u <= end; k += 4u) {
+                v128_t vw = wasm_u32x4_make(wr[k], wr[k + 1u], wr[k + 2u], wr[k + 3u]);
+                v128_t dw = wasm_i32x4_sub(wasm_i32x4_sub(vw, v_msb), wasm_i32x4_gt(v_msb, vw));
+                v128_t vd = wasm_v128_load(dx_out + k);
+                wasm_v128_store(dx_out + k, wasm_i32x4_add(vd, wasm_i32x4_mul(vg, dw)));
+            }
+#endif
+            for (; k < end; ++k) {
                 dx_out[k] += g * sbp8_tr_to_disp(wr[k]);
             }
         }
     }
 }
 
-/* Backward dW += dY x X (outer product accumulated in int32 across tiled K) */
+/* Backward dW += dY x X (AVX2 / WASM SIMD128 tiled outer-product accumulate) */
 static inline void sbp8_train_bwd_w_tile(const int32_t *dy, const uint8_t *x,
                                          int32_t *dw_acc, size_t M, size_t K) {
+#if defined(__AVX2__)
+    const __m256i v_msb = _mm256_set1_epi32((int32_t)SBP8_TR_MSB);
+#elif defined(__wasm_simd128__)
+    const v128_t v_msb  = wasm_i32x4_splat((int32_t)SBP8_TR_MSB);
+#endif
     for (size_t m = 0u; m < M; ++m) {
         int32_t g = dy[m];
+        if (g == 0) continue;
         int32_t *dwr = dw_acc + m * K;
+#if defined(__AVX2__)
+        const __m256i vg = _mm256_set1_epi32(g);
+#elif defined(__wasm_simd128__)
+        const v128_t vg  = wasm_i32x4_splat(g);
+#endif
         for (size_t base = 0u; base < K; base += SBP8_TR_TILE) {
             size_t end = base + SBP8_TR_TILE;
             if (end > K) end = K;
-            for (size_t k = base; k < end; ++k) {
+            size_t k = base;
+#if defined(__AVX2__)
+            for (; k + 8u <= end; k += 8u) {
+                __m256i vx = _mm256_cvtepu8_epi32(_mm_loadl_epi64((const __m128i *)(const void *)(x + k)));
+                __m256i dx = _mm256_sub_epi32(_mm256_sub_epi32(vx, v_msb), _mm256_cmpgt_epi32(v_msb, vx));
+                __m256i vd = _mm256_loadu_si256((const __m256i *)(const void *)(dwr + k));
+                _mm256_storeu_si256((__m256i *)(void *)(dwr + k),
+                                    _mm256_add_epi32(vd, _mm256_mullo_epi32(vg, dx)));
+            }
+#elif defined(__wasm_simd128__)
+            for (; k + 4u <= end; k += 4u) {
+                v128_t vx = wasm_u32x4_make(x[k], x[k + 1u], x[k + 2u], x[k + 3u]);
+                v128_t dx = wasm_i32x4_sub(wasm_i32x4_sub(vx, v_msb), wasm_i32x4_gt(v_msb, vx));
+                v128_t vd = wasm_v128_load(dwr + k);
+                wasm_v128_store(dwr + k, wasm_i32x4_add(vd, wasm_i32x4_mul(vg, dx)));
+            }
+#endif
+            for (; k < end; ++k) {
                 dwr[k] += g * sbp8_tr_to_disp(x[k]);
             }
         }
@@ -112,7 +196,54 @@ static inline void sbp8_train_sgd_step_beta(uint8_t *W, const int32_t *dw_acc,
                                             size_t count, uint32_t lr_shift,
                                             int32_t *beta_out) {
     sbp_ai_fmt_t f = sbp_ai_fmt_sbp8();
-    for (size_t i = 0u; i < count; ++i) {
+    size_t i = 0u;
+#if defined(__AVX2__)
+    if (lr_shift < 31u) {
+        const __m256i v_zero = _mm256_setzero_si256();
+        const __m256i v_msb  = _mm256_set1_epi32((int32_t)SBP8_TR_MSB);
+        const __m256i v_lo   = _mm256_set1_epi32(2);
+        const __m256i v_hi   = _mm256_set1_epi32(253);
+        const __m256i v_c125 = _mm256_set1_epi32(125);
+        const __m256i v_n125 = _mm256_set1_epi32(-125);
+        const __m256i v_sh   = _mm256_set1_epi32((int32_t)lr_shift);
+        for (; i + 8u <= count; i += 8u) {
+            __m256i vg   = _mm256_loadu_si256((const __m256i *)(const void *)(dw_acc + i));
+            __m256i gneg = _mm256_cmpgt_epi32(v_zero, vg);
+            __m256i amag = _mm256_sub_epi32(_mm256_xor_si256(vg, gneg), gneg);
+            __m256i sh_m = _mm256_srlv_epi32(amag, v_sh);
+            __m256i step = _mm256_sub_epi32(_mm256_xor_si256(sh_m, gneg), gneg);
+            step = _mm256_max_epi32(v_n125, _mm256_min_epi32(v_c125, step));
+            __m256i vw   = _mm256_cvtepu8_epi32(_mm_loadl_epi64((const __m128i *)(const void *)(W + i)));
+            __m256i sent = _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, vw), _mm256_cmpgt_epi32(vw, v_hi));
+            __m256i dw   = _mm256_sub_epi32(_mm256_sub_epi32(vw, v_msb), _mm256_cmpgt_epi32(v_msb, vw));
+            __m256i dn   = _mm256_sub_epi32(dw, step);
+            __m256i neg  = _mm256_cmpgt_epi32(v_zero, dn);
+            __m256i raw  = _mm256_add_epi32(_mm256_add_epi32(v_msb, neg), dn);
+            __m256i oob  = _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, raw), _mm256_cmpgt_epi32(raw, v_hi));
+            if (_mm256_movemask_epi8(_mm256_or_si256(sent, oob)) == 0) {
+                /* Keep unchanged W[i] where step == 0 (exact match with scalar `if (step == 0) continue;`) */
+                __m256i res = _mm256_blendv_epi8(raw, vw, _mm256_cmpeq_epi32(step, v_zero));
+                __m128i p16 = _mm_packus_epi32(_mm256_castsi256_si128(res), _mm256_extracti128_si256(res, 1));
+                __m128i p8  = _mm_packus_epi16(p16, p16);
+                _mm_storel_epi64((__m128i *)(void *)(W + i), p8);
+            } else {
+                for (size_t k = 0u; k < 8u; ++k) {
+                    int32_t st = sbp8_tr_sym_shift(dw_acc[i + k], lr_shift);
+                    if (st == 0) continue;
+                    uint32_t sw = sbp8_tr_from_disp(st);
+                    int32_t eb = 0;
+                    uint32_t wn = sbp_ai_lin_sub(&f, (uint32_t)W[i + k], sw, &eb);
+                    if (beta_out) *beta_out += eb;
+                    else if (eb > 0) wn = ((int32_t)W[i + k] >= (int32_t)sw) ? 253u : 2u;
+                    if (wn < 2u) wn = 2u;
+                    if (wn > 253u) wn = 253u;
+                    W[i + k] = (uint8_t)wn;
+                }
+            }
+        }
+    }
+#endif
+    for (; i < count; ++i) {
         int32_t step = sbp8_tr_sym_shift(dw_acc[i], lr_shift);
         if (step == 0) continue;
         uint32_t step_w = sbp8_tr_from_disp(step);
