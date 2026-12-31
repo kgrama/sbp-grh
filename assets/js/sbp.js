@@ -324,10 +324,10 @@ export function renderHome() {
     `</div>` +
     `<div class="scope-badge" style="margin:6px 0 12px">Eval: 30d SW / 90d RTL (separate agreement + NDA) · <strong>Patent pending</strong> · <a href="mailto:info@threetwoimc.com?subject=SBP%20Commercial%20%2F%20Eval%20License%20Inquiry">info@threetwoimc.com</a> · FPGA cells measured; ASIC PPA pending</div>` +
     `<div class="stats bench-kpis">` +
-    kpi("Log · Complex · Polar", "One number line", "Width W in Rocq; SBP4–64 / Polar4–16 shipped") +
-    kpi("0 DSP / 0 BRAM", "Mirror adder RTL", "2,276 cells ALU swap (FPGA uses CARRY4/CCU2C)") +
-    kpi("7 languages", "Bit-exact SDK", "C, C++, Rust, Go, Java, JS, WebGPU + 12 KB WASM") +
-    kpi(`${DATA.modules.length} modules`, "Rocq 9.1.1", "0 Admitted in engine/ (tmp/ drafts separate)") +
+    kpi("1 Unified Core", "Replaces 4 math blocks", "INT, log, complex &amp; polar on one 4–64b adder (SBP4–64, Polar4–16)") +
+    kpi("0 DSP / 0 BRAM", "Multiplier-free RTL", "2,276 FPGA cells for a 34-op RV32 ALU swap (no DSP48/BRAM)") +
+    kpi("7 Languages", "Bit-exact SDK &amp; 12 KB WASM", "C, C++, Rust, Go, Java, JS, WebGPU — zero floats, zero LUTs") +
+    kpi(`${DATA.modules.length} Verified Modules`, "Machine-checked in Rocq 9.1.1", "0 Admitted in engine/ — extracts to C, OCaml &amp; Verilog") +
     `</div>` +
     `<div class="box" style="margin:12px 0 16px;padding:10px 14px;font-size:13px">` +
     `<strong>Core Duality</strong> (<a href="engine/P00F_TwoReadings.v"><code>P00F_TwoReadings.v</code></a> · <a href="riscv/sbp_rtl/sbp_mirror_adder_lowered.v"><code>sbp_mirror_adder_lowered.v</code></a> · <a href="sdk/ml/sbp_ai_kernel.h"><code>sbp_ai_kernel.h</code></a>): ` +
@@ -356,28 +356,28 @@ export function renderHome() {
     `</details>` +
     `<h2>One Core, Many Domains</h2>` +
     `<div class="tour-grid">` +
-    entry("sbp-finances.html", "Core IP &amp; Silicon", "RISC-V tiers, 4×4 systolic array, mirror adder RTL, and third-party IP cost comparison.") +
-    entry("sdk.html", "SDK &amp; Developers", "7-language API, C/Rust/JS quickstart, 21 AI kernel headers, and zero-FPU robotics.") +
-    entry("try.html", "Interactive Labs", "6 × 4 sandbox, 11 science/physics labs, SHA-256 avalanche, and Falcon-512 verification.") +
-    entry("#engine", "Proofs &amp; Extraction", `${DATA.modules.length} Rocq 9.1.1 modules in <code>engine/</code> — dual readings, Falcon-512, and scoped GRH/Langlands work.`) +
+    entry("sbp-finances.html", "Silicon IP &amp; Unit Economics", "Consolidate INT ALU, FPU, mul/div, and trig into one 0-DSP core. Inspect RISC-V integration tiers, 4×4 systolic tiles, and published semiconductor IP licensing economics.") +
+    entry("sdk.html", "Drop-In SDK &amp; AI Kernels", "Start in minutes with zero-dependency C/C++, Rust, Go, Java, JS, WASM &amp; WebGPU libraries, 21 AVX2/WASM integer AI headers (0.07 µs Polar RoPE, 4.5-bit Qwen2.5 runner), and FPU-free robotics.") +
+    entry("try.html", "Live Browser Sandbox &amp; Labs", "Verify the arithmetic yourself with zero install: test all 6×4 operations live, run 11 float-free physics &amp; signal labs, inspect SHA-256 avalanche, and verify Falcon-512 in WASM.") +
+    entry("#engine", "Machine-Checked Proofs → RTL", `Audit the full formal foundation: ${DATA.modules.length} Rocq 9.1.1 modules (0 Admitted in <code>engine/</code>) extracting directly to C, OCaml, and synthesizable Verilog, plus scoped GRH/Langlands research.`) +
     `</div>` +
     `<section id="licensing" class="split-band" aria-label="Commercial licensing and research">` +
     `<div class="split-card primary">` +
-    `<div class="kicker">Commercial Evaluation &amp; Licensing</div>` +
-    `<h2>Evaluate SBP</h2>` +
+    `<div class="kicker">For Chipmakers, AI Teams &amp; Investors</div>` +
+    `<h2>Evaluate &amp; License SBP</h2>` +
     `<ul>` +
-    `<li><strong>Evaluation:</strong> 30-day SW / 90-day RTL (separate signed agreement + NDA). <code>LICENSE.md</code> alone grants no commercial or patent rights.</li>` +
-    `<li><strong>IP &amp; Pricing:</strong> Patent pending · pricing via email + NDA (pre-certification).</li>` +
-    `<li><strong>Contact:</strong> <a href="mailto:info@threetwoimc.com?subject=SBP%20Commercial%20%2F%20Eval%20License%20Inquiry"><strong>info@threetwoimc.com</strong></a></li>` +
+    `<li><strong>Fast Technical Diligence:</strong> 30-day software or 90-day RTL evaluation package (separate eval agreement + NDA) — attach beside an existing RISC-V core or SIMD pipeline without a ground-up redesign.</li>` +
+    `<li><strong>Defensible Core IP:</strong> Patent-pending arithmetic architecture backed by machine-checked proofs and synthesizable Verilog; commercial terms via email + NDA (pre-certification; <code>LICENSE.md</code> alone grants no commercial or patent rights).</li>` +
+    `<li><strong>Direct Engineering Access:</strong> <a href="mailto:info@threetwoimc.com?subject=SBP%20Commercial%20%2F%20Eval%20License%20Inquiry"><strong>info@threetwoimc.com</strong></a></li>` +
     `</ul>` +
     `<div class="nc-acts"><a class="pdf-go" href="mailto:info@threetwoimc.com?subject=SBP%20Commercial%20%2F%20Eval%20License%20Inquiry">Request Eval License →</a><a class="paper-pill" href="sbp-finances.html">IP Economics</a></div>` +
     `</div>` +
     `<div class="split-card">` +
-    `<div class="kicker">Formal Proofs → Extracted Code</div>` +
-    `<h2>Rocq 9.1.1 Research Track</h2>` +
-    `<p><strong>${DATA.modules.length} modules</strong> in <code>engine/</code> (0 <code>Admitted</code> in <code>engine/</code>; <code>tmp/</code> drafts separate). Proofs extract directly to OCaml, C, and Verilog, alongside honestly scoped conditional RH/ERH/GRH work.</p>` +
-    `<p class="legend">Repo name <code>sbp-grh</code> comes from its original GRH formalization (<code>grh-lean-map</code>, planned in Lean, built in Rocq 9.1.1), which evolved into SBP.</p>` +
-    `<div class="nc-acts"><a class="paper-pill" href="#engine">Proof Map</a><a class="paper-pill" href="mailto:info@threetwoimc.com?subject=SBP%20Research%20Inquiry">Research Contact</a></div>` +
+    `<div class="kicker">For External Engineers &amp; Formal Audits</div>` +
+    `<h2>Audit Every Proof &amp; Benchmark</h2>` +
+    `<p>Zero black boxes: <strong>${DATA.modules.length} Rocq 9.1.1 modules</strong> in <code>engine/</code> (0 <code>Admitted</code>; <code>tmp/</code> drafts separated) compile straight to OCaml, C, and Verilog, with reproducible AVX2/WASM benchmarks and bit-exact tests across 7 languages.</p>` +
+    `<p class="legend">Why <code>sbp-grh</code>? The repo began as a formal GRH exploration (<code>grh-lean-map</code>, built in Rocq 9.1.1) whose balanced integer arithmetic grew into SBP; the scoped conditional GRH/Langlands proofs stay cleanly separated in the Research track.</p>` +
+    `<div class="nc-acts"><a class="paper-pill" href="#engine">Explore Proof Map</a><a class="paper-pill" href="mailto:info@threetwoimc.com?subject=SBP%20Research%20Inquiry">Research Contact</a></div>` +
     `</div>` +
     `</section>` +
     `<details class="tech-drawer"><summary>Reference: 3 visual primitives, 7 number-line families &amp; repo counts</summary>` +
@@ -718,10 +718,10 @@ function renderP00() {
     `</div>` +
 
     `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:16px 0 22px">` +
-    `<div style="${cardStyle}"><h3 style="${cardH}">Why It Matters — Simpler Chips &amp; Fewer Bugs</h3><p style="${cardP}">Replace separate sign handling, dedicated multipliers, and slow dividers with one unified add-and-flip design. Eliminate duplicate zero values, sudden accuracy drops, and overflow crashes across small and large number sizes.</p></div>` +
-    `<div style="${cardStyle}"><h3 style="${cardH}">Verified Across Seven Languages</h3><p style="${cardP}">The core math rules and cross-language consistency are computer-verified and tested across seven programming languages, with processor cores and hardware tiles verified in simulation.</p></div>` +
-    `<div style="${cardStyle}"><h3 style="${cardH}">Drop-In Evaluation</h3><p style="${cardP}">Start directly in software with standalone libraries inside your existing systems, then move high-volume workloads onto faster vector hardware or custom chip designs.</p></div>` +
-    `<div style="${cardStyle}"><h3 style="${cardH}">Open Source Research Core</h3><p style="${cardP}">All core proofs, libraries, benchmarks, and hardware blueprints are published together so you can inspect and run every number yourself.</p></div>` +
+    `<div style="${cardStyle}"><h3 style="${cardH}">Consolidate Four Math Units Into One</h3><p style="${cardP}">Replace separate INT ALU, FPU, multiplier/divider, and trig lookup tables with one offset-binary adder — shrinking area, power, and verification surface while eliminating −0, subnormal cliffs, and silent overflow.</p></div>` +
+    `<div style="${cardStyle}"><h3 style="${cardH}">Bit-Exact Across 7 Languages &amp; Silicon</h3><p style="${cardP}">Every core identity is machine-checked in Rocq 9.1.1 and verified bit-for-bit across C, C++, Rust, Go, Java, JS/WASM, and WebGPU, alongside simulated RV32 RTL and 4×4 systolic tiles.</p></div>` +
+    `<div style="${cardStyle}"><h3 style="${cardH}">De-Risked Incremental Adoption</h3><p style="${cardP}">Start today in pure software with zero-dependency C11/SIMD headers, validate against existing workloads, then adopt a RISC-V sidecar coprocessor, combinational ALU swap, or full SBP core.</p></div>` +
+    `<div style="${cardStyle}"><h3 style="${cardH}">Transparent Technical Diligence</h3><p style="${cardP}">Every proof, Verilog testbench, benchmark harness, and multi-language SDK ships in one repository so external engineers and investors can audit and reproduce every claim locally.</p></div>` +
     `</div>` +
 
     `<h2>Standard Computer Math vs. SBP Trade-Offs</h2>` +
@@ -740,21 +740,17 @@ function renderP00() {
     `<div class="summary-chart">${svgRulerMirror()}</div>` +
 
     `<h2>2. Log-Domain Addition Replaces Multiplication</h2>` +
-    `<h2>2. The Same Add Multiplies</h2>` +
     `<p style="font-size:15px;line-height:1.6;max-width:72ch">When numbers are spaced by equal growth steps around 1, multiplying two values simplifies to adding their positions. That replaces wide, power-hungry multiplier circuits with simple whole-number adders — cutting chip area, delay, and energy per calculation.</p>` +
     `<div class="summary-chart">${svgDoublingRuler()}</div>` +
 
     `<h2>3. Bitwise Reflection Replaces Reciprocal Division</h2>` +
-    `<h2>3. A Single Flip Divides</h2>` +
     `<p style="font-size:15px;line-height:1.6;max-width:72ch">Flipping a number across the center gives its reciprocal (<code>1 ÷ x</code>) in one instant inversion — no lookup tables and no slow multi-step divider delays. General division becomes a simple subtraction of positions on the very same adder.</p>` +
 
     `<h2>4. Explicit Rebase Eliminates Silent Underflow</h2>` +
-    `<h2>4. Auto-Scale Never Crashes</h2>` +
     `<p style="font-size:15px;line-height:1.6;max-width:72ch">When a calculation grows larger than a single number slot can hold, SBP does not break, crash to infinity, or silently drop to zero. It automatically steps up its scale counter and keeps every answer valid, exact, and easy to audit.</p>` +
     `<div class="summary-chart">${svgNotebookTrick()}</div>` +
 
-    `<h2>5. Polar Composition &amp; Bitwidth Selection</h2>` +
-    `<h2 id="range-vs-prec">Rotation &amp; Choosing Your Size</h2>` +
+    `<h2 id="range-vs-prec">5. Polar Composition &amp; Adjustable Bitwidth</h2>` +
     `<p style="font-size:15px;line-height:1.6;max-width:72ch">Storing a point as a growth distance and a wrap-around angle lets robots, audio, and radar rotate signals with simple whole-number addition — two adds to multiply, two subtracts to divide, and zero angle lookup tables.</p>` +
     `<div class="summary-chart">${svgPolarClock()}</div>` +
     `<p style="font-size:15px;line-height:1.6;max-width:72ch;margin-top:16px">And when you pick a number size, you control the balance between reach and fine detail: compact sizes keep edge sensors small and efficient, while larger sizes handle heavy workloads with far wider reach than standard computer decimals.</p>` +

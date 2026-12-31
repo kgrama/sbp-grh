@@ -288,22 +288,22 @@
     <p class="sub" style="margin:0 0 12px">Pick the tier that matches how much of the existing processor you want to modify.</p>
     <div class="entries" id="riscv-overview">
       <div class="entry">
-        <div class="kicker">Standalone Option</div>
+        <div class="kicker">Tier 1 · Lowest Risk (Zero Core Changes)</div>
         <h3>External Coprocessor</h3>
-        <p>Your existing processor stays completely unchanged. SBP attaches alongside it as a coprocessor (a helper unit beside the main core) on custom instructions, replacing software floating-point math libraries and optional dedicated math hardware.</p>
-        <p><strong>Changes required:</strong> None · <strong>Kept unchanged:</strong> Core arithmetic, control, counters, registers · <strong>Status:</strong> 16/16 simulation tests passing; compact, zero extra specialized blocks.</p>
+        <p>Keep your existing RV32 pipeline untouched. SBP attaches as a sidecar coprocessor on custom opcodes (<code>0x0B</code>/<code>0x2B</code>), offloading soft-float, FPU, and trig workloads with zero silicon multiplier blocks.</p>
+        <p><strong>Core edits:</strong> None · <strong>Footprint:</strong> 2,594 Artix-7 cells, 0 DSP/BRAM · <strong>Verification:</strong> 16/16 iverilog tests passing (30/34 ops).</p>
       </div>
       <div class="entry">
-        <div class="kicker">Standalone Option</div>
-        <h3>Arithmetic Unit Replacement</h3>
-        <p>Replaces the processor's built-in arithmetic unit (adder, multiplier, divider, shifter) with SBP's unified mirror adder and decoder. Standard operations execute directly alongside SBP's extended math.</p>
-        <p><strong>Changes required:</strong> Arithmetic unit only · <strong>Kept unchanged:</strong> Control, counters, registers · <strong>Status:</strong> 16/16 simulation tests passing; combinational, zero extra registers or specialized blocks.</p>
+        <div class="kicker">Tier 2 · Smallest Footprint (0 Flip-Flops)</div>
+        <h3>Drop-In ALU Replacement</h3>
+        <p>Swap out the standard RV32I/M ALU, multiplier, divider, and barrel shifter for SBP's single combinational mirror adder—running standard integer ops alongside log, complex, and self-scaling math.</p>
+        <p><strong>Core edits:</strong> <code>ibex_alu</code> swap only · <strong>Footprint:</strong> 2,276 Artix-7 cells, 0 FF, 0 DSP/BRAM · <strong>Verification:</strong> 16/16 iverilog tests passing (34/34 ops).</p>
       </div>
       <div class="entry">
-        <div class="kicker">Standalone Option</div>
-        <h3>Full Core Replacement</h3>
-        <p>Runs the entire processor datapath through a single shared SBP arithmetic engine—handling math, program sequencing, performance counters, scaling state, and registers with no separate incrementers.</p>
-        <p><strong>Changes required:</strong> Full datapath · <strong>Kept unchanged:</strong> None · <strong>Status:</strong> 32/32 simulation tests passing; 34/34 operations supported, zero extra specialized blocks.</p>
+        <div class="kicker">Tier 3 · Full Datapath Consolidation</div>
+        <h3>Full SBP Core Replacement</h3>
+        <p>Time-multiplex the entire processor datapath—ALU, program counter, performance counters, and scaling CSRs—through one formally verified SBP engine with zero separate incrementers.</p>
+        <p><strong>Core edits:</strong> Full datapath · <strong>Footprint:</strong> 5,588 Artix-7 cells, 0 DSP/BRAM · <strong>Verification:</strong> 32/32 iverilog tests passing (34/34 ops).</p>
       </div>
     </div>
 
@@ -488,19 +488,19 @@
     <p class="sub" style="margin:0 0 12px">Each value supports two dual views: an offset view (for addition and subtraction) and a polar view (for multiplication, division, and rotation). When a value exceeds its bit width, it rescales automatically and records the shift count in an integer field called <code>beta</code>.</p>
     <div class="entries" id="llm-overview">
       <div class="entry">
-        <div class="kicker">8-bit Formats (1 byte per weight)</div>
-        <h3>3 Compact Integer Encodings</h3>
-        <p><strong>Polar8</strong> stores a number as a vector (magnitude and angle), so repeated rotations have <strong>zero drift</strong>. The other 8-bit formats leave extra range for weights, convolution filters, and gradient updates.</p>
+        <div class="kicker">4.5-Bit &amp; 8-Bit Compact Weights</div>
+        <h3>Sub-Byte to 1-Byte Memory Footprint</h3>
+        <p>Pack 32 weights into 18 bytes (<strong>SBP4 / Polar4</strong>, 4.50 bpe — beating <code>Q4_0</code> on cosine similarity and MSRE) or 1 byte (<strong>SBP8 / Polar8</strong>) with <strong>zero-drift</strong> wrap-free rotations and a pure-integer Qwen2.5-0.5B runner (0 floats, 0 <code>-lm</code>).</p>
       </div>
       <div class="entry">
-        <div class="kicker">16-bit Formats (Default)</div>
-        <h3>Headroom for Accumulation</h3>
-        <p>By default, every AI helper uses 16-bit integers (configurable to 8-bit with one macro). You can also store weights in 8-bit and accumulate results in 16-bit.</p>
+        <div class="kicker">16-Bit Accumulation &amp; Auto-Rebase</div>
+        <h3>No Subnormal Cliff, No Lookup Tables</h3>
+        <p>Accumulate in pure 16-bit integer (switchable to 8-bit via one macro) with explicit integer <code>beta</code> rescaling. Combine 4.5-bit/8-bit weights with 16-bit accumulation without floats, <code>exp()</code>, or trig tables.</p>
       </div>
       <div class="entry">
-        <div class="kicker">Cross-Language Parity</div>
-        <h3>6 ML SDK Languages, Bit-for-Bit Identical</h3>
-        <p>The same 500-step AdamW training test produces the exact same final state — down to the last bit — across <strong>6 ML SDK languages (C, C++, Rust, Go, Java, JS); core SDK adds WebGPU (7 total)</strong>.</p>
+        <div class="kicker">0-LSB Cross-Platform Reproducibility</div>
+        <h3>AVX2, WASM SIMD128 &amp; 6 ML Languages</h3>
+        <p>SIMD and scalar paths match to <strong>0 LSB</strong>, and the same 500-step AdamW test lands on the exact same bits across <strong>C, C++, Rust, Go, Java, and JS</strong> (core SDK adds WebGPU, 7 languages total).</p>
       </div>
     </div>
     <details class="tech-drawer"><summary>Technical details: P09B AI cylinders, 5 formats &amp; 6-language parity codes</summary>
