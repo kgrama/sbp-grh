@@ -38,6 +38,25 @@
   .res-card .meta { font-size: 13px; color: var(--ink2); line-height: 1.45; }
   .explain-box { margin-top: 14px; padding: 14px 16px; border-radius: 10px; border: 1px solid var(--line);
     background: var(--bg); font-size: 14.5px; line-height: 1.55; color: var(--ink); }
+  .nl-card { margin-top: 16px; padding: 16px 18px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); }
+  .nl-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .nl-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ink2); }
+  .nl-badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--accent-bd);
+    background: var(--accent-bg); color: var(--accent); }
+  .nl-badge.unit { border-color: #0d9488; background: #f0fdfa; color: #0f766e; }
+  .nl-svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .nl-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  @media (max-width: 700px) { .nl-steps { grid-template-columns: 1fr; } }
+  .nl-step { background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .nl-step .sl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink2); margin-bottom: 3px; }
+  .nl-step .sv { font-size: 13.5px; font-weight: 600; color: var(--ink); word-break: break-word; }
+  .nl-step .sv.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  .nl-step.rebased { border-color: #d97706; background: #fffbeb; }
+  .nl-step.rebased .sl { color: #b45309; }
+  .nl-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 12px; color: var(--ink2); }
+  .nl-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .nl-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
   .stake-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
   .stake-card { background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 15px 17px; }
   .stake-card h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--ink); }
@@ -196,6 +215,35 @@
       </div>
     </div>
 
+    <div class="nl-card" id="nl-card" aria-label="SBP number line and active mirror visualizer">
+      <div class="nl-head">
+        <div class="nl-title" id="nl-title">SBP32 Number Line · Live Mirror View</div>
+        <div class="nl-badge unit" id="nl-badge">Active Mirror: Unit (ONE)</div>
+      </div>
+      <svg class="nl-svg" id="nl-svg" viewBox="0 0 840 198" role="img" aria-label="SBP32 number line showing operands, active mirror, and result"></svg>
+      <div class="nl-legend">
+        <span><i class="nl-dot" style="background:#4338ca"></i> Operand A</span>
+        <span><i class="nl-dot" style="background:#d97706"></i> Operand B</span>
+        <span><i class="nl-dot" style="background:#0f766e"></i> Unit Mirror (ONE = 1)</span>
+        <span><i class="nl-dot" style="background:#1d4ed8"></i> Sign Mirror (MSB = ±0)</span>
+        <span><i class="nl-dot" style="background:#dc2626"></i> Result R</span>
+      </div>
+      <div class="nl-steps">
+        <div class="nl-step" id="nl-step-mirror">
+          <div class="sl">Active Mirror</div>
+          <div class="sv" id="nl-mirror-txt">—</div>
+        </div>
+        <div class="nl-step">
+          <div class="sl">How the Single Adder Runs It</div>
+          <div class="sv mono" id="nl-rule-txt">—</div>
+        </div>
+        <div class="nl-step" id="nl-step-scale">
+          <div class="sl">Rebase / Scale Step</div>
+          <div class="sv" id="nl-scale-txt">—</div>
+        </div>
+      </div>
+    </div>
+
     <div class="explain-box" id="out-why">Choose a sample case above or click <strong>Calculate</strong> to see what just happened under the hood — the stored whole number, scale step, and why it matters.</div>
   </section>
 
@@ -299,13 +347,178 @@
 
     const sbpWord = (sbpRes && typeof sbpRes === "object") ? sbpRes.word : sbpRes;
     const scaleK  = (sbpRes && typeof sbpRes === "object" && "scale" in sbpRes) ? sbpRes.scale : 1;
-    const sbpOut  = (sbpRes && typeof sbpRes === "object" && sbpRes.fmt) ? sbpToDouble(sbpRes.fmt, sbpWord) : sbpToDouble(effFmt, sbpWord);
+    const sbpFmt  = (sbpRes && typeof sbpRes === "object" && sbpRes.fmt) ? sbpRes.fmt : effFmt;
+    const sbpOut  = sbpToDouble(sbpFmt, sbpWord);
+    const rebased = Boolean((sbpRes && typeof sbpRes === "object" && sbpRes.rebased) || Number(scaleK) > 1);
 
     $("out-std").textContent = fmtNum(stdVal);
     $("out-sbp").textContent = fmtNum(sbpOut);
     $("out-std-meta").textContent = "Ordinary computer decimal arithmetic.";
     $("out-sbp-meta").textContent = `Stored whole number: ${sbpWord.toString()} | Scale step: ${scaleK} (no decimals used)`;
     $("out-why").innerHTML = `<strong>Why It Matters:</strong> ${why}`;
+
+    renderNumberLine({ op, a, b, wa, wb, wr: sbpWord, stdVal, sbpOut, scaleK, rebased, fmt: effFmt });
+  }
+
+  function hex32(w) {
+    return "0x" + BigInt(w).toString(16).toUpperCase().padStart(8, "0");
+  }
+
+  function renderNumberLine({ op, a, b, wa, wb, wr, sbpOut, scaleK, rebased, fmt: f }) {
+    const svg = $("nl-svg");
+    const X0 = 48, X1 = 792, Y = 112, W = X1 - X0;
+    const maxF = Number(f.mask);
+    const frac = (w) => {
+      const n = Number(BigInt(w));
+      return Math.max(0, Math.min(1, n / maxF));
+    };
+    const px = (w) => X0 + frac(w) * W;
+
+    const isGeo = (op === "mul" || op === "div" || op === "recip");
+    const xMsb = px(f.msb);
+    const xOne = px(f.one);
+    const xNegOne = px(f.negOne);
+    const xA = px(wa);
+    const xB = px(wb);
+    const xR = px(wr);
+    const xMirror = isGeo ? xOne : xMsb;
+    const mirrorColor = isGeo ? "#0f766e" : "#1d4ed8";
+    const mirrorFill  = isGeo ? "#f0fdfa" : "#eff6ff";
+    const mirrorBorder = isGeo ? "#5eead4" : "#93c5fd";
+
+    const opNames = {
+      mul:   `Requested: ${fmtNum(a)} × ${fmtNum(b)}`,
+      div:   `Requested: ${fmtNum(a)} ÷ ${fmtNum(b)}`,
+      recip: `Requested: 1 ÷ ${fmtNum(a)}`,
+      add:   `Requested: ${fmtNum(a)} + ${fmtNum(b)}`,
+      sub:   `Requested: ${fmtNum(a)} − ${fmtNum(b)}`
+    };
+    $("nl-title").textContent = `SBP32 Number Line · ${opNames[op]}`;
+
+    const badge = $("nl-badge");
+    badge.className = isGeo ? "nl-badge unit" : "nl-badge";
+    badge.textContent = isGeo ? "Active Mirror: Unit (ONE = 1)" : "Active Mirror: Sign (MSB = ±0)";
+
+    const mTxt = isGeo
+      ? `Unit Mirror active at ONE (${hex32(f.one)}). Values reflect around 1, pairing every x with 1/x.`
+      : `Sign Mirror active at MSB (${hex32(f.msb)}). Values reflect around ±0, pairing every +x with −x.`;
+    $("nl-mirror-txt").textContent = mTxt;
+
+    const ruleMap = {
+      mul:   `w_R = w_A + w_B − ONE  (single add)`,
+      div:   `w_R = w_A − w_B + ONE  (single sub)`,
+      recip: `w_R = 2·ONE − w_A  (reflect across 1)`,
+      add:   `w_R = vadd(w_A, w_B)  (across MSB)`,
+      sub:   `w_R = vadd(w_A, MASK − w_B)  (flip B, add)`
+    };
+    $("nl-rule-txt").textContent = ruleMap[op];
+
+    const scaleCard = $("nl-step-scale");
+    if (rebased) {
+      scaleCard.classList.add("rebased");
+      $("nl-scale-txt").textContent = `Auto-rebased! Scale step ${scaleK} — stays finite, zero overflow.`;
+    } else {
+      scaleCard.classList.remove("rebased");
+      $("nl-scale-txt").textContent = `Scale step ${scaleK} (fits in 1 SBP32 slot, no rebase needed).`;
+    }
+
+    // Build curved action arc from src x1 to dst x2
+    const arcPath = (x1, x2, lift) => {
+      const mx = (x1 + x2) / 2;
+      const span = Math.abs(x2 - x1);
+      const h = Math.max(26, Math.min(72, lift + span * 0.16));
+      return `M ${x1.toFixed(1)} ${Y - 8} Q ${mx.toFixed(1)} ${(Y - h).toFixed(1)} ${x2.toFixed(1)} ${Y - 10}`;
+    };
+
+    let parts = [];
+    parts.push(`<defs>
+      <marker id="arr-r" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+      </marker>
+      <marker id="arr-b" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+      </marker>
+    </defs>`);
+
+    // Active half/region highlight
+    if (isGeo) {
+      parts.push(`<rect x="${xMsb.toFixed(1)}" y="${Y - 16}" width="${(X1 - xMsb).toFixed(1)}" height="32" rx="6" fill="${mirrorFill}" stroke="${mirrorBorder}" stroke-width="1"/>`);
+      parts.push(`<text x="${((xMsb + X1) / 2).toFixed(1)}" y="${Y + 40}" text-anchor="middle" font-size="11" fill="#0f766e" font-weight="600">Positive geometric zone (pairs x ↔ 1/x around ONE)</text>`);
+      parts.push(`<text x="${((X0 + xMsb) / 2).toFixed(1)}" y="${Y + 40}" text-anchor="middle" font-size="11" fill="#64748b">Negative zone (mirror image)</text>`);
+    } else {
+      parts.push(`<rect x="${X0}" y="${Y - 16}" width="${(xMsb - X0).toFixed(1)}" height="32" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>`);
+      parts.push(`<rect x="${xMsb.toFixed(1)}" y="${Y - 16}" width="${(X1 - xMsb).toFixed(1)}" height="32" rx="6" fill="${mirrorFill}" stroke="${mirrorBorder}" stroke-width="1"/>`);
+      parts.push(`<text x="${((X0 + xMsb) / 2).toFixed(1)}" y="${Y + 40}" text-anchor="middle" font-size="11" fill="#475569" font-weight="600">Negative side (&lt; MSB)</text>`);
+      parts.push(`<text x="${((xMsb + X1) / 2).toFixed(1)}" y="${Y + 40}" text-anchor="middle" font-size="11" fill="#1d4ed8" font-weight="600">Positive side (≥ MSB)</text>`);
+    }
+
+    // Main number line rail
+    parts.push(`<line x1="${X0}" y1="${Y}" x2="${X1}" y2="${Y}" stroke="#334155" stroke-width="2.5" stroke-linecap="round"/>`);
+
+    // End & reference ticks
+    const refTicks = [
+      { x: X0,      lbl: "0",        sub: "ZERO",     active: false },
+      { x: xNegOne, lbl: "−1",       sub: "negOne",   active: false },
+      { x: xMsb,    lbl: "±0 (MSB)", sub: "0x8000..", active: !isGeo },
+      { x: xOne,    lbl: "1 (ONE)",  sub: "0xC000..", active: isGeo },
+      { x: X1,      lbl: "NaN",      sub: "+∞/MAX",   active: false }
+    ];
+    for (const t of refTicks) {
+      const col = t.active ? mirrorColor : "#94a3b8";
+      const sw = t.active ? 2.5 : 1.5;
+      const dash = t.active ? "5,4" : "2,4";
+      parts.push(`<line x1="${t.x.toFixed(1)}" y1="${t.active ? 28 : Y - 18}" x2="${t.x.toFixed(1)}" y2="${Y + 18}" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${dash}"/>`);
+      parts.push(`<text x="${t.x.toFixed(1)}" y="${Y + 58}" text-anchor="middle" font-size="11.5" font-weight="${t.active ? "700" : "600"}" fill="${t.active ? mirrorColor : "#475569"}">${t.lbl}</text>`);
+      parts.push(`<text x="${t.x.toFixed(1)}" y="${Y + 72}" text-anchor="middle" font-size="10" fill="#94a3b8" font-family="ui-monospace, monospace">${t.sub}</text>`);
+    }
+
+    // Active mirror pill at top
+    const pillLabel = isGeo ? "UNIT MIRROR ACTIVE (ONE)" : "SIGN MIRROR ACTIVE (MSB)";
+    const pillW = 192;
+    const pillX = Math.max(8, Math.min(840 - pillW - 8, xMirror - pillW / 2));
+    parts.push(`<rect x="${pillX.toFixed(1)}" y="8" width="${pillW}" height="22" rx="11" fill="${mirrorColor}"/>`);
+    parts.push(`<text x="${(pillX + pillW / 2).toFixed(1)}" y="23" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff" letter-spacing="0.04em">${pillLabel}</text>`);
+
+    // Action arcs showing how the operation moves along the line
+    if (op === "recip") {
+      parts.push(`<path d="${arcPath(xA, xR, 52)}" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="6,4" marker-end="url(#arr-r)"/>`);
+      const lx = (xA + xR) / 2;
+      parts.push(`<text x="${lx.toFixed(1)}" y="${Y - 46}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#dc2626">reflect across ONE (1)</text>`);
+    } else if (op === "sub") {
+      const negB = f.mask - wb;
+      const xNegB = px(negB);
+      parts.push(`<path d="${arcPath(xB, xNegB, 42)}" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr-b)"/>`);
+      parts.push(`<circle cx="${xNegB.toFixed(1)}" cy="${Y}" r="5" fill="#fff" stroke="#d97706" stroke-width="2"/>`);
+      parts.push(`<text x="${xNegB.toFixed(1)}" y="${Y + 28}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#b45309">−B</text>`);
+      parts.push(`<path d="${arcPath(xA, xR, 56)}" fill="none" stroke="#dc2626" stroke-width="2.4" marker-end="url(#arr-r)"/>`);
+    } else {
+      parts.push(`<path d="${arcPath(xA, xR, 48)}" fill="none" stroke="#dc2626" stroke-width="2.4" marker-end="url(#arr-r)"/>`);
+      const shiftTxt = op === "mul" ? "shift A by (B − ONE)"
+                     : op === "div" ? "shift A by −(B − ONE)"
+                     : "shift A by B offset";
+      const lx = Math.max(85, Math.min(755, (xA + xR) / 2));
+      const ly = Y - Math.max(30, Math.min(70, 48 + Math.abs(xR - xA) * 0.16)) + 6;
+      parts.push(`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">${shiftTxt}${rebased ? " (rebased)" : ""}</text>`);
+    }
+
+    // Operand & Result markers with collision-safe vertical stagger
+    const pts = [{ key: "A", x: xA, color: "#4338ca", label: `A=${fmtNum(a)}`, r: 6.5 }];
+    if (op !== "recip") {
+      pts.push({ key: "B", x: xB, color: "#d97706", label: `B=${fmtNum(b)}`, r: 6.5 });
+    }
+    pts.push({ key: "R", x: xR, color: "#dc2626", label: `R=${fmtNum(sbpOut)}`, r: 8 });
+    pts.sort((u, v) => u.x - v.x);
+    let lastX = -999, lastRow = 0;
+    for (const p of pts) {
+      const row = (p.x - lastX < 74) ? (lastRow + 1) % 3 : 0;
+      lastX = p.x;
+      lastRow = row;
+      const ly = Y - 18 - row * 15;
+      parts.push(`<circle cx="${p.x.toFixed(1)}" cy="${Y}" r="${p.r}" fill="${p.color}" stroke="#fff" stroke-width="2"/>`);
+      parts.push(`<text x="${p.x.toFixed(1)}" y="${ly}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${p.color}">${p.label}</text>`);
+    }
+
+    svg.innerHTML = parts.join("");
   }
 
   document.querySelectorAll(".preset-btn").forEach((btn) => {
