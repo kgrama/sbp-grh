@@ -1,11 +1,14 @@
 /*
- * bench_qwen25_sbp.c — Pure-C Qwen2.5-0.5B-Instruct SBP8 & SBP4 (rebased from SBP8) Runner
+ * bench_qwen25_sbp.c — Pure-C Qwen2.5-0.5B-Instruct Runner
+ *
+ * Default path: SBP4 (3b + SBP16 superblock header = 18 B / 32 elems = 4.50 bpe, 265.0 MB)
+ *   + input fractal CNN (sbp_ftok_cnn.h) + output fractal shortlist lm_head (4.6 MB sig).
+ *   Pass --sbp8 to also run the optional SBP8 (uint8_t, 471.1 MB) comparison path.
  *
  * All persistent storage, weight/header buffers, KV cache, activations, and logits
  * are stored in SBP words (zero IEEE float buffers):
- *   - Weights & embeddings: SBP8 (uint8_t, ln_base=4.0) & SBP4 (3b rebased from SBP8
- *     with uint16_t SBP16 superblock base header = 18 B / 32 elems = 4.50 bpe).
- *   - KV cache:             SBP8 (uint8_t, 4x smaller than fp32).
+ *   - Weights & embeddings: SBP4 default (4.50 bpe) / SBP8 (--sbp8, ln_base=4.0).
+ *   - KV cache:             SBP8 (uint8_t, 4x smaller than fp32) + Radix prefix KV.
  *   - Activation buffers:   SBP8 (uint8_t, 4x smaller than fp32).
  *   - Logits buffer:        SBP16 (uint16_t, base=e, order-preserving argmax).
  *
@@ -140,11 +143,52 @@ static void pack_sbp8_vec(const sbp_format_t *fmt8, const uint16_t *bf, size_t n
     for (size_t i = 0; i < n; i++) out[i] = f32_to_sbp8(fmt8, bf16_to_f32(bf[i]));
 }
 
-/* ---- Rebase SBP8 -> large base (stored as SBP16 header), 3-bit SBP4 nibbles ---- */
+/* ---- Rebase SBP8 -> dynamic power-base SBP4 (4b base_id | 12b SBP12 scale header = 16b, exact 4.50 bpe) ---- */
+
+static float sbp4_dyn_curves[16][8];
+static float sbp12_scale_lut[4096];
+
+static void sbp4_dyn_init(void) {
+    static const float gammas[16] = {
+        0.65f, 0.72f, 0.80f, 0.88f, 0.94f, 1.00f, 1.08f, 1.16f,
+        1.25f, 1.35f, 1.48f, 1.62f, 1.80f, 2.05f, 2.35f, 2.80f
+    };
+    for (int c = 0; c < 16; c++) {
+        for (int k = 0; k < 8; k++) {
+            sbp4_dyn_curves[c][k] = powf((float)k / 7.0f, gammas[c]);
+        }
+    }
+    sbp12_scale_lut[0] = 0.0f;
+    for (int i = 1; i < 4096; i++) {
+        float t = (float)(i - 1) / 4094.0f;
+        sbp12_scale_lut[i] = expf(-18.0f + 24.0f * t);
+    }
+}
+
+static inline uint16_t f32_to_sbp12_scale(float x) {
+    if (x <= 0.0f) return 0u;
+    float lx = logf(x);
+    if (lx <= -18.0f) return 1u;
+    if (lx >= 6.0f) return 4095u;
+    int code = 1 + (int)lrintf(((lx + 18.0f) / 24.0f) * 4094.0f);
+    if (code < 1) code = 1;
+    if (code > 4095) code = 4095;
+    return (uint16_t)code;
+}
+
+static inline uint16_t sbp4_hdr_pack(uint32_t base_id, uint16_t scale12) {
+    return (uint16_t)(((base_id & 0x0Fu) << 12) | (scale12 & 0x0FFFu));
+}
+
+static inline float sbp4_nib_dyn(uint32_t base_id, uint8_t nib) {
+    return (nib >= 0x08u) ? sbp4_dyn_curves[base_id][nib - 0x08u]
+                          : -sbp4_dyn_curves[base_id][0x07u - nib];
+}
 
 static void quant_sbp8_to_sbp4_mat(const sbp_format_t *fmt16, const uint8_t *src,
                                    size_t M, size_t K, const float lut8[256],
                                    uint8_t *out_q, uint16_t *out_blk_s16) {
+    (void)fmt16;
     size_t Kb = K >> 1;
     size_t nb = K / SBP4_QK;
     #pragma omp parallel for schedule(static)
@@ -154,23 +198,52 @@ static void quant_sbp8_to_sbp4_mat(const sbp_format_t *fmt16, const uint8_t *src
         uint16_t *br = out_blk_s16 + r * nb;
         for (size_t b = 0; b < nb; b++) {
             const uint8_t *sb = sr + b * SBP4_QK;
+            float vals[SBP4_QK], ab[SBP4_QK];
             float max_a = 0.0f;
             for (uint32_t i = 0; i < SBP4_QK; i++) {
-                float a = fabsf(lut8[sb[i]]);
-                if (a > max_a) max_a = a;
+                vals[i] = lut8[sb[i]];
+                ab[i] = fabsf(vals[i]);
+                if (ab[i] > max_a) max_a = ab[i];
             }
-            float step = (max_a > 0.0f) ? (max_a / 7.0f) : 0.0f;
-            br[b] = f32_to_sbp16(fmt16, step);
-            float inv = (step > 0.0f) ? (1.0f / step) : 0.0f;
+            if (max_a <= 0.0f) {
+                br[b] = 0u;
+                memset(dr + b * SBP4_BYTES, 0x88, SBP4_BYTES);
+                continue;
+            }
+            float inv_max = 1.0f / max_a;
+            float an[SBP4_QK];
+            for (uint32_t i = 0; i < SBP4_QK; i++) an[i] = ab[i] * inv_max;
+
+            float best_mse = 1e30f;
+            uint32_t best_c = 5u;
+            for (uint32_t c = 0; c < 16u; c++) {
+                const float *lv = sbp4_dyn_curves[c];
+                float mse = 0.0f;
+                for (uint32_t i = 0; i < SBP4_QK; i++) {
+                    float v = an[i];
+                    float bd = fabsf(v - lv[0]);
+                    for (uint32_t k = 1; k < 8u; k++) {
+                        float d = fabsf(v - lv[k]);
+                        if (d < bd) bd = d;
+                    }
+                    mse += bd * bd;
+                }
+                if (mse < best_mse) { best_mse = mse; best_c = c; }
+            }
+            br[b] = sbp4_hdr_pack(best_c, f32_to_sbp12_scale(max_a));
+            const float *lv = sbp4_dyn_curves[best_c];
             uint8_t *db = dr + b * SBP4_BYTES;
             for (uint32_t i = 0; i < SBP4_QK; i += 2u) {
-                float v0 = lut8[sb[i]], v1 = lut8[sb[i + 1u]];
-                uint32_t m0 = (uint32_t)lrintf(fabsf(v0) * inv);
-                uint32_t m1 = (uint32_t)lrintf(fabsf(v1) * inv);
-                if (m0 > 7u) m0 = 7u;
-                if (m1 > 7u) m1 = 7u;
-                uint8_t n0 = (v0 >= 0.0f) ? (uint8_t)(0x08u + m0) : (uint8_t)(0x07u - m0);
-                uint8_t n1 = (v1 >= 0.0f) ? (uint8_t)(0x08u + m1) : (uint8_t)(0x07u - m1);
+                uint32_t m0 = 0u, m1 = 0u;
+                float bd0 = fabsf(an[i] - lv[0]), bd1 = fabsf(an[i + 1u] - lv[0]);
+                for (uint32_t k = 1; k < 8u; k++) {
+                    float d0 = fabsf(an[i] - lv[k]);
+                    float d1 = fabsf(an[i + 1u] - lv[k]);
+                    if (d0 < bd0) { bd0 = d0; m0 = k; }
+                    if (d1 < bd1) { bd1 = d1; m1 = k; }
+                }
+                uint8_t n0 = (vals[i] >= 0.0f) ? (uint8_t)(0x08u + m0) : (uint8_t)(0x07u - m0);
+                uint8_t n1 = (vals[i + 1u] >= 0.0f) ? (uint8_t)(0x08u + m1) : (uint8_t)(0x07u - m1);
                 db[i >> 1] = (uint8_t)(n0 | (n1 << 4));
             }
         }
@@ -231,6 +304,7 @@ static void gemv_sbp4_to_sbp8(const sbp_format_t *fmt8, const uint8_t *W_q, cons
                               const uint8_t *x_s8, const uint8_t *bias_s8,
                               const float lut8[256], const float lut16[65536],
                               uint8_t *y_s8, size_t M, size_t K) {
+    (void)lut16;
     float xd[Q_INTER];
     for (size_t i = 0; i < K; i++) xd[i] = lut8[x_s8[i]];
     size_t Kb = K >> 1;
@@ -241,17 +315,19 @@ static void gemv_sbp4_to_sbp8(const sbp_format_t *fmt8, const uint8_t *W_q, cons
         const uint16_t *br = W_s16 + r * nb;
         float acc = 0.0f;
         for (size_t b = 0; b < nb; b++) {
-            float step = lut16[br[b]];
-            if (step == 0.0f) continue;
+            uint16_t hdr = br[b];
+            float scale = sbp12_scale_lut[hdr & 0x0FFFu];
+            if (scale == 0.0f) continue;
+            uint32_t bid = (uint32_t)(hdr >> 12);
             const uint8_t *wb = wr + b * SBP4_BYTES;
             const float *xb = xd + b * SBP4_QK;
             float bacc = 0.0f;
             for (uint32_t i = 0; i < SBP4_BYTES; i++) {
                 uint8_t byte = wb[i];
-                bacc += sbp4_nib_val(byte & 0x0Fu) * xb[i * 2u]
-                      + sbp4_nib_val(byte >> 4)    * xb[i * 2u + 1u];
+                bacc += sbp4_nib_dyn(bid, byte & 0x0Fu) * xb[i * 2u]
+                      + sbp4_nib_dyn(bid, byte >> 4)    * xb[i * 2u + 1u];
             }
-            acc += step * bacc;
+            acc += scale * bacc;
         }
         if (bias_s8) acc += lut8[bias_s8[r]];
         y_s8[r] = f32_to_sbp8(fmt8, acc);
@@ -261,6 +337,7 @@ static void gemv_sbp4_to_sbp8(const sbp_format_t *fmt8, const uint8_t *W_q, cons
 static void gemv_sbp4_to_sbp16(const sbp_format_t *fmt16, const uint8_t *W_q, const uint16_t *W_s16,
                                const uint8_t *x_s8, const float lut8[256], const float lut16[65536],
                                uint16_t *y_s16, size_t M, size_t K) {
+    (void)lut16;
     float xd[Q_INTER];
     for (size_t i = 0; i < K; i++) xd[i] = lut8[x_s8[i]];
     size_t Kb = K >> 1;
@@ -271,17 +348,19 @@ static void gemv_sbp4_to_sbp16(const sbp_format_t *fmt16, const uint8_t *W_q, co
         const uint16_t *br = W_s16 + r * nb;
         float acc = 0.0f;
         for (size_t b = 0; b < nb; b++) {
-            float step = lut16[br[b]];
-            if (step == 0.0f) continue;
+            uint16_t hdr = br[b];
+            float scale = sbp12_scale_lut[hdr & 0x0FFFu];
+            if (scale == 0.0f) continue;
+            uint32_t bid = (uint32_t)(hdr >> 12);
             const uint8_t *wb = wr + b * SBP4_BYTES;
             const float *xb = xd + b * SBP4_QK;
             float bacc = 0.0f;
             for (uint32_t i = 0; i < SBP4_BYTES; i++) {
                 uint8_t byte = wb[i];
-                bacc += sbp4_nib_val(byte & 0x0Fu) * xb[i * 2u]
-                      + sbp4_nib_val(byte >> 4)    * xb[i * 2u + 1u];
+                bacc += sbp4_nib_dyn(bid, byte & 0x0Fu) * xb[i * 2u]
+                      + sbp4_nib_dyn(bid, byte >> 4)    * xb[i * 2u + 1u];
             }
-            acc += step * bacc;
+            acc += scale * bacc;
         }
         y_s16[r] = f32_to_sbp16(fmt16, acc);
     }
@@ -493,9 +572,12 @@ static void print_top5_sbp16(const char *label, double prefill_ms, size_t n_prom
 }
 
 int main(int argc, char **argv) {
-    const char *path = (argc > 1)
-        ? argv[1]
-        : "/home/evd/workspace/quants/hf/Qwen2.5-0.5B-Instruct/model.safetensors";
+    const char *path = "/home/evd/workspace/quants/hf/Qwen2.5-0.5B-Instruct/model.safetensors";
+    int run_sbp8 = 0;
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--sbp8") == 0) run_sbp8 = 1;
+        else path = argv[i];
+    }
 
     st_file_t st;
     if (st_open(&st, path) != 0) {
@@ -513,6 +595,7 @@ int main(int argc, char **argv) {
     static float lut16[65536];
     build_sbp8_lut(&fmt8, lut8);
     build_sbp16_lut(&fmt16, lut16);
+    sbp4_dyn_init();
 
     float rope_inv_freq[Q_HDIM / 2u];
     for (uint32_t j = 0; j < Q_HDIM / 2u; j++) {
@@ -646,47 +729,7 @@ int main(int argc, char **argv) {
 
     printf("Full 24-layer Qwen2.5-0.5B-Instruct (\"The capital of France is\") + SBP Radix KV:\n");
 
-    /* ---- PATH A: SBP8 weights, SBP8 KV/activations/FFN, SBP16 logits ---- */
-    double t8_0 = now_ms();
-    for (size_t pos = 0; pos < n_prompt; pos++) {
-        memcpy(h8, W_lm_s8 + (size_t)prompt[pos] * Q_HIDDEN, Q_HIDDEN);
-        for (uint32_t l = 0; l < Q_LAYERS; l++) {
-            rmsnorm_sbp8(&fmt8, h8, in_norm[l], lut8, hn8, Q_HIDDEN);
-            gemv_sbp8_to_sbp8(&fmt8, q8[l], hn8, qb[l], lut8, q_s8, Q_QDIM,  Q_HIDDEN);
-            gemv_sbp8_to_sbp8(&fmt8, k8[l], hn8, kb[l], lut8, k_s8, Q_KVDIM, Q_HIDDEN);
-            gemv_sbp8_to_sbp8(&fmt8, v8[l], hn8, vb[l], lut8, v_s8, Q_KVDIM, Q_HIDDEN);
-            rope_split_half_sbp8(&fmt8, q_s8, Q_NHEAD, Q_HDIM, pos, rope_inv_freq, lut8);
-            rope_split_half_sbp8(&fmt8, k_s8, Q_NKV,   Q_HDIM, pos, rope_inv_freq, lut8);
-            memcpy(k_cache8 + ((size_t)l * Q_MAX_SEQ + pos) * Q_KVDIM, k_s8, Q_KVDIM);
-            memcpy(v_cache8 + ((size_t)l * Q_MAX_SEQ + pos) * Q_KVDIM, v_s8, Q_KVDIM);
-            /* Store SBP8 KV entry in Radix prefix tree (Q_KVDIM == SBP_RADIX_KV_MAX_DIM == 128) */
-            for (uint32_t d = 0; d < Q_KVDIM; d++) { r_entry.k[d] = k_s8[d]; r_entry.v[d] = v_s8[d]; }
-            r_entry.dim = (uint16_t)Q_KVDIM; r_entry.beta = 0;
-            sbp_radix_insert(radix_kv[l], prompt_i32, &r_entry, 1u);
-            if (pos > 0u) {
-                sbp_radix_node_t *cur = radix_kv[l];
-                for (size_t p = 0; p <= pos && cur; p++) cur = sbp_radix_get_or_add_child(cur, prompt_i32[p]);
-                if (cur) { cur->has_val = 1; cur->val = r_entry; }
-            }
-            gqa_attn_sbp8(&fmt8, q_s8, k_cache8, v_cache8, l, pos, inv_sqrt_d, lut8, attn8);
-            gemv_sbp8_to_sbp8(&fmt8, o8[l], attn8, NULL, lut8, o_s8, Q_HIDDEN, Q_HIDDEN);
-            residual_add_sbp8(&fmt8, h8, o_s8, lut8, Q_HIDDEN);
-
-            rmsnorm_sbp8(&fmt8, h8, post_norm[l], lut8, hn8, Q_HIDDEN);
-            gemv_sbp8_to_sbp8(&fmt8, g8[l], hn8, NULL, lut8, g_s8, Q_INTER, Q_HIDDEN);
-            gemv_sbp8_to_sbp8(&fmt8, u8[l], hn8, NULL, lut8, u_s8, Q_INTER, Q_HIDDEN);
-            swiglu_sbp8(&fmt8, g_s8, u_s8, lut8, mlp8, Q_INTER);
-            gemv_sbp8_to_sbp8(&fmt8, d8[l], mlp8, NULL, lut8, d_s8, Q_HIDDEN, Q_INTER);
-            residual_add_sbp8(&fmt8, h8, d_s8, lut8, Q_HIDDEN);
-        }
-    }
-    double t8_body = now_ms();
-    rmsnorm_sbp8(&fmt8, h8, final_norm, lut8, hn8, Q_HIDDEN);
-    gemv_sbp8_to_sbp16(&fmt16, W_lm_s8, hn8, lut8, logits16, Q_VOCAB, Q_HIDDEN);
-    double t8_end = now_ms();
-    print_top5_sbp16("SBP8 cold (radix ins)", t8_body - t8_0, n_prompt, t8_end - t8_body, logits16, lut16, Q_VOCAB);
-
-    /* Compact input fractal tokenizer pass on the prompt text */
+    /* ---- DEFAULT: SBP4 (3b + SBP16 blk hdr, 4.50 bpe) + fractal embed/lm_head ---- */
     const char *prompt_txt = "The capital of France is";
     sbp_ftok_t ftok_in[64], ftok_cnn[64];
     double tf0 = now_ms();
@@ -696,46 +739,18 @@ int main(int argc, char **argv) {
     printf("  Input fractal CNN     : %zu bytes -> finite SBP8 [2,253] in %.3f us (rf=16, 0 malloc, 0 float)\n",
            nf, (tf1 - tf0) * 1000.0);
 
-    /* Compact output fractal shortlist lm_head on the EXACT same 24-layer hn8 */
-    double f_ms = 0.0; uint32_t f_bid = 0u; float f_val = 0.0f; int f_rank = 0;
-    lm_head_fractal_shortlist(&fmt8, &fmt16, W_lm_s8, W_lm_sig, hn8, lut8, lut16,
-                              12095u, &f_ms, &f_bid, &f_val, &f_rank);
-    printf("  Output fractal lm_head: %.2f ms (%.1f MB sig, 28x smaller) | shortlist top-%u | id=%u (%.4f) | 12095 rank=%d/%u\n",
-           f_ms, (double)((size_t)Q_VOCAB * Q_SIG_DIM) / (1024.0 * 1024.0),
-           Q_SHORT_K, f_bid, f_val, f_rank, Q_VOCAB);
-
-    /* Warm Radix KV prefix hit check (loads all 5 prefix tokens across all 24 layers from radix_kv) */
-    size_t matched_min = n_prompt;
-    double tr0 = now_ms();
-    for (uint32_t l = 0; l < Q_LAYERS; l++) {
-        size_t m = sbp_radix_lookup_prefix(radix_kv[l], prompt_i32, n_prompt, r_hits);
-        if (m < matched_min) matched_min = m;
-        for (size_t t = 0; t < m; t++) {
-            uint8_t *kc = k_cache8 + ((size_t)l * Q_MAX_SEQ + t) * Q_KVDIM;
-            uint8_t *vc = v_cache8 + ((size_t)l * Q_MAX_SEQ + t) * Q_KVDIM;
-            for (uint32_t d = 0; d < Q_KVDIM; d++) {
-                kc[d] = (uint8_t)r_hits[t].k[d];
-                vc[d] = (uint8_t)r_hits[t].v[d];
-            }
-        }
-    }
-    double tr1 = now_ms();
-    printf("  SBP8 radix prefix hit : %zu/%zu tokens restored across %u layers in %.3f ms\n",
-           matched_min, n_prompt, Q_LAYERS, tr1 - tr0);
-
-    /* ---- PATH B: SBP4 (3b + SBP16 blk hdr), SBP8 KV/act/FFN, SBP16 logits ---- */
-    memset(k_cache8, 0, (size_t)Q_LAYERS * Q_MAX_SEQ * Q_KVDIM);
-    memset(v_cache8, 0, (size_t)Q_LAYERS * Q_MAX_SEQ * Q_KVDIM);
     double t4_0 = now_ms();
     for (size_t pos = 0; pos < n_prompt; pos++) {
         const uint8_t *emb = W_lm_s4 + (size_t)prompt[pos] * (Q_HIDDEN >> 1);
         const uint16_t *eb = B_lm_s16 + (size_t)prompt[pos] * Q_NB_H;
         for (size_t b = 0; b < Q_NB_H; b++) {
-            float step = lut16[eb[b]];
+            uint16_t hdr = eb[b];
+            float scale = sbp12_scale_lut[hdr & 0x0FFFu];
+            uint32_t bid = (uint32_t)(hdr >> 12);
             for (uint32_t i = 0; i < SBP4_BYTES; i++) {
                 uint8_t byte = emb[b * SBP4_BYTES + i];
-                h8[b * SBP4_QK + i * 2u]      = f32_to_sbp8(&fmt8, step * sbp4_nib_val(byte & 0x0Fu));
-                h8[b * SBP4_QK + i * 2u + 1u] = f32_to_sbp8(&fmt8, step * sbp4_nib_val(byte >> 4));
+                h8[b * SBP4_QK + i * 2u]      = f32_to_sbp8(&fmt8, scale * sbp4_nib_dyn(bid, byte & 0x0Fu));
+                h8[b * SBP4_QK + i * 2u + 1u] = f32_to_sbp8(&fmt8, scale * sbp4_nib_dyn(bid, byte >> 4));
             }
         }
         for (uint32_t l = 0; l < Q_LAYERS; l++) {
@@ -747,6 +762,14 @@ int main(int argc, char **argv) {
             rope_split_half_sbp8(&fmt8, k_s8, Q_NKV,   Q_HDIM, pos, rope_inv_freq, lut8);
             memcpy(k_cache8 + ((size_t)l * Q_MAX_SEQ + pos) * Q_KVDIM, k_s8, Q_KVDIM);
             memcpy(v_cache8 + ((size_t)l * Q_MAX_SEQ + pos) * Q_KVDIM, v_s8, Q_KVDIM);
+            for (uint32_t d = 0; d < Q_KVDIM; d++) { r_entry.k[d] = k_s8[d]; r_entry.v[d] = v_s8[d]; }
+            r_entry.dim = (uint16_t)Q_KVDIM; r_entry.beta = 0;
+            sbp_radix_insert(radix_kv[l], prompt_i32, &r_entry, 1u);
+            if (pos > 0u) {
+                sbp_radix_node_t *cur = radix_kv[l];
+                for (size_t p = 0; p <= pos && cur; p++) cur = sbp_radix_get_or_add_child(cur, prompt_i32[p]);
+                if (cur) { cur->has_val = 1; cur->val = r_entry; }
+            }
             gqa_attn_sbp8(&fmt8, q_s8, k_cache8, v_cache8, l, pos, inv_sqrt_d, lut8, attn8);
             gemv_sbp4_to_sbp8(&fmt8, o4[l], ob16[l], attn8, NULL, lut8, lut16, o_s8, Q_HIDDEN, Q_HIDDEN);
             residual_add_sbp8(&fmt8, h8, o_s8, lut8, Q_HIDDEN);
@@ -763,7 +786,69 @@ int main(int argc, char **argv) {
     rmsnorm_sbp8(&fmt8, h8, final_norm, lut8, hn8, Q_HIDDEN);
     gemv_sbp4_to_sbp16(&fmt16, W_lm_s4, B_lm_s16, hn8, lut8, lut16, logits16, Q_VOCAB, Q_HIDDEN);
     double t4_end = now_ms();
-    print_top5_sbp16("SBP4 (SBP buffers)", t4_body - t4_0, n_prompt, t4_end - t4_body, logits16, lut16, Q_VOCAB);
+    print_top5_sbp16("SBP4 default (4.5 bpe)", t4_body - t4_0, n_prompt, t4_end - t4_body, logits16, lut16, Q_VOCAB);
+
+    /* Output fractal shortlist lm_head on the same 24-layer SBP4 hn8 */
+    double f_ms = 0.0; uint32_t f_bid = 0u; float f_val = 0.0f; int f_rank = 0;
+    lm_head_fractal_shortlist(&fmt8, &fmt16, W_lm_s8, W_lm_sig, hn8, lut8, lut16,
+                              12095u, &f_ms, &f_bid, &f_val, &f_rank);
+    printf("  Output fractal lm_head: %.2f ms (%.1f MB sig, 28x smaller) | shortlist top-%u | id=%u (%.4f) | 12095 rank=%d/%u\n",
+           f_ms, (double)((size_t)Q_VOCAB * Q_SIG_DIM) / (1024.0 * 1024.0),
+           Q_SHORT_K, f_bid, f_val, f_rank, Q_VOCAB);
+
+    /* Warm Radix KV prefix hit check */
+    size_t matched_min = n_prompt;
+    double tr0 = now_ms();
+    for (uint32_t l = 0; l < Q_LAYERS; l++) {
+        size_t m = sbp_radix_lookup_prefix(radix_kv[l], prompt_i32, n_prompt, r_hits);
+        if (m < matched_min) matched_min = m;
+        for (size_t t = 0; t < m; t++) {
+            uint8_t *kc = k_cache8 + ((size_t)l * Q_MAX_SEQ + t) * Q_KVDIM;
+            uint8_t *vc = v_cache8 + ((size_t)l * Q_MAX_SEQ + t) * Q_KVDIM;
+            for (uint32_t d = 0; d < Q_KVDIM; d++) {
+                kc[d] = (uint8_t)r_hits[t].k[d];
+                vc[d] = (uint8_t)r_hits[t].v[d];
+            }
+        }
+    }
+    double tr1 = now_ms();
+    printf("  SBP4 radix prefix hit : %zu/%zu tokens restored across %u layers in %.3f ms\n",
+           matched_min, n_prompt, Q_LAYERS, tr1 - tr0);
+
+    /* ---- OPTIONAL (--sbp8): SBP8 weights, SBP8 KV/activations/FFN, SBP16 logits ---- */
+    if (run_sbp8) {
+    memset(k_cache8, 0, (size_t)Q_LAYERS * Q_MAX_SEQ * Q_KVDIM);
+    memset(v_cache8, 0, (size_t)Q_LAYERS * Q_MAX_SEQ * Q_KVDIM);
+    double t8_0 = now_ms();
+    for (size_t pos = 0; pos < n_prompt; pos++) {
+        memcpy(h8, W_lm_s8 + (size_t)prompt[pos] * Q_HIDDEN, Q_HIDDEN);
+        for (uint32_t l = 0; l < Q_LAYERS; l++) {
+            rmsnorm_sbp8(&fmt8, h8, in_norm[l], lut8, hn8, Q_HIDDEN);
+            gemv_sbp8_to_sbp8(&fmt8, q8[l], hn8, qb[l], lut8, q_s8, Q_QDIM,  Q_HIDDEN);
+            gemv_sbp8_to_sbp8(&fmt8, k8[l], hn8, kb[l], lut8, k_s8, Q_KVDIM, Q_HIDDEN);
+            gemv_sbp8_to_sbp8(&fmt8, v8[l], hn8, vb[l], lut8, v_s8, Q_KVDIM, Q_HIDDEN);
+            rope_split_half_sbp8(&fmt8, q_s8, Q_NHEAD, Q_HDIM, pos, rope_inv_freq, lut8);
+            rope_split_half_sbp8(&fmt8, k_s8, Q_NKV,   Q_HDIM, pos, rope_inv_freq, lut8);
+            memcpy(k_cache8 + ((size_t)l * Q_MAX_SEQ + pos) * Q_KVDIM, k_s8, Q_KVDIM);
+            memcpy(v_cache8 + ((size_t)l * Q_MAX_SEQ + pos) * Q_KVDIM, v_s8, Q_KVDIM);
+            gqa_attn_sbp8(&fmt8, q_s8, k_cache8, v_cache8, l, pos, inv_sqrt_d, lut8, attn8);
+            gemv_sbp8_to_sbp8(&fmt8, o8[l], attn8, NULL, lut8, o_s8, Q_HIDDEN, Q_HIDDEN);
+            residual_add_sbp8(&fmt8, h8, o_s8, lut8, Q_HIDDEN);
+
+            rmsnorm_sbp8(&fmt8, h8, post_norm[l], lut8, hn8, Q_HIDDEN);
+            gemv_sbp8_to_sbp8(&fmt8, g8[l], hn8, NULL, lut8, g_s8, Q_INTER, Q_HIDDEN);
+            gemv_sbp8_to_sbp8(&fmt8, u8[l], hn8, NULL, lut8, u_s8, Q_INTER, Q_HIDDEN);
+            swiglu_sbp8(&fmt8, g_s8, u_s8, lut8, mlp8, Q_INTER);
+            gemv_sbp8_to_sbp8(&fmt8, d8[l], mlp8, NULL, lut8, d_s8, Q_HIDDEN, Q_INTER);
+            residual_add_sbp8(&fmt8, h8, d_s8, lut8, Q_HIDDEN);
+        }
+    }
+    double t8_body = now_ms();
+    rmsnorm_sbp8(&fmt8, h8, final_norm, lut8, hn8, Q_HIDDEN);
+    gemv_sbp8_to_sbp16(&fmt16, W_lm_s8, hn8, lut8, logits16, Q_VOCAB, Q_HIDDEN);
+    double t8_end = now_ms();
+    print_top5_sbp16("SBP8 (--sbp8)", t8_body - t8_0, n_prompt, t8_end - t8_body, logits16, lut16, Q_VOCAB);
+    }
 
     for (uint32_t l = 0; l < Q_LAYERS; l++) { sbp_radix_free(radix_kv[l]); free(radix_kv[l]); }
     free(k_cache8); free(v_cache8); free(logits16);
