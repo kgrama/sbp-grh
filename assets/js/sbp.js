@@ -12,21 +12,23 @@ export const P00_ID = "p00";
 const P00_MODS = () => DATA.modules.filter((m) => d3LayerOf(m.name) === 0);
 const ePad = (c) => "E" + String(c.index).padStart(2, "0");
 
-/** Hero SVG: full-width W-bit SBP number line, virtual mirror, ~x reflection, and two readings. */
+/** Hero SVG: full-width W-bit SBP number line, virtual mirror, ~x reflection, and live interactive overlay slot. */
 function svgSbpLine() {
-  return `<svg viewBox="0 0 820 248" role="img" aria-label="SBP whole-number line with center balance point, instant inversion, and two unified modes">` +
+  return `<svg id="sbp-hero-svg" viewBox="0 0 820 248" role="img" aria-label="Interactive SBP whole-number line with center balance point, instant inversion, and live Linear, Log, and Polar overlay">` +
     svgMarkerDefs([
       { id: "sbp-arr-teal", fill: "var(--accent)", size: 5.5, orient: "auto-start-reverse" },
-      { id: "sbp-arr-cond", fill: "var(--cond-ink)", size: 5.5, orient: "auto-start-reverse" }
+      { id: "sbp-arr-cond", fill: "var(--cond-ink)", size: 5.5, orient: "auto-start-reverse" },
+      { id: "sbp-arr-jump", fill: "var(--accent)", size: 6, orient: "auto" },
+      { id: "sbp-arr-flip", fill: "var(--cond-ink)", size: 5, orient: "auto" }
     ]) +
     // Outer reflection arc (-inf <-> +inf)
-    `<path d="M 102 98 Q 410 -10 718 98" fill="none" stroke="var(--cond-ink)" stroke-width="1.5" stroke-dasharray="5 4" marker-start="url(#sbp-arr-cond)" marker-end="url(#sbp-arr-cond)"/>` +
-    `<rect x="308" y="16" width="204" height="20" rx="4" fill="var(--page)"/>` +
-    `<text x="410" y="30" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--cond-ink)">flip 0↔1 to swap −∞ ↔ +∞</text>` +
+    `<path d="M 102 98 Q 410 -10 718 98" fill="none" stroke="var(--cond-ink)" stroke-width="1.3" stroke-opacity="0.45" stroke-dasharray="5 4" marker-start="url(#sbp-arr-cond)" marker-end="url(#sbp-arr-cond)"/>` +
+    `<rect x="308" y="14" width="204" height="19" rx="4" fill="var(--page)"/>` +
+    `<text x="410" y="27" text-anchor="middle" font-size="11" font-weight="600" fill="var(--cond-ink)">flip 0↔1 to swap −∞ ↔ +∞</text>` +
     // Inner reflection arc (-1 <-> +1)
-    `<path d="M 380 98 Q 410 66 440 98" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 3" marker-start="url(#sbp-arr-teal)" marker-end="url(#sbp-arr-teal)"/>` +
-    `<rect x="332" y="54" width="156" height="18" rx="4" fill="var(--page)"/>` +
-    `<text x="410" y="67" text-anchor="middle" font-size="11.2" font-weight="600" fill="var(--accent)">flip 0↔1 to swap −1 ↔ +1</text>` +
+    `<path d="M 380 98 Q 410 68 440 98" fill="none" stroke="var(--accent)" stroke-width="1.3" stroke-opacity="0.45" stroke-dasharray="4 3" marker-start="url(#sbp-arr-teal)" marker-end="url(#sbp-arr-teal)"/>` +
+    `<rect x="332" y="52" width="156" height="17" rx="4" fill="var(--page)"/>` +
+    `<text x="410" y="64" text-anchor="middle" font-size="10.8" font-weight="600" fill="var(--accent)">flip 0↔1 to swap −1 ↔ +1</text>` +
     // Unsigned sentinels fixed by bit-flip
     `<text x="50" y="91" text-anchor="middle" font-size="10" fill="var(--ink2)">stays put</text>` +
     `<text x="770" y="91" text-anchor="middle" font-size="10" fill="var(--ink2)">stays put</text>` +
@@ -40,13 +42,13 @@ function svgSbpLine() {
     // Segment labels inside bar
     `<text x="50" y="121" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--dim-ink)">0</text>` +
     `<text x="102" y="121" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--cond-ink)">−∞</text>` +
-    `<text x="266" y="121" text-anchor="middle" font-size="12" font-weight="600" fill="var(--warn-ink)">normal minus numbers</text>` +
-    `<text x="526" y="121" text-anchor="middle" font-size="12" font-weight="600" fill="var(--accent)">normal plus numbers</text>` +
+    `<text x="266" y="121" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--warn-ink)" fill-opacity="0.45">negative slots</text>` +
+    `<text x="554" y="121" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--accent)" fill-opacity="0.45">positive slots</text>` +
     `<text x="718" y="121" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--cond-ink)">+∞</text>` +
     `<text x="770" y="121" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--dim-ink)">invalid</text>` +
-    // Tick for unit value (1.0)
-    `<line x1="628" y1="96" x2="628" y2="138" stroke="var(--accent)" stroke-width="1.8"/>` +
-    `<text x="628" y="153" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">1 (middle for × ÷)</text>` +
+    // Tick for unit value (1.0 = ONE = 192 -> exact x = 557)
+    `<line x1="557" y1="95" x2="557" y2="139" stroke="var(--accent)" stroke-width="1.8"/>` +
+    `<text x="557" y="153" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">1 (middle for × ÷)</text>` +
     // Center balance line
     `<line x1="410" y1="84" x2="410" y2="150" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/>` +
     `<text x="410" y="164" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">center balance point</text>` +
@@ -60,14 +62,16 @@ function svgSbpLine() {
     // Unsigned order label
     `<text x="24" y="165" font-size="10" fill="var(--ink2)">list order = size order (no extra minus tag, only one zero)</text>` +
     // Two readings callout boxes
-    `<rect x="24" y="180" width="376" height="58" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.2"/>` +
-    `<text x="40" y="200" font-size="12" font-weight="700" fill="var(--ink)">Add &amp; Subtract Mode</text>` +
+    `<rect id="sbp-box-lin" x="24" y="180" width="376" height="58" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.2"/>` +
+    `<text x="40" y="200" font-size="12" font-weight="700" fill="var(--ink)">Add &amp; Subtract Mode (Linear)</text>` +
     `<text x="40" y="217" font-size="11.2" fill="var(--ink2)" font-family="ui-monospace, monospace">flip = opposite sign  ·  shift from the middle</text>` +
     `<text x="40" y="231" font-size="10.8" fill="var(--ink2)">Add or subtract straight on whole numbers — no special cases, no cheat sheets.</text>` +
-    `<rect x="420" y="180" width="376" height="58" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.2"/>` +
-    `<text x="436" y="200" font-size="12" font-weight="700" fill="var(--accent)">Multiply &amp; Divide Mode</text>` +
+    `<rect id="sbp-box-log" x="420" y="180" width="376" height="58" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.2"/>` +
+    `<text x="436" y="200" font-size="12" font-weight="700" fill="var(--accent)">Multiply &amp; Divide Mode (Log / Polar)</text>` +
     `<text x="436" y="217" font-size="11.2" fill="var(--ink2)" font-family="ui-monospace, monospace">flip = upside-down (1 ÷ x)  ·  same add rule, centered at 1</text>` +
     `<text x="436" y="231" font-size="10.8" fill="var(--ink2)">Same relative detail everywhere — no sudden precision drop, no decimal formats.</text>` +
+    // Live interactive overlay rendered directly on top of Figure 1
+    `<g id="sbp-hero-overlay"></g>` +
     `</svg>`;
 }
 
@@ -244,30 +248,66 @@ function sbp8FmtSigned(x) {
   return (x > 0 ? "+" : "−") + sbp8FmtNum(Math.abs(x));
 }
 
-function renderNlDemoSvg(mode, op, st, res) {
-  const showPolar = mode === "polar";
-  const xLine = (c) => {
-    if (c === 0) return 38;
-    const x0 = showPolar ? 88 : 112;
-    const span = showPolar ? 430 : 576;
-    return x0 + ((Math.max(2, Math.min(253, c)) - 2) / 251) * span;
-  };
-  const xMir = xLine(127.5);
-  const xOne = xLine(SBP8_ONE);
+/* Exact x-coordinate on Figure 1 (svgSbpLine, viewBox 820x248):
+ *   slot 0 -> x=50, slots 2..127 -> x=132..400, mirror=410,
+ *   slots 128..253 -> x=420..688 (ONE=192 -> x=557.2, exact symmetry x(c)+x(255-c)=820). */
+function heroXOf(c) {
+  if (c === 0) return 50;
+  if (c === 1) return 102;
+  if (c === 254) return 718;
+  if (c >= 255) return 770;
+  if (c < SBP8_HALF) return 132 + ((c - 2) / 125) * 268;
+  return 420 + ((c - 128) / 125) * 268;
+}
 
+function renderHeroOverlay(mode, op, st, res) {
+  const showPolar = mode === "polar";
   const cA = showPolar ? st.rhoA : st.cA;
   const cB = showPolar ? st.rhoB : st.cB;
   const cR = res.code;
-  const xA = xLine(cA);
-  const xB = xLine(cB);
-  const xR = xLine(cR);
-  const arcMid = (xA + xR) / 2;
-  const arcY = Math.max(14, 56 - Math.min(38, Math.abs(xR - xA) * 0.16));
+  const xA = heroXOf(cA);
+  const xB = heroXOf(cB);
+  const xR = heroXOf(cR);
 
-  let polarPanel = "";
+  // Highlight span along bar between A and R
+  const spanL = Math.min(xA, xR);
+  const spanW = Math.max(0, Math.abs(xR - xA));
+  const spanRect = spanW > 2
+    ? `<rect x="${spanL.toFixed(1)}" y="102" width="${spanW.toFixed(1)}" height="30" rx="3" fill="var(--accent)" fill-opacity="0.22"/>`
+    : "";
+
+  // Optional mirror-flip guide arc for Sub / Diff (Linear / Log) showing ~B = 255 - cB
+  let flipArc = "";
+  if (!showPolar && (op === "sub" || op === "diff") && cB >= 2 && cB <= 253) {
+    const xNB = heroXOf(255 - cB);
+    const fy = Math.min(170, 142 + Math.abs(xNB - xB) * 0.05);
+    flipArc =
+      `<path d="M ${xB.toFixed(1)} 135 Q 410 ${fy.toFixed(1)} ${xNB.toFixed(1)} 135" fill="none" stroke="var(--cond-ink, #4f46e5)" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#sbp-arr-flip)"/>` +
+      `<circle cx="${xNB.toFixed(1)}" cy="117" r="4.5" fill="none" stroke="var(--cond-ink, #4f46e5)" stroke-width="1.8" stroke-dasharray="2 2"/>`;
+  }
+
+  // Primary jump arc A -> R directly over the hero bar
+  const arcMid = (xA + xR) / 2;
+  const arcY = Math.max(40, 92 - Math.min(50, Math.abs(xR - xA) * 0.14));
+  const jumpArc = Math.abs(xR - xA) > 5
+    ? `<path d="M ${xA.toFixed(1)} 99 Q ${arcMid.toFixed(1)} ${arcY.toFixed(1)} ${xR.toFixed(1)} 99" fill="none" stroke="var(--accent)" stroke-width="2.4" marker-end="url(#sbp-arr-jump)"/>`
+    : "";
+
+  // Smart pill placement so A and R badges never collide when close
+  const closeAR = Math.abs(xA - xR) < 34;
+  const yTagA = closeAR ? 72 : 84;
+  const yTagR = 84;
+  const tagPill = (x, y, txt, fill, stroke) =>
+    `<g transform="translate(${x.toFixed(1)},${y})">` +
+    `<rect x="-13" y="-11" width="26" height="17" rx="8.5" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>` +
+    `<text x="0" y="1" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--page)">${txt}</text>` +
+    `</g>`;
+
+  // Polar integrated phase-circle overlay replacing bottom callout strip cleanly in Polar mode
+  let polarBand = "";
   if (showPolar) {
-    const cx = 672, cy = 78, maxR = 52;
-    const rScale = (r) => Math.max(6, Math.min(maxR, 14 + 14 * Math.log2(Math.max(0.125, r) * 8) / 2.2));
+    const cx = 74, cy = 209, maxR = 25;
+    const rScale = (r) => Math.max(4, Math.min(maxR, 7 + 7 * Math.log2(Math.max(0.125, r) * 8) / 2.2));
     const vecEnd = (r, deg) => {
       if (r < 1e-6) return [cx, cy];
       const rad = -deg * Math.PI / 180;
@@ -277,64 +317,35 @@ function renderNlDemoSvg(mode, op, st, res) {
     const [ax, ay] = vecEnd(res.rA, st.thA);
     const [bx, by] = vecEnd(res.rB, st.thB);
     const [rx, ry] = vecEnd(res.rR, res.thR);
-    polarPanel =
-      `<line x1="572" y1="12" x2="572" y2="142" stroke="var(--line)" stroke-width="1"/>` +
-      `<text x="${cx}" y="18" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)">Phase Circle (0°–360°)</text>` +
+    polarBand =
+      `<rect x="24" y="178" width="772" height="62" rx="9" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.5"/>` +
       `<circle cx="${cx}" cy="${cy}" r="${maxR}" fill="var(--page)" stroke="var(--line)" stroke-width="1.2"/>` +
-      `<circle cx="${cx}" cy="${cy}" r="${rScale(1).toFixed(1)}" fill="none" stroke="var(--ink2)" stroke-width="1" stroke-dasharray="3 3"/>` +
-      `<line x1="${cx - maxR}" y1="${cy}" x2="${cx + maxR}" y2="${cy}" stroke="var(--line)" stroke-width="0.9"/>` +
-      `<line x1="${cx}" y1="${cy - maxR}" x2="${cx}" y2="${cy + maxR}" stroke="var(--line)" stroke-width="0.9"/>` +
-      `<line x1="${cx}" y1="${cy}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="var(--warn-ink, #b45309)" stroke-width="2.4"/>` +
-      `<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="4" fill="var(--warn-ink, #b45309)"/>` +
-      `<line x1="${cx}" y1="${cy}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="var(--cond-ink, #4f46e5)" stroke-width="2.4"/>` +
-      `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="4" fill="var(--cond-ink, #4f46e5)"/>` +
-      `<line x1="${cx}" y1="${cy}" x2="${rx.toFixed(1)}" y2="${ry.toFixed(1)}" stroke="var(--accent)" stroke-width="3"/>` +
-      `<circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="4.6" fill="var(--accent)"/>` +
-      `<text x="${cx}" y="143" text-anchor="middle" font-size="9.5" fill="var(--ink2)">dashed = |z|=1 · A amber · B purple · R teal</text>`;
+      `<circle cx="${cx}" cy="${cy}" r="${rScale(1).toFixed(1)}" fill="none" stroke="var(--ink2)" stroke-width="0.9" stroke-dasharray="2.5 2.5"/>` +
+      `<line x1="${cx - maxR}" y1="${cy}" x2="${cx + maxR}" y2="${cy}" stroke="var(--line)" stroke-width="0.8"/>` +
+      `<line x1="${cx}" y1="${cy - maxR}" x2="${cx}" y2="${cy + maxR}" stroke="var(--line)" stroke-width="0.8"/>` +
+      `<line x1="${cx}" y1="${cy}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="var(--warn-ink, #b45309)" stroke-width="2.2"/>` +
+      `<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="3.2" fill="var(--warn-ink, #b45309)"/>` +
+      `<line x1="${cx}" y1="${cy}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="var(--cond-ink, #4f46e5)" stroke-width="2.2"/>` +
+      `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="3.2" fill="var(--cond-ink, #4f46e5)"/>` +
+      `<line x1="${cx}" y1="${cy}" x2="${rx.toFixed(1)}" y2="${ry.toFixed(1)}" stroke="var(--accent)" stroke-width="2.8"/>` +
+      `<circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="3.8" fill="var(--accent)"/>` +
+      `<text x="116" y="199" font-size="12" font-weight="700" fill="var(--accent)">Polar Mode — Radial SBP Line (ρ) + Wrap-Free Phase Circle (θ)</text>` +
+      `<text x="116" y="216" font-size="11.2" fill="var(--ink)" font-family="ui-monospace, monospace">A = ${sbp8FmtNum(res.rA)}∠${st.thA}°  ·  B = ${sbp8FmtNum(res.rB)}∠${st.thB}°  →  R = ${sbp8FmtNum(res.rR)}∠${res.thR}°</text>` +
+      `<text x="116" y="232" font-size="10.8" fill="var(--ink2)">Radial pins A, B, R slide on the main number line above while angles rotate on the unit circle (dashed = |z| = 1).</text>`;
   }
 
-  const barL = showPolar ? 88 : 112;
-  const barW = showPolar ? 430 : 576;
-  const leftW = xMir - barL;
-  const rightW = (barL + barW) - xMir;
-  const modeLabel = mode === "linear"
-    ? "Linear reading (add/sub = shift from center; ~x = −x)"
-    : (mode === "log"
-      ? "Log reading (mul/div = add/sub offsets from 1; ~x flips sign)"
-      : "Polar radial line (ρ around |z| = 1) + wrap-free phase angle θ");
-
-  return `<svg viewBox="0 0 780 152" role="img" aria-label="Interactive SBP number line showing A, B, and Result">` +
-    svgMarkerDefs([{ id: "nl-jump-arr", fill: "var(--accent)", size: 5.5, orient: "auto" }]) +
-    `<text x="${showPolar ? 286 : 390}" y="17" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${modeLabel}</text>` +
-    // Zero sentinel slot
-    `<rect x="18" y="64" width="40" height="28" rx="5" fill="var(--dim-bg)" stroke="var(--dim-bd)"/>` +
-    `<text x="38" y="82" text-anchor="middle" font-size="11" font-weight="700" fill="var(--dim-ink)">0</text>` +
-    // Main negative & positive number line bars
-    `<rect x="${barL}" y="64" width="${leftW.toFixed(1)}" height="28" rx="4" fill="var(--warn-bg)" stroke="var(--warn-bd)"/>` +
-    `<rect x="${xMir.toFixed(1)}" y="64" width="${rightW.toFixed(1)}" height="28" rx="4" fill="var(--accent-bg)" stroke="var(--accent-bd)"/>` +
-    `<line x1="${xMir.toFixed(1)}" y1="54" x2="${xMir.toFixed(1)}" y2="104" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/>` +
-    `<text x="${xMir.toFixed(1)}" y="116" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">mirror</text>` +
-    (mode !== "linear"
-      ? `<line x1="${xOne.toFixed(1)}" y1="58" x2="${xOne.toFixed(1)}" y2="100" stroke="var(--accent)" stroke-width="1.8"/>` +
-        `<text x="${xOne.toFixed(1)}" y="116" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">1 (ONE=192)</text>`
-      : `<text x="${(barL + leftW / 2).toFixed(1)}" y="116" text-anchor="middle" font-size="9.5" fill="var(--warn-ink)">negative (−126 … −1)</text>` +
-        `<text x="${(xMir + rightW / 2).toFixed(1)}" y="116" text-anchor="middle" font-size="9.5" fill="var(--accent)">positive (+1 … +126)</text>`) +
-    // Jump arc from A -> Result
-    (Math.abs(xR - xA) > 4
-      ? `<path d="M ${xA.toFixed(1)} 62 Q ${arcMid.toFixed(1)} ${arcY.toFixed(1)} ${xR.toFixed(1)} 62" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#nl-jump-arr)"/>`
-      : "") +
-    // Pin A (amber)
-    `<circle cx="${xA.toFixed(1)}" cy="78" r="6" fill="var(--warn-ink, #b45309)" stroke="var(--page)" stroke-width="1.5"/>` +
-    `<text x="${xA.toFixed(1)}" y="50" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--warn-ink, #b45309)">A</text>` +
-    // Pin B (indigo/cond)
-    `<circle cx="${xB.toFixed(1)}" cy="78" r="5.5" fill="var(--cond-ink, #4f46e5)" stroke="var(--page)" stroke-width="1.5"/>` +
-    `<text x="${xB.toFixed(1)}" y="135" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--cond-ink, #4f46e5)">B</text>` +
-    // Pin Result (teal)
-    `<circle cx="${xR.toFixed(1)}" cy="78" r="7" fill="var(--accent)" stroke="var(--page)" stroke-width="2"/>` +
-    `<text x="${xR.toFixed(1)}" y="37" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">R</text>` +
-    `<text x="18" y="146" font-size="9.5" fill="var(--ink2)">slot 0 = only zero · A=${cA} · B=${cB} · R=${cR}${res.sf && res.sf !== 1 ? " (rebased)" : ""}</text>` +
-    polarPanel +
-    `</svg>`;
+  return spanRect + flipArc + jumpArc +
+    // Stem lines into the bar + glowing pins at y = 117
+    `<line x1="${xA.toFixed(1)}" y1="${yTagA + 6}" x2="${xA.toFixed(1)}" y2="117" stroke="var(--warn-ink, #b45309)" stroke-width="1.6"/>` +
+    `<circle cx="${xA.toFixed(1)}" cy="117" r="6.5" fill="var(--warn-ink, #b45309)" stroke="var(--page)" stroke-width="2"/>` +
+    tagPill(xA, yTagA, "A", "var(--warn-ink, #b45309)", "var(--page)") +
+    `<line x1="${xB.toFixed(1)}" y1="117" x2="${xB.toFixed(1)}" y2="141" stroke="var(--cond-ink, #4f46e5)" stroke-width="1.6"/>` +
+    `<circle cx="${xB.toFixed(1)}" cy="117" r="6" fill="var(--cond-ink, #4f46e5)" stroke="var(--page)" stroke-width="2"/>` +
+    tagPill(xB, 146, "B", "var(--cond-ink, #4f46e5)", "var(--page)") +
+    `<line x1="${xR.toFixed(1)}" y1="${yTagR + 6}" x2="${xR.toFixed(1)}" y2="117" stroke="var(--accent)" stroke-width="2"/>` +
+    `<circle cx="${xR.toFixed(1)}" cy="117" r="8" fill="var(--accent)" stroke="var(--page)" stroke-width="2.2"/>` +
+    tagPill(xR, yTagR, "R", "var(--accent)", "var(--page)") +
+    polarBand;
 }
 
 function computeNlDemo(mode, op, st) {
@@ -426,18 +437,33 @@ function computeNlDemo(mode, op, st) {
   return { code: pk.code, sf: pk.sf, rA, rB, rR, thR, eq, how };
 }
 
-function mountNlDemo(container) {
-  if (!container) return;
+function mountNlDemo(heroSvg, container) {
+  if (!heroSvg || !container) return;
+  const overlay = heroSvg.querySelector("#sbp-hero-overlay");
+  const boxLin  = heroSvg.querySelector("#sbp-box-lin");
+  const boxLog  = heroSvg.querySelector("#sbp-box-log");
   const st = {
     mode: "log",
     op: "mul",
-    cA: 224,   // +4 in log (+97 in linear)
-    cB: 208,   // +2 in log (+81 in linear)
+    cA: 224,   // +4 in log
+    cB: 208,   // +2 in log
     rhoA: 208, // r = 2
     thA: 45,
     rhoB: 216, // r = 2.83
     thB: 60
   };
+
+  function paintHero(res) {
+    if (overlay) overlay.innerHTML = renderHeroOverlay(st.mode, st.op, st, res);
+    if (boxLin) {
+      boxLin.setAttribute("stroke", st.mode === "linear" ? "var(--accent)" : "var(--line)");
+      boxLin.setAttribute("stroke-width", st.mode === "linear" ? "1.8" : "1.2");
+    }
+    if (boxLog) {
+      boxLog.setAttribute("stroke", st.mode === "log" ? "var(--accent)" : "var(--line)");
+      boxLog.setAttribute("stroke-width", st.mode === "log" ? "1.8" : "1.2");
+    }
+  }
 
   function wireTabList(el, onPick) {
     el.addEventListener("keydown", (e) => {
@@ -497,13 +523,13 @@ function mountNlDemo(container) {
       ? document.activeElement.getAttribute("role")
       : null;
 
+    paintHero(res);
+
     container.innerHTML =
       `<div class="sbp-nl-head">` +
-      `<div class="sbp-nl-title">Try the Number Line Live (Linear · Log · Polar)</div>` +
       `<div class="sbp-nl-tabs sbp-nl-modes" role="tablist" aria-label="Number line mode">${modeTabs}</div>` +
-      `</div>` +
       `<div class="sbp-nl-tabs sbp-nl-ops" role="tablist" aria-label="Operation">${opTabs}</div>` +
-      `<div class="sbp-nl-viz">${renderNlDemoSvg(st.mode, st.op, st, res)}</div>` +
+      `</div>` +
       `<div class="sbp-nl-sliders">${slidersHtml}</div>` +
       `<div class="sbp-nl-readout" aria-live="polite">` +
       `<div class="sbp-nl-eq">${res.eq}</div>` +
@@ -548,7 +574,7 @@ function mountNlDemo(container) {
 
     function updateFast() {
       const r2 = computeNlDemo(st.mode, st.op, st);
-      container.querySelector(".sbp-nl-viz").innerHTML = renderNlDemoSvg(st.mode, st.op, st, r2);
+      paintHero(r2);
       container.querySelector(".sbp-nl-eq").textContent = r2.eq;
       container.querySelector(".sbp-nl-how").textContent = r2.how;
       if (st.mode === "polar") {
@@ -613,21 +639,10 @@ export function renderHome() {
     `<strong>Core Duality</strong> (<a href="engine/P00F_TwoReadings.v"><code>P00F_TwoReadings.v</code></a> · <a href="riscv/sbp_rtl/sbp_mirror_adder_lowered.v"><code>sbp_mirror_adder_lowered.v</code></a> · <a href="sdk/ml/sbp_ai_kernel.h"><code>sbp_ai_kernel.h</code></a>): ` +
     `<code>geo d = exp(lnB·d/Q)</code> (add = multiply, <code>~d</code> = reciprocal) &nbsp;|&nbsp; <code>off d = lnB·d/Q</code> (add = add, <code>~d</code> = negate). Arbitrary reals quantize to the grid.` +
     `</div>` +
-    `<figure class="sbp-hero-fig">${svgSbpLine()}` +
-    `<figcaption><strong>Figure 1.</strong> Symmetric mirror word line. Flipping every bit swaps negative and positive partners (and −∞ ↔ +∞), leaving 0 and undefined values fixed.</figcaption>` +
-    `</figure>` +
+    `<section class="sbp-hero-interactive" aria-label="Interactive SBP number line">` +
+    `<div class="sbp-hero-stage">${svgSbpLine()}</div>` +
     `<div id="sbp-nl-demo" class="sbp-nl-demo"></div>` +
-    `<h2 id="home-benchmarks">Measured Performance (Single Laptop CPU Core — Zero Floats)</h2>` +
-    `<p class="sub" style="margin:0 0 10px">Every test below runs on plain whole-number integer math (no floating-point unit or GPU), benchmarked head-to-head against PyTorch and llama.cpp on an AMD Ryzen laptop.</p>` +
-    `<div class="tbl-wrap"><table><thead><tr><th>Real-World AI Workload</th><th>SBP Result</th><th>Compared Against</th><th>Why It Matters</th></tr></thead><tbody>` +
-    `<tr><td><strong>Word-Position Tracking</strong><br><small style="color:var(--ink2)">Rotary attention in LLMs</small></td><td><strong>76× – 153× faster</strong></td><td>PyTorch</td><td>Angles wrap cleanly as whole numbers with zero drift</td></tr>` +
-    `<tr><td><strong>Next-Word Probability Scoring</strong><br><small style="color:var(--ink2)">Softmax over token scores</small></td><td><strong>2.5× – 2.7× faster</strong></td><td>llama.cpp &amp; PyTorch</td><td>Pure whole-number math — no lookup tables or floats</td></tr>` +
-    `<tr><td><strong>Neural Layer Activations</strong><br><small style="color:var(--ink2)">Non-linear gating (SiLU)</small></td><td><strong>1.6× – 4.8× faster</strong></td><td>llama.cpp &amp; PyTorch</td><td>Runs without floating-point hardware</td></tr>` +
-    `<tr><td><strong>Packed Matrix Math (Polar Mode)</strong><br><small style="color:var(--ink2)">Log-polar multiply-accumulate</small></td><td><strong>48× – 109× faster</strong></td><td>llama.cpp &amp; PyTorch</td><td>Turns multiplies into additions in log-polar form</td></tr>` +
-    `<tr><td><strong>Standard 4-Bit Matrix Math</strong><br><small style="color:var(--ink2)">Linear-domain full carry</small></td><td><strong>1.08× faster</strong> (on par)</td><td>llama.cpp 4-bit</td><td>Matches optimized 4-bit CPU kernels using zero floats</td></tr>` +
-    `<tr><td><strong>Full 0.5B LLM (Qwen2.5, all 4-bit)</strong><br><small style="color:var(--ink2)">4,000-word WikiText-2 test</small></td><td><strong>3.55× smaller (265 MB)</strong><br><strong>2.9× – 6.2× faster</strong> output head</td><td>FP16 &amp; Full 4-bit head</td><td>Runs cleanly where pure 4-bit llama.cpp produces <code>NaN</code>; adaptive CNN head matches 100% of top-1 words (2,295/2,295)</td></tr>` +
-    `</tbody></table></div>` +
-    `<p class="legend" style="margin:6px 0 14px">Measured on 1 CPU core of an AMD Ryzen 5 PRO 5675U laptop (no GPU). <a href="sdk.html#universal-report">Full engineering benchmarks &amp; charts →</a></p>` +
+    `</section>` +
     `<h2>One Core, Many Domains</h2>` +
     `<div class="tour-grid">` +
     entry("sbp-finances.html", "Silicon IP &amp; Unit Economics", "Consolidate INT ALU, FPU, mul/div, and trig into one 0-DSP core. Inspect RISC-V integration tiers, 4×4 systolic tiles, and published semiconductor IP licensing economics.") +
@@ -655,7 +670,7 @@ export function renderHome() {
     `</div>` +
     `</section>` +
     `</article>`;
-  mountNlDemo(host.querySelector("#sbp-nl-demo"));
+  mountNlDemo(host.querySelector("#sbp-hero-svg"), host.querySelector("#sbp-nl-demo"));
   math(host);
 }
 
