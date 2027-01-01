@@ -11,9 +11,9 @@
  *    - [P07C_TTMetalTiles]
  *  Verified with Rocq Prover 9.1.1. *)
 
-From Stdlib Require Import ZArith.
-From SBP Require Import P00F_TwoReadings P00H_SignMirrorPlane
-                        P00J_PolarMirrorCylinder P09B_AICylinders
+From Stdlib Require Import ZArith Lia.
+From SBP Require Import P00A_WordStructure P00E_NumberLineOps P00F_TwoReadings
+                        P00H_SignMirrorPlane P00J_PolarMirrorCylinder
                         P07C_TTMetalTiles.
 
 Open Scope Z_scope.
@@ -26,16 +26,26 @@ Section P07D_FalconCompose.
   Hypothesis HWr : 3 <= Wr.
   Hypothesis HWt : 2 <= Wt.
 
+  Definition falcon_msb : Z := W.msb I L.
+  Definition falcon_one : Z := W.one I L.
+  Definition falcon_gap : Z := falcon_one - falcon_msb.
+  Definition falcon_off_to_geo (a : Z) : Z := a + falcon_gap.
+  Definition falcon_geo_to_off (a : Z) : Z := a - falcon_gap.
+  Definition falcon_geo_sqrt (a : Z) : Z := falcon_one + (a - falcon_one) / 2.
+  Definition falcon_geo_sq   (a : Z) : Z := madd I L a a.
+
   (** Inherited Falcon Signer laws (mirror gap, domain switch, +/-Q rebase,
       exact log-domain halving sqrt, Polar FFT root rotation & conjugate). *)
   Definition falcon_signer_two_readings_gap :=
     tt_tile_two_readings_gap I L.
 
-  Definition falcon_signer_switch_off_to_geo :=
-    ai_switch_roundtrip_off I L.
+  Theorem falcon_signer_switch_off_to_geo : forall a,
+    falcon_geo_to_off (falcon_off_to_geo a) = a.
+  Proof. intros a; unfold falcon_geo_to_off, falcon_off_to_geo; lia. Qed.
 
-  Definition falcon_signer_switch_geo_to_off :=
-    ai_switch_roundtrip_geo I L.
+  Theorem falcon_signer_switch_geo_to_off : forall a,
+    falcon_off_to_geo (falcon_geo_to_off a) = a.
+  Proof. intros a; unfold falcon_off_to_geo, falcon_geo_to_off; lia. Qed.
 
   Definition falcon_signer_rebase_hi :=
     tt_rebase_hi_preserves_val.
@@ -43,8 +53,16 @@ Section P07D_FalconCompose.
   Definition falcon_signer_rebase_lo :=
     tt_rebase_lo_preserves_val.
 
-  Definition falcon_signer_sqrt_exact :=
-    ai_rmsnorm_sqrt_sq_exact I L.
+  Theorem falcon_signer_sqrt_exact : forall a,
+    (a - falcon_one) mod 2 = 0 ->
+    falcon_geo_sq (falcon_geo_sqrt a) = a.
+  Proof.
+    intros a Heven.
+    unfold falcon_geo_sq, falcon_geo_sqrt, falcon_one, madd, line_add,
+           P00_NumberLine.omul_raw in *.
+    pose proof (Z.div_exact (a - W.one I L) 2 ltac:(lia)) as Hde.
+    apply Hde in Heven; lia.
+  Qed.
 
   Definition falcon_signer_fft_preserves_rho :=
     tt_polar_turn_preserves_rho Wt.

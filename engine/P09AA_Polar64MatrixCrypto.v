@@ -16,17 +16,34 @@
  *  zero [R], zero [Classical], zero floating-point.
  *  Verified with Coq / Rocq Prover 9.1.1. *)
 
-From Stdlib Require Import ZArith List Lia.
+From Stdlib Require Import ZArith List Lia Bool.
 From SBP Require Import
   P00H_SignMirrorPlane
   P00J_PolarMirrorCylinder
-  P09A_CommonSBPKernel
-  P09Z_ExtractedBaseMatmul
   P07E_NTRUDiscreteGaussian
   P07I_MLKEMCylinder.
 
 Import ListNotations.
 Open Scope Z_scope.
+
+(* Local crypto format & complex-base descriptors (self-contained, zero ML deps). *)
+Record sbp_kfmt : Type := mk_kfmt {
+  kf_msb       : Z;
+  kf_one       : Z;
+  kf_q         : Z;
+  kf_mask      : Z;
+  kf_top       : Z;
+  kf_phase_mod : Z;
+  kf_signed    : bool
+}.
+
+Record cbase : Type := mk_cbase {
+  cb_re : Z;
+  cb_im : Z
+}.
+
+Definition cb_scale (b : cbase) (s : Z) : cbase :=
+  mk_cbase (cb_re b * s) (cb_im b * s).
 
 (* ========================================================================= *)
 (* 1. Polar64 Base & Complex-Base Extraction (P00J + P09Z)                   *)
@@ -165,8 +182,8 @@ Proof.
   pose proof (kem_encode_decode_with_noise m
     (dot_z (map p64_rho e) (map p64_rho r) + e2 -
      dot_z (map p64_rho s) (map p64_rho e1)) Hm Hnoise) as Hdec.
-  unfold kem_decode_bit, kem_mod in Hdec.
-  rewrite kem_add_eq_mod, Zmod_mod in Hdec.
+  unfold kem_decode_bit, kem_mod, kem_add in Hdec.
+  rewrite Zmod_mod in Hdec.
   exact Hdec.
 Qed.
 
