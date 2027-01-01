@@ -614,35 +614,23 @@ function mountNlDemo(heroSvg, container) {
   render();
 }
 
-/** Landing page: crisp, zero-fluff overview of SBP, core duality, benchmarks, domains, and licensing. */
+/** Landing page: crisp, zero-fluff overview of SBP, interactive number line, domains, and licensing. */
 export function renderHome() {
-  const kpi = (v, l, sub) => `<div class="stat"><b>${v}</b><span>${l}</span><small>${sub}</small></div>`;
   const entry = (href, t, d) => `<a class="entry" href="${href}"><h3>${t}</h3><p>${d}</p></a>`;
   const host = $("#v-home");
   host.innerHTML = `<article class="doc">` +
     `<div class="kicker">SBP · Sign By Position · Verified in Rocq 9.1.1</div>` +
     `<h1>One Integer Core for Log, Complex &amp; Polar Math.</h1>` +
-    `<p class="lead">SBP replaces separate INT ALU, FPU, mul/div, and trig units with one offset-binary integer adder (4–64 bit). One bitwise flip gives negation (linear), reciprocal (log), or conjugate (polar) — compiled from Rocq 9.1.1 to Verilog RTL, Falcon-512, and 7-language SDKs.</p>` +
+    `<section class="sbp-hero-interactive" aria-label="Interactive SBP number line">` +
+    `<div class="sbp-hero-stage">${svgSbpLine()}</div>` +
+    `<div id="sbp-nl-demo" class="sbp-nl-demo"></div>` +
+    `</section>` +
+    `<p class="lead">SBP replaces separate INT ALU, FPU, mul/div, and trig units with one offset-binary integer adder (4–64 bit).</p>` +
     `<div class="paper-acts">` +
     `<a class="pdf-go" href="sbp-finances.html">IP Economics &amp; Cost Model →</a>` +
     `<a class="paper-pill" href="sdk.html">SDK Quickstart</a>` +
     `<a class="paper-pill" href="try.html">Live Sandbox (6 × 4)</a>` +
     `</div>` +
-    `<div class="scope-badge" style="margin:6px 0 12px">Eval: 30d SW / 90d RTL (separate agreement + NDA) · <strong>Patent pending</strong> · <a href="mailto:info@threetwoimc.com?subject=SBP%20Commercial%20%2F%20Eval%20License%20Inquiry">info@threetwoimc.com</a> · FPGA cells measured; ASIC PPA pending</div>` +
-    `<div class="stats bench-kpis">` +
-    kpi("1 Unified Core", "Replaces 4 math blocks", "INT, log, complex &amp; polar on one 4–64b adder (SBP4–64, Polar4–16)") +
-    kpi("0 DSP / 0 BRAM", "Multiplier-free RTL", "2,276 FPGA cells for a 34-op RV32 ALU swap (no DSP48/BRAM)") +
-    kpi("7 Languages", "Bit-exact SDK &amp; 12 KB WASM", "C, C++, Rust, Go, Java, JS, WebGPU — zero floats, zero LUTs") +
-    kpi(`${DATA.modules.length} Verified Modules`, "Machine-checked in Rocq 9.1.1", "0 Admitted in engine/ — extracts to C, OCaml &amp; Verilog") +
-    `</div>` +
-    `<div class="box" style="margin:12px 0 16px;padding:10px 14px;font-size:13px">` +
-    `<strong>Core Duality</strong> (<a href="engine/P00F_TwoReadings.v"><code>P00F_TwoReadings.v</code></a> · <a href="riscv/sbp_rtl/sbp_mirror_adder_lowered.v"><code>sbp_mirror_adder_lowered.v</code></a> · <a href="sdk/ml/sbp_ai_kernel.h"><code>sbp_ai_kernel.h</code></a>): ` +
-    `<code>geo d = exp(lnB·d/Q)</code> (add = multiply, <code>~d</code> = reciprocal) &nbsp;|&nbsp; <code>off d = lnB·d/Q</code> (add = add, <code>~d</code> = negate). Arbitrary reals quantize to the grid.` +
-    `</div>` +
-    `<section class="sbp-hero-interactive" aria-label="Interactive SBP number line">` +
-    `<div class="sbp-hero-stage">${svgSbpLine()}</div>` +
-    `<div id="sbp-nl-demo" class="sbp-nl-demo"></div>` +
-    `</section>` +
     `<h2>One Core, Many Domains</h2>` +
     `<div class="tour-grid">` +
     entry("sbp-finances.html", "Silicon IP &amp; Unit Economics", "Consolidate INT ALU, FPU, mul/div, and trig into one 0-DSP core. Inspect RISC-V integration tiers, 4×4 systolic tiles, and published semiconductor IP licensing economics.") +
