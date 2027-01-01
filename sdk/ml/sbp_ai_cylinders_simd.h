@@ -333,6 +333,366 @@ static inline uint32_t sbp_ai_softmax_accum_n(const sbp_ai_fmt_t *f, uint32_t su
     return sum_off;
 }
 
+/* 6b. Canonical Unified P09B Mirror-Offset Softmax (ONE implementation for ALL of sdk/ml/)
+ *     Pure P00F/P09B: ai_softmax_shift on MSB -> off->geo (+gap) -> vadd accum on MSB ->
+ *     off->geo (+gap) -> ai_geo_div on ONE. Zero exp(), zero log(), zero corr(), zero float! */
+
+/* Canonical SBP8 Softmax (8-bit working format; AVX2 32-lane max + 8-lane shift/accum/norm) */
+static inline void sbp_ai_softmax_sbp8_n(const uint8_t *logits, uint8_t *probs,
+                                         size_t n, int32_t *beta) {
+    if (n == 0u) return;
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp8();
+    uint32_t max_w = (uint32_t)logits[0];
+    size_t mi = 1u;
+#if defined(__AVX2__)
+    if (n >= 32u) {
+        __m256i vmax = _mm256_loadu_si256((const __m256i *)(const void *)logits);
+        for (mi = 32u; mi + 32u <= n; mi += 32u)
+            vmax = _mm256_max_epu8(vmax, _mm256_loadu_si256((const __m256i *)(const void *)(logits + mi)));
+        __m128i m = _mm_max_epu8(_mm256_castsi256_si128(vmax), _mm256_extracti128_si256(vmax, 1));
+        m = _mm_max_epu8(m, _mm_srli_si128(m, 8));
+        m = _mm_max_epu8(m, _mm_srli_si128(m, 4));
+        m = _mm_max_epu8(m, _mm_srli_si128(m, 2));
+        m = _mm_max_epu8(m, _mm_srli_si128(m, 1));
+        max_w = (uint32_t)(uint8_t)_mm_cvtsi128_si32(m);
+    }
+#endif
+    for (; mi < n; ++mi) if (logits[mi] > max_w) max_w = logits[mi];
+
+    uint32_t sum_off = f.msb;
+    size_t i = 0u;
+#if defined(__AVX2__)
+    if (!sbp_ai_is_sentinel(&f, max_w)) {
+        const __m256i v_msb    = _mm256_set1_epi32((int32_t)f.msb);
+        const __m256i v_2mp_m2 = _mm256_set1_epi32((int32_t)(f.mask - 1u));
+        const __m256i v_nb     = _mm256_set1_epi32((int32_t)(f.mask - max_w));
+        const __m256i v_gap    = _mm256_set1_epi32((int32_t)f.gap);
+        const __m256i v_top    = _mm256_set1_epi32((int32_t)f.top);
+        const __m256i v_top1   = _mm256_set1_epi32((int32_t)f.top + 1);
+        const __m256i v_lo     = _mm256_set1_epi32(2);
+        const __m256i v_zero   = _mm256_setzero_si256();
+        __m256i vdisp = v_zero;
+        for (; i + 8u <= n; i += 8u) {
+            __m256i vx   = _mm256_cvtepu8_epi32(_mm_loadl_epi64((const __m128i *)(const void *)(logits + i)));
+            __m256i sent = _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, vx), _mm256_cmpgt_epi32(vx, v_top));
+            __m256i sh_w = sbp_vadd_i32_avx2(v_msb, v_2mp_m2, vx, v_nb);
+            __m256i oob  = _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, sh_w), _mm256_cmpgt_epi32(sh_w, v_top));
+            if (_mm256_movemask_epi8(_mm256_or_si256(sent, oob)) == 0) {
+                __m256i vg  = _mm256_add_epi32(sh_w, v_gap);
+                __m256i ok  = _mm256_andnot_si256(_mm256_cmpgt_epi32(v_msb, vg), _mm256_cmpgt_epi32(v_top1, vg));
+                vg = _mm256_and_si256(vg, ok);
+                __m128i p16 = _mm_packus_epi32(_mm256_castsi256_si128(vg), _mm256_extracti128_si256(vg, 1));
+                __m128i p8  = _mm_packus_epi16(p16, p16);
+                _mm_storel_epi64((__m128i *)(void *)(probs + i), p8);
+                __m256i dg  = _mm256_and_si256(_mm256_sub_epi32(vg, v_msb), ok);
+                vdisp = _mm256_add_epi32(vdisp, _mm256_and_si256(dg, _mm256_cmpgt_epi32(dg, v_zero)));
+            } else {
+                for (size_t k = 0u; k < 8u; ++k) {
+                    uint32_t d = sbp_ai_softmax_shift(&f, (uint32_t)logits[i + k], max_w);
+                    uint32_t g = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)d);
+                    if (g < f.msb || g > f.top) g = 0u;
+                    probs[i + k] = (uint8_t)g;
+                    sum_off = sbp_ai_softmax_accum(&f, sum_off, g, beta);
+                }
+            }
+        }
+        int32_t d_sum = sbp_hsum_i32(vdisp);
+        if (d_sum > 0) {
+            if (sum_off >= f.msb && sum_off + (uint32_t)d_sum <= f.top) {
+                sum_off += (uint32_t)d_sum;
+            } else {
+                sum_off = f.msb;
+                for (size_t k = 0u; k < i; ++k) sum_off = sbp_ai_softmax_accum(&f, sum_off, (uint32_t)probs[k], beta);
+            }
+        }
+    }
+#endif
+    for (; i < n; ++i) {
+        uint32_t d = sbp_ai_softmax_shift(&f, (uint32_t)logits[i], max_w);
+        uint32_t g = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)d);
+        if (g < f.msb || g > f.top) g = 0u;
+        probs[i] = (uint8_t)g;
+        sum_off = sbp_ai_softmax_accum(&f, sum_off, g, beta);
+    }
+
+    uint32_t sum_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)sum_off);
+    size_t m = 0u;
+#if defined(__AVX2__)
+    if (!sbp_ai_is_sentinel(&f, sum_geo) && sum_geo >= f.msb) {
+        const __m256i v_sg   = _mm256_set1_epi32((int32_t)sum_geo);
+        const __m256i v_one  = _mm256_set1_epi32((int32_t)f.one);
+        const __m256i v_msb  = _mm256_set1_epi32((int32_t)f.msb);
+        const __m256i v_top  = _mm256_set1_epi32((int32_t)f.top);
+        const __m256i v_zero = _mm256_setzero_si256();
+        for (; m + 8u <= n; m += 8u) {
+            __m256i vp   = _mm256_cvtepu8_epi32(_mm_loadl_epi64((const __m128i *)(const void *)(probs + m)));
+            __m256i is_z = _mm256_cmpeq_epi32(vp, v_zero);
+            __m256i raw  = _mm256_add_epi32(_mm256_sub_epi32(vp, v_sg), v_one);
+            __m256i oob  = _mm256_andnot_si256(is_z, _mm256_or_si256(_mm256_cmpgt_epi32(v_msb, raw),
+                                                                     _mm256_cmpgt_epi32(raw, v_top)));
+            if (_mm256_movemask_epi8(oob) == 0) {
+                __m256i res = _mm256_andnot_si256(is_z, raw);
+                __m128i p16 = _mm_packus_epi32(_mm256_castsi256_si128(res), _mm256_extracti128_si256(res, 1));
+                __m128i p8  = _mm_packus_epi16(p16, p16);
+                _mm_storel_epi64((__m128i *)(void *)(probs + m), p8);
+            } else {
+                for (size_t k = 0u; k < 8u; ++k)
+                    probs[m + k] = (uint8_t)sbp_ai_softmax_norm(&f, (uint32_t)probs[m + k], sum_geo, beta);
+            }
+        }
+    }
+#endif
+    for (; m < n; ++m)
+        probs[m] = (uint8_t)sbp_ai_softmax_norm(&f, (uint32_t)probs[m], sum_geo, beta);
+}
+
+/* Canonical SBP16 Softmax (with optional attention sink; same P09B mirror-offset core) */
+static inline void sbp_ai_softmax_u16_n(const uint16_t *logits, uint16_t *probs,
+                                        size_t n, int has_sink, uint16_t sink_score,
+                                        int32_t *beta) {
+    if (n == 0u) return;
+    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
+    uint32_t max_w = has_sink ? (uint32_t)sink_score : (uint32_t)logits[0];
+    size_t mi = has_sink ? 0u : 1u;
+#if defined(__AVX2__)
+    if (n >= 16u) {
+        __m256i vmax = _mm256_loadu_si256((const __m256i *)(const void *)logits);
+        for (mi = 16u; mi + 16u <= n; mi += 16u)
+            vmax = _mm256_max_epu16(vmax, _mm256_loadu_si256((const __m256i *)(const void *)(logits + mi)));
+        __m128i r = _mm_max_epu16(_mm256_castsi256_si128(vmax), _mm256_extracti128_si256(vmax, 1));
+        r = _mm_max_epu16(r, _mm_srli_si128(r, 8));
+        r = _mm_max_epu16(r, _mm_srli_si128(r, 4));
+        r = _mm_max_epu16(r, _mm_srli_si128(r, 2));
+        uint32_t mv = (uint32_t)(uint16_t)_mm_cvtsi128_si32(r);
+        if (mv > max_w) max_w = mv;
+    }
+#endif
+    for (; mi < n; ++mi) if (logits[mi] > max_w) max_w = logits[mi];
+
+    uint32_t sg = 0u;
+    uint32_t sum_off = f.msb;
+    if (has_sink) {
+        uint32_t sd = sbp_ai_softmax_shift(&f, (uint32_t)sink_score, max_w);
+        sg = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)sd);
+        if (sg < f.msb || sg > f.top) sg = 0u;
+        sum_off = sbp_ai_softmax_accum(&f, f.msb, sg, beta);
+    }
+
+    size_t i = 0u;
+#if defined(__AVX2__)
+    if (!sbp_ai_is_sentinel(&f, max_w)) {
+        const __m256i v_msb    = _mm256_set1_epi32((int32_t)f.msb);
+        const __m256i v_2mp_m2 = _mm256_set1_epi32((int32_t)(f.mask - 1u));
+        const __m256i v_nb     = _mm256_set1_epi32((int32_t)(f.mask - max_w));
+        const __m256i v_gap    = _mm256_set1_epi32((int32_t)f.gap);
+        const __m256i v_top    = _mm256_set1_epi32((int32_t)f.top);
+        const __m256i v_top1   = _mm256_set1_epi32((int32_t)f.top + 1);
+        const __m256i v_lo     = _mm256_set1_epi32(2);
+        const __m256i v_zero   = _mm256_setzero_si256();
+        __m256i vdisp = v_zero;
+        for (; i + 8u <= n; i += 8u) {
+            __m256i vx   = _mm256_cvtepu16_epi32(_mm_loadu_si128((const __m128i *)(const void *)(logits + i)));
+            __m256i sent = _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, vx), _mm256_cmpgt_epi32(vx, v_top));
+            __m256i sh_w = sbp_vadd_i32_avx2(v_msb, v_2mp_m2, vx, v_nb);
+            __m256i oob  = _mm256_or_si256(_mm256_cmpgt_epi32(v_lo, sh_w), _mm256_cmpgt_epi32(sh_w, v_top));
+            if (_mm256_movemask_epi8(_mm256_or_si256(sent, oob)) == 0) {
+                __m256i vg  = _mm256_add_epi32(sh_w, v_gap);
+                __m256i ok  = _mm256_andnot_si256(_mm256_cmpgt_epi32(v_msb, vg), _mm256_cmpgt_epi32(v_top1, vg));
+                vg = _mm256_and_si256(vg, ok);
+                __m128i p16 = _mm_packus_epi32(_mm256_castsi256_si128(vg), _mm256_extracti128_si256(vg, 1));
+                _mm_storeu_si128((__m128i *)(void *)(probs + i), p16);
+                __m256i dg  = _mm256_and_si256(_mm256_sub_epi32(vg, v_msb), ok);
+                vdisp = _mm256_add_epi32(vdisp, _mm256_and_si256(dg, _mm256_cmpgt_epi32(dg, v_zero)));
+            } else {
+                for (size_t k = 0u; k < 8u; ++k) {
+                    uint32_t d = sbp_ai_softmax_shift(&f, (uint32_t)logits[i + k], max_w);
+                    uint32_t g = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)d);
+                    if (g < f.msb || g > f.top) g = 0u;
+                    probs[i + k] = (uint16_t)g;
+                    sum_off = sbp_ai_softmax_accum(&f, sum_off, g, beta);
+                }
+            }
+        }
+        int32_t d_sum = sbp_hsum_i32(vdisp);
+        if (d_sum > 0) {
+            if (sum_off >= f.msb && sum_off + (uint32_t)d_sum <= f.top) {
+                sum_off += (uint32_t)d_sum;
+            } else {
+                sum_off = has_sink ? sbp_ai_softmax_accum(&f, f.msb, sg, beta) : f.msb;
+                for (size_t k = 0u; k < i; ++k) sum_off = sbp_ai_softmax_accum(&f, sum_off, (uint32_t)probs[k], beta);
+            }
+        }
+    }
+#endif
+    for (; i < n; ++i) {
+        uint32_t d = sbp_ai_softmax_shift(&f, (uint32_t)logits[i], max_w);
+        uint32_t g = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)d);
+        if (g < f.msb || g > f.top) g = 0u;
+        probs[i] = (uint16_t)g;
+        sum_off = sbp_ai_softmax_accum(&f, sum_off, g, beta);
+    }
+
+    uint32_t sum_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)sum_off);
+    size_t m = 0u;
+#if defined(__AVX2__)
+    if (!sbp_ai_is_sentinel(&f, sum_geo) && sum_geo >= f.msb) {
+        const __m256i v_sg   = _mm256_set1_epi32((int32_t)sum_geo);
+        const __m256i v_one  = _mm256_set1_epi32((int32_t)f.one);
+        const __m256i v_msb  = _mm256_set1_epi32((int32_t)f.msb);
+        const __m256i v_top  = _mm256_set1_epi32((int32_t)f.top);
+        const __m256i v_zero = _mm256_setzero_si256();
+        for (; m + 8u <= n; m += 8u) {
+            __m256i vp   = _mm256_cvtepu16_epi32(_mm_loadu_si128((const __m128i *)(const void *)(probs + m)));
+            __m256i is_z = _mm256_cmpeq_epi32(vp, v_zero);
+            __m256i raw  = _mm256_add_epi32(_mm256_sub_epi32(vp, v_sg), v_one);
+            __m256i oob  = _mm256_andnot_si256(is_z, _mm256_or_si256(_mm256_cmpgt_epi32(v_msb, raw),
+                                                                     _mm256_cmpgt_epi32(raw, v_top)));
+            if (_mm256_movemask_epi8(oob) == 0) {
+                __m256i res = _mm256_andnot_si256(is_z, raw);
+                __m128i p16 = _mm_packus_epi32(_mm256_castsi256_si128(res), _mm256_extracti128_si256(res, 1));
+                _mm_storeu_si128((__m128i *)(void *)(probs + m), p16);
+            } else {
+                for (size_t k = 0u; k < 8u; ++k)
+                    probs[m + k] = (uint16_t)sbp_ai_softmax_norm(&f, (uint32_t)probs[m + k], sum_geo, beta);
+            }
+        }
+    }
+#endif
+    for (; m < n; ++m)
+        probs[m] = (uint16_t)sbp_ai_softmax_norm(&f, (uint32_t)probs[m], sum_geo, beta);
+}
+
+/* Canonical unpacked uint32_t-lane P09B Softmax (SBP8 or SBP16 via sbp_ai_fmt_t) */
+static inline void sbp_ai_softmax_n(const sbp_ai_fmt_t *f, const uint32_t *logits,
+                                    uint32_t *probs, size_t n, int32_t *beta) {
+    if (n == 0u) return;
+    uint32_t max_w = logits[0];
+    size_t i = 1u;
+#if defined(__AVX2__)
+    if (n >= 8u) {
+        __m256i vmax = _mm256_loadu_si256((const __m256i *)(const void *)logits);
+        for (i = 8u; i + 8u <= n; i += 8u)
+            vmax = _mm256_max_epu32(vmax, _mm256_loadu_si256((const __m256i *)(const void *)(logits + i)));
+        uint32_t vmax_s = sbp_hmax_u32(vmax);
+        if (vmax_s > max_w) max_w = vmax_s;
+    }
+#elif defined(__wasm_simd128__)
+    if (n >= 4u) {
+        v128_t vmax = wasm_v128_load(logits);
+        for (i = 4u; i + 4u <= n; i += 4u)
+            vmax = wasm_u32x4_max(vmax, wasm_v128_load(logits + i));
+        uint32_t m0 = wasm_u32x4_extract_lane(vmax, 0), m1 = wasm_u32x4_extract_lane(vmax, 1);
+        uint32_t m2 = wasm_u32x4_extract_lane(vmax, 2), m3 = wasm_u32x4_extract_lane(vmax, 3);
+        if (m0 > max_w) max_w = m0;
+        if (m1 > max_w) max_w = m1;
+        if (m2 > max_w) max_w = m2;
+        if (m3 > max_w) max_w = m3;
+    }
+#endif
+    for (; i < n; ++i) if (logits[i] > max_w) max_w = logits[i];
+
+    sbp_ai_softmax_shift_n(f, logits, max_w, probs, n);
+
+    uint32_t sum_off = f->msb;
+    size_t j = 0u;
+#if defined(__AVX2__)
+    const __m256i v_gap  = _mm256_set1_epi32((int32_t)f->gap);
+    const __m256i v_msb  = _mm256_set1_epi32((int32_t)f->msb);
+    const __m256i v_top  = _mm256_set1_epi32((int32_t)f->top);
+    const __m256i v_one  = _mm256_set1_epi32((int32_t)f->one);
+    const __m256i v_zero = _mm256_setzero_si256();
+    const __m256i v_top1 = _mm256_add_epi32(v_top, _mm256_set1_epi32(1));
+    __m256i vdisp = v_zero;
+    for (; j + 8u <= n; j += 8u) {
+        __m256i vd = _mm256_loadu_si256((const __m256i *)(const void *)(probs + j));
+        __m256i vg = _mm256_add_epi32(vd, v_gap);
+        __m256i ok = _mm256_andnot_si256(_mm256_cmpgt_epi32(v_msb, vg), _mm256_cmpgt_epi32(v_top1, vg));
+        vg = _mm256_and_si256(vg, ok);
+        _mm256_storeu_si256((__m256i *)(void *)(probs + j), vg);
+        __m256i dg = _mm256_and_si256(_mm256_sub_epi32(vg, v_msb), ok);
+        vdisp = _mm256_add_epi32(vdisp, _mm256_and_si256(dg, _mm256_cmpgt_epi32(dg, v_zero)));
+    }
+    int32_t disp_acc = sbp_hsum_i32(vdisp);
+    if (disp_acc != 0) {
+        int32_t sw = (int32_t)f->msb + disp_acc;
+        if (sw > (int32_t)f->top) sw = (int32_t)f->top;
+        sum_off = sbp_ai_lin_add(f, sum_off, (uint32_t)sw, beta);
+    }
+#elif defined(__wasm_simd128__)
+    const v128_t v_gap  = wasm_i32x4_splat((int32_t)f->gap);
+    const v128_t v_msb  = wasm_i32x4_splat((int32_t)f->msb);
+    const v128_t v_top1 = wasm_i32x4_splat((int32_t)f->top + 1);
+    const v128_t v_one  = wasm_i32x4_splat((int32_t)f->one);
+    const v128_t v_zero = wasm_i32x4_splat(0);
+    v128_t vdisp = v_zero;
+    for (; j + 4u <= n; j += 4u) {
+        v128_t vd = wasm_v128_load(probs + j);
+        v128_t vg = wasm_i32x4_add(vd, v_gap);
+        v128_t ok = wasm_v128_andnot(wasm_i32x4_gt(v_top1, vg), wasm_i32x4_gt(v_msb, vg));
+        vg = wasm_v128_and(vg, ok);
+        wasm_v128_store(probs + j, vg);
+        v128_t dg = wasm_v128_and(wasm_i32x4_sub(vg, v_msb), ok);
+        vdisp = wasm_i32x4_add(vdisp, wasm_v128_and(dg, wasm_i32x4_gt(dg, v_zero)));
+    }
+    int32_t disp_acc = wasm_i32x4_extract_lane(vdisp, 0) + wasm_i32x4_extract_lane(vdisp, 1)
+                     + wasm_i32x4_extract_lane(vdisp, 2) + wasm_i32x4_extract_lane(vdisp, 3);
+    if (disp_acc != 0) {
+        int32_t sw = (int32_t)f->msb + disp_acc;
+        if (sw > (int32_t)f->top) sw = (int32_t)f->top;
+        sum_off = sbp_ai_lin_add(f, sum_off, (uint32_t)sw, beta);
+    }
+#endif
+    for (; j < n; ++j) {
+        uint32_t g = (uint32_t)sbp_ai_off_to_geo(f, (int32_t)probs[j]);
+        if (g < f->msb || g > f->top) g = 0u;
+        probs[j] = g;
+        sum_off = sbp_ai_softmax_accum(f, sum_off, g, beta);
+    }
+
+    uint32_t sum_geo = (uint32_t)sbp_ai_off_to_geo(f, (int32_t)sum_off);
+    size_t m = 0u;
+#if defined(__AVX2__)
+    const __m256i v_sg   = _mm256_set1_epi32((int32_t)sum_geo);
+    const __m256i v_min2 = _mm256_set1_epi32(2);
+    const __m256i v_hi   = _mm256_set1_epi32((int32_t)f->top);
+    const __m256i v_msk  = _mm256_set1_epi32((int32_t)f->mask);
+    for (; m + 8u <= n; m += 8u) {
+        __m256i vp = _mm256_loadu_si256((const __m256i *)(const void *)(probs + m));
+        __m256i sent = _mm256_or_si256(
+            _mm256_or_si256(_mm256_cmpeq_epi32(vp, v_zero), _mm256_cmpeq_epi32(vp, _mm256_set1_epi32(1))),
+            _mm256_or_si256(_mm256_cmpeq_epi32(vp, _mm256_set1_epi32((int32_t)(f->mask - 1u))), _mm256_cmpeq_epi32(vp, v_msk)));
+        __m256i raw = _mm256_add_epi32(_mm256_sub_epi32(vp, v_sg), v_one);
+        __m256i oob = _mm256_or_si256(_mm256_cmpgt_epi32(v_min2, raw), _mm256_cmpgt_epi32(raw, v_hi));
+        if (_mm256_movemask_epi8(_mm256_andnot_si256(sent, oob)) == 0) {
+            raw = _mm256_blendv_epi8(raw, vp, sent);
+            _mm256_storeu_si256((__m256i *)(void *)(probs + m), raw);
+        } else {
+            for (size_t k = 0u; k < 8u; ++k) probs[m + k] = sbp_ai_softmax_norm(f, probs[m + k], sum_geo, beta);
+        }
+    }
+#elif defined(__wasm_simd128__)
+    const v128_t v_sg   = wasm_i32x4_splat((int32_t)sum_geo);
+    const v128_t v_min2 = wasm_i32x4_splat(2);
+    const v128_t v_hi   = wasm_i32x4_splat((int32_t)f->top);
+    const v128_t v_msk  = wasm_i32x4_splat((int32_t)f->mask);
+    for (; m + 4u <= n; m += 4u) {
+        v128_t vp = wasm_v128_load(probs + m);
+        v128_t sent = wasm_v128_or(
+            wasm_v128_or(wasm_i32x4_eq(vp, v_zero), wasm_i32x4_eq(vp, wasm_i32x4_splat(1))),
+            wasm_v128_or(wasm_i32x4_eq(vp, wasm_i32x4_splat((int32_t)(f->mask - 1u))), wasm_i32x4_eq(vp, v_msk)));
+        v128_t raw = wasm_i32x4_add(wasm_i32x4_sub(vp, v_sg), v_one);
+        v128_t oob = wasm_v128_or(wasm_i32x4_gt(v_min2, raw), wasm_i32x4_gt(raw, v_hi));
+        if (!wasm_v128_any_true(wasm_v128_andnot(oob, sent))) {
+            wasm_v128_store(probs + m, wasm_v128_bitselect(vp, raw, sent));
+        } else {
+            for (size_t k = 0u; k < 4u; ++k) probs[m + k] = sbp_ai_softmax_norm(f, probs[m + k], sum_geo, beta);
+        }
+    }
+#endif
+    for (; m < n; ++m)
+        probs[m] = sbp_ai_softmax_norm(f, probs[m], sum_geo, beta);
+}
+
 /* 7. DenseMAC dot product (signed geo mul on ONE -> explicit geo_to_off -> MSB sum) */
 static inline uint32_t sbp_ai_dot_n(const sbp_ai_fmt_t *f, uint32_t acc,
                                     const uint32_t *w, const uint32_t *x,

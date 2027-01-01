@@ -6,7 +6,7 @@
  * Strictly zero uint64_t, zero int64_t, zero float, zero double, zero LUTs.
  */
 #include "sbp_ml.h"
-#include "sbp_ai_cylinders.h"
+#include "sbp_ai_cylinders_simd.h"
 
 #if defined(__AVX2__)
 #include <immintrin.h>
@@ -17,21 +17,6 @@ static inline int32_t sbp_ml_hsum_i32_avx2(__m256i v) {
     s = _mm_add_epi32(s, _mm_shuffle_epi32(s, _MM_SHUFFLE(1, 0, 3, 2)));
     s = _mm_add_epi32(s, _mm_shuffle_epi32(s, _MM_SHUFFLE(2, 3, 0, 1)));
     return _mm_cvtsi128_si32(s);
-}
-static inline uint8_t sbp_ml_hmax_u8_avx2(__m256i v) {
-    __m128i m = _mm_max_epu8(_mm256_castsi256_si128(v), _mm256_extracti128_si256(v, 1));
-    m = _mm_max_epu8(m, _mm_srli_si128(m, 8));
-    m = _mm_max_epu8(m, _mm_srli_si128(m, 4));
-    m = _mm_max_epu8(m, _mm_srli_si128(m, 2));
-    m = _mm_max_epu8(m, _mm_srli_si128(m, 1));
-    return (uint8_t)_mm_cvtsi128_si32(m);
-}
-static inline uint16_t sbp_ml_hmax_u16_avx2(__m256i v) {
-    __m128i m = _mm_max_epu16(_mm256_castsi256_si128(v), _mm256_extracti128_si256(v, 1));
-    m = _mm_max_epu16(m, _mm_srli_si128(m, 8));
-    m = _mm_max_epu16(m, _mm_srli_si128(m, 4));
-    m = _mm_max_epu16(m, _mm_srli_si128(m, 2));
-    return (uint16_t)_mm_cvtsi128_si32(m);
 }
 #elif defined(__wasm_simd128__)
 #include <wasm_simd128.h>
@@ -763,83 +748,18 @@ uint16_t sbp_ml_kv_dot_p8_44_to_p16_88(const uint8_t *q, const uint8_t *k, uint3
     return sbp_ml_p16_88_pack(acc_r, acc_t);
 }
 
+/* Unified P09B mirror-offset Softmax: delegates to single canonical core in sbp_ai_cylinders_simd.h */
 void sbp_ml_softmax_sbp8(const uint8_t *logits, uint8_t *probs, uint32_t n, int32_t *beta) {
-    if (n == 0u) return;
-    sbp_ai_fmt_t f = sbp_ai_fmt_sbp8();
-    uint32_t max_w = (uint32_t)logits[0];
-    uint32_t mi = 1u;
-#if defined(__AVX2__)
-    if (n >= 32u) {
-        __m256i vmax = _mm256_loadu_si256((const __m256i *)(const void *)logits);
-        for (mi = 32u; mi + 32u <= n; mi += 32u)
-            vmax = _mm256_max_epu8(vmax, _mm256_loadu_si256((const __m256i *)(const void *)(logits + mi)));
-        max_w = (uint32_t)sbp_ml_hmax_u8_avx2(vmax);
-    }
-#endif
-    for (; mi < n; mi++) if (logits[mi] > max_w) max_w = logits[mi];
-    uint32_t sum_off = f.msb;
-    for (uint32_t i = 0u; i < n; i++) {
-        uint32_t d = sbp_ai_softmax_shift(&f, (uint32_t)logits[i], max_w);
-        uint32_t g = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)d);
-        probs[i] = (uint8_t)g;
-        sum_off = sbp_ai_softmax_accum(&f, sum_off, g, beta);
-    }
-    uint32_t sum_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)sum_off);
-    for (uint32_t i = 0u; i < n; i++) {
-        probs[i] = (uint8_t)sbp_ai_softmax_norm(&f, (uint32_t)probs[i], sum_geo, beta);
-    }
+    sbp_ai_softmax_sbp8_n(logits, probs, (size_t)n, beta);
 }
 
 void sbp_ml_softmax_sbp16(const uint16_t *logits, uint16_t *probs, uint32_t n, int32_t *beta) {
-    if (n == 0u) return;
-    sbp_ai_fmt_t f = sbp_ai_fmt_sbp16();
-    uint32_t max_w = (uint32_t)logits[0];
-    uint32_t mi = 1u;
-#if defined(__AVX2__)
-    if (n >= 16u) {
-        __m256i vmax = _mm256_loadu_si256((const __m256i *)(const void *)logits);
-        for (mi = 16u; mi + 16u <= n; mi += 16u)
-            vmax = _mm256_max_epu16(vmax, _mm256_loadu_si256((const __m256i *)(const void *)(logits + mi)));
-        max_w = (uint32_t)sbp_ml_hmax_u16_avx2(vmax);
-    }
-#endif
-    for (; mi < n; mi++) if (logits[mi] > max_w) max_w = logits[mi];
-    uint32_t sum_off = f.msb;
-    for (uint32_t i = 0u; i < n; i++) {
-        uint32_t d = sbp_ai_softmax_shift(&f, (uint32_t)logits[i], max_w);
-        uint32_t g = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)d);
-        probs[i] = (uint16_t)g;
-        sum_off = sbp_ai_softmax_accum(&f, sum_off, g, beta);
-    }
-    uint32_t sum_geo = (uint32_t)sbp_ai_off_to_geo(&f, (int32_t)sum_off);
-    for (uint32_t i = 0u; i < n; i++) {
-        probs[i] = (uint16_t)sbp_ai_softmax_norm(&f, (uint32_t)probs[i], sum_geo, beta);
-    }
+    sbp_ai_softmax_u16_n(logits, probs, (size_t)n, 0, 0u, beta);
 }
 
 void sbp_ml_softmax_sbp8_to_sbp16(const uint8_t *logits, uint16_t *probs, uint32_t n, int32_t *beta) {
-    if (n == 0u) return;
-    uint16_t max_w = sbp_ml_conv_sbp8_to_sbp16(logits[0]);
-    for (uint32_t i = 1u; i < n; i++) {
-        uint16_t w = sbp_ml_conv_sbp8_to_sbp16(logits[i]);
-        if (w > max_w) max_w = w;
-    }
-    uint16_t sum_off = (uint16_t)SBP_ML_SBP16_MSB;
-    for (uint32_t i = 0u; i < n; i++) {
-        uint16_t w = sbp_ml_conv_sbp8_to_sbp16(logits[i]);
-        uint16_t d = sbp_ml_sbp16_sub(w, max_w, beta);
-        uint32_t g = sbp_ml_switch_off_to_geo(SBP_ML_SBP16_MSB, SBP_ML_SBP16_ONE,
-                                              SBP_ML_SBP16_MSB, SBP_ML_SBP16_MASK,
-                                              SBP_ML_SBP16_Q, d, beta);
-        probs[i] = (uint16_t)g;
-        sum_off = sbp_ml_sbp16_add(sum_off, (uint16_t)g, beta);
-    }
-    uint32_t sum_geo = sbp_ml_switch_off_to_geo(SBP_ML_SBP16_MSB, SBP_ML_SBP16_ONE,
-                                                SBP_ML_SBP16_MSB, SBP_ML_SBP16_MASK,
-                                                SBP_ML_SBP16_Q, sum_off, beta);
-    for (uint32_t i = 0u; i < n; i++) {
-        probs[i] = sbp_ml_sbp16_div(probs[i], (uint16_t)sum_geo, beta);
-    }
+    for (uint32_t i = 0u; i < n; i++) probs[i] = sbp_ml_conv_sbp8_to_sbp16(logits[i]);
+    sbp_ai_softmax_u16_n(probs, probs, (size_t)n, 0, 0u, beta);
 }
 
 void sbp_ml_fwht_sbp8(uint8_t *buf, uint32_t n, int32_t *beta) {

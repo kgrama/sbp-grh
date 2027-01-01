@@ -3,7 +3,7 @@
  *
  * Unifies the embedding, token, and logit pipeline across prompt processing (pp)
  * and token generation (tg) in pure integer SBP arithmetic:
- *   - Embedding tool : SBP4/SBP32 block energy & signed projection extraction
+ *   - Embedding tool : SBP4/SBP8 block energy & signed projection extraction
  *   - Token tool     : Causal multi-scale dilated 1D SBP CNN (dilations 1, 2, 4, 8)
  *                      reusing sdk/ml/sbp_ftok_cnn.h + rolling 16-token ring buffer
  *   - PP observer    : Observes (tok, emb, hn) trajectories during pp and trains
