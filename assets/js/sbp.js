@@ -2,12 +2,11 @@
 // Copyright (c) 2026 kgrama. No patent license is granted.
 // Home (landing) view and the SBP tab: P00 core foundations and the explainer cards.
 import {
-  $, ALL_CARDS, CARDS, DATA, EXPLAINERS, STATUS,
+  $, DATA, EXPLAINERS, STATUS,
   esc, math, modLink, noteBlock, page, prose
 } from "./core.js";
 import { coqDeclBlock, svgMarkerDefs } from "./components.js";
 import { d3LayerOf } from "./engine3d.js";
-import { PAPER_CATALOG } from "./pubs.js";
 
 export const P00_ID = "p00";
 const P00_MODS = () => DATA.modules.filter((m) => d3LayerOf(m.name) === 0);
@@ -69,36 +68,6 @@ function svgSbpLine() {
     `<text x="436" y="200" font-size="12" font-weight="700" fill="var(--accent)">Multiply &amp; Divide Mode</text>` +
     `<text x="436" y="217" font-size="11.2" fill="var(--ink2)" font-family="ui-monospace, monospace">flip = upside-down (1 ÷ x)  ·  same add rule, centered at 1</text>` +
     `<text x="436" y="231" font-size="10.8" fill="var(--ink2)">Same relative detail everywhere — no sudden precision drop, no decimal formats.</text>` +
-    `</svg>`;
-}
-
-/** Mini SVG 1: Log magnitude line with |z|=1 virtual mirror + rebase scale line. */
-function svgLogRebase() {
-  const ticks = [34, 58, 82, 106, 154, 178, 202, 226];
-  const labels = ["⅛", "¼", "½", "e⁻ˢ", "eˢ", "2", "4", "8"];
-  return `<svg viewBox="0 0 260 156" role="img" aria-label="Logarithmic magnitude line and rescaling base line around the unit center">` +
-    svgMarkerDefs([{ id: "lg-arr", fill: "var(--accent)", size: 5, orient: "auto-start-reverse" }]) +
-    `<text x="130" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">Log line: |z| = 1 center</text>` +
-    // Reciprocal arc
-    `<path d="M 58 51 Q 130 16 202 51" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3" marker-start="url(#lg-arr)" marker-end="url(#lg-arr)"/>` +
-    `<rect x="82" y="26" width="96" height="15" rx="3" fill="var(--page)"/>` +
-    `<text x="130" y="37" text-anchor="middle" font-size="10" font-weight="600" fill="var(--accent)">flip : |z| ↔ 1/|z|</text>` +
-    // Main log axis
-    `<line x1="20" y1="58" x2="240" y2="58" stroke="var(--ink2)" stroke-width="1.6"/>` +
-    `<line x1="130" y1="45" x2="130" y2="75" stroke="var(--ink)" stroke-width="1.8" stroke-dasharray="3 2"/>` +
-    ticks.map((x, i) =>
-      `<line x1="${x}" y1="52" x2="${x}" y2="64" stroke="${i < 4 ? "var(--warn-ink)" : "var(--accent)"}" stroke-width="2"/>` +
-      `<text x="${x}" y="76" text-anchor="middle" font-size="9.5" fill="var(--ink2)">${labels[i]}</text>`
-    ).join("") +
-    `<text x="130" y="88" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">|z| = 1 (center)</text>` +
-    // Rebase line below
-    `<line x1="18" y1="100" x2="242" y2="100" stroke="var(--line)" stroke-width="1"/>` +
-    `<text x="130" y="116" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)">Rescale line: flip inverts base</text>` +
-    `<rect x="30" y="126" width="94" height="18" rx="4" fill="var(--cond-bg)" stroke="var(--cond-bd)"/>` +
-    `<rect x="136" y="126" width="94" height="18" rx="4" fill="var(--accent-bg)" stroke="var(--accent-bd)"/>` +
-    `<line x1="130" y1="122" x2="130" y2="148" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 2"/>` +
-    `<text x="77" y="139" text-anchor="middle" font-size="10" font-weight="600" fill="var(--cond-ink)">1/α  (lower)</text>` +
-    `<text x="183" y="139" text-anchor="middle" font-size="10" font-weight="600" fill="var(--accent)">α  (upper)</text>` +
     `</svg>`;
 }
 
@@ -175,91 +144,6 @@ function svgCylinderStack() {
     `</svg>`;
 }
 
-const NL_FAMILIES = [
-  {
-    title: "Linear Signed Integer Line",
-    refs: `<a href="#sbp/explainer-01-sbp-word">E01</a> · <a href="#engine/modules/P00C_Integers">P00C</a> · <a href="#engine/modules/N01_SignMirrorLine">N01</a> · <a href="#engine/modules/P00F_TwoReadings">P00F</a>`,
-    desc: `Unsigned integers act as a symmetric signed line with <strong>no sign bit and no <code>−0</code></strong>: <code>~x</code> is exact negation (<code>−x</code>), unsigned <code>&lt;</code> equals signed <code>&lt;</code>, and one unified mirror-offset integer adder handles addition and subtraction without sign-magnitude branching.`
-  },
-  {
-    title: "Log &amp; Rebase Lines",
-    refs: `<a href="#sbp/explainer-08-log-logpolar-complex-irrational">E08</a> · <a href="#engine/modules/N02_RadialLogLine">N02</a> · <a href="#engine/modules/N06_RebaseLine">N06</a> · <a href="#engine/modules/P00B_NoSubnormals">P00B</a>`,
-    desc: `Reading the <strong>exact same integers</strong> multiplicatively produces uniform relative spacing with <strong>zero subnormals</strong>: <code>~x</code> is exact reciprocal (<code>1/x</code>), integer add/sub is multiply/divide (zero floats, zero lookup tables), and on the rebase line <code>~β</code> inverts the log base (<span style="white-space:nowrap"><code>α ↔ 1/α</code></span>).`
-  },
-  {
-    title: "Phase Circle &amp; Log-Polar",
-    refs: `<a href="#sbp/explainer-04-polar-rebase-cylinders">E04</a> · <a href="#engine/modules/N03_PhaseCircleLine">N03</a> · <a href="#engine/modules/P00J_PolarMirrorCylinder">P00J</a>`,
-    desc: `Wrapped angular integers place complex conjugation (<code>cos, −sin</code>) directly on <code>~θ</code>. Packing <code>(ρ, θ)</code> into one word turns full-word <code>~w</code> into exact complex reciprocal (<code>1/z</code>) and generates an 8-element Boolean symmetry group from bit-flips alone.`
-  },
-  {
-    title: "1D Complex &amp; Gray Spiral",
-    refs: `<a href="#sbp/explainer-02-complex-numberline">E02</a> · <a href="#engine/modules/N07_ComplexLine">N07</a> · <a href="#engine/modules/N04_GrayLine">N04</a> · <a href="#engine/modules/N26_ComplexPrimitiveLine">N26</a>`,
-    desc: `Flattening <code>(ρ, θ)</code> orders $\\mathbb{C} \\setminus \\{0\\}$ onto a <strong>single 1D integer spiral</strong> where full-word <code>~w</code> delivers exact zero-ULP <code>1/z</code>, and under reflected Gray encoding every <code>+1</code> spiral step flips strictly <strong>one bit</strong> even across the $|z| = 1$ mirror boundary.`
-  },
-  {
-    title: "Irrational &amp; Kuttaka CF Lines",
-    refs: `<a href="#sbp/explainer-08-log-logpolar-complex-irrational">E08</a> · <a href="#engine/modules/N13_SignedCFLine">N13–N13f</a> · <a href="#engine/modules/N18_LiouvilleLine">N18</a>`,
-    desc: `Signed integer remainders and unimodular transfer matrices give exact $\\mathrm{SL}_2(\\mathbb{Z})/\\mathrm{GL}_d(\\mathbb{Z})$ steps, effective Liouville root-gap bounds, and algebraic irrational axes ($\\sqrt{2}$, cubic plastic ratio, and degree-$d$ roots of $x^d - x - 1 = 0$) natively on integers.`
-  },
-  {
-    title: "Continuous, Curve &amp; Elliptic Lines",
-    refs: `<a href="#sbp/explainer-03-continuous-complex-lines">E03</a> · <a href="#engine/modules/N05_ContinuousLine">N05</a> · <a href="#engine/modules/N27_RebaseIntegralLine">N27–N30</a>`,
-    desc: `Lifting the mirrored line to the continuum yields global $(0, 1) \\leftrightarrow \\mathbb{R}$ homeomorphisms, rebase-invariant integrals, hyperbolic/Padé lines, rational $S^1$ and Pythagorean curves with genus trichotomy, and Weierstrass elliptic curves whose $j$-invariant survives weight-$(2,3)$ rebasing.`
-  },
-  {
-    title: "Prime, Modular, Spectral &amp; Geometric",
-    refs: `<a href="#sbp/explainer-05-master-prime-cylinders">E05</a> · <a href="#sbp/explainer-06-arithmetic-tensor-cylinders">E06</a> · <a href="#engine/modules/N09_RadialDecayLine">N09–N25</a> · <a href="#engine/modules/N31_ShtukaLine">N31–N33</a>`,
-    desc: `Prime sieves, radial decay &amp; phase oscillation, Gaussian kernels, Legendre characters, radical collapse, lattice covolumes, modular residues &amp; 1-cocycles, upper half-plane cusps, Walsh–Hadamard transforms, backward-Grönwall rays, shtukas, and flat conformal tensor geometry—all composable 1D lines stacking into cylinders and half-space polyhedra.`
-  }
-];
-
-function benchPicture(baseName, alt) {
-  return `<picture>` +
-    `<source srcset="sdk/docs/plots/${baseName}_dark.svg" media="(prefers-color-scheme: dark)">` +
-    `<img src="sdk/docs/plots/${baseName}.svg" alt="${alt}" loading="lazy">` +
-    `</picture>`;
-}
-
-function svgHomeBenchSummary() {
-  return `<div class="summary-chart">` +
-    `<svg viewBox="0 0 760 172" role="img" aria-label="Plain-English summary of four headline SBP results compared to standard computer math">` +
-    `<text x="16" y="22" font-size="12" font-weight="700" fill="var(--ink)">At a Glance — How SBP Compares to Standard Computer Numbers</text>` +
-    // Row 1: 8-bit exactness (no rounding error)
-    `<text x="16" y="54" font-size="11.5" font-weight="600" fill="var(--ink)">Small (8-bit) math, no rounding errors</text>` +
-    `<rect x="275" y="42" width="380" height="16" rx="4" fill="var(--page)" stroke="var(--line)"/>` +
-    `<rect x="275" y="42" width="380" height="16" rx="4" fill="var(--accent)"/>` +
-    `<text x="665" y="54" font-size="11" font-weight="700" fill="var(--accent)">100% (0% lost)</text>` +
-    // Row 2: Walks that stay finite (no crash/overflow)
-    `<text x="16" y="88" font-size="11.5" font-weight="600" fill="var(--ink)">1,000 long step-by-step tests</text>` +
-    `<rect x="275" y="74" width="380" height="11" rx="3" fill="var(--accent)"/>` +
-    `<text x="665" y="83" font-size="10.5" font-weight="700" fill="var(--accent)">1,000 / 1,000</text>` +
-    `<rect x="275" y="88" width="24" height="9" rx="3" fill="var(--warn-ink, #92400e)"/>` +
-    `<text x="307" y="96" font-size="10" fill="var(--ink2)">64 / 1,000 (standard 16-bit decimal)</text>` +
-    // Row 3: 32-bit speed vs complex divide (log-like visual bar)
-    `<text x="16" y="124" font-size="11.5" font-weight="600" fill="var(--ink)">Wave / angle divide (many at once)</text>` +
-    `<rect x="275" y="112" width="380" height="16" rx="4" fill="var(--accent)"/>` +
-    `<text x="665" y="124" font-size="11" font-weight="700" fill="var(--accent)">91.7× faster</text>` +
-    // Row 4: 8-bit add vs standard float add
-    `<text x="16" y="156" font-size="11.5" font-weight="600" fill="var(--ink)">Small (8-bit) add vs standard decimal add</text>` +
-    `<rect x="275" y="144" width="205" height="14" rx="4" fill="var(--accent)"/>` +
-    `<rect x="275" y="160" width="193" height="6" rx="2" fill="var(--warn-ink, #92400e)"/>` +
-    `<text x="488" y="155" font-size="10.5" font-weight="700" fill="var(--accent)">1.06× faster</text>` +
-    `<text x="476" y="166" font-size="9.5" fill="var(--ink2)">standard decimal</text>` +
-    `</svg>` +
-    `<p class="sc-cap"><strong>What these four bars show:</strong></p>` +
-    `<ul class="sc-cap" style="margin:6px 0 0;padding-left:18px;display:grid;gap:3px">` +
-    `<li><strong>Accuracy:</strong> Small (8-bit) SBP avoids hidden rounding errors by stepping up to a bigger scale when needed.</li>` +
-    `<li><strong>Stability:</strong> All 1,000 long step-by-step tests finish cleanly (standard 16-bit decimals fail 936 of 1,000).</li>` +
-    `<li><strong>Wave math speed:</strong> Spinning wave division runs up to 91.7× faster using plain subtraction.</li>` +
-    `<li><strong>Everyday speed:</strong> Even plain addition slightly beats built-in computer decimals (1.06×).</li>` +
-    `</ul>` +
-    `</div>`;
-}
-
-function storyLead(text) {
-  return `<p style="font-size:14.5px;line-height:1.5;color:var(--ink2);font-style:italic;border-left:3px solid var(--accent-bd);padding:4px 0 4px 12px;margin:22px 0 10px;max-width:72ch">${text}</p>`;
-}
-
 function nextChapterBox(title, desc, buttonsHtml) {
   return `<section style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;padding:16px 20px;margin:26px 0 18px;border:1px solid var(--accent-bd);border-radius:12px;background:var(--accent-bg)">` +
     `<div style="min-width:220px;flex:1">` +
@@ -271,47 +155,443 @@ function nextChapterBox(title, desc, buttonsHtml) {
     `</section>`;
 }
 
-function renderHomeBenchmarks() {
-  return storyLead(`A simpler idea only matters if it holds up under real testing — here is how SBP compares to standard computer numbers.`) +
-    `<h2 id="home-benchmarks">How Does It Perform?</h2>` +
-    svgHomeBenchSummary() +
-    `<details class="tech-drawer"><summary>Show full benchmark table &amp; technical details</summary>` +
-    `<p>Measured inside <code>stillwater/universal:latest</code> (GCC 13.3.0, C++20, <code>-O3 -march=native</code>) using the exact Coq <code>P00F.vadd</code> mirror-offset adder, inline C11 fast paths, and pure-integer AVX2 kernels in <code>sdk/c/sbp_simd.h</code> (zero floating-point instructions inside SBP).</p>` +
-    `<div class="bench-table-wrap"><table class="sbp-bench-table">` +
-    `<thead><tr><th>Benchmark</th><th>SBP</th><th>Baselines</th><th>Key Result</th></tr></thead>` +
-    `<tbody>` +
-    `<tr><td><strong>Wide <code>[10⁻²⁰, 10²⁰]</code> max rel err</strong></td><td><code>4.131e-08</code> (base 2)<br><code>5.957e-08</code> (base e)</td><td><code>float</code> <code>5.748e-08</code> · <code>lns</code> <code>4.131e-08</code><br><code>takum</code> <code>1.192e-07</code> · <code>posit</code> <code>2.154e-04</code></td><td>Flat 24-bit plateau; no taper or subnormal cliff</td></tr>` +
-    `<tr><td><strong>8-bit exhaustive closure</strong> (<code>65,536</code> pairs)</td><td><code>73.4–73.6%</code> exact · <code>24.0–24.2%</code> rebased</td><td><code>posit</code> 71.5–86.7% rounded<br><code>lns</code> 24.6% ovf/udf (mul) · 91.6% rnd (add)</td><td><strong>0% rounding on exact-closure ops</strong> &amp; 0% underflow (within finite <code>beta</code>)</td></tr>` +
-    `<tr><td><strong>32-bit AVX2 SIMD</strong> (<code>N = 4096</code>)</td><td><code>polar_div</code> <strong>11.52</strong> · <code>polar_mul</code> <strong>11.83</strong><br><code>vadd_n</code> <strong>3.56</strong> · <code>unit_mul_n</code> <strong>3.05</strong> Gops/s</td><td><code>std::complex</code> div 0.13 / mul 1.34<br><code>lns</code> add 0.01 · <code>posit</code> mul 0.03 Gops/s</td><td><strong>91.7×</strong> polar div · <strong>356×</strong> vs <code>lns</code> add</td></tr>` +
-    `<tr><td><strong>Repeated squaring <code>4¹²⁸ = 10⁷⁷·⁰⁶</code></strong></td><td>Exact (<code>sf=2</code>, 1 rebase)</td><td><code>float</code> INF/NaN · <code>posit</code> sat <code>10³⁶·¹²</code><br><code>lns</code> sat <code>10³⁸·⁵³</code> · <code>takum</code> sat <code>10⁵⁵·³⁷</code></td><td>Stays finite &amp; exact across overflow</td></tr>` +
-    `<tr><td><strong>Fractal MC walks</strong> (JS U32, 0 BigInt)</td><td><code>1000/1000</code> finite (1D 128-step &amp; 2D 96-step)</td><td>FP16: <code>459/1000</code> (1D), <code>64/1000</code> (2D)<br>BF16: <code>471/1000</code> (2D deep <code>step=2¹⁴</code>)</td><td>0 NaNs · <code>0.00°</code> phase error on 8-bit polar</td></tr>` +
-    `</tbody></table></div>` +
-    `<figure class="sbp-bench-fig">${benchPicture("precision_profile_32bit", "32-bit precision and rebase dynamic range profile")}<figcaption><strong>32-bit Precision &amp; Rebase Dynamic Range Profile.</strong> Across <code>[10⁻¹²⁰, 10¹²⁰]</code> (240 decades, 128 samples/bin), every fixed-frame 32-bit format overflows or collapses by <code>10±55</code> while SBP32 base <code>plastic</code> holds 25.8 bits at <code>k=1</code> and &gt;22.8 bits past <code>10±120</code> (base <code>e</code>: &gt;22.4 bits).</figcaption></figure>` +
-    `<figure class="sbp-bench-fig">${benchPicture("throughput_32bit", "32-bit scalar and polar throughput comparison matching site theme")}<figcaption><strong>32-bit Scalar &amp; Polar Throughput (log scale, Mops/s).</strong> Inline C11 fast paths and <code>P00F.vadd</code> outperform <code>posit&lt;32,2&gt;</code>, <code>cfloat&lt;32,8&gt;</code>, <code>takum_log&lt;32,3&gt;</code>, and <code>std::complex&lt;float&gt;</code> divide.</figcaption></figure>` +
-    `<details class="st-note"><summary>Show 6 more benchmark charts (16-bit, 64-bit vs f128, Mathlib &amp; Complex Triads, Lorenz-96, 8-bit Closure)</summary>` +
-    `<figure class="sbp-bench-fig">${benchPicture("precision_profile_16bit", "16-bit precision and rebase dynamic range profile")}<figcaption><strong>16-bit Precision &amp; Rebase Dynamic Range Profile.</strong> SBP16 base <code>plastic</code> hits 13.8 bits at <code>k=1</code>; auto-rebasing keeps SBP16 above 9.7 bits past <code>10±16</code> with zero subnormal cliff.</figcaption></figure>` +
-    `<figure class="sbp-bench-fig">${benchPicture("precision_profile_64bit", "64-bit precision and rebase dynamic range profile versus IEEE f128")}<figcaption><strong>64-bit Precision &amp; Rebase Dynamic Range Profile (vs. IEEE f128).</strong> Half-width SBP64 holds 50.8 bits at <code>k=1</code> (base <code>plastic</code>), covers <code>f128</code>'s range with base <code>2</code>, and reaches <code>10±7115</code> at <code>k=1</code> (base <code>e</code>).</figcaption></figure>` +
-    `<figure class="sbp-bench-fig">${benchPicture("triad_width_32", "32-bit mathlib triad: sqrt, exp, and log")}<figcaption><strong>32-bit Mathlib Triad (<code>sqrt</code>, <code>exp</code>, <code>log</code>, strict <code>k=1</code>).</strong> See <a href="sdk.html#mathlib-triads">all four widths in SDK report</a>.</figcaption></figure>` +
-    `<figure class="sbp-bench-fig">${benchPicture("triad_complex_ops", "Complex Ops Triad: SBP Polar and L_C offset math versus iterative CORDIC and Cartesian complex")}<figcaption><strong>Complex Ops Triad (Pure SDK Offset Math, Zero Precomputed Tables).</strong> See <a href="sdk.html#mathlib-triads">full complex triad in SDK report</a>.</figcaption></figure>` +
-    `<figure class="sbp-bench-fig">${benchPicture("l96_forced_no_relaxers", "Forced chaotic Lorenz-96 (N=4, F=9..32, no relaxers) with SBP (rho, theta)")}<figcaption><strong>Forced Chaotic Lorenz-96 (<code>N = 4</code>, <code>F = 9..32</code>, No Relaxers).</strong> Zero-conversion SBP <code>(rho, theta)</code> RK4 survives <code>6/6</code> forcing regimes finite (see <a href="sdk.html#universal-report">SDK benchmark report</a>).</figcaption></figure>` +
-    `<figure class="sbp-bench-fig">${benchPicture("closure_maps_8bit", "8-bit exhaustive arithmetic closure maps matching site theme")}<figcaption><strong>8-bit Arithmetic Closure Maps (256 × 256 pairs).</strong> Both <code>unit_mul</code> and <code>P00F.vadd</code> keep 0% rounding on exact-closure operations and 0% underflow within finite <code>beta</code>; out-of-range carries auto-rebase (arbitrary real inputs quantize to the chosen grid).</figcaption></figure>` +
-    `</details>` +
-    `<p class="bench-links"><a class="paper-pill" href="sdk.html#universal-report">Full SDK benchmark tables &amp; live browser suites →</a> <a class="paper-pill" href="#pubs/a-sign-is-a-wasted-bit">Monograph: A Sign Is a Wasted Bit →</a></p>` +
-    `</details>`;
+/* Interactive SBP Number Line Explorer (Linear / Log / Polar x 4 ops) */
+const NL_MODES = [
+  { id: "linear", label: "Linear", ops: [
+    { id: "add", label: "Add (A + B)" },
+    { id: "sub", label: "Sub (A − B)" },
+    { id: "mul", label: "Mul (A × B)" },
+    { id: "div", label: "Div (A ÷ B)" }
+  ]},
+  { id: "log", label: "Log", ops: [
+    { id: "mul",  label: "Mul (A × B)" },
+    { id: "div",  label: "Div (A ÷ B)" },
+    { id: "sum",  label: "Sum (A + B)" },
+    { id: "diff", label: "Diff (A − B)" }
+  ]},
+  { id: "polar", label: "Polar", ops: [
+    { id: "mul",  label: "Mul (A × B)" },
+    { id: "div",  label: "Div (A ÷ B)" },
+    { id: "add",  label: "Add (A + B)" },
+    { id: "diff", label: "Diff (A − B)" }
+  ]}
+];
+
+/* 8-bit SBP line constants (P00_NumberLine.v / P00C_Integers.v):
+ * 0 = single zero sentinel, 1 = -inf, 2..127 = negative [-126..-1],
+ * virtual mirror at 127.5, 128..253 = positive [+1..+126], 254 = +inf, 255 = NaN.
+ * Multiplicative unit ONE = 192 (0xC0), Q = 16 steps per doubling (2^((m-64)/16)). */
+const SBP8_HALF = 128;
+const SBP8_ONE  = 192;
+const SBP8_Q    = 16;
+
+function sbp8LinVal(code) {
+  if (code === 0) return 0;
+  return code < SBP8_HALF ? (code - SBP8_HALF) : (code - SBP8_HALF + 1);
+}
+
+function sbp8FromLin(v) {
+  if (v === 0) return { code: 0, sf: 1 };
+  const av = Math.abs(v);
+  let sf = 1;
+  let scaled = v;
+  if (av > 126) {
+    sf = Math.ceil(av / 126);
+    scaled = Math.round(v / sf);
+    if (scaled === 0) scaled = v > 0 ? 1 : -1;
+  }
+  const c = scaled > 0 ? (SBP8_HALF + scaled - 1) : (SBP8_HALF + scaled);
+  return { code: Math.max(2, Math.min(253, c)), sf };
+}
+
+function sbp8LogVal(code) {
+  if (code === 0) return 0;
+  const neg = code < SBP8_HALF;
+  const posCode = neg ? (255 - code) : code;
+  const mag = Math.pow(2, (posCode - SBP8_ONE) / SBP8_Q);
+  return neg ? -mag : mag;
+}
+
+function sbp8FromLog(v) {
+  if (!Number.isFinite(v) || Math.abs(v) < 1e-9) return { code: 0, sf: 1 };
+  const neg = v < 0;
+  const av = Math.abs(v);
+  const rawPos = Math.round(SBP8_ONE + SBP8_Q * Math.log2(av));
+  let posCode = rawPos;
+  let sf = 1;
+  if (rawPos > 253) {
+    sf = Math.pow(2, (rawPos - 253) / SBP8_Q);
+    posCode = 253;
+  } else if (rawPos < 128) {
+    sf = Math.pow(2, (rawPos - 128) / SBP8_Q);
+    posCode = 128;
+  }
+  const code = neg ? (255 - posCode) : posCode;
+  return { code, sf };
+}
+
+function sbp8FmtNum(x) {
+  if (Math.abs(x) < 1e-9) return "0";
+  const ax = Math.abs(x);
+  if (ax >= 100 || Math.abs(x - Math.round(x)) < 1e-3) return String(Math.round(x));
+  if (ax >= 10) return x.toFixed(2).replace(/\.?0+$/, "");
+  if (ax >= 0.1) return x.toFixed(3).replace(/\.?0+$/, "");
+  return x.toExponential(2);
+}
+
+function sbp8FmtSigned(x) {
+  if (x === 0) return "0";
+  return (x > 0 ? "+" : "−") + sbp8FmtNum(Math.abs(x));
+}
+
+function renderNlDemoSvg(mode, op, st, res) {
+  const showPolar = mode === "polar";
+  const xLine = (c) => {
+    if (c === 0) return 38;
+    const x0 = showPolar ? 88 : 112;
+    const span = showPolar ? 430 : 576;
+    return x0 + ((Math.max(2, Math.min(253, c)) - 2) / 251) * span;
+  };
+  const xMir = xLine(127.5);
+  const xOne = xLine(SBP8_ONE);
+
+  const cA = showPolar ? st.rhoA : st.cA;
+  const cB = showPolar ? st.rhoB : st.cB;
+  const cR = res.code;
+  const xA = xLine(cA);
+  const xB = xLine(cB);
+  const xR = xLine(cR);
+  const arcMid = (xA + xR) / 2;
+  const arcY = Math.max(14, 56 - Math.min(38, Math.abs(xR - xA) * 0.16));
+
+  let polarPanel = "";
+  if (showPolar) {
+    const cx = 672, cy = 78, maxR = 52;
+    const rScale = (r) => Math.max(6, Math.min(maxR, 14 + 14 * Math.log2(Math.max(0.125, r) * 8) / 2.2));
+    const vecEnd = (r, deg) => {
+      if (r < 1e-6) return [cx, cy];
+      const rad = -deg * Math.PI / 180;
+      const rr = rScale(r);
+      return [cx + rr * Math.cos(rad), cy + rr * Math.sin(rad)];
+    };
+    const [ax, ay] = vecEnd(res.rA, st.thA);
+    const [bx, by] = vecEnd(res.rB, st.thB);
+    const [rx, ry] = vecEnd(res.rR, res.thR);
+    polarPanel =
+      `<line x1="572" y1="12" x2="572" y2="142" stroke="var(--line)" stroke-width="1"/>` +
+      `<text x="${cx}" y="18" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)">Phase Circle (0°–360°)</text>` +
+      `<circle cx="${cx}" cy="${cy}" r="${maxR}" fill="var(--page)" stroke="var(--line)" stroke-width="1.2"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${rScale(1).toFixed(1)}" fill="none" stroke="var(--ink2)" stroke-width="1" stroke-dasharray="3 3"/>` +
+      `<line x1="${cx - maxR}" y1="${cy}" x2="${cx + maxR}" y2="${cy}" stroke="var(--line)" stroke-width="0.9"/>` +
+      `<line x1="${cx}" y1="${cy - maxR}" x2="${cx}" y2="${cy + maxR}" stroke="var(--line)" stroke-width="0.9"/>` +
+      `<line x1="${cx}" y1="${cy}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="var(--warn-ink, #b45309)" stroke-width="2.4"/>` +
+      `<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="4" fill="var(--warn-ink, #b45309)"/>` +
+      `<line x1="${cx}" y1="${cy}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="var(--cond-ink, #4f46e5)" stroke-width="2.4"/>` +
+      `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="4" fill="var(--cond-ink, #4f46e5)"/>` +
+      `<line x1="${cx}" y1="${cy}" x2="${rx.toFixed(1)}" y2="${ry.toFixed(1)}" stroke="var(--accent)" stroke-width="3"/>` +
+      `<circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="4.6" fill="var(--accent)"/>` +
+      `<text x="${cx}" y="143" text-anchor="middle" font-size="9.5" fill="var(--ink2)">dashed = |z|=1 · A amber · B purple · R teal</text>`;
+  }
+
+  const barL = showPolar ? 88 : 112;
+  const barW = showPolar ? 430 : 576;
+  const leftW = xMir - barL;
+  const rightW = (barL + barW) - xMir;
+  const modeLabel = mode === "linear"
+    ? "Linear reading (add/sub = shift from center; ~x = −x)"
+    : (mode === "log"
+      ? "Log reading (mul/div = add/sub offsets from 1; ~x flips sign)"
+      : "Polar radial line (ρ around |z| = 1) + wrap-free phase angle θ");
+
+  return `<svg viewBox="0 0 780 152" role="img" aria-label="Interactive SBP number line showing A, B, and Result">` +
+    svgMarkerDefs([{ id: "nl-jump-arr", fill: "var(--accent)", size: 5.5, orient: "auto" }]) +
+    `<text x="${showPolar ? 286 : 390}" y="17" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${modeLabel}</text>` +
+    // Zero sentinel slot
+    `<rect x="18" y="64" width="40" height="28" rx="5" fill="var(--dim-bg)" stroke="var(--dim-bd)"/>` +
+    `<text x="38" y="82" text-anchor="middle" font-size="11" font-weight="700" fill="var(--dim-ink)">0</text>` +
+    // Main negative & positive number line bars
+    `<rect x="${barL}" y="64" width="${leftW.toFixed(1)}" height="28" rx="4" fill="var(--warn-bg)" stroke="var(--warn-bd)"/>` +
+    `<rect x="${xMir.toFixed(1)}" y="64" width="${rightW.toFixed(1)}" height="28" rx="4" fill="var(--accent-bg)" stroke="var(--accent-bd)"/>` +
+    `<line x1="${xMir.toFixed(1)}" y1="54" x2="${xMir.toFixed(1)}" y2="104" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/>` +
+    `<text x="${xMir.toFixed(1)}" y="116" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">mirror</text>` +
+    (mode !== "linear"
+      ? `<line x1="${xOne.toFixed(1)}" y1="58" x2="${xOne.toFixed(1)}" y2="100" stroke="var(--accent)" stroke-width="1.8"/>` +
+        `<text x="${xOne.toFixed(1)}" y="116" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">1 (ONE=192)</text>`
+      : `<text x="${(barL + leftW / 2).toFixed(1)}" y="116" text-anchor="middle" font-size="9.5" fill="var(--warn-ink)">negative (−126 … −1)</text>` +
+        `<text x="${(xMir + rightW / 2).toFixed(1)}" y="116" text-anchor="middle" font-size="9.5" fill="var(--accent)">positive (+1 … +126)</text>`) +
+    // Jump arc from A -> Result
+    (Math.abs(xR - xA) > 4
+      ? `<path d="M ${xA.toFixed(1)} 62 Q ${arcMid.toFixed(1)} ${arcY.toFixed(1)} ${xR.toFixed(1)} 62" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#nl-jump-arr)"/>`
+      : "") +
+    // Pin A (amber)
+    `<circle cx="${xA.toFixed(1)}" cy="78" r="6" fill="var(--warn-ink, #b45309)" stroke="var(--page)" stroke-width="1.5"/>` +
+    `<text x="${xA.toFixed(1)}" y="50" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--warn-ink, #b45309)">A</text>` +
+    // Pin B (indigo/cond)
+    `<circle cx="${xB.toFixed(1)}" cy="78" r="5.5" fill="var(--cond-ink, #4f46e5)" stroke="var(--page)" stroke-width="1.5"/>` +
+    `<text x="${xB.toFixed(1)}" y="135" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--cond-ink, #4f46e5)">B</text>` +
+    // Pin Result (teal)
+    `<circle cx="${xR.toFixed(1)}" cy="78" r="7" fill="var(--accent)" stroke="var(--page)" stroke-width="2"/>` +
+    `<text x="${xR.toFixed(1)}" y="37" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">R</text>` +
+    `<text x="18" y="146" font-size="9.5" fill="var(--ink2)">slot 0 = only zero · A=${cA} · B=${cB} · R=${cR}${res.sf && res.sf !== 1 ? " (rebased)" : ""}</text>` +
+    polarPanel +
+    `</svg>`;
+}
+
+function computeNlDemo(mode, op, st) {
+  if (mode === "linear") {
+    const a = sbp8LinVal(st.cA), b = sbp8LinVal(st.cB);
+    let val = 0, sym = "+", how = "";
+    if (op === "add") {
+      val = a + b; sym = "+";
+      how = `Universal mirror add (P00F vadd): shift slot ${st.cA} (${sbp8FmtSigned(a)}) by ${sbp8FmtSigned(b)} steps on the same whole-number line.`;
+    } else if (op === "sub") {
+      val = a - b; sym = "−";
+      const nb = 255 - st.cB;
+      how = `Flip B across the mirror (~${st.cB} = ${nb} = ${sbp8FmtSigned(-b)}), then run the exact same mirror add.`;
+    } else if (op === "mul") {
+      val = a * b; sym = "×";
+      how = `Multiply mirror distances (${sbp8FmtSigned(a)} × ${sbp8FmtSigned(b)} = ${sbp8FmtSigned(val)}) and place back on the line${Math.abs(val) > 126 ? " with automatic scale rebase (no overflow)" : ""}.`;
+    } else {
+      val = b === 0 ? 0 : a / b; sym = "÷";
+      how = `Divide mirror distances (${sbp8FmtSigned(a)} ÷ ${sbp8FmtSigned(b)} = ${sbp8FmtSigned(val)}) and map to the nearest SBP slot (exact single 0 if quotient rounds to 0).`;
+    }
+    const pk = sbp8FromLin(Math.round(val));
+    const eq = `${sbp8FmtSigned(a)} ${sym} ${sbp8FmtSigned(b)} = ${sbp8FmtSigned(val)}${pk.sf > 1 ? `  (auto-rebased ×${pk.sf}, slot ${pk.code})` : `  → slot ${pk.code}`}`;
+    return { code: pk.code, sf: pk.sf, eq, how };
+  }
+  if (mode === "log") {
+    const a = sbp8LogVal(st.cA), b = sbp8LogVal(st.cB);
+    const posA = st.cA < SBP8_HALF ? (255 - st.cA) : st.cA;
+    const posB = st.cB < SBP8_HALF ? (255 - st.cB) : st.cB;
+    const offA = posA - SBP8_ONE, offB = posB - SBP8_ONE;
+    let val = 0, sym = "×", how = "";
+    if (op === "mul") {
+      val = a * b; sym = "×";
+      how = `Log multiply = pure integer addition around ONE (192): offset ${sbp8FmtSigned(offA)} + ${sbp8FmtSigned(offB)} = ${sbp8FmtSigned(offA + offB)} steps (zero multiply hardware).`;
+    } else if (op === "div") {
+      val = a / b; sym = "÷";
+      how = `Log divide = pure integer subtraction around ONE (192): offset ${sbp8FmtSigned(offA)} − (${sbp8FmtSigned(offB)}) = ${sbp8FmtSigned(offA - offB)} steps (zero divider needed).`;
+    } else if (op === "sum") {
+      val = a + b; sym = "+";
+      how = Math.abs(val) < 1e-9
+        ? `Exact mirror cancellation (~${st.cA} = ${st.cB}): lands directly on the single zero sentinel (slot 0).`
+        : `Combine both log values on the same line: ${sbp8FmtSigned(a)} + ${sbp8FmtSigned(b)} = ${sbp8FmtSigned(val)} → slot ${sbp8FromLog(val).code}.`;
+    } else {
+      val = a - b; sym = "−";
+      const nb = 255 - st.cB;
+      how = Math.abs(val) < 1e-9
+        ? `Flip B across the mirror (~${st.cB} = ${nb}) → exact cancellation to single zero sentinel (slot 0).`
+        : `Flip B's sign via bitwise mirror (~${st.cB} = ${nb}), then add in log space: ${sbp8FmtSigned(a)} − ${sbp8FmtSigned(b)} = ${sbp8FmtSigned(val)}.`;
+    }
+    const pk = sbp8FromLog(val);
+    const eq = `${sbp8FmtSigned(a)} ${sym} ${sbp8FmtSigned(b)} = ${sbp8FmtSigned(val)}  → slot ${pk.code}${pk.sf !== 1 ? " (auto-rebased)" : ""}`;
+    return { code: pk.code, sf: pk.sf, eq, how };
+  }
+  // Polar mode: (rho on radial SBP line [128..253], theta on 0..359 deg circle)
+  const rA = sbp8LogVal(st.rhoA), rB = sbp8LogVal(st.rhoB);
+  const radA = st.thA * Math.PI / 180, radB = st.thB * Math.PI / 180;
+  let rR = 0, thR = 0, sym = "×", how = "";
+  if (op === "mul") {
+    rR = rA * rB;
+    thR = (st.thA + st.thB) % 360;
+    sym = "×";
+    how = `Polar multiply = 2 whole-number adds: radial offset (${st.rhoA - SBP8_ONE} + ${st.rhoB - SBP8_ONE}) and wrap-free angle (${st.thA}° + ${st.thB}° = ${thR}°). Zero trig, zero multiplies.`;
+  } else if (op === "div") {
+    rR = rA / rB;
+    thR = ((st.thA - st.thB) % 360 + 360) % 360;
+    sym = "÷";
+    how = `Polar divide = 2 whole-number subtracts: radial offset (${st.rhoA - SBP8_ONE} − ${st.rhoB - SBP8_ONE}) and angle (${st.thA}° − ${st.thB}° = ${thR}° mod 360°).`;
+  } else if (op === "add") {
+    const xr = rA * Math.cos(radA) + rB * Math.cos(radB);
+    const yr = rA * Math.sin(radA) + rB * Math.sin(radB);
+    rR = Math.hypot(xr, yr);
+    thR = rR < 1e-6 ? 0 : ((Math.round(Math.atan2(yr, xr) * 180 / Math.PI) % 360) + 360) % 360;
+    sym = "+";
+    how = rR < 1e-6
+      ? `Opposite equal arrows cancel straight to the single zero sentinel (slot 0).`
+      : `Vector sum in the plane lands at radius ${sbp8FmtNum(rR)} (radial slot ${sbp8FromLog(rR).code}) and angle ${thR}°.`;
+  } else {
+    const thNegB = (st.thB + 180) % 360;
+    const xr = rA * Math.cos(radA) - rB * Math.cos(radB);
+    const yr = rA * Math.sin(radA) - rB * Math.sin(radB);
+    rR = Math.hypot(xr, yr);
+    thR = rR < 1e-6 ? 0 : ((Math.round(Math.atan2(yr, xr) * 180 / Math.PI) % 360) + 360) % 360;
+    sym = "−";
+    how = rR < 1e-6
+      ? `Flip B by 180° (${st.thB}° → ${thNegB}°, 1-bit MSB flip) → exact cancellation to slot 0.`
+      : `Flip B by 180° (${st.thB}° → ${thNegB}°) and add vectors → radius ${sbp8FmtNum(rR)} (slot ${sbp8FromLog(rR).code}) at ${thR}°.`;
+  }
+  const pk = sbp8FromLog(rR);
+  const eq = `${sbp8FmtNum(rA)}∠${st.thA}° ${sym} ${sbp8FmtNum(rB)}∠${st.thB}° = ${sbp8FmtNum(rR)}∠${thR}°  → ρ slot ${pk.code}${pk.sf !== 1 ? " (rebased)" : ""}`;
+  return { code: pk.code, sf: pk.sf, rA, rB, rR, thR, eq, how };
+}
+
+function mountNlDemo(container) {
+  if (!container) return;
+  const st = {
+    mode: "log",
+    op: "mul",
+    cA: 224,   // +4 in log (+97 in linear)
+    cB: 208,   // +2 in log (+81 in linear)
+    rhoA: 208, // r = 2
+    thA: 45,
+    rhoB: 216, // r = 2.83
+    thB: 60
+  };
+
+  function wireTabList(el, onPick) {
+    el.addEventListener("keydown", (e) => {
+      const btns = [...el.querySelectorAll('[role="tab"]')];
+      const idx = btns.indexOf(document.activeElement);
+      if (idx < 0) return;
+      let next = -1;
+      if (e.key === "ArrowRight") next = (idx + 1) % btns.length;
+      else if (e.key === "ArrowLeft") next = (idx - 1 + btns.length) % btns.length;
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = btns.length - 1;
+      if (next >= 0) {
+        e.preventDefault();
+        btns[next].focus();
+        onPick(btns[next].dataset.id);
+      }
+    });
+  }
+
+  function render() {
+    const modeObj = NL_MODES.find((m) => m.id === st.mode) || NL_MODES[0];
+    if (!modeObj.ops.some((o) => o.id === st.op)) st.op = modeObj.ops[0].id;
+    const res = computeNlDemo(st.mode, st.op, st);
+
+    const modeTabs = NL_MODES.map((m) =>
+      `<button type="button" class="sbp-nl-tab" role="tab" data-id="${m.id}" aria-selected="${m.id === st.mode}" tabindex="0">${m.label}</button>`
+    ).join("");
+    const opTabs = modeObj.ops.map((o) =>
+      `<button type="button" class="sbp-nl-tab" role="tab" data-id="${o.id}" aria-selected="${o.id === st.op}" tabindex="0">${o.label}</button>`
+    ).join("");
+
+    let slidersHtml = "";
+    if (st.mode === "polar") {
+      slidersHtml =
+        `<div class="sbp-nl-ctrl"><label for="nl-rhoA">A Radius (ρ) <span>r = ${sbp8FmtNum(res.rA)} (slot ${st.rhoA})</span></label>` +
+        `<input id="nl-rhoA" type="range" min="128" max="253" step="1" value="${st.rhoA}"></div>` +
+        `<div class="sbp-nl-ctrl"><label for="nl-thA">A Angle (θ) <span>${st.thA}°</span></label>` +
+        `<input id="nl-thA" type="range" min="0" max="355" step="5" value="${st.thA}"></div>` +
+        `<div class="sbp-nl-ctrl"><label for="nl-rhoB">B Radius (ρ) <span>r = ${sbp8FmtNum(res.rB)} (slot ${st.rhoB})</span></label>` +
+        `<input id="nl-rhoB" type="range" min="128" max="253" step="1" value="${st.rhoB}"></div>` +
+        `<div class="sbp-nl-ctrl"><label for="nl-thB">B Angle (θ) <span>${st.thB}°</span></label>` +
+        `<input id="nl-thB" type="range" min="0" max="355" step="5" value="${st.thB}"></div>`;
+    } else {
+      const valA = st.mode === "linear" ? sbp8FmtSigned(sbp8LinVal(st.cA)) : sbp8FmtSigned(sbp8LogVal(st.cA));
+      const valB = st.mode === "linear" ? sbp8FmtSigned(sbp8LinVal(st.cB)) : sbp8FmtSigned(sbp8LogVal(st.cB));
+      slidersHtml =
+        `<div class="sbp-nl-ctrl"><label for="nl-cA">Slider A <span>${valA} (slot ${st.cA})</span></label>` +
+        `<input id="nl-cA" type="range" min="2" max="253" step="1" value="${st.cA}"></div>` +
+        `<div class="sbp-nl-ctrl"><label for="nl-cB">Slider B <span>${valB} (slot ${st.cB})</span></label>` +
+        `<input id="nl-cB" type="range" min="2" max="253" step="1" value="${st.cB}"></div>`;
+    }
+
+    const activeId = document.activeElement && container.contains(document.activeElement)
+      ? document.activeElement.id || document.activeElement.dataset.id
+      : null;
+    const activeRole = document.activeElement && container.contains(document.activeElement)
+      ? document.activeElement.getAttribute("role")
+      : null;
+
+    container.innerHTML =
+      `<div class="sbp-nl-head">` +
+      `<div class="sbp-nl-title">Try the Number Line Live (Linear · Log · Polar)</div>` +
+      `<div class="sbp-nl-tabs sbp-nl-modes" role="tablist" aria-label="Number line mode">${modeTabs}</div>` +
+      `</div>` +
+      `<div class="sbp-nl-tabs sbp-nl-ops" role="tablist" aria-label="Operation">${opTabs}</div>` +
+      `<div class="sbp-nl-viz">${renderNlDemoSvg(st.mode, st.op, st, res)}</div>` +
+      `<div class="sbp-nl-sliders">${slidersHtml}</div>` +
+      `<div class="sbp-nl-readout" aria-live="polite">` +
+      `<div class="sbp-nl-eq">${res.eq}</div>` +
+      `<div class="sbp-nl-how">${res.how}</div>` +
+      `</div>`;
+
+    const modeBar = container.querySelector(".sbp-nl-modes");
+    const opBar   = container.querySelector(".sbp-nl-ops");
+    modeBar.querySelectorAll('[role="tab"]').forEach((b) => {
+      b.addEventListener("click", () => {
+        if (st.mode === b.dataset.id) return;
+        st.mode = b.dataset.id;
+        if (st.mode === "linear") { st.cA = 152; st.cB = 119; }
+        else if (st.mode === "log") { st.cA = 224; st.cB = 208; }
+        render();
+        const focused = container.querySelector(`.sbp-nl-modes [data-id="${st.mode}"]`);
+        if (focused) focused.focus();
+      });
+    });
+    opBar.querySelectorAll('[role="tab"]').forEach((b) => {
+      b.addEventListener("click", () => {
+        st.op = b.dataset.id;
+        render();
+        const focused = container.querySelector(`.sbp-nl-ops [data-id="${st.op}"]`);
+        if (focused) focused.focus();
+      });
+    });
+    wireTabList(modeBar, (id) => {
+      st.mode = id;
+      if (st.mode === "linear") { st.cA = 152; st.cB = 119; }
+      else if (st.mode === "log") { st.cA = 224; st.cB = 208; }
+      render();
+      const f = container.querySelector(`.sbp-nl-modes [data-id="${st.mode}"]`);
+      if (f) f.focus();
+    });
+    wireTabList(opBar, (id) => {
+      st.op = id;
+      render();
+      const f = container.querySelector(`.sbp-nl-ops [data-id="${st.op}"]`);
+      if (f) f.focus();
+    });
+
+    function updateFast() {
+      const r2 = computeNlDemo(st.mode, st.op, st);
+      container.querySelector(".sbp-nl-viz").innerHTML = renderNlDemoSvg(st.mode, st.op, st, r2);
+      container.querySelector(".sbp-nl-eq").textContent = r2.eq;
+      container.querySelector(".sbp-nl-how").textContent = r2.how;
+      if (st.mode === "polar") {
+        container.querySelector('label[for="nl-rhoA"] span').textContent = `r = ${sbp8FmtNum(r2.rA)} (slot ${st.rhoA})`;
+        container.querySelector('label[for="nl-thA"] span').textContent  = `${st.thA}°`;
+        container.querySelector('label[for="nl-rhoB"] span').textContent = `r = ${sbp8FmtNum(r2.rB)} (slot ${st.rhoB})`;
+        container.querySelector('label[for="nl-thB"] span').textContent  = `${st.thB}°`;
+      } else {
+        const vA = st.mode === "linear" ? sbp8FmtSigned(sbp8LinVal(st.cA)) : sbp8FmtSigned(sbp8LogVal(st.cA));
+        const vB = st.mode === "linear" ? sbp8FmtSigned(sbp8LinVal(st.cB)) : sbp8FmtSigned(sbp8LogVal(st.cB));
+        container.querySelector('label[for="nl-cA"] span').textContent = `${vA} (slot ${st.cA})`;
+        container.querySelector('label[for="nl-cB"] span').textContent = `${vB} (slot ${st.cB})`;
+      }
+    }
+
+    const bindRange = (id, key) => {
+      const inp = container.querySelector("#" + id);
+      if (!inp) return;
+      inp.addEventListener("input", () => {
+        st[key] = Number(inp.value);
+        updateFast();
+      });
+    };
+    bindRange("nl-cA", "cA");
+    bindRange("nl-cB", "cB");
+    bindRange("nl-rhoA", "rhoA");
+    bindRange("nl-thA", "thA");
+    bindRange("nl-rhoB", "rhoB");
+    bindRange("nl-thB", "thB");
+
+    if (activeId && activeRole !== "tab") {
+      const el = container.querySelector("#" + activeId);
+      if (el) el.focus();
+    }
+  }
+
+  render();
 }
 
 /** Landing page: crisp, zero-fluff overview of SBP, core duality, benchmarks, domains, and licensing. */
 export function renderHome() {
-  const nDecls = new Set(ALL_CARDS.flatMap((c) => c.decls.map((d) => d.coq))).size;
   const kpi = (v, l, sub) => `<div class="stat"><b>${v}</b><span>${l}</span><small>${sub}</small></div>`;
-  const stat = (n, l) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`;
   const entry = (href, t, d) => `<a class="entry" href="${href}"><h3>${t}</h3><p>${d}</p></a>`;
-  const nlRows = NL_FAMILIES.map((f) =>
-    `<div class="nl-item">` +
-    `<div class="nl-head"><strong>${f.title}</strong><span class="nl-mods">${f.refs}</span></div>` +
-    `<p class="nl-desc">${f.desc}</p>` +
-    `</div>`
-  ).join("");
   const host = $("#v-home");
   host.innerHTML = `<article class="doc">` +
     `<div class="kicker">SBP · Sign By Position · Verified in Rocq 9.1.1</div>` +
@@ -336,24 +616,18 @@ export function renderHome() {
     `<figure class="sbp-hero-fig">${svgSbpLine()}` +
     `<figcaption><strong>Figure 1.</strong> Symmetric mirror word line. Flipping every bit swaps negative and positive partners (and −∞ ↔ +∞), leaving 0 and undefined values fixed.</figcaption>` +
     `</figure>` +
-    `<h2 id="home-benchmarks">Measured Numbers (1-Thread CPU, vs. llama.cpp &amp; PyTorch)</h2>` +
-    `<div class="tbl-wrap"><table><thead><tr><th>Op (1-thread CPU)</th><th>SBP (<code>sdk/ml/</code> AVX2)</th><th><code>llama.cpp / ggml 0.9.7</code></th><th><code>PyTorch 2.9.1</code></th><th>Caveat</th></tr></thead><tbody>` +
-    `<tr><td><strong>RoPE 4,096</strong></td><td><strong><code>Polar8</code> 0.07 µs · <code>Polar16</code> 0.14 µs</strong></td><td>—</td><td><code>f32</code> 10.69 µs</td><td>0 drift</td></tr>` +
-    `<tr><td><strong>SiLU 4,096</strong></td><td><strong><code>SBP16</code> 0.92 µs</strong></td><td><code>F32</code> 1.46 µs</td><td><code>f32</code> 4.44 µs</td><td>—</td></tr>` +
-    `<tr><td><strong>Softmax 4,096</strong></td><td><strong><code>SBP16</code> 1.64 µs</strong></td><td><code>F32</code> 4.17 µs</td><td><code>f32</code> 4.36 µs</td><td>—</td></tr>` +
-    `<tr><td><strong>RMSNorm-scale 4,096*</strong></td><td><code>SBP16</code> 0.43 µs</td><td><code>F32</code> 3.53 µs (full)</td><td><code>f32</code> 12.59 µs (full)</td><td>Scale step only*</td></tr>` +
-    `<tr><td><strong>GEMM 128×512×128 (Polar packed)</strong></td><td><strong><code>Polar4</code> 1.80 µs · <code>Polar8</code> 2.46 µs · <code>Polar16</code> 3.57 µs</strong></td><td><code>Q8_0</code> 196.95 µs · <code>F16</code> 172.01 µs</td><td><code>f32</code> 176.40 µs</td><td>Exact <code>O(MK+NK)</code> log-domain</td></tr>` +
-    `<tr><td><strong>GEMM 128×512×128 (SBP <code>P00F.vadd</code>)</strong></td><td><code>SBP8</code> 200.48 µs · <code>SBP4</code> SoA 227.08 µs · <code>SBP4</code> pkt 265.44 µs</td><td><code>Q4_0</code> 245.50 µs · <code>BF16</code> 268.44 µs</td><td><code>f16</code> 4,359.88 µs</td><td>Full per-pair carry</td></tr>` +
+    `<div id="sbp-nl-demo" class="sbp-nl-demo"></div>` +
+    `<h2 id="home-benchmarks">Measured Performance (Single Laptop CPU Core — Zero Floats)</h2>` +
+    `<p class="sub" style="margin:0 0 10px">Every test below runs on plain whole-number integer math (no floating-point unit or GPU), benchmarked head-to-head against PyTorch and llama.cpp on an AMD Ryzen laptop.</p>` +
+    `<div class="tbl-wrap"><table><thead><tr><th>Real-World AI Workload</th><th>SBP Result</th><th>Compared Against</th><th>Why It Matters</th></tr></thead><tbody>` +
+    `<tr><td><strong>Word-Position Tracking</strong><br><small style="color:var(--ink2)">Rotary attention in LLMs</small></td><td><strong>76× – 153× faster</strong></td><td>PyTorch</td><td>Angles wrap cleanly as whole numbers with zero drift</td></tr>` +
+    `<tr><td><strong>Next-Word Probability Scoring</strong><br><small style="color:var(--ink2)">Softmax over token scores</small></td><td><strong>2.5× – 2.7× faster</strong></td><td>llama.cpp &amp; PyTorch</td><td>Pure whole-number math — no lookup tables or floats</td></tr>` +
+    `<tr><td><strong>Neural Layer Activations</strong><br><small style="color:var(--ink2)">Non-linear gating (SiLU)</small></td><td><strong>1.6× – 4.8× faster</strong></td><td>llama.cpp &amp; PyTorch</td><td>Runs without floating-point hardware</td></tr>` +
+    `<tr><td><strong>Packed Matrix Math (Polar Mode)</strong><br><small style="color:var(--ink2)">Log-polar multiply-accumulate</small></td><td><strong>48× – 109× faster</strong></td><td>llama.cpp &amp; PyTorch</td><td>Turns multiplies into additions in log-polar form</td></tr>` +
+    `<tr><td><strong>Standard 4-Bit Matrix Math</strong><br><small style="color:var(--ink2)">Linear-domain full carry</small></td><td><strong>1.08× faster</strong> (on par)</td><td>llama.cpp 4-bit</td><td>Matches optimized 4-bit CPU kernels using zero floats</td></tr>` +
+    `<tr><td><strong>Full 0.5B LLM (Qwen2.5, all 4-bit)</strong><br><small style="color:var(--ink2)">4,000-word WikiText-2 test</small></td><td><strong>3.55× smaller (265 MB)</strong><br><strong>2.9× – 6.2× faster</strong> output head</td><td>FP16 &amp; Full 4-bit head</td><td>Runs cleanly where pure 4-bit llama.cpp produces <code>NaN</code>; adaptive CNN head matches 100% of top-1 words (2,295/2,295)</td></tr>` +
     `</tbody></table></div>` +
-    `<p class="legend" style="margin:6px 0 10px"><strong>Host:</strong> AMD Ryzen 5 PRO 5675U, 1 thread (<code>OMP_NUM_THREADS=1</code>), <code>-O3 -march=native -mavx2</code>, 30 warmup / 200 runs median (zero unpack on packed formats). <strong>Related work:</strong> unifies concepts from LNS, Mitchell, Posit, Takum, offset binary, and CORDIC under one Rocq-verified mirror duality.</p>` +
-    `<details class="tech-drawer"><summary>Show full benchmark tables &amp; 8 precision/throughput charts</summary>` +
-    renderHomeBenchmarks().replace(
-      storyLead(`A simpler idea only matters if it holds up under real testing — here is how SBP compares to standard computer numbers.`) +
-      `<h2 id="home-benchmarks">How Does It Perform?</h2>` +
-      svgHomeBenchSummary(),
-      ""
-    ) +
-    `</details>` +
+    `<p class="legend" style="margin:6px 0 14px">Measured on 1 CPU core of an AMD Ryzen 5 PRO 5675U laptop (no GPU). <a href="sdk.html#universal-report">Full engineering benchmarks &amp; charts →</a></p>` +
     `<h2>One Core, Many Domains</h2>` +
     `<div class="tour-grid">` +
     entry("sbp-finances.html", "Silicon IP &amp; Unit Economics", "Consolidate INT ALU, FPU, mul/div, and trig into one 0-DSP core. Inspect RISC-V integration tiers, 4×4 systolic tiles, and published semiconductor IP licensing economics.") +
@@ -380,20 +654,8 @@ export function renderHome() {
     `<div class="nc-acts"><a class="paper-pill" href="#engine">Explore Proof Map</a><a class="paper-pill" href="mailto:info@threetwoimc.com?subject=SBP%20Research%20Inquiry">Research Contact</a></div>` +
     `</div>` +
     `</section>` +
-    `<details class="tech-drawer"><summary>Reference: 3 visual primitives, 7 number-line families &amp; repo counts</summary>` +
-    `<div class="sbp-fig-grid" style="margin-top:12px">` +
-    `<figure class="sbp-mini-fig">${svgLogRebase()}<figcaption><strong>Log &amp; rebase.</strong> Multiplicative spacing removes subnormals; <code>~r</code> inverts magnitude and <code>~β</code> inverts base.</figcaption></figure>` +
-    `<figure class="sbp-mini-fig">${svgComplexSpiral()}<figcaption><strong>Complex spiral.</strong> One 1D integer covers $\\mathbb{C} \\setminus \\{0\\}$ with exact <code>1/z</code> via <code>~w</code>.</figcaption></figure>` +
-    `<figure class="sbp-mini-fig">${svgCylinderStack()}<figcaption><strong>Composition.</strong> Mirrored 1D lines stack into cylinders and half-space polyhedra.</figcaption></figure>` +
-    `</div>` +
-    `<div class="nl-list">${nlRows}</div>` +
-    `<div class="stats" style="margin-top:10px">` +
-    stat(DATA.modules.length, "Coq modules (_CoqProject)") + stat(nDecls, "declarations cited") +
-    stat(EXPLAINERS.length, "SBP explainers") + stat(CARDS.length, "statement cards") +
-    stat(PAPER_CATALOG.length, "papers") +
-    `</div>` +
-    `</details>` +
     `</article>`;
+  mountNlDemo(host.querySelector("#sbp-nl-demo"));
   math(host);
 }
 
