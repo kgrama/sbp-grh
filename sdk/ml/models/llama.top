@@ -1,0 +1,60 @@
+# Llama layout with a byte-level BPE tokenizer and plain rotary positions:
+# SmolLM, SmolLM2. Scaled rotary positions (Llama 3.1) are not in it.
+family tokens
+arch   llama
+
+size layers = num_hidden_layers   | block_count
+size heads  = num_attention_heads | attention.head_count
+size kv     = num_key_value_heads | attention.head_count_kv
+size dim    = hidden_size         | embedding_length
+size hd     = head_dim | rope.dimension_count | dim/heads
+size theta  = rope_theta          | rope.freq_base
+size eos    = eos_token_id        | tokenizer.ggml.eos_token_id
+stop <|im_end|> <|endoftext|>
+chat <|im_start|>system\nYou are a helpful AI assistant named SmolLM, trained by Hugging Face<|im_end|>\n<|im_start|>user\n%s<|im_end|>\n<|im_start|>assistant\n
+
+gguf token_embd.         = model.embed_tokens.
+gguf output_norm.        = model.norm.
+gguf output.             = lm_head.
+gguf blk.{}.attn_norm.   = model.layers.{}.input_layernorm.
+gguf blk.{}.ffn_norm.    = model.layers.{}.post_attention_layernorm.
+gguf blk.{}.attn_q.      = model.layers.{}.self_attn.q_proj. paired hd
+gguf blk.{}.attn_k.      = model.layers.{}.self_attn.k_proj. paired hd
+gguf blk.{}.attn_v.      = model.layers.{}.self_attn.v_proj.
+gguf blk.{}.attn_output. = model.layers.{}.self_attn.o_proj.
+gguf blk.{}.ffn_gate.    = model.layers.{}.mlp.gate_proj.
+gguf blk.{}.ffn_up.      = model.layers.{}.mlp.up_proj.
+gguf blk.{}.ffn_down.    = model.layers.{}.mlp.down_proj.
+
+block attention p
+  h = rmsnorm x {p}.input_layernorm.weight
+  q = linear h {p}.self_attn.q_proj.weight
+  k = linear h {p}.self_attn.k_proj.weight
+  v = linear h {p}.self_attn.v_proj.weight
+  q = rope q heads theta
+  k = rope k kv theta
+  a = attend q k v heads kv
+  a = linear a {p}.self_attn.o_proj.weight
+  x = add x a
+end
+
+block swiglu p
+  h = rmsnorm x {p}.post_attention_layernorm.weight
+  g = linear h {p}.mlp.gate_proj.weight
+  u = linear h {p}.mlp.up_proj.weight
+  g = silu g
+  u = mul g u
+  u = linear u {p}.mlp.down_proj.weight
+  x = add x u
+end
+
+program
+  x = embed model.embed_tokens.weight
+  repeat i layers
+    attention model.layers.{i}
+    swiglu model.layers.{i}
+  end
+output
+  x = rmsnorm x model.norm.weight
+  logits = head x lm_head.weight|model.embed_tokens.weight
+end

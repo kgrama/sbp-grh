@@ -1,0 +1,40 @@
+# Mamba: a selective state space in place of attention.
+family tokens
+arch   mamba
+
+size layers = num_hidden_layers | n_layer
+size inner  = intermediate_size
+size rank   = time_step_rank
+size states = state_size
+size eos    = eos_token_id
+stop <|endoftext|>
+
+block mixer p
+  h = rmsnorm x {p}.norm.weight
+  h = linear h {p}.mixer.in_proj.weight
+  u = slice h 0 inner
+  g = slice h inner inner
+  u = shortconv u {p}.mixer.conv1d.weight {p}.mixer.conv1d.bias
+  u = silu u
+  s = linear u {p}.mixer.x_proj.weight
+  dt = slice s 0 rank
+  b = slice s rank states
+  c = slice s rank+states states
+  dt = linear dt {p}.mixer.dt_proj.weight {p}.mixer.dt_proj.bias
+  dt = softplus dt
+  y = scan u dt b c {p}.mixer.A_log {p}.mixer.D
+  g = silu g
+  y = mul y g
+  y = linear y {p}.mixer.out_proj.weight
+  x = add x y
+end
+
+program
+  x = embed backbone.embeddings.weight
+  repeat i layers
+    mixer backbone.layers.{i}
+  end
+output
+  x = rmsnorm x backbone.norm_f.weight
+  logits = head x lm_head.weight|backbone.embeddings.weight
+end

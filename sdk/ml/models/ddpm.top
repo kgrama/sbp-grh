@@ -1,0 +1,122 @@
+# The DDPM U-Net for CIFAR-10 as published (google/ddpm-cifar10-32): four
+# levels of two residual blocks, attention at 16 x 16, skips kept as s0 .. s11.
+family image
+arch   UNet2DModel
+
+size side        = sample_size
+size channels    = in_channels
+size groups      = norm_num_groups
+size ch          = block_out_channels.0
+size shift       = freq_shift
+size train_steps = num_train_timesteps
+size beta_start  = beta_start
+size beta_end    = beta_end
+
+# The path of a residual block, into h.
+block residual_body p
+  h = groupnorm x {p}.norm1.weight {p}.norm1.bias groups
+  h = silu h
+  h = conv h {p}.conv1.weight {p}.conv1.bias 3 1 1 1
+  e = linear temb {p}.time_emb_proj.weight {p}.time_emb_proj.bias
+  h = add h e
+  h = groupnorm h {p}.norm2.weight {p}.norm2.bias groups
+  h = silu h
+  h = conv h {p}.conv2.weight {p}.conv2.bias 3 1 1 1
+end
+
+block residual p
+  residual_body {p}
+  x = add x h
+end
+
+block residual_to p        # another channel count
+  residual_body {p}
+  x = linear x {p}.conv_shortcut.weight {p}.conv_shortcut.bias
+  x = add x h
+end
+
+block attention p
+  h = groupnorm x {p}.group_norm.weight {p}.group_norm.bias groups
+  q = linear h {p}.query.weight {p}.query.bias
+  k = linear h {p}.key.weight {p}.key.bias
+  v = linear h {p}.value.weight {p}.value.bias
+  a = attend_all q k v 1
+  a = linear a {p}.proj_attn.weight {p}.proj_attn.bias
+  x = add x a
+end
+
+block keep n
+  s{n} = scale x 1
+end
+
+block down p n
+  x = conv x {p}.downsamplers.0.conv.weight {p}.downsamplers.0.conv.bias 3 2 0 1
+  keep {n}
+end
+
+# The skips are taken last first.
+block skip_residual l i
+  x = concat x s{11-3*l-i}
+  residual_to up_blocks.{l}.resnets.{i}
+end
+
+block up p
+  x = up2 x
+  x = conv x {p}.upsamplers.0.conv.weight {p}.upsamplers.0.conv.bias 3 1 1 1
+end
+
+program
+  x = image side side channels
+  temb = timestep ch shift
+  temb = linear temb time_embedding.linear_1.weight time_embedding.linear_1.bias
+  temb = silu temb
+  temb = linear temb time_embedding.linear_2.weight time_embedding.linear_2.bias
+  temb = silu temb
+  x = conv x conv_in.weight conv_in.bias 3 1 1 1
+  keep 0
+
+  repeat i 2
+    residual down_blocks.0.resnets.{i}
+    keep {1+i}
+  end
+  down down_blocks.0 3
+  residual_to down_blocks.1.resnets.0
+  attention down_blocks.1.attentions.0
+  keep 4
+  residual down_blocks.1.resnets.1
+  attention down_blocks.1.attentions.1
+  keep 5
+  down down_blocks.1 6
+  repeat i 2
+    residual down_blocks.2.resnets.{i}
+    keep {7+i}
+  end
+  down down_blocks.2 9
+  repeat i 2
+    residual down_blocks.3.resnets.{i}
+    keep {10+i}
+  end
+
+  residual mid_block.resnets.0
+  attention mid_block.attentions.0
+  residual mid_block.resnets.1
+
+  repeat l 2
+    repeat i 3
+      skip_residual {l} {i}
+    end
+    up up_blocks.{l}
+  end
+  repeat i 3
+    skip_residual 2 {i}
+    attention up_blocks.2.attentions.{i}
+  end
+  up up_blocks.2
+  repeat i 3
+    skip_residual 3 {i}
+  end
+
+  x = groupnorm x conv_norm_out.weight conv_norm_out.bias groups
+  x = silu x
+  noise = conv x conv_out.weight conv_out.bias 3 1 1 1
+end
