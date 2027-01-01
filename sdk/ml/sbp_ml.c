@@ -313,9 +313,11 @@ static inline __m256i avx2_load_u8x8_to_i32(const uint8_t *p) {
 }
 
 static inline void avx2_store_i32x8_to_u8(uint8_t *dst, __m256i v) {
-    int32_t tmp[8];
-    _mm256_storeu_si256((__m256i *)tmp, v);
-    for (int i = 0; i < 8; ++i) dst[i] = (uint8_t)tmp[i];
+    __m128i lo  = _mm256_castsi256_si128(v);
+    __m128i hi  = _mm256_extracti128_si256(v, 1);
+    __m128i p16 = _mm_packus_epi32(lo, hi);
+    __m128i p8  = _mm_packus_epi16(p16, p16);
+    _mm_storel_epi64((__m128i *)dst, p8);
 }
 
 static inline __m256i avx2_load_u16x8_to_i32(const uint16_t *p) {
@@ -328,6 +330,118 @@ static inline void avx2_store_i32x8_to_u16(uint16_t *dst, __m256i v) {
     __m128i hi = _mm256_extracti128_si256(v, 1);
     __m128i pk = _mm_packus_epi32(lo, hi);
     _mm_storeu_si128((__m128i *)dst, pk);
+}
+
+/* 8-lane sbpml_p8_rebase_rho (exact 4-step dynamic Polar8 rebase) */
+static inline void avx2_p8_rebase_rho(__m256i r, __m256i b, __m256i *out_r, __m256i *out_b) {
+    const __m256i v13 = _mm256_set1_epi32(13);
+    const __m256i v2  = _mm256_set1_epi32(2);
+    const __m256i v4  = _mm256_set1_epi32(4);
+    const __m256i v1  = _mm256_set1_epi32(1);
+    for (int step = 0; step < 4; ++step) {
+        __m256i hi = _mm256_cmpgt_epi32(r, v13);
+        __m256i lo = _mm256_andnot_si256(hi, _mm256_cmpgt_epi32(v2, r));
+        r = _mm256_sub_epi32(r, _mm256_and_si256(hi, v4));
+        b = _mm256_add_epi32(b, _mm256_and_si256(hi, v1));
+        r = _mm256_add_epi32(r, _mm256_and_si256(lo, v4));
+        b = _mm256_sub_epi32(b, _mm256_and_si256(lo, v1));
+    }
+    *out_r = r;
+    *out_b = b;
+}
+
+/* 8-lane sbpml_p16_div_rebased (exact parity with Coq) */
+static inline void avx2_p16_div_rebased(__m256i a, __m256i b, __m256i *out_w, __m256i *out_db) {
+    const __m256i v0    = _mm256_setzero_si256();
+    const __m256i v128  = _mm256_set1_epi32(SBPML_P16_HR);
+    const __m256i v255  = _mm256_set1_epi32(255);
+    const __m256i vnan  = _mm256_set1_epi32(255 << 8);
+
+    __m256i ra = _mm256_and_si256(_mm256_srli_epi32(a, 8), v255);
+    __m256i rb = _mm256_and_si256(_mm256_srli_epi32(b, 8), v255);
+    __m256i ta = _mm256_and_si256(a, v255);
+    __m256i tb = _mm256_and_si256(b, v255);
+
+    __m256i rr, rdb;
+    avx2_p16_rebase_rho(_mm256_add_epi32(_mm256_sub_epi32(ra, rb), v128), &rr, &rdb);
+    __m256i rt = _mm256_and_si256(_mm256_sub_epi32(ta, tb), v255);
+    __m256i pk = _mm256_or_si256(_mm256_slli_epi32(_mm256_and_si256(rr, v255), 8), rt);
+
+    __m256i ra_z = _mm256_cmpeq_epi32(ra, v0);
+    __m256i rb_z = _mm256_cmpeq_epi32(rb, v0);
+    __m256i w = _mm256_andnot_si256(ra_z, pk);
+    __m256i d = _mm256_andnot_si256(ra_z, rdb);
+    w = _mm256_blendv_epi8(w, vnan, rb_z);
+    d = _mm256_andnot_si256(rb_z, d);
+    *out_w  = w;
+    *out_db = d;
+}
+
+/* 8-lane sbpml_p16_tanh */
+static inline __m256i avx2_p16_tanh(__m256i w) {
+    const __m256i v0   = _mm256_setzero_si256();
+    const __m256i v1   = _mm256_set1_epi32(1);
+    const __m256i v63  = _mm256_set1_epi32(SBPML_P16_QT - 1);
+    const __m256i v128 = _mm256_set1_epi32(SBPML_P16_HR);
+    const __m256i v192 = _mm256_set1_epi32(SBPML_P16_QT + SBPML_P16_HT);
+    const __m256i v254 = _mm256_set1_epi32(254);
+    const __m256i v255 = _mm256_set1_epi32(255);
+    __m256i r   = _mm256_and_si256(_mm256_srli_epi32(w, 8), v255);
+    __m256i t   = _mm256_and_si256(w, v255);
+    __m256i sat = avx2_clamp_i32(_mm256_srai_epi32(r, 2), v0, v63);
+    __m256i ro  = _mm256_sub_epi32(v128, _mm256_sub_epi32(v63, sat));
+    __m256i neg = _mm256_and_si256(_mm256_cmpgt_epi32(t, v63), _mm256_cmpgt_epi32(v192, t));
+    __m256i fin = _mm256_or_si256(_mm256_slli_epi32(_mm256_and_si256(ro, v255), 8), _mm256_and_si256(neg, v128));
+    __m256i is_sent = _mm256_or_si256(
+        _mm256_or_si256(_mm256_cmpeq_epi32(r, v0), _mm256_cmpeq_epi32(r, v1)),
+        _mm256_or_si256(_mm256_cmpeq_epi32(r, v254), _mm256_cmpeq_epi32(r, v255)));
+    return _mm256_blendv_epi8(fin, w, is_sent);
+}
+
+/* 8-lane sbpml_p16_layernorm_center */
+static inline __m256i avx2_p16_layernorm_center(__m256i x, __m256i mean) {
+    const __m256i v0   = _mm256_setzero_si256();
+    const __m256i v1   = _mm256_set1_epi32(1);
+    const __m256i v2   = _mm256_set1_epi32(2);
+    const __m256i v128 = _mm256_set1_epi32(SBPML_P16_HR);
+    const __m256i v253 = _mm256_set1_epi32(SBPML_P16_RTOP);
+    const __m256i v254 = _mm256_set1_epi32(254);
+    const __m256i v255 = _mm256_set1_epi32(255);
+    __m256i rx = _mm256_and_si256(_mm256_srli_epi32(x, 8), v255);
+    __m256i rm = _mm256_and_si256(_mm256_srli_epi32(mean, 8), v255);
+    __m256i tx = _mm256_and_si256(x, v255);
+    __m256i ro = avx2_clamp_i32(_mm256_add_epi32(_mm256_sub_epi32(rx, rm), v128), v2, v253);
+    __m256i fin = _mm256_or_si256(_mm256_slli_epi32(ro, 8), tx);
+    __m256i is_sent = _mm256_or_si256(
+        _mm256_or_si256(_mm256_cmpeq_epi32(rx, v0), _mm256_cmpeq_epi32(rx, v1)),
+        _mm256_or_si256(_mm256_cmpeq_epi32(rx, v254), _mm256_cmpeq_epi32(rx, v255)));
+    return _mm256_blendv_epi8(fin, x, is_sent);
+}
+
+/* 8-lane sbpml_s8_to_s4_with_off */
+static inline __m256i avx2_s8_to_s4_with_off(__m256i w, __m256i vsoff) {
+    const __m256i v0   = _mm256_setzero_si256();
+    const __m256i v1   = _mm256_set1_epi32(1);
+    const __m256i v8   = _mm256_set1_epi32(SBPML_S4_HALF);
+    const __m256i v12  = _mm256_set1_epi32(SBPML_S4_ONE);
+    const __m256i v13  = _mm256_set1_epi32(SBPML_S4_TOP);
+    const __m256i v14  = _mm256_set1_epi32(14);
+    const __m256i v15  = _mm256_set1_epi32(15);
+    const __m256i v127 = _mm256_set1_epi32(127);
+    const __m256i v192 = _mm256_set1_epi32(SBPML_S8_ONE);
+    const __m256i v254 = _mm256_set1_epi32(254);
+    const __m256i v255 = _mm256_set1_epi32(255);
+
+    __m256i is_pos = _mm256_cmpgt_epi32(w, v127);
+    __m256i disp   = _mm256_sub_epi32(avx2_s8_abs(w), v192);
+    __m256i raw    = _mm256_add_epi32(v12, _mm256_srai_epi32(_mm256_sub_epi32(disp, vsoff), 3));
+    __m256i m      = avx2_clamp_i32(raw, v8, v13);
+    __m256i res    = _mm256_blendv_epi8(_mm256_sub_epi32(v15, m), m, is_pos);
+    res = _mm256_blendv_epi8(res, v0,  _mm256_cmpeq_epi32(w, v0));
+    res = _mm256_blendv_epi8(res, v1,  _mm256_cmpeq_epi32(w, v1));
+    res = _mm256_blendv_epi8(res, v14, _mm256_cmpeq_epi32(w, v254));
+    res = _mm256_blendv_epi8(res, v15, _mm256_cmpeq_epi32(w, v255));
+    return res;
 }
 
 #endif /* __AVX2__ */
@@ -380,10 +494,20 @@ void sbp_ml_s8_blk_to_s4_blk(const sbp8_blk32_t *src, sbp4_blk32_t *dst, size_t 
         if (soff < 0) soff = 0;
         int32_t hdr_off = (soff + sbpml_shl((int32_t)src[b].beta, 5)) & 4095;
         dst[b].hdr = sbpml_hdr_pack(0, hdr_off);
+        uint8_t q4[32];
+#if defined(__AVX2__)
+        const __m256i vsoff = _mm256_set1_epi32(soff);
+        for (size_t i = 0; i < 32; i += 8) {
+            __m256i vw = avx2_load_u8x8_to_i32(src[b].ws + i);
+            avx2_store_i32x8_to_u8(q4 + i, avx2_s8_to_s4_with_off(vw, vsoff));
+        }
+#else
+        for (size_t i = 0; i < 32; ++i) {
+            q4[i] = sbpml_s8_to_s4_with_off(src[b].ws[i], soff) & 0x0Fu;
+        }
+#endif
         for (size_t i = 0; i < 16; ++i) {
-            uint8_t lo = sbpml_s8_to_s4_with_off(src[b].ws[2u * i], soff) & 0x0Fu;
-            uint8_t hi = sbpml_s8_to_s4_with_off(src[b].ws[2u * i + 1u], soff) & 0x0Fu;
-            dst[b].qs[i] = (uint8_t)(lo | (uint8_t)(hi << 4));
+            dst[b].qs[i] = (uint8_t)((q4[2u * i] & 0x0Fu) | (uint8_t)((q4[2u * i + 1u] & 0x0Fu) << 4));
         }
     }
 }
@@ -868,7 +992,21 @@ void sbp_ml_softmax_p16(const sbp_polar16_t *in, sbp_polar16_t *out,
             }
         }
         if (sbpml_p16_rho(sum_w) == 0) sum_w = sbpml_p16_pack(SBPML_P16_HR, 0);
-        for (size_t j = 0; j < cols; ++j) {
+        size_t j = 0;
+#if defined(__AVX2__)
+        const __m256i vsum = _mm256_set1_epi32((int32_t)sum_w);
+        for (; j + 8 <= cols; j += 8) {
+            __m256i vw = avx2_load_u16x8_to_i32(yr + j);
+            __m256i vr = _mm256_and_si256(_mm256_srli_epi32(vw, 8), v255);
+            __m256i is_sent = _mm256_or_si256(
+                _mm256_or_si256(_mm256_cmpeq_epi32(vr, v0), _mm256_cmpeq_epi32(vr, v1)),
+                _mm256_or_si256(_mm256_cmpeq_epi32(vr, v254), _mm256_cmpeq_epi32(vr, v255)));
+            __m256i dw, ddb;
+            avx2_p16_div_rebased(vw, vsum, &dw, &ddb);
+            avx2_store_i32x8_to_u16(yr + j, _mm256_blendv_epi8(dw, vw, is_sent));
+        }
+#endif
+        for (; j < cols; ++j) {
             if (!sbpml_p16_is_sentinel(yr[j])) {
                 yr[j] = (uint16_t)sbpml_p16_softmax_norm(yr[j], sum_w).w;
             }
@@ -905,12 +1043,28 @@ void sbp_ml_rmsnorm_s8(const sbp8_blk32_t *x, const sbp_polar16_t *gamma, sbp8_b
         for (size_t b = 0; b < n_blks; ++b) {
             sbp_ml_s8_to_p16_n(xr[b].ws, pbuf, 32u);
             int32_t db_acc = 0;
+#if defined(__AVX2__)
+            const __m256i vinv = _mm256_set1_epi32((int32_t)inv_rms);
+            const __m256i vone = _mm256_set1_epi32((int32_t)sbpml_p16_pack(SBPML_P16_HR, 0));
+            for (size_t i = 0; i < 32; i += 8) {
+                __m256i vx = avx2_load_u16x8_to_i32(pbuf + i);
+                __m256i vg = gamma ? avx2_load_u16x8_to_i32(gamma + b * 32u + i) : vone;
+                __m256i vt, vdb1, vy, vdb2;
+                avx2_p16_mul_rebased(vx, vinv, &vt, &vdb1);
+                avx2_p16_mul_rebased(vt, vg, &vy, &vdb2);
+                avx2_store_i32x8_to_u16(pbuf + i, vy);
+                int32_t dtmp[8];
+                _mm256_storeu_si256((__m256i *)dtmp, _mm256_add_epi32(vdb1, vdb2));
+                for (int lane = 0; lane < 8; ++lane) db_acc += dtmp[lane];
+            }
+#else
             for (size_t i = 0; i < 32; ++i) {
                 uint16_t g = gamma ? gamma[b * 32u + i] : sbpml_p16_pack(SBPML_P16_HR, 0);
                 sbpml_rebased_t sc = sbpml_p16_rmsnorm_scale(pbuf[i], inv_rms, g);
                 pbuf[i] = (uint16_t)sc.w;
                 db_acc += sc.db;
             }
+#endif
             sbp_ml_p16_to_s8_n(pbuf, yr[b].ws, 32u);
             yr[b].beta = sbpml_clamp_beta((int32_t)xr[b].beta + sbpml_ashr(db_acc, 5));
         }
@@ -976,25 +1130,8 @@ void sbp_ml_layernorm_s8(const sbp8_blk32_t *x, const sbp_polar16_t *gamma,
 void sbp_ml_tanh_p16(const sbp_polar16_t *in, sbp_polar16_t *out, size_t n) {
     size_t i = 0;
 #if defined(__AVX2__)
-    const __m256i v0   = _mm256_setzero_si256();
-    const __m256i v1   = _mm256_set1_epi32(1);
-    const __m256i v63  = _mm256_set1_epi32(SBPML_P16_QT - 1);
-    const __m256i v128 = _mm256_set1_epi32(SBPML_P16_HR);
-    const __m256i v192 = _mm256_set1_epi32(SBPML_P16_QT + SBPML_P16_HT);
-    const __m256i v254 = _mm256_set1_epi32(254);
-    const __m256i v255 = _mm256_set1_epi32(255);
     for (; i + 8 <= n; i += 8) {
-        __m256i w   = avx2_load_u16x8_to_i32(in + i);
-        __m256i r   = _mm256_and_si256(_mm256_srli_epi32(w, 8), v255);
-        __m256i t   = _mm256_and_si256(w, v255);
-        __m256i sat = avx2_clamp_i32(_mm256_srai_epi32(r, 2), v0, v63);
-        __m256i ro  = _mm256_sub_epi32(v128, _mm256_sub_epi32(v63, sat));
-        __m256i neg = _mm256_and_si256(_mm256_cmpgt_epi32(t, v63), _mm256_cmpgt_epi32(v192, t));
-        __m256i fin = _mm256_or_si256(_mm256_slli_epi32(_mm256_and_si256(ro, v255), 8), _mm256_and_si256(neg, v128));
-        __m256i is_sent = _mm256_or_si256(
-            _mm256_or_si256(_mm256_cmpeq_epi32(r, v0), _mm256_cmpeq_epi32(r, v1)),
-            _mm256_or_si256(_mm256_cmpeq_epi32(r, v254), _mm256_cmpeq_epi32(r, v255)));
-        avx2_store_i32x8_to_u16(out + i, _mm256_blendv_epi8(fin, w, is_sent));
+        avx2_store_i32x8_to_u16(out + i, avx2_p16_tanh(avx2_load_u16x8_to_i32(in + i)));
     }
 #endif
     for (; i < n; ++i) out[i] = sbpml_p16_tanh(in[i]);
@@ -1152,10 +1289,37 @@ void sbp_ml_relu_p16(const sbp_polar16_t *in, sbp_polar16_t *out, size_t n) {
 
 void sbp_ml_act_backward_p16(const sbp_polar16_t *x, const sbp_polar16_t *dy,
                              sbp_polar16_t *dx, size_t n, int32_t act_kind) {
-#if defined(_OPENMP)
-    #pragma omp parallel for schedule(static)
+    size_t i = 0;
+#if defined(__AVX2__)
+    const __m256i v2   = _mm256_set1_epi32(2);
+    const __m256i v63  = _mm256_set1_epi32(SBPML_P16_QT - 1);
+    const __m256i v64  = _mm256_set1_epi32(64);
+    const __m256i v128 = _mm256_set1_epi32(SBPML_P16_HR);
+    const __m256i v192 = _mm256_set1_epi32(SBPML_P16_QT + SBPML_P16_HT);
+    const __m256i v255 = _mm256_set1_epi32(255);
+    for (; i + 8 <= n; i += 8) {
+        __m256i vx  = avx2_load_u16x8_to_i32(x + i);
+        __m256i vdy = avx2_load_u16x8_to_i32(dy + i);
+        __m256i out;
+        if (act_kind == SBP_ML_ACT_RELU) {
+            __m256i t   = _mm256_and_si256(vx, v255);
+            __m256i neg = _mm256_and_si256(_mm256_cmpgt_epi32(t, v63), _mm256_cmpgt_epi32(v192, t));
+            out = _mm256_andnot_si256(neg, vdy);
+        } else if (act_kind == SBP_ML_ACT_TANH) {
+            __m256i th = avx2_p16_tanh(vx);
+            __m256i rt = _mm256_and_si256(_mm256_srli_epi32(th, 8), v255);
+            __m256i rs = avx2_clamp_i32(_mm256_sub_epi32(v128, _mm256_srai_epi32(_mm256_sub_epi32(rt, v64), 1)), v2, v128);
+            __m256i db;
+            avx2_p16_mul_rebased(vdy, _mm256_slli_epi32(rs, 8), &out, &db);
+        } else {
+            __m256i sg = avx2_p16_sigmoid(vx);
+            __m256i db;
+            avx2_p16_mul_rebased(vdy, sg, &out, &db);
+        }
+        avx2_store_i32x8_to_u16(dx + i, out);
+    }
 #endif
-    for (size_t i = 0; i < n; ++i) {
+    for (; i < n; ++i) {
         uint16_t xi = x[i], dyi = dy[i];
         if (act_kind == SBP_ML_ACT_RELU) {
             dx[i] = sbpml_p16_is_neg_half(sbpml_p16_theta(xi)) ? 0u : dyi;
@@ -1236,12 +1400,30 @@ void sbp_ml_gqa_attn(const sbp8_blk32_t *q_s8, const int32_t *rope_dtheta,
             }
             sbp_ml_p8_blk_to_p16(k_cache + pos * kv_stride + kvh * head_blks, kp, head_blks);
             uint16_t dot_w = 0u;
+#if defined(__AVX2__)
+            const __m256i vconj = _mm256_set1_epi32(0x00FF);
+            for (size_t d = 0; d < head_dim; d += 8) {
+                __m256i vq = avx2_load_u16x8_to_i32(qp + d);
+                __m256i vk = _mm256_xor_si256(avx2_load_u16x8_to_i32(kp + d), vconj);
+                __m256i vhp, vdb;
+                avx2_p16_mul_rebased(vq, vk, &vhp, &vdb);
+                int32_t hbuf[8];
+                _mm256_storeu_si256((__m256i *)hbuf, vhp);
+                for (int lane = 0; lane < 8; ++lane) {
+                    uint16_t hw = (uint16_t)hbuf[lane];
+                    if (!sbpml_p16_is_sentinel(hw)) {
+                        dot_w = (uint16_t)sbpml_p16_softmax_accum_hs(dot_w, hw, hs_k).w;
+                    }
+                }
+            }
+#else
             for (size_t d = 0; d < head_dim; ++d) {
                 sbpml_rebased_t hp = sbpml_p16_hermitian_prod(qp[d], kp[d]);
                 if (!sbpml_p16_is_sentinel((uint16_t)hp.w)) {
                     dot_w = (uint16_t)sbpml_p16_softmax_accum_hs(dot_w, (uint16_t)hp.w, hs_k).w;
                 }
             }
+#endif
             scores[pos] = dot_w;
         }
         sbp_ml_softmax_p16(scores, probs, 1u, seq_len, hs_k);
@@ -1249,11 +1431,46 @@ void sbp_ml_gqa_attn(const sbp8_blk32_t *q_s8, const int32_t *rope_dtheta,
         for (size_t pos = 0; pos < seq_len; ++pos) {
             if (sbpml_p16_is_sentinel(probs[pos])) continue;
             sbp_ml_p8_blk_to_p16(v_cache + pos * kv_stride + kvh * head_blks, vp, head_blks);
+#if defined(__AVX2__)
+            const __m256i vpr  = _mm256_set1_epi32((int32_t)probs[pos]);
+            const __m256i v0   = _mm256_setzero_si256();
+            const __m256i v1   = _mm256_set1_epi32(1);
+            const __m256i v63  = _mm256_set1_epi32(SBPML_P16_QT - 1);
+            const __m256i v64  = _mm256_set1_epi32(SBPML_S8_GAP);
+            const __m256i v128 = _mm256_set1_epi32(SBPML_S8_HALF);
+            const __m256i v192 = _mm256_set1_epi32(SBPML_P16_QT + SBPML_P16_HT);
+            const __m256i v253 = _mm256_set1_epi32(SBPML_S8_TOP);
+            const __m256i v254 = _mm256_set1_epi32(254);
+            const __m256i v255 = _mm256_set1_epi32(255);
+            for (size_t d = 0; d < head_dim; d += 8) {
+                __m256i vv = avx2_load_u16x8_to_i32(vp + d);
+                __m256i vwv, vdb;
+                avx2_p16_mul_rebased(vpr, vv, &vwv, &vdb);
+                __m256i vr = _mm256_and_si256(_mm256_srli_epi32(vwv, 8), v255);
+                __m256i vt = _mm256_and_si256(vwv, v255);
+                __m256i pos_w  = avx2_clamp_i32(_mm256_add_epi32(vr, v64), v128, v253);
+                __m256i is_neg = _mm256_and_si256(_mm256_cmpgt_epi32(vt, v63), _mm256_cmpgt_epi32(v192, vt));
+                __m256i fin    = _mm256_blendv_epi8(pos_w, avx2_s8_neg(pos_w), is_neg);
+                __m256i is_sent = _mm256_or_si256(
+                    _mm256_or_si256(_mm256_cmpeq_epi32(vr, v0), _mm256_cmpeq_epi32(vr, v1)),
+                    _mm256_or_si256(_mm256_cmpeq_epi32(vr, v254), _mm256_cmpeq_epi32(vr, v255)));
+                __m256i vs8 = _mm256_blendv_epi8(fin, vr, is_sent);
+                int32_t s8tmp[8], dbtmp[8];
+                _mm256_storeu_si256((__m256i *)s8tmp, vs8);
+                _mm256_storeu_si256((__m256i *)dbtmp, vdb);
+                for (int lane = 0; lane < 8; ++lane) {
+                    oacc[d + (size_t)lane] = sbpml_s8_acc_step(
+                        oacc[d + (size_t)lane].w, oacc[d + (size_t)lane].db,
+                        s8tmp[lane], dbtmp[lane], hs_k);
+                }
+            }
+#else
             for (size_t d = 0; d < head_dim; ++d) {
                 sbpml_rebased_t wv = sbpml_p16_mul_rebased(probs[pos], vp[d]);
                 uint8_t vs8 = sbpml_p16_to_s8((uint16_t)wv.w);
                 oacc[d] = sbpml_s8_acc_step(oacc[d].w, oacc[d].db, (int32_t)vs8, wv.db, hs_k);
             }
+#endif
         }
         for (size_t b = 0; b < head_blks; ++b) {
             int32_t max_b = -127, any = 0;
@@ -1325,9 +1542,32 @@ void sbp_ml_sgd_mom_step(sbp8_blk32_t *W, sbp8_blk32_t *V, const sbp8_blk32_t *G
         int32_t nw[32], ndb[32];
         int32_t base_b = (int32_t)W[b].beta;
         int32_t max_b  = base_b;
+#if defined(__AVX2__)
+        const __m256i v0 = _mm256_setzero_si256();
+        for (size_t i = 0; i < 32; i += 8) {
+            __m256i vw    = avx2_load_u8x8_to_i32(W[b].ws + i);
+            __m256i vv    = avx2_load_u8x8_to_i32(V[b].ws + i);
+            __m256i vg    = avx2_load_u8x8_to_i32(G[b].ws + i);
+            __m256i vdec  = avx2_s8_geo_lr_shift(vv, beta_sh);
+            __m256i vnew, vvdb;
+            avx2_s8_sadd_hs(vdec, vg, hs_k, &vnew, &vvdb);
+            avx2_store_i32x8_to_u8(V[b].ws + i, vnew);
+            __m256i vstep = avx2_s8_geo_lr_shift(vnew, lr_sh);
+            __m256i vupd, vdb;
+            avx2_s8_sadd_hs(vw, avx2_s8_neg(vstep), hs_k, &vupd, &vdb);
+            __m256i is_z  = _mm256_cmpeq_epi32(vstep, v0);
+            vupd = _mm256_blendv_epi8(vupd, vw, is_z);
+            vdb  = _mm256_andnot_si256(is_z, vdb);
+            _mm256_storeu_si256((__m256i *)(nw + i), vupd);
+            _mm256_storeu_si256((__m256i *)(ndb + i), vdb);
+        }
+#else
         for (size_t i = 0; i < 32; ++i) {
             sbpml_mom_out_t r = sbpml_s8_mom_step(W[b].ws[i], V[b].ws[i], G[b].ws[i], beta_sh, lr_sh, hs_k);
             nw[i] = (int32_t)r.w; V[b].ws[i] = r.v; ndb[i] = r.db;
+        }
+#endif
+        for (size_t i = 0; i < 32; ++i) {
             if (!sbpml_s8_is_sentinel(nw[i]) && base_b + ndb[i] > max_b) max_b = base_b + ndb[i];
         }
         W[b].beta = sbpml_clamp_beta(max_b);
@@ -1347,9 +1587,65 @@ void sbp_ml_adamw_step(sbp8_blk32_t *W, sbp8_blk32_t *M, sbp8_blk32_t *V,
         int32_t nw[32], ndb[32];
         int32_t base_b = (int32_t)W[b].beta;
         int32_t max_b  = base_b;
+#if defined(__AVX2__)
+        const __m256i v0   = _mm256_setzero_si256();
+        const __m256i v1   = _mm256_set1_epi32(1);
+        const __m256i v127 = _mm256_set1_epi32(127);
+        const __m256i v192 = _mm256_set1_epi32(SBPML_S8_ONE);
+        const __m256i v254 = _mm256_set1_epi32(254);
+        const __m256i v255 = _mm256_set1_epi32(255);
+        for (size_t i = 0; i < 32; i += 8) {
+            __m256i vw = avx2_load_u8x8_to_i32(W[b].ws + i);
+            __m256i vm = avx2_load_u8x8_to_i32(M[b].ws + i);
+            __m256i vv = avx2_load_u8x8_to_i32(V[b].ws + i);
+            __m256i vg = avx2_load_u8x8_to_i32(G[b].ws + i);
+
+            __m256i mn, mdb, g2, g2db, vn, vdb;
+            avx2_s8_sadd_hs(avx2_s8_geo_lr_shift(vm, 1), vg, hs_k, &mn, &mdb);
+            avx2_s8_geo_mul_rebased(vg, vg, &g2, &g2db);
+            avx2_s8_sadd_hs(avx2_s8_geo_lr_shift(vv, 1), g2, hs_k, &vn, &vdb);
+            avx2_store_i32x8_to_u8(M[b].ws + i, mn);
+            avx2_store_i32x8_to_u8(V[b].ws + i, vn);
+
+            __m256i v_sent = _mm256_or_si256(
+                _mm256_or_si256(_mm256_cmpeq_epi32(vn, v0), _mm256_cmpeq_epi32(vn, v1)),
+                _mm256_or_si256(_mm256_cmpeq_epi32(vn, v254), _mm256_cmpeq_epi32(vn, v255)));
+            __m256i denom = _mm256_blendv_epi8(
+                _mm256_add_epi32(v192, _mm256_srai_epi32(_mm256_sub_epi32(avx2_s8_abs(vn), v192), 1)),
+                v192, v_sent);
+
+            __m256i m_sent = _mm256_or_si256(
+                _mm256_or_si256(_mm256_cmpeq_epi32(mn, v0), _mm256_cmpeq_epi32(mn, v1)),
+                _mm256_or_si256(_mm256_cmpeq_epi32(mn, v254), _mm256_cmpeq_epi32(mn, v255)));
+            __m256i rm, rmdb;
+            avx2_s8_rebase_geo(_mm256_add_epi32(_mm256_sub_epi32(avx2_s8_abs(mn), denom), v192), v0, &rm, &rmdb);
+            __m256i m_pos = _mm256_cmpgt_epi32(mn, v127);
+            __m256i ratio = _mm256_andnot_si256(m_sent, _mm256_blendv_epi8(avx2_s8_neg(rm), rm, m_pos));
+
+            __m256i vwd = avx2_s8_geo_lr_shift(vw, wd_sh);
+            __m256i wdec, db1;
+            avx2_s8_sadd_hs(vw, avx2_s8_neg(vwd), hs_k, &wdec, &db1);
+            __m256i wd_z = _mm256_cmpeq_epi32(vwd, v0);
+            wdec = _mm256_blendv_epi8(wdec, vw, wd_z);
+            db1  = _mm256_andnot_si256(wd_z, db1);
+
+            __m256i vstep = avx2_s8_geo_lr_shift(ratio, lr_sh);
+            __m256i wnew, db2;
+            avx2_s8_sadd_hs(wdec, avx2_s8_neg(vstep), hs_k, &wnew, &db2);
+            __m256i st_z = _mm256_cmpeq_epi32(vstep, v0);
+            wnew = _mm256_blendv_epi8(wnew, wdec, st_z);
+            db2  = _mm256_andnot_si256(st_z, db2);
+
+            _mm256_storeu_si256((__m256i *)(nw + i), wnew);
+            _mm256_storeu_si256((__m256i *)(ndb + i), _mm256_add_epi32(db1, db2));
+        }
+#else
         for (size_t i = 0; i < 32; ++i) {
             sbpml_adamw_out_t r = sbpml_s8_adamw_step(W[b].ws[i], M[b].ws[i], V[b].ws[i], G[b].ws[i], wd_sh, lr_sh, hs_k);
             nw[i] = (int32_t)r.w; M[b].ws[i] = r.m; V[b].ws[i] = r.v; ndb[i] = r.db;
+        }
+#endif
+        for (size_t i = 0; i < 32; ++i) {
             if (!sbpml_s8_is_sentinel(nw[i]) && base_b + ndb[i] > max_b) max_b = base_b + ndb[i];
         }
         W[b].beta = sbpml_clamp_beta(max_b);
@@ -1417,9 +1713,36 @@ void sbp_ml_gru_step(const sbp8_blk32_t *h_prev, const sbp8_blk32_t *h_tilde,
     for (size_t b = 0; b < n_blks; ++b) {
         int32_t base_b = (int32_t)h_prev[b].beta;
         int32_t nw[32], ndb[32], max_b = base_b;
+#if defined(__AVX2__)
+        sbp_polar16_t hp[32], htp[32], gdp[32];
+        uint8_t gds[32];
+        sbp_ml_s8_to_p16_n(h_prev[b].ws, hp, 32u);
+        sbp_ml_s8_to_p16_n(h_tilde[b].ws, htp, 32u);
+        for (size_t i = 0; i < 32; i += 8) {
+            __m256i vhp  = avx2_load_u16x8_to_i32(hp + i);
+            __m256i vhtp = avx2_load_u16x8_to_i32(htp + i);
+            __m256i vz   = avx2_load_u16x8_to_i32(z_gate + b * 32u + i);
+            __m256i vdif = avx2_p16_layernorm_center(vhtp, vhp);
+            __m256i vgd, vdb;
+            avx2_p16_mul_rebased(vz, vdif, &vgd, &vdb);
+            avx2_store_i32x8_to_u16(gdp + i, vgd);
+        }
+        sbp_ml_p16_to_s8_n(gdp, gds, 32u);
+        for (size_t i = 0; i < 32; i += 8) {
+            __m256i vh = avx2_load_u8x8_to_i32(h_prev[b].ws + i);
+            __m256i vg = avx2_load_u8x8_to_i32(gds + i);
+            __m256i vw, vdb;
+            avx2_s8_sadd_hs(vh, vg, hs_k, &vw, &vdb);
+            _mm256_storeu_si256((__m256i *)(nw + i), vw);
+            _mm256_storeu_si256((__m256i *)(ndb + i), vdb);
+        }
+#else
         for (size_t i = 0; i < 32; ++i) {
             sbpml_rebased_t r = sbpml_gru_polar16_blend(h_prev[b].ws[i], h_tilde[b].ws[i], z_gate[b * 32u + i], hs_k);
             nw[i] = r.w; ndb[i] = r.db;
+        }
+#endif
+        for (size_t i = 0; i < 32; ++i) {
             if (!sbpml_s8_is_sentinel(nw[i]) && base_b + ndb[i] > max_b) max_b = base_b + ndb[i];
         }
         h_out[b].beta = sbpml_clamp_beta(max_b);
@@ -1487,9 +1810,33 @@ void sbp_ml_ple_apply(const sbp8_blk32_t *x, const sbp8_blk32_t *emb,
     for (size_t b = 0; b < n_blks; ++b) {
         int32_t base_b = (int32_t)x[b].beta;
         int32_t nw[32], ndb[32], max_b = base_b;
+#if defined(__AVX2__)
+        sbp_polar16_t ep[32], gp[32];
+        uint8_t gs[32];
+        sbp_ml_s8_to_p16_n(emb[b].ws, ep, 32u);
+        for (size_t i = 0; i < 32; i += 8) {
+            __m256i ve = avx2_load_u16x8_to_i32(ep + i);
+            __m256i vg = avx2_p16_sigmoid(avx2_load_u16x8_to_i32(gate + b * 32u + i));
+            __m256i vy, vdb;
+            avx2_p16_mul_rebased(ve, vg, &vy, &vdb);
+            avx2_store_i32x8_to_u16(gp + i, vy);
+        }
+        sbp_ml_p16_to_s8_n(gp, gs, 32u);
+        for (size_t i = 0; i < 32; i += 8) {
+            __m256i vx = avx2_load_u8x8_to_i32(x[b].ws + i);
+            __m256i vg = avx2_load_u8x8_to_i32(gs + i);
+            __m256i vw, vdb;
+            avx2_s8_sadd_hs(vx, vg, hs_k, &vw, &vdb);
+            _mm256_storeu_si256((__m256i *)(nw + i), vw);
+            _mm256_storeu_si256((__m256i *)(ndb + i), vdb);
+        }
+#else
         for (size_t i = 0; i < 32; ++i) {
             sbpml_rebased_t r = sbpml_ple_inject_s8(x[b].ws[i], emb[b].ws[i], gate[b * 32u + i], hs_k);
             nw[i] = r.w; ndb[i] = r.db;
+        }
+#endif
+        for (size_t i = 0; i < 32; ++i) {
             if (!sbpml_s8_is_sentinel(nw[i]) && base_b + ndb[i] > max_b) max_b = base_b + ndb[i];
         }
         out[b].beta = sbpml_clamp_beta(max_b);

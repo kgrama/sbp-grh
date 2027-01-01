@@ -272,9 +272,13 @@ static inline sbpml_rebased_t sbpml_s8_sadd_hs(uint8_t a, uint8_t b, int32_t k) 
     return out;
 }
 static inline sbpml_rebased_t sbpml_s8_acc_step(int32_t acc_w, int32_t acc_b, int32_t term_w, int32_t term_b, int32_t k) {
+    if (acc_w == 255 || term_w == 255) { sbpml_rebased_t n = { 255, 0 }; return n; }
     if (term_w == 0) { sbpml_rebased_t o = { acc_w, acc_b }; return o; }
     if (acc_w == 0)  { sbpml_rebased_t o = { term_w, term_b }; return o; }
-    sbpml_rebased_t al = sbpml_s8_rebase_geo(sbpml_s8_abs(term_w) + sbpml_shl(term_b - acc_b, 5), 0);
+    int32_t diff_b = term_b - acc_b;
+    if (diff_b >= 4)  { sbpml_rebased_t o = { term_w, term_b }; return o; }
+    if (diff_b <= -4) { sbpml_rebased_t o = { acc_w, acc_b }; return o; }
+    sbpml_rebased_t al = sbpml_s8_rebase_geo(sbpml_s8_abs(term_w) + sbpml_shl(diff_b, 5), 0);
     uint8_t tw = (uint8_t)(sbpml_s8_is_pos(term_w) ? al.w : sbpml_s8_neg(al.w));
     sbpml_rebased_t sm = sbpml_s8_sadd_hs((uint8_t)acc_w, tw, k);
     sbpml_rebased_t out = { sm.w, acc_b + al.db + sm.db };
@@ -479,7 +483,7 @@ static inline int sbpml_verify_coq_oracle(void) {
     { sbpml_rebased_t r = sbpml_s8_acc_step(200, 1, 0, -1, 1); if (r.w != 200 || r.db != 1) return -4; }
     { sbpml_rebased_t r = sbpml_s8_geo_mul_rebased(255u, 192u); if (r.w != 255 || r.db != 0) return -2; }
     { sbpml_rebased_t r = sbpml_s8_sadd_hs(255u, 192u, 1); if (r.w != 255 || r.db != 0) return -3; }
-    { sbpml_rebased_t r = sbpml_s8_acc_step(255, 1, 192, -1, 1); if (r.w != 255 || r.db != 1) return -4; }
+    { sbpml_rebased_t r = sbpml_s8_acc_step(255, 1, 192, -1, 1); if (r.w != 255 || r.db != 0) return -4; }
     { sbpml_rebased_t r = sbpml_s8_geo_mul_rebased(192u, 63u); if (r.w != 63 || r.db != 0) return -2; }
     { sbpml_rebased_t r = sbpml_s8_sadd_hs(192u, 63u, 1); if (r.w != 0 || r.db != 0) return -3; }
     { sbpml_rebased_t r = sbpml_s8_acc_step(192, 1, 63, -1, 1); if (r.w != 224 || r.db != 2) return -4; }

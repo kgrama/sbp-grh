@@ -62,12 +62,17 @@ Definition s8_sadd_hs (a b k : Z) : Z * Z :=
 (** ** 4. Rebased accumulator step, 32-elem block dot product, and block vadd *)
 
 Definition s8_acc_step (acc_w acc_b term_w term_b k : Z) : Z * Z :=
-  if term_w =? 0 then (acc_w, acc_b) else if acc_w =? 0 then (term_w, term_b)
+  if (acc_w =? 255) || (term_w =? 255) then (255, 0)
+  else if term_w =? 0 then (acc_w, acc_b) else if acc_w =? 0 then (term_w, term_b)
   else
-    let '(tm, dt) := s8_rebase_geo (s8_abs term_w + Z.shiftl (term_b - acc_b) 5) 0 in
-    let tw := if s8_is_pos term_w then tm else s8_neg tm in
-    let '(sw, db) := s8_sadd_hs acc_w tw k in
-    (sw, rebase_compose 0 (rebase_compose 0 acc_b dt) db).
+    let diff_b := term_b - acc_b in
+    if 4 <=? diff_b then (term_w, term_b)
+    else if diff_b <=? -4 then (acc_w, acc_b)
+    else
+      let '(tm, dt) := s8_rebase_geo (s8_abs term_w + Z.shiftl diff_b 5) 0 in
+      let tw := if s8_is_pos term_w then tm else s8_neg tm in
+      let '(sw, db) := s8_sadd_hs acc_w tw k in
+      (sw, rebase_compose 0 (rebase_compose 0 acc_b dt) db).
 
 Fixpoint sbp4_sbp8_dot_loop (ws xs : list Z) (acc_w acc_b k : Z) : Z * Z :=
   match ws, xs with
@@ -175,5 +180,25 @@ Proof.
   destruct (s8_is_pos a); simpl; rewrite Z.eqb_refl; reflexivity.
 Qed.
 
-Theorem s8_acc_step_zero_term : forall aw ab tb k, s8_acc_step aw ab 0 tb k = (aw, ab).
-Proof. intros; reflexivity. Qed.
+Theorem s8_acc_step_zero_term : forall aw ab tb k, aw <> 255 -> s8_acc_step aw ab 0 tb k = (aw, ab).
+Proof. intros aw ab tb k H; unfold s8_acc_step; destruct (Z.eqb_spec aw 255); [lia | reflexivity]. Qed.
+
+Theorem s8_acc_step_dominates_hi : forall aw ab tw tb k,
+  aw <> 0 -> aw <> 255 -> tw <> 0 -> tw <> 255 -> 4 <= tb - ab ->
+  s8_acc_step aw ab tw tb k = (tw, tb).
+Proof.
+  intros aw ab tw tb k Ha0 HaN Ht0 HtN Hd; unfold s8_acc_step.
+  destruct (Z.eqb_spec aw 255); [lia |]; destruct (Z.eqb_spec tw 255); [lia |].
+  destruct (Z.eqb_spec tw 0); [lia |]; destruct (Z.eqb_spec aw 0); [lia |].
+  destruct (Z.leb_spec 4 (tb - ab)); [reflexivity | lia].
+Qed.
+
+Theorem s8_acc_step_dominates_lo : forall aw ab tw tb k,
+  aw <> 0 -> aw <> 255 -> tw <> 0 -> tw <> 255 -> tb - ab <= -4 ->
+  s8_acc_step aw ab tw tb k = (aw, ab).
+Proof.
+  intros aw ab tw tb k Ha0 HaN Ht0 HtN Hd; unfold s8_acc_step.
+  destruct (Z.eqb_spec aw 255); [lia |]; destruct (Z.eqb_spec tw 255); [lia |].
+  destruct (Z.eqb_spec tw 0); [lia |]; destruct (Z.eqb_spec aw 0); [lia |].
+  destruct (Z.leb_spec 4 (tb - ab)); [lia |]; destruct (Z.leb_spec (tb - ab) (-4)); [reflexivity | lia].
+Qed.

@@ -1864,20 +1864,36 @@ let s8_sadd_hs a b k =
 (** val s8_acc_step : int -> int -> int -> int -> int -> int * int **)
 
 let s8_acc_step acc_w acc_b term_w term_b k =
-  if Z.eqb term_w 0
-  then (acc_w, acc_b)
-  else if Z.eqb acc_w 0
-       then (term_w, term_b)
-       else let (tm, dt) =
-              s8_rebase_geo
-                (Z.add (s8_abs term_w)
-                  (Z.shiftl (Z.sub term_b acc_b) ((fun p->1+2*p) ((fun p->2*p)
-                    1))))
-                0
-            in
-            let tw = if s8_is_pos term_w then tm else s8_neg tm in
-            let (sw, db) = s8_sadd_hs acc_w tw k in
-            (sw, (rebase_compose 0 (rebase_compose 0 acc_b dt) db))
+  if (||)
+       (Z.eqb acc_w ((fun p->1+2*p) ((fun p->1+2*p) ((fun p->1+2*p)
+         ((fun p->1+2*p) ((fun p->1+2*p) ((fun p->1+2*p) ((fun p->1+2*p)
+         1))))))))
+       (Z.eqb term_w ((fun p->1+2*p) ((fun p->1+2*p) ((fun p->1+2*p)
+         ((fun p->1+2*p) ((fun p->1+2*p) ((fun p->1+2*p) ((fun p->1+2*p)
+         1))))))))
+  then (((fun p->1+2*p) ((fun p->1+2*p) ((fun p->1+2*p) ((fun p->1+2*p)
+         ((fun p->1+2*p) ((fun p->1+2*p) ((fun p->1+2*p) 1))))))), 0)
+  else if Z.eqb term_w 0
+       then (acc_w, acc_b)
+       else if Z.eqb acc_w 0
+            then (term_w, term_b)
+            else let diff_b = Z.sub term_b acc_b in
+                 if Z.leb ((fun p->2*p) ((fun p->2*p) 1)) diff_b
+                 then (term_w, term_b)
+                 else if Z.leb diff_b ((~-) ((fun p->2*p) ((fun p->2*p) 1)))
+                      then (acc_w, acc_b)
+                      else let (tm, dt) =
+                             s8_rebase_geo
+                               (Z.add (s8_abs term_w)
+                                 (Z.shiftl diff_b ((fun p->1+2*p)
+                                   ((fun p->2*p) 1))))
+                               0
+                           in
+                           let tw = if s8_is_pos term_w then tm else s8_neg tm
+                           in
+                           let (sw, db) = s8_sadd_hs acc_w tw k in
+                           (sw,
+                           (rebase_compose 0 (rebase_compose 0 acc_b dt) db))
 
 (** val sbp4_sbp8_dot_loop :
     int list -> int list -> int -> int -> int -> int * int **)

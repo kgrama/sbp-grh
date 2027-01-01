@@ -329,9 +329,13 @@ let emit_header path =
   p "    return out;\n";
   p "}\n";
   p "static inline sbpml_rebased_t sbpml_s8_acc_step(int32_t acc_w, int32_t acc_b, int32_t term_w, int32_t term_b, int32_t k) {\n";
+  p "    if (acc_w == 255 || term_w == 255) { sbpml_rebased_t n = { 255, 0 }; return n; }\n";
   p "    if (term_w == 0) { sbpml_rebased_t o = { acc_w, acc_b }; return o; }\n";
   p "    if (acc_w == 0)  { sbpml_rebased_t o = { term_w, term_b }; return o; }\n";
-  p "    sbpml_rebased_t al = sbpml_s8_rebase_geo(sbpml_s8_abs(term_w) + sbpml_shl(term_b - acc_b, 5), 0);\n";
+  p "    int32_t diff_b = term_b - acc_b;\n";
+  p "    if (diff_b >= 4)  { sbpml_rebased_t o = { term_w, term_b }; return o; }\n";
+  p "    if (diff_b <= -4) { sbpml_rebased_t o = { acc_w, acc_b }; return o; }\n";
+  p "    sbpml_rebased_t al = sbpml_s8_rebase_geo(sbpml_s8_abs(term_w) + sbpml_shl(diff_b, 5), 0);\n";
   p "    uint8_t tw = (uint8_t)(sbpml_s8_is_pos(term_w) ? al.w : sbpml_s8_neg(al.w));\n";
   p "    sbpml_rebased_t sm = sbpml_s8_sadd_hs((uint8_t)acc_w, tw, k);\n";
   p "    sbpml_rebased_t out = { sm.w, acc_b + al.db + sm.db };\n";
