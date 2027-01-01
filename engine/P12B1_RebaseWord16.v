@@ -46,13 +46,14 @@ Definition den (x : Z) : Z :=
   let h := 6 * Q15 + kdiv (y * Q15) h in
   2 * Q15 + x + kdiv (y * Q15) h.
 
-(** round (2^15 e^-k). *)
-Definition exp_k : list Z := [32768; 12055; 4435; 1631; 600; 221; 81; 30; 11; 4; 1].
+(** The step that halves e^-x: ln 2 in Q15. *)
+Definition HALVING : Z := 22713.
 
-(** e^-g in Q15, g in codes. *)
+(** e^-g in Q15, g in codes: the fraction at what is left of g after whole
+    halvings, then the halvings. Past 16 of them nothing is left. *)
 Definition exp16 (g : Z) : Z :=
-  let x := 16 * (g mod Q11) in
-  kdiv (nth (Z.to_nat (g / Q11)) exp_k 0 * (Q15 - kdiv (2 * x * Q15) (den x))) Q15.
+  let n := 16 * g / HALVING in let x := (16 * g) mod HALVING in
+  if 16 <? n then 0 else kdiv (Q15 - kdiv (2 * x * Q15) (den x)) (2 ^ n).
 
 (** ln (g / 2^11) in codes, g > 0: g as a 16-bit word against sqrt 2. *)
 Definition ln16 (g : Z) : Z :=

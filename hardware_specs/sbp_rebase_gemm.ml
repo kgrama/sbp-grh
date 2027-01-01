@@ -1147,41 +1147,31 @@ let den x =
   in
   Z.add (Z.add (Z.mul ((fun p->2*p) 1) q15) x) (kdiv (Z.mul y q15) h0)
 
-(** val exp_k : int list **)
+(** val hALVING : int **)
 
-let exp_k =
-  ((fun p->2*p) ((fun p->2*p) ((fun p->2*p) ((fun p->2*p) ((fun p->2*p)
-    ((fun p->2*p) ((fun p->2*p) ((fun p->2*p) ((fun p->2*p) ((fun p->2*p)
-    ((fun p->2*p) ((fun p->2*p) ((fun p->2*p) ((fun p->2*p) ((fun p->2*p)
-    1))))))))))))))) :: (((fun p->1+2*p) ((fun p->1+2*p) ((fun p->1+2*p)
-    ((fun p->2*p) ((fun p->1+2*p) ((fun p->2*p) ((fun p->2*p) ((fun p->2*p)
-    ((fun p->1+2*p) ((fun p->1+2*p) ((fun p->1+2*p) ((fun p->1+2*p)
-    ((fun p->2*p) 1))))))))))))) :: (((fun p->1+2*p) ((fun p->1+2*p)
-    ((fun p->2*p) ((fun p->2*p) ((fun p->1+2*p) ((fun p->2*p) ((fun p->1+2*p)
-    ((fun p->2*p) ((fun p->1+2*p) ((fun p->2*p) ((fun p->2*p) ((fun p->2*p)
-    1)))))))))))) :: (((fun p->1+2*p) ((fun p->1+2*p) ((fun p->1+2*p)
-    ((fun p->1+2*p) ((fun p->1+2*p) ((fun p->2*p) ((fun p->1+2*p)
-    ((fun p->2*p) ((fun p->2*p) ((fun p->1+2*p) 1)))))))))) :: (((fun p->2*p)
-    ((fun p->2*p) ((fun p->2*p) ((fun p->1+2*p) ((fun p->1+2*p) ((fun p->2*p)
-    ((fun p->1+2*p) ((fun p->2*p) ((fun p->2*p) 1))))))))) :: (((fun p->1+2*p)
-    ((fun p->2*p) ((fun p->1+2*p) ((fun p->1+2*p) ((fun p->1+2*p)
-    ((fun p->2*p) ((fun p->1+2*p) 1))))))) :: (((fun p->1+2*p) ((fun p->2*p)
-    ((fun p->2*p) ((fun p->2*p) ((fun p->1+2*p) ((fun p->2*p)
-    1)))))) :: (((fun p->2*p) ((fun p->1+2*p) ((fun p->1+2*p) ((fun p->1+2*p)
-    1)))) :: (((fun p->1+2*p) ((fun p->1+2*p) ((fun p->2*p)
-    1))) :: (((fun p->2*p) ((fun p->2*p) 1)) :: (1 :: []))))))))))
+let hALVING =
+  ((fun p->1+2*p) ((fun p->2*p) ((fun p->2*p) ((fun p->1+2*p) ((fun p->1+2*p)
+    ((fun p->1+2*p) ((fun p->2*p) ((fun p->1+2*p) ((fun p->2*p) ((fun p->2*p)
+    ((fun p->2*p) ((fun p->1+2*p) ((fun p->1+2*p) ((fun p->2*p)
+    1))))))))))))))
 
 (** val exp16 : int -> int **)
 
 let exp16 g =
-  let x =
-    Z.mul ((fun p->2*p) ((fun p->2*p) ((fun p->2*p) ((fun p->2*p) 1))))
-      (Z.modulo g q11)
+  let n =
+    Z.div
+      (Z.mul ((fun p->2*p) ((fun p->2*p) ((fun p->2*p) ((fun p->2*p) 1)))) g)
+      hALVING
   in
-  kdiv
-    (Z.mul (nth (Z.to_nat (Z.div g q11)) exp_k 0)
-      (Z.sub q15 (kdiv (Z.mul (Z.mul ((fun p->2*p) 1) x) q15) (den x))))
-    q15
+  let x =
+    Z.modulo
+      (Z.mul ((fun p->2*p) ((fun p->2*p) ((fun p->2*p) ((fun p->2*p) 1)))) g)
+      hALVING
+  in
+  if Z.ltb ((fun p->2*p) ((fun p->2*p) ((fun p->2*p) ((fun p->2*p) 1)))) n
+  then 0
+  else kdiv (Z.sub q15 (kdiv (Z.mul (Z.mul ((fun p->2*p) 1) x) q15) (den x)))
+         (Z.pow ((fun p->2*p) 1) n)
 
 (** val ln16 : int -> int **)
 

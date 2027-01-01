@@ -24,9 +24,14 @@ typedef struct {
     int32_t n;
 } sbp_model;
 
-/* 0 on success; a message goes to stderr otherwise. */
+/* Entries of a weight. */
+static inline int64_t sbp_count(const sbp_weight *w) { return (int64_t)w->rows * w->cols; }
+
+/* Writes a model. 0 on success; a message goes to stderr otherwise. */
 int sbp_model_save(sbp_model *m, const char *path);
+/* Reads a model. 0 on success; otherwise a message goes to stderr and m is empty. */
 int sbp_model_load(sbp_model *m, const char *path);
 void sbp_model_free(sbp_model *m);
+/* The weight whose name is the first n bytes of name, or NULL. */
 sbp_weight *sbp_model_weight(const sbp_model *m, const char *name, size_t n);
 #endif

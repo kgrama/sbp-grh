@@ -7,14 +7,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-void *sbp_grab(size_t n, size_t size) {
-    void *p = calloc(n ? n : 1, size);
-    if (!p) { fprintf(stderr, "out of memory\n"); exit(1); }
-    return p;
-}
+#include "sbp_util.h"
 
 sbp_pos sbp_to_word(double v) {
     int e;
+    if (!isfinite(v)) return SBP_ZERO_WORD;
     double m = frexp(fabs(v), &e);
     return sbp_from_word(sx_of_bin(v >= 0, (int64_t)(m * (1 << 24)), e - 24));
 }
@@ -24,10 +21,15 @@ double sbp_to_double(sbp_pos a) {
 }
 
 const sbp_comp *sbp_comp_find(const char *name) {
-    const sbp_comp *all[] = {SBP_NODES, SBP_IMAGE};
-    for (int k = 0; k < 2; k++)
+    const sbp_comp *all[] = {SBP_NODES, SBP_ATTEND, SBP_IMAGE};
+    for (size_t k = 0; k < sizeof all / sizeof *all; k++)
         for (const sbp_comp *c = all[k]; c->name; c++)
             if (!strcmp(c->name, name)) return c;
+    return NULL;
+}
+
+const char *sbp_keep_rows(sbp_node *n, int c) {
+    n->out = (sbp_reg){n->in[0]->h, n->in[0]->w, c, NULL};
     return NULL;
 }
 
@@ -42,34 +44,54 @@ static const sbp_weight *weight(const sbp_model *m, const char *names) {
     }
 }
 
-/* Gives argument a its place by its letter; returns what is wrong. */
-static const char *bind(sbp_engine *e, sbp_node *n, char kind, const char *a, int at) {
-    if (kind == 'r') {
-        for (int i = at - 1; i >= 0; i--)
-            if (!strcmp(e->m->top.op[i].out, a)) {
-                n->in[n->nin++] = &e->node[i].out;
-                e->node[i].last = at;
-                return NULL;
-            }
-        return "no such register before this line";
-    }
-    if (kind == 'i' || kind == 'd') {
-        double v = sbp_top_eval(&e->m->top, a);
-        if (isnan(v) || (kind == 'i' && (v != floor(v) || fabs(v) > 1e9))) return "not a number of the right kind";
-        n->num[n->nnum++] = v;
-        return NULL;
-    }
-    const sbp_weight *w = strcmp(a, "-") ? weight(e->m, a) : NULL;
-    if (!w && strcmp(a, "-")) return "the model has no such weight";
-    if (!w && kind != 'w') return "a matrix is needed";
-    if (w && (kind == 'w') != (w->kind == 16)) return "the weight has another kind";
+/* One argument: its letter, its text, and the number of its node. */
+typedef struct { char kind; const char *text; int at; } argument;
+
+static const char *bind_register(sbp_engine *e, argument a) {
+    sbp_node *n = &e->node[a.at];
+    int i = a.at - 1;
+    while (i >= 0 && strcmp(e->m->top.op[i].out, a.text)) i--;
+    if (i < 0) return "no such register before this line";
+    n->in[n->nin++] = &e->node[i].out;
+    e->node[i].last = a.at;
+    return NULL;
+}
+
+static const char *bind_weight(sbp_engine *e, argument a) {
+    sbp_node *n = &e->node[a.at];
+    const sbp_weight *w = strcmp(a.text, "-") ? weight(e->m, a.text) : NULL;
+    if (!w && strcmp(a.text, "-")) return "the model has no such weight";
+    if (!w && a.kind != 'w') return "a matrix is needed";
+    if (w && !(a.kind == 'w' ? w->kind == 16 : w->kind == 8 || (a.kind == 'm' && w->kind == 4)))
+        return "the weight has another kind";
     n->wt[n->nwt++] = w;
     return NULL;
+}
+
+static const char *bind_number(sbp_engine *e, argument a) {
+    sbp_node *n = &e->node[a.at];
+    double v = sbp_top_eval(&e->m->top, a.text);
+    if (!isfinite(v) || (a.kind == 'i' && (v != floor(v) || fabs(v) > 1e9))) return "not a number of the right kind";
+    n->num[n->nnum++] = v;
+    return NULL;
+}
+
+/* Puts an argument in its node; returns what is wrong, or NULL. */
+static const char *bind(sbp_engine *e, argument a) {
+    if (a.kind == 'r') return bind_register(e, a);
+    if (a.kind == 'i' || a.kind == 'd') return bind_number(e, a);
+    return bind_weight(e, a);
 }
 
 static int trouble(const top_op *o, const char *arg, const char *why) {
     fprintf(stderr, "model file, line %d: %s %s: %s\n", o->line + 1, o->arg[0], arg, why);
     return -1;
+}
+
+static const char *size_trouble(const sbp_reg *r) {
+    if (r->h < 1 || r->w < 1 || r->c < 1) return "the result is empty";
+    int64_t rows = (int64_t)r->h * r->w;
+    return rows > SBP_REG_MAX || rows * r->c > SBP_REG_MAX ? "the result is too large" : NULL;
 }
 
 static int build(sbp_engine *e, int at) {
@@ -79,30 +101,29 @@ static int build(sbp_engine *e, int at) {
     n->line = o->line;
     n->last = at;
     if (!n->comp) return trouble(o, "", "no such component");
-    const char *sig = n->comp->sig;
     int optional = 0, i = 1;
-    for (; *sig; sig++) {
+    for (const char *sig = n->comp->sig; *sig; sig++) {
         if (*sig == '?') { optional = 1; continue; }
-        if (i >= o->n) {
-            if (optional) break;
-            return trouble(o, "", "too few arguments");
-        }
-        const char *why = bind(e, n, *sig, o->arg[i], at);
+        if (i >= o->n && optional) break;
+        if (i >= o->n) return trouble(o, "", "too few arguments");
+        const char *why = bind(e, (argument){*sig, o->arg[i], at});
         if (why) return trouble(o, o->arg[i], why);
         i++;
     }
     if (i < o->n) return trouble(o, o->arg[i], "one argument too many");
     const char *why = n->comp->shape(e, n);
+    if (!why) why = size_trouble(&n->out);
     return why ? trouble(o, "", why) : 0;
 }
 
 static size_t words_of(const sbp_reg *r) { return (size_t)r->h * r->w * r->c; }
 
-/* Registers share buffers once their last reader has run. An output never
+/* Gives every node a buffer number; size gets the words each buffer needs.
+   Registers share a buffer once their last reader has run, and an output never
    shares with an input of its own component. */
-static void place(sbp_engine *e) {
-    size_t *size = sbp_grab((size_t)e->n, sizeof *size);
+static int share(sbp_engine *e, size_t *size) {
     int *freeing = sbp_grab((size_t)e->n, sizeof *freeing);
+    if (!freeing) return -1;
     e->node[e->n - 1].last = e->n;
     for (int i = 0; i < e->n; i++) {
         sbp_node *n = &e->node[i];
@@ -113,32 +134,60 @@ static void place(sbp_engine *e) {
         if (words_of(&n->out) > size[b]) size[b] = words_of(&n->out);
         freeing[b] = n->last + 1;
     }
-    e->buf = sbp_grab((size_t)e->nbuf, sizeof *e->buf);
-    for (int b = 0; b < e->nbuf; b++) e->buf[b] = sbp_grab(size[b], sizeof **e->buf);
-    for (int i = 0; i < e->n; i++) e->node[i].out.v = e->buf[e->node[i].buf];
-    free(size);
     free(freeing);
-}
-
-int sbp_engine_open(sbp_engine *e, const sbp_model *m, int cap, sbp_sum sum) {
-    *e = (sbp_engine){.m = m, .cap = cap, .sum = sum, .n = m->top.nop};
-    e->node = sbp_grab((size_t)e->n, sizeof *e->node);
-    for (int i = 0; i < e->n; i++)
-        if (build(e, i)) { sbp_engine_close(e); return -1; }
-    place(e);
     return 0;
 }
 
-const sbp_reg *sbp_engine_run(sbp_engine *e, int want) {
+static int place(sbp_engine *e) {
+    size_t *size = sbp_grab((size_t)e->n, sizeof *size);
+    e->buf = sbp_grab((size_t)e->n, sizeof *e->buf);
+    int bad = !size || !e->buf || share(e, size);
+    for (int b = 0; b < e->nbuf && !bad; b++) bad = !(e->buf[b] = sbp_grab(size[b], sizeof **e->buf));
+    for (int i = 0; i < e->n && !bad; i++) e->node[i].out.v = e->buf[e->node[i].buf];
+    free(size);
+    return bad ? -1 : 0;
+}
+
+/* There is one current image, so every image line must give it the same size. */
+static int one_image(const sbp_engine *e) {
+    const sbp_reg *a = sbp_engine_sample(e);
+    for (int i = 0; i < e->n; i++) {
+        const sbp_reg *b = &e->node[i].out;
+        if (strcmp(e->node[i].comp->name, "image") || (a->h == b->h && a->w == b->w && a->c == b->c)) continue;
+        return trouble(&e->m->top.op[i], "", "an earlier image line has another size");
+    }
+    return 0;
+}
+
+int sbp_engine_open(sbp_engine *e, const sbp_model *m, sbp_setup s) {
+    *e = (sbp_engine){.m = m, .cap = s.cap, .sum = s.sum, .n = m->top.nop};
+    e->node = sbp_grab((size_t)e->n, sizeof *e->node);
+    int bad = !e->node || e->n < 1;
+    for (int i = 0; i < e->n && !bad; i++) bad = build(e, i);
+    if (!bad && !one_image(e) && !place(e)) return 0;
+    sbp_engine_close(e);
+    return -1;
+}
+
+int sbp_engine_run(sbp_engine *e, int want) {
     int end = want ? e->n : e->m->top.tail;
-    for (int i = 0; i < end; i++) e->node[i].comp->run(e, &e->node[i]);
-    return want ? &e->node[e->n - 1].out : NULL;
+    for (int i = 0; i < end; i++)
+        if (e->node[i].comp->run(e, &e->node[i])) return trouble(&e->m->top.op[i], "", "failed");
+    return 0;
+}
+
+const sbp_reg *sbp_engine_out(const sbp_engine *e) { return &e->node[e->n - 1].out; }
+
+const sbp_reg *sbp_engine_sample(const sbp_engine *e) {
+    for (int i = 0; i < e->n; i++)
+        if (!strcmp(e->node[i].comp->name, "image")) return &e->node[i].out;
+    return NULL;
 }
 
 void sbp_engine_close(sbp_engine *e) {
     for (int i = 0; e->node && i < e->n; i++)
         if (e->node[i].comp && e->node[i].comp->drop && e->node[i].state) e->node[i].comp->drop(&e->node[i]);
-    for (int b = 0; b < e->nbuf; b++) free(e->buf[b]);
+    for (int b = 0; e->buf && b < e->nbuf; b++) free(e->buf[b]);
     free(e->buf);
     free(e->node);
     *e = (sbp_engine){0};

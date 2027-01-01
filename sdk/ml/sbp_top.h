@@ -44,10 +44,12 @@ typedef struct {
     int nown, bad;
 } sbp_top;
 
+/* A whole file as text, for the caller to free, or NULL. */
 char *sbp_top_read(const char *path);
 /* 0 on success; messages with line numbers go to stderr. */
 int sbp_top_parse(sbp_top *t, const char *text, top_keys keys);
 /* Value of an expression over the sizes; NAN if it has none. */
 double sbp_top_eval(const sbp_top *t, const char *expr);
+/* Frees all of a parsed file. */
 void sbp_top_free(sbp_top *t);
 #endif

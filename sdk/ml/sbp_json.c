@@ -5,6 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "sbp_util.h"
+
 typedef struct { const char *p, *end; int bad, depth; } reader;
 
 static json *value(reader *r);
@@ -32,18 +34,7 @@ static unsigned hex4(reader *r) {
     return v;
 }
 
-static char *put_utf8(char *o, unsigned c) {
-    if (c < 0x80) { *o++ = (char)c; return o; }
-    if (c < 0x800) { *o++ = (char)(0xC0 | c >> 6); }
-    else {
-        if (c < 0x10000) *o++ = (char)(0xE0 | c >> 12);
-        else { *o++ = (char)(0xF0 | c >> 18); *o++ = (char)(0x80 | (c >> 12 & 63)); }
-        *o++ = (char)(0x80 | (c >> 6 & 63));
-    }
-    *o++ = (char)(0x80 | (c & 63));
-    return o;
-}
-
+/* Half of a surrogate pair on its own becomes U+FFFD. */
 static char *escape(reader *r, char *o) {
     char c = r->p < r->end ? *r->p++ : 0;
     const char *from = "bfnrt", *to = "\b\f\n\r\t", *at = c ? strchr(from, c) : NULL;
@@ -52,24 +43,25 @@ static char *escape(reader *r, char *o) {
     unsigned u = hex4(r);
     if (u >= 0xD800 && u < 0xDC00 && r->end - r->p >= 6 && r->p[0] == '\\' && r->p[1] == 'u') {
         r->p += 2;
-        u = 0x10000 + ((u - 0xD800) << 10) + (hex4(r) - 0xDC00);
+        unsigned low = hex4(r);
+        u = low >= 0xDC00 && low < 0xE000 ? 0x10000 + ((u - 0xD800) << 10) + (low - 0xDC00) : 0xFFFD;
     }
-    return put_utf8(o, u);
+    return sbp_put_utf8(o, u >= 0xD800 && u < 0xE000 ? 0xFFFD : u);
 }
 
 /* After the opening quote. The result is never longer than the source. */
 static char *string(reader *r, size_t *len) {
-    const char *q = r->p;
-    while (q < r->end && *q != '"') q += *q == '\\' ? 2 : 1;
-    if (q >= r->end) { r->bad = 1; return NULL; }
-    char *s = malloc((size_t)(q - r->p) + 1), *o = s;
+    const char *q = r->p, *end = r->end;
+    while (q < end && *q != '"') q += *q == '\\' ? 2 : 1;
+    char *s = q < end ? sbp_grab((size_t)(q - r->p) + 1, 1) : NULL, *o = s;
     if (!s) { r->bad = 1; return NULL; }
+    r->end = q; /* an escape must not run past the closing quote */
     while (r->p < q) {
         if (*r->p == '\\') { r->p++; o = escape(r, o); }
         else *o++ = *r->p++;
     }
+    r->end = end;
     r->p = q + 1;
-    *o = 0;
     *len = (size_t)(o - s);
     return s;
 }
@@ -112,8 +104,9 @@ static void number(reader *r, json *j) {
 }
 
 static json *value(reader *r) {
-    json *j = calloc(1, sizeof *j);
-    if (!j || ++r->depth > 64) { free(j); r->bad = 1; return NULL; }
+    json *j = r->depth < 64 ? sbp_grab(1, sizeof *j) : NULL;
+    if (!j) { r->bad = 1; return NULL; }
+    r->depth++;
     if (take(r, '{')) { j->kind = J_OBJ; members(r, j, '}'); }
     else if (take(r, '[')) { j->kind = J_ARR; members(r, j, ']'); }
     else if (take(r, '"')) { j->kind = J_STR; j->str = string(r, &j->len); }
@@ -127,7 +120,8 @@ static json *value(reader *r) {
 json *json_parse(const char *text, size_t n) {
     reader r = {text, text + n, 0, 0};
     json *j = value(&r);
-    if (r.bad) { json_free(j); return NULL; }
+    blank(&r);
+    if (r.bad || r.p != r.end) { json_free(j); return NULL; }
     return j;
 }
 
@@ -152,4 +146,10 @@ const json *json_get(const json *j, const char *key) {
 double json_num(const json *j, const char *key, double otherwise) {
     const json *v = json_get(j, key);
     return v && (v->kind == J_NUM || v->kind == J_BOOL) ? v->num : otherwise;
+}
+
+int json_whole(const json *j, double max, int64_t *out) {
+    if (!j || j->kind != J_NUM || !(j->num >= 0 && j->num <= max)) return 0;
+    *out = (int64_t)j->num;
+    return (double)*out == j->num;
 }

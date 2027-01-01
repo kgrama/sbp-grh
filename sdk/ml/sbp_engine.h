@@ -3,14 +3,16 @@
 /* Runs the program of a model's top-level file. A register holds h * w rows
    of c SBP16 words: one row for a token, a row for each pixel of an image.
 
-   Components. x y q k v: registers. W: an SBP4 matrix, E: an SBP8 matrix,
-   g b: SBP16 words. n: a whole number, r: a number. [..] may be left out.
+   Components. x y q k v: registers. W: an SBP4 matrix, or SBP8 if the model
+   was made with --sbp8. E: an SBP8 matrix. g b: SBP16 words. The names in
+   small letters after them are whole numbers, and r is any number. [..] may
+   be left out.
 
-   tokens and state (sbp_nodes.c)
+   tokens and state (sbp_nodes.c, sbp_attend.c)
      embed E                 the row of the current token
      linear x W [b]          W x + b, for every row
      head x E [b]            the same with an SBP8 matrix
-     rope x heads r          rotary position; r is theta
+     rope x heads r          rotary position of one token; r is theta
      attend q k v heads n    attention over the tokens so far; n key heads
      attend_all q k v heads  attention over all rows
      shortconv x W b         causal convolution of each channel over tokens;
@@ -35,18 +37,22 @@
 #define SBP_ENGINE_H
 #include "sbp_model.h"
 
+#define SBP_REG_MAX (1 << 29) /* words in a register */
+
 typedef struct { int h, w, c; sbp_pos *v; } sbp_reg;
 
 typedef struct sbp_engine sbp_engine;
 typedef struct sbp_node sbp_node;
 
-/* sig, one letter an argument: r register, m e w weights of kind 4, 8, 16,
-   i whole number, d number; those after ? are optional. shape sets out's
-   size and allocates state; it returns what is wrong, or NULL. */
+/* sig has one letter for each argument: r a register; m a matrix of kind 4 or
+   8, e of kind 8, w words of kind 16; i a whole number, d any number. Those
+   after ? are optional. shape sets out's size and makes the state; it returns
+   what is wrong, or NULL. run returns 0, or -1 with a message. drop frees the
+   state. */
 typedef struct {
     const char *name, *sig;
     const char *(*shape)(const sbp_engine *e, sbp_node *n);
-    void (*run)(const sbp_engine *e, sbp_node *n);
+    int (*run)(const sbp_engine *e, sbp_node *n);
     void (*drop)(sbp_node *n);
 } sbp_comp;
 
@@ -71,18 +77,31 @@ struct sbp_engine {
     int n, nbuf;
 };
 
-const sbp_comp *sbp_comp_find(const char *name);
-extern const sbp_comp SBP_NODES[], SBP_IMAGE[]; /* each ends with a NULL name */
+/* What sbp_engine_open needs to know: tokens to hold, and how SBP8 rows sum. */
+typedef struct { int cap; sbp_sum sum; } sbp_setup;
 
-int sbp_engine_open(sbp_engine *e, const sbp_model *m, int cap, sbp_sum sum);
-/* One token or one image; NULL if want is 0, else the last register. */
-const sbp_reg *sbp_engine_run(sbp_engine *e, int want);
+/* A component by its name, or NULL. */
+const sbp_comp *sbp_comp_find(const char *name);
+extern const sbp_comp SBP_NODES[], SBP_ATTEND[], SBP_IMAGE[]; /* each ends with a NULL name */
+
+/* Builds the program and checks every shape. 0 on success; a message goes to
+   stderr otherwise and nothing stays open. */
+int sbp_engine_open(sbp_engine *e, const sbp_model *m, sbp_setup s);
+/* One token or one image: all of the program if want, else up to its output
+   line. 0 on success. */
+int sbp_engine_run(sbp_engine *e, int want);
+/* The last register of the program. */
+const sbp_reg *sbp_engine_out(const sbp_engine *e);
+/* The register the current image goes to, or NULL. */
+const sbp_reg *sbp_engine_sample(const sbp_engine *e);
 void sbp_engine_close(sbp_engine *e);
 /* Prints the program with the shapes. */
 void sbp_engine_show(const sbp_engine *e);
 
-void *sbp_grab(size_t n, size_t size); /* zeroed; ends the program if there is no memory */
+/* The word nearest to v; the zero sentinel for 0, an infinity or NaN. */
 sbp_pos sbp_to_word(double v);
 double sbp_to_double(sbp_pos a);
 static inline int sbp_rows(const sbp_reg *r) { return r->h * r->w; }
+/* A shape that keeps the rows of the first input and has c channels. */
+const char *sbp_keep_rows(sbp_node *n, int c);
 #endif

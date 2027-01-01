@@ -1,14 +1,12 @@
 /* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
    Copyright (c) 2026 kgrama. No patent license is granted. */
 #include "sbp_ops.h"
-#include "sbp_line8.h"
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#if defined(__AVX2__)
-#include <immintrin.h>
-#endif
+
+#include "sbp_line8.h"
+#include "sbp_util.h"
 
 /* sx_sum16 and sx_dif16 at every gap; both are 0 from 11 nepers on. The
    second half is dif16, and its gap 0 sends the sum to zero. Filled from the
@@ -25,29 +23,27 @@ void sbp_ops_init(void) {
     }
 }
 
-static void *grab(size_t n, size_t size) {
-    void *p = calloc(n ? n : 1, size);
-    if (!p) { fprintf(stderr, "out of memory\n"); exit(1); }
-    return p;
-}
-
 /* ---- storage ---- */
 
-static size_t col_bytes(const sbp_mat *m) { return m->bits == 4 ? 4 : 8; }
+static sbp_fmt format_of(const sbp_mat *m) { return m->bits == 4 ? sx_sbp4() : sx_sbp8(); }
 
 size_t sbp_mat_bytes(const sbp_mat *m) {
-    return (size_t)m->groups * m->nblk * SBP_BLK * col_bytes(m);
+    return (size_t)m->groups * m->nblk * SBP_BLK * sbp_col_bytes(m);
 }
 
-void sbp_mat_alloc(sbp_mat *m, int bits, int rows, int cols) {
-    *m = (sbp_mat){.bits = bits, .rows = rows, .cols = cols};
-    m->nblk = (cols + SBP_BLK - 1) / SBP_BLK;
-    m->groups = (rows + SBP_LANES - 1) / SBP_LANES;
+int sbp_mat_alloc(sbp_mat *m, sbp_shape s) {
+    *m = (sbp_mat){.bits = s.bits, .rows = s.rows, .cols = s.cols};
+    if (s.rows < 1 || s.cols < 1 || s.rows > SBP_DIM_MAX || s.cols > SBP_DIM_MAX) return -1;
+    m->nblk = (s.cols + SBP_BLK - 1) / SBP_BLK;
+    m->groups = (s.rows + SBP_LANES - 1) / SBP_LANES;
     size_t blocks = (size_t)m->groups * m->nblk * SBP_LANES;
-    m->codes = grab(sbp_mat_bytes(m), 1);
-    m->base = grab(blocks, sizeof *m->base);
-    m->shift = grab(blocks, sizeof *m->shift);
-    m->row = grab((size_t)m->groups * SBP_LANES, 1);
+    m->codes = sbp_grab(sbp_mat_bytes(m), 1);
+    m->base = sbp_grab(blocks, sizeof *m->base);
+    m->shift = sbp_grab(blocks, sizeof *m->shift);
+    m->row = sbp_grab((size_t)m->groups * SBP_LANES, 1);
+    if (m->codes && m->base && m->shift && m->row) return 0;
+    sbp_mat_free(m);
+    return -1;
 }
 
 void sbp_mat_free(sbp_mat *m) {
@@ -55,14 +51,17 @@ void sbp_mat_free(sbp_mat *m) {
     *m = (sbp_mat){0};
 }
 
-void sbp_vec_alloc(sbp_vec *v, int n) {
-    *v = (sbp_vec){.n = n, .nblk = (n + SBP_BLK - 1) / SBP_BLK};
-    v->at = grab((size_t)v->nblk * SBP_BLK, sizeof *v->at);
-    v->code = grab((size_t)v->nblk * SBP_BLK, 1);
-    v->shift = grab(v->nblk, sizeof *v->shift);
-    v->far = grab((size_t)v->nblk * SBP_BLK, sizeof *v->far);
-    v->top = grab(v->nblk, sizeof *v->top);
-    v->base = grab(v->nblk, sizeof *v->base);
+int sbp_vec_alloc(sbp_vec *v, int n) {
+    *v = (sbp_vec){0};
+    if (n < 1 || n > SBP_DIM_MAX) return -1;
+    size_t nblk = ((size_t)n + SBP_BLK - 1) / SBP_BLK, all = nblk * SBP_BLK;
+    *v = (sbp_vec){.n = n, .nblk = (int32_t)nblk,
+                   .at = sbp_grab(all, sizeof *v->at), .shift = sbp_grab(nblk, sizeof *v->shift),
+                   .far = sbp_grab(all, sizeof *v->far), .top = sbp_grab(nblk, sizeof *v->top),
+                   .code = sbp_grab(all, 1), .base = sbp_grab(nblk, 1)};
+    if (v->at && v->shift && v->far && v->top && v->code && v->base) return 0;
+    sbp_vec_free(v);
+    return -1;
 }
 
 void sbp_vec_free(sbp_vec *v) {
@@ -72,15 +71,15 @@ void sbp_vec_free(sbp_vec *v) {
 
 /* ---- one word ---- */
 
-/* The displacement a word at p reads back: past the room its base is raised
-   and p is rounded. */
-static int32_t reread(int32_t p) {
-    if (p < -SBP_ONE / 2) return p;
+/* The word at p as its codes read back: past the room its base is raised and
+   p is rounded. */
+static inline sbp_pos settled(int up, int64_t p) {
+    if (p < -SBP_SPAN) return SBP_ZERO_WORD;
+    if (p > SBP_SPAN) p = SBP_SPAN;
+    if (p <= room && p >= -room) return sbp_put(up, p);
     sbp_word w = sx_wput(true, p);
-    return (int32_t)sx_disp16(w.c, w.b);
+    return sbp_put(up, sx_disp16(w.c, w.b));
 }
-static inline int32_t settle(int32_t p) { return p > room || p < -room ? reread(p) : p; }
-static inline sbp_pos settled(int up, int64_t p) { return sbp_put(up, p < -SBP_ONE ? -SBP_ONE : settle((int32_t)p)); }
 
 /* The sum is on the side of the word farther from the mirror. */
 sbp_pos sbp_add(sbp_pos a, sbp_pos b) {
@@ -95,11 +94,11 @@ sbp_pos sbp_add(sbp_pos a, sbp_pos b) {
 /* Two words on one side of the mirror multiply to above it. */
 sbp_pos sbp_mul(sbp_pos a, sbp_pos b) {
     if (sbp_is_zero(a) || sbp_is_zero(b)) return SBP_ZERO_WORD;
-    return settled((a.at ^ b.at) >= 0, sbp_log(a) + sbp_log(b));
+    return settled((a.at ^ b.at) >= 0, (int64_t)sbp_log(a) + sbp_log(b));
 }
 
 sbp_pos sbp_shift(sbp_pos a, int32_t by) {
-    return sbp_is_zero(a) ? a : settled(sbp_up(a), sbp_log(a) + by);
+    return sbp_is_zero(a) ? SBP_ZERO_WORD : settled(sbp_up(a), (int64_t)sbp_log(a) + by);
 }
 
 /* wnum */
@@ -108,132 +107,144 @@ static int64_t wnum(sbp_pos a) {
     return sbp_up(a) ? sx_unlog(sbp_log(a)) : -sx_unlog(sbp_log(a));
 }
 
-sbp_pos sbp_silu(sbp_pos a) { return sbp_shift(a, (int32_t)sx_logsig16(wnum(a))); }
-
 /* ---- blocks ---- */
 
 typedef struct { int32_t base, shift; } blk_head;
+/* Up to SBP_BLK words and the position of the largest. */
+typedef struct { const sbp_pos *w; int n; int64_t top; } blk_words;
 
-static int holds(sbp_fmt f, int64_t top, const sbp_pos *w, int n, int beta) {
-    int64_t b = sx_bscale(beta), s = sx_shift_of(f, b, top);
-    for (int i = 0; i < n; i++)
-        if (!sbp_is_zero(w[i]) && sx_outside(f, b, sbp_log(w[i]) - s)) return 0;
-    return 1;
-}
-
-/* seek: the lowest base that holds every entry. */
-static int base_all(sbp_fmt f, int64_t top, const sbp_pos *w, int n) {
+/* The lowest base code from 2 to 253 that holds k, as seek finds it. */
+static int seek(int (*holds)(const void *k, int beta), const void *k) {
     int a = 1;
     for (int step = 128; step; step /= 2)
-        if (a + step <= 252 && !holds(f, top, w, n, a + step)) a += step;
+        if (a + step <= 252 && !holds(k, a + step)) a += step;
     return a + 1;
 }
 
-/* An entry w divided by the block's largest: its position d and its span at. */
+static int block_fits(const void *k, int beta) {
+    const blk_words *q = k;
+    sbp_fmt f = sx_sbp8();
+    int64_t b = sx_bscale(beta), s = sx_shift_of(f, b, q->top);
+    for (int i = 0; i < q->n; i++)
+        if (!sbp_is_zero(q->w[i]) && sx_outside(f, b, sbp_log(q->w[i]) - s)) return 0;
+    return 1;
+}
+
+/* quant: the lowest base that holds every word. */
+static blk_head block_all(const blk_words *q, uint8_t *code) {
+    sbp_fmt f = sx_sbp8();
+    int beta = seek(block_fits, q);
+    int64_t b = sx_bscale(beta), s = sx_shift_of(f, b, q->top);
+    for (int i = 0; i < q->n; i++)
+        code[i] = sbp_is_zero(q->w[i]) ? 0 : (uint8_t)sx_enc_code(f, b, sbp_up(q->w[i]), sbp_log(q->w[i]) - s);
+    return (blk_head){beta, (int32_t)s};
+}
+
+/* A word divided by the block's largest: its position d and its span at. */
 typedef struct { int64_t d, at; sbp_pos w; } blk_part;
+typedef struct { blk_part part[SBP_BLK]; int n; uint8_t *code; } blk_near;
 
 /* SBP4 codes of a divided block at a base by ncode. Returns near_err, or
    stops once it is no less than most. */
-static int64_t near_codes(int beta, const blk_part *w, int n, int64_t most, uint8_t *code) {
+static int64_t near_codes(const blk_near *k, int beta, int64_t most) {
     sbp_fmt f = sx_sbp4();
     int64_t b = sx_bscale(beta), stand[16], err = 0;
     for (int q = 8; q < 15; q++) stand[q] = stand[15 - q] = sx_span(sx_line_disp(f, q, b));
-    for (int i = 0; i < n && err < most; i++) {
-        if (sbp_is_zero(w[i].w)) { code[i] = 0; continue; }
-        int64_t q = sx_rim_code(f, b, sbp_up(w[i].w), w[i].d);
-        int zero = 2 * w[i].at < stand[q];
-        int64_t r = w[i].at - (zero ? 0 : stand[q]);
-        code[i] = zero ? 0 : (uint8_t)q;
+    for (int i = 0; i < k->n && err < most; i++) {
+        const blk_part *p = &k->part[i];
+        if (sbp_is_zero(p->w)) { k->code[i] = 0; continue; }
+        int64_t q = sx_rim_code(f, b, sbp_up(p->w), p->d);
+        int zero = 2 * p->at < stand[q];
+        int64_t r = p->at - (zero ? 0 : stand[q]);
+        k->code[i] = zero ? 0 : (uint8_t)q;
         err += r * r;
     }
     return err;
 }
 
-/* quant_near: divide by the largest entry, at top, then the least base. */
-static blk_head block_near(int64_t top, const sbp_pos *w, int n, uint8_t *code) {
-    blk_part part[SBP_BLK];
+/* quant_near: divide by the largest word, then the base of least error. */
+static blk_head block_near(const blk_words *q, uint8_t *code) {
+    blk_near k = {.n = q->n, .code = code};
     int64_t best = INT64_MAX;
     int beta = 2;
-    for (int i = 0; i < n; i++) {
-        int64_t d = sx_divide(top, sbp_log(w[i]));
-        part[i] = (blk_part){d, sbp_is_zero(w[i]) ? 0 : sx_span(d), w[i]};
+    for (int i = 0; i < q->n; i++) {
+        int64_t d = sx_divide(q->top, sbp_log(q->w[i]));
+        k.part[i] = (blk_part){d, sbp_is_zero(q->w[i]) ? 0 : sx_span(d), q->w[i]};
     }
     for (int c = 2; c <= 253; c++) {
-        int64_t e = near_codes(c, part, n, best, code);
+        int64_t e = near_codes(&k, c, best);
         if (e < best) { best = e; beta = c; }
     }
-    near_codes(beta, part, n, INT64_MAX, code);
-    return (blk_head){beta, (int32_t)top};
+    near_codes(&k, beta, INT64_MAX);
+    return (blk_head){beta, (int32_t)q->top};
 }
 
-/* One block of up to SBP_BLK words: quant_near for SBP4, quant for SBP8. */
-static blk_head quant_block(sbp_fmt f, const sbp_pos *w, int n, uint8_t *code) {
-    int64_t top = INT64_MIN;
-    for (int i = 0; i < n; i++)
-        if (!sbp_is_zero(w[i])) top = z_max(top, sbp_log(w[i]));
-    if (top == INT64_MIN) {
-        memset(code, 0, n);
-        return (blk_head){128, 0};
-    }
-    if (f.i + f.l == 4) return block_near(top, w, n, code);
-    int beta = base_all(f, top, w, n);
-    int64_t b = sx_bscale(beta), s = sx_shift_of(f, b, top);
-    for (int i = 0; i < n; i++)
-        code[i] = sbp_is_zero(w[i]) ? 0 : (uint8_t)sx_enc_code(f, b, sbp_up(w[i]), sbp_log(w[i]) - s);
-    return (blk_head){beta, (int32_t)s};
+typedef blk_head (*blk_quant)(const blk_words *q, uint8_t *code);
+
+/* One block of up to SBP_BLK words. */
+static blk_head quant_block(blk_quant how, blk_words q, uint8_t *code) {
+    q.top = INT64_MIN;
+    for (int i = 0; i < q.n; i++)
+        if (!sbp_is_zero(q.w[i])) q.top = z_max(q.top, sbp_log(q.w[i]));
+    memset(code, 0, SBP_BLK);
+    return q.top == INT64_MIN ? (blk_head){128, 0} : how(&q, code);
 }
 
-static int shifts_fit(const int32_t *s, int n, int beta) {
+typedef struct { const int32_t *s; int n; } shift_list;
+
+static int shifts_fit(const void *k, int beta) {
+    const shift_list *l = k;
     int64_t b = sx_bscale(beta);
-    for (int i = 0; i < n; i++)
-        if (sx_outside(sx_sbp16(), b, s[i])) return 0;
+    for (int i = 0; i < l->n; i++)
+        if (sx_outside(sx_sbp16(), b, l->s[i])) return 0;
     return 1;
 }
 
 /* keep_row: the shifts of a row as words in the lowest base that holds them. */
 static void keep_shifts(sbp_mat *m, int row, const int32_t *s) {
-    int a = 1;
-    for (int step = 128; step; step /= 2)
-        if (a + step <= 252 && !shifts_fit(s, m->nblk, a + step)) a += step;
-    m->row[row] = (uint8_t)(a + 1);
+    int beta = seek(shifts_fit, &(shift_list){s, m->nblk});
     uint16_t *to = m->shift + (size_t)(row / SBP_LANES) * m->nblk * SBP_LANES + row % SBP_LANES;
-    for (int j = 0; j < m->nblk; j++) to[j * SBP_LANES] = (uint16_t)sx_shift_code(sx_bscale(a + 1), s[j]);
+    m->row[row] = (uint8_t)beta;
+    for (int j = 0; j < m->nblk; j++) to[j * SBP_LANES] = (uint16_t)sx_shift_code(sx_bscale(beta), s[j]);
 }
 
-void sbp_mat_set_row(sbp_mat *m, int row, const sbp_pos *w) {
-    int32_t *shift = grab(m->nblk, sizeof *shift);
-    sbp_fmt f = m->bits == 4 ? sx_sbp4() : sx_sbp8();
-    size_t cb = col_bytes(m), g = row / SBP_LANES, lane = row % SBP_LANES;
+/* A row's place in the bytes of a column. */
+typedef struct { int bits, lane; } row_place;
+
+static void put_code(uint8_t *col, row_place r, uint8_t code) {
+    if (r.bits == 8) { col[r.lane] = code; return; }
+    int at = r.lane & 1 ? 4 : 0;
+    col[r.lane / 2] = (uint8_t)((col[r.lane / 2] & ~(15 << at)) | code << at);
+}
+
+int sbp_mat_set_row(sbp_mat *m, int row, const sbp_pos *w) {
+    int32_t *shift = sbp_grab(m->nblk, sizeof *shift);
+    if (!shift) return -1;
+    size_t cb = sbp_col_bytes(m), group = (size_t)(row / SBP_LANES) * m->nblk;
+    int lane = row % SBP_LANES;
     for (int j = 0; j < m->nblk; j++) {
-        uint8_t code[SBP_BLK] = {0};
+        uint8_t code[SBP_BLK];
         int from = j * SBP_BLK, n = m->cols - from < SBP_BLK ? m->cols - from : SBP_BLK;
-        size_t blk = g * m->nblk + j;
-        blk_head h = quant_block(f, w + from, n, code);
-        m->base[blk * SBP_LANES + lane] = (uint8_t)h.base;
+        blk_head h = quant_block(m->bits == 4 ? block_near : block_all, (blk_words){w + from, n, 0}, code);
+        m->base[(group + j) * SBP_LANES + lane] = (uint8_t)h.base;
         shift[j] = h.shift;
-        uint8_t *dst = m->codes + blk * SBP_BLK * cb;
-        for (int i = 0; i < SBP_BLK; i++, dst += cb) {
-            if (m->bits == 8) dst[lane] = code[i];
-            else dst[lane / 2] = lane & 1 ? (dst[lane / 2] & 0x0F) | code[i] << 4
-                                          : (dst[lane / 2] & 0xF0) | code[i];
-        }
+        uint8_t *col = m->codes + (group + j) * SBP_BLK * cb;
+        for (int i = 0; i < SBP_BLK; i++) put_code(col + i * cb, (row_place){m->bits, lane}, code[i]);
     }
     keep_shifts(m, row, shift);
     free(shift);
-}
-
-static inline int code_at(const sbp_mat *m, size_t blk, int i, int lane) {
-    const uint8_t *c = m->codes + (blk * SBP_BLK + i) * col_bytes(m);
-    return m->bits == 8 ? c[lane] : c[lane / 2] >> (lane & 1 ? 4 : 0) & 15;
+    return 0;
 }
 
 void sbp_mat_get_row(const sbp_mat *m, int row, sbp_pos *out) {
-    sbp_fmt f = m->bits == 4 ? sx_sbp4() : sx_sbp8();
+    sbp_fmt f = format_of(m);
     int lane = row % SBP_LANES;
-    int64_t r = sx_bscale(m->row[row]);
+    int64_t r = sx_bscale(m->row[row]), b = 0, s = 0;
     for (int i = 0; i < m->cols; i++) {
         size_t blk = (size_t)(row / SBP_LANES) * m->nblk + i / SBP_BLK, h = blk * SBP_LANES + lane;
-        out[i] = sbp_from_word(sx_lift_at(f, sx_shift_at(r, m->shift[h]), sx_bscale(m->base[h]), code_at(m, blk, i % SBP_BLK, lane)));
+        if (i % SBP_BLK == 0) { b = sx_bscale(m->base[h]); s = sx_shift_at(r, m->shift[h]); }
+        int c = sbp_code(m->codes + (blk * SBP_BLK + i % SBP_BLK) * sbp_col_bytes(m), m->bits, lane);
+        out[i] = sbp_from_word(sx_lift_at(f, s, b, c));
     }
 }
 
@@ -242,14 +253,12 @@ void sbp_quant8(sbp_vec *v, const sbp_pos *x, int n) {
     v->n = n;
     v->nblk = (n + SBP_BLK - 1) / SBP_BLK;
     for (int j = 0; j < v->nblk; j++) {
-        int from = j * SBP_BLK, len = n - from < SBP_BLK ? n - from : SBP_BLK;
+        int from = j * SBP_BLK, len = n - from < SBP_BLK ? n - from : SBP_BLK, any = 0;
         uint8_t *code = v->code + from;
-        memset(code, 0, SBP_BLK);
-        blk_head h = quant_block(f, x + from, len, code);
+        blk_head h = quant_block(block_all, (blk_words){x + from, len, 0}, code);
+        int64_t b = sx_bscale(h.base);
         v->base[j] = (uint8_t)h.base;
         v->shift[j] = h.shift;
-        int64_t b = sx_bscale(h.base);
-        int any = 0;
         for (int i = 0; i < SBP_BLK; i++) {
             v->at[from + i] = sbp_from_word(sx_lift(f, b, code[i]));
             v->far[from + i] = (int32_t)sx_x_far(b, code[i]);
@@ -266,25 +275,29 @@ void sbp_unquant8(const sbp_vec *v, sbp_pos *out) {
     }
 }
 
-/* ---- rows times a vector ---- */
+/* ---- SBP8 rows by the word add: dot (P12G) ---- */
 
 #if defined(__AVX2__)
 /* Eight words are eight positions about the sign mirror. */
 static inline __m256i mag8(__m256i w) { return _mm256_xor_si256(w, _mm256_srai_epi32(w, 31)); }
+/* The lanes whose distance from the mirror is not that of the zero sentinel. */
+static inline __m256i on8(__m256i mag) { return _mm256_cmpgt_epi32(mag, _mm256_set1_epi32(SBP_ONE - SBP_SPAN - 1)); }
 
-/* settle on eight distances from the mirror, in the lanes that are not zero. */
+/* settled on eight distances from the mirror, in the live lanes. */
 static inline __m256i settle8(__m256i m, __m256i live) {
     __m256i far = _mm256_abs_epi32(_mm256_sub_epi32(m, _mm256_set1_epi32(SBP_ONE)));
-    far = _mm256_cmpgt_epi32(far, _mm256_set1_epi32(room));
-    far = _mm256_and_si256(far, _mm256_cmpgt_epi32(live, _mm256_set1_epi32(SBP_ONE / 2)));
+    far = _mm256_and_si256(_mm256_cmpgt_epi32(far, _mm256_set1_epi32(room)), live);
     if (__builtin_expect(_mm256_testz_si256(far, far), 1)) return m;
-    int32_t v[8];
+    int32_t v[SBP_LANES];
     _mm256_storeu_si256((__m256i *)v, m);
     int lanes = _mm256_movemask_ps(_mm256_castsi256_ps(far));
-    for (int i = 0; i < 8; i++)
+    for (int i = 0; i < SBP_LANES; i++)
         if (lanes >> i & 1) v[i] = sbp_mag(settled(1, (int64_t)v[i] - SBP_ONE));
     return _mm256_loadu_si256((__m256i *)v);
 }
+
+/* Distances from the mirror as words; side is all ones below the mirror. */
+static inline __m256i words8(__m256i m, __m256i side) { return _mm256_and_si256(_mm256_xor_si256(m, side), on8(m)); }
 
 /* sbp_add on eight pairs. */
 static inline __m256i add8(__m256i a, __m256i b) {
@@ -295,22 +308,24 @@ static inline __m256i add8(__m256i a, __m256i b) {
     __m256i c = _mm256_i32gather_epi32(corr, _mm256_add_epi32(g, opp), 4);
     __m256i m = _mm256_max_epi32(_mm256_add_epi32(hi, c), _mm256_setzero_si256());
     __m256i far = _mm256_blendv_epi8(a, b, _mm256_cmpgt_epi32(mb, ma));
-    return _mm256_xor_si256(settle8(m, _mm256_min_epi32(ma, mb)), _mm256_srai_epi32(far, 31));
+    return words8(settle8(m, on8(_mm256_min_epi32(ma, mb))), _mm256_srai_epi32(far, 31));
+}
+
+/* Eight words moved by positions by, and across the mirror where side is all ones. */
+static inline __m256i move8(__m256i a, __m256i by, __m256i side) {
+    __m256i mag = mag8(a), live = on8(mag);
+    __m256i m = _mm256_and_si256(_mm256_max_epi32(_mm256_add_epi32(mag, by), _mm256_setzero_si256()), live);
+    return words8(settle8(m, live), _mm256_xor_si256(_mm256_srai_epi32(a, 31), side));
 }
 
 /* sbp_mul of eight words with one. */
 static inline __m256i mul8(__m256i a, sbp_pos x) {
-    __m256i m = _mm256_add_epi32(mag8(a), _mm256_set1_epi32(sbp_log(x)));
-    m = _mm256_max_epi32(m, _mm256_setzero_si256());
-    __m256i side = _mm256_srai_epi32(_mm256_xor_si256(a, _mm256_set1_epi32(x.at)), 31);
-    return _mm256_xor_si256(settle8(m, m), side);
+    if (sbp_is_zero(x)) return _mm256_setzero_si256();
+    return move8(a, _mm256_set1_epi32(sbp_log(x)), _mm256_set1_epi32(x.at >> 31));
 }
 
 /* sbp_shift of eight words. */
-static inline __m256i shift8(__m256i a, __m256i by) {
-    __m256i m = _mm256_max_epi32(_mm256_add_epi32(mag8(a), by), _mm256_setzero_si256());
-    return _mm256_xor_si256(settle8(m, m), _mm256_srai_epi32(a, 31));
-}
+static inline __m256i shift8(__m256i a, __m256i by) { return move8(a, by, _mm256_setzero_si256()); }
 
 /* lift on eight codes of SBP8. */
 static inline __m256i lift8(__m256i c, __m256i b) {
@@ -337,115 +352,120 @@ static inline __m256i block8(const uint8_t *c, __m256i b, const sbp_pos *x) {
 
 static inline __m256i load8(const sbp_pos *x) { return _mm256_loadu_si256((const __m256i *)x); }
 
-/* dot of eight rows; out holds the starting words. */
-static void group_dot(const sbp_mat *m, size_t g, const sbp_vec *x, sbp_pos *out) {
+/* dot of the eight rows of group g; out holds the starting words. */
+static void group_dot(const sbp_product *p, size_t g, sbp_pos *out) {
+    const sbp_mat *m = p->m;
     __m256i a = load8(out), r = bscale8(m->row + g * SBP_LANES);
-    size_t step = SBP_BLK * col_bytes(m);
     for (int j = 0; j < m->nblk; j++) {
         size_t blk = g * m->nblk + j;
-        __m256i b = bscale8(m->base + blk * SBP_LANES);
-        __m256i sh = shifts8(m->shift + blk * SBP_LANES, r);
-        __m256i d = block8(m->codes + blk * step, b, x->at + j * SBP_BLK);
-        a = add8(a, shift8(d, _mm256_add_epi32(sh, _mm256_set1_epi32(x->shift[j]))));
+        __m256i b = bscale8(m->base + blk * SBP_LANES), sh = shifts8(m->shift + blk * SBP_LANES, r);
+        __m256i d = block8(m->codes + blk * SBP_BLK * SBP_LANES, b, p->x->at + j * SBP_BLK);
+        a = add8(a, shift8(d, _mm256_add_epi32(sh, _mm256_set1_epi32(p->x->shift[j]))));
     }
     _mm256_storeu_si256((__m256i *)out, a);
 }
 
-static void mix8(const sbp_pos *pr, const sbp_pos *v, int n, int d, sbp_pos *out) {
+/* Eight columns of a blend, from column i. */
+static void mix8(const sbp_blend *b, int i, sbp_pos *out) {
     __m256i a = _mm256_setzero_si256();
-    for (int t = 0; t < n; t++) a = add8(a, mul8(load8(v + (size_t)t * d), pr[t]));
+    for (int t = 0; t < b->n; t++) a = add8(a, mul8(load8(b->v + (size_t)t * b->d + i), b->weight[t]));
     _mm256_storeu_si256((__m256i *)out, a);
 }
 #else
-/* dot of eight rows, one at a time. */
-static void group_dot(const sbp_mat *m, size_t g, const sbp_vec *x, sbp_pos *out) {
+/* dot of the eight rows of group g, one at a time. */
+static void group_dot(const sbp_product *p, size_t g, sbp_pos *out) {
+    const sbp_mat *m = p->m;
     for (int k = 0; k < SBP_LANES * m->nblk; k++) {
         int lane = k / m->nblk, j = k % m->nblk;
         size_t blk = g * m->nblk + j, h = blk * SBP_LANES + lane;
+        int64_t b = sx_bscale(m->base[h]), s = sx_shift_at(sx_bscale(m->row[g * SBP_LANES + lane]), m->shift[h]);
         sbp_pos a = SBP_ZERO_WORD;
-        int64_t b = sx_bscale(m->base[h]);
         for (int i = 0; i < SBP_BLK; i++) {
-            sbp_pos w = sbp_from_word(sx_lift(sx_sbp8(), b, code_at(m, blk, i, lane)));
-            a = sbp_add(a, sbp_mul(w, x->at[j * SBP_BLK + i]));
+            sbp_pos w = sbp_from_word(sx_lift(sx_sbp8(), b, m->codes[(blk * SBP_BLK + i) * SBP_LANES + lane]));
+            a = sbp_add(a, sbp_mul(w, p->x->at[j * SBP_BLK + i]));
         }
-        out[lane] = sbp_add(out[lane], sbp_shift(a, (int32_t)sx_shift_at(sx_bscale(m->row[g * SBP_LANES + lane]), m->shift[h]) + x->shift[j]));
-    }
-}
-
-static void mix8(const sbp_pos *pr, const sbp_pos *v, int n, int d, sbp_pos *out) {
-    for (int i = 0; i < 8; i++) {
-        sbp_pos a = SBP_ZERO_WORD;
-        for (int t = 0; t < n; t++) a = sbp_add(a, sbp_mul(pr[t], v[(size_t)t * d + i]));
-        out[i] = a;
+        out[lane] = sbp_add(out[lane], sbp_shift(a, (int32_t)s + p->x->shift[j]));
     }
 }
 #endif
 
-/* ---- the sum about the sign mirror (P12I) ---- */
+/* One column of a blend. */
+static sbp_pos mix1(const sbp_blend *b, int i) {
+    sbp_pos a = SBP_ZERO_WORD;
+    for (int t = 0; t < b->n; t++) a = sbp_add(a, sbp_mul(b->weight[t], b->v[(size_t)t * b->d + i]));
+    return a;
+}
+
+void sbp_mix(const sbp_blend *b, sbp_pos *out) {
+    int i = 0;
+#if defined(__AVX2__)
+    for (; i + SBP_LANES <= b->d; i += SBP_LANES) mix8(b, i, out + i);
+#endif
+    for (; i < b->d; i++) out[i] = mix1(b, i);
+}
+
+/* ---- SBP8 rows by the sum about the sign mirror: mdot (P12I) ---- */
 
 sbp_pos sbp_switch_back(int64_t top, sbp_word a) {
     int64_t n = a.on ? z_abs(sx_anum(sx_sbp16(), a)) : 0, j = sx_doublings(n), m = sx_brought(n, j), at = 0;
     if (!n) return SBP_ZERO_WORD;
-    for (int i = 0; i < 16; i++) at = z_max(-sx_rEACH(), z_min(sx_rEACH(), m - sx_gAP() - sx_delta(at)));
+    for (int i = 0; i < 16; i++) at = z_max(-sx_reach(), z_min(sx_reach(), m - sx_gap() - sx_delta(at)));
     return settled(sx_up16(a.c), sx_back_pos(top, at, j));
 }
 
-/* Blocks with a code that is not zero, and the highest position of the row. */
-static int64_t row_top(const sbp_mat *m, size_t g, int lane, const sbp_vec *x, sbp_pos a0) {
-    sbp_fmt f = sx_sbp8();
-    int64_t top = sbp_is_zero(a0) ? INT64_MIN : sbp_log(a0), r = sx_bscale(m->row[g * SBP_LANES + lane]);
-    for (int j = 0; j < m->nblk; j++) {
-        size_t blk = g * m->nblk + j, h = blk * SBP_LANES + lane;
-        int w = 0, v = 0;
-        for (int i = 0; i < SBP_BLK; i++) { w |= code_at(m, blk, i, lane); v |= x->code[j * SBP_BLK + i]; }
-        if (w && v) top = z_max(top, sx_top_of(f, sx_shift_at(r, m->shift[h]), sx_bscale(m->base[h]))
-                                  + sx_top_of(f, x->shift[j], sx_bscale(x->base[j])));
+/* One row of an SBP8 product. */
+typedef struct { const sbp_product *p; size_t g; int lane; } one_row;
+/* A block of it: codes eight bytes apart, and the row's shift and scale there. */
+typedef struct { const uint8_t *code; int64_t shift, b; } one_block;
+
+static one_block block_of(const one_row *r, int j) {
+    const sbp_mat *m = r->p->m;
+    size_t blk = r->g * m->nblk + j, h = blk * SBP_LANES + r->lane;
+    int64_t s = sx_shift_at(sx_bscale(m->row[r->g * SBP_LANES + r->lane]), m->shift[h]);
+    return (one_block){m->codes + blk * SBP_BLK * SBP_LANES + r->lane, s, sx_bscale(m->base[h])};
+}
+
+/* row_top: the highest position a product, or the starting word, can have. */
+static int64_t row_top(const one_row *r, sbp_pos a0) {
+    int64_t top = sbp_is_zero(a0) ? INT64_MIN : sbp_log(a0);
+    for (int j = 0; j < r->p->m->nblk; j++) {
+        one_block w = block_of(r, j);
+        int any = 0;
+        for (int i = 0; i < SBP_BLK; i++) any |= w.code[i * SBP_LANES];
+        if (any && r->p->x->top[j] != SBP_EMPTY) top = z_max(top, sx_top_of(sx_sbp8(), w.shift, w.b) + r->p->x->top[j]);
     }
     return top == INT64_MIN ? 0 : top;
 }
 
-/* mdot of one row. */
-static sbp_pos row_mdot(const sbp_mat *m, size_t g, int lane, const sbp_vec *x, sbp_pos a0) {
-    sbp_fmt f = sx_sbp8(), f16 = sx_sbp16();
-    int64_t top = row_top(m, g, lane, x, a0), r = sx_bscale(m->row[g * SBP_LANES + lane]);
+static sbp_pos row_mdot(const one_row *r, sbp_pos a0) {
+    int64_t top = row_top(r, a0);
     sbp_word a = sbp_is_zero(a0) ? sx_zero() : sbp_switched(sbp_up(a0), sbp_log(a0) - top);
-    for (int j = 0; j < m->nblk; j++) {
-        size_t blk = g * m->nblk + j, h = blk * SBP_LANES + lane;
-        int64_t from = top - (sx_shift_at(r, m->shift[h]) + x->shift[j]), b = sx_bscale(m->base[h]);
-        sbp_pos at[256];
-        for (int c = 0; c < 256; c++) at[c] = sbp_from_word(sx_lift(f, b, c));
+    for (int j = 0; j < r->p->m->nblk; j++) {
+        one_block w = block_of(r, j);
+        int64_t from = top - (w.shift + r->p->x->shift[j]);
         for (int i = 0; i < SBP_BLK; i++) {
-            sbp_pos p = sbp_mul(at[code_at(m, blk, i, lane)], x->at[j * SBP_BLK + i]);
-            if (!sbp_is_zero(p)) a = sx_acc_add(f16, a, sbp_switched(sbp_up(p), sbp_log(p) - from));
+            sbp_pos p = sbp_mul(sbp_from_word(sx_lift(sx_sbp8(), w.b, w.code[i * SBP_LANES])), r->p->x->at[j * SBP_BLK + i]);
+            if (!sbp_is_zero(p)) a = sx_acc_add(sx_sbp16(), a, sbp_switched(sbp_up(p), sbp_log(p) - from));
         }
     }
     return sbp_switch_back(top, a);
 }
 
-static void group_mdot(const sbp_mat *m, size_t g, const sbp_vec *x, sbp_pos *out) {
-    for (int lane = 0; lane < SBP_LANES; lane++) out[lane] = row_mdot(m, g, lane, x, out[lane]);
+static void group_mdot(const sbp_product *p, size_t g, sbp_pos *out) {
+    for (int lane = 0; lane < SBP_LANES; lane++) out[lane] = row_mdot(&(one_row){p, g, lane}, out[lane]);
 }
 
-void sbp_gemv(const sbp_mat *m, const sbp_vec *x, sbp_pos *out, sbp_sum sum) {
+void sbp_gemv(const sbp_product *p, sbp_pos *out) {
+    const sbp_mat *m = p->m;
+    void (*group)(const sbp_product *, size_t, sbp_pos *) =
+        m->bits == 4 ? sbp_group_csum : p->sum == SBP_SUM_MIRROR ? group_mdot : group_dot;
 #pragma omp parallel for schedule(static) if ((int64_t)m->rows * m->cols > 65536)
     for (int g = 0; g < m->groups; g++) {
-        sbp_pos r[SBP_LANES];
+        sbp_pos r[SBP_LANES] = {{0}};
         int from = g * SBP_LANES, n = m->rows - from < SBP_LANES ? m->rows - from : SBP_LANES;
-        for (int i = 0; i < SBP_LANES; i++) r[i] = i < n ? out[from + i] : SBP_ZERO_WORD;
-        if (m->bits == 4) sbp_group_csum(m, g, x, r);
-        else if (sum == SBP_SUM_MIRROR) group_mdot(m, g, x, r);
-        else group_dot(m, g, x, r);
-        for (int i = 0; i < n; i++) out[from + i] = sbp_is_zero(r[i]) ? SBP_ZERO_WORD : r[i];
-    }
-}
-
-void sbp_mix(const sbp_pos *pr, const sbp_pos *v, int n, int d, sbp_pos *out) {
-    int i = 0;
-    for (; i + 8 <= d; i += 8) mix8(pr, v + i, n, d, out + i);
-    for (; i < d; i++) {
-        sbp_pos a = SBP_ZERO_WORD;
-        for (int t = 0; t < n; t++) a = sbp_add(a, sbp_mul(pr[t], v[(size_t)t * d + i]));
-        out[i] = a;
+        memcpy(r, out + from, (size_t)n * sizeof *r);
+        group(p, (size_t)g, r);
+        memcpy(out + from, r, (size_t)n * sizeof *r);
     }
 }
 
@@ -465,9 +485,10 @@ static int64_t total(int64_t *l, int n) {
     return n ? l[0] : 0;
 }
 
-void sbp_norm(sbp_pos *x, int n) {
-    int64_t *l = grab(n, sizeof *l);
+int sbp_norm(sbp_pos *x, int n) {
+    int64_t *l = sbp_grab(n, sizeof *l);
     int k = 0;
+    if (!l) return -1;
     for (int i = 0; i < n; i++)
         if (!sbp_is_zero(x[i])) l[k++] = 2 * (int64_t)sbp_log(x[i]);
     if (k) {
@@ -475,32 +496,38 @@ void sbp_norm(sbp_pos *x, int n) {
         for (int i = 0; i < n; i++) x[i] = sbp_shift(x[i], -h);
     }
     free(l);
+    return 0;
 }
 
 /* A word above the mirror at position p. */
 static sbp_pos above(int64_t p) { return settled(1, p); }
 
-void sbp_logsoft(sbp_pos temp, sbp_pos *x, int n, int64_t *tmp) {
-    int64_t top = INT64_MIN;
+/* logp at 1 / 1 is minus the distance from the largest, less the total. */
+int sbp_logsoft(sbp_pos temp, sbp_pos *x, int n) {
+    int64_t top = INT64_MIN, *l = sbp_grab(n, 2 * sizeof *l), *sum = l + n;
+    if (!l) return -1;
     for (int i = 0; i < n; i++) {
-        tmp[i] = wnum(sbp_mul(temp, x[i]));
-        top = z_max(top, tmp[i]);
+        l[i] = wnum(sbp_mul(temp, x[i]));
+        top = z_max(top, l[i]);
     }
-    for (int i = 0; i < n; i++) tmp[i] = -sx_rdiv((top - tmp[i]) * 1, 1);
-    for (int i = 0; i < n; i++) x[i] = sbp_put(1, tmp[i]);
-    int64_t t = total(tmp, n);
-    for (int i = 0; i < n; i++) x[i] = above(sbp_log(x[i]) - t);
+    for (int i = 0; i < n; i++) sum[i] = l[i] = -sx_rdiv(top - l[i], 1);
+    int64_t t = total(sum, n);
+    for (int i = 0; i < n; i++) x[i] = above(l[i] - t);
+    free(l);
+    return 0;
 }
 
+sbp_pos sbp_silu(sbp_pos a) { return sbp_shift(a, (int32_t)sx_logsig16(wnum(a))); }
 sbp_pos sbp_gelu(sbp_pos a) { return sbp_shift(a, (int32_t)sx_gelu_pos(wnum(a))); }
 sbp_pos sbp_sigmoid(sbp_pos a) { return above(sx_logsig16(wnum(a))); }
 sbp_pos sbp_relu(sbp_pos a) { return sbp_up(a) ? a : SBP_ZERO_WORD; }
 sbp_pos sbp_exp(sbp_pos a) { return above(wnum(a)); }
 sbp_pos sbp_softplus(sbp_pos a) { return above(sx_soft_pos(wnum(a))); }
 
-void sbp_center(sbp_pos *x, int n) {
-    if (n < 1) return;
-    sbp_pos *t = grab(n, sizeof *t);
+int sbp_center(sbp_pos *x, int n) {
+    if (n < 1) return 0;
+    sbp_pos *t = sbp_grab(n, sizeof *t);
+    if (!t) return -1;
     memcpy(t, x, (size_t)n * sizeof *t);
     for (int k = n; k > 1; k = (k + 1) / 2) {
         for (int i = 0; i + 1 < k; i += 2) t[i / 2] = sbp_add(t[i], t[i + 1]);
@@ -509,12 +536,14 @@ void sbp_center(sbp_pos *x, int n) {
     sbp_pos mean = sbp_neg(sbp_shift(t[0], -(int32_t)sx_ln16(n * sx_q11())));
     for (int i = 0; i < n; i++) x[i] = sbp_add(x[i], mean);
     free(t);
+    return 0;
 }
 
-sbp_pos sbp_state_step(sbp_pos a, sbp_pos dt, sbp_pos b, sbp_pos x, sbp_pos s) {
-    return sbp_add(sbp_mul(sbp_exp(sbp_neg(sbp_mul(a, dt))), s), sbp_mul(sbp_mul(dt, b), x));
+sbp_pos sbp_state_step(const sbp_drive *k, sbp_pos s) {
+    sbp_pos decay = sbp_exp(sbp_neg(sbp_mul(k->a, k->dt)));
+    return sbp_add(sbp_mul(decay, s), sbp_mul(sbp_mul(k->dt, k->b), k->x));
 }
 
-sbp_pos sbp_axpby(sbp_pos k1, sbp_pos k2, sbp_pos x, sbp_pos e) {
-    return sbp_add(sbp_mul(k1, x), sbp_mul(k2, e));
+sbp_pos sbp_axpby(const sbp_pos k[2], sbp_pos x, sbp_pos e) {
+    return sbp_add(sbp_mul(k[0], x), sbp_mul(k[1], e));
 }

@@ -322,7 +322,7 @@ val ln_u : int -> int
 
 val den : int -> int
 
-val exp_k : int list
+val hALVING : int
 
 val exp16 : int -> int
 

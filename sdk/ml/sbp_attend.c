@@ -1,0 +1,163 @@
+/* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
+   Copyright (c) 2026 kgrama. No patent license is granted. */
+/* Rotary positions and attention (P12E). */
+#include <math.h>
+#include <stdlib.h>
+
+#include "sbp_engine.h"
+#include "sbp_util.h"
+
+static const char *rope_shape(const sbp_engine *e, sbp_node *n) {
+    (void)e;
+    int heads = (int)n->num[0], c = n->in[0]->c;
+    if (sbp_rows(n->in[0]) != 1) return "rope takes one token at a time";
+    if (heads < 1 || c % heads || c / heads % 2) return "the heads do not divide the register evenly";
+    if (!(n->num[1] > 0)) return "theta must be above 0";
+    return sbp_keep_rows(n, c);
+}
+
+/* rot on entries i and i + hd / 2 of each head. */
+static int rope_run(const sbp_engine *e, sbp_node *n) {
+    int heads = (int)n->num[0], hd = n->out.c / heads, half = hd / 2;
+    for (int i = 0; i < half; i++) {
+        double a = e->pos * pow(n->num[1], -2.0 * i / hd);
+        sbp_pos c = sbp_to_word(cos(a)), s = sbp_to_word(sin(a));
+        for (int h = 0; h < heads; h++) {
+            const sbp_pos *in = n->in[0]->v + h * hd + i;
+            sbp_pos x = in[0], y = in[half], *out = n->out.v + h * hd + i;
+            out[0] = sbp_add(sbp_mul(x, c), sbp_neg(sbp_mul(y, s)));
+            out[half] = sbp_add(sbp_mul(x, s), sbp_mul(y, c));
+        }
+    }
+    return 0;
+}
+
+/* ---- keys and values ---- */
+
+/* One head's keys as SBP8 rows, and its values as SBP8 words read back. */
+typedef struct { sbp_mat key; sbp_pos *value; } memory;
+typedef struct { int n; memory *m; } memories;
+/* What a memory takes in for one row. */
+typedef struct { int row; const sbp_pos *k, *v; } entry;
+
+static void drop_memories(sbp_node *n) {
+    memories *s = n->state;
+    for (int i = 0; s->m && i < s->n; i++) { sbp_mat_free(&s->m[i].key); free(s->m[i].value); }
+    free(s->m);
+    free(s);
+    n->state = NULL;
+}
+
+/* Gives a node n memories of rows by hd; returns what is wrong, or NULL. */
+static const char *hold(sbp_node *node, int n, sbp_shape key) {
+    memories *s = node->state = sbp_grab(1, sizeof *s);
+    int bad = !s || !(s->m = sbp_grab((size_t)n, sizeof *s->m));
+    if (s) s->n = n;
+    for (int i = 0; i < n && !bad; i++)
+        bad = sbp_mat_alloc(&s->m[i].key, key)
+              || !(s->m[i].value = sbp_grab((size_t)key.rows * key.cols, sizeof(sbp_pos)));
+    return bad ? "no memory for the keys and values" : NULL;
+}
+
+static int remember(memory *m, entry in) {
+    sbp_vec t;
+    int hd = m->key.cols;
+    if (sbp_vec_alloc(&t, hd)) return -1;
+    sbp_quant8(&t, in.v, hd);
+    sbp_unquant8(&t, m->value + (size_t)in.row * hd);
+    sbp_vec_free(&t);
+    return sbp_mat_set_row(&m->key, in.row, in.k);
+}
+
+/* ---- one query ---- */
+
+/* A query of one head over the first n rows of its memory. */
+typedef struct { const memory *m; const sbp_pos *q; int n; sbp_sum sum; } query;
+
+/* The scores become probabilities: SBP8 words of the softmax. */
+static int weigh(const query *k, sbp_vec *pv, sbp_pos *score) {
+    /* 1 / sqrt(hd) is minus half the log of hd. */
+    sbp_pos temp = sbp_put(1, -sx_rdiv(sx_ln16(k->m->key.cols * sx_q11()), 2));
+    if (sbp_logsoft(temp, score, k->n)) return -1;
+    sbp_quant8(pv, score, k->n);
+    sbp_unquant8(pv, score);
+    return 0;
+}
+
+static int attend(const query *k, sbp_pos *out) {
+    sbp_vec qv = {0}, pv = {0};
+    sbp_mat key = k->m->key;
+    key.rows = k->n;
+    key.groups = (k->n + SBP_LANES - 1) / SBP_LANES;
+    sbp_pos *score = sbp_grab((size_t)k->n, sizeof *score);
+    int bad = !score || sbp_vec_alloc(&qv, key.cols) || sbp_vec_alloc(&pv, k->n);
+    if (!bad) {
+        sbp_quant8(&qv, k->q, key.cols);
+        sbp_gemv(&(sbp_product){&key, &qv, k->sum}, score);
+        bad = weigh(k, &pv, score);
+    }
+    if (!bad) sbp_mix(&(sbp_blend){score, k->m->value, k->n, key.cols}, out);
+    sbp_vec_free(&qv);
+    sbp_vec_free(&pv);
+    free(score);
+    return bad;
+}
+
+/* ---- components ---- */
+
+static const char *attend_shape(const sbp_engine *e, sbp_node *n) {
+    int heads = (int)n->num[0], kv = (int)n->num[1];
+    for (int i = 0; i < 3; i++)
+        if (sbp_rows(n->in[i]) != 1) return "attend takes one token at a time";
+    if (heads < 1 || kv < 1 || n->in[0]->c % heads || heads % kv) return "the heads do not divide the register";
+    int hd = n->in[0]->c / heads;
+    if (n->in[1]->c != hd * kv || n->in[2]->c != hd * kv) return "keys and values do not fit the query";
+    const char *why = hold(n, kv, (sbp_shape){8, e->cap, hd});
+    return why ? why : sbp_keep_rows(n, n->in[0]->c);
+}
+
+static int attend_run(const sbp_engine *e, sbp_node *n) {
+    memories *s = n->state;
+    int heads = (int)n->num[0], hd = n->out.c / heads, share = heads / s->n, bad = e->pos >= e->cap;
+    for (int h = 0; h < s->n && !bad; h++)
+        bad = remember(&s->m[h], (entry){e->pos, n->in[1]->v + h * hd, n->in[2]->v + h * hd});
+    if (bad) return -1;
+#pragma omp parallel for schedule(static) reduction(| : bad)
+    for (int h = 0; h < heads; h++)
+        bad |= attend(&(query){&s->m[h / share], n->in[0]->v + h * hd, e->pos + 1, e->sum}, n->out.v + h * hd);
+    return bad;
+}
+
+static const char *all_shape(const sbp_engine *e, sbp_node *n) {
+    (void)e;
+    int heads = (int)n->num[0], c = n->in[0]->c;
+    if (heads < 1 || c % heads) return "the heads do not divide the register";
+    if (n->in[1]->c != c || n->in[2]->c != c || sbp_rows(n->in[1]) != sbp_rows(n->in[2]))
+        return "keys and values do not fit the query";
+    const char *why = hold(n, heads, (sbp_shape){8, sbp_rows(n->in[1]), c / heads});
+    return why ? why : sbp_keep_rows(n, c);
+}
+
+static int all_run(const sbp_engine *e, sbp_node *n) {
+    memories *s = n->state;
+    int c = n->out.c, hd = c / s->n, keys = sbp_rows(n->in[1]), jobs = s->n * sbp_rows(&n->out), bad = 0;
+#pragma omp parallel for schedule(static) reduction(| : bad)
+    for (int h = 0; h < s->n; h++)
+        for (int r = 0; r < keys; r++) {
+            size_t at = (size_t)r * c + (size_t)h * hd;
+            bad |= remember(&s->m[h], (entry){r, n->in[1]->v + at, n->in[2]->v + at});
+        }
+    if (bad) return -1;
+#pragma omp parallel for schedule(static) reduction(| : bad)
+    for (int j = 0; j < jobs; j++) {
+        size_t at = (size_t)(j / s->n) * c + (size_t)(j % s->n) * hd;
+        bad |= attend(&(query){&s->m[j % s->n], n->in[0]->v + at, keys, e->sum}, n->out.v + at);
+    }
+    return bad;
+}
+
+const sbp_comp SBP_ATTEND[] = {
+    {"rope", "rid", rope_shape, rope_run, NULL},
+    {"attend", "rrrii", attend_shape, attend_run, drop_memories},
+    {"attend_all", "rrri", all_shape, all_run, drop_memories},
+    {NULL, NULL, NULL, NULL, NULL}};

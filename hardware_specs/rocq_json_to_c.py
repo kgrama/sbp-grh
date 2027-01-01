@@ -6,9 +6,9 @@
 usage: rocq_json_to_c.py in.json out.h
 
 Each definition over Z, bool, fmt and word becomes one static inline function,
-named sx_ and its Rocq name.
-Anything else the roots need stops the run with an error. The z_*, b_* and
-l_nth names come from the prologue.
+named sx_ and its Rocq name; a constant in capitals is printed in small letters.
+Anything else the roots need stops the run with an error. The z_* and b_* names
+come from the prologue.
 """
 import json
 import sys
@@ -82,13 +82,9 @@ def literal(e):
     return None
 
 
-def list_items(e):
-    """Elements of a literal list of Z."""
-    items = []
-    while e["name"] == "Cons":
-        items.append(literal(e["args"][0]))
-        e = e["args"][1]
-    return items
+def c_name(name):
+    """C name of a definition. Extraction writes GAP as gAP; it becomes gap."""
+    return "sx_" + (name.lower() if name[1:].isupper() else name)
 
 
 def eta(t, value):
@@ -137,7 +133,7 @@ class Printer:
         if kind == "expr:rel":
             return env[e["name"]]
         if kind == "expr:global":
-            return f"sx_{e['name']}()", self.need(e["name"])
+            return f"{c_name(e['name'])}()", self.need(e["name"])
         if kind == "expr:constructor":
             return self.construct(e, env, pre)
         if kind == "expr:apply":
@@ -164,27 +160,13 @@ class Printer:
         if e["func"]["what"] != "expr:global":
             raise SystemExit("higher-order call")
         f = e["func"]["name"]
-        if f == "l_nth":
-            return self.nth(e["args"], env, pre)
         a = [self.expr(x, env, pre)[0] for x in e["args"]]
         if f in INFIX:
             op, t = INFIX[f]
             return f"({a[0]} {op} {a[1]})", t
         if f in CALL:
             return f"{f}({', '.join(a)})", CALL[f]
-        return f"sx_{f}({', '.join(a)})", self.need(f)
-
-    def nth(self, args, env, pre):
-        """nth (Z.to_nat i) of a constant list, with a default."""
-        idx, lst, dflt = args
-        vals = list_items(self.terms[lst["name"]]["value"]["body"])
-        i, d = self.expr(idx["args"][0], env, pre)[0], self.expr(dflt, env, pre)[0]
-        arr, k = f"{lst['name']}_v", self.fresh("i")
-        if arr not in self.rtype:
-            self.rtype[arr] = INT
-            self.out.append(f"static const int64_t {arr}[] = {{{', '.join(map(str, vals))}}};\n")
-        pre.append(f"int64_t {k} = z_max(0, {i});")
-        return f"({k} < {len(vals)} ? {arr}[{k}] : {d})", INT
+        return f"{c_name(f)}({', '.join(a)})", self.need(f)
 
     def bind(self, e, env, pre):
         """env with the let's variable added."""
@@ -259,11 +241,13 @@ class Printer:
             env[a] = (self.fresh(a), c)
             params.append(f"{c} {env[a][0]}")
             t = t["right"]
+        if c_name(name) in map(c_name, self.rtype):
+            raise SystemExit(f"{name} and another definition are both {c_name(name)} in C")
         self.rtype[name] = self.ctype(t)
         pre = []
         self.tail(body, env, pre)
         body = "".join(f"    {s}\n" for s in pre)
-        head = f"static inline {self.rtype[name]} sx_{name}({', '.join(params) or 'void'})"
+        head = f"static inline {self.rtype[name]} {c_name(name)}({', '.join(params) or 'void'})"
         self.out.append(f"{head} {{\n{body}}}\n")
         return self.rtype[name]
 

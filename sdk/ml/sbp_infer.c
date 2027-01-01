@@ -13,7 +13,11 @@
 #include <time.h>
 
 #include "sbp_engine.h"
+#include "sbp_util.h"
 
+#define TOKENS_MAX (1 << 20) /* new tokens, or time steps */
+
+/* n: as given by -n, or -1. */
 typedef struct { const char *cmd, *model, *text, *noise; int n, chat; unsigned seed; sbp_sum sum; } options;
 
 static double seconds(void) {
@@ -22,13 +26,18 @@ static double seconds(void) {
     return (double)t.tv_sec + 1e-9 * (double)t.tv_nsec;
 }
 
+static int fail(const char *why) {
+    fprintf(stderr, "%s\n", why);
+    return -1;
+}
+
 /* ---- tokens ---- */
 
 /* The order of the positions is the order of the numbers. */
-static int largest(const sbp_pos *x, int n) {
+static int largest(const sbp_reg *r) {
     int best = 0;
-    for (int i = 1; i < n; i++)
-        if (x[best].at < x[i].at) best = i;
+    for (int i = 1; i < r->c; i++)
+        if (r->v[best].at < r->v[i].at) best = i;
     return best;
 }
 
@@ -43,100 +52,121 @@ static const char *template_of(const sbp_model *m) {
     return NULL;
 }
 
-static int32_t *encode(const sbp_model *m, const options *o, int *n) {
+/* The ids of the text, for the caller to free; id is NULL if that fails. */
+static sbp_ids encode(const sbp_model *m, const options *o) {
+    sbp_ids ids = {NULL, 0, 0};
     const char *c = o->chat ? template_of(m) : "%s", *at = c ? strstr(c, "%s") : NULL;
-    *n = 0;
-    if (!at) { fprintf(stderr, "the model file has no chat line for this tokenizer\n"); return NULL; }
+    if (!at) { fail("the model file has no chat line for this tokenizer"); return ids; }
     size_t len = strlen(c) + strlen(o->text) + 1;
+    if (len > INT32_MAX) { fail("the text is too long"); return ids; }
     char *t = sbp_grab(len, 1);
-    int32_t *ids = sbp_grab(len, sizeof *ids);
-    snprintf(t, len, "%.*s%s%s", (int)(at - c), c, o->text, at + 2);
-    *n = sbp_tok_encode(&m->tok, t, ids, (int)len);
+    ids = (sbp_ids){sbp_grab(len, sizeof *ids.id), 0, (int)len};
+    if (t) snprintf(t, len, "%.*s%s%s", (int)(at - c), c, o->text, at + 2);
+    if (!t || !ids.id || sbp_tok_encode(&m->tok, t, &ids)) { free(ids.id); ids.id = NULL; }
     free(t);
     return ids;
 }
 
 static int stops(const sbp_model *m, int id) {
     char word[64];
-    double eos = sbp_top_eval(&m->top, "eos");
-    if (id == eos) return 1;
+    if (id == sbp_top_eval(&m->top, "eos")) return 1;
     for (const char *p = m->top.stop; *p; p += strspn(p, " \t")) {
         size_t k = strcspn(p, " \t");
-        snprintf(word, sizeof word, "%.*s", (int)k, p);
+        snprintf(word, sizeof word, "%.*s", (int)(k < 63 ? k : 63), p);
         if (sbp_tok_id(&m->tok, word) == id) return 1;
         p += k;
     }
     return 0;
 }
 
-static const sbp_reg *step(sbp_engine *e, int id, int pos, int want) {
-    e->token = id;
-    e->pos = pos;
-    return sbp_engine_run(e, want);
+/* The ids so far go in; want the register after the last one. */
+static int feed(sbp_engine *e, const sbp_ids *ids, int from) {
+    for (int i = from; i < ids->n; i++) {
+        e->token = ids->id[i];
+        e->pos = i;
+        if (sbp_engine_run(e, i == ids->n - 1)) return -1;
+    }
+    return 0;
 }
 
-/* Greedy: the token of the largest logit each time. */
-static int run(const sbp_model *m, const options *o) {
-    int n, made = 0, want = o->n < 0 ? 64 : o->n;
-    int32_t *ids = encode(m, o, &n);
-    sbp_engine e;
-    const sbp_reg *y = NULL;
-    if (!n) { fprintf(stderr, "empty prompt\n"); free(ids); return 1; }
-    if (sbp_engine_open(&e, m, n + want, o->sum)) { free(ids); return 1; }
-    double t0 = seconds();
-    for (int i = 0; i < n; i++) y = step(&e, ids[i], i, i == n - 1);
-    double t1 = seconds();
+/* Greedy: the token of the largest logit each time, want of them at most.
+   Returns how many were printed, or -1. */
+static int speak(sbp_engine *e, int want, int pos) {
+    int made = 0;
     for (; made < want; made++) {
-        char piece[1024];
-        int id = largest(y->v, y->c);
-        if (stops(m, id)) break;
-        fwrite(piece, 1, (size_t)sbp_tok_decode(&m->tok, id, piece), stdout);
+        char piece[SBP_TOKEN_BYTES];
+        int32_t id = largest(sbp_engine_out(e));
+        if (stops(e->m, id)) break;
+        fwrite(piece, 1, (size_t)sbp_tok_decode(&e->m->tok, id, piece), stdout);
         fflush(stdout);
-        if (made + 1 < want) y = step(&e, id, n + made, 1);
+        if (made + 1 == want) continue;
+        e->token = id;
+        e->pos = pos + made;
+        if (sbp_engine_run(e, 1)) return -1;
     }
     printf("\n");
     fflush(stdout);
-    fprintf(stderr, "prompt %d tokens in %.2f s; %d new tokens in %.2f s\n", n, t1 - t0, made, seconds() - t1);
+    return made;
+}
+
+static int run(const sbp_model *m, const options *o) {
+    int want = o->n < 0 ? 64 : o->n, made = -1;
+    sbp_engine e = {0};
+    sbp_ids ids = encode(m, o);
+    int bad = !ids.id || (!ids.n && fail("empty prompt"))
+              || sbp_engine_open(&e, m, (sbp_setup){ids.n + want, o->sum});
+    double t0 = seconds(), t1 = t0;
+    if (!bad) bad = feed(&e, &ids, 0);
+    if (!bad) { t1 = seconds(); made = speak(&e, want, ids.n); }
+    if (made >= 0)
+        fprintf(stderr, "prompt %d tokens in %.2f s; %d new tokens in %.2f s\n", ids.n, t1 - t0, made, seconds() - t1);
     sbp_engine_close(&e);
-    free(ids);
+    free(ids.id);
+    return made < 0;
+}
+
+typedef struct { sbp_ids ids; int64_t sum; } scored;
+
+/* Runs token i and prints the next one, the largest logit's token, and minus
+   the log probability of the next one in nepers. Adds that, in codes, to the sum. */
+static int score_one(sbp_engine *e, scored *s, int i) {
+    const sbp_reg *y = sbp_engine_out(e);
+    e->token = s->ids.id[i];
+    e->pos = i;
+    if (sbp_engine_run(e, 1)) return -1;
+    int top = largest(y), next = s->ids.id[i + 1];
+    if (next >= y->c) return fail("the model has no logit for a token of the text");
+    if (sbp_logsoft(sbp_put(1, 0), y->v, y->c)) return -1;
+    s->sum -= sbp_log(y->v[next]);
+    printf("%d %d %.4f\n", next, top, -sbp_log(y->v[next]) / 2048.0);
     return 0;
 }
 
-/* Each token after the first, the largest logit's token, and minus the log
-   probability in nepers. */
 static int score(const sbp_model *m, const options *o) {
-    int n;
-    int32_t *ids = encode(m, o, &n);
-    sbp_engine e;
-    if (o->n >= 0 && n > o->n) n = o->n;
-    if (n < 2) { fprintf(stderr, "two tokens are needed\n"); free(ids); return 1; }
-    if (sbp_engine_open(&e, m, n, o->sum)) { free(ids); return 1; }
-    int v = e.node[e.n - 1].out.c;
-    int64_t *tmp = sbp_grab((size_t)v, sizeof *tmp), sum = 0;
+    sbp_engine e = {0};
+    scored s = {encode(m, o), 0};
+    if (o->n >= 0 && s.ids.n > o->n) s.ids.n = o->n;
+    int bad = !s.ids.id || (s.ids.n < 2 && fail("two tokens are needed"))
+              || sbp_engine_open(&e, m, (sbp_setup){s.ids.n, o->sum});
     double t0 = seconds();
-    for (int i = 0; i + 1 < n; i++) {
-        sbp_pos *y = step(&e, ids[i], i, 1)->v;
-        int top = largest(y, v);
-        sbp_logsoft(sbp_put(1, 0), y, v, tmp);
-        sum -= sbp_log(y[ids[i + 1]]);
-        printf("%d %d %.4f\n", ids[i + 1], top, -sbp_log(y[ids[i + 1]]) / 2048.0);
-    }
-    fprintf(stderr, "%d tokens, mean loss %.4f nepers, %.2f s\n", n - 1, (double)sum / 2048.0 / (n - 1), seconds() - t0);
+    for (int i = 0; i + 1 < s.ids.n && !bad; i++) bad = score_one(&e, &s, i);
+    if (!bad)
+        fprintf(stderr, "%d tokens, mean loss %.4f nepers, %.2f s\n", s.ids.n - 1, (double)s.sum / 2048.0 / (s.ids.n - 1), seconds() - t0);
     sbp_engine_close(&e);
-    free(tmp);
-    free(ids);
-    return 0;
+    free(s.ids.id);
+    return bad != 0;
 }
 
 static int tokens(const sbp_model *m, const options *o) {
-    int n;
-    int32_t *ids = encode(m, o, &n);
-    for (int i = 0; i < n; i++) printf("%d%c", ids[i], i + 1 < n ? ' ' : '\n');
-    free(ids);
-    return 0;
+    sbp_ids ids = encode(m, o);
+    for (int i = 0; ids.id && i < ids.n; i++) printf("%d%c", ids.id[i], i + 1 < ids.n ? ' ' : '\n');
+    free(ids.id);
+    return !ids.id;
 }
 
 /* ---- images ---- */
+
+static size_t words_of(const sbp_reg *r) { return (size_t)sbp_rows(r) * r->c; }
 
 static double uniform(uint64_t *s) { /* splitmix64 */
     uint64_t z = (*s += 0x9E3779B97F4A7C15u);
@@ -146,94 +176,112 @@ static double uniform(uint64_t *s) { /* splitmix64 */
 }
 
 /* Normal noise from the seed, or h * w * c floats from a file. */
-static int noise(const options *o, sbp_pos *x, int n) {
+static int noise(const options *o, sbp_pos *x, size_t n) {
     uint64_t s = o->seed;
+    int bad = 0;
     FILE *f = o->noise ? fopen(o->noise, "rb") : NULL;
     if (o->noise && !f) { perror(o->noise); return -1; }
-    for (int i = 0; i < n; i++) {
+    for (size_t i = 0; i < n && !bad; i++) {
         float v;
         if (!f) v = (float)(sqrt(-2 * log(uniform(&s))) * cos(2 * M_PI * uniform(&s)));
-        else if (fread(&v, sizeof v, 1, f) != 1) { fprintf(stderr, "%s is too short\n", o->noise); fclose(f); return -1; }
+        else if (fread(&v, sizeof v, 1, f) != 1) { bad = fail("the noise file is too short"); break; }
         x[i] = sbp_to_word(v);
     }
     if (f) fclose(f);
-    return 0;
+    return bad;
 }
 
 /* A .f32 name gets the raw floats, any other a PPM or PGM picture. */
-static int write_image(const char *path, const sbp_reg *r, const sbp_pos *x) {
-    FILE *f = fopen(path, "wb");
+static int write_image(const char *path, const sbp_reg *r) {
     size_t n = strlen(path);
     int raw = n > 4 && !strcmp(path + n - 4, ".f32");
-    if (!f) { perror(path); return 1; }
-    if (!raw && r->c != 1 && r->c != 3) { fprintf(stderr, "%d channels: give a .f32 name\n", r->c); fclose(f); return 1; }
+    if (!raw && r->c != 1 && r->c != 3) return fail("the image has neither 1 nor 3 channels: give a .f32 name");
+    FILE *f = fopen(path, "wb");
+    if (!f) { perror(path); return -1; }
     if (!raw) fprintf(f, "P%d\n%d %d\n255\n", r->c == 3 ? 6 : 5, r->w, r->h);
-    for (int i = 0; i < sbp_rows(r) * r->c; i++) {
-        float v = (float)sbp_to_double(x[i]);
+    for (size_t i = 0; i < words_of(r); i++) {
+        float v = (float)sbp_to_double(r->v[i]);
         if (raw) fwrite(&v, sizeof v, 1, f);
         else fputc((int)lround(fmin(fmax((v + 1) * 127.5, 0), 255)), f);
     }
-    return fclose(f) != 0;
+    int bad = ferror(f);
+    return fclose(f) || bad ? fail("the image was not written") : 0;
 }
 
-static double alpha_bar(const sbp_model *m, int t) {
-    double total = sbp_top_eval(&m->top, "train_steps"), a = 1;
-    double b0 = sbp_top_eval(&m->top, "beta_start"), b1 = sbp_top_eval(&m->top, "beta_end");
-    for (int i = 0; i <= t; i++) a *= 1 - (b0 + (b1 - b0) * i / (total - 1));
+/* The noise schedule's sizes from the model file. */
+typedef struct { double total, b0, b1; } schedule;
+
+static double alpha_bar(schedule s, int t) {
+    double a = 1;
+    for (int i = 0; i <= t; i++) a *= 1 - (s.b0 + (s.b1 - s.b0) * i / (s.total - 1));
     return a;
 }
 
-/* DDIM without noise: each step is axpby of the sample and the network's
-   output (P12F ddim_real). */
+/* Opens the engine and puts noise in its sample. */
+static int open_image(sbp_engine *e, const sbp_model *m, const options *o) {
+    if (sbp_engine_open(e, m, (sbp_setup){1, o->sum})) return -1;
+    const sbp_reg *r = sbp_engine_sample(e);
+    if (!r) return fail("the program has no image line");
+    sbp_pos *x = sbp_grab(words_of(r), sizeof *x);
+    e->image = x;
+    return x ? noise(o, x, words_of(r)) : -1;
+}
+
+static void close_image(sbp_engine *e) {
+    free((sbp_pos *)e->image);
+    sbp_engine_close(e);
+}
+
+/* One step of DDIM without noise, from time t to u or to the picture if u is
+   below 0: axpby of the sample and the network's output (P12F ddim_real). */
+static int draw_step(sbp_engine *e, schedule s, const int time[2]) {
+    sbp_pos *x = (sbp_pos *)e->image;
+    const sbp_reg *y = sbp_engine_out(e);
+    double a = alpha_bar(s, time[0]), b = time[1] < 0 ? 1 : alpha_bar(s, time[1]);
+    sbp_pos k[2] = {sbp_to_word(sqrt(b / a)), sbp_to_word(sqrt(1 - b) - sqrt(b * (1 - a) / a))};
+    e->time = time[0];
+    if (sbp_engine_run(e, 1)) return -1;
+    for (size_t i = 0; i < words_of(y); i++) x[i] = sbp_axpby(k, x[i], y->v[i]);
+    return 0;
+}
+
 static int draw(const sbp_model *m, const options *o) {
-    sbp_engine e;
+    sbp_engine e = {0};
+    schedule s = {sbp_top_eval(&m->top, "train_steps"), sbp_top_eval(&m->top, "beta_start"), sbp_top_eval(&m->top, "beta_end")};
     int steps = o->n < 0 ? 20 : o->n;
-    double total = sbp_top_eval(&m->top, "train_steps");
-    if (!(total > 1) || isnan(alpha_bar(m, 0)) || steps < 1 || steps > total) {
-        fprintf(stderr, "needs sizes train_steps, beta_start and beta_end, and 1 to train_steps steps\n");
-        return 1;
-    }
-    if (sbp_engine_open(&e, m, 1, o->sum)) return 1;
-    const sbp_reg *y = &e.node[e.n - 1].out;
-    int n = sbp_rows(y) * y->c, gap = (int)total / steps;
-    sbp_pos *x = sbp_grab((size_t)n, sizeof *x);
-    int bad = noise(o, x, n);
+    if (!(s.total > 1 && s.total <= TOKENS_MAX) || isnan(alpha_bar(s, 0)) || steps < 1 || steps > s.total)
+        return fail("needs sizes train_steps, beta_start and beta_end, and 1 to train_steps steps"), 1;
+    int bad = open_image(&e, m, o), gap = (int)s.total / steps;
+    if (!bad && words_of(sbp_engine_sample(&e)) != words_of(sbp_engine_out(&e)))
+        bad = fail("the program's output is not the size of its image");
     double t0 = seconds();
     for (int i = steps - 1; i >= 0 && !bad; i--) {
-        double a = alpha_bar(m, i * gap), b = i ? alpha_bar(m, (i - 1) * gap) : 1;
-        sbp_pos k1 = sbp_to_word(sqrt(b / a)), k2 = sbp_to_word(sqrt(1 - b) - sqrt(b * (1 - a) / a));
-        e.time = i * gap;
-        e.image = x;
-        sbp_engine_run(&e, 1);
-        for (int k = 0; k < n; k++) x[k] = sbp_axpby(k1, k2, x[k], y->v[k]);
+        bad = draw_step(&e, s, (int[]){i * gap, (i - 1) * gap});
         fprintf(stderr, "\rstep %d of %d", steps - i, steps);
     }
-    if (!bad) fprintf(stderr, "\n%d steps in %.2f s\n", steps, seconds() - t0);
-    bad = bad || write_image(o->text, y, x);
-    free(x);
-    sbp_engine_close(&e);
-    return bad ? 1 : 0;
+    if (!bad) {
+        sbp_reg r = *sbp_engine_sample(&e);
+        r.v = (sbp_pos *)e.image;
+        fprintf(stderr, "\n%d steps in %.2f s\n", steps, seconds() - t0);
+        bad = write_image(o->text, &r);
+    }
+    close_image(&e);
+    return bad != 0;
 }
 
 /* The network once: the noise file and a time in, its output out. */
 static int once(const sbp_model *m, const options *o) {
-    sbp_engine e;
-    if (sbp_engine_open(&e, m, 1, o->sum)) return 1;
-    const sbp_reg *y = &e.node[e.n - 1].out;
-    int n = sbp_rows(y) * y->c;
-    sbp_pos *x = sbp_grab((size_t)n, sizeof *x);
-    int bad = noise(o, x, n);
+    sbp_engine e = {0};
+    int bad = open_image(&e, m, o);
     e.time = o->n < 0 ? 0 : o->n;
-    e.image = x;
-    if (!bad) bad = write_image(o->text, y, sbp_engine_run(&e, 1)->v);
-    free(x);
-    sbp_engine_close(&e);
-    return bad ? 1 : 0;
+    if (!bad) bad = sbp_engine_run(&e, 1) || write_image(o->text, sbp_engine_out(&e));
+    close_image(&e);
+    return bad != 0;
 }
 
 static int show(const sbp_model *m, const options *o) {
     sbp_engine e;
-    if (sbp_engine_open(&e, m, 1, o->sum)) return 1;
+    if (sbp_engine_open(&e, m, (sbp_setup){1, o->sum})) return 1;
     sbp_engine_show(&e);
     sbp_engine_close(&e);
     return 0;
@@ -254,8 +302,17 @@ static int usage(const char *name) {
     fprintf(stderr, "usage: %s <command> <model.sbp> ...\n", name);
     for (size_t i = 0; i < sizeof COMMANDS / sizeof *COMMANDS; i++)
         fprintf(stderr, "  %s %s\n", COMMANDS[i].name, COMMANDS[i].help);
-    fprintf(stderr, "  --mirror   sum about the sign mirror over the delta line (P12I) in place of the word add (P12B1)\n");
+    fprintf(stderr, "  --mirror   SBP8 rows: sum about the sign mirror over the delta line (P12I), not by the word add (P12B1).\n"
+                    "             SBP4 rows are always summed about the sign mirror (P12K).\n");
     return 2;
+}
+
+static int count_arg(const char *s, int *n) {
+    char *end;
+    long v = strtol(s, &end, 10);
+    if (!*s || *end || v < 0 || v > TOKENS_MAX) return -1;
+    *n = (int)v;
+    return 0;
 }
 
 static int parse(int argc, char **argv, options *o) {
@@ -267,7 +324,7 @@ static int parse(int argc, char **argv, options *o) {
         o->text = argv[i++];
     }
     for (; i < argc; i++) {
-        if (!strcmp(argv[i], "-n") && i + 1 < argc) o->n = atoi(argv[++i]);
+        if (!strcmp(argv[i], "-n") && i + 1 < argc) { if (count_arg(argv[++i], &o->n)) return -1; }
         else if (!strcmp(argv[i], "--seed") && i + 1 < argc) o->seed = (unsigned)strtoul(argv[++i], NULL, 10);
         else if (!strcmp(argv[i], "--noise") && i + 1 < argc) o->noise = argv[++i];
         else if (!strcmp(argv[i], "--chat")) o->chat = 1;

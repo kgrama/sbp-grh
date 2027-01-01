@@ -6,9 +6,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "sbp_util.h"
+
 /* One walk over the model serves both directions, so the file's order is
-   written once. */
-typedef struct { FILE *f; int save, bad; } port;
+   written once. left: bytes of the file not yet read. */
+typedef struct { FILE *f; int save, bad; int64_t left; } port;
 
 static const char MAGIC[9] = "SBPTOP04";
 
@@ -16,11 +18,19 @@ static void move(port *p, void *x, size_t n) {
     if (p->bad || !n) return;
     size_t k = p->save ? fwrite(x, 1, n, p->f) : fread(x, 1, n, p->f);
     if (k != n) p->bad = 1;
+    p->left -= (int64_t)n;
+}
+
+/* Marks the file bad if it is read and has fewer than n bytes left. */
+static int enough(port *p, int64_t n) {
+    if (!p->save && n > p->left) p->bad = 1;
+    return !p->bad;
 }
 
 static void move_mat(port *p, sbp_weight *w) {
     sbp_mat *m = &w->m;
-    if (!p->save) sbp_mat_alloc(m, w->kind, w->rows, w->cols);
+    if (!enough(p, sbp_count(w) * w->kind / 8)) return;
+    if (!p->save && sbp_mat_alloc(m, (sbp_shape){w->kind, w->rows, w->cols})) { p->bad = 1; return; }
     size_t blocks = (size_t)m->groups * m->nblk * SBP_LANES;
     move(p, m->codes, sbp_mat_bytes(m));
     move(p, m->base, blocks * sizeof *m->base);
@@ -29,31 +39,37 @@ static void move_mat(port *p, sbp_weight *w) {
 }
 
 /* SBP16 words as a code and a base. */
-static void move_words(port *p, sbp_weight *w) {
-    size_t n = (size_t)w->rows * w->cols;
-    uint16_t *code = calloc(n, sizeof *code);
-    int32_t *base = calloc(n, sizeof *base);
-    if (!p->save) w->w = calloc(n, sizeof *w->w);
-    if (!code || !base || !w->w) p->bad = 1;
-    for (size_t i = 0; i < n && p->save && !p->bad; i++) {
+typedef struct { uint16_t *code; int32_t *base; } word_list;
+
+static void split_words(const sbp_weight *w, word_list l) {
+    for (int64_t i = 0; i < sbp_count(w); i++) {
         if (sbp_is_zero(w->w[i])) continue;
         sbp_word a = sx_wput(sbp_up(w->w[i]), sbp_log(w->w[i]));
-        code[i] = (uint16_t)a.c;
-        base[i] = (int32_t)a.b;
+        l.code[i] = (uint16_t)a.c;
+        l.base[i] = (int32_t)a.b;
     }
-    move(p, code, n * sizeof *code);
-    move(p, base, n * sizeof *base);
+}
+
+static void move_words(port *p, sbp_weight *w) {
+    size_t n = (size_t)sbp_count(w);
+    if (!enough(p, (int64_t)n * 6)) return;
+    word_list l = {sbp_grab(n, sizeof *l.code), sbp_grab(n, sizeof *l.base)};
+    if (!p->save) w->w = sbp_grab(n, sizeof *w->w);
+    if (!l.code || !l.base || !w->w) p->bad = 1;
+    if (p->save && !p->bad) split_words(w, l);
+    move(p, l.code, n * sizeof *l.code);
+    move(p, l.base, n * sizeof *l.base);
     for (size_t i = 0; i < n && !p->save && !p->bad; i++)
-        w->w[i] = sbp_from_word((sbp_word){.c = code[i], .b = base[i], .on = base[i] != 0});
-    free(code);
-    free(base);
+        if (l.base[i] > 0) w->w[i] = sbp_from_word((sbp_word){.c = l.code[i], .b = l.base[i], .on = true});
+    free(l.code);
+    free(l.base);
 }
 
 static void move_str(port *p, char **s) {
     int32_t n = p->save ? (int32_t)strlen(*s) : 0;
     move(p, &n, sizeof n);
-    if (p->bad || n < 0 || n > 1 << 24) { p->bad = 1; return; }
-    if (!p->save) *s = calloc((size_t)n + 1, 1);
+    if (p->bad || n < 0 || !enough(p, n)) { p->bad = 1; return; }
+    if (!p->save) *s = sbp_grab((size_t)n + 1, 1);
     if (!*s) { p->bad = 1; return; }
     move(p, *s, (size_t)n);
 }
@@ -61,13 +77,13 @@ static void move_str(port *p, char **s) {
 static void move_tok(port *p, sbp_tok *t) {
     int32_t h[3] = {t->n, t->nmerge, t->split};
     move(p, h, sizeof h);
-    if (p->bad || h[0] < 0 || h[1] < 0 || h[0] > 1 << 22 || h[1] > 1 << 22) { p->bad = 1; return; }
-    if (!p->save) sbp_tok_alloc(t, h[0], h[1]);
+    if (p->bad || h[0] < 0 || h[1] < 0 || !enough(p, ((int64_t)h[0] + h[1]) * 4)) { p->bad = 1; return; }
+    if (!p->save && sbp_tok_alloc(t, h[0], h[1])) { p->bad = 1; return; }
     t->split = h[2];
     for (int i = 0; i < t->n && !p->bad; i++) move_str(p, &t->str[i]);
     for (int i = 0; i < t->nmerge && !p->bad; i++) move_str(p, &t->merge[i]);
     move(p, t->special, (size_t)t->n);
-    if (!p->save && !p->bad) sbp_tok_index(t);
+    if (!p->save && !p->bad && sbp_tok_index(t)) p->bad = 1;
 }
 
 static void move_weight(port *p, sbp_weight *w) {
@@ -75,10 +91,7 @@ static void move_weight(port *p, sbp_weight *w) {
     move_str(p, &w->name);
     move(p, h, sizeof h);
     if (p->bad || (h[0] != 4 && h[0] != 8 && h[0] != 16) || h[1] < 1 || h[2] < 1
-        || (int64_t)h[1] * h[2] > (int64_t)1 << 34) {
-        p->bad = 1;
-        return;
-    }
+        || h[1] > SBP_DIM_MAX || h[2] > SBP_DIM_MAX) { p->bad = 1; return; }
     w->kind = h[0]; w->rows = h[1]; w->cols = h[2];
     if (w->kind == 16) move_words(p, w);
     else move_mat(p, w);
@@ -93,21 +106,31 @@ static int find_key(void *ctx, const char *key, double *val) {
     return 0;
 }
 
-/* The text and its config keys; reading parses it again. */
-static void move_top(port *p, sbp_top *t) {
-    char *text = t->text;
+static void save_top(port *p, sbp_top *t) {
     int32_t n = t->nfound;
+    move_str(p, &t->text);
+    move(p, &n, sizeof n);
+    for (int i = 0; i < n; i++) {
+        move_str(p, &t->found[i].name);
+        move(p, &t->found[i].val, sizeof t->found[i].val);
+    }
+}
+
+/* The text and its config keys; the text is parsed again. */
+static void load_top(port *p, sbp_top *t) {
+    char *text = NULL;
+    int32_t n = 0;
     move_str(p, &text);
     move(p, &n, sizeof n);
-    if (p->bad || n < 0 || n > 1 << 16) { p->bad = 1; return; }
-    key_list l = {p->save ? t->found : calloc((size_t)n + 1, sizeof *l.k), n};
+    if (n < 0 || !enough(p, (int64_t)n * 12)) p->bad = 1;
+    key_list l = {p->bad ? NULL : sbp_grab((size_t)n, sizeof *l.k), n};
+    if (!l.k) p->bad = 1;
     for (int i = 0; i < n && !p->bad; i++) {
         move_str(p, &l.k[i].name);
         move(p, &l.k[i].val, sizeof l.k[i].val);
     }
-    if (p->save) return;
     if (!p->bad && sbp_top_parse(t, text, (top_keys){find_key, &l})) p->bad = 1;
-    for (int i = 0; i < n; i++) free(l.k[i].name);
+    for (int i = 0; l.k && i < n; i++) free(l.k[i].name);
     free(l.k);
     free(text);
 }
@@ -117,18 +140,19 @@ static void move_model(port *p, sbp_model *m) {
     memcpy(magic, MAGIC, 8);
     move(p, magic, 8);
     if (p->bad || memcmp(magic, MAGIC, 8)) { p->bad = 1; return; }
-    move_top(p, &m->top);
+    if (p->save) save_top(p, &m->top);
+    else load_top(p, &m->top);
     if (!p->bad) move_tok(p, &m->tok);
     int32_t n = m->n;
     move(p, &n, sizeof n);
-    if (p->bad || n < 0 || n > 1 << 20) { p->bad = 1; return; }
-    if (!p->save) m->weight = calloc((size_t)n + 1, sizeof *m->weight);
+    if (p->bad || n < 0 || !enough(p, (int64_t)n * 16)) { p->bad = 1; return; }
+    if (!p->save && !(m->weight = sbp_grab((size_t)n, sizeof *m->weight))) { p->bad = 1; return; }
     m->n = n;
     for (int i = 0; i < n && !p->bad; i++) move_weight(p, &m->weight[i]);
 }
 
 int sbp_model_save(sbp_model *m, const char *path) {
-    port p = {fopen(path, "wb"), 1, 0};
+    port p = {fopen(path, "wb"), 1, 0, 0};
     if (!p.f) { perror(path); return -1; }
     move_model(&p, m);
     if (fclose(p.f)) p.bad = 1;
@@ -136,10 +160,17 @@ int sbp_model_save(sbp_model *m, const char *path) {
     return p.bad ? -1 : 0;
 }
 
+/* Bytes of a file, which is left at its start; -1 if that cannot be told. */
+static int64_t length_of(FILE *f) {
+    int64_t n = fseek(f, 0, SEEK_END) ? -1 : ftell(f);
+    return fseek(f, 0, SEEK_SET) ? -1 : n;
+}
+
 int sbp_model_load(sbp_model *m, const char *path) {
     *m = (sbp_model){0};
-    port p = {fopen(path, "rb"), 0, 0};
+    port p = {fopen(path, "rb"), 0, 0, 0};
     if (!p.f) { perror(path); return -1; }
+    p.left = length_of(p.f);
     move_model(&p, m);
     fclose(p.f);
     if (!p.bad) return 0;

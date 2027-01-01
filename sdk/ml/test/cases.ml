@@ -19,11 +19,24 @@ let rec blocks l =
 let q8 l = List.map (quant sbp8) (blocks l)
 let q f l = if f = 4 then List.map (quant_near sbp4) (blocks l) else q8 l
 
+(* One row in four gets a block of zeros, or is all zeros, or has one entry
+   left in a block. *)
+let gaps l =
+  let b = ri (List.length l / 32 + 1) in
+  match ri 12 with
+  | 0 -> List.map (fun _ -> Sent 0) l
+  | 1 -> List.mapi (fun i w -> if i / 32 = b then Sent 0 else w) l
+  | 2 -> List.mapi (fun i w -> if i / 32 = b && i mod 32 <> 5 then Sent 0 else w) l
+  | _ -> l
+
+(* One matrix in five has positions up to 300000 codes, where bases are large. *)
 let gemv () =
   let bits = if Random.bool () then 4 else 8 and rows = 1 + ri 20 and cols = 1 + ri 100 in
-  let wide = 1 + ri 6000 in
-  let m = List.init rows (fun _ -> vec cols 20 (-9000) wide) in
-  let x = vec cols 9 0 (1 + ri 7000) and a0 = vec rows 3 0 4000 in
+  let far = ri 5 = 0 in
+  let wide () = if far then 1 + ri 300000 else 1 + ri 6000 in
+  let w = wide () in
+  let m = List.init rows (fun _ -> gaps (vec cols 20 (-9000) w)) in
+  let x = gaps (vec cols 9 0 (wide ())) and a0 = vec rows 3 0 (wide ()) in
   pr "G %d %d %d\n" bits rows cols;
   List.iter outs m; outs x; outs a0;
   let mq = List.map (fun r -> keep_row (q bits r)) m and xq = q8 x in
@@ -41,7 +54,7 @@ let mix () =
 
 let rest () =
   let n = 1 + ri 90 in
-  let x = vec n 9 (ri 4000 - 2000) 5000 and g = rnd 1000000 (-3000) 3000 in
+  let x = gaps (vec n 9 (ri 4000 - 2000) 5000) and g = rnd 1000000 (-3000) 3000 in
   pr "N %d\n" n; outs x; out g; pr "\n";
   outs (wnorm x); outs (wsoft g x); outs (List.map wsilu x);
   outs (List.concat_map (unquant sbp8) (q8 x));

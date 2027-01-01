@@ -75,8 +75,8 @@ Definition split {A : Type} (m : nat) (l : list A) : list (list A) := chunks (le
 
 (** ** 2. GroupNorm with SiLU *)
 
-(** e^(p / 2^11) in codes, for p on either side of 0; past the last entry of
-    exp_k the sigmoid is already at its end. *)
+(** e^(p / 2^11) in codes, for p on either side of 0; past the last
+    halving of exp16 the sigmoid is already at its end. *)
 Definition unlog (p : Z) : Z :=
   if p <=? 0 then kdiv (exp16 (- p)) 16 else kdiv (Q11 * Q15) (Z.max 1 (exp16 p)).
 

@@ -2,58 +2,73 @@
    Copyright (c) 2026 kgrama. No patent license is granted. */
 #include "sbp_tok.h"
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "sbp_util.h"
+
+/* Some bytes of a text. */
+typedef struct { const char *s; size_t n; } bytes;
+
 /* ---- string index ---- */
 
-static uint32_t hash_of(const char *s, size_t n) {
+static uint32_t hash_of(bytes b) {
     uint32_t h = 2166136261u;
-    for (size_t i = 0; i < n; i++) h = (h ^ (uint8_t)s[i]) * 16777619u;
+    for (size_t i = 0; i < b.n; i++) h = (h ^ (uint8_t)b.s[i]) * 16777619u;
     return h;
 }
 
-static void index_all(sbp_hash *h, char **s, int n) {
+static int index_all(sbp_hash *h, char **s, int n) {
     uint32_t size = 16;
     while (size < 2u * (uint32_t)n) size *= 2;
     h->mask = size - 1;
-    h->slot = malloc(size * sizeof *h->slot);
+    h->slot = sbp_grab(size, sizeof *h->slot);
+    if (!h->slot) return -1;
     memset(h->slot, 0xFF, size * sizeof *h->slot);
     for (int i = 0; i < n; i++) {
-        size_t len = strlen(s[i]);
-        uint32_t k = hash_of(s[i], len) & h->mask;
+        uint32_t k = hash_of((bytes){s[i], strlen(s[i])}) & h->mask;
         while (h->slot[k] >= 0 && strcmp(s[h->slot[k]], s[i])) k = (k + 1) & h->mask;
         if (h->slot[k] < 0) h->slot[k] = i;
     }
+    return 0;
 }
 
-static int look_up(const sbp_hash *h, char **s, const char *key, size_t n) {
-    for (uint32_t k = hash_of(key, n) & h->mask; h->slot[k] >= 0; k = (k + 1) & h->mask) {
+static int look_up(const sbp_hash *h, char **s, bytes key) {
+    for (uint32_t k = hash_of(key) & h->mask; h->slot[k] >= 0; k = (k + 1) & h->mask) {
         const char *c = s[h->slot[k]];
-        if (!strncmp(c, key, n) && !c[n]) return h->slot[k];
+        if (!strncmp(c, key.s, key.n) && !c[key.n]) return h->slot[k];
     }
     return -1;
 }
 
-void sbp_tok_alloc(sbp_tok *t, int n, int nmerge) {
-    *t = (sbp_tok){.n = n, .nmerge = nmerge};
-    t->str = calloc((size_t)n + 1, sizeof *t->str);
-    t->merge = calloc((size_t)nmerge + 1, sizeof *t->merge);
-    t->special = calloc((size_t)n + 1, 1);
+static int token_of(const sbp_tok *t, const char *s, size_t n) { return look_up(&t->by_str, t->str, (bytes){s, n}); }
+
+int sbp_tok_alloc(sbp_tok *t, int n, int nmerge) {
+    *t = (sbp_tok){0};
+    t->str = sbp_grab((size_t)n + 1, sizeof *t->str);
+    t->merge = sbp_grab((size_t)nmerge + 1, sizeof *t->merge);
+    t->special = sbp_grab((size_t)n + 1, 1);
+    if (!t->str || !t->merge || !t->special) { sbp_tok_free(t); return -1; }
+    t->n = n;
+    t->nmerge = nmerge;
+    return 0;
 }
 
-void sbp_tok_index(sbp_tok *t) {
-    for (int i = 0; i < t->n; i++)
-        if (!t->str[i]) t->str[i] = calloc(1, 1);
+static int fill_gaps(char **s, int n) {
+    for (int i = 0; i < n; i++)
+        if (!s[i] && !(s[i] = sbp_copy("", 0))) return -1;
+    return 0;
+}
+
+int sbp_tok_index(sbp_tok *t) {
+    if (fill_gaps(t->str, t->n) || fill_gaps(t->merge, t->nmerge)) return -1;
     for (int i = 0; i < t->n; i++) {
         int len = (int)strlen(t->str[i]);
         if (!t->special[i] || !len) continue;
         t->starts[(uint8_t)t->str[i][0]] = 1;
         if (len > t->longest) t->longest = len;
     }
-    index_all(&t->by_str, t->str, t->n);
-    index_all(&t->by_merge, t->merge, t->nmerge);
+    return index_all(&t->by_str, t->str, t->n) || index_all(&t->by_merge, t->merge, t->nmerge) ? -1 : 0;
 }
 
 void sbp_tok_free(sbp_tok *t) {
@@ -64,9 +79,7 @@ void sbp_tok_free(sbp_tok *t) {
     *t = (sbp_tok){0};
 }
 
-int sbp_tok_id(const sbp_tok *t, const char *str) {
-    return look_up(&t->by_str, t->str, str, strlen(str));
-}
+int sbp_tok_id(const sbp_tok *t, const char *str) { return token_of(t, str, strlen(str)); }
 
 /* ---- characters ---- */
 
@@ -126,7 +139,7 @@ static const char *run_of(const char *p, cls k) {
     return p;
 }
 
-/* ---- the split pattern of Qwen2 ---- */
+/* ---- the split patterns ---- */
 
 /* 's 't 're 've 'm 'll 'd, in either case. */
 static int contraction(const char *p) {
@@ -180,72 +193,74 @@ static const char *piece_qwen2(const char *p) {
 /* ---- merges ---- */
 
 typedef struct { int32_t at, len; } part;
+/* A piece of text as the vocabulary spells it, in n parts. */
+typedef struct { char *s; part *w; int n; } piece;
 
-static int rank_of(const sbp_tok *t, const char *s, part a, part b) {
+/* Rank of the merge of part i with the next one, or -1. */
+static int rank_of(const sbp_tok *t, const piece *k, int i) {
     char key[1024];
+    part a = k->w[i], b = k->w[i + 1];
     if (a.len + b.len + 2 > (int)sizeof key) return -1;
-    memcpy(key, s + a.at, (size_t)a.len);
+    memcpy(key, k->s + a.at, (size_t)a.len);
     key[a.len] = ' ';
-    memcpy(key + a.len + 1, s + b.at, (size_t)b.len);
-    return look_up(&t->by_merge, t->merge, key, (size_t)(a.len + b.len + 1));
+    memcpy(key + a.len + 1, k->s + b.at, (size_t)b.len);
+    return look_up(&t->by_merge, t->merge, (bytes){key, (size_t)(a.len + b.len + 1)});
 }
 
 /* Joins the pair of lowest rank until no pair is in the list. */
-static int join(const sbp_tok *t, const char *s, part *w, int n) {
-    while (n > 1) {
+static void join(const sbp_tok *t, piece *k) {
+    while (k->n > 1) {
         int best = -1, rank = 0;
-        for (int i = 0; i + 1 < n; i++) {
-            int r = rank_of(t, s, w[i], w[i + 1]);
+        for (int i = 0; i + 1 < k->n; i++) {
+            int r = rank_of(t, k, i);
             if (r >= 0 && (best < 0 || r < rank)) { best = i; rank = r; }
         }
         if (best < 0) break;
-        w[best].len += w[best + 1].len;
-        memmove(w + best + 1, w + best + 2, (size_t)(n - best - 2) * sizeof *w);
-        n--;
+        k->w[best].len += k->w[best + 1].len;
+        memmove(k->w + best + 1, k->w + best + 2, (size_t)(k->n - best - 2) * sizeof *k->w);
+        k->n--;
     }
-    return n;
 }
 
-static int encode_piece(const sbp_tok *t, const char *p, int len, int32_t *ids, int cap) {
-    char *s = malloc((size_t)len * 2 + 1);
-    part *w = malloc((size_t)len * sizeof *w);
-    int o = 0, out = 0;
-    for (int i = 0; i < len; i++) {
-        uint32_t c = byte_char((uint8_t)p[i]);
-        w[i].at = o;
-        if (c < 128) s[o++] = (char)c;
-        else { s[o++] = (char)(0xC0 | c >> 6); s[o++] = (char)(0x80 | (c & 63)); }
-        w[i].len = o - w[i].at;
+static int encode_piece(const sbp_tok *t, bytes p, sbp_ids *out) {
+    piece k = {sbp_grab(p.n * 2 + 1, 1), sbp_grab(p.n, sizeof *k.w), (int)p.n};
+    int bad = !k.s || !k.w;
+    char *o = k.s;
+    for (int i = 0; i < k.n && !bad; i++) {
+        k.w[i].at = (int32_t)(o - k.s);
+        o = sbp_put_utf8(o, byte_char((uint8_t)p.s[i]));
+        k.w[i].len = (int32_t)(o - k.s) - k.w[i].at;
     }
-    int n = join(t, s, w, len);
-    for (int i = 0; i < n && out < cap; i++) {
-        int id = look_up(&t->by_str, t->str, s + w[i].at, (size_t)w[i].len);
-        if (id >= 0) ids[out++] = id;
+    if (!bad) join(t, &k);
+    for (int i = 0; i < k.n && !bad && out->n < out->cap; i++) {
+        int id = token_of(t, k.s + k.w[i].at, (size_t)k.w[i].len);
+        if (id >= 0) out->id[out->n++] = id;
     }
-    free(s);
-    free(w);
-    return out;
+    free(k.s);
+    free(k.w);
+    return bad ? -1 : 0;
 }
+
+/* ---- texts ---- */
 
 /* The longest special token at p, or -1. */
 static int special_at(const sbp_tok *t, const char *p) {
     if (!*p || !t->starts[(uint8_t)*p]) return -1;
-    for (int n = (int)strnlen(p, (size_t)t->longest); n > 0; n--) {
-        int id = look_up(&t->by_str, t->str, p, (size_t)n);
+    for (size_t n = strnlen(p, (size_t)t->longest); n > 0; n--) {
+        int id = token_of(t, p, n);
         if (id >= 0 && t->special[id]) return id;
     }
     return -1;
 }
 
 /* Text with no special token in it. */
-static int encode_plain(const sbp_tok *t, const char *s, int32_t *ids, int cap) {
-    int n = 0;
-    while (*s && n < cap) {
+static int encode_plain(const sbp_tok *t, const char *s, sbp_ids *out) {
+    while (*s && out->n < out->cap) {
         const char *e = t->split == SPLIT_QWEN2 ? piece_qwen2(s) : piece_gpt2(s);
-        n += encode_piece(t, s, (int)(e - s), ids + n, cap - n);
+        if (encode_piece(t, (bytes){s, (size_t)(e - s)}, out)) return -1;
         s = e;
     }
-    return n;
+    return 0;
 }
 
 /* The end of the run from p that the split pattern may look at. */
@@ -259,29 +274,29 @@ static const char *stretch(const sbp_tok *t, const char *p) {
     return p;
 }
 
-int sbp_tok_encode(const sbp_tok *t, const char *text, int32_t *ids, int cap) {
-    int n = 0;
-    while (*text && n < cap) {
+int sbp_tok_encode(const sbp_tok *t, const char *text, sbp_ids *out) {
+    int bad = 0;
+    while (*text && out->n < out->cap && !bad) {
         int id = special_at(t, text);
         if (id >= 0) {
-            ids[n++] = id;
+            out->id[out->n++] = id;
             text += strlen(t->str[id]);
             continue;
         }
         const char *e = stretch(t, text);
-        char *part = strndup(text, (size_t)(e - text));
-        n += encode_plain(t, part, ids + n, cap - n);
-        free(part);
+        char *plain = sbp_copy(text, (size_t)(e - text));
+        bad = !plain || encode_plain(t, plain, out);
+        free(plain);
         text = e;
     }
-    return n;
+    return bad ? -1 : 0;
 }
 
 int sbp_tok_decode(const sbp_tok *t, int id, char *out) {
     if (id < 0 || id >= t->n) return 0;
     const char *p = t->str[id];
     int n = 0;
-    while (*p && n < 1020) {
+    while (*p && n <= SBP_TOKEN_BYTES - 4) {
         const char *from = p;
         int b = char_byte(next_char(&p));
         if (!t->special[id] && b >= 0) out[n++] = (char)b;

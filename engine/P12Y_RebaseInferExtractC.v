@@ -43,10 +43,8 @@ Extract Inlined Constant Z.shiftr => "z_shr".
 Extract Inlined Constant Z.leb => "z_leb".
 Extract Inlined Constant Z.ltb => "z_ltb".
 Extract Inlined Constant Z.eqb => "z_eqb".
-Extract Inlined Constant Z.to_nat => "z_nat".
 Extract Inlined Constant eqb => "b_eqb".
 Extract Inlined Constant negb => "b_not".
-Extract Inlined Constant nth => "l_nth".
 
 Extraction "sbp_rebase.json"
   sbp4 sbp8 sbp16 Q11 zero nan bad disp16 up16 wput wneg wmul wadd sum16 dif16 ln16 exp16

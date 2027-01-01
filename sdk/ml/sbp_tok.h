@@ -23,15 +23,22 @@ typedef struct {
     sbp_hash by_str, by_merge;
 } sbp_tok;
 
-void sbp_tok_alloc(sbp_tok *t, int n, int nmerge);
-/* Call once str, merge and special are filled. */
-void sbp_tok_index(sbp_tok *t);
+/* Where ids go: n so far, never more than cap. */
+typedef struct { int32_t *id; int n, cap; } sbp_ids;
+
+#define SBP_TOKEN_BYTES 1024 /* room one decoded token needs */
+
+/* Room for n tokens and nmerge merges. 0 on success. */
+int sbp_tok_alloc(sbp_tok *t, int n, int nmerge);
+/* Call once str, merge and special are filled; gaps become empty strings. 0 on success. */
+int sbp_tok_index(sbp_tok *t);
+/* Frees all of a tokenizer. */
 void sbp_tok_free(sbp_tok *t);
-/* Number of ids written, at most cap. Letters outside ASCII are told from
+/* Adds the ids of a text. 0 on success. Letters outside ASCII are told from
    punctuation by code point range, not by the full Unicode tables, and the
    text is taken as it is, without Unicode normalisation. */
-int sbp_tok_encode(const sbp_tok *t, const char *text, int32_t *ids, int cap);
-/* The bytes of one token; returns their number. out holds 1024. */
+int sbp_tok_encode(const sbp_tok *t, const char *text, sbp_ids *out);
+/* The bytes of one token; returns their number. out holds SBP_TOKEN_BYTES. */
 int sbp_tok_decode(const sbp_tok *t, int id, char *out);
 /* Id of a token by its spelling, or -1. */
 int sbp_tok_id(const sbp_tok *t, const char *str);
