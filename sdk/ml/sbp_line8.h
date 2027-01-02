@@ -42,9 +42,15 @@ void sbp_group_times(const sbp_product *p, size_t g, sbp_pos *out);
 void sbp_group_tile(const sbp_product *p, size_t g, sbp_pos *out);
 
 #define SBP_WIDE 16
-/* Sixteen operands side by side: for each column their far, for each block
-   their top. */
-typedef struct { int16_t *far; int32_t *top; int nblk; } sbp_wide;
+/* With AVX-512BW a pack holds twice as many: one register of 16-bit sums. */
+#if defined(__AVX512F__) && defined(__AVX512BW__)
+#define SBP_WIDE_MAX 32
+#else
+#define SBP_WIDE_MAX SBP_WIDE
+#endif
+/* wide operands side by side, SBP_WIDE or SBP_WIDE_MAX: for each column their
+   far, for each block their top. */
+typedef struct { int16_t *far; int32_t *top; int nblk, wide; } sbp_wide;
 /* What a group's eight rows have for one block: shifts, whether any code is not
    zero, and the two ratios of its base's scales. */
 typedef struct { int32_t shift[SBP_LANES], live[SBP_LANES], step[SBP_LANES], half[SBP_LANES]; } sbp_head;
@@ -56,7 +62,7 @@ typedef struct { const sbp_mat *m; const sbp_head *head; int row; } sbp_row4;
 
 /* The heads of group g's blocks. */
 void sbp_heads(const sbp_mat *m, size_t g, sbp_head *h);
-/* One row of SBP4 with sixteen operands; out holds the starting words. */
+/* One row of SBP4 with the operands of a pack; out holds the starting words. */
 void sbp_row_wide(const sbp_row4 *r, const sbp_wide *x, sbp_pos *out);
 
 /* a * a / 2 ^ 26 for the even and the odd lanes: the square in sx_grow. */
@@ -131,6 +137,87 @@ static inline __m256i shifts8(const uint16_t *c, __m256i r) {
     __m256i k = _mm256_sub_epi32(_mm256_cvtepu16_epi32(_mm_loadu_si128((const __m128i *)c)), _mm256_set1_epi32(49152));
     return _mm256_srai_epi32(_mm256_add_epi32(_mm256_mullo_epi32(k, r), _mm256_set1_epi32(1024)), 11);
 }
+
+#if defined(__AVX512F__)
+/* The same steps on sixteen lanes: two groups of eight rows side by side,
+   lanes 0 to 7 the first group and 8 to 15 the next, or sixteen operands. */
+#define SBP_PAIRS 1
+
+/* Sixteen bytes, eight from each of two places. */
+static inline __m128i bytes16(const uint8_t *a, const uint8_t *b) {
+    return _mm_unpacklo_epi64(_mm_loadl_epi64((const __m128i *)a), _mm_loadl_epi64((const __m128i *)b));
+}
+
+static inline __m512i square16(__m512i a) {
+    __m512i odd = _mm512_srli_epi64(a, 32);
+    __m512i e = _mm512_srli_epi64(_mm512_mul_epi32(a, a), 26), o = _mm512_srli_epi64(_mm512_mul_epi32(odd, odd), 26);
+    return _mm512_mask_blend_epi32(0xAAAA, e, _mm512_slli_epi64(o, 32));
+}
+
+static inline __m512i by_ln2_16(__m512i x) {
+    const __m512i m = _mm512_set1_epi64(((int64_t)1 << 40) / (2 * sx_ln2()) + 1);
+    __m512i e = _mm512_srli_epi64(_mm512_mul_epu32(x, m), 40);
+    __m512i o = _mm512_srli_epi64(_mm512_mul_epu32(_mm512_srli_epi64(x, 32), m), 40);
+    return _mm512_or_si512(e, _mm512_slli_epi64(o, 32));
+}
+
+static inline __m512i risen16(__m512i n) {
+    __m512i h = _mm512_add_epi32(_mm512_slli_epi32(n, 6), _mm512_srli_epi32(_mm512_mullo_epi32(n, n), 15));
+    for (int i = 0; i < 6; i++) h = _mm512_add_epi32(_mm512_slli_epi32(h, 1), square16(h));
+    return _mm512_srai_epi32(_mm512_add_epi32(h, _mm512_set1_epi32(2048)), 12);
+}
+
+static inline __m512i near16(__m512i d, __m512i *k) {
+    enum { LIFT = 7 };
+    const int ln2 = (int)sx_ln2();
+    __m512i x = _mm512_sub_epi32(_mm512_set1_epi32(ln2 + LIFT * 2 * ln2), _mm512_slli_epi32(d, 6));
+    *k = _mm512_sub_epi32(by_ln2_16(x), _mm512_set1_epi32(LIFT));
+    __m512i n = _mm512_add_epi32(_mm512_slli_epi32(d, 5), _mm512_mullo_epi32(*k, _mm512_set1_epi32(ln2)));
+    return _mm512_srai_epi32(_mm512_add_epi32(n, _mm512_set1_epi32(2)), 2);
+}
+static inline __m512i swell16(__m512i d, __m512i *k) {
+    return _mm512_add_epi32(risen16(near16(d, k)), _mm512_set1_epi32((int)sx_gap()));
+}
+static inline __m512i offs16(__m512i d, __m512i *k) {
+    return _mm512_add_epi32(near16(d, k), _mm512_set1_epi32((int)sx_gap()));
+}
+
+static inline __m512i fall16(__m512i m, __m512i e) {
+    const __m512i one = _mm512_set1_epi32(1), zero = _mm512_setzero_si512();
+    __m512i dn = _mm512_srlv_epi32(_mm512_add_epi32(_mm512_slli_epi32(m, 1), _mm512_sllv_epi32(one, e)), _mm512_add_epi32(e, one));
+    __m512i up = _mm512_sllv_epi32(m, _mm512_sub_epi32(zero, e));
+    return _mm512_mask_blend_epi32(_mm512_cmpgt_epi32_mask(zero, e), dn, up);
+}
+
+/* bscale8 of the eight base codes at a and the eight at b. */
+static inline __m512i bscale16(const uint8_t *a, const uint8_t *b) {
+    __m512i c = _mm512_cvtepu8_epi32(bytes16(a, b)), k;
+    __m512i d = _mm512_slli_epi32(_mm512_sub_epi32(_mm512_slli_epi32(c, 1), _mm512_set1_epi32(255)), 5);
+    __m512i m = swell16(d, &k);
+    return fall16(m, _mm512_add_epi32(k, _mm512_set1_epi32(3)));
+}
+
+/* A column of eight SBP4 codes at a and one at b. */
+static inline __m512i codes16(const uint8_t *a, const uint8_t *b) {
+    int32_t u, v;
+    memcpy(&u, a, 4);
+    memcpy(&v, b, 4);
+    __m512i n = _mm512_mask_blend_epi32(0xFF00, _mm512_set1_epi32(u), _mm512_set1_epi32(v));
+    n = _mm512_srlv_epi32(n, _mm512_setr_epi32(0, 4, 8, 12, 16, 20, 24, 28, 0, 4, 8, 12, 16, 20, 24, 28));
+    return _mm512_and_si512(n, _mm512_set1_epi32(15));
+}
+
+/* shifts8 of the eight blocks at a and the eight at b. */
+static inline __m512i shifts16(const uint16_t *a, const uint16_t *b, __m512i r) {
+    __m256i c = _mm256_inserti128_si256(_mm256_castsi128_si256(_mm_loadu_si128((const __m128i *)a)),
+                                        _mm_loadu_si128((const __m128i *)b), 1);
+    __m512i k = _mm512_sub_epi32(_mm512_cvtepu16_epi32(c), _mm512_set1_epi32(49152));
+    return _mm512_srai_epi32(_mm512_add_epi32(_mm512_mullo_epi32(k, r), _mm512_set1_epi32(1024)), 11);
+}
+
+/* csum of groups g and g + 1; out holds their sixteen starting words. */
+void sbp_pair_csum(const sbp_product *p, size_t g, sbp_pos *out);
+#endif
 
 #endif
 #endif

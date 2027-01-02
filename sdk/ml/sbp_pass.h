@@ -10,9 +10,9 @@
 /* ---- many operands at once (sbp_gemm.c) ---- */
 
 /* Operands of one length for matrices with the same blocks: as SBP8 in x, and
-   for SBP4 also side by side in packs of 16. A last pack of four or more is
+   for SBP4 also side by side in packs of SBP_WIDE_MAX. A last pack of four or more is
    filled up with zeros; fewer than that are in x alone. */
-typedef struct { sbp_vec *x; sbp_wide *by; int n, packs, room; } sbp_batch;
+typedef struct { sbp_vec *x; sbp_wide *by; int n, packs, packed, room; } sbp_batch;
 
 /* Room for s.rows operands of up to s.cols entries. 0, or -1 with a message. */
 int sbp_batch_open(sbp_batch *b, sbp_shape s);
@@ -20,7 +20,7 @@ void sbp_batch_close(sbp_batch *b);
 /* The next n operands are for m, and for others with its blocks. */
 void sbp_batch_start(sbp_batch *b, const sbp_mat *m, int n);
 /* Operands and the zeros that fill a pack. */
-static inline int sbp_batch_slots(const sbp_batch *b) { return b->n > b->packs * SBP_WIDE ? b->n : b->packs * SBP_WIDE; }
+static inline int sbp_batch_slots(const sbp_batch *b) { return b->n > b->packed ? b->n : b->packed; }
 /* Puts block j of slot i, which is in x or is a zero, in its pack. */
 void sbp_batch_put(sbp_batch *b, int i, int j);
 /* Group g of m's rows. Word l of operand i is at y[i * step + l]. */
