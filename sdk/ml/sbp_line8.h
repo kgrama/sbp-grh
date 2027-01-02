@@ -30,6 +30,17 @@ sbp_pos sbp_settle_back(const sbp_brought *b, int64_t top, sbp_back k);
 /* csum of the eight rows of group g; out holds the starting words. */
 void sbp_group_csum(const sbp_product *p, size_t g, sbp_pos *out);
 
+/* The eight rows of group g times x; out holds the starting words. */
+void sbp_group_times(const sbp_product *p, size_t g, sbp_pos *out);
+
+/* Operands of one call of the SBP8 kernel. */
+#ifndef SBP_TILE
+#define SBP_TILE 4
+#endif
+/* sbp_group_times for the SBP_TILE operands from x on; out holds eight words
+   for the first, then eight for the next. */
+void sbp_group_tile(const sbp_product *p, size_t g, sbp_pos *out);
+
 #define SBP_WIDE 16
 /* Sixteen operands side by side: for each column their far, for each block
    their top. */

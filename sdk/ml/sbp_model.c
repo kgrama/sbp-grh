@@ -217,3 +217,13 @@ sbp_weight *sbp_model_weight(const sbp_model *m, const char *name, size_t n) {
         if (!strncmp(m->weight[i].name, name, n) && !m->weight[i].name[n]) return &m->weight[i];
     return NULL;
 }
+
+const sbp_weight *sbp_model_oracle(const sbp_model *m, const sbp_weight *w) {
+    size_t n = strlen(SBP_ORACLE_NAME);
+    for (int i = 0; i < m->n; i++) {
+        const sbp_weight *o = &m->weight[i];
+        if (strncmp(o->name, SBP_ORACLE_NAME, n) || strcmp(o->name + n, w->name)) continue;
+        return o->kind == 4 && !o->parts && o->rows == w->rows && o->cols == w->cols && o->m.blk == w->m.blk ? o : NULL;
+    }
+    return NULL;
+}

@@ -251,25 +251,27 @@ void sbp_mat_get_row(const sbp_mat *m, int row, sbp_pos *out) {
     }
 }
 
-void sbp_quant8(sbp_vec *v, const sbp_pos *x, int n) {
+void sbp_quant8_block(sbp_vec *v, int j, const sbp_pos *w) {
     sbp_fmt f = sx_sbp8();
+    int from = j * v->blk, len = v->n - from < v->blk ? v->n - from : v->blk, any = 0;
+    uint8_t *code = v->code + from;
+    memset(code, 0, (size_t)v->blk);
+    blk_head h = quant_block(block_all, (blk_words){w, len, 0}, code);
+    int64_t b = sx_bscale(h.base);
+    v->base[j] = (uint8_t)h.base;
+    v->shift[j] = h.shift;
+    for (int i = 0; i < v->blk; i++) {
+        v->at[from + i] = sbp_from_word(sx_lift(f, b, code[i]));
+        v->far[from + i] = (int16_t)sx_x_far(v->blk, b, code[i]);
+        any |= code[i];
+    }
+    v->top[j] = any ? (int32_t)sx_top_of(f, h.shift, b) : SBP_EMPTY;
+}
+
+void sbp_quant8(sbp_vec *v, const sbp_pos *x, int n) {
     v->n = n;
     v->nblk = (n + v->blk - 1) / v->blk;
-    memset(v->code, 0, (size_t)v->nblk * v->blk);
-    for (int j = 0; j < v->nblk; j++) {
-        int from = j * v->blk, len = n - from < v->blk ? n - from : v->blk, any = 0;
-        uint8_t *code = v->code + from;
-        blk_head h = quant_block(block_all, (blk_words){x + from, len, 0}, code);
-        int64_t b = sx_bscale(h.base);
-        v->base[j] = (uint8_t)h.base;
-        v->shift[j] = h.shift;
-        for (int i = 0; i < v->blk; i++) {
-            v->at[from + i] = sbp_from_word(sx_lift(f, b, code[i]));
-            v->far[from + i] = (int16_t)sx_x_far(v->blk, b, code[i]);
-            any |= code[i];
-        }
-        v->top[j] = any ? (int32_t)sx_top_of(f, h.shift, b) : SBP_EMPTY;
-    }
+    for (int j = 0; j < v->nblk; j++) sbp_quant8_block(v, j, x + (size_t)j * v->blk);
 }
 
 void sbp_unquant8(const sbp_vec *v, sbp_pos *out) {
@@ -372,6 +374,38 @@ static void group_dot(const sbp_product *p, size_t g, sbp_pos *out) {
     _mm256_storeu_si256((__m256i *)out, a);
 }
 
+/* A block's codes, scales and length, and its entries of each operand. */
+typedef struct { const uint8_t *c; __m256i b; int n; const sbp_pos *at[SBP_TILE]; } tile_part;
+
+/* block8 for each operand: a column of codes is lifted once, and the sums do
+   not wait for each other. */
+static inline void block_tile(const tile_part *p, __m256i a[SBP_TILE]) {
+    int wide = _mm256_movemask_epi8(_mm256_cmpgt_epi32(p->b, _mm256_set1_epi32(room / 2)));
+    for (int t = 0; t < SBP_TILE; t++) a[t] = _mm256_setzero_si256();
+    for (int i = 0; i < p->n; i++) {
+        __m256i w = lift8(_mm256_cvtepu8_epi32(_mm_loadl_epi64((const __m128i *)(p->c + i * 8))), p->b);
+        if (wide) w = shift8(w, _mm256_setzero_si256());
+#pragma GCC unroll 8
+        for (int t = 0; t < SBP_TILE; t++) a[t] = add8(a[t], mul8(w, p->at[t][i]));
+    }
+}
+
+/* group_dot for SBP_TILE operands. */
+static void group_dot_tile(const sbp_product *p, size_t g, sbp_pos *out) {
+    const sbp_mat *m = p->m;
+    __m256i a[SBP_TILE], d[SBP_TILE], r = bscale8(m->row + g * SBP_LANES);
+    for (int t = 0; t < SBP_TILE; t++) a[t] = load8(out + t * SBP_LANES);
+    for (int j = 0; j < m->nblk; j++) {
+        size_t blk = g * m->nblk + j;
+        __m256i sh = shifts8(m->shift + blk * SBP_LANES, r);
+        tile_part k = {m->codes + blk * m->blk * SBP_LANES, bscale8(m->base + blk * SBP_LANES), m->blk, {0}};
+        for (int t = 0; t < SBP_TILE; t++) k.at[t] = p->x[t].at + j * m->blk;
+        block_tile(&k, d);
+        for (int t = 0; t < SBP_TILE; t++) a[t] = add8(a[t], shift8(d[t], _mm256_add_epi32(sh, _mm256_set1_epi32(p->x[t].shift[j]))));
+    }
+    for (int t = 0; t < SBP_TILE; t++) _mm256_storeu_si256((__m256i *)(out + t * SBP_LANES), a[t]);
+}
+
 /* Eight columns of a blend, from column i. */
 static void mix8(const sbp_blend *b, int i, sbp_pos *out) {
     __m256i a = _mm256_setzero_si256();
@@ -466,13 +500,24 @@ static void group_mdot(const sbp_product *p, size_t g, sbp_pos *out) {
     for (int lane = 0; lane < SBP_LANES; lane++) out[lane] = row_mdot(&(one_row){p, g, lane}, out[lane]);
 }
 
+void sbp_group_times(const sbp_product *p, size_t g, sbp_pos *out) {
+    (p->m->bits == 4 ? sbp_group_csum : p->sum == SBP_SUM_MIRROR ? group_mdot : group_dot)(p, g, out);
+}
+
+void sbp_group_tile(const sbp_product *p, size_t g, sbp_pos *out) {
+#if defined(__AVX2__)
+    if (p->m->bits == 8 && p->sum == SBP_SUM_WORD) { group_dot_tile(p, g, out); return; }
+#endif
+    for (int t = 0; t < SBP_TILE; t++) sbp_group_times(&(sbp_product){p->m, p->x + t, p->sum}, g, out + t * SBP_LANES);
+}
+
 /* The rows of group g; out is the product's, and holds the starting words. */
 static void group_gemv(const sbp_product *p, int g, sbp_pos *out) {
     const sbp_mat *m = p->m;
     sbp_pos r[SBP_LANES] = {{0}};
     int from = g * SBP_LANES, n = m->rows - from < SBP_LANES ? m->rows - from : SBP_LANES;
     memcpy(r, out + from, (size_t)n * sizeof *r);
-    (m->bits == 4 ? sbp_group_csum : p->sum == SBP_SUM_MIRROR ? group_mdot : group_dot)(p, (size_t)g, r);
+    sbp_group_times(p, (size_t)g, r);
     memcpy(out + from, r, (size_t)n * sizeof *r);
 }
 
@@ -481,81 +526,11 @@ void sbp_gemv(const sbp_product *p, sbp_pos *out) {
     for (int g = 0; g < p->m->groups; g++) group_gemv(p, g, out);
 }
 
-/* ---- many vectors ---- */
-
-/* Vectors packed side by side, n packs of them for the first upto. */
-typedef struct { sbp_wide *by; int n, upto; } packs;
-
-static void drop_packs(packs *t) {
-    for (int k = 0; t->by && k < t->n; k++) { free(t->by[k].far); free(t->by[k].top); }
-    free(t->by);
-    *t = (packs){0};
-}
-
-#if defined(__AVX2__)
-/* SBP4's vectors. A last pack of four or more is filled up with zeros; fewer
-   than that stay as they are. */
-static int pack(packs *t, const sbp_many *p) {
-    size_t nblk = (size_t)p->m->nblk, cols = nblk * p->m->blk;
-    int n = p->m->bits == 4 ? (p->n + SBP_WIDE - 4) / SBP_WIDE : 0;
-    *t = (packs){NULL, n, n * SBP_WIDE < p->n ? n * SBP_WIDE : p->n};
-    int bad = n && !(t->by = sbp_grab((size_t)n, sizeof *t->by));
-    for (int k = 0; k < n && !bad; k++) {
-        t->by[k] = (sbp_wide){sbp_grab(cols * SBP_WIDE, sizeof(int16_t)), sbp_grab(nblk * SBP_WIDE, sizeof(int32_t)), (int)nblk};
-        bad = !t->by[k].far || !t->by[k].top;
-    }
-    if (bad) { drop_packs(t); return -1; }
-#pragma omp parallel for schedule(static)
-    for (int i = 0; i < n * SBP_WIDE; i++) {
-        const sbp_wide *to = &t->by[i / SBP_WIDE];
-        int at = i % SBP_WIDE;
-        for (size_t c = 0; c < cols && i < p->n; c++) to->far[c * SBP_WIDE + at] = p->x[i].far[c];
-        for (size_t j = 0; j < nblk; j++) to->top[j * SBP_WIDE + at] = i < p->n ? p->x[i].top[j] : SBP_EMPTY;
-    }
-    return 0;
-}
-
-/* One row with n vectors of a pack, whose outputs start at out. */
-static void row_pack(const sbp_row4 *r, const sbp_wide *x, sbp_pos *out, int n) {
-    size_t d = (size_t)r->m->rows;
-    sbp_pos y[SBP_WIDE] = {{0}};
-    for (int i = 0; i < n; i++) y[i] = out[i * d + r->row];
-    sbp_row_wide(r, x, y);
-    for (int i = 0; i < n; i++) out[i * d + r->row] = y[i];
-}
-
-static void group_packs(const sbp_row4 *r, const packs *t, sbp_pos *out) {
-    if (t->n) sbp_heads(r->m, (size_t)(r->row / SBP_LANES), (sbp_head *)r->head);
-    for (int k = 0; k < t->n * SBP_LANES; k++) {
-        int p = k / SBP_LANES, row = r->row + k % SBP_LANES, n = t->upto - p * SBP_WIDE;
-        if (row < r->m->rows)
-            row_pack(&(sbp_row4){r->m, r->head, row}, &t->by[p], out + (size_t)p * SBP_WIDE * r->m->rows, n < SBP_WIDE ? n : SBP_WIDE);
-    }
-}
-#else
-static int pack(packs *t, const sbp_many *p) { (void)p; *t = (packs){0}; return 0; }
-static void group_packs(const sbp_row4 *r, const packs *t, sbp_pos *out) { (void)r; (void)t; (void)out; }
-#endif
-
-int sbp_gemm(const sbp_many *p, sbp_pos *out) {
-    const sbp_mat *m = p->m;
-    packs t;
-    int bad = pack(&t, p);
-    if (bad) return -1;
-#pragma omp parallel reduction(| : bad)
-    {
-        sbp_head *head = sbp_grab((size_t)m->nblk, sizeof *head);
-        bad |= !head;
-#pragma omp for schedule(static)
-        for (int g = 0; g < m->groups; g++) {
-            if (!head) continue;
-            group_packs(&(sbp_row4){m, head, g * SBP_LANES}, &t, out);
-            for (int i = t.upto; i < p->n; i++) group_gemv(&(sbp_product){m, &p->x[i], p->sum}, g, out + (size_t)i * m->rows);
-        }
-        free(head);
-    }
-    drop_packs(&t);
-    return bad ? -1 : 0;
+int sbp_largest(const sbp_pos *v, int n) {
+    int best = 0;
+    for (int i = 1; i < n; i++)
+        if (v[best].at < v[i].at) best = i;
+    return best;
 }
 
 /* ---- nonlinears ---- */

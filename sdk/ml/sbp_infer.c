@@ -12,13 +12,20 @@
 #include <string.h>
 #include <time.h>
 
-#include "sbp_engine.h"
+#include "sbp_talk.h"
 #include "sbp_util.h"
 
 #define TOKENS_MAX (1 << 20) /* new tokens, or time steps */
 
-/* n: as given by -n, or -1. batch: prompt tokens to run at once. */
-typedef struct { const char *cmd, *model, *text, *noise; int n, chat, batch; unsigned seed; sbp_sum sum; } options;
+/* n: as given by -n, or -1. batch: prompt tokens to run at once. more: texts
+   after the first. */
+typedef struct {
+    const char *cmd, *model, *text, *noise;
+    char **more;
+    int n, nmore, chat, batch;
+    unsigned seed;
+    sbp_sum sum;
+} options;
 
 static double seconds(void) {
     struct timespec t;
@@ -32,14 +39,6 @@ static int fail(const char *why) {
 }
 
 /* ---- tokens ---- */
-
-/* The order of the positions is the order of the numbers. */
-static int largest(const sbp_reg *r) {
-    int best = 0;
-    for (int i = 1; i < r->c; i++)
-        if (r->v[best].at < r->v[i].at) best = i;
-    return best;
-}
 
 /* The chat template whose leading token the tokenizer has. */
 static const char *template_of(const sbp_model *m) {
@@ -81,40 +80,72 @@ static int stops(const sbp_model *m, int id) {
     return 0;
 }
 
+/* Prints a token unless it ends the text. */
+static int speak(const sbp_model *m, int32_t id) {
+    char piece[SBP_TOKEN_BYTES];
+    if (stops(m, id)) return 0;
+    fwrite(piece, 1, (size_t)sbp_tok_decode(&m->tok, id, piece), stdout);
+    fflush(stdout);
+    return 1;
+}
+
 /* Greedy: the token of the largest logit each time, want of them at most.
    Returns how many were printed, or -1. */
-static int speak(sbp_engine *e, int want, int pos) {
+static int answer(sbp_tree *t, int want) {
     int made = 0;
-    for (; made < want; made++) {
-        char piece[SBP_TOKEN_BYTES];
-        int32_t id = largest(sbp_engine_out(e));
-        if (stops(e->m, id)) break;
-        fwrite(piece, 1, (size_t)sbp_tok_decode(&e->m->tok, id, piece), stdout);
-        fflush(stdout);
-        if (made + 1 == want) continue;
-        e->token = id;
-        e->pos = pos + made;
-        if (sbp_engine_run(e, 1)) return -1;
+    while (made < want) {
+        const sbp_reg *y = sbp_engine_out(t->e);
+        int32_t id = sbp_largest(y->v, y->c);
+        if (!speak(t->e->m, id)) break;
+        if (++made < want && sbp_tree_add(t, &id, 1)) return -1;
     }
     printf("\n");
     fflush(stdout);
     return made;
 }
 
+/* One text and what follows it. */
+static int run_text(sbp_tree *t, sbp_ids ids, int want) {
+    double t0 = seconds(), t1;
+    int had = sbp_tree_text(t, ids.id, ids.n);
+    if (had < 0) return -1;
+    t1 = seconds();
+    int made = answer(t, want);
+    if (made < 0) return -1;
+    if (had) fprintf(stderr, "%d prompt tokens had run before\n", had);
+    fprintf(stderr, "prompt %d tokens in %.2f s; %d new tokens in %.2f s\n", ids.n, t1 - t0, made, seconds() - t1);
+    return 0;
+}
+
+/* The ids of every text, and the most one has; -1 if a text has none. */
+static int encode_all(const sbp_model *m, const options *o, sbp_ids *ids) {
+    int longest = 0;
+    for (int i = 0; i <= o->nmore; i++) {
+        options one = *o;
+        if (i) one.text = o->more[i - 1];
+        ids[i] = encode(m, &one);
+        if (!ids[i].id) return -1;
+        if (!ids[i].n) return fail("empty prompt");
+        if (ids[i].n > longest) longest = ids[i].n;
+    }
+    return longest;
+}
+
+/* All texts on one engine, so that a later one finds the rows of an earlier. */
 static int run(const sbp_model *m, const options *o) {
-    int want = o->n < 0 ? 64 : o->n, made = -1;
+    int want = o->n < 0 ? 64 : o->n;
     sbp_engine e = {0};
-    sbp_ids ids = encode(m, o);
-    int bad = !ids.id || (!ids.n && fail("empty prompt"))
-              || sbp_engine_open(&e, m, (sbp_setup){ids.n + want, o->sum, o->batch});
-    double t0 = seconds(), t1 = t0;
-    if (!bad) bad = sbp_engine_feed(&e, (sbp_span){ids.id, ids.n, 0});
-    if (!bad) { t1 = seconds(); made = speak(&e, want, ids.n); }
-    if (made >= 0)
-        fprintf(stderr, "prompt %d tokens in %.2f s; %d new tokens in %.2f s\n", ids.n, t1 - t0, made, seconds() - t1);
+    sbp_tree t = {0};
+    sbp_ids *ids = sbp_grab((size_t)o->nmore + 1, sizeof *ids);
+    int longest = ids ? encode_all(m, o, ids) : -1;
+    int bad = longest < 0 || sbp_engine_open(&e, m, (sbp_setup){longest + want, o->sum, o->batch, 0, 0, 0})
+              || sbp_tree_open(&t, &e, 8 * (int64_t)e.cap);
+    for (int i = 0; i <= o->nmore && !bad; i++) bad = run_text(&t, ids[i], want);
+    sbp_tree_close(&t);
     sbp_engine_close(&e);
-    free(ids.id);
-    return made < 0;
+    for (int i = 0; ids && i <= o->nmore; i++) free(ids[i].id);
+    free(ids);
+    return bad != 0;
 }
 
 typedef struct { sbp_ids ids; int64_t sum; } scored;
@@ -126,7 +157,7 @@ static int score_one(sbp_engine *e, scored *s, int i) {
     e->token = s->ids.id[i];
     e->pos = i;
     if (sbp_engine_run(e, 1)) return -1;
-    int top = largest(y), next = s->ids.id[i + 1];
+    int top = sbp_largest(y->v, y->c), next = s->ids.id[i + 1];
     if (next >= y->c) return fail("the model has no logit for a token of the text");
     if (sbp_logsoft(sbp_put(1, 0), y->v, y->c)) return -1;
     s->sum -= sbp_log(y->v[next]);
@@ -139,7 +170,7 @@ static int score(const sbp_model *m, const options *o) {
     scored s = {encode(m, o), 0};
     if (o->n >= 0 && s.ids.n > o->n) s.ids.n = o->n;
     int bad = !s.ids.id || (s.ids.n < 2 && fail("two tokens are needed"))
-              || sbp_engine_open(&e, m, (sbp_setup){s.ids.n, o->sum, 1});
+              || sbp_engine_open(&e, m, (sbp_setup){s.ids.n, o->sum, 1, 0, 1, 0});
     double t0 = seconds();
     for (int i = 0; i + 1 < s.ids.n && !bad; i++) bad = score_one(&e, &s, i);
     if (!bad)
@@ -211,7 +242,7 @@ static double alpha_bar(schedule s, int t) {
 
 /* Opens the engine and puts noise in its sample. */
 static int open_image(sbp_engine *e, const sbp_model *m, const options *o) {
-    if (sbp_engine_open(e, m, (sbp_setup){1, o->sum, 1})) return -1;
+    if (sbp_engine_open(e, m, (sbp_setup){1, o->sum, 1, 0, 0, 0})) return -1;
     const sbp_reg *r = sbp_engine_sample(e);
     if (!r) return fail("the program has no image line");
     sbp_pos *x = sbp_grab(words_of(r), sizeof *x);
@@ -273,7 +304,7 @@ static int once(const sbp_model *m, const options *o) {
 
 static int show(const sbp_model *m, const options *o) {
     sbp_engine e;
-    if (sbp_engine_open(&e, m, (sbp_setup){1, o->sum, 1})) return 1;
+    if (sbp_engine_open(&e, m, (sbp_setup){1, o->sum, 1, 0, 0, 0})) return 1;
     sbp_engine_show(&e);
     sbp_engine_close(&e);
     return 0;
@@ -283,7 +314,7 @@ static int show(const sbp_model *m, const options *o) {
 
 typedef struct { const char *name, *family, *help; int (*run)(const sbp_model *, const options *); } command;
 static const command COMMANDS[] = {
-    {"run", "tokens", "<text>     greedy text after the prompt; -n tokens, --chat, --batch prompt tokens at once", run},
+    {"run", "tokens", "<text> ..   greedy text after each prompt; -n tokens, --chat, --batch prompt tokens at once", run},
     {"score", "tokens", "<text>   loss of each token; -n tokens", score},
     {"tokens", "tokens", "<text>  ids of the text", tokens},
     {"draw", "image", "<out.ppm | out.f32>   a picture; -n steps, --seed n or --noise in.f32", draw},
@@ -314,6 +345,8 @@ static int parse(int argc, char **argv, options *o) {
     if (strcmp(o->cmd, "show")) {
         if (argc < 4) return -1;
         o->text = argv[i++];
+        o->more = argv + i;
+        while (!strcmp(o->cmd, "run") && i < argc && argv[i][0] != '-') { i++; o->nmore++; }
     }
     for (; i < argc; i++) {
         if (!strcmp(argv[i], "-n") && i + 1 < argc) { if (count_arg(argv[++i], &o->n)) return -1; }

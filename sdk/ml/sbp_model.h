@@ -44,6 +44,10 @@ int sbp_model_save(sbp_model *m, const char *path);
 /* Reads a model. 0 on success; otherwise a message goes to stderr and m is empty. */
 int sbp_model_load(sbp_model *m, const char *path);
 void sbp_model_free(sbp_model *m);
+/* An oracle's name is this and the name of its matrix. */
+#define SBP_ORACLE_NAME "oracle "
+/* The SBP4 copy of a matrix, or NULL if there is none of its shape. */
+const sbp_weight *sbp_model_oracle(const sbp_model *m, const sbp_weight *w);
 /* The weight whose name is the first n bytes of name, or NULL. */
 sbp_weight *sbp_model_weight(const sbp_model *m, const char *name, size_t n);
 #endif

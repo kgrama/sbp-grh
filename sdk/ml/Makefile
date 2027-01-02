@@ -7,10 +7,10 @@ WARN    := -std=gnu11 -Wall -Wextra -fopenmp
 override CFLAGS += $(WARN)
 LDLIBS  += -lm
 BUILD   ?= build
-OPS     := sbp_ops.c sbp_codesum.c sbp_util.c
-SHARED  := $(OPS) sbp_model.c sbp_tok.c sbp_top.c sbp_engine.c sbp_nodes.c sbp_attend.c sbp_experts.c sbp_image.c
+OPS     := sbp_ops.c sbp_codesum.c sbp_gemm.c sbp_util.c
+SHARED  := $(OPS) sbp_model.c sbp_tok.c sbp_top.c sbp_engine.c sbp_fuse.c sbp_oracle.c sbp_tree.c sbp_nodes.c sbp_attend.c sbp_experts.c sbp_image.c
 SOURCE  := sbp_src.c sbp_gguf.c sbp_folder.c sbp_json.c
-HDRS    := sbp_rebase.h sbp_ops.h sbp_line8.h sbp_util.h sbp_model.h sbp_tok.h sbp_src.h sbp_src_parts.h sbp_json.h sbp_top.h sbp_engine.h
+HDRS    := sbp_rebase.h sbp_ops.h sbp_line8.h sbp_util.h sbp_model.h sbp_tok.h sbp_src.h sbp_src_parts.h sbp_json.h sbp_top.h sbp_engine.h sbp_pass.h sbp_talk.h
 CHECK   := -O1 -g -march=native -fsanitize=address,undefined -fno-sanitize-recover=undefined $(WARN)
 SEEDS   := 41 42 43 44 45 46 47 48 49 50 51 52
 ROUNDS  := 42
@@ -54,10 +54,12 @@ test-files:
 	@mkdir -p $(BUILD)/files
 	$(CC) $(CHECK) test/test_files.c test/test_make.c $(SOURCE) $(SHARED) -o $(BUILD)/test_files $(LDLIBS)
 	$(CC) $(CHECK) test/test_nodes.c test/test_make.c $(SHARED) -o $(BUILD)/test_nodes $(LDLIBS)
+	$(CC) $(CHECK) test/test_talk.c test/test_make.c $(SHARED) -o $(BUILD)/test_talk $(LDLIBS)
 	$(CC) $(CHECK) sbp_quant.c $(SOURCE) $(SHARED) -o $(BUILD)/quant_checked $(LDLIBS)
 	$(CC) $(CHECK) sbp_infer.c $(SHARED) -o $(BUILD)/infer_checked $(LDLIBS)
 	$(BUILD)/test_files $(BUILD)/files
 	$(BUILD)/test_nodes $(BUILD)/files
+	$(BUILD)/test_talk
 	test/programs.sh $(BUILD)/quant_checked $(BUILD)/infer_checked $(BUILD)/files
 
 clean:

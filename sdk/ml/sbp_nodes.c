@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "sbp_engine.h"
+#include "sbp_pass.h"
 #include "sbp_util.h"
 
 static const char *same_shape(const sbp_engine *e, sbp_node *n) { (void)e; return sbp_keep_rows(n, n->in[0]->c); }
@@ -59,6 +59,7 @@ static int linear_rows(const sbp_engine *e, sbp_node *n, sbp_many p, int from) {
 }
 
 static int linear_run(const sbp_engine *e, sbp_node *n) {
+    if (sbp_oracle_node(e->oracle) == n) return sbp_oracle_run(e);
     int rows = sbp_rows(&n->out), most = rows < AT_ONCE ? rows : AT_ONCE;
     sbp_vec *x = sbp_grab((size_t)most, sizeof *x);
     int bad = !x;
@@ -130,6 +131,15 @@ static int each(sbp_node *n, op1 f) {
 #define EACH(name) static int name##_run(const sbp_engine *e, sbp_node *n) { (void)e; return each(n, sbp_##name); }
 EACH(silu) EACH(gelu) EACH(relu) EACH(gelu_tanh) EACH(tanh) EACH(sigmoid) EACH(softplus) EACH(exp)
 
+sbp_bend sbp_bend_of(const sbp_comp *c) {
+    static const struct { int (*run)(const sbp_engine *e, sbp_node *n); sbp_bend f; } all[] = {
+        {silu_run, sbp_silu}, {gelu_run, sbp_gelu}, {relu_run, sbp_relu}, {gelu_tanh_run, sbp_gelu_tanh},
+        {tanh_run, sbp_tanh}, {sigmoid_run, sbp_sigmoid}, {softplus_run, sbp_softplus}, {exp_run, sbp_exp}};
+    for (size_t i = 0; i < sizeof all / sizeof *all; i++)
+        if (all[i].run == c->run) return all[i].f;
+    return NULL;
+}
+
 /* ---- norms of rows ---- */
 
 static int parts(const sbp_node *n) { return n->nnum ? (int)n->num[0] : 1; }
@@ -143,23 +153,28 @@ static const char *norm_shape(const sbp_engine *e, sbp_node *n) {
     return sbp_keep_rows(n, c);
 }
 
-static int norm_rows(sbp_node *n, int center) {
-    int c = n->out.c / parts(n), rows = sbp_rows(&n->out) * parts(n), bad = 0;
+static int layernorm_run(const sbp_engine *e, sbp_node *n);
+
+int sbp_norm_row(const sbp_node *n, int r, sbp_pos *y) {
+    int c = n->out.c / parts(n), bad = 0;
     const sbp_pos *g = words(n, 0), *b = words(n, 1);
-#pragma omp parallel for schedule(static) if (rows > 8) reduction(| : bad)
-    for (int r = 0; r < rows; r++) {
-        sbp_pos *y = n->out.v + (size_t)r * c;
-        memcpy(y, n->in[0]->v + (size_t)r * c, (size_t)c * sizeof *y);
-        if (center) bad |= sbp_center(y, c);
-        bad |= sbp_norm(y, c);
-        for (int i = 0; i < c && g; i++) y[i] = sbp_mul(y[i], g[i]);
-        for (int i = 0; i < c && b; i++) y[i] = sbp_add(y[i], b[i]);
-    }
+    memcpy(y, n->in[0]->v + (size_t)r * c, (size_t)c * sizeof *y);
+    if (n->comp->run == layernorm_run) bad |= sbp_center(y, c);
+    bad |= sbp_norm(y, c);
+    for (int i = 0; i < c && g; i++) y[i] = sbp_mul(y[i], g[i]);
+    for (int i = 0; i < c && b; i++) y[i] = sbp_add(y[i], b[i]);
     return bad;
 }
 
-static int rmsnorm_run(const sbp_engine *e, sbp_node *n) { (void)e; return norm_rows(n, 0); }
-static int layernorm_run(const sbp_engine *e, sbp_node *n) { (void)e; return norm_rows(n, 1); }
+static int rmsnorm_run(const sbp_engine *e, sbp_node *n) {
+    (void)e;
+    int c = n->out.c / parts(n), rows = sbp_rows(&n->out) * parts(n), bad = 0;
+#pragma omp parallel for schedule(static) if (rows > 8) reduction(| : bad)
+    for (int r = 0; r < rows; r++) bad |= sbp_norm_row(n, r, n->out.v + (size_t)r * c);
+    return bad;
+}
+
+static int layernorm_run(const sbp_engine *e, sbp_node *n) { return rmsnorm_run(e, n); }
 
 /* ---- channels ---- */
 
@@ -268,6 +283,13 @@ static int scan_run(const sbp_engine *e, sbp_node *n) {
             n->out.v[(size_t)r * c + i] = direct ? sbp_add(y, sbp_mul(direct[i], x)) : y;
         }
     return 0;
+}
+
+int sbp_state_runs(const sbp_node *n) { return n->comp->run == shortconv_run || n->comp->run == scan_run; }
+
+/* A scan's decay rates, after its entries, stay. */
+void sbp_state_clear(sbp_node *n) {
+    if (sbp_state_runs(n)) memset(n->state, 0, (size_t)n->out.c * n->wt[0]->cols * sizeof(sbp_pos));
 }
 
 const sbp_comp SBP_NODES[] = {

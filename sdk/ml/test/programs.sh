@@ -22,6 +22,7 @@ no() {
 
 python3 -I "$(dirname "$0")/small_models.py" "$dir" || exit 2
 yes "weights" "$quant" "$dir/lm.top" "$dir/lm" "$dir/lm.sbp"
+yes "SBP4 oracle rms" "$quant" "$dir/lm.top" "$dir/lm" "$dir/lm.sbp"
 yes "0 1 2" "$infer" tokens "$dir/lm.sbp" "abc"
 yes "mean loss" "$infer" score "$dir/lm.sbp" "abcabc"
 yes "mean loss" "$infer" score "$dir/lm.sbp" "abcabc" --mirror
@@ -32,6 +33,15 @@ for m in lm moe mixed; do
     "$infer" run "$dir/$m.sbp" "abcabcabcabc" -n 5 > "$dir/many.txt" 2> /dev/null
     yes "" cmp "$dir/one.txt" "$dir/many.txt"
 done
+for m in lm moe mixed; do
+    "$infer" run "$dir/$m.sbp" "abcabcabcabc" "abcabc" "abcabcabcabc" -n 5 --batch 1 > "$dir/one.txt" 2> /dev/null
+    "$infer" run "$dir/$m.sbp" "abcabcabcabc" -n 5 --batch 1 > "$dir/many.txt" 2> /dev/null
+    "$infer" run "$dir/$m.sbp" "abcabc" -n 5 --batch 1 >> "$dir/many.txt" 2> /dev/null
+    "$infer" run "$dir/$m.sbp" "abcabcabcabc" -n 5 --batch 1 >> "$dir/many.txt" 2> /dev/null
+    yes "" cmp "$dir/one.txt" "$dir/many.txt"
+done
+yes "had run before" "$infer" run "$dir/lm.sbp" "abcabc" "abca" -n 3
+no "$infer" score "$dir/lm.sbp" "abcabc" "abc"
 yes "components" "$infer" show "$dir/lm.sbp"
 yes "weights" "$quant" "$dir/lm.top" "$dir/lm" "$dir/lm8.sbp" --sbp8
 yes "mean loss" "$infer" score "$dir/lm8.sbp" "abcabc"

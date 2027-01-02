@@ -1,6 +1,6 @@
 /* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
    Copyright (c) 2026 kgrama. No patent license is granted. */
-#include "sbp_engine.h"
+#include "sbp_pass.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -117,6 +117,10 @@ static int build(sbp_engine *e, int at) {
     return why ? trouble(o, "", why) : 0;
 }
 
+/* When node i starts and ends: with its pass, if it has one. */
+static int starts(const sbp_engine *e, int i) { return e->node[i].pass ? sbp_pass_span(e->node[i].pass).first : i; }
+static int ends(const sbp_engine *e, int i) { return i < e->n && e->node[i].pass ? sbp_pass_span(e->node[i].pass).last : i; }
+
 static size_t words_of(const sbp_reg *r) { return (size_t)r->h * r->w * r->c; }
 
 /* Gives every node a buffer number; size gets the words each buffer needs.
@@ -129,11 +133,12 @@ static int share(sbp_engine *e, size_t *size) {
     for (int i = 0; i < e->n; i++) {
         sbp_node *n = &e->node[i];
         int b = 0;
-        while (b < e->nbuf && freeing[b] > i) b++;
+        if (n->inside) continue;
+        while (b < e->nbuf && freeing[b] > starts(e, i)) b++;
         if (b == e->nbuf) e->nbuf++;
         n->buf = b;
         if (words_of(&n->out) > size[b]) size[b] = words_of(&n->out);
-        freeing[b] = n->last + 1;
+        freeing[b] = ends(e, n->last) + 1;
     }
     free(freeing);
     return 0;
@@ -144,7 +149,8 @@ static int place(sbp_engine *e) {
     e->buf = sbp_grab((size_t)e->n, sizeof *e->buf);
     int bad = !size || !e->buf || share(e, size);
     for (int b = 0; b < e->nbuf && !bad; b++) bad = !(e->buf[b] = sbp_grab(size[b], sizeof **e->buf));
-    for (int i = 0; i < e->n && !bad; i++) e->node[i].out.v = e->buf[e->node[i].buf];
+    for (int i = 0; i < e->n && !bad; i++)
+        if (!e->node[i].inside) e->node[i].out.v = e->buf[e->node[i].buf];
     free(size);
     return bad ? -1 : 0;
 }
@@ -160,19 +166,19 @@ static int one_image(const sbp_engine *e) {
     return 0;
 }
 
-/* Gives the registers of tokens before the output line h rows. */
-static void set_rows(sbp_engine *e, int h) {
-    for (int i = 0; i < e->m->top.tail; i++)
+/* Gives the registers of tokens of the first to nodes h rows. */
+static void set_rows(sbp_engine *e, int to, int h) {
+    for (int i = 0; i < to; i++)
         if (e->node[i].out.many) e->node[i].out.h = h;
 }
 
 static int build_all(sbp_engine *e) {
     int bad = 0;
     for (int i = 0; i < e->n && !bad; i++) {
-        if (i == e->m->top.tail) set_rows(e, 1);
+        if (i == e->m->top.tail) set_rows(e, i, 1);
         bad = build(e, i);
     }
-    set_rows(e, e->batch);
+    set_rows(e, e->m->top.tail, e->batch);
     return bad;
 }
 
@@ -181,14 +187,19 @@ int sbp_engine_open(sbp_engine *e, const sbp_model *m, sbp_setup s) {
     if (s.batch > 1 && m->top.tail > 0) e->batch = s.batch < s.cap ? s.batch : s.cap;
     e->node = sbp_grab((size_t)e->n, sizeof *e->node);
     int bad = !e->node || e->n < 1 || build_all(e);
+    if (!bad && !s.whole) bad = sbp_oracle_open(e, s.keep);
+    if (!bad && !one_image(e) && !s.apart) bad = sbp_fuse(e);
     if (!bad && !one_image(e) && !place(e)) return 0;
     sbp_engine_close(e);
     return -1;
 }
 
 static int run_nodes(sbp_engine *e, int from, int to) {
-    for (int i = from; i < to; i++)
-        if (e->node[i].comp->run(e, &e->node[i])) return trouble(&e->m->top.op[i], "", "failed");
+    for (int i = from; i < to; i++) {
+        sbp_node *n = &e->node[i];
+        if (n->pass && starts(e, i) != i) continue;
+        if (n->pass ? sbp_pass_run(e, n->pass) : n->comp->run(e, n)) return trouble(&e->m->top.op[i], "", "failed");
+    }
     return 0;
 }
 
@@ -199,13 +210,13 @@ static void keep_last(sbp_engine *e) {
         if (r->many && r->h > 1 && e->node[i].last >= e->m->top.tail)
             memcpy(r->v, r->v + (size_t)(r->h - 1) * r->c, (size_t)r->c * sizeof *r->v);
     }
-    set_rows(e, 1);
+    set_rows(e, e->m->top.tail, 1);
 }
 
 /* A batch of h tokens. */
 static int run_rows(sbp_engine *e, int h, int want) {
     int tail = e->m->top.tail;
-    set_rows(e, h);
+    set_rows(e, tail, h);
     if (run_nodes(e, 0, tail)) return -1;
     if (!want) return 0;
     keep_last(e);
@@ -241,6 +252,8 @@ const sbp_reg *sbp_engine_sample(const sbp_engine *e) {
 void sbp_engine_close(sbp_engine *e) {
     for (int i = 0; e->node && i < e->n; i++)
         if (e->node[i].comp && e->node[i].comp->drop && e->node[i].state) e->node[i].comp->drop(&e->node[i]);
+    sbp_fuse_close(e);
+    sbp_oracle_close(e);
     for (int b = 0; e->buf && b < e->nbuf; b++) free(e->buf[b]);
     free(e->buf);
     free(e->node);
@@ -256,5 +269,5 @@ void sbp_engine_show(const sbp_engine *e) {
         for (int k = 0; k < o->n; k++) printf(" %s", o->arg[k]);
         printf("\n");
     }
-    printf("%d components, %d buffers\n", e->n, e->nbuf);
+    printf("%d components, %d buffers, %d passes of several components\n", e->n, e->nbuf, e->npass);
 }

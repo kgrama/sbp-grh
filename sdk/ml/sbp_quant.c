@@ -9,13 +9,14 @@
    block's base is a code of the rebase line. An SBP8 base holds its whole
    block; an SBP4 block is divided by its largest entry and its base has the
    least squared error, so large weights count most. Norm gains, biases and
-   other small arrays stay SBP16 words. */
+   other small arrays stay SBP16 words. The matrix of the logits is stored a
+   second time in SBP4: its oracle (sbp_oracle.c). */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "sbp_engine.h"
+#include "sbp_pass.h"
 #include "sbp_src.h"
 #include "sbp_util.h"
 
@@ -57,7 +58,7 @@ static int quant_group(const job *j, int g) {
 }
 
 /* wide: SBP8 for every matrix. blocks: matrices in blocks of 32 and of 64. */
-typedef struct { const sbp_src *s; sbp_model *m; int wide; tally four, eight; int blocks[2]; } work;
+typedef struct { const sbp_src *s; sbp_model *m; int wide; tally four, eight, oracle; int blocks[2]; } work;
 
 static int fill_words(const src_stack *t, sbp_weight *w) {
     w->w = sbp_grab((size_t)sbp_count(w), sizeof *w->w);
@@ -70,7 +71,8 @@ static int fill_codes(work *k, const src_stack *t, sbp_weight *w) {
     w->m.blk = (int32_t)sx_blk_for(w->cols);
     k->blocks[w->m.blk == SBP_BLK_MAX]++;
     if (sbp_weight_alloc(w)) return -1;
-    job j = {t, w, w->kind == 4 ? &k->four : &k->eight};
+    int oracle = !strncmp(w->name, SBP_ORACLE_NAME, strlen(SBP_ORACLE_NAME));
+    job j = {t, w, oracle ? &k->oracle : w->kind == 4 ? &k->four : &k->eight};
     int bad = 0;
 #pragma omp parallel for schedule(dynamic, 8) reduction(| : bad)
     for (int g = 0; g < w->m.groups; g++) bad |= quant_group(&j, g) != 0;
@@ -160,6 +162,28 @@ static void report(const char *name, tally k) {
     if (k.sum > 0) fprintf(stderr, "%s rms error over rms weight %.4f\n", name, sqrt(k.err / k.sum));
 }
 
+/* Opens the program, which checks every shape, and adds the oracle its last
+   matrix needs. */
+static int add_oracle(work *k) {
+    sbp_engine e;
+    if (sbp_engine_open(&e, k->m, (sbp_setup){1, SBP_SUM_WORD, 1, 0, 1, 0})) return -1;
+    const sbp_node *n = sbp_last_matrix(&e);
+    const src_tensor *t = n ? sbp_src_get(k->s, n->wt[0]->name) : NULL;
+    size_t len = strlen(SBP_ORACLE_NAME) + (n ? strlen(n->wt[0]->name) : 0) + 1;
+    char *name = sbp_grab(len, 1);
+    if (name && n) snprintf(name, len, SBP_ORACLE_NAME "%s", n->wt[0]->name);
+    int bad = !name || (n && !t), none = !n;
+    sbp_engine_close(&e);
+    if (!bad && !none) {
+        src_tensor one = *t;
+        bad = convert(k, &(order){name, 4, {&one, 1, 0}});
+    }
+    free(name);
+    if (bad || none || sbp_engine_open(&e, k->m, (sbp_setup){1, SBP_SUM_WORD, 1, 0, 0, 0})) return bad || !none ? -1 : 0;
+    sbp_engine_close(&e);
+    return 0;
+}
+
 static int build(work *k, sbp_src *s, const char *text) {
     sbp_model *m = k->m;
     if (sbp_top_parse(&m->top, text, (top_keys){sbp_src_key, s, sbp_src_has})) return -1;
@@ -172,14 +196,12 @@ static int build(work *k, sbp_src *s, const char *text) {
         if (op_weights(k, &m->top.op[i])) return -1;
     m->tok = s->tok;
     s->tok = (sbp_tok){0};
-    /* Opening it checks every shape. */
-    sbp_engine e;
-    if (sbp_engine_open(&e, m, (sbp_setup){1, SBP_SUM_WORD, 1})) return -1;
-    sbp_engine_close(&e);
+    if (add_oracle(k)) return -1;
     fprintf(stderr, "%d components, %d weights\n", m->top.nop, m->n);
     fprintf(stderr, "%d matrices in blocks of 64 weights, %d in blocks of 32\n", k->blocks[1], k->blocks[0]);
     report("SBP4", k->four);
     report("SBP8", k->eight);
+    report("SBP4 oracle", k->oracle);
     return 0;
 }
 
@@ -196,7 +218,7 @@ int main(int argc, char **argv) {
     }
     sbp_src s = {0};
     sbp_model m = {0};
-    work k = {&s, &m, wide, {0, 0}, {0, 0}, {0, 0}};
+    work k = {&s, &m, wide, {0, 0}, {0, 0}, {0, 0}, {0, 0}};
     sbp_ops_init();
     char *text = sbp_top_read(argv[1]);
     bad = !text || sbp_src_open(&s, argv[2]) || build(&k, &s, text) || sbp_model_save(&m, argv[3]);

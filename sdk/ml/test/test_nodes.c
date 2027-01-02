@@ -61,7 +61,7 @@ static void test_linear(int kind, sbp_sum sum) {
     EXPECT(!test_model(&r.m, TOP("x = image 2 3 70\ny = linear x w b\n")));
     test_weight(&r.m, (sbp_weight){"w", kind, 11, 70, {0}, NULL, 0}, w);
     test_weight(&r.m, (sbp_weight){"b", 16, 11, 1, {0}, NULL, 0}, b);
-    if (start(&r, (sbp_setup){1, sum, 1})) {
+    if (start(&r, (sbp_setup){1, sum, 1, 0, 1, 0})) {
         for (int i = 0; i < 6 * 11; i++) {
             y[i] = b[i % 11];
             for (int k = 0; k < 70; k++) y[i] += w[i % 11 * 70 + k] * r.x[i / 11 * 70 + k];
@@ -86,7 +86,7 @@ static void test_entries(void) {
         char top[128];
         snprintf(top, sizeof top, TOP("x = image 4 5 6\ny = %s x\n"), op[k].name);
         EXPECT(!test_model(&r.m, top));
-        if (start(&r, (sbp_setup){1, 0, 1})) {
+        if (start(&r, (sbp_setup){1, 0, 1, 0, 1, 0})) {
             for (int i = 0; i < 120; i++) y[i] = op[k].f(r.x[i]);
             near(op[k].name, &r, y, 0.002);
         }
@@ -107,7 +107,7 @@ static void test_norms(void) {
     EXPECT(!test_model(&r.m, TOP("x = image 1 3 24\na = layernorm x g b\ny = mul a a\nz = slice y 2 20\nq = scale z 0.5\n")));
     test_weight(&r.m, (sbp_weight){"g", 16, 24, 1, {0}, NULL, 0}, g);
     test_weight(&r.m, (sbp_weight){"b", 16, 24, 1, {0}, NULL, 0}, b);
-    if (start(&r, (sbp_setup){1, 0, 1})) {
+    if (start(&r, (sbp_setup){1, 0, 1, 0, 1, 0})) {
         for (int i = 0; i < 72; i++) t[i] = r.x[i];
         for (int k = 0; k < 3; k++) normed(t + k * 24, 24, 1);
         for (int i = 0; i < 60; i++) {
@@ -121,7 +121,7 @@ static void test_norms(void) {
     EXPECT(!test_model(&r.m, TOP("x = image 2 3 24\ny = groupnorm x g b 4\n")));
     test_weight(&r.m, (sbp_weight){"g", 16, 24, 1, {0}, NULL, 0}, g);
     test_weight(&r.m, (sbp_weight){"b", 16, 24, 1, {0}, NULL, 0}, b);
-    if (start(&r, (sbp_setup){1, 0, 1})) {
+    if (start(&r, (sbp_setup){1, 0, 1, 0, 1, 0})) {
         static double all[144], u[36];
         for (int k = 0; k < 4; k++) {
             for (int i = 0; i < 36; i++) u[i] = r.x[i / 6 * 24 + k * 6 + i % 6];
@@ -150,7 +150,7 @@ static void test_conv(void) {
     static double w[5 * 36], y[2 * 3 * 4 * 2 * 5];
     EXPECT(!test_model(&r.m, TOP("x = image 6 7 4\na = conv x w - 3 2 1 1\ny = up2 a\n")));
     test_weight(&r.m, (sbp_weight){"w", 8, 5, 36, {0}, NULL, 0}, w);
-    if (start(&r, (sbp_setup){1, 0, 1})) {
+    if (start(&r, (sbp_setup){1, 0, 1, 0, 1, 0})) {
         const sbp_reg *o = sbp_engine_out(&r.e);
         EXPECT(o->h == 6 && o->w == 8 && o->c == 5);
         for (int i = 0; i < 240; i++) y[i] = conv_at(w, r.x, (int[]){i % 5, i / 40 / 2, i / 5 % 8 / 2});
@@ -186,7 +186,7 @@ static void test_attend_all(void) {
     static rig r;
     static double y[5 * 12], h[30], o[6];
     EXPECT(!test_model(&r.m, TOP("x = image 1 5 12\ny = attend_all x x x 2\n")));
-    if (start(&r, (sbp_setup){1, 0, 1})) {
+    if (start(&r, (sbp_setup){1, 0, 1, 0, 1, 0})) {
         for (int k = 0; k < 10; k++) {
             head_of(r.x + k % 2 * 6, 5, h);
             attention((ask){h + k / 2 * 6, h, h, 5, 6, 1 / sqrt(6)}, o);
@@ -213,7 +213,7 @@ static void test_attend(double scale) {
     char top[160];
     snprintf(top, sizeof top, TOP("x = image 1 1 12\nt = rope x 2 100\ny = attend t t x 2 2%s\n"), scale ? " 0.3" : "");
     EXPECT(!test_model(&r.m, top));
-    if (start(&r, (sbp_setup){7, 0, 1})) {
+    if (start(&r, (sbp_setup){7, 0, 1, 0, 1, 0})) {
         for (int p = 0; p < 7; p++) {
             new_input(&r, 2);
             r.e.pos = p;
@@ -240,7 +240,7 @@ static void test_window(void) {
     EXPECT(!test_model(&r.m, TOP("x = image 1 1 12\nt = rope x 2 100 0.5\na = attend t t x 2 2 0.5 3\ny = gain a g\n")));
     test_weight(&r.m, (sbp_weight){"g", 16, 1, 12, {0}, NULL, 0}, g);
     static double v[7 * 12], hv[7 * 6];
-    if (start(&r, (sbp_setup){7, 0, 1})) {
+    if (start(&r, (sbp_setup){7, 0, 1, 0, 1, 0})) {
         for (int p = 0; p < 7; p++) {
             new_input(&r, 2);
             r.e.pos = p;
@@ -268,7 +268,7 @@ static void test_state(void) {
     test_weight(&r.m, (sbp_weight){"w", 16, 8, 3, {0}, NULL, 0}, w);
     test_weight(&r.m, (sbp_weight){"a", 16, 8, 4, {0}, NULL, 0}, a);
     test_weight(&r.m, (sbp_weight){"g", 16, 8, 1, {0}, NULL, 0}, g);
-    int ok = start(&r, (sbp_setup){1, 0, 1});
+    int ok = start(&r, (sbp_setup){1, 0, 1, 0, 1, 0});
     for (int step = 0; step < 5 && ok; step++) {
         new_input(&r, 2);
         for (int i = 0; i < 8; i++) {
@@ -292,7 +292,7 @@ static void test_embed(void) {
     static double w[9 * 20];
     EXPECT(!test_model(&r.m, TOP("x = embed w\ny = head x w\n")));
     test_weight(&r.m, (sbp_weight){"w", 8, 9, 20, {0}, NULL, 0}, w);
-    if (start(&r, (sbp_setup){1, 0, 1})) {
+    if (start(&r, (sbp_setup){1, 0, 1, 0, 1, 0})) {
         static double y[9];
         for (int i = 0; i < 9; i++) for (int k = 0; k < 20; k++) y[i] += w[i * 20 + k] * w[8 * 20 + k];
         r.e.token = 8;
@@ -309,13 +309,15 @@ static void test_embed(void) {
 
 enum { TEXT = 29, WIDE = 24, LETTERS = 9 };
 
-/* The program's output after each length of text, in batches of at most b. */
-static void read_text(const sbp_model *m, int b, sbp_pos *y) {
+/* The program's output after each length of text. Returns how many passes of
+   several components ran it. */
+static int read_text(const sbp_model *m, sbp_setup how, sbp_pos *y) {
     static const int cut[] = {7, 8, 23, TEXT};
     int32_t id[TEXT];
     sbp_engine e;
     for (int i = 0; i < TEXT; i++) id[i] = i * i % LETTERS;
-    if (!EXPECT(!sbp_engine_open(&e, m, (sbp_setup){TEXT, 0, b}))) return;
+    if (!EXPECT(!sbp_engine_open(&e, m, how))) return -1;
+    int passes = e.npass;
     for (int k = 0, at = 0; k < 4; at = cut[k++]) {
         EXPECT(!sbp_engine_feed(&e, (sbp_span){id + at, cut[k] - at, at}));
         const sbp_reg *r = sbp_engine_out(&e);
@@ -324,10 +326,12 @@ static void read_text(const sbp_model *m, int b, sbp_pos *y) {
     EXPECT(sbp_engine_feed(&e, (sbp_span){id, 1, TEXT}));
     EXPECT(sbp_engine_feed(&e, (sbp_span){(int32_t[]){1, LETTERS}, 2, 0}));
     sbp_engine_close(&e);
+    return passes;
 }
 
-/* A batch gives the words that one token at a time gives. */
-static void test_batch(const char *program, int kind) {
+/* Batches, and passes of several components, give the words that one token and
+   one component at a time give. passes: after the output line there is one more. */
+static void test_batch(const char *program, int kind, int passes) {
     static sbp_pos one[4 * LETTERS], y[4 * LETTERS];
     sbp_model m;
     if (!EXPECT(!test_model(&m, program))) return;
@@ -338,10 +342,17 @@ static void test_batch(const char *program, int kind) {
     test_weight(&m, (sbp_weight){"a", 16, WIDE, 4, {0}, NULL, 0}, NULL);
     test_weight(&m, (sbp_weight){"d", kind, 4 * WIDE, 8, {0}, NULL, 0}, NULL);
     test_weight(&m, (sbp_weight){"u", kind, 4 * 16, WIDE, {0}, NULL, 0}, NULL);
-    read_text(&m, 1, one);
-    for (int b = 2; b <= 32; b += 1 + b / 2) {
+    test_weight(&m, (sbp_weight){"g", kind, 70, WIDE, {0}, NULL, 0}, NULL);
+    test_weight(&m, (sbp_weight){"h", 8, 70, WIDE, {0}, NULL, 0}, NULL);
+    test_weight(&m, (sbp_weight){"o", kind, WIDE, 70, {0}, NULL, 0}, NULL);
+    test_weight(&m, (sbp_weight){"g2", kind, 128, WIDE, {0}, NULL, 0}, NULL);
+    test_weight(&m, (sbp_weight){"o2", kind, WIDE, 128, {0}, NULL, 0}, NULL);
+    test_weight(&m, (sbp_weight){"b2", 16, 128, 1, {0}, NULL, 0}, NULL);
+    EXPECT(!read_text(&m, (sbp_setup){TEXT, 0, 1, 1, 1, 0}, one));
+    for (int k = 0; k < 14; k++) {
+        static const int batch[] = {1, 2, 4, 7, 11, 17, 32};
         memset(y, 0, sizeof y);
-        read_text(&m, b, y);
+        EXPECT(read_text(&m, (sbp_setup){TEXT, 0, batch[k / 2], k % 2, 1, 0}, y) == (k % 2 ? 0 : passes + 1));
         EXPECT(!memcmp(one, y, sizeof y));
     }
     sbp_model_free(&m);
@@ -351,10 +362,18 @@ static void test_batch(const char *program, int kind) {
 
 static void test_batches(void) {
     for (int kind = 4; kind <= 8; kind += 4) {
-        test_batch(TEXT_TOP("q = linear x w b\nk = rope x 2 100 0.5\nk = slice k 0 12\nv = slice x 12 12\na = attend q k v 4 2\nx = add x a\n"), kind);
-        test_batch(TEXT_TOP("k = linear x w\nk = slice k 6 12\na = attend x k k 4 2 1 5\nx = add x a\nx = gain x b\nx = scale x 0.5\nx = tanh x\n"), kind);
-        test_batch(TEXT_TOP("t = sigmoid x\nl = slice x 2 4\nh = shortconv x c b\nh = scan h t l l a b\nx = add x h\n"), kind);
-        test_batch(TEXT_TOP("l = slice x 2 4\ns = route l 2 1\nh = experts x s d u\nx = mul x h\nx = layernorm x b b\n"), kind);
+        test_batch(TEXT_TOP("q = linear x w b\nk = rope x 2 100 0.5\nk = slice k 0 12\nv = slice x 12 12\na = attend q k v 4 2\nx = add x a\n"), kind, 0);
+        test_batch(TEXT_TOP("k = linear x w\nk = slice k 6 12\na = attend x k k 4 2 1 5\nx = add x a\nx = gain x b\nx = scale x 0.5\nx = tanh x\n"), kind, 0);
+        test_batch(TEXT_TOP("t = sigmoid x\nl = slice x 2 4\nh = shortconv x c b\nh = scan h t l l a b\nx = add x h\n"), kind, 0);
+        test_batch(TEXT_TOP("l = slice x 2 4\ns = route l 2 1\nh = experts x s d u\nx = mul x h\nx = layernorm x b b\n"), kind, 0);
+        /* q, k and v of one input, turned alike or not; a matrix and its add. */
+        test_batch(TEXT_TOP("n = rmsnorm x b\nq = linear n w b\nk = linear n w\nv = linear n w b\nq = rope q 4 100\nk = rope k 4 100\na = attend q k v 4 4\na = linear a w b\na = scale a 0.3\nx = add x a\n"), kind, 2);
+        test_batch(TEXT_TOP("q = linear x w\nk = linear x w b\nq = rope q 4 100 0.5\nk = rope k 2 100 0.5\nx = mul q k\nn = layernorm x b b\na = linear n w\nx = add x a\n"), kind, 2);
+        /* Gated layers: blocks of 32 that are not full, and of 64; the gate second; a mixed pair. */
+        test_batch(TEXT_TOP("n = rmsnorm x b\ng = linear n g\nu = linear n h\ng = silu g\nu = mul g u\nu = linear u o b\nx = add x u\n"), kind, 1);
+        test_batch(TEXT_TOP("u = linear x g2 b2\ng = linear x g2\ng = gelu_tanh g\nu = mul g u\nu = linear u o2\nu = scale u 0.1\nx = add x u\n"), kind, 1);
+        /* What others read too is kept, and what does not fit a pass runs alone. */
+        test_batch(TEXT_TOP("n = rmsnorm x b\na = linear n w\nx = add n a\ng = linear x g\nu = linear x h\nz = silu g\nu = mul z u\nu = mul u g\nu = linear u o\nx = add x u\n"), kind, 3);
     }
 }
 
@@ -401,7 +420,7 @@ static void test_experts(int own) {
     test_weight(&r.m, (sbp_weight){"d", 8, ALL * OUT, MID, {0}, NULL, ALL}, down);
     test_weight(&r.m, (sbp_weight){"g", 8, ALL * MID, IN, {0}, NULL, ALL}, gate);
     test_weight(&r.m, (sbp_weight){"u", 8, ALL * MID, IN, {0}, NULL, ALL}, up);
-    if (start(&r, (sbp_setup){1, 0, 1})) {
+    if (start(&r, (sbp_setup){1, 0, 1, 0, 1, 0})) {
         for (int k = 0; k < 3 * ALL; k++) {
             two_of(r.x + k / ALL * 17 + IN, own, s);
             add_expert(k % ALL, s[k % ALL], r.x + k / ALL * 17, y + k / ALL * OUT);
@@ -427,7 +446,7 @@ static void test_experts_joined(int gelu) {
         gate[i] = both[from];
         up[i] = both[from + MID * IN];
     }
-    if (start(&r, (sbp_setup){1, 0, 1})) {
+    if (start(&r, (sbp_setup){1, 0, 1, 0, 1, 0})) {
         for (int k = 0; k < 8; k++) {
             const double *x = r.x + k * 18;
             double sum = 0;
@@ -461,7 +480,7 @@ static void test_refused(void) {
         test_weight(&m, (sbp_weight){"w", 4, 3, 5, {0}, NULL, 0}, NULL);
         test_weight(&m, (sbp_weight){"p", 4, 6, 5, {0}, NULL, 2}, NULL);
         test_weight(&m, (sbp_weight){"g", 16, 1, 5, {0}, NULL, 0}, NULL);
-        int opened = ready && !sbp_engine_open(&e, &m, (sbp_setup){1, 0, 1});
+        int opened = ready && !sbp_engine_open(&e, &m, (sbp_setup){1, 0, 1, 0, 1, 0});
         if (!EXPECT(!opened)) { printf("  the program was %s", bad[i]); sbp_engine_close(&e); }
         sbp_model_free(&m);
     }

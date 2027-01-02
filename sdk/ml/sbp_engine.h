@@ -61,6 +61,8 @@ typedef struct { int h, w, c; sbp_pos *v; int many; } sbp_reg;
 
 typedef struct sbp_engine sbp_engine;
 typedef struct sbp_node sbp_node;
+typedef struct sbp_pass sbp_pass; /* nodes that run together (sbp_pass.h) */
+typedef struct sbp_oracle sbp_oracle; /* chooses rows of the last matrix (sbp_oracle.c) */
 
 /* sig has one letter for each argument: r a register; m a matrix of kind 4 or
    8, x the same for all experts, e of kind 8, w words of kind 16; i a whole number, d any number. Those
@@ -82,6 +84,8 @@ struct sbp_node {
     int nin, nwt, nnum, line, buf, last;
     sbp_reg out;
     void *state;
+    const sbp_pass *pass; /* the pass it runs in, or NULL */
+    int inside;           /* only its pass reads out, which then has no room */
 };
 
 struct sbp_engine {
@@ -95,11 +99,21 @@ struct sbp_engine {
     sbp_node *node;
     sbp_pos **buf;
     int n, nbuf;
+    sbp_pass *pass;
+    int npass;
+    void *work;          /* of the passes */
+    sbp_oracle *oracle;  /* of the last matrix, or NULL */
 };
 
 /* What sbp_engine_open needs to know: tokens to hold, how SBP8 rows sum, and
-   how many tokens sbp_engine_feed may run at once; 0 is 1. */
-typedef struct { int cap; sbp_sum sum; int batch; } sbp_setup;
+   how many tokens sbp_engine_feed may run at once; 0 is 1. apart: every node
+   runs on its own, with the same words. An SBP8 matrix that ends the part
+   after the output line runs by its oracle: only the keep groups of eight rows
+   that its SBP4 copy finds the largest are right, and the other rows get the
+   lowest word. keep 0 is SBP_ORACLE_KEEP. whole: all of its rows are right, and
+   no oracle is needed. */
+enum { SBP_ORACLE_KEEP = 1024 };
+typedef struct { int cap; sbp_sum sum; int batch, apart, whole, keep; } sbp_setup;
 
 /* A component by its name, or NULL. */
 const sbp_comp *sbp_comp_find(const char *name);

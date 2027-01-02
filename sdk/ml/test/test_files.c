@@ -400,7 +400,7 @@ static void test_sbp(void) {
         bytes[at] = was;
         sbp_engine e;
         if (sbp_model_load(&back, path)) continue;
-        if (!sbp_engine_open(&e, &back, (sbp_setup){1, SBP_SUM_WORD, 1})) {
+        if (!sbp_engine_open(&e, &back, (sbp_setup){1, SBP_SUM_WORD, 1, 0, 1, 0})) {
             const sbp_reg *in = sbp_engine_sample(&e);
             sbp_pos *x = sbp_grab((size_t)sbp_rows(in) * in->c, sizeof *x);
             e.image = x;

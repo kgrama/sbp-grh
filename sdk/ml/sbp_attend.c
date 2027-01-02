@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "sbp_engine.h"
+#include "sbp_pass.h"
 #include "sbp_util.h"
 
 static const char *rope_shape(const sbp_engine *e, sbp_node *n) {
@@ -18,29 +18,35 @@ static const char *rope_shape(const sbp_engine *e, sbp_node *n) {
     return sbp_keep_rows(n, c);
 }
 
-/* rot on entries i and i + hd / 2 of each head of token r, for the first part
-   of the i; the others do not turn. */
-static void rope_row(const sbp_engine *e, sbp_node *n, int r) {
-    int heads = (int)n->num[0], hd = n->out.c / heads, half = hd / 2;
-    int turning = n->nnum > 2 ? (int)(n->num[2] * half) : half;
-    const sbp_pos *from = n->in[0]->v + (size_t)r * n->out.c;
-    sbp_pos *to = n->out.v + (size_t)r * n->out.c;
-    memcpy(to, from, (size_t)n->out.c * sizeof *to);
+typedef struct { sbp_pos c, s; } turn;
+
+/* rot on entries i and i + half of each head of a row. */
+static void rotate(sbp_pos *v, int hd, int heads, turn t) {
+    for (int h = 0; h < heads; h++) {
+        sbp_pos *at = v + h * hd, x = at[0], y = at[hd / 2];
+        at[0] = sbp_add(sbp_mul(x, t.c), sbp_neg(sbp_mul(y, t.s)));
+        at[hd / 2] = sbp_add(sbp_mul(x, t.s), sbp_mul(y, t.c));
+    }
+}
+
+/* Only the first part of the i turn. */
+void sbp_rope_row(const sbp_engine *e, sbp_node *const *n, int k, int r) {
+    int hd = n[0]->out.c / (int)n[0]->num[0], half = hd / 2;
+    int turning = n[0]->nnum > 2 ? (int)(n[0]->num[2] * half) : half;
+    for (int j = 0; j < k; j++) {
+        size_t c = (size_t)n[j]->out.c;
+        if (n[j]->in[0]->v) memcpy(n[j]->out.v + r * c, n[j]->in[0]->v + r * c, c * sizeof(sbp_pos));
+    }
     for (int i = 0; i < turning; i++) {
-        double a = (e->pos + r) * pow(n->num[1], -2.0 * i / hd);
-        sbp_pos c = sbp_to_word(cos(a)), s = sbp_to_word(sin(a));
-        for (int h = 0; h < heads; h++) {
-            const sbp_pos *in = from + h * hd + i;
-            sbp_pos x = in[0], y = in[half], *out = to + h * hd + i;
-            out[0] = sbp_add(sbp_mul(x, c), sbp_neg(sbp_mul(y, s)));
-            out[half] = sbp_add(sbp_mul(x, s), sbp_mul(y, c));
-        }
+        double a = (e->pos + r) * pow(n[0]->num[1], -2.0 * i / hd);
+        turn t = {sbp_to_word(cos(a)), sbp_to_word(sin(a))};
+        for (int j = 0; j < k; j++) rotate(n[j]->out.v + (size_t)r * n[j]->out.c + i, hd, (int)n[j]->num[0], t);
     }
 }
 
 static int rope_run(const sbp_engine *e, sbp_node *n) {
 #pragma omp parallel for schedule(static) if (n->out.h > 1)
-    for (int r = 0; r < n->out.h; r++) rope_row(e, n, r);
+    for (int r = 0; r < n->out.h; r++) sbp_rope_row(e, &n, 1, r);
     return 0;
 }
 
@@ -134,6 +140,37 @@ static const char *attend_shape(const sbp_engine *e, sbp_node *n) {
     if (n->nnum > 3 && n->num[3] < 0) return "the window must be 0 or more tokens";
     const char *why = hold(n, kv, (sbp_shape){8, kept(e, n), hd, 0});
     return why ? why : sbp_keep_rows(n, n->in[0]->c);
+}
+
+int sbp_memory_kept(const sbp_engine *e, const sbp_node *n) { return n->comp->shape == attend_shape ? kept(e, n) : 0; }
+
+/* n bytes from ours to at, or from there if back; returns the end of them. */
+static uint8_t *move(void *ours, uint8_t *at, size_t n, int back) {
+    memcpy(back ? ours : at, back ? at : ours, n);
+    return at + n;
+}
+
+/* Row r of one head. */
+static uint8_t *carry_row(const memory *m, int r, uint8_t *at, int back) {
+    const sbp_mat *k = &m->key;
+    size_t first = (size_t)(r / SBP_LANES) * k->nblk;
+    int lane = r % SBP_LANES;
+    for (int i = 0; i < k->nblk * k->blk; i++) at = move(k->codes + (first * k->blk + i) * SBP_LANES + lane, at, 1, back);
+    for (int j = 0; j < k->nblk; j++) {
+        at = move(k->base + (first + j) * SBP_LANES + lane, at, 1, back);
+        at = move(k->shift + (first + j) * SBP_LANES + lane, at, sizeof *k->shift, back);
+    }
+    at = move(k->row + r, at, 1, back);
+    return move(m->value + (size_t)r * k->cols, at, (size_t)k->cols * sizeof *m->value, back);
+}
+
+size_t sbp_memory_carry(const sbp_node *n, int r, uint8_t *at, int back) {
+    const memories *s = n->state;
+    if (n->comp->shape != attend_shape) return 0;
+    const sbp_mat *k = &s->m[0].key;
+    size_t one = (size_t)k->nblk * (k->blk + 1 + sizeof *k->shift) + 1 + (size_t)k->cols * sizeof(sbp_pos);
+    for (int h = 0; h < s->n && at; h++) at = carry_row(&s->m[h], r, at, back);
+    return one * (size_t)s->n;
 }
 
 /* Tokens from to from + n of a batch. */

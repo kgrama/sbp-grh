@@ -101,6 +101,8 @@ int sbp_vec_for(sbp_vec *v, const sbp_mat *m);
 void sbp_vec_free(sbp_vec *v);
 /* quant sbp8; n is at most what v was made for. */
 void sbp_quant8(sbp_vec *v, const sbp_pos *x, int n);
+/* Block j of v, whose n, blk and nblk are set, from the block's words w. */
+void sbp_quant8_block(sbp_vec *v, int j, const sbp_pos *w);
 /* unquant sbp8 */
 void sbp_unquant8(const sbp_vec *v, sbp_pos *out);
 
@@ -115,6 +117,8 @@ int sbp_gemm(const sbp_many *p, sbp_pos *out);
 /* wdot of the weights with each column of v. */
 void sbp_mix(const sbp_blend *b, sbp_pos *out);
 
+/* The entry farthest up the line, the first of equals (top of P12M). */
+int sbp_largest(const sbp_pos *v, int n);
 /* wadd */
 sbp_pos sbp_add(sbp_pos a, sbp_pos b);
 /* wmul */
