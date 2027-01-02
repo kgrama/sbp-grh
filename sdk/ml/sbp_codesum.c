@@ -226,6 +226,7 @@ static inline __m256i row_sum(const uint8_t *c, const sbp_head *h, int lane, far
     return _mm256_add_epi16(_mm256_mulhrs_epi16(u, _mm256_set1_epi16((int16_t)h->half[lane])), _mm256_sub_epi16(s[14], s[1]));
 }
 
+#if !defined(SBP_PAIRS)
 /* The row's tops with half a pack: operands k to k + 7. */
 static __m256i wide_tops(const sbp_row4 *r, const sbp_wide *x, int k, __m256i t) {
     const __m256i none = _mm256_set1_epi32(SBP_EMPTY);
@@ -255,6 +256,203 @@ void sbp_row_wide(const sbp_row4 *r, const sbp_wide *x, sbp_pos *out) {
     }
     for (int k = 0; k < 2; k++) finish8(&a[k], out + k * SBP_LANES);
 }
+#else
+/* ---- the steps above on sixteen lanes ---- */
+
+static inline __m512i load16(const int32_t *v) { return _mm512_loadu_si512((const void *)v); }
+static inline void store16(int32_t *v, __m512i a) { _mm512_storeu_si512((void *)v, a); }
+static inline __m512i halved16(__m512i a, __m512i k) {
+    __m512i half = _mm512_srli_epi32(_mm512_sllv_epi32(_mm512_set1_epi32(1), k), 1);
+    return _mm512_srav_epi32(_mm512_add_epi32(a, half), k);
+}
+
+/* Sixteen sums: of sixteen rows, or of one row with sixteen operands. */
+typedef struct { __m512i m, k, top; int blk; } sums16;
+
+static inline __mmask16 past16(__m512i m) {
+    return _mm512_cmpgt_epi32_mask(_mm512_abs_epi32(m), _mm512_set1_epi32((int)sx_dmax(sx_sbp16())));
+}
+
+static void rise16(sums16 *a, __m512i q, __mmask16 past) {
+    __m512i x = _mm512_abs_epi32(q);
+    x = _mm512_andnot_si512(_mm512_srli_epi32(x, 8), x); /* so that the float does not round up */
+    __m512i bits = _mm512_sub_epi32(_mm512_srli_epi32(_mm512_castps_si512(_mm512_cvtepi32_ps(x)), 23), _mm512_set1_epi32(126));
+    __m512i s = _mm512_max_epi32(_mm512_sub_epi32(bits, _mm512_set1_epi32(15)), _mm512_set1_epi32(1));
+    s = _mm512_mask_add_epi32(s, past16(halved16(q, s)), s, _mm512_set1_epi32(1));
+    a->m = _mm512_mask_blend_epi32(past, a->m, halved16(q, s));
+    a->k = _mm512_mask_add_epi32(a->k, past, a->k, s);
+}
+
+static inline void acc_in16(sums16 *a, __m512i v) {
+    __m512i q = _mm512_add_epi32(a->m, _mm512_srav_epi32(v, a->k));
+    a->m = _mm512_add_epi32(a->m, halved16(v, a->k));
+    __mmask16 past = past16(a->m);
+    if (past) rise16(a, q, past);
+}
+
+static inline __m512i moved16(__m512i u, __m512i d) {
+    __m512i k, h = offs16(_mm512_max_epi32(d, _mm512_set1_epi32(FAINT)), &k);
+    return _mm512_maskz_mov_epi32(_mm512_cmple_epi32_mask(k, _mm512_set1_epi32(31)), halved16(_mm512_mullo_epi32(u, h), k));
+}
+
+static inline __m512i log16(const sbp_pos *out) {
+    int32_t t[2 * SBP_LANES];
+    for (int i = 0; i < 2 * SBP_LANES; i++) t[i] = sbp_is_zero(out[i]) ? SBP_EMPTY : sbp_log(out[i]);
+    return load16(t);
+}
+
+static sums16 lead16(int blk, __m512i t, const sbp_pos *out) {
+    const __m512i none = _mm512_set1_epi32(SBP_EMPTY), zero = _mm512_setzero_si512();
+    sums16 a = {zero, zero, _mm512_maskz_mov_epi32(_mm512_cmpneq_epi32_mask(t, none), t), blk};
+    __m512i p = log16(out);
+    __mmask16 on = _mm512_cmpneq_epi32_mask(p, none);
+    if (!on) return a;
+    __m512i v = moved16(_mm512_set1_epi32((int)sx_xtop(blk)),
+                        _mm512_sub_epi32(_mm512_maskz_mov_epi32(on, p), _mm512_maskz_mov_epi32(on, a.top)));
+    __m512i below = _mm512_srai_epi32(load16((const int32_t *)out), 31);
+    acc_in16(&a, _mm512_maskz_mov_epi32(on, _mm512_sub_epi32(_mm512_xor_si512(v, below), below)));
+    return a;
+}
+
+static inline __m512i steps16(__m512i m) {
+    const __m512i hi = _mm512_set1_epi32((int)sx_reach()), lo = _mm512_sub_epi32(_mm512_setzero_si512(), hi);
+    const __m512i from = _mm512_sub_epi32(m, _mm512_set1_epi32((int)sx_gap()));
+    __m512i old = _mm512_set1_epi32(INT32_MIN), at = _mm512_setzero_si512();
+    for (int i = 1; i <= 16; i++) {
+        __m512i to = _mm512_add_epi32(from, _mm512_sub_epi32(at, risen16(at)));
+        to = _mm512_max_epi32(lo, _mm512_min_epi32(hi, to));
+        if (_mm512_cmpeq_epi32_mask(to, old) == 0xFFFF) return i & 1 ? at : to;
+        old = at;
+        at = to;
+    }
+    return at;
+}
+
+static void finish16(const sums16 *s, sbp_pos *out) {
+    int32_t top[2 * SBP_LANES], m[2 * SBP_LANES], k[2 * SBP_LANES], at[2 * SBP_LANES];
+    sbp_brought b[2 * SBP_LANES];
+    store16(top, s->top);
+    store16(m, s->m);
+    store16(k, s->k);
+    for (int i = 0; i < 2 * SBP_LANES; i++) {
+        b[i] = sbp_bring((int64_t)abs(m[i]) * sx_grain(s->blk) << k[i]);
+        at[i] = m[i] ? (int32_t)b[i].m : 0;
+    }
+    store16(at, steps16(load16(at)));
+    for (int i = 0; i < 2 * SBP_LANES; i++) out[i] = sbp_settle_back(&b[i], top[i] + s->blk / 16, (sbp_back){m[i] > 0, at[i]});
+}
+
+static inline __m512i rated16(__m512i u, __m512i r) {
+    return _mm512_srai_epi32(_mm512_add_epi32(_mm512_mullo_epi32(u, r), _mm512_set1_epi32(1 << 14)), 15);
+}
+
+static inline __m512i far16(__m512i d) {
+    __m512i k, m = swell16(d, &k);
+    return fall16(m, _mm512_sub_epi32(k, _mm512_set1_epi32(6)));
+}
+
+static inline __m512i ratio16(__m512i d) {
+    __m512i r = _mm512_srai_epi32(_mm512_add_epi32(far16(d), _mm512_set1_epi32(16)), 5);
+    return _mm512_max_epi32(_mm512_setzero_si512(), _mm512_min_epi32(_mm512_set1_epi32(32767), r));
+}
+
+static inline __m512i quarter16(__m512i b, int by) {
+    return halved16(_mm512_sub_epi32(_mm512_setzero_si512(), b), _mm512_set1_epi32(by));
+}
+
+/* The OR of a block's n columns of 4 bytes. */
+static inline uint32_t any_code(const uint8_t *c, int n) {
+    __m512i a = _mm512_setzero_si512();
+    for (int i = 0; i < n * 4; i += 64) a = _mm512_or_si512(a, _mm512_loadu_si512((const void *)(c + i)));
+    return (uint32_t)_mm512_reduce_or_epi32(a);
+}
+
+/* The lanes with a code that is not zero, in the blocks at a and at b. */
+static inline __mmask16 live16(const uint8_t *a, const uint8_t *b, int n) {
+    uint32_t u = any_code(a, n), v = any_code(b, n);
+    return _mm512_cmpgt_epi32_mask(codes16((const uint8_t *)&u, (const uint8_t *)&v), _mm512_setzero_si512());
+}
+
+/* blk_sum of the rows of two groups, codes at c0 and c1; b the scales of their bases. */
+static inline __m512i block_sum16(const uint8_t *c0, const uint8_t *c1, __m512i b, far_part x8) {
+    const __m512i msb = _mm512_set1_epi32(8), zero = _mm512_setzero_si512(), all = _mm512_set1_epi32(15);
+    __m512i s[7];
+    for (int q = 0; q < 7; q++) s[q] = zero;
+    for (int i = 0; i < x8.n; i++) {
+        __m512i w = codes16(c0 + i * 4, c1 + i * 4), x = _mm512_set1_epi32(x8.far[i]);
+        __mmask16 neg = _mm512_cmpgt_epi32_mask(msb, w);
+        x = _mm512_mask_sub_epi32(x, neg, zero, x);
+        w = _mm512_mask_xor_epi32(w, neg, w, all); /* NOT */
+        for (int q = 0; q < 7; q++)
+            s[q] = _mm512_mask_add_epi32(s[q], _mm512_cmpeq_epi32_mask(w, _mm512_set1_epi32(8 + q)), s[q], x);
+    }
+    __m512i step = ratio16(quarter16(b, 2)), u = s[0];
+    for (int q = 1; q < 6; q++) u = _mm512_add_epi32(rated16(u, step), s[q]);
+    return _mm512_add_epi32(rated16(u, ratio16(quarter16(b, 3))), s[6]);
+}
+
+/* The rows of two groups: codes, bases and shifts of the first, the second's
+   next blocks further on, and the scales of the rows' bases. */
+typedef struct { const uint8_t *code, *base; const uint16_t *shift; size_t next; __m512i scale; } rows16;
+
+static inline __m512i tops16(const rows16 *w, const sbp_vec *x, int j) {
+    const uint16_t *s = w->shift + j * SBP_LANES;
+    return _mm512_add_epi32(shifts16(s, s + w->next * SBP_LANES, w->scale), _mm512_set1_epi32(x->top[j]));
+}
+
+static __m512i row_tops16(const rows16 *w, const sbp_vec *x, __m512i t) {
+    const __m512i none = _mm512_set1_epi32(SBP_EMPTY);
+    for (int j = 0; j < x->nblk; j++) {
+        if (x->top[j] == SBP_EMPTY) continue;
+        const uint8_t *c = w->code + (size_t)j * x->blk * 4;
+        __mmask16 live = live16(c, c + w->next * x->blk * 4, x->blk);
+        t = _mm512_max_epi32(t, _mm512_mask_blend_epi32(live, none, tops16(w, x, j)));
+    }
+    return _mm512_maskz_mov_epi32(_mm512_cmpneq_epi32_mask(t, none), t);
+}
+
+void sbp_pair_csum(const sbp_product *p, size_t g, sbp_pos *out) {
+    const sbp_mat *m = p->m;
+    const sbp_vec *x = p->x;
+    const size_t blk = g * m->nblk, next = (size_t)m->nblk;
+    const rows16 w = {m->codes + blk * m->blk * 4, m->base + blk * SBP_LANES, m->shift + blk * SBP_LANES, next,
+                      bscale16(m->row + g * SBP_LANES, m->row + (g + 1) * SBP_LANES)};
+    sums16 a = lead16(m->blk, row_tops16(&w, x, log16(out)), out);
+    for (int j = 0; j < m->nblk; j++) {
+        if (x->top[j] == SBP_EMPTY) continue;
+        const uint8_t *c = w.code + (size_t)j * m->blk * 4, *b = w.base + j * SBP_LANES;
+        __m512i s = block_sum16(c, c + next * m->blk * 4, bscale16(b, b + next * SBP_LANES), (far_part){x->far + j * m->blk, m->blk});
+        acc_in16(&a, moved16(s, _mm512_min_epi32(_mm512_sub_epi32(tops16(&w, x, j), a.top), _mm512_setzero_si512())));
+    }
+    finish16(&a, out);
+}
+
+/* The row's tops with all sixteen operands of a pack. */
+static __m512i wide_tops16(const sbp_row4 *r, const sbp_wide *x, __m512i t) {
+    const __m512i none = _mm512_set1_epi32(SBP_EMPTY);
+    for (int j = 0; j < x->nblk; j++) {
+        const sbp_head *h = &r->head[j];
+        if (!h->live[r->row % SBP_LANES]) continue;
+        __m512i a = load16(x->top + j * SBP_WIDE), at = _mm512_add_epi32(a, _mm512_set1_epi32(h->shift[r->row % SBP_LANES]));
+        t = _mm512_max_epi32(t, _mm512_mask_blend_epi32(_mm512_cmpeq_epi32_mask(a, none), at, none));
+    }
+    return t;
+}
+
+void sbp_row_wide(const sbp_row4 *r, const sbp_wide *x, sbp_pos *out) {
+    const int lane = r->row % SBP_LANES, blk = r->m->blk;
+    const uint8_t *code = r->m->codes + (size_t)(r->row / SBP_LANES) * r->m->nblk * blk * 4;
+    sums16 a = lead16(blk, wide_tops16(r, x, log16(out)), out);
+    for (int j = 0; j < x->nblk; j++) {
+        if (!r->head[j].live[lane]) continue;
+        __m256i u = row_sum(code + (size_t)j * blk * 4, &r->head[j], lane, (far_part){x->far + (size_t)j * blk * SBP_WIDE, blk});
+        /* Where x's codes are all zero d says nothing, and the sum is 0. */
+        __m512i d = _mm512_add_epi32(load16(x->top + j * SBP_WIDE), _mm512_set1_epi32(r->head[j].shift[lane]));
+        acc_in16(&a, moved16(_mm512_cvtepi16_epi32(u), _mm512_min_epi32(_mm512_sub_epi32(d, a.top), _mm512_setzero_si512())));
+    }
+    finish16(&a, out);
+}
+#endif
 #else
 /* One row of a group. */
 typedef struct { const sbp_product *p; size_t g; int lane; } one_row;

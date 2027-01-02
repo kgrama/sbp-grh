@@ -378,6 +378,98 @@ static void mix8(const sbp_blend *b, int i, sbp_pos *out) {
     for (int t = 0; t < b->n; t++) a = add8(a, mul8(load8(b->v + (size_t)t * b->d + i), b->weight[t]));
     _mm256_storeu_si256((__m256i *)out, a);
 }
+
+#if defined(SBP_PAIRS)
+/* The steps above on sixteen lanes. */
+static inline __m512i mag16(__m512i w) { return _mm512_xor_si512(w, _mm512_srai_epi32(w, 31)); }
+static inline __mmask16 on16(__m512i mag) { return _mm512_cmpgt_epi32_mask(mag, _mm512_set1_epi32(SBP_ONE - SBP_SPAN - 1)); }
+
+static inline __m512i settle16(__m512i m, __mmask16 live) {
+    __m512i far = _mm512_abs_epi32(_mm512_sub_epi32(m, _mm512_set1_epi32(SBP_ONE)));
+    __mmask16 lanes = _mm512_mask_cmpgt_epi32_mask(live, far, _mm512_set1_epi32(room));
+    if (__builtin_expect(!lanes, 1)) return m;
+    int32_t v[2 * SBP_LANES];
+    _mm512_storeu_si512((void *)v, m);
+    for (int i = 0; i < 2 * SBP_LANES; i++)
+        if (lanes >> i & 1) v[i] = sbp_mag(settled(1, (int64_t)v[i] - SBP_ONE));
+    return _mm512_loadu_si512((const void *)v);
+}
+
+static inline __m512i words16(__m512i m, __m512i side) { return _mm512_maskz_mov_epi32(on16(m), _mm512_xor_si512(m, side)); }
+
+static inline __m512i add16(__m512i a, __m512i b) {
+    __m512i ma = mag16(a), mb = mag16(b), hi = _mm512_max_epi32(ma, mb);
+    __m512i g = _mm512_abs_epi32(_mm512_sub_epi32(ma, mb));
+    g = _mm512_min_epi32(g, _mm512_set1_epi32(GAPS - 1));
+    __m512i opp = _mm512_and_si512(_mm512_srai_epi32(_mm512_xor_si512(a, b), 31), _mm512_set1_epi32(GAPS));
+    __m512i c = _mm512_i32gather_epi32(_mm512_add_epi32(g, opp), corr, 4);
+    __m512i m = _mm512_max_epi32(_mm512_add_epi32(hi, c), _mm512_setzero_si512());
+    __m512i far = _mm512_mask_blend_epi32(_mm512_cmpgt_epi32_mask(mb, ma), a, b);
+    return words16(settle16(m, on16(_mm512_min_epi32(ma, mb))), _mm512_srai_epi32(far, 31));
+}
+
+static inline __m512i move16(__m512i a, __m512i by, __m512i side) {
+    __m512i mag = mag16(a);
+    __mmask16 live = on16(mag);
+    __m512i m = _mm512_maskz_mov_epi32(live, _mm512_max_epi32(_mm512_add_epi32(mag, by), _mm512_setzero_si512()));
+    return words16(settle16(m, live), _mm512_xor_si512(_mm512_srai_epi32(a, 31), side));
+}
+
+static inline __m512i mul16(__m512i a, sbp_pos x) {
+    if (sbp_is_zero(x)) return _mm512_setzero_si512();
+    return move16(a, _mm512_set1_epi32(sbp_log(x)), _mm512_set1_epi32(x.at >> 31));
+}
+
+static inline __m512i shift16(__m512i a, __m512i by) { return move16(a, by, _mm512_setzero_si512()); }
+
+static inline __m512i lift16(__m512i c, __m512i b) {
+    __mmask16 s = _mm512_cmpgt_epi32_mask(_mm512_set1_epi32(128), c);
+    __m512i mag = _mm512_mask_sub_epi32(c, s, _mm512_set1_epi32(255), c);
+    __m512i d = _mm512_mullo_epi32(_mm512_sub_epi32(mag, _mm512_set1_epi32(192)), b);
+    d = _mm512_srai_epi32(_mm512_add_epi32(_mm512_slli_epi32(d, 1), _mm512_set1_epi32(32)), 6);
+    d = _mm512_add_epi32(d, _mm512_set1_epi32(SBP_ONE));
+    d = _mm512_mask_xor_epi32(d, s, d, _mm512_set1_epi32(-1));
+    return _mm512_maskz_mov_epi32(_mm512_test_epi32_mask(c, c), d);
+}
+
+/* blk_dot of one block with the rows of two groups, codes at c and at e. */
+static inline __m512i block16(const uint8_t *c, const uint8_t *e, __m512i b, x_part x) {
+    __m512i a = _mm512_setzero_si512();
+    __mmask16 wide = _mm512_cmpgt_epi32_mask(b, _mm512_set1_epi32(room / 2));
+    for (int i = 0; i < x.n; i++) {
+        __m512i w = lift16(_mm512_cvtepu8_epi32(bytes16(c + i * 8, e + i * 8)), b);
+        if (wide) w = shift16(w, _mm512_setzero_si512());
+        a = add16(a, mul16(w, x.at[i]));
+    }
+    return a;
+}
+
+/* dot of groups g and g + 1; out holds their sixteen starting words. */
+static void pair_dot(const sbp_product *p, size_t g, sbp_pos *out) {
+    const sbp_mat *m = p->m;
+    const size_t next = (size_t)m->nblk;
+    __m512i a = _mm512_loadu_si512((const void *)out);
+    __m512i r = bscale16(m->row + g * SBP_LANES, m->row + (g + 1) * SBP_LANES);
+    for (int j = 0; j < m->nblk; j++) {
+        size_t blk = g * m->nblk + j;
+        const uint8_t *base = m->base + blk * SBP_LANES, *code = m->codes + blk * m->blk * SBP_LANES;
+        const uint16_t *shift = m->shift + blk * SBP_LANES;
+        __m512i b = bscale16(base, base + next * SBP_LANES);
+        __m512i sh = shifts16(shift, shift + next * SBP_LANES, r);
+        __m512i d = block16(code, code + next * m->blk * SBP_LANES, b, (x_part){p->x->at + j * m->blk, m->blk});
+        a = add16(a, shift16(d, _mm512_add_epi32(sh, _mm512_set1_epi32(p->x->shift[j]))));
+    }
+    _mm512_storeu_si512((void *)out, a);
+}
+
+/* Sixteen columns of a blend, from column i. */
+static void mix16(const sbp_blend *b, int i, sbp_pos *out) {
+    __m512i a = _mm512_setzero_si512();
+    for (int t = 0; t < b->n; t++)
+        a = add16(a, mul16(_mm512_loadu_si512((const void *)(b->v + (size_t)t * b->d + i)), b->weight[t]));
+    _mm512_storeu_si512((void *)out, a);
+}
+#endif
 #else
 /* dot of the eight rows of group g, one at a time. */
 static void group_dot(const sbp_product *p, size_t g, sbp_pos *out) {
@@ -405,6 +497,9 @@ static sbp_pos mix1(const sbp_blend *b, int i) {
 
 void sbp_mix(const sbp_blend *b, sbp_pos *out) {
     int i = 0;
+#if defined(SBP_PAIRS)
+    for (; i + 2 * SBP_LANES <= b->d; i += 2 * SBP_LANES) mix16(b, i, out + i);
+#endif
 #if defined(__AVX2__)
     for (; i + SBP_LANES <= b->d; i += SBP_LANES) mix8(b, i, out + i);
 #endif
@@ -467,18 +562,37 @@ static void group_mdot(const sbp_product *p, size_t g, sbp_pos *out) {
 }
 
 /* The rows of group g; out is the product's, and holds the starting words. */
-static void group_gemv(const sbp_product *p, int g, sbp_pos *out) {
+typedef void (*group_fn)(const sbp_product *, size_t, sbp_pos *);
+
+/* Two groups at a time on sixteen lanes, where there is a way to; or NULL. */
+static group_fn pair_of(const sbp_product *p) {
+#if defined(SBP_PAIRS)
+    return p->m->bits == 4 ? sbp_pair_csum : p->sum == SBP_SUM_MIRROR ? NULL : pair_dot;
+#else
+    (void)p;
+    return NULL;
+#endif
+}
+
+/* Groups in one piece of work: 2 with a pair, else 1. */
+static int step_of(const sbp_product *p) { return pair_of(p) ? 2 : 1; }
+
+/* The rows of piece q, groups q * step on; out is the product's, and holds
+   the starting words. A last group alone takes eight lanes. */
+static void group_gemv(const sbp_product *p, int q, int step, sbp_pos *out) {
     const sbp_mat *m = p->m;
-    sbp_pos r[SBP_LANES] = {{0}};
-    int from = g * SBP_LANES, n = m->rows - from < SBP_LANES ? m->rows - from : SBP_LANES;
+    sbp_pos r[2 * SBP_LANES] = {{0}};
+    int g = q * step, two = step == 2 && g + 1 < m->groups, from = g * SBP_LANES, most = two ? 2 * SBP_LANES : SBP_LANES;
+    int n = m->rows - from < most ? m->rows - from : most;
     memcpy(r, out + from, (size_t)n * sizeof *r);
-    (m->bits == 4 ? sbp_group_csum : p->sum == SBP_SUM_MIRROR ? group_mdot : group_dot)(p, (size_t)g, r);
+    (two ? pair_of(p) : m->bits == 4 ? sbp_group_csum : p->sum == SBP_SUM_MIRROR ? group_mdot : group_dot)(p, (size_t)g, r);
     memcpy(out + from, r, (size_t)n * sizeof *r);
 }
 
 void sbp_gemv(const sbp_product *p, sbp_pos *out) {
+    const int step = step_of(p), pieces = (p->m->groups + step - 1) / step;
 #pragma omp parallel for schedule(static) if ((int64_t)p->m->rows * p->m->cols > 65536)
-    for (int g = 0; g < p->m->groups; g++) group_gemv(p, g, out);
+    for (int q = 0; q < pieces; q++) group_gemv(p, q, step, out);
 }
 
 /* ---- many vectors ---- */
@@ -546,11 +660,12 @@ int sbp_gemm(const sbp_many *p, sbp_pos *out) {
     {
         sbp_head *head = sbp_grab((size_t)m->nblk, sizeof *head);
         bad |= !head;
+        const int step = step_of(&(sbp_product){m, p->x, p->sum}), pieces = (m->groups + step - 1) / step;
 #pragma omp for schedule(static)
-        for (int g = 0; g < m->groups; g++) {
+        for (int q = 0; q < pieces; q++) {
             if (!head) continue;
-            group_packs(&(sbp_row4){m, head, g * SBP_LANES}, &t, out);
-            for (int i = t.upto; i < p->n; i++) group_gemv(&(sbp_product){m, &p->x[i], p->sum}, g, out + (size_t)i * m->rows);
+            for (int g = q * step; g < (q + 1) * step && g < m->groups; g++) group_packs(&(sbp_row4){m, head, g * SBP_LANES}, &t, out);
+            for (int i = t.upto; i < p->n; i++) group_gemv(&(sbp_product){m, &p->x[i], p->sum}, q, step, out + (size_t)i * m->rows);
         }
         free(head);
     }
