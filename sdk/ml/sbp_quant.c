@@ -20,7 +20,11 @@
 
 /* Squares of the weights and of their errors, for the report. */
 typedef struct { double sum, err; } tally;
-typedef struct { const src_tensor *t; sbp_mat *m; tally *sum; } job;
+typedef struct { const src_stack *t; sbp_weight *w; tally *sum; } job;
+
+static int source_row(const src_stack *t, int64_t r, sbp_pos *out) {
+    return sbp_src_row(&t->part[r / t->part->rows], r % t->part->rows, out);
+}
 
 static void count_error(tally *k, sbp_pos was, sbp_pos is) {
     double a = sbp_to_double(was), d = sbp_to_double(is) - a;
@@ -31,14 +35,17 @@ static void count_error(tally *k, sbp_pos was, sbp_pos is) {
 /* Rows lane by lane: threads take whole groups of eight, which share bytes.
    -1 if a row holds an infinity or NaN, or there is no memory. */
 static int quant_group(const job *j, int g) {
-    int n = j->m->cols;
+    sbp_mat *m = &j->w->m;
+    int n = m->cols;
     tally k = {0, 0};
     sbp_pos *w = sbp_grab((size_t)n, sizeof *w), *back = sbp_grab((size_t)n, sizeof *back);
     int bad = !w || !back;
-    for (int r = g * SBP_LANES; r < (g + 1) * SBP_LANES && r < j->m->rows && !bad; r++) {
-        bad = sbp_src_row(j->t, r, w) || sbp_mat_set_row(j->m, r, w);
+    for (int r = g * SBP_LANES; r < (g + 1) * SBP_LANES && r < m->rows && !bad; r++) {
+        int from = sbp_row_of(j->w, r);
+        if (from < 0) continue;
+        bad = source_row(j->t, from, w) || sbp_mat_set_row(m, r, w);
         if (bad) break;
-        sbp_mat_get_row(j->m, r, back);
+        sbp_mat_get_row(m, r, back);
         for (int i = 0; i < n; i++) count_error(&k, w[i], back[i]);
     }
 #pragma omp critical
@@ -51,48 +58,70 @@ static int quant_group(const job *j, int g) {
 /* wide: SBP8 for every matrix. */
 typedef struct { const sbp_src *s; sbp_model *m; int wide; tally four, eight; } work;
 
-static int fill_words(const src_tensor *t, sbp_weight *w) {
+static int fill_words(const src_stack *t, sbp_weight *w) {
     w->w = sbp_grab((size_t)sbp_count(w), sizeof *w->w);
     int bad = !w->w;
-    for (int64_t r = 0; r < t->rows && !bad; r++) bad = sbp_src_row(t, r, w->w + r * t->cols) != 0;
+    for (int64_t r = 0; r < w->rows && !bad; r++) bad = source_row(t, r, w->w + r * w->cols) != 0;
     return bad;
 }
 
-static int fill_codes(work *k, const src_tensor *t, sbp_weight *w) {
-    if (sbp_mat_alloc(&w->m, (sbp_shape){w->kind, w->rows, w->cols})) return -1;
-    job j = {t, &w->m, w->kind == 4 ? &k->four : &k->eight};
+static int fill_codes(work *k, const src_stack *t, sbp_weight *w) {
+    if (sbp_weight_alloc(w)) return -1;
+    job j = {t, w, w->kind == 4 ? &k->four : &k->eight};
     int bad = 0;
 #pragma omp parallel for schedule(dynamic, 8) reduction(| : bad)
     for (int g = 0; g < w->m.groups; g++) bad |= quant_group(&j, g) != 0;
     return bad;
 }
 
-static int convert(work *k, const src_tensor *t, int kind) {
+/* A weight to make, and what of. */
+typedef struct { const char *name; int kind; src_stack from; } order;
+
+static int convert(work *k, const order *o) {
     sbp_model *m = k->m;
+    const src_tensor *t = o->from.part;
+    int64_t rows = t->rows * o->from.n;
     if (t->type == SRC_OTHER)
         return fprintf(stderr, "%s is already quantized or not a float type; give an F32, F16 or BF16 model\n", t->name), -1;
-    if (t->rows > SBP_DIM_MAX || t->cols > SBP_DIM_MAX) return fprintf(stderr, "%s is too large\n", t->name), -1;
+    if (rows > SBP_DIM_MAX || t->cols > SBP_DIM_MAX) return fprintf(stderr, "%s is too large\n", t->name), -1;
     sbp_weight *list = sbp_more(m->weight, m->n, sizeof *list);
     if (!list) return -1;
     m->weight = list;
     sbp_weight *w = &list[m->n];
-    *w = (sbp_weight){.name = sbp_copy(t->name, strlen(t->name)), .kind = kind, .rows = (int32_t)t->rows, .cols = (int32_t)t->cols};
+    *w = (sbp_weight){.name = sbp_copy(o->name, strlen(o->name)), .kind = o->kind, .rows = (int32_t)rows, .cols = (int32_t)t->cols, .parts = o->from.all};
     if (!w->name) return -1;
     m->n++;
-    int bad = kind == 16 ? fill_words(t, w) : fill_codes(k, t, w);
-    if (bad) fprintf(stderr, "%s holds an infinity or NaN, or there is no memory for it\n", t->name);
+    int bad = o->kind == 16 ? fill_words(&o->from, w) : fill_codes(k, &o->from, w);
+    if (bad) fprintf(stderr, "%s holds an infinity or NaN, or there is no memory for it\n", o->name);
     return bad ? -1 : 0;
 }
 
+/* The weight name of a component's argument; 1 if the source has none. */
+static int make(work *k, const char *name, char letter) {
+    order o = {name, letter == 'w' ? 16 : letter == 'e' || k->wide ? 8 : 4, {NULL, 0, 0}};
+    if (letter != 'x') {
+        src_tensor one;
+        const src_tensor *t = sbp_src_get(k->s, name);
+        if (!t) return 1;
+        one = *t;
+        o.from = (src_stack){&one, 1, 0};
+        return convert(k, &o);
+    }
+    if (sbp_src_experts(k->s, name, &o.from)) return -1;
+    int bad = o.from.n ? convert(k, &o) : 1;
+    free(o.from.part);
+    return bad;
+}
+
 /* The first of the names A|B that the source has, converted once. */
-static int need(work *k, const char *names, int kind) {
+static int need(work *k, const char *names, char letter) {
     for (const char *p = names;;) {
         char one[256];
         size_t n = strcspn(p, "|");
         snprintf(one, sizeof one, "%.*s", (int)(n < 255 ? n : 255), p);
         if (sbp_model_weight(k->m, one, strlen(one))) return 0;
-        const src_tensor *t = sbp_src_get(k->s, one);
-        if (t) return convert(k, t, kind);
+        int made = make(k, one, letter);
+        if (made <= 0) return made;
         if (!p[n]) break;
         p += n + 1;
     }
@@ -106,8 +135,7 @@ static int op_weights(work *k, const top_op *o) {
     if (!c) fprintf(stderr, "no component %s\n", o->arg[0]);
     for (const char *s = c ? c->sig : ""; *s && i < o->n && !bad; s++) {
         if (*s == '?') continue;
-        int kind = *s == 'm' ? (k->wide ? 8 : 4) : *s == 'e' ? 8 : *s == 'w' ? 16 : 0;
-        if (kind && strcmp(o->arg[i], "-")) bad = need(k, o->arg[i], kind);
+        if (strchr("mxew", *s) && strcmp(o->arg[i], "-")) bad = need(k, o->arg[i], *s);
         i++;
     }
     if (bad) fprintf(stderr, "model file, line %d\n", o->line + 1);
@@ -131,7 +159,7 @@ static void report(const char *name, tally k) {
 
 static int build(work *k, sbp_src *s, const char *text) {
     sbp_model *m = k->m;
-    if (sbp_top_parse(&m->top, text, (top_keys){sbp_src_key, s})) return -1;
+    if (sbp_top_parse(&m->top, text, (top_keys){sbp_src_key, s, sbp_src_has})) return -1;
     if (!arch_ok(&m->top, s->arch) || sbp_src_rename(s, &m->top)) return -1;
     if (!strcmp(m->top.family, "tokens") && !s->tok.n) {
         fprintf(stderr, "the model has no BPE tokenizer this program can read\n");

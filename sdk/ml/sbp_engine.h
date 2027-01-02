@@ -4,25 +4,41 @@
    of c SBP16 words: one row for a token, a row for each pixel of an image.
 
    Components. x y q k v: registers. W: an SBP4 matrix, or SBP8 if the model
-   was made with --sbp8. E: an SBP8 matrix. g b: SBP16 words. The names in
-   small letters after them are whole numbers, and r is any number. [..] may
+   was made with --sbp8. E: an SBP8 matrix. D G U: the W of every
+   expert in one; * in the name stands for the expert's number, or one tensor
+   holds them all. g b: SBP16 words. The names
+   in small letters after them are whole numbers, and r is any number. [..] may
    be left out.
 
    tokens and state (sbp_nodes.c, sbp_attend.c)
      embed E                 the row of the current token
      linear x W [b]          W x + b, for every row
      head x E [b]            the same with an SBP8 matrix
-     rope x heads r          rotary position of one token; r is theta
-     attend q k v heads n    attention over the tokens so far; n key heads
+     rope x heads r [r]      rotary position of one token: theta, and the part
+                             of each head that turns, 1 if left out
+     attend q k v heads n [r [w]]   attention over the tokens so far; n key
+                             heads; r times q k, not 1 / sqrt(head size); w:
+                             over the last w tokens, 0 for all
      attend_all q k v heads  attention over all rows
      shortconv x W b         causal convolution of each channel over tokens;
                              W is stored as words
      scan x dt B C A g       selective state space (P12H): A holds the logs of
                              the decay rates, g the direct gain
+   mixture of experts (sbp_experts.c)
+     route x k own           weights of the experts from their logits x: the k
+                             largest, the rest zero. own 1: the k add up to 1;
+                             0: as they are in the softmax of all
+     experts x s D G [U]     sum over the experts e of s_e D_e(silu(G_e x) * U_e x);
+                             those with s_e zero do not run. Without U the
+                             first half of G's rows is G, the second half U
+     experts_gelu ..         the same with gelu_tanh for silu
    any (sbp_nodes.c)
-     add x y, mul x y        y may have one row, used for all of x's
+     add x y, mul x y        y may have one row or one channel, used for all
+                             of x's
      scale x r
-     silu gelu relu sigmoid softplus exp x
+     gain x g                times a learned scale, one or one for each channel
+     silu gelu gelu_tanh relu tanh sigmoid softplus
+     exp x                   gelu is x sigmoid(1.702 x), gelu_tanh the tanh form
      rmsnorm x g [parts]     each row, or each of its equal parts
      layernorm x g [b]
      slice x from count      channels
@@ -45,7 +61,7 @@ typedef struct sbp_engine sbp_engine;
 typedef struct sbp_node sbp_node;
 
 /* sig has one letter for each argument: r a register; m a matrix of kind 4 or
-   8, e of kind 8, w words of kind 16; i a whole number, d any number. Those
+   8, x the same for all experts, e of kind 8, w words of kind 16; i a whole number, d any number. Those
    after ? are optional. shape sets out's size and makes the state; it returns
    what is wrong, or NULL. run returns 0, or -1 with a message. drop frees the
    state. */
@@ -82,7 +98,7 @@ typedef struct { int cap; sbp_sum sum; } sbp_setup;
 
 /* A component by its name, or NULL. */
 const sbp_comp *sbp_comp_find(const char *name);
-extern const sbp_comp SBP_NODES[], SBP_ATTEND[], SBP_IMAGE[]; /* each ends with a NULL name */
+extern const sbp_comp SBP_NODES[], SBP_ATTEND[], SBP_EXPERTS[], SBP_IMAGE[]; /* each ends with a NULL name */
 
 /* Builds the program and checks every shape. 0 on success; a message goes to
    stderr otherwise and nothing stays open. */

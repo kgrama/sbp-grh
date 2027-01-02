@@ -149,12 +149,13 @@ static uint64_t gguf_tensor(cur *c, src_tensor *t) {
     uint32_t nd = (uint32_t)rd(c, 4);
     if (nd > 8) c->bad = 1;
     /* Written innermost first: the last one counts the rows. */
-    t->rows = t->cols = 1;
+    t->rows = t->cols = t->inner = 1;
     for (uint32_t d = 0; d < nd && !c->bad; d++) {
         uint64_t len = rd(c, 8);
         if (len < 1 || len > (uint64_t)(SRC_MOST / (t->rows * t->cols))) c->bad = 1;
         else if (d && d == nd - 1) t->rows = (int64_t)len;
         else t->cols *= (int64_t)len;
+        if (!d) t->inner = (int64_t)len;
     }
     uint32_t type = (uint32_t)rd(c, 4);
     t->type = type == 0 ? SRC_F32 : type == 1 ? SRC_F16 : type == 30 ? SRC_BF16 : SRC_OTHER;

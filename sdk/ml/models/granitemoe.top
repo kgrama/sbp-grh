@@ -1,0 +1,53 @@
+# Granite 3 MoE: experts in every layer, each layer's in one tensor with gate and
+# up together, and multipliers on embeddings, scores, layers and logits.
+# Safetensors only: a GGUF file has gate and up apart.
+family tokens
+arch   granitemoe
+
+size layers = num_hidden_layers
+size heads  = num_attention_heads
+size kv     = num_key_value_heads
+size top    = num_experts_per_tok
+size theta  = rope_theta
+size embed  = embedding_multiplier
+size score  = attention_multiplier
+size layer  = residual_multiplier
+size logit  = logits_scaling
+size eos    = eos_token_id
+stop <|end_of_text|> <|endoftext|>
+chat <|start_of_role|>user<|end_of_role|>%s<|end_of_text|>\n<|start_of_role|>assistant<|end_of_role|>
+
+block attention p
+  h = rmsnorm x {p}.input_layernorm.weight
+  q = linear h {p}.self_attn.q_proj.weight
+  k = linear h {p}.self_attn.k_proj.weight
+  v = linear h {p}.self_attn.v_proj.weight
+  q = rope q heads theta
+  k = rope k kv theta
+  a = attend q k v heads kv score
+  a = linear a {p}.self_attn.o_proj.weight
+  a = scale a layer
+  x = add x a
+end
+
+block experts p
+  h = rmsnorm x {p}.post_attention_layernorm.weight
+  s = head h {p}.block_sparse_moe.router.layer.weight
+  s = route s top 1
+  u = experts h s {p}.block_sparse_moe.output_linear.weight {p}.block_sparse_moe.input_linear.weight
+  u = scale u layer
+  x = add x u
+end
+
+program
+  x = embed model.embed_tokens.weight
+  x = scale x embed
+  repeat i layers
+    attention model.layers.{i}
+    experts model.layers.{i}
+  end
+output
+  x = rmsnorm x model.norm.weight
+  logits = head x lm_head.weight|model.embed_tokens.weight
+  logits = scale logits 1/logit
+end

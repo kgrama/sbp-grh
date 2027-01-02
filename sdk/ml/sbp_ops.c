@@ -517,8 +517,40 @@ int sbp_logsoft(sbp_pos temp, sbp_pos *x, int n) {
     return 0;
 }
 
+/* The numbers of up to most words, the one farthest up the line first. */
+typedef struct { int *at, n, most; } front;
+
+/* A step of top_k: word i of x goes after its equals. Farther up is a larger at. */
+static void offer(front *f, const sbp_pos *x, int i) {
+    int j = f->n;
+    while (j > 0 && x[i].at > x[f->at[j - 1]].at) j--;
+    if (j >= f->most) return;
+    if (f->n < f->most) f->n++;
+    memmove(f->at + j + 1, f->at + j, (size_t)(f->n - j - 1) * sizeof *f->at);
+    f->at[j] = i;
+}
+
+int sbp_route(sbp_choice c, sbp_pos *x, int n) {
+    front f = {sbp_grab(c.k, sizeof *f.at), 0, c.k};
+    sbp_pos *p = sbp_grab(n, sizeof *p), one = sbp_put(1, 0);
+    int bad = !f.at || !p;
+    for (int i = 0; i < n && !bad; i++) offer(&f, x, i);
+    for (int i = 0; i < f.n && c.own; i++) p[i] = x[f.at[i]];
+    if (!bad) bad = c.own ? sbp_logsoft(one, p, f.n) : sbp_logsoft(one, x, n);
+    for (int i = 0; i < f.n && !c.own; i++) p[i] = x[f.at[i]];
+    for (int i = 0; i < n && !bad; i++) x[i] = SBP_ZERO_WORD;
+    for (int i = 0; i < f.n && !bad; i++) x[f.at[i]] = p[i];
+    free(f.at);
+    free(p);
+    return bad ? -1 : 0;
+}
+
 sbp_pos sbp_silu(sbp_pos a) { return sbp_shift(a, (int32_t)sx_logsig16(wnum(a))); }
 sbp_pos sbp_gelu(sbp_pos a) { return sbp_shift(a, (int32_t)sx_gelu_pos(wnum(a))); }
+sbp_pos sbp_gelu_tanh(sbp_pos a) { return sbp_shift(a, (int32_t)sx_gelut_pos(wnum(a))); }
+sbp_pos sbp_tanh(sbp_pos a) {
+    return sbp_is_zero(a) ? SBP_ZERO_WORD : settled(sbp_up(a), sx_tanh_pos(sbp_log(a)));
+}
 sbp_pos sbp_sigmoid(sbp_pos a) { return above(sx_logsig16(wnum(a))); }
 sbp_pos sbp_relu(sbp_pos a) { return sbp_up(a) ? a : SBP_ZERO_WORD; }
 sbp_pos sbp_exp(sbp_pos a) { return above(wnum(a)); }

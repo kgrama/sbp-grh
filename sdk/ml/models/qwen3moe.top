@@ -1,0 +1,79 @@
+# Qwen3-MoE: Qwen3 with experts in the layers that have a gate for them.
+family tokens
+arch   qwen3_moe qwen3moe
+
+size layers = num_hidden_layers   | block_count
+size heads  = num_attention_heads | attention.head_count
+size kv     = num_key_value_heads | attention.head_count_kv
+size top    = num_experts_per_tok | expert_used_count
+size own    = norm_topk_prob | 1
+size theta  = rope_theta          | rope.freq_base
+size eos    = eos_token_id        | tokenizer.ggml.eos_token_id
+stop <|im_end|> <|endoftext|>
+chat <|im_start|>user\n%s<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n
+
+gguf token_embd.         = model.embed_tokens.
+gguf output_norm.        = model.norm.
+gguf output.             = lm_head.
+gguf blk.{}.attn_norm.   = model.layers.{}.input_layernorm.
+gguf blk.{}.ffn_norm.    = model.layers.{}.post_attention_layernorm.
+gguf blk.{}.attn_q_norm. = model.layers.{}.self_attn.q_norm.
+gguf blk.{}.attn_k_norm. = model.layers.{}.self_attn.k_norm.
+gguf blk.{}.attn_q.      = model.layers.{}.self_attn.q_proj.
+gguf blk.{}.attn_k.      = model.layers.{}.self_attn.k_proj.
+gguf blk.{}.attn_v.      = model.layers.{}.self_attn.v_proj.
+gguf blk.{}.attn_output. = model.layers.{}.self_attn.o_proj.
+gguf blk.{}.ffn_gate.    = model.layers.{}.mlp.gate_proj.
+gguf blk.{}.ffn_up.      = model.layers.{}.mlp.up_proj.
+gguf blk.{}.ffn_down.    = model.layers.{}.mlp.down_proj.
+gguf blk.{}.ffn_gate_inp.  = model.layers.{}.mlp.gate.
+gguf blk.{}.ffn_gate_exps. = model.layers.{}.mlp.experts.*.gate_proj.
+gguf blk.{}.ffn_up_exps.   = model.layers.{}.mlp.experts.*.up_proj.
+gguf blk.{}.ffn_down_exps. = model.layers.{}.mlp.experts.*.down_proj.
+
+block attention p
+  h = rmsnorm x {p}.input_layernorm.weight
+  q = linear h {p}.self_attn.q_proj.weight
+  k = linear h {p}.self_attn.k_proj.weight
+  v = linear h {p}.self_attn.v_proj.weight
+  q = rmsnorm q {p}.self_attn.q_norm.weight heads
+  k = rmsnorm k {p}.self_attn.k_norm.weight kv
+  q = rope q heads theta
+  k = rope k kv theta
+  a = attend q k v heads kv
+  a = linear a {p}.self_attn.o_proj.weight
+  x = add x a
+end
+
+block experts p
+  h = rmsnorm x {p}.post_attention_layernorm.weight
+  s = head h {p}.mlp.gate.weight
+  s = route s top own
+  u = experts h s {p}.mlp.experts.*.down_proj.weight {p}.mlp.experts.*.gate_proj.weight {p}.mlp.experts.*.up_proj.weight
+  x = add x u
+end
+
+block dense p
+  h = rmsnorm x {p}.post_attention_layernorm.weight
+  g = linear h {p}.mlp.gate_proj.weight
+  u = linear h {p}.mlp.up_proj.weight
+  g = silu g
+  u = mul g u
+  u = linear u {p}.mlp.down_proj.weight
+  x = add x u
+end
+
+program
+  x = embed model.embed_tokens.weight
+  repeat i layers
+    attention model.layers.{i}
+    if model.layers.{i}.mlp.gate.weight
+      experts model.layers.{i}
+    else
+      dense model.layers.{i}
+    end
+  end
+output
+  x = rmsnorm x model.norm.weight
+  logits = head x lm_head.weight|model.embed_tokens.weight
+end

@@ -1,6 +1,6 @@
 /* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
    Copyright (c) 2026 kgrama. No patent license is granted. */
-/* Byte-level BPE tokenizers. */
+/* BPE tokenizers, byte-level ones and those of characters. */
 #ifndef SBP_TOK_H
 #define SBP_TOK_H
 #include <stdint.h>
@@ -8,11 +8,13 @@
 typedef struct { int32_t *slot; uint32_t mask; } sbp_hash;
 
 /* How text is cut before the merges: the pattern of GPT-2, the same with each
-   digit on its own first (SmolLM), or the pattern of Qwen2. */
-typedef enum { SPLIT_GPT2, SPLIT_DIGITS, SPLIT_QWEN2 } sbp_split;
+   digit on its own first (SmolLM), the pattern of Qwen2, or not at all (Gemma):
+   then the vocabulary spells characters as they are, a space as U+2581, and a
+   byte of a character it does not have as <0x..>. */
+typedef enum { SPLIT_GPT2, SPLIT_DIGITS, SPLIT_QWEN2, SPLIT_NONE } sbp_split;
 
 /* str: each token as the vocabulary spells it, a byte as one printable
-   character. merge: "left right", in rank order. special: matched whole in
+   character unless split is SPLIT_NONE. merge: "left right", in rank order. special: matched whole in
    the text, the longest first, and not split. */
 typedef struct {
     int32_t n, nmerge, split;

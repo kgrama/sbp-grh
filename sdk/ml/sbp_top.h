@@ -10,16 +10,21 @@
      gguf   FROM = TO [paired HD]   tensor prefix in a GGUF file -> the name used
                                 here; {} is a number. paired: the rows of each
                                 head of HD were interleaved for rotary pairs
+     A size named bos is the id put before every text, eos one that ends a run.
      stop   TOKEN ...           ends a run
      chat   TEXT                prompt template, %s the user's text, \n a newline;
                                 the first whose leading token exists is used
      block  NAME ARG ... / end  lines to insert where NAME is called
      program / end              OUT = COMPONENT ARG ..., a block call,
-                                repeat I COUNT / end, or output
+                                repeat I COUNT / end, if WEIGHT / else / end,
+                                if KEY=TEXT / else / end,
+                                or output
 
    {..} in a block or the program is an argument, a repeat counter or an
    expression of them. Lines after `output` run only when the result is
-   wanted. A weight is given by tensor name, A|B for the first that exists,
+   wanted. The lines of an if are used if the published model has the weight,
+   those after its else, which may be left out, if not; KEY=TEXT asks if a key
+   of the config holds that text. A weight is given by tensor name, A|B for the first that exists,
    and - for none. Components are listed in sbp_engine.h. */
 #ifndef SBP_TOP_H
 #define SBP_TOP_H
@@ -30,19 +35,26 @@ typedef struct { char *name; double val; } top_num;
 typedef struct { char *from, *to, *pair; } top_alias;
 typedef struct { int line, n; char *arg[TOP_ARGS]; char *out; } top_op; /* arg[0]: component */
 
-/* Finds a config key; nonzero if it exists. */
-typedef struct { int (*find)(void *ctx, const char *key, double *val); void *ctx; } top_keys;
-
+typedef struct sbp_top sbp_top;
+/* find: a config key; nonzero if it exists. has: 1 if the model has a weight of
+   that name, or a key with the text after the = in it, 0 if not, -1 if that cannot be told. */
 typedef struct {
+    int (*find)(void *ctx, const char *key, double *val);
+    void *ctx;
+    int (*has)(void *ctx, const sbp_top *t, const char *name);
+} top_keys;
+
+struct sbp_top {
     char *text, *family, *arch, *stop;
     char *chat[8];
-    top_num *size, *found; /* found: the config keys that were used */
+    top_num *size, *found; /* found: the config keys that were used,
+                              and "has NAME" for each name an if asked for */
     top_alias *alias;
     top_op *op;
     int nsize, nfound, nalias, nop, tail, nchat;
     char **own;            /* every string and the lines, for freeing */
     int nown, bad;
-} sbp_top;
+};
 
 /* A whole file as text, for the caller to free, or NULL. */
 char *sbp_top_read(const char *path);

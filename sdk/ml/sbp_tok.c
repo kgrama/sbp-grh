@@ -2,6 +2,7 @@
    Copyright (c) 2026 kgrama. No patent license is granted. */
 #include "sbp_tok.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -192,13 +193,15 @@ static const char *piece_qwen2(const char *p) {
 
 /* ---- merges ---- */
 
-typedef struct { int32_t at, len; } part;
+/* rank: of the merge with the next part, or -1. */
+typedef struct { int32_t at, len, rank; } part;
 /* A piece of text as the vocabulary spells it, in n parts. */
 typedef struct { char *s; part *w; int n; } piece;
 
 /* Rank of the merge of part i with the next one, or -1. */
 static int rank_of(const sbp_tok *t, const piece *k, int i) {
     char key[1024];
+    if (i < 0 || i + 1 >= k->n) return -1;
     part a = k->w[i], b = k->w[i + 1];
     if (a.len + b.len + 2 > (int)sizeof key) return -1;
     memcpy(key, k->s + a.at, (size_t)a.len);
@@ -209,33 +212,70 @@ static int rank_of(const sbp_tok *t, const piece *k, int i) {
 
 /* Joins the pair of lowest rank until no pair is in the list. */
 static void join(const sbp_tok *t, piece *k) {
+    for (int i = 0; i < k->n; i++) k->w[i].rank = rank_of(t, k, i);
     while (k->n > 1) {
-        int best = -1, rank = 0;
-        for (int i = 0; i + 1 < k->n; i++) {
-            int r = rank_of(t, k, i);
-            if (r >= 0 && (best < 0 || r < rank)) { best = i; rank = r; }
-        }
+        int best = -1;
+        for (int i = 0; i + 1 < k->n; i++)
+            if (k->w[i].rank >= 0 && (best < 0 || k->w[i].rank < k->w[best].rank)) best = i;
         if (best < 0) break;
         k->w[best].len += k->w[best + 1].len;
         memmove(k->w + best + 1, k->w + best + 2, (size_t)(k->n - best - 2) * sizeof *k->w);
         k->n--;
+        k->w[best].rank = rank_of(t, k, best);
+        if (best) k->w[best - 1].rank = rank_of(t, k, best - 1);
+    }
+}
+
+/* Cuts a piece into its bytes, each spelled as its character. */
+static void cut_bytes(piece *k, bytes p) {
+    char *o = k->s;
+    for (k->n = 0; k->n < (int)p.n; k->n++) {
+        part *w = &k->w[k->n];
+        w->at = (int32_t)(o - k->s);
+        o = sbp_put_utf8(o, byte_char((uint8_t)p.s[k->n]));
+        w->len = (int32_t)(o - k->s) - w->at;
+    }
+}
+
+#define SPACE "\xE2\x96\x81" /* U+2581 */
+
+/* Cuts a text into its characters. */
+static void cut_chars(piece *k, bytes p) {
+    int32_t at = 0;
+    for (const char *s = p.s, *end = p.s + p.n; s < end; k->n++) {
+        const char *from = s;
+        next_char(&s);
+        bytes c = *from == ' ' ? (bytes){SPACE, 3} : (bytes){from, (size_t)(s - from)};
+        memcpy(k->s + at, c.s, c.n);
+        k->w[k->n] = (part){at, (int32_t)c.n, -1};
+        at += (int32_t)c.n;
+    }
+}
+
+static void add_id(sbp_ids *out, int id) {
+    if (id >= 0 && out->n < out->cap) out->id[out->n++] = id;
+}
+
+/* The id of a part, or those of its bytes. */
+static void put_part(const sbp_tok *t, bytes p, sbp_ids *out) {
+    int id = token_of(t, p.s, p.n);
+    if (id >= 0 || t->split != SPLIT_NONE) { add_id(out, id); return; }
+    for (size_t i = 0; i < p.n; i++) {
+        char name[8];
+        snprintf(name, sizeof name, "<0x%02X>", (unsigned)(uint8_t)p.s[i]);
+        add_id(out, sbp_tok_id(t, name));
     }
 }
 
 static int encode_piece(const sbp_tok *t, bytes p, sbp_ids *out) {
-    piece k = {sbp_grab(p.n * 2 + 1, 1), sbp_grab(p.n, sizeof *k.w), (int)p.n};
+    piece k = {sbp_grab(p.n * 3 + 1, 1), sbp_grab(p.n, sizeof *k.w), 0};
     int bad = !k.s || !k.w;
-    char *o = k.s;
-    for (int i = 0; i < k.n && !bad; i++) {
-        k.w[i].at = (int32_t)(o - k.s);
-        o = sbp_put_utf8(o, byte_char((uint8_t)p.s[i]));
-        k.w[i].len = (int32_t)(o - k.s) - k.w[i].at;
+    if (!bad) {
+        if (t->split == SPLIT_NONE) cut_chars(&k, p);
+        else cut_bytes(&k, p);
+        join(t, &k);
     }
-    if (!bad) join(t, &k);
-    for (int i = 0; i < k.n && !bad && out->n < out->cap; i++) {
-        int id = token_of(t, k.s + k.w[i].at, (size_t)k.w[i].len);
-        if (id >= 0) out->id[out->n++] = id;
-    }
+    for (int i = 0; i < k.n && !bad; i++) put_part(t, (bytes){k.s + k.w[i].at, (size_t)k.w[i].len}, out);
     free(k.s);
     free(k.w);
     return bad ? -1 : 0;
@@ -256,7 +296,7 @@ static int special_at(const sbp_tok *t, const char *p) {
 /* Text with no special token in it. */
 static int encode_plain(const sbp_tok *t, const char *s, sbp_ids *out) {
     while (*s && out->n < out->cap) {
-        const char *e = t->split == SPLIT_QWEN2 ? piece_qwen2(s) : piece_gpt2(s);
+        const char *e = t->split == SPLIT_NONE ? s + strlen(s) : t->split == SPLIT_QWEN2 ? piece_qwen2(s) : piece_gpt2(s);
         if (encode_piece(t, (bytes){s, (size_t)(e - s)}, out)) return -1;
         s = e;
     }
@@ -292,8 +332,23 @@ int sbp_tok_encode(const sbp_tok *t, const char *text, sbp_ids *out) {
     return bad ? -1 : 0;
 }
 
+/* A token of SPLIT_NONE: a byte's name, or characters with their spaces. */
+static int decode_chars(const char *p, char *out) {
+    unsigned byte;
+    char end;
+    int n = 0;
+    if (strlen(p) == 6 && sscanf(p, "<0x%2X%c", &byte, &end) == 2 && end == '>') { out[0] = (char)byte; return 1; }
+    while (*p && n < SBP_TOKEN_BYTES) {
+        int space = !strncmp(p, SPACE, 3);
+        out[n++] = space ? ' ' : *p;
+        p += space ? 3 : 1;
+    }
+    return n;
+}
+
 int sbp_tok_decode(const sbp_tok *t, int id, char *out) {
     if (id < 0 || id >= t->n) return 0;
+    if (t->split == SPLIT_NONE && !t->special[id]) return decode_chars(t->str[id], out);
     const char *p = t->str[id];
     int n = 0;
     while (*p && n <= SBP_TOKEN_BYTES - 4) {

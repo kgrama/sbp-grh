@@ -24,8 +24,8 @@ CALL["b_not"] = BOOL
 ROOTS = """sbp4 sbp8 sbp16 q11 zero nan bad disp16 up16 wput wneg wmul wadd sum16 dif16 ln16 exp16
 of_bin shift_of divide rim_code line_disp shift_code shift_at misses qcode lift lift_at wshift acc_add anum gAP lN2 dEPTH rEACH
 delta swell span bpos bscale halvings near mput doublings brought back_pos top_of far rated x_far
-lsum16 logsig16 unlog wnum rms_pos wsilu rdiv soft_pos gelu_pos wexp wsoftplus
-wgelu wsigmoid wrelu sstep axpby""".split()
+lsum16 logsig16 unlog wnum rms_pos wsilu rdiv soft_pos gelu_pos gelut_pos tanh_pos wexp wsoftplus
+wgelu wgelut wtanh wsigmoid wrelu sstep axpby""".split()
 
 PROLOGUE = """/* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
    Copyright (c) 2026 kgrama. No patent license is granted.

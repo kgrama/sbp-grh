@@ -57,11 +57,13 @@ static sbp_ids encode(const sbp_model *m, const options *o) {
     sbp_ids ids = {NULL, 0, 0};
     const char *c = o->chat ? template_of(m) : "%s", *at = c ? strstr(c, "%s") : NULL;
     if (!at) { fail("the model file has no chat line for this tokenizer"); return ids; }
-    size_t len = strlen(c) + strlen(o->text) + 1;
+    size_t len = strlen(c) + strlen(o->text) + 2;
+    double first = sbp_top_eval(&m->top, "bos");
     if (len > INT32_MAX) { fail("the text is too long"); return ids; }
     char *t = sbp_grab(len, 1);
     ids = (sbp_ids){sbp_grab(len, sizeof *ids.id), 0, (int)len};
     if (t) snprintf(t, len, "%.*s%s%s", (int)(at - c), c, o->text, at + 2);
+    if (ids.id && first >= 0) ids.id[ids.n++] = (int32_t)first;
     if (!t || !ids.id || sbp_tok_encode(&m->tok, t, &ids)) { free(ids.id); ids.id = NULL; }
     free(t);
     return ids;

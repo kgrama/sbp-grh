@@ -29,11 +29,12 @@ static int st_tensor(sbp_src *s, const json *e, src_map data) {
     if (!t) return -1;
     snprintf(t->name, sizeof t->name, "%s", e->key);
     /* The first dimension counts the rows, the rest make one. */
-    t->rows = t->cols = 1;
+    t->rows = t->cols = t->inner = 1;
     for (const json *d = shape->child; d; d = d->next) {
         if (!json_whole(d, (double)SRC_MOST, &len) || len < 1 || len > SRC_MOST / (t->rows * t->cols)) return -1;
         if (d == shape->child && d->next) t->rows = len;
         else t->cols *= len;
+        t->inner = len;
     }
     t->type = !strcmp(type->str, "F32") ? SRC_F32 : !strcmp(type->str, "F16") ? SRC_F16
             : !strcmp(type->str, "BF16") ? SRC_BF16 : SRC_OTHER;
@@ -117,6 +118,18 @@ static int split_rule(const json *pre) {
     return re && re->kind == J_STR && !strcmp(re->str, QWEN2_PATTERN) ? SPLIT_QWEN2 : -1;
 }
 
+static int text_is(const json *j, const char *want) { return j && j->kind == J_STR && !strcmp(j->str, want); }
+
+/* Gemma: every space becomes U+2581, which leaves the pre_tokenizer nothing to
+   split, and bytes have tokens of their own. */
+static int whole_text(const json *j) {
+    const json *n = json_get(j, "normalizer"), *pre = json_get(j, "pre_tokenizer");
+    return text_is(json_get(n, "type"), "Replace") && text_is(json_get(json_get(n, "pattern"), "String"), " ")
+           && text_is(json_get(n, "content"), "\xE2\x96\x81") && text_is(json_get(pre, "type"), "Split")
+           && text_is(json_get(json_get(pre, "pattern"), "String"), " ")
+           && json_num(json_get(j, "model"), "byte_fallback", 0);
+}
+
 static int exists(const char *dir, const char *name) {
     char path[4096];
     struct stat st;
@@ -179,7 +192,7 @@ static int hf_tokenizer(sbp_src *s, const char *dir) {
     json *j = read_json(dir, "tokenizer.json");
     const json *model = json_get(j, "model"), *vocab = json_get(model, "vocab");
     const json *merges = json_get(model, "merges"), *added = json_get(j, "added_tokens");
-    int rule = split_rule(json_get(j, "pre_tokenizer")), bad;
+    int rule = whole_text(j) ? SPLIT_NONE : split_rule(json_get(j, "pre_tokenizer")), bad;
     int64_t n = vocab && vocab->kind == J_OBJ ? count_ids(vocab, added) : -1;
     if (n < 0 || !merges || merges->kind != J_ARR || rule < 0)
         bad = src_fail(dir, "tokenizer.json is not BPE with plain ids and a split rule this program knows");

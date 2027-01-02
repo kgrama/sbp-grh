@@ -100,11 +100,13 @@ static const json *walk(const json *j, const char *path) {
     return j;
 }
 
+static int is_number(const json *j) { return j && (j->kind == J_NUM || j->kind == J_BOOL); }
+
 int sbp_src_key(void *src, const char *key, double *val) {
     const sbp_src *s = src;
     const json *j = walk(s->config, key);
-    if (!j || j->kind != J_NUM) j = walk(s->sched, key);
-    if (j && j->kind == J_NUM) { *val = j->num; return 1; }
+    if (!is_number(j)) j = walk(s->sched, key);
+    if (is_number(j)) { *val = j->num; return 1; }
     size_t n = strlen(s->arch);
     for (int i = 0; i < s->nkey; i++) {
         const char *k = s->key[i].name;
@@ -150,7 +152,8 @@ static int set_pair(src_tensor *t, double pair) {
 }
 
 int sbp_src_rename(sbp_src *s, const sbp_top *top) {
-    if (s->config) return 0;
+    if (s->config || s->renamed) return 0;
+    s->renamed = 1;
     for (int i = 0; i < s->n; i++) {
         src_tensor *t = &s->tensor[i];
         int k = 0;
@@ -165,6 +168,60 @@ const src_tensor *sbp_src_get(const sbp_src *s, const char *name) {
     for (int i = 0; i < s->n; i++)
         if (!strcmp(s->tensor[i].name, name)) return &s->tensor[i];
     return NULL;
+}
+
+/* The tensor of expert e, or NULL. */
+static const src_tensor *expert(const sbp_src *s, const char *name, int e) {
+    char one[256];
+    const char *star = strchr(name, '*');
+    if (!star) return NULL;
+    int n = snprintf(one, sizeof one, "%.*s%d%s", (int)(star - name), name, e, star + 1);
+    return n < (int)sizeof one ? sbp_src_get(s, one) : NULL;
+}
+
+/* Whether the key before the = holds the text after it. */
+static int key_is(const sbp_src *s, const char *name, const char *eq) {
+    char key[256];
+    if (snprintf(key, sizeof key, "%.*s", (int)(eq - name), name) >= (int)sizeof key) return 0;
+    const json *j = walk(s->config, key);
+    return j && j->kind == J_STR && !strcmp(j->str, eq + 1);
+}
+
+int sbp_src_has(void *src, const sbp_top *top, const char *name) {
+    const char *eq = strchr(name, '=');
+    if (eq) return key_is(src, name, eq);
+    if (sbp_src_rename(src, top)) return -1;
+    return sbp_src_get(src, name) || expert(src, name, 0);
+}
+
+static int same_shape(const src_tensor *a, const src_tensor *b) {
+    return a->rows == b->rows && a->cols == b->cols && a->type == b->type;
+}
+
+/* Adds a copy of t to the stack. */
+static int pile(src_stack *o, const src_tensor *t) {
+    if (o->n && !same_shape(t, o->part)) return -1;
+    src_tensor *list = sbp_more(o->part, o->n, sizeof *list);
+    if (!list) return -1;
+    o->part = list;
+    list[o->n++] = *t;
+    return 0;
+}
+
+int sbp_src_experts(const sbp_src *s, const char *name, src_stack *out) {
+    const src_tensor *whole = sbp_src_get(s, name), *t;
+    *out = (src_stack){NULL, 0, 0};
+    int bad = whole && whole->rows > SBP_DIM_MAX;
+    if (whole && !bad && !(bad = pile(out, whole))) {
+        out->part->rows = whole->rows * whole->cols / whole->inner;
+        out->part->cols = whole->inner;
+    }
+    while (!whole && !bad && (t = expert(s, name, out->n))) bad = pile(out, t);
+    out->all = whole ? (int)whole->rows : out->n;
+    if (!bad) return 0;
+    free(out->part);
+    *out = (src_stack){NULL, 0, 0};
+    return src_fail(name, "the experts differ in shape, or there is no memory");
 }
 
 /* Exponent and mantissa bits of an IEEE type. */

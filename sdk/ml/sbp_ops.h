@@ -1,7 +1,7 @@
 /* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
    Copyright (c) 2026 kgrama. No patent license is granted. */
 /* Array loops over the Rocq-extracted word operations (sbp_rebase.h). Each
-   function names the definition of engine/P12G to P12K it runs. */
+   function names the definition of engine/P12G to P12L it runs. */
 #ifndef SBP_OPS_H
 #define SBP_OPS_H
 #include <stddef.h>
@@ -114,6 +114,10 @@ sbp_pos sbp_shift(sbp_pos a, int32_t by);
 sbp_pos sbp_silu(sbp_pos a);
 /* wgelu */
 sbp_pos sbp_gelu(sbp_pos a);
+/* wgelut */
+sbp_pos sbp_gelu_tanh(sbp_pos a);
+/* wtanh: the side stays, the position moves. */
+sbp_pos sbp_tanh(sbp_pos a);
 /* wsigmoid */
 sbp_pos sbp_sigmoid(sbp_pos a);
 /* wrelu */
@@ -126,6 +130,11 @@ sbp_pos sbp_softplus(sbp_pos a);
 int sbp_norm(sbp_pos *x, int n);
 /* wsoft: x becomes the log probabilities of temp * x, 2048 to a neper. */
 int sbp_logsoft(sbp_pos temp, sbp_pos *x, int n);
+/* Which experts a token takes: the k of the largest logits. own: their weights
+   add up to one, a softmax of theirs alone; else it is of all logits. */
+typedef struct { int k, own; } sbp_choice;
+/* route (P12L) at temperature 1: logits become weights, zero for the rest. */
+int sbp_route(sbp_choice c, sbp_pos *x, int n);
 /* wcenter: x less its mean. */
 int sbp_center(sbp_pos *x, int n);
 /* sstep: the state entry s after the next input. */

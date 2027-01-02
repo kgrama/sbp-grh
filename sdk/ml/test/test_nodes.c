@@ -59,8 +59,8 @@ static void test_linear(int kind, sbp_sum sum) {
     static rig r;
     static double w[11 * 70], b[11], y[6 * 11];
     EXPECT(!test_model(&r.m, TOP("x = image 2 3 70\ny = linear x w b\n")));
-    test_weight(&r.m, (sbp_weight){"w", kind, 11, 70, {0}, NULL}, w);
-    test_weight(&r.m, (sbp_weight){"b", 16, 11, 1, {0}, NULL}, b);
+    test_weight(&r.m, (sbp_weight){"w", kind, 11, 70, {0}, NULL, 0}, w);
+    test_weight(&r.m, (sbp_weight){"b", 16, 11, 1, {0}, NULL, 0}, b);
     if (start(&r, (sbp_setup){1, sum})) {
         for (int i = 0; i < 6 * 11; i++) {
             y[i] = b[i % 11];
@@ -71,6 +71,7 @@ static void test_linear(int kind, sbp_sum sum) {
     stop(&r);
 }
 
+static double gelu_tanh(double x) { return x * (1 + tanh(sqrt(M_2_PI) * (x + 0.044715 * x * x * x))) / 2; }
 static double silu(double x) { return x / (1 + exp(-x)); }
 static double relu(double x) { return x > 0 ? x : 0; }
 static double sigmoid(double x) { return 1 / (1 + exp(-x)); }
@@ -78,7 +79,7 @@ static double softplus(double x) { return log1p(exp(x)); }
 
 static void test_entries(void) {
     static const struct { const char *name; double (*f)(double); } op[] = {
-        {"silu", silu}, {"relu", relu}, {"sigmoid", sigmoid}, {"softplus", softplus}, {"exp", exp}};
+        {"silu", silu}, {"relu", relu}, {"tanh", tanh}, {"gelu_tanh", gelu_tanh}, {"sigmoid", sigmoid}, {"softplus", softplus}, {"exp", exp}};
     for (size_t k = 0; k < sizeof op / sizeof *op; k++) {
         static rig r;
         static double y[120];
@@ -104,8 +105,8 @@ static void test_norms(void) {
     static rig r;
     static double g[24], b[24], y[72], t[72];
     EXPECT(!test_model(&r.m, TOP("x = image 1 3 24\na = layernorm x g b\ny = mul a a\nz = slice y 2 20\nq = scale z 0.5\n")));
-    test_weight(&r.m, (sbp_weight){"g", 16, 24, 1, {0}, NULL}, g);
-    test_weight(&r.m, (sbp_weight){"b", 16, 24, 1, {0}, NULL}, b);
+    test_weight(&r.m, (sbp_weight){"g", 16, 24, 1, {0}, NULL, 0}, g);
+    test_weight(&r.m, (sbp_weight){"b", 16, 24, 1, {0}, NULL, 0}, b);
     if (start(&r, (sbp_setup){1, 0})) {
         for (int i = 0; i < 72; i++) t[i] = r.x[i];
         for (int k = 0; k < 3; k++) normed(t + k * 24, 24, 1);
@@ -118,8 +119,8 @@ static void test_norms(void) {
     }
     stop(&r);
     EXPECT(!test_model(&r.m, TOP("x = image 2 3 24\ny = groupnorm x g b 4\n")));
-    test_weight(&r.m, (sbp_weight){"g", 16, 24, 1, {0}, NULL}, g);
-    test_weight(&r.m, (sbp_weight){"b", 16, 24, 1, {0}, NULL}, b);
+    test_weight(&r.m, (sbp_weight){"g", 16, 24, 1, {0}, NULL, 0}, g);
+    test_weight(&r.m, (sbp_weight){"b", 16, 24, 1, {0}, NULL, 0}, b);
     if (start(&r, (sbp_setup){1, 0})) {
         static double all[144], u[36];
         for (int k = 0; k < 4; k++) {
@@ -148,7 +149,7 @@ static void test_conv(void) {
     static rig r;
     static double w[5 * 36], y[2 * 3 * 4 * 2 * 5];
     EXPECT(!test_model(&r.m, TOP("x = image 6 7 4\na = conv x w - 3 2 1 1\ny = up2 a\n")));
-    test_weight(&r.m, (sbp_weight){"w", 8, 5, 36, {0}, NULL}, w);
+    test_weight(&r.m, (sbp_weight){"w", 8, 5, 36, {0}, NULL, 0}, w);
     if (start(&r, (sbp_setup){1, 0})) {
         const sbp_reg *o = sbp_engine_out(&r.e);
         EXPECT(o->h == 6 && o->w == 8 && o->c == 5);
@@ -161,14 +162,14 @@ static void test_conv(void) {
 /* ---- tokens and states ---- */
 
 /* Softmax attention of one query over n rows of c numbers. */
-typedef struct { const double *q, *k, *v; int n, c; } ask;
+typedef struct { const double *q, *k, *v; int n, c; double scale; } ask;
 
 static void attention(ask a, double *out) {
     double p[16], sum = 0;
     for (int i = 0; i < a.n; i++) {
         p[i] = 0;
         for (int j = 0; j < a.c; j++) p[i] += a.q[j] * a.k[i * a.c + j];
-        sum += p[i] = exp(p[i] / sqrt(a.c));
+        sum += p[i] = exp(p[i] * a.scale);
     }
     for (int j = 0; j < a.c; j++) {
         out[j] = 0;
@@ -188,7 +189,7 @@ static void test_attend_all(void) {
     if (start(&r, (sbp_setup){1, 0})) {
         for (int k = 0; k < 10; k++) {
             head_of(r.x + k % 2 * 6, 5, h);
-            attention((ask){h + k / 2 * 6, h, h, 5, 6}, o);
+            attention((ask){h + k / 2 * 6, h, h, 5, 6, 1 / sqrt(6)}, o);
             memcpy(y + k / 2 * 12 + k % 2 * 6, o, sizeof o);
         }
         near("attend_all", &r, y, 0.04);
@@ -205,10 +206,13 @@ static void turn(const double *x, int pos, double *out) {
     }
 }
 
-static void test_attend(void) {
+/* scale 0: 1 / sqrt of the head size. */
+static void test_attend(double scale) {
     static rig r;
     static double k[7 * 12], v[7 * 12], y[12], hk[42], hv[42];
-    EXPECT(!test_model(&r.m, TOP("x = image 1 1 12\nt = rope x 2 100\ny = attend t t x 2 2\n")));
+    char top[160];
+    snprintf(top, sizeof top, TOP("x = image 1 1 12\nt = rope x 2 100\ny = attend t t x 2 2%s\n"), scale ? " 0.3" : "");
+    EXPECT(!test_model(&r.m, top));
     if (start(&r, (sbp_setup){7, 0})) {
         for (int p = 0; p < 7; p++) {
             new_input(&r, 2);
@@ -220,11 +224,38 @@ static void test_attend(void) {
         for (int h = 0; h < 2; h++) {
             head_of(k + h * 6, 7, hk);
             head_of(v + h * 6, 7, hv);
-            attention((ask){hk + 36, hk, hv, 7, 6}, y + h * 6);
+            attention((ask){hk + 36, hk, hv, 7, 6, scale ? scale : 1 / sqrt(6)}, y + h * 6);
         }
         near("rope attend", &r, y, 0.06);
         r.e.pos = 7;
         EXPECT(sbp_engine_run(&r.e, 1)); /* no room for an eighth token */
+    }
+    stop(&r);
+}
+
+/* The window: after 7 tokens the last 3 count. Half of each head turns. */
+static void test_window(void) {
+    static rig r;
+    static double k[7 * 12], h[7 * 6], y[12], t[12], g[12];
+    EXPECT(!test_model(&r.m, TOP("x = image 1 1 12\nt = rope x 2 100 0.5\na = attend t t x 2 2 0.5 3\ny = gain a g\n")));
+    test_weight(&r.m, (sbp_weight){"g", 16, 1, 12, {0}, NULL, 0}, g);
+    static double v[7 * 12], hv[7 * 6];
+    if (start(&r, (sbp_setup){7, 0})) {
+        for (int p = 0; p < 7; p++) {
+            new_input(&r, 2);
+            r.e.pos = p;
+            turn(r.x, p, t);
+            for (int i = 0; i < 12; i++) k[p * 12 + i] = i % 3 < 1 ? t[i] : r.x[i];
+            memcpy(v + p * 12, r.x, 12 * sizeof *v);
+            if (p < 6) EXPECT(!sbp_engine_run(&r.e, 1));
+        }
+        for (int j = 0; j < 2; j++) {
+            head_of(k + j * 6, 7, h);
+            head_of(v + j * 6, 7, hv);
+            attention((ask){h + 36, h + 24, hv + 24, 3, 6, 0.5}, y + j * 6);
+        }
+        for (int i = 0; i < 12; i++) y[i] *= g[i];
+        near("window, part, gain", &r, y, 0.06);
     }
     stop(&r);
 }
@@ -234,9 +265,9 @@ static void test_state(void) {
     static double w[8 * 3], past[8 * 3], a[8 * 4], g[8], s[8 * 4], y[8];
     EXPECT(!test_model(&r.m, TOP("i = image 1 1 24\nx = slice i 0 8\nd = slice i 8 8\nt = sigmoid d\nb = slice i 16 4\nc = slice i 20 4\n"
                                  "k = shortconv x w -\ny = scan k t b c a g\n")));
-    test_weight(&r.m, (sbp_weight){"w", 16, 8, 3, {0}, NULL}, w);
-    test_weight(&r.m, (sbp_weight){"a", 16, 8, 4, {0}, NULL}, a);
-    test_weight(&r.m, (sbp_weight){"g", 16, 8, 1, {0}, NULL}, g);
+    test_weight(&r.m, (sbp_weight){"w", 16, 8, 3, {0}, NULL, 0}, w);
+    test_weight(&r.m, (sbp_weight){"a", 16, 8, 4, {0}, NULL, 0}, a);
+    test_weight(&r.m, (sbp_weight){"g", 16, 8, 1, {0}, NULL, 0}, g);
     int ok = start(&r, (sbp_setup){1, 0});
     for (int step = 0; step < 5 && ok; step++) {
         new_input(&r, 2);
@@ -260,7 +291,7 @@ static void test_embed(void) {
     static rig r;
     static double w[9 * 20];
     EXPECT(!test_model(&r.m, TOP("x = embed w\ny = head x w\n")));
-    test_weight(&r.m, (sbp_weight){"w", 8, 9, 20, {0}, NULL}, w);
+    test_weight(&r.m, (sbp_weight){"w", 8, 9, 20, {0}, NULL, 0}, w);
     if (start(&r, (sbp_setup){1, 0})) {
         static double y[9];
         for (int i = 0; i < 9; i++) for (int k = 0; k < 20; k++) y[i] += w[i * 20 + k] * w[8 * 20 + k];
@@ -274,6 +305,87 @@ static void test_embed(void) {
     stop(&r);
 }
 
+/* ---- mixture of experts ---- */
+
+enum { ALL = 5, IN = 12, MID = 13, OUT = 6 }; /* experts, and the sizes of each */
+static double down[ALL * OUT * MID], gate[ALL * MID * IN], up[ALL * MID * IN];
+
+/* Weights of the two largest of five logits. */
+static void two_of(const double *x, int own, double *s) {
+    int a = 0, b = -1;
+    double all = 0, two;
+    for (int i = 1; i < ALL; i++) if (x[i] > x[a]) a = i;
+    for (int i = 0; i < ALL; i++) if (i != a && (b < 0 || x[i] > x[b])) b = i;
+    for (int i = 0; i < ALL; i++) { all += exp(x[i]); s[i] = 0; }
+    two = exp(x[a]) + exp(x[b]);
+    s[a] = exp(x[a]) / (own ? two : all);
+    s[b] = exp(x[b]) / (own ? two : all);
+}
+
+static double row_times(const double *w, const double *x, int n) {
+    double y = 0;
+    for (int i = 0; i < n; i++) y += w[i] * x[i];
+    return y;
+}
+
+/* Adds s times expert e of x to y. */
+static double (*bend)(double) = silu;
+static void add_expert(int e, double s, const double *x, double *y) {
+    double h[MID];
+    for (int i = 0; i < MID; i++) {
+        int r = (e * MID + i) * IN;
+        h[i] = bend(row_times(gate + r, x, IN)) * row_times(up + r, x, IN);
+    }
+    for (int i = 0; i < OUT; i++) y[i] += s * row_times(down + (e * OUT + i) * MID, h, MID);
+}
+
+static void test_experts(int own) {
+    static rig r;
+    double y[3 * OUT] = {0}, s[ALL];
+    char top[256];
+    snprintf(top, sizeof top, TOP("i = image 1 3 17\nx = slice i 0 12\nl = slice i 12 5\ns = route l 2 %d\ny = experts x s d g u\n"), own);
+    EXPECT(!test_model(&r.m, top));
+    test_weight(&r.m, (sbp_weight){"d", 8, ALL * OUT, MID, {0}, NULL, ALL}, down);
+    test_weight(&r.m, (sbp_weight){"g", 8, ALL * MID, IN, {0}, NULL, ALL}, gate);
+    test_weight(&r.m, (sbp_weight){"u", 8, ALL * MID, IN, {0}, NULL, ALL}, up);
+    if (start(&r, (sbp_setup){1, 0})) {
+        for (int k = 0; k < 3 * ALL; k++) {
+            two_of(r.x + k / ALL * 17 + IN, own, s);
+            add_expert(k % ALL, s[k % ALL], r.x + k / ALL * 17, y + k / ALL * OUT);
+        }
+        near(own ? "experts, own softmax" : "experts, whole softmax", &r, y, 0.04);
+    }
+    stop(&r);
+}
+
+/* Gate and up in one matrix, all experts running; then one channel for all. */
+static void test_experts_joined(int gelu) {
+    char top[256];
+    bend = gelu ? gelu_tanh : silu;
+    static rig r;
+    static double both[2 * ALL * MID * IN];
+    double y[8 * OUT] = {0};
+    snprintf(top, sizeof top, TOP("i = image 1 8 18\nx = slice i 0 12\nl = slice i 12 5\nz = slice i 17 1\ns = route l 5 1\nu = experts%s x s d g\ny = mul u z\n"), gelu ? "_gelu" : "");
+    EXPECT(!test_model(&r.m, top));
+    test_weight(&r.m, (sbp_weight){"d", 4, ALL * OUT, MID, {0}, NULL, ALL}, down);
+    test_weight(&r.m, (sbp_weight){"g", 4, ALL * 2 * MID, IN, {0}, NULL, ALL}, both);
+    for (int i = 0; i < ALL * MID * IN; i++) {
+        int from = i / (MID * IN) * MID * IN + i;
+        gate[i] = both[from];
+        up[i] = both[from + MID * IN];
+    }
+    if (start(&r, (sbp_setup){1, 0})) {
+        for (int k = 0; k < 8; k++) {
+            const double *x = r.x + k * 18;
+            double sum = 0;
+            for (int i = 0; i < ALL; i++) sum += exp(x[IN + i]);
+            for (int i = 0; i < ALL; i++) add_expert(i, x[17] * exp(x[IN + i]) / sum, x, y + k * OUT);
+        }
+        near(gelu ? "experts, gelu" : "experts, gate with up", &r, y, 0.04);
+    }
+    stop(&r);
+}
+
 /* ---- programs that must be refused ---- */
 
 static void test_refused(void) {
@@ -283,15 +395,19 @@ static void test_refused(void) {
         "x = image 1 1 5\ny = conv x w - 1 0 0 0\n", "x = image 1 1 5\ny = conv x w - 1 1 -1 0\n", "x = image 1 1 5\ny = slice x 3 3\n", "x = image 1 1 5\ny = slice x 1000000000 1000000000\n",
         "x = image 1 1 6\ny = rope x 4 100\n", "x = image 1 1 6\ny = rope x 1 0\n", "x = image 1 2 6\ny = rope x 1 100\n", "x = image 1 1 6\ny = attend x x x 0 1\n",
         "x = image 1 2 6\ny = attend x x x 1 1\n", "x = image 1 1 5\ny = groupnorm x - - 2\n", "x = image 1 1 5\nz = image 1 1 5\ny = scale z 1/0\n", "x = timestep 3 0\n",
-        "x = image 1 1 5\nz = slice x 0 4\ny = add x z\n"};
+        "x = image 1 1 5\nz = slice x 0 4\ny = add x z\n", "x = image 1 1 5\ny = route x 6 1\n", "x = image 1 1 5\ny = route x 0 1\n",
+        "x = image 1 1 5\ny = route x 2 2\n", "x = image 1 1 5\ny = experts x x w w w\n", "x = image 1 1 5\ns = slice x 0 3\ny = experts x s w w w\n",
+        "x = image 1 1 5\ny = linear x p\n", "x = image 1 1 4\ny = gain x g\n", "x = image 1 1 5\ny = gain x -\n", "x = image 1 1 6\ny = rope x 1 100 2\n",
+        "x = image 1 1 6\ny = attend x x x 1 1 1 -1\n", "x = image 1 1 5\ns = slice x 0 3\ny = experts x s p p p\n", "x = image 1 1 5\ns = slice x 0 2\ny = experts x s p p p\n"};
     for (size_t i = 0; i < sizeof bad / sizeof *bad; i++) {
         sbp_model m;
         sbp_engine e;
         char top[512];
         snprintf(top, sizeof top, TOP("%s"), bad[i]);
         int ready = !test_model(&m, top);
-        test_weight(&m, (sbp_weight){"w", 4, 3, 5, {0}, NULL}, NULL);
-        test_weight(&m, (sbp_weight){"g", 16, 1, 5, {0}, NULL}, NULL);
+        test_weight(&m, (sbp_weight){"w", 4, 3, 5, {0}, NULL, 0}, NULL);
+        test_weight(&m, (sbp_weight){"p", 4, 6, 5, {0}, NULL, 2}, NULL);
+        test_weight(&m, (sbp_weight){"g", 16, 1, 5, {0}, NULL, 0}, NULL);
         int opened = ready && !sbp_engine_open(&e, &m, (sbp_setup){1, 0});
         if (!EXPECT(!opened)) { printf("  the program was %s", bad[i]); sbp_engine_close(&e); }
         sbp_model_free(&m);
@@ -323,9 +439,15 @@ int main(int argc, char **argv) {
     test_norms();
     test_conv();
     test_attend_all();
-    test_attend();
+    test_attend(0);
+    test_attend(0.3);
+    test_window();
     test_state();
     test_embed();
+    test_experts(1);
+    test_experts(0);
+    test_experts_joined(0);
+    test_experts_joined(1);
     test_refused();
     test_ends();
     return test_done("nodes");

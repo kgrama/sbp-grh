@@ -52,7 +52,7 @@ static char *keep(sbp_top *t, const char *s, size_t n) {
     return t->own[t->nown++] = d;
 }
 
-/* ---- expressions: + - * / ( ), numbers, names ---- */
+/* ---- expressions: + - * / ( ) sqrt( ), numbers, names ---- */
 
 typedef struct { const sbp_top *t; const scope *s; const char *p; int depth; } expr;
 
@@ -98,6 +98,10 @@ static double atom(expr *e) {
     }
     const char *q = e->p;
     while (isalnum((unsigned char)*q) || *q == '_') q++;
+    if (*q == '(' && is_name("sqrt", e->p, (size_t)(q - e->p))) {
+        e->p = q + 1;
+        return sqrt(inner(e, '('));
+    }
     double v = q > e->p ? named(e, e->p, (size_t)(q - e->p)) : NAN;
     e->p = q;
     return v;
@@ -168,11 +172,28 @@ static char *rest(sbp_top *t, const char *line) {
 static int closing(const reader *r, int from) {
     int depth = 1;
     for (int i = from + 1; i < r->n; i++) {
-        depth += is(r->line[i], "repeat") || is(r->line[i], "block") || is(r->line[i], "program");
+        depth += is(r->line[i], "repeat") || is(r->line[i], "block") || is(r->line[i], "program") || is(r->line[i], "if");
         depth -= is(r->line[i], "end");
         if (!depth) return i;
     }
     return -1;
+}
+
+/* The else of the if on line `from`, or its end. */
+static int otherwise(const reader *r, int from, int end) {
+    for (int i = from + 1; i < end; i++) {
+        if (is(r->line[i], "else")) return i;
+        if (is(r->line[i], "repeat") || is(r->line[i], "if")) i = closing(r, i);
+    }
+    return end;
+}
+
+/* Keeps what was asked of the model, for when its file is read again. */
+static void note(sbp_top *t, top_num fact) {
+    top_num *list = sbp_more(t->found, t->nfound, sizeof *list);
+    if (!list) { t->bad = 1; return; }
+    t->found = list;
+    list[t->nfound++] = fact;
 }
 
 /* ---- {..} in a word ---- */
@@ -259,6 +280,35 @@ static int repeat(reader *r, const words *w, range at) {
     return end;
 }
 
+/* 1 if the model has a weight of one of the names A|B, 0 if not, -1 if that
+   cannot be told. */
+static int has_any(reader *r, const char *names) {
+    int has = 0;
+    for (const char *p = names; !has;) {
+        char key[256] = "has ";
+        size_t n = strcspn(p, "|");
+        if (!r->keys.has || n >= sizeof key - 4) return -1;
+        memcpy(key + 4, p, n);
+        has = r->keys.has(r->keys.ctx, r->t, key + 4);
+        if (has >= 0) note(r->t, (top_num){keep(r->t, key, n + 4), has});
+        if (!p[n]) break;
+        p += n + 1;
+    }
+    return has;
+}
+
+/* The if on line at.from; returns the line of its end. */
+static int choose(reader *r, const words *w, range at) {
+    int end = closing(r, at.from), has = end < 0 || w->n != 2 ? -1 : has_any(r, w->w[1]);
+    if (has < 0) {
+        complain(r->t, at.from, "if WEIGHT or KEY=TEXT .. else .. end, of a model that can be asked");
+        return at.to;
+    }
+    int mid = otherwise(r, at.from, end);
+    expand(r, has ? (range){at.from + 1, mid, at.depth + 1, at.s} : (range){mid + 1, end, at.depth + 1, at.s});
+    return end;
+}
+
 static void add_op(sbp_top *t, const words *w, int line) {
     if (w->n < 3 || strcmp(w->w[1], "=")) {
         complain(t, line, "no block %s, and not OUT = COMPONENT ..", w->w[0]);
@@ -284,6 +334,7 @@ static int expand_line(reader *r, range at) {
     }
     if (!w.n || t->bad) return at.from;
     if (!strcmp(w.w[0], "repeat")) return repeat(r, &w, at);
+    if (!strcmp(w.w[0], "if")) return choose(r, &w, at);
     if (!strcmp(w.w[0], "output") && w.n == 1) { t->tail = t->nop; return at.from; }
     if (block_of(r, &w)) call(r, &w, at);
     else add_op(t, &w, at.from);
@@ -306,10 +357,7 @@ static double size_value(reader *r, char *a) {
     double v = NAN;
     words w = split(t, a);
     if (w.n == 1 && r->keys.find(r->keys.ctx, w.w[0], &v)) {
-        top_num *list = sbp_more(t->found, t->nfound, sizeof *list);
-        if (!list) { t->bad = 1; return NAN; }
-        t->found = list;
-        list[t->nfound++] = (top_num){w.w[0], v};
+        note(t, (top_num){w.w[0], v});
         return v;
     }
     for (size_t k = strlen(a); k && isspace((unsigned char)a[k - 1]); k--) a[k - 1] = 0;
@@ -321,8 +369,8 @@ static void add_size(reader *r, int at) {
     sbp_top *t = r->t;
     char *text = rest(t, r->line[at]), *eq = strchr(text, '='), *save = NULL;
     if (!eq) { complain(t, at, "size NAME = KEY | EXPRESSION"); return; }
-    char *name = strtok_r(keep(t, text, (size_t)(eq - text)), " \t", &save), *note = strchr(eq, '#');
-    if (note) *note = 0;
+    char *name = strtok_r(keep(t, text, (size_t)(eq - text)), " \t", &save), *mark = strchr(eq, '#');
+    if (mark) *mark = 0;
     double v = NAN;
     for (char *a = strtok_r(eq + 1, "|", &save); a && isnan(v); a = strtok_r(NULL, "|", &save)) v = size_value(r, a);
     if (isnan(v) || !name) { complain(t, at, "the model's config does not give size %s", name ? name : ""); return; }

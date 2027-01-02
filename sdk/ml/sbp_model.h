@@ -9,12 +9,14 @@
 #include "sbp_top.h"
 
 /* kind 4 or 8: a matrix of SBP4 or SBP8 codes. kind 16: rows * cols SBP16
-   words in w. */
+   words in w. parts: 0, or a matrix of that many experts, one below the other,
+   each from a new group of eight rows of m; rows counts those of all experts. */
 typedef struct {
     char *name;
     int32_t kind, rows, cols;
     sbp_mat m;
     sbp_pos *w;
+    int32_t parts;
 } sbp_weight;
 
 typedef struct {
@@ -26,6 +28,15 @@ typedef struct {
 
 /* Entries of a weight. */
 static inline int64_t sbp_count(const sbp_weight *w) { return (int64_t)w->rows * w->cols; }
+
+/* Makes room for the codes of a weight. 0 on success. */
+int sbp_weight_alloc(sbp_weight *w);
+/* The row of a weight that row r of its codes holds, or -1 if it only fills a group. */
+static inline int sbp_row_of(const sbp_weight *w, int r) {
+    if (!w->parts) return r;
+    int room = w->m.rows / w->parts, each = w->rows / w->parts;
+    return r % room < each ? r / room * each + r % room : -1;
+}
 
 /* Writes a model. 0 on success; a message goes to stderr otherwise. */
 int sbp_model_save(sbp_model *m, const char *path);

@@ -87,7 +87,7 @@ static int opens(const char *name) {
 }
 
 #define TENSOR(shape, from, to) "{\"w\":{\"dtype\":\"F32\",\"shape\":" shape ",\"data_offsets\":[" from "," to "]}}"
-#define CONFIG "{\"model_type\":\"t\",\"n\":{\"k\":[4,5]}}"
+#define CONFIG "{\"model_type\":\"t\",\"kind\":[\"x\",\"y\"],\"n\":{\"k\":[4,5]}}"
 #define TOKENS(id, merges) "{\"pre_tokenizer\":{\"type\":\"ByteLevel\"},\"model\":{\"vocab\":{\"a\":0,\"b\":1,\"ab\":" id "},\"merges\":" merges "},\"added_tokens\":[{\"id\":3,\"content\":\"<s>\"}]}"
 
 static void test_safetensors(void) {
@@ -116,6 +116,32 @@ static void test_safetensors(void) {
     }
     folder(CONFIG, TOKENS("2", "[1,[\"a\"],[\"a\",\"b\"]]"), TENSOR("[2,3]", "0", "24"));
     EXPECT(opens("hf"));
+}
+
+#define EXPERT(name, shape, from, to) "\"" name "\":{\"dtype\":\"F32\",\"shape\":" shape ",\"data_offsets\":[" from "," to "]}"
+
+/* The experts' matrices, one tensor each or all in one. */
+static void test_expert_stack(void) {
+    static const char *const good[] = {"{" EXPERT("e.0.w", "[1,3]", "0", "12") "," EXPERT("e.1.w", "[1,3]", "12", "24") "}", "{" EXPERT("e.*.w", "[2,1,3]", "0", "24") "}"};
+    sbp_src s;
+    src_stack t;
+    sbp_top none = {0};
+    sbp_pos row[3];
+    for (int i = 0; i < 2; i++) {
+        folder(CONFIG, NULL, good[i]);
+        if (!EXPECT(!sbp_src_open(&s, test_path(dir, "hf")))) continue;
+        EXPECT(!sbp_src_experts(&s, "e.*.w", &t) && t.n == 2 - i && t.all == 2 && t.part->rows == 1 + i && t.part->cols == 3);
+        EXPECT(!sbp_src_row(&t.part[t.n - 1], i, row) && fabs(sbp_to_double(row[2]) - 3.5) < 2e-3);
+        free(t.part);
+        EXPECT(!sbp_src_experts(&s, "f.*.w", &t) && !t.n && !t.part);
+        EXPECT(sbp_src_has(&s, &none, "e.*.w") == 1 && sbp_src_has(&s, &none, "f.*.w") == 0);
+        EXPECT(sbp_src_has(&s, &none, "kind.1=y") == 1 && !sbp_src_has(&s, &none, "kind.0=y") && !sbp_src_has(&s, &none, "n=y"));
+        sbp_src_close(&s);
+    }
+    folder(CONFIG, NULL, "{" EXPERT("e.0.w", "[1,3]", "0", "12") "," EXPERT("e.1.w", "[3,1]", "12", "24") "}");
+    if (!EXPECT(!sbp_src_open(&s, test_path(dir, "hf")))) return;
+    EXPECT(sbp_src_experts(&s, "e.*.w", &t) && !t.part);
+    sbp_src_close(&s);
 }
 
 /* More files than the 64 that were once the limit. */
@@ -254,6 +280,25 @@ static void test_tokens(void) {
     sbp_tok_free(&t);
 }
 
+/* Characters as they are, without a split. */
+static void test_tokens_whole(void) {
+    static const char *const str[] = {"<unk>", "a", "b", "\xE2\x96\x81", "\xE2\x96\x81" "a", "ab", "\xC3\xA9", "<0xE2>", "<0x82>", "<0xAC>", "<0x0A>", "<s>", "a\xE2\x96\x81" "a"};
+    static const char *const merge[] = {"\xE2\x96\x81 a", "a \xE2\x96\x81" "a", "a b"};
+    sbp_tok t;
+    if (!EXPECT(!sbp_tok_alloc(&t, 13, 3))) return;
+    for (int i = 0; i < 13; i++) t.str[i] = sbp_copy(str[i], strlen(str[i]));
+    for (int i = 0; i < 3; i++) t.merge[i] = sbp_copy(merge[i], strlen(merge[i]));
+    t.special[11] = 1;
+    t.split = SPLIT_NONE;
+    EXPECT(!sbp_tok_index(&t));
+    EXPECT(ids_are(&t, "a a", "12") && ids_are(&t, " ab", "4 2") && ids_are(&t, "ab b", "5 3 2"));
+    EXPECT(ids_are(&t, "\xC3\xA9\xE2\x82\xAC\n", "6 7 8 9 10") && ids_are(&t, "a<s> a", "1 11 4") && ids_are(&t, "", ""));
+    char out[SBP_TOKEN_BYTES];
+    EXPECT(sbp_tok_decode(&t, 12, out) == 3 && !memcmp(out, "a a", 3));
+    EXPECT(sbp_tok_decode(&t, 7, out) == 1 && out[0] == '\xE2' && sbp_tok_decode(&t, 11, out) == 3 && !memcmp(out, "<s>", 3));
+    sbp_tok_free(&t);
+}
+
 /* ---- model top-level files ---- */
 
 #define HEAD "family image\narch t\n"
@@ -270,6 +315,7 @@ static void test_top(void) {
     const char *good = HEAD "size a = nokey | 2 * (3 + 1) - 1 # seven\nblock two x n\n{x}{n} = up2 {x}\nend\n"
                             "program\nx = image {a} {a+1} 3\nrepeat i 2\ntwo x {i*2}\nend\noutput\ny = up2 x2\nend\n";
     EXPECT(!test_model(&m, good));
+    EXPECT(sbp_top_eval(&m.top, "1/sqrt(a+9)*2") == 0.5 && isnan(sbp_top_eval(&m.top, "sqrt(4")) && isnan(sbp_top_eval(&m.top, "sqrt(0-1)")));
     EXPECT(sbp_top_eval(&m.top, "a") == 7 && isnan(sbp_top_eval(&m.top, "b")) && isnan(sbp_top_eval(&m.top, "1 +")));
     EXPECT(m.top.nop == 4 && m.top.tail == 3);
     EXPECT(m.top.nop == 4 && !strcmp(m.top.op[0].arg[2], "8") && !strcmp(m.top.op[2].out, "x2"));
@@ -279,6 +325,22 @@ static void test_top(void) {
         HEAD "block b\nb\nend\nprogram\nb\nend\n", HEAD "block b x\ny = up2 {x}\nend\nprogram\nb\nend\n", HEAD "size a = nokey\nprogram\nx = up2 x\nend\n",
         HEAD "program\nrepeat i 99999\nend\nend\n", HEAD "program\nrepeat i 9999\nrepeat j 9999\nx = up2 x\nend\nend\nend\n",
         HEAD "program\n1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0\nend\n"};
+    for (size_t i = 0; i < sizeof bad / sizeof *bad; i++)
+        if (!EXPECT(!parses(bad[i]))) printf("  the text was %s\n", bad[i]);
+}
+
+/* The lines of an if, by the weights the model has: those that start with a y. */
+static void test_top_if(void) {
+    sbp_model m;
+    EXPECT(!test_model(&m, HEAD "program\nrepeat i 2\nif n{i}|y{i}\na = up2 x\nif n\nb = up2 x\nelse\nc = up2 x\nend\nelse\nd = up2 x\nend\nend\n"
+                                "if n\ne = up2 x\nend\nif n\nif y\nf = up2 x\nelse\ng = up2 x\nend\nelse\nh = up2 x\nend\nend\n"));
+    const char *const out[] = {"a", "c", "a", "c", "h"};
+    EXPECT(m.top.nop == 5);
+    for (int i = 0; i < m.top.nop && i < 5; i++) EXPECT(!strcmp(m.top.op[i].out, out[i]));
+    EXPECT(m.top.nfound == 8 && !strcmp(m.top.found[0].name, "has n0") && !m.top.found[0].val && m.top.found[1].val == 1);
+    sbp_model_free(&m);
+    static const char *const bad[] = {HEAD "program\nif y\nx = up2 x\nend\n", HEAD "program\nif\nx = up2 x\nend\nend\n", HEAD "program\nif ?\nx = up2 x\nend\nend\n",
+        HEAD "program\nif y y\nx = up2 x\nend\nend\n", HEAD "program\nx = up2 x\nelse\nend\n", HEAD "program\nif n\nx = up2 x\nend\nend\n"};
     for (size_t i = 0; i < sizeof bad / sizeof *bad; i++)
         if (!EXPECT(!parses(bad[i]))) printf("  the text was %s\n", bad[i]);
 }
@@ -307,8 +369,8 @@ static void test_sbp(void) {
     sbp_model m, back;
     double a[9 * 40], b[9];
     EXPECT(!test_model(&m, PROGRAM));
-    test_weight(&m, (sbp_weight){"a", 4, 9, 40, {0}, NULL}, a);
-    test_weight(&m, (sbp_weight){"b", 16, 1, 9, {0}, NULL}, b);
+    test_weight(&m, (sbp_weight){"a", 4, 9, 40, {0}, NULL, 0}, a);
+    test_weight(&m, (sbp_weight){"b", 16, 1, 9, {0}, NULL, 0}, b);
     char path[4200];
     snprintf(path, sizeof path, "%s/m.sbp", dir);
     EXPECT(!sbp_model_save(&m, path));
@@ -357,10 +419,13 @@ int main(int argc, char **argv) {
     if (!freopen(test_path(dir, "messages.txt"), "w", stderr)) return 2;
     test_json();
     test_safetensors();
+    test_expert_stack();
     test_shards();
     test_gguf();
     test_tokens();
+    test_tokens_whole();
     test_top();
+    test_top_if();
     test_top_long();
     test_sbp();
     return test_done("files");

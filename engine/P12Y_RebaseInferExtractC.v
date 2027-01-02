@@ -24,7 +24,7 @@ Definition lsum16 (p q : Z) : Z := lsum sum16 p q.
 Definition logsig16 (v : Z) : Z := logsig sum16 v.
 
 Extraction Language JSON.
-Extraction Inline lsum logsig lin16 lin lnx.
+Extraction Inline lsum logsig lin16 lin lnx tanh_rel.
 
 Extract Inlined Constant Z.add => "z_add".
 Extract Inlined Constant Z.sub => "z_sub".
@@ -51,4 +51,4 @@ Extraction "sbp_rebase.json"
   of_bin shift_of divide rim_code line_disp shift_code shift_at misses qcode lift lift_at wshift acc_add anum
   GAP LN2 DEPTH REACH delta swell span bpos bscale halvings near mput doublings brought back_pos top_of far rated x_far
   lsum16 logsig16 unlog wnum rms_pos wsilu rdiv
-  soft_pos gelu_pos wexp wsoftplus wgelu wsigmoid wrelu sstep axpby.
+  soft_pos gelu_pos gelut_pos tanh_pos wexp wsoftplus wgelu wgelut wtanh wsigmoid wrelu sstep axpby.

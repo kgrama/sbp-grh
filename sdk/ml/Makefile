@@ -8,7 +8,7 @@ override CFLAGS += $(WARN)
 LDLIBS  += -lm
 BUILD   ?= build
 OPS     := sbp_ops.c sbp_codesum.c sbp_util.c
-SHARED  := $(OPS) sbp_model.c sbp_tok.c sbp_top.c sbp_engine.c sbp_nodes.c sbp_attend.c sbp_image.c
+SHARED  := $(OPS) sbp_model.c sbp_tok.c sbp_top.c sbp_engine.c sbp_nodes.c sbp_attend.c sbp_experts.c sbp_image.c
 SOURCE  := sbp_src.c sbp_gguf.c sbp_folder.c sbp_json.c
 HDRS    := sbp_rebase.h sbp_ops.h sbp_line8.h sbp_util.h sbp_model.h sbp_tok.h sbp_src.h sbp_src_parts.h sbp_json.h sbp_top.h sbp_engine.h
 CHECK   := -O1 -g -march=native -fsanitize=address,undefined -fno-sanitize-recover=undefined $(WARN)
@@ -26,7 +26,7 @@ $(BUILD)/sbp_infer: sbp_infer.c $(SHARED) $(HDRS)
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@ $(LDLIBS)
 
-# Rocq definitions -> JSON -> C. Needs the engine compiled up to P12K.
+# Rocq definitions -> JSON -> C. Needs the engine compiled up to P12L.
 extract:
 	@mkdir -p $(BUILD)
 	cd $(BUILD) && coqc -R ../../../engine SBP -o $(abspath $(BUILD))/P12Y_RebaseInferExtractC.vo \
@@ -35,7 +35,7 @@ extract:
 
 test: test-files test-words
 
-# The C loops against the OCaml extraction of P12G to P12K, with and without AVX2.
+# The C loops against the OCaml extraction of P12G to P12L, with and without AVX2.
 test-words:
 	@mkdir -p $(BUILD)
 	cp test/oracle.v test/cases.ml $(BUILD)

@@ -1,0 +1,132 @@
+# Gemma 4, text only, from a safetensors folder: E2B and E4B with their
+# embeddings for each layer, 26B-A4B with experts, 31B with neither.
+family tokens
+arch   gemma4
+
+size layers  = text_config.num_hidden_layers
+size shared  = text_config.num_kv_shared_layers | 0
+size dim     = text_config.hidden_size
+size ple     = text_config.hidden_size_per_layer_input | 0
+size heads   = text_config.num_attention_heads
+size kv      = text_config.num_key_value_heads
+size kvfull  = text_config.num_global_key_value_heads | kv
+size window  = text_config.sliding_window
+size theta   = text_config.rope_parameters.sliding_attention.rope_theta
+size thfull  = text_config.rope_parameters.full_attention.rope_theta
+size part    = text_config.rope_parameters.full_attention.partial_rotary_factor
+size top     = text_config.top_k_experts | 0
+size softcap = text_config.final_logit_softcapping
+size bos     = text_config.bos_token_id
+size eos     = text_config.eos_token_id
+stop <turn|> <|tool_response>
+chat <|turn>user\n%s<turn|>\n<|turn>model\n
+
+# The keys and values of a layer that has its own: ks vs, or kf vf.
+block keys p i
+  k = linear h {p}.k_proj.weight
+  if {p}.v_proj.weight
+    v = linear h {p}.v_proj.weight
+  else
+    v = scale k 1
+  end
+  if text_config.layer_types.{i}=full_attention
+    k = rmsnorm k {p}.k_norm.weight kvfull
+    kf = rope k kvfull thfull part
+    vf = rmsnorm v - kvfull
+  else
+    k = rmsnorm k {p}.k_norm.weight kv
+    ks = rope k kv theta
+    vs = rmsnorm v - kv
+  end
+end
+
+block attention p i
+  q = linear h {p}.self_attn.q_proj.weight
+  q = rmsnorm q {p}.self_attn.q_norm.weight heads
+  if text_config.layer_types.{i}=full_attention
+    q = rope q heads thfull part
+    a = attend q kf vf heads kvfull 1
+  else
+    q = rope q heads theta
+    a = attend q ks vs heads kv 1 window
+  end
+  a = linear a {p}.self_attn.o_proj.weight
+  a = rmsnorm a {p}.post_attention_layernorm.weight
+  x = add x a
+end
+
+block mixture p
+  u = rmsnorm u {p}.post_feedforward_layernorm_1.weight
+  s = rmsnorm x {p}.router.scale
+  s = scale s 1/sqrt(dim)
+  s = head s {p}.router.proj.weight
+  s = route s top 1
+  s = gain s {p}.router.per_expert_scale
+  h = rmsnorm x {p}.pre_feedforward_layernorm_2.weight
+  m = experts_gelu h s {p}.experts.down_proj {p}.experts.gate_up_proj
+  m = rmsnorm m {p}.post_feedforward_layernorm_2.weight
+  u = add u m
+end
+
+block feedforward p
+  h = rmsnorm x {p}.pre_feedforward_layernorm.weight
+  g = linear h {p}.mlp.gate_proj.weight
+  u = linear h {p}.mlp.up_proj.weight
+  g = gelu_tanh g
+  u = mul g u
+  u = linear u {p}.mlp.down_proj.weight
+  if {p}.router.proj.weight
+    mixture {p}
+  end
+  u = rmsnorm u {p}.post_feedforward_layernorm.weight
+  x = add x u
+end
+
+# e holds what each layer adds for the current token.
+block perlayer p i
+  g = linear x {p}.per_layer_input_gate.weight
+  g = gelu_tanh g
+  s = slice e {i*ple} ple
+  g = mul g s
+  g = linear g {p}.per_layer_projection.weight
+  g = rmsnorm g {p}.post_per_layer_input_norm.weight
+  x = add x g
+end
+
+block rest p i
+  attention {p} {i}
+  feedforward {p}
+  if {p}.per_layer_input_gate.weight
+    perlayer {p} {i}
+  end
+  x = gain x {p}.layer_scalar
+end
+
+program
+  x = embed model.language_model.embed_tokens.weight
+  x = scale x sqrt(dim)
+  if model.language_model.embed_tokens_per_layer.weight
+    e = embed model.language_model.embed_tokens_per_layer.weight
+    e = scale e sqrt(ple)
+    l = linear x model.language_model.per_layer_model_projection.weight
+    l = scale l 1/sqrt(dim)
+    l = rmsnorm l model.language_model.per_layer_projection_norm.weight layers
+    e = add e l
+    e = scale e 1/sqrt(2)
+  end
+  repeat i layers-shared
+    h = rmsnorm x model.language_model.layers.{i}.input_layernorm.weight
+    keys model.language_model.layers.{i}.self_attn {i}
+    rest model.language_model.layers.{i} {i}
+  end
+  repeat i shared
+    h = rmsnorm x model.language_model.layers.{i+layers-shared}.input_layernorm.weight
+    rest model.language_model.layers.{i+layers-shared} {i+layers-shared}
+  end
+output
+  x = rmsnorm x model.language_model.norm.weight
+  x = head x model.language_model.embed_tokens.weight
+  x = scale x 1/softcap
+  x = tanh x
+  logits = scale x softcap
+end

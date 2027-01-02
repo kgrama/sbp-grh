@@ -29,6 +29,14 @@ yes "3 new tokens" "$infer" run "$dir/lm.sbp" "abc" -n 3
 yes "components" "$infer" show "$dir/lm.sbp"
 yes "weights" "$quant" "$dir/lm.top" "$dir/lm" "$dir/lm8.sbp" --sbp8
 yes "mean loss" "$infer" score "$dir/lm8.sbp" "abcabc"
+yes "weights" "$quant" "$dir/moe.top" "$dir/moe" "$dir/moe.sbp"
+yes "mean loss" "$infer" score "$dir/moe.sbp" "abcabc"
+yes "3 new tokens" "$infer" run "$dir/moe.sbp" "abc" -n 3
+yes "weights" "$quant" "$dir/mixed.top" "$dir/mixed" "$dir/mixed.sbp"
+yes "= experts" "$infer" show "$dir/mixed.sbp"
+yes "= linear y 0.mix" "$infer" show "$dir/mixed.sbp"
+yes "mean loss" "$infer" score "$dir/mixed.sbp" "abcabc"
+no "$quant" "$dir/moe.top" "$dir/moe4" "$dir/x.sbp"
 yes "weights" "$quant" "$dir/im.top" "$dir/im" "$dir/im.sbp"
 yes "2 steps" "$infer" draw "$dir/im.sbp" "$dir/o.ppm" -n 2 --seed 5
 yes "" "$infer" once "$dir/im.sbp" "$dir/o.f32" -n 3

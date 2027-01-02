@@ -9,10 +9,11 @@
 #include "sbp_util.h"
 
 /* One walk over the model serves both directions, so the file's order is
-   written once. left: bytes of the file not yet read. */
-typedef struct { FILE *f; int save, bad; int64_t left; } port;
+   written once. left: bytes of the file not yet read. old: the file is of the
+   version before, whose weights do not tell their parts. */
+typedef struct { FILE *f; int save, bad; int64_t left; int old; } port;
 
-static const char MAGIC[9] = "SBPTOP04";
+static const char MAGIC[9] = "SBPTOP05", BEFORE[9] = "SBPTOP04";
 
 static void move(port *p, void *x, size_t n) {
     if (p->bad || !n) return;
@@ -27,10 +28,17 @@ static int enough(port *p, int64_t n) {
     return !p->bad;
 }
 
+int sbp_weight_alloc(sbp_weight *w) {
+    int64_t n = w->parts ? w->parts : 1, each = w->rows / n;
+    int64_t rows = w->parts ? n * ((each + SBP_LANES - 1) / SBP_LANES * SBP_LANES) : w->rows;
+    if (rows > SBP_DIM_MAX) return fprintf(stderr, "%s is too large\n", w->name), -1;
+    return sbp_mat_alloc(&w->m, (sbp_shape){w->kind, (int32_t)rows, w->cols});
+}
+
 static void move_mat(port *p, sbp_weight *w) {
     sbp_mat *m = &w->m;
     if (!enough(p, sbp_count(w) * w->kind / 8)) return;
-    if (!p->save && sbp_mat_alloc(m, (sbp_shape){w->kind, w->rows, w->cols})) { p->bad = 1; return; }
+    if (!p->save && sbp_weight_alloc(w)) { p->bad = 1; return; }
     size_t blocks = (size_t)m->groups * m->nblk * SBP_LANES;
     move(p, m->codes, sbp_mat_bytes(m));
     move(p, m->base, blocks * sizeof *m->base);
@@ -87,12 +95,13 @@ static void move_tok(port *p, sbp_tok *t) {
 }
 
 static void move_weight(port *p, sbp_weight *w) {
-    int32_t h[3] = {w->kind, w->rows, w->cols};
+    int32_t h[4] = {w->kind, w->rows, w->cols, w->parts};
     move_str(p, &w->name);
-    move(p, h, sizeof h);
+    move(p, h, p->old ? 3 * sizeof *h : sizeof h);
     if (p->bad || (h[0] != 4 && h[0] != 8 && h[0] != 16) || h[1] < 1 || h[2] < 1
-        || h[1] > SBP_DIM_MAX || h[2] > SBP_DIM_MAX) { p->bad = 1; return; }
-    w->kind = h[0]; w->rows = h[1]; w->cols = h[2];
+        || h[1] > SBP_DIM_MAX || h[2] > SBP_DIM_MAX
+        || h[3] < 0 || (h[3] && (h[0] == 16 || h[1] % h[3]))) { p->bad = 1; return; }
+    w->kind = h[0]; w->rows = h[1]; w->cols = h[2]; w->parts = h[3];
     if (w->kind == 16) move_words(p, w);
     else move_mat(p, w);
 }
@@ -104,6 +113,14 @@ static int find_key(void *ctx, const char *key, double *val) {
     for (int i = 0; i < l->n; i++)
         if (!strcmp(l->k[i].name, key)) { *val = l->k[i].val; return 1; }
     return 0;
+}
+
+static int has_key(void *ctx, const sbp_top *t, const char *name) {
+    const key_list *l = ctx;
+    (void)t;
+    for (int i = 0; i < l->n; i++)
+        if (!strncmp(l->k[i].name, "has ", 4) && !strcmp(l->k[i].name + 4, name)) return l->k[i].val != 0;
+    return -1;
 }
 
 static void save_top(port *p, sbp_top *t) {
@@ -129,7 +146,7 @@ static void load_top(port *p, sbp_top *t) {
         move_str(p, &l.k[i].name);
         move(p, &l.k[i].val, sizeof l.k[i].val);
     }
-    if (!p->bad && sbp_top_parse(t, text, (top_keys){find_key, &l})) p->bad = 1;
+    if (!p->bad && sbp_top_parse(t, text, (top_keys){find_key, &l, has_key})) p->bad = 1;
     for (int i = 0; l.k && i < n; i++) free(l.k[i].name);
     free(l.k);
     free(text);
@@ -139,7 +156,8 @@ static void move_model(port *p, sbp_model *m) {
     char magic[8];
     memcpy(magic, MAGIC, 8);
     move(p, magic, 8);
-    if (p->bad || memcmp(magic, MAGIC, 8)) { p->bad = 1; return; }
+    p->old = !memcmp(magic, BEFORE, 8);
+    if (p->bad || (!p->old && memcmp(magic, MAGIC, 8))) { p->bad = 1; return; }
     if (p->save) save_top(p, &m->top);
     else load_top(p, &m->top);
     if (!p->bad) move_tok(p, &m->tok);
@@ -152,7 +170,7 @@ static void move_model(port *p, sbp_model *m) {
 }
 
 int sbp_model_save(sbp_model *m, const char *path) {
-    port p = {fopen(path, "wb"), 1, 0, 0};
+    port p = {fopen(path, "wb"), 1, 0, 0, 0};
     if (!p.f) { perror(path); return -1; }
     move_model(&p, m);
     if (fclose(p.f)) p.bad = 1;
@@ -168,7 +186,7 @@ static int64_t length_of(FILE *f) {
 
 int sbp_model_load(sbp_model *m, const char *path) {
     *m = (sbp_model){0};
-    port p = {fopen(path, "rb"), 0, 0, 0};
+    port p = {fopen(path, "rb"), 0, 0, 0, 0};
     if (!p.f) { perror(path); return -1; }
     p.left = length_of(p.f);
     move_model(&p, m);

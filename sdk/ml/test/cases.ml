@@ -58,7 +58,7 @@ let rest () =
   pr "N %d\n" n; outs x; out g; pr "\n";
   outs (wnorm x); outs (wsoft g x); outs (List.map wsilu x);
   outs (List.concat_map (unquant sbp8) (q8 x));
-  List.iter (fun f -> outs (List.map f x)) [wgelu; wsigmoid; wrelu; wexp; wsoftplus];
+  List.iter (fun f -> outs (List.map f x)) [wgelu; wsigmoid; wrelu; wexp; wsoftplus; wtanh; wgelut];
   outs (wcenter x);
   let y = vec n 9 (-6000) 5000 and z = vec n 9 (-1000) 5000 in
   let rot l = List.tl l @ [List.hd l] in
@@ -66,11 +66,20 @@ let rest () =
   outs (List.mapi (fun i s -> sstep (List.nth x i) (List.nth y i) (List.nth (rot y) i) (List.nth z i) s) (rot z));
   outs (List.map2 (fun a b -> axpby g (List.hd y) a b) x z)
 
+(* Logits, one in four a copy of an earlier one: of equals the first counts. *)
+let route () =
+  let n = 1 + ri 40 in
+  let k = 1 + ri n and l = Array.of_list (vec n 9 0 4000) in
+  Array.iteri (fun i _ -> if i > 0 && ri 4 = 0 then l.(i) <- l.(ri i)) l;
+  let l = Array.to_list l and one = wput true 0 in
+  pr "R %d %d\n" n k; outs l;
+  outs (Oracle.route true k one l); outs (Oracle.route false k one l)
+
 let bin () =
   let s = Random.bool () and m = ri (1 lsl 24) and e = ri 60 - 50 in
   pr "B %d %d %d\n" (if s then 1 else 0) m e; out (of_bin s m e); pr "\n"
 
 let () =
   Random.init (int_of_string Sys.argv.(1));
-  for _ = 1 to int_of_string Sys.argv.(2) do gemv (); mix (); rest (); bin () done;
+  for _ = 1 to int_of_string Sys.argv.(2) do gemv (); mix (); rest (); route (); bin () done;
   pr "E\n"

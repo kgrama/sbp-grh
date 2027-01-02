@@ -26,6 +26,23 @@ l = head y out
 end
 """
 
+MOE = LM.replace("size hidden = hidden", "size hidden = hidden\nsize own = norm | 0").replace("m = linear a mix", """s = head a gate
+s = route s 2 own
+m = experts a s ex.*.down ex.*.gate ex.*.up""")
+
+# Experts in the layers that have them, a matrix in the others.
+MIXED = LM.replace("y = add x m", """y = add x m
+repeat i 2
+if {i}.ex.*.up
+s = head y gate
+s = route s 2 1
+m = experts y s {i}.ex.*.down {i}.ex.*.gate {i}.ex.*.up
+else
+m = linear y {i}.mix
+end
+y = add y m
+end""")
+
 IMAGE = """family image
 arch image
 size train_steps = 10
@@ -79,11 +96,22 @@ def main():
                  "model": {"vocab": {"a": 0, "b": 1, "c": 2, "d": 3}, "merges": []}}
     lm = {"emb": noise(4, 8), "norm": noise(8), "mix": noise(8, 8), "out": noise(3, 8)}
     write_model(os.path.join(out, "lm"), {"model_type": "small", "hidden": 8}, lm, tokenizer)
+    moe = {**lm, "gate": noise(5, 8)}
+    for e in range(5):
+        moe.update({f"ex.{e}.down": noise(8, 11), f"ex.{e}.gate": noise(11, 8), f"ex.{e}.up": noise(11, 8)})
+    write_model(os.path.join(out, "moe"), {"model_type": "small", "hidden": 8, "norm": True}, moe, tokenizer)
+    mixed = {**lm, "gate": moe["gate"], "0.mix": noise(8, 8)}
+    mixed.update({f"1.{name}": x for name, x in moe.items() if name.startswith("ex.")})
+    write_model(os.path.join(out, "mixed"), {"model_type": "small", "hidden": 8}, mixed, tokenizer)
+    del moe["ex.4.up"]
+    write_model(os.path.join(out, "moe4"), {"model_type": "small", "hidden": 8}, moe, tokenizer)
     lm["mix"][1][5] = float("nan")
     write_model(os.path.join(out, "nan"), {"model_type": "small", "hidden": 8}, lm, tokenizer)
     image = {"time": noise(3, 4), "kernel": noise(3, 3, 3, 3)}
     write_model(os.path.join(out, "im"), {"model_type": "image"}, image)
     write_text(os.path.join(out, "lm.top"), LM)
+    write_text(os.path.join(out, "moe.top"), MOE)
+    write_text(os.path.join(out, "mixed.top"), MIXED)
     write_text(os.path.join(out, "im.top"), IMAGE.replace("{stride}", "1"))
     write_text(os.path.join(out, "shrink.top"), IMAGE.replace("{stride}", "2"))
 

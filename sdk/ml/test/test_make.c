@@ -53,9 +53,12 @@ double test_random(double from, double to) {
 
 static int no_key(void *ctx, const char *key, double *val) { (void)ctx; (void)key; (void)val; return 0; }
 
+/* The models have the weights whose names start with a y. */
+static int is_there(void *ctx, const sbp_top *t, const char *name) { (void)ctx; (void)t; return *name == '?' ? -1 : *name == 'y'; }
+
 int test_model(sbp_model *m, const char *top) {
     *m = (sbp_model){0};
-    return sbp_top_parse(&m->top, top, (top_keys){no_key, NULL});
+    return sbp_top_parse(&m->top, top, (top_keys){no_key, NULL, is_there});
 }
 
 void test_weight(sbp_model *m, sbp_weight like, double *val) {
@@ -69,10 +72,12 @@ void test_weight(sbp_model *m, sbp_weight like, double *val) {
     w->name = sbp_copy(like.name, strlen(like.name));
     for (size_t i = 0; i < n; i++) x[i] = sbp_to_word(test_random(-1, 1));
     if (w->kind == 16) w->w = x;
-    else if (sbp_mat_alloc(&w->m, (sbp_shape){w->kind, w->rows, w->cols})) exit(2);
-    for (int r = 0; r < w->rows && w->kind != 16; r++) {
-        if (sbp_mat_set_row(&w->m, r, x + (size_t)r * w->cols)) exit(2);
-        sbp_mat_get_row(&w->m, r, x + (size_t)r * w->cols);
+    else if (sbp_weight_alloc(w)) exit(2);
+    for (int r = 0; w->kind != 16 && r < w->m.rows; r++) {
+        int of = sbp_row_of(w, r);
+        if (of < 0) continue;
+        if (sbp_mat_set_row(&w->m, r, x + (size_t)of * w->cols)) exit(2);
+        sbp_mat_get_row(&w->m, r, x + (size_t)of * w->cols);
     }
     for (size_t i = 0; i < n && val; i++) val[i] = sbp_to_double(x[i]);
     if (w->kind != 16) free(x);

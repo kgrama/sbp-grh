@@ -10,9 +10,9 @@
 
 #include "../sbp_ops.h"
 
-enum { DOT, MDOT, WDOT, NORM, SOFT, SILU, UNQUANT, OF_BIN, GELU, SIGMOID, RELU, EXP, SOFTPLUS, CENTER, SSTEP, AXPBY, CSUM, KINDS };
+enum { DOT, MDOT, WDOT, NORM, SOFT, SILU, UNQUANT, OF_BIN, GELU, SIGMOID, RELU, EXP, SOFTPLUS, TANH, GELUT, CENTER, SSTEP, AXPBY, CSUM, ROUTE, KINDS };
 static const char *const NAME[KINDS] = {"dot", "mdot", "wdot", "wnorm", "wsoft", "wsilu", "unquant", "of_bin", "wgelu",
-    "wsigmoid", "wrelu", "wexp", "wsoftplus", "wcenter", "sstep", "axpby", "csum"};
+    "wsigmoid", "wrelu", "wexp", "wsoftplus", "wtanh", "wgelut", "wcenter", "sstep", "axpby", "csum", "route"};
 static long count[KINDS], wrong[KINDS];
 
 static int num(void) {
@@ -119,11 +119,25 @@ static void rest(void) {
     each(RELU, sbp_relu, x, n);
     each(EXP, sbp_exp, x, n);
     each(SOFTPLUS, sbp_softplus, x, n);
+    each(TANH, sbp_tanh, x, n);
+    each(GELUT, sbp_gelu_tanh, x, n);
     memcpy(y, x, size);
     if (sbp_center(y, n)) exit(2);
     check(CENTER, y, n);
     steps(x, g, n);
     free(x); free(y);
+}
+
+static void route(void) {
+    int n = num(), k = num();
+    sbp_pos *x = words(n), *y = room(n, sizeof *y);
+    for (int own = 1; own >= 0; own--) {
+        memcpy(y, x, (size_t)n * sizeof *y);
+        if (sbp_route((sbp_choice){k, own}, y, n)) exit(2);
+        check(ROUTE, y, n);
+    }
+    free(x);
+    free(y);
 }
 
 static void bin(void) {
@@ -141,6 +155,7 @@ int main(int argc, char **argv) {
         else if (k == 'G') gemv();
         else if (k == 'M') mix();
         else if (k == 'N') rest();
+        else if (k == 'R') route();
         else if (k == 'B') bin();
         else { fprintf(stderr, "no such case: %c\n", k); return 2; }
     }

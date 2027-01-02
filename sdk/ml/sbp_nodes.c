@@ -75,7 +75,7 @@ static int linear_run(const sbp_engine *e, sbp_node *n) {
 
 static const char *pair_shape(const sbp_engine *e, sbp_node *n) {
     (void)e;
-    if (n->in[0]->c != n->in[1]->c) return "the registers have different channels";
+    if (n->in[1]->c != 1 && n->in[0]->c != n->in[1]->c) return "the registers have different channels";
     if (sbp_rows(n->in[1]) != 1 && sbp_rows(n->in[1]) != sbp_rows(n->in[0])) return "the registers have different rows";
     return sbp_keep_rows(n, n->in[0]->c);
 }
@@ -83,11 +83,11 @@ static const char *pair_shape(const sbp_engine *e, sbp_node *n) {
 typedef sbp_pos (*op2)(sbp_pos, sbp_pos);
 
 static int pairwise(sbp_node *n, op2 f) {
-    int c = n->out.c, all = sbp_rows(n->in[1]) > 1;
+    int c = n->out.c, d = n->in[1]->c, all = sbp_rows(n->in[1]) > 1;
 #pragma omp parallel for schedule(static) if (sbp_rows(&n->out) > 16)
     for (int r = 0; r < sbp_rows(&n->out); r++) {
-        const sbp_pos *a = n->in[0]->v + (size_t)r * c, *b = n->in[1]->v + (all ? (size_t)r * c : 0);
-        for (int i = 0; i < c; i++) n->out.v[(size_t)r * c + i] = f(a[i], b[i]);
+        const sbp_pos *a = n->in[0]->v + (size_t)r * c, *b = n->in[1]->v + (all ? (size_t)r * d : 0);
+        for (int i = 0; i < c; i++) n->out.v[(size_t)r * c + i] = f(a[i], b[d > 1 ? i : 0]);
     }
     return 0;
 }
@@ -102,6 +102,22 @@ static int scale_run(const sbp_engine *e, sbp_node *n) {
     return 0;
 }
 
+static const char *gain_shape(const sbp_engine *e, sbp_node *n) {
+    (void)e;
+    int c = n->in[0]->c;
+    if (!words(n, 0)) return "gain needs a weight";
+    return sbp_count(n->wt[0]) == 1 || sbp_count(n->wt[0]) == c ? sbp_keep_rows(n, c) : "the gains do not fit the register";
+}
+
+static int gain_run(const sbp_engine *e, sbp_node *n) {
+    (void)e;
+    const sbp_pos *g = words(n, 0);
+    int c = n->out.c, one = sbp_count(n->wt[0]) == 1;
+    for (int r = 0; r < sbp_rows(&n->out); r++)
+        for (int i = 0; i < c; i++) n->out.v[(size_t)r * c + i] = sbp_mul(n->in[0]->v[(size_t)r * c + i], g[one ? 0 : i]);
+    return 0;
+}
+
 typedef sbp_pos (*op1)(sbp_pos);
 
 static int each(sbp_node *n, op1 f) {
@@ -112,7 +128,7 @@ static int each(sbp_node *n, op1 f) {
 }
 
 #define EACH(name) static int name##_run(const sbp_engine *e, sbp_node *n) { (void)e; return each(n, sbp_##name); }
-EACH(silu) EACH(gelu) EACH(relu) EACH(sigmoid) EACH(softplus) EACH(exp)
+EACH(silu) EACH(gelu) EACH(relu) EACH(gelu_tanh) EACH(tanh) EACH(sigmoid) EACH(softplus) EACH(exp)
 
 /* ---- norms of rows ---- */
 
@@ -242,10 +258,13 @@ const sbp_comp SBP_NODES[] = {
     {"head", "re?w", linear_shape, linear_run, NULL},
     {"add", "rr", pair_shape, add_run, NULL},
     {"mul", "rr", pair_shape, mul_run, NULL},
+    {"gain", "rw", gain_shape, gain_run, NULL},
     {"scale", "rd", same_shape, scale_run, NULL},
     {"silu", "r", same_shape, silu_run, NULL},
     {"gelu", "r", same_shape, gelu_run, NULL},
     {"relu", "r", same_shape, relu_run, NULL},
+    {"gelu_tanh", "r", same_shape, gelu_tanh_run, NULL},
+    {"tanh", "r", same_shape, tanh_run, NULL},
     {"sigmoid", "r", same_shape, sigmoid_run, NULL},
     {"softplus", "r", same_shape, softplus_run, NULL},
     {"exp", "r", same_shape, exp_run, NULL},

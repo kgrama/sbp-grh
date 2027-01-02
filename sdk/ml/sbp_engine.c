@@ -21,7 +21,7 @@ double sbp_to_double(sbp_pos a) {
 }
 
 const sbp_comp *sbp_comp_find(const char *name) {
-    const sbp_comp *all[] = {SBP_NODES, SBP_ATTEND, SBP_IMAGE};
+    const sbp_comp *all[] = {SBP_NODES, SBP_ATTEND, SBP_EXPERTS, SBP_IMAGE};
     for (size_t k = 0; k < sizeof all / sizeof *all; k++)
         for (const sbp_comp *c = all[k]; c->name; c++)
             if (!strcmp(c->name, name)) return c;
@@ -62,8 +62,9 @@ static const char *bind_weight(sbp_engine *e, argument a) {
     const sbp_weight *w = strcmp(a.text, "-") ? weight(e->m, a.text) : NULL;
     if (!w && strcmp(a.text, "-")) return "the model has no such weight";
     if (!w && a.kind != 'w') return "a matrix is needed";
-    if (w && !(a.kind == 'w' ? w->kind == 16 : w->kind == 8 || (a.kind == 'm' && w->kind == 4)))
+    if (w && !(a.kind == 'w' ? w->kind == 16 : w->kind == 8 || (a.kind != 'e' && w->kind == 4)))
         return "the weight has another kind";
+    if (w && w->parts && a.kind != 'x') return "the weight is of many experts";
     n->wt[n->nwt++] = w;
     return NULL;
 }
