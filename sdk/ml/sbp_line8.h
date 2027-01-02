@@ -30,16 +30,20 @@ sbp_pos sbp_settle_back(const sbp_brought *b, int64_t top, sbp_back k);
 /* csum of the eight rows of group g; out holds the starting words. */
 void sbp_group_csum(const sbp_product *p, size_t g, sbp_pos *out);
 
+/* The most operands of one call. */
+#define SBP_TILE 16
+/* pdot of the eight rows of group g with n operands from x on; out holds eight
+   starting words for the first, then eight for the next. */
+void sbp_group_pairs(const sbp_product *p, size_t g, int n, sbp_pos *out);
+/* The scale of a block, and its length. */
+typedef struct { int64_t b; int blk; } sbp_scale;
+/* pfar of a block's codes. */
+void sbp_pair_fars(const uint8_t *code, sbp_scale s, int16_t *out);
+
+/* sbp_group_times with n operands, as sbp_group_pairs. */
+void sbp_group_tile(const sbp_product *p, size_t g, int n, sbp_pos *out);
 /* The eight rows of group g times x; out holds the starting words. */
 void sbp_group_times(const sbp_product *p, size_t g, sbp_pos *out);
-
-/* Operands of one call of the SBP8 kernel. */
-#ifndef SBP_TILE
-#define SBP_TILE 4
-#endif
-/* sbp_group_times for the SBP_TILE operands from x on; out holds eight words
-   for the first, then eight for the next. */
-void sbp_group_tile(const sbp_product *p, size_t g, sbp_pos *out);
 
 #define SBP_WIDE 16
 /* With AVX-512BW a pack holds twice as many: one register of 16-bit sums. */

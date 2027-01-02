@@ -15,7 +15,7 @@
  *  Verified with Coq / Rocq Prover 9.1.1. Zero admits, zero axioms. *)
 
 From Stdlib Require Import ZArith Znumtheory Lia Reals Lra Rseries SeqProp List.
-From SBP Require Import N05_ContinuousLine N07_ComplexLine N08_SentinelLine
+From SBP Require Import N05_ContinuousLine N06a_RimDeltaLine N07_ComplexLine N08_SentinelLine
                         N12_QuadraticLine
                         N23_IdeleNormLine N24_ExplicitSpectralLine
                         P00R_CylinderEquivalence P00R1_StarHeightSandwich
@@ -71,6 +71,28 @@ Proof.
       by (apply (proj2 (cyl_eta_zero_iff rho t)); rewrite Hstrip; exact Hz).
     pose proof (Hcyl rho t Hrho Hzc) as H0.
     unfold rho in H0; cbn [fst]; lra.
+Qed.
+
+(** Cylinder radial coordinate [rho = sg - 1/2] is exact half of the 1D rim
+    coordinate [strip_rim_coord]; RH holds iff no cylinder zero lies on
+    [in_rim_open (2 * rho)] ([1 > 2 * rho > -1 /\ 2 * rho <> 0]). *)
+Theorem cyl_rho_is_half_rim : forall rho theta,
+  strip_rim_coord (cyl_to_strip rho theta) = 2 * rho.
+Proof.
+  intros rho theta. unfold strip_rim_coord, cyl_to_strip, unit_to_rim, u_sign_mirror.
+  cbn [fst]. lra.
+Qed.
+
+Theorem riemann_iff_cyl_rim_open_zero_free :
+  riemann_hypothesis <->
+    (forall rho theta, in_rim_open (2 * rho) -> ~ cyl_eta_has_val rho theta cyl_zero).
+Proof.
+  rewrite riemann_iff_cyl_zero_on_mirror. unfold in_rim_open. split.
+  - intros H rho theta [Hr Hne] Hz. apply Hne.
+    pose proof (H rho theta ltac:(lra) Hz). lra.
+  - intros H rho theta Hr Hz.
+    destruct (Req_dec rho 0) as [-> | Hne]; [reflexivity |].
+    exfalso. apply (H rho theta); [split; [lra | intro H0; apply Hne; lra] | exact Hz].
 Qed.
 
 (** Pure composition of `P87e_CylinderEta.cyl_mirror_confinement`:

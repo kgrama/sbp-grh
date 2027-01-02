@@ -46,15 +46,15 @@ int sbp_vec_for(sbp_vec *v, const sbp_mat *m) {
     size_t nblk = ((size_t)n + m->blk - 1) / m->blk, all = nblk * m->blk;
     *v = (sbp_vec){.n = n, .blk = m->blk, .nblk = (int32_t)nblk,
                    .at = sbp_grab(all, sizeof *v->at), .shift = sbp_grab(nblk, sizeof *v->shift),
-                   .far = sbp_grab(all, sizeof *v->far), .top = sbp_grab(nblk, sizeof *v->top),
+                   .far = sbp_grab(all, sizeof *v->far), .pair = sbp_grab(all, sizeof *v->pair), .top = sbp_grab(nblk, sizeof *v->top),
                    .code = sbp_grab(all, 1), .base = sbp_grab(nblk, 1)};
-    if (v->at && v->shift && v->far && v->top && v->code && v->base) return 0;
+    if (v->at && v->shift && v->far && v->pair && v->top && v->code && v->base) return 0;
     sbp_vec_free(v);
     return -1;
 }
 
 void sbp_vec_free(sbp_vec *v) {
-    free(v->at); free(v->code); free(v->shift); free(v->base); free(v->far); free(v->top);
+    free(v->at); free(v->code); free(v->shift); free(v->base); free(v->far); free(v->pair); free(v->top);
     *v = (sbp_vec){0};
 }
 
@@ -212,6 +212,7 @@ void sbp_quant8_block(sbp_vec *v, int j, const sbp_pos *w) {
         v->far[from + i] = (int16_t)sx_x_far(v->blk, b, code[i]);
         any |= code[i];
     }
+    sbp_pair_fars(code, (sbp_scale){b, v->blk}, v->pair + from);
     v->top[j] = any ? (int32_t)sx_top_of(f, h.shift, b) : SBP_EMPTY;
 }
 

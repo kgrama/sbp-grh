@@ -4,51 +4,10 @@
    joins, and the side of the code the side of x; no weight is decoded. Every
    sum is an SBP16 word about the sign mirror: a block's on one base, where it
    cannot pass the line's codes (blk_fits), a row's on a base that doubles. */
-#include <stdlib.h>
-
-#include "sbp_line8.h"
+#include "sbp_sum8.h"
 
 #if defined(__AVX2__)
-/* Farther down fall leaves nothing: more than 41 halvings. */
-#define FAINT (-60000)
-
-static inline __m256i load8(const int32_t *v) { return _mm256_loadu_si256((const __m256i *)v); }
-static inline void store8(int32_t *v, __m256i a) { _mm256_storeu_si256((__m256i *)v, a); }
-/* rdiv by 2 ^ k on eight lanes, k from 0 to 31. */
-static inline __m256i halved8(__m256i a, __m256i k) {
-    __m256i half = _mm256_srli_epi32(_mm256_sllv_epi32(_mm256_set1_epi32(1), k), 1);
-    return _mm256_srav_epi32(_mm256_add_epi32(a, half), k);
-}
-
-/* ---- a row's sum ---- */
-
-/* Eight sums over blocks of blk: the distance of each from the mirror, and how often its base
-   doubled; and the position the sums are taken from. */
-typedef struct { __m256i m, k, top; int blk; } sums8;
-
-/* The lanes that are no distance of a finite code. */
-static inline __m256i past8(__m256i m) { return _mm256_cmpgt_epi32(_mm256_abs_epi32(m), _mm256_set1_epi32((int)sx_dmax(sx_sbp16()))); }
-
-/* rise for the lanes past the line. q is the sum rounded down on its present
-   base: the base doubles s times more, and s is the least that serves or one
-   less. */
-static void rise8(sums8 *a, __m256i q, __m256i past) {
-    __m256i x = _mm256_abs_epi32(q);
-    x = _mm256_andnot_si256(_mm256_srli_epi32(x, 8), x); /* so that the float does not round up */
-    __m256i bits = _mm256_sub_epi32(_mm256_srli_epi32(_mm256_castps_si256(_mm256_cvtepi32_ps(x)), 23), _mm256_set1_epi32(126));
-    __m256i s = _mm256_max_epi32(_mm256_sub_epi32(bits, _mm256_set1_epi32(15)), _mm256_set1_epi32(1));
-    s = _mm256_sub_epi32(s, past8(halved8(q, s)));
-    a->m = _mm256_blendv_epi8(a->m, halved8(q, s), past);
-    a->k = _mm256_add_epi32(a->k, _mm256_and_si256(s, past));
-}
-
-/* acc_in on eight lanes. */
-static inline void acc_in8(sums8 *a, __m256i v) {
-    __m256i q = _mm256_add_epi32(a->m, _mm256_srav_epi32(v, a->k));
-    a->m = _mm256_add_epi32(a->m, halved8(v, a->k));
-    __m256i past = past8(a->m);
-    if (!_mm256_testz_si256(past, past)) rise8(a, q, past);
-}
+/* ---- a block's sums ---- */
 
 /* fall of u * offs d, for u within a code of SBP16 and d up to 0. */
 static inline __m256i moved8(__m256i u, __m256i d) {
@@ -56,57 +15,16 @@ static inline __m256i moved8(__m256i u, __m256i d) {
     return _mm256_andnot_si256(_mm256_cmpgt_epi32(k, _mm256_set1_epi32(31)), halved8(_mm256_mullo_epi32(u, h), k));
 }
 
-/* The highest positions t so far, those of the starting words, or SBP_EMPTY. */
-static inline __m256i log8(const sbp_pos *out) {
-    int32_t t[SBP_LANES];
-    for (int i = 0; i < SBP_LANES; i++) t[i] = sbp_is_zero(out[i]) ? SBP_EMPTY : sbp_log(out[i]);
-    return load8(t);
-}
-
 /* lead on eight lanes; t are the rows' tops, or SBP_EMPTY. */
 static sums8 lead8(int blk, __m256i t, const sbp_pos *out) {
-    const __m256i none = _mm256_set1_epi32(SBP_EMPTY), zero = _mm256_setzero_si256();
-    sums8 a = {zero, zero, _mm256_andnot_si256(_mm256_cmpeq_epi32(t, none), t), blk};
-    __m256i p = log8(out), off = _mm256_cmpeq_epi32(p, none);
+    sums8 a = start8(sx_grain(blk), blk / 16, t);
+    __m256i p = log8(out), off = _mm256_cmpeq_epi32(p, _mm256_set1_epi32(SBP_EMPTY));
     if (_mm256_movemask_epi8(off) == -1) return a;
     __m256i v = moved8(_mm256_set1_epi32((int)sx_xtop(blk)), _mm256_sub_epi32(_mm256_andnot_si256(off, p), _mm256_andnot_si256(off, a.top)));
     __m256i below = _mm256_srai_epi32(load8((const int32_t *)out), 31);
     acc_in8(&a, _mm256_andnot_si256(off, _mm256_sub_epi32(_mm256_xor_si256(v, below), below)));
     return a;
 }
-
-/* The 16 steps of switch_back on eight m. Once a step gives what the one before
-   the last gave, the steps only go back and forth. */
-static inline __m256i steps8(__m256i m) {
-    const __m256i hi = _mm256_set1_epi32((int)sx_reach()), lo = _mm256_sub_epi32(_mm256_setzero_si256(), hi);
-    const __m256i from = _mm256_sub_epi32(m, _mm256_set1_epi32((int)sx_gap()));
-    __m256i old = _mm256_set1_epi32(INT32_MIN), at = _mm256_setzero_si256();
-    for (int i = 1; i <= 16; i++) {
-        __m256i to = _mm256_add_epi32(from, _mm256_sub_epi32(at, risen8(at)));
-        to = _mm256_max_epi32(lo, _mm256_min_epi32(hi, to));
-        if (_mm256_movemask_epi8(_mm256_cmpeq_epi32(to, old)) == -1) return i & 1 ? at : to;
-        old = at;
-        at = to;
-    }
-    return at;
-}
-
-/* The sums as words. */
-static void finish8(const sums8 *s, sbp_pos *out) {
-    int32_t top[SBP_LANES], m[SBP_LANES], k[SBP_LANES], at[SBP_LANES];
-    sbp_brought b[SBP_LANES];
-    store8(top, s->top);
-    store8(m, s->m);
-    store8(k, s->k);
-    for (int i = 0; i < SBP_LANES; i++) {
-        b[i] = sbp_bring((int64_t)abs(m[i]) * sx_grain(s->blk) << k[i]);
-        at[i] = m[i] ? (int32_t)b[i].m : 0;
-    }
-    store8(at, steps8(load8(at)));
-    for (int i = 0; i < SBP_LANES; i++) out[i] = sbp_settle_back(&b[i], top[i] + s->blk / 16, (sbp_back){m[i] > 0, at[i]});
-}
-
-/* ---- a block's sums ---- */
 
 /* rated on eight lanes. */
 static inline __m256i rated8(__m256i u, __m256i r) {
@@ -522,14 +440,6 @@ static int64_t block_sum(const one_row *r, int j) {
     for (int i = 0; i < m->blk; i++) s[sbp_code(block_at(r, j) + i * 4, 4, r->lane)] += far[i];
     for (int q = 8; q < 14; q++) u = sx_rated(u, sx_ratio(sx_rdiv(-b, 4))) + s[q] - s[15 - q];
     return sx_rated(u, sx_ratio(sx_rdiv(-b, 8))) + s[14] - s[1];
-}
-
-/* acc_in: v more steps of g on the row's sum, whose base doubles until it is a code. */
-static sbp_word acc_in(int64_t g, sbp_word a, int64_t v) {
-    sbp_fmt f = sx_sbp16();
-    int64_t n = sx_anum(f, a) + g * v, b = a.on ? a.b : g;
-    for (int i = 0; i < 64 && z_abs(sx_rdiv(n, b)) > sx_dmax(f); i++) b *= 2;
-    return sx_store(f, n, b);
 }
 
 static sbp_word lead(int blk, int64_t top, sbp_pos a0) {

@@ -103,10 +103,9 @@ void sbp_batch_times(const sbp_batch *b, const sbp_rows8 *r, sbp_head *head) {
     for (int i = times_packs(b, r, head), n; i < b->n; i += n) {
         sbp_pos w[SBP_TILE * SBP_LANES] = {{0}};
         sbp_product p = {r->m, &b->x[i], r->sum};
-        n = b->n - i < SBP_TILE ? 1 : SBP_TILE;
+        n = b->n - i < SBP_TILE ? b->n - i : SBP_TILE;
         for (int t = 0; t < n; t++) memcpy(w + t * SBP_LANES, r->y + (i + t) * r->step, (size_t)lanes * sizeof *w);
-        if (n > 1) sbp_group_tile(&p, (size_t)r->g, w);
-        else sbp_group_times(&p, (size_t)r->g, w);
+        sbp_group_tile(&p, (size_t)r->g, n, w);
         for (int t = 0; t < n; t++) memcpy(r->y + (i + t) * r->step, w + t * SBP_LANES, (size_t)lanes * sizeof *w);
     }
 }

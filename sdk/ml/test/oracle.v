@@ -7,4 +7,4 @@ From SBP Require Import P12A_RebaseAccWord P12B_RebaseGemmWord P12B1_RebaseWord1
                         P12I_DeltaLine P12K_CodeSum P12L_RebaseExperts.
 Extraction Language OCaml.
 Extraction "oracle.ml" sbp4 sbp8 of_bin axpby wgelu wsigmoid wrelu wexp
-  wsoftplus wtanh wgelut wcenter sstep quant quant_near keep_row dot mdot csum wdot wnorm wsoft wsilu unquant wput route blk_for.
+  wsoftplus wtanh wgelut wcenter sstep quant quant_near keep_row pdot mdot csum wdot wnorm wsoft wsilu unquant wput route blk_for.

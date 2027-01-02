@@ -1,6 +1,6 @@
 (* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
    Copyright (c) 2026 kgrama. No patent license is granted. *)
-(** * P12K_CodeSum.v — SBP4 rows times a vector, no weight decoded.
+(** * P12K_CodeSum.v — SBP4 and SBP8 rows times a vector.
 
     A block of SBP4 lies on the line 1 > w > -1 (P12G near_open), so a
     product is never farther from the sign mirror than its x. The two
@@ -25,7 +25,17 @@
                 its base
       csum      the blocks of a row, each moved from its own end to the row's
 
-    Proved: adding by code gives the same sum as adding by entry, whatever
+    A row of SBP8 is summed in packed words of 32 bits:
+      pfar      an entry's distance from the sign mirror, its block's top code
+                at 1.0. The mirror is between two codes, so a distance is odd,
+                and NOT is the other side (pfar_not). Two fit in 32 bits
+      pack_sum  a block: x's distance rebased by the weight's, and added. The
+                sum is exact
+      moved     the block's sum rebased from its own top to the row's
+      pdot      the blocks on the row's sum, an SBP16 word as in csum
+
+    Proved: no sum of a block leaves 32 bits (pack_fits), and every pdot is
+    finite. Adding by code gives the same sum as adding by entry, whatever
     distance the codes stand for (by_code); no sum of a block is past the codes
     of SBP16, whatever its length (blk_fits); blocks of 64 are taken just where
     they leave no rest (blk_for_widest); every sum of a row is a finite word of SBP16
@@ -112,7 +122,41 @@ Definition csum (n : Z) (ws xs : list qblk) (a0 : word) : word :=
   switch_back (s + n / 16)
     (fold_left (fun a p => acc_in (GRAIN n) a (cterm n s p)) (combine ws xs) (lead n s a0)).
 
-(** ** 4. Proofs *)
+(** ** 4. A row of SBP8 in packed words *)
+
+(** The top distance of a block of n, and how finely far is read. *)
+Definition PTOP (n : Z) : Z := 2 ^ 18 / n - 1.
+Definition pfar (n b c : Z) : Z :=
+  if c =? 0 then 0
+  else let m := Z.min (PTOP n) (2 * Z.max 0 (far (disp sbp8 c b - top_of sbp8 0 b) / (8 * n)) + 1) in
+       if up sbp8 c then m else - m.
+
+Definition pack_sum (n bw bx : Z) (l : list (Z * Z)) : Z :=
+  fold_right (fun p a => pfar n bw (fst p) * pfar n bx (snd p) + a) 0 l.
+
+(** A sum u rebased by d, with the delta there; as in fall, nothing is left past 40 halvings. *)
+Definition moved (u d : Z) : Z :=
+  let k := halvings d in if 40 <? k then 0 else u * swell d / 2 ^ (k + 15).
+(** The lowest base of a row's sum. *)
+Definition PGRAIN (n : Z) : Z := n * n / 2.
+(** 1.0 at the top of both blocks. *)
+Definition PONE (n : Z) : Z := 2 ^ 36 / (n * n).
+
+Definition pterm (n s : Z) (p : qblk * qblk) : Z :=
+  let (w, x) := p in
+  moved (pack_sum n (q_scale w) (q_scale x) (combine (q_codes w) (q_codes x))) (x_top w + x_top x - s).
+
+Definition plead (n s : Z) (a0 : word) : word :=
+  match a0 with
+  | Sent _ => a0
+  | On c b => acc_in (PGRAIN n) zero (moved (if up16 c then PONE n else - PONE n) (disp16 c b - s))
+  end.
+
+Definition pdot (n : Z) (ws xs : list qblk) (a0 : word) : word :=
+  let s := row_top sbp8 ws xs a0 in
+  switch_back s (fold_left (fun a p => acc_in (PGRAIN n) a (pterm n s p)) (combine ws xs) (plead n s a0)).
+
+(** ** 5. Proofs *)
 
 Definition by_entry (g : Z -> Z) (l : list (Z * Z)) : Z :=
   fold_right (fun p a => (if fst p =? 0 then 0
@@ -250,12 +294,70 @@ Proof.
   destruct a as [c | c b]; [exact G | destruct H; assumption].
 Qed.
 
+Lemma blocks_ok : forall g (t : qblk * qblk -> Z) l a, 0 < g -> acc_ok sbp16 a ->
+  acc_ok sbp16 (fold_left (fun a p => acc_in g a (t p)) l a).
+Proof.
+  intros g t l. induction l as [| p l IH]; intros a G A; [exact A |].
+  cbn [fold_left]. apply IH, acc_in_ok; assumption.
+Qed.
+
 Theorem csum_fin : forall n ws xs a0, 0 < n -> fin a0 -> fin (csum n ws xs a0).
 Proof.
-  intros n ws xs a0 N H. assert (G : 0 < GRAIN n) by (unfold GRAIN; lia). unfold csum. cbv zeta. apply switch_back_fin, ok_fin.
-  set (s := row_top _ _ _ _).
-  assert (L : acc_ok sbp16 (lead n s a0)).
-  { destruct a0 as [c | c b]; [exact H |]. unfold lead. cbv zeta. apply acc_in_ok; [exact G | reflexivity]. }
-  revert L. generalize (lead n s a0) as a. generalize (combine ws xs) as l.
-  induction l as [| p l IH]; intros a A; [exact A |]. cbn [fold_left]. apply IH, acc_in_ok; [exact G | exact A].
+  intros n ws xs a0 N H. assert (G : 0 < GRAIN n) by (unfold GRAIN; lia).
+  unfold csum. cbv zeta. apply switch_back_fin, ok_fin, blocks_ok; [exact G |].
+  destruct a0 as [c | c b]; [exact H |]. unfold lead. cbv zeta. apply acc_in_ok; [exact G | reflexivity].
+Qed.
+
+(** *** Packed words *)
+
+(** NOT of a code is the same distance on the other side. *)
+Theorem pfar_not : forall n b c, 1 <= c <= 254 -> pfar n b (255 - c) = - pfar n b c.
+Proof.
+  intros n b c H. assert (F : fmsb sbp8 = 128) by reflexivity.
+  assert (M : code_mag sbp8 (255 - c) = code_mag sbp8 c).
+  { unfold code_mag. rewrite F.
+    destruct (Z.leb_spec 128 (255 - c)); destruct (Z.leb_spec 128 c); lia. }
+  unfold pfar, disp. rewrite M. destruct (Z.eqb_spec (255 - c) 0); [lia |].
+  destruct (Z.eqb_spec c 0); [lia |]. cbv zeta. unfold up. rewrite F.
+  destruct (Z.leb_spec 128 (255 - c)); destruct (Z.leb_spec 128 c); lia.
+Qed.
+
+Lemma ptop_range : forall n, 32 <= n <= 2 ^ 17 -> 1 <= PTOP n <= 8191 /\ (PTOP n + 1) * n <= 2 ^ 18.
+Proof.
+  intros n H. unfold PTOP. change (2 ^ 17) with 131072 in H. change (2 ^ 18) with 262144.
+  pose proof (Z.div_le_lower_bound 262144 n 2 ltac:(lia) ltac:(lia)).
+  pose proof (Z.div_le_compat_l 262144 32 n ltac:(lia) ltac:(lia)) as U. change (262144 / 32) with 8192 in U.
+  pose proof (Z.mul_div_le 262144 n ltac:(lia)). lia.
+Qed.
+
+Lemma pfar_le : forall n b c, 32 <= n <= 2 ^ 17 -> Z.abs (pfar n b c) <= PTOP n.
+Proof.
+  intros n b c N. destruct (ptop_range n N) as [P _]. unfold pfar.
+  destruct (c =? 0); [lia |]. cbv zeta. destruct (up sbp8 c); lia.
+Qed.
+
+(** The sum of a block, and of any part of it, is a word of 32 bits. *)
+Theorem pack_fits : forall n bw bx l, 32 <= n <= 2 ^ 17 -> Z.of_nat (length l) <= n ->
+  Z.abs (pack_sum n bw bx l) < 2 ^ 31.
+Proof.
+  intros n bw bx l N L. destruct (ptop_range n N) as [P Q].
+  assert (B : Z.abs (pack_sum n bw bx l) <= PTOP n * PTOP n * Z.of_nat (length l)).
+  { clear L Q. induction l as [| p l IH]; [cbn; lia |].
+    change (pack_sum n bw bx (p :: l)) with (pfar n bw (fst p) * pfar n bx (snd p) + pack_sum n bw bx l).
+    change (length (p :: l)) with (S (length l)). rewrite Nat2Z.inj_succ.
+    pose proof (pfar_le n bw (fst p) N) as A. pose proof (pfar_le n bx (snd p) N) as C.
+    assert (M : Z.abs (pfar n bw (fst p) * pfar n bx (snd p)) <= PTOP n * PTOP n).
+    { rewrite Z.abs_mul. apply Z.mul_le_mono_nonneg; lia. }
+    lia. }
+  change (2 ^ 18) with 262144 in Q. change (2 ^ 31) with 2147483648.
+  assert (PTOP n * PTOP n * Z.of_nat (length l) <= PTOP n * (PTOP n * n)) by nia.
+  assert (PTOP n * (PTOP n * n) <= 8191 * 262144) by (apply Z.mul_le_mono_nonneg; nia). lia.
+Qed.
+
+Theorem pdot_fin : forall n ws xs a0, 2 <= n -> fin a0 -> fin (pdot n ws xs a0).
+Proof.
+  intros n ws xs a0 N H.
+  assert (G : 0 < PGRAIN n) by (unfold PGRAIN; apply Z.div_str_pos; nia).
+  unfold pdot. cbv zeta. apply switch_back_fin, ok_fin, blocks_ok; [exact G |].
+  destruct a0 as [c | c b]; [exact H |]. unfold plead. apply acc_in_ok; [exact G | reflexivity].
 Qed.

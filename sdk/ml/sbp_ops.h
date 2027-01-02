@@ -60,15 +60,16 @@ typedef struct {
     uint8_t *row;    /* each row's base for its shifts */
 } sbp_mat;
 
-/* An SBP8 operand in its two readings: at, each code's displacement from 1.0
+/* An SBP8 operand in its readings: at, each code's displacement from 1.0
    in its block's base, and far, its distance from the sign mirror (x_far),
    as many of which as a block has are still a code of SBP16.
+   pair is that distance for SBP8 rows (pfar), two to a word of 32 bits.
    top is the position of a block's top code, SBP_EMPTY if all are zero. */
 typedef struct {
     int32_t n, blk, nblk;
     sbp_pos *at;
     int32_t *shift, *top;
-    int16_t *far;
+    int16_t *far, *pair;
     uint8_t *code, *base;
 } sbp_vec;
 #define SBP_EMPTY INT32_MIN
@@ -107,7 +108,7 @@ void sbp_quant8_block(sbp_vec *v, int j, const sbp_pos *w);
 void sbp_unquant8(const sbp_vec *v, sbp_pos *out);
 
 /* Each row times x, which has the blocks of m; out holds the starting words. SBP4 rows are csum (P12K),
-   SBP8 rows dot or mdot. */
+   SBP8 rows pdot (P12K) or mdot. */
 void sbp_gemv(const sbp_product *p, sbp_pos *out);
 /* A matrix and n vectors for it. */
 typedef struct { const sbp_mat *m; const sbp_vec *x; int n; sbp_sum sum; } sbp_many;

@@ -25,7 +25,7 @@
 
 From Stdlib Require Import Arith PeanoNat ZArith List Reals Lra Lia Classical.
 From SBP Require Import N01_SignMirrorLine N02_RadialLogLine N03_PhaseCircleLine
-                        N04_GrayLine N05_ContinuousLine N06_RebaseLine
+                        N04_GrayLine N05_ContinuousLine N06_RebaseLine N06a_RimDeltaLine
                         N07_ComplexLine N15_VonMangoldtLine N19_ResidueModLine
                         P00R_CylinderEquivalence P85f_ComplexDirichlet
                         P85f1_ComplexSeriesCore P87ad1_GraySpectralPinpoint
@@ -145,10 +145,11 @@ Theorem erh_strip_mirror_invariance :
 Proof.
   intros sg t.
   split; [unfold u_not_sign; ring |].
-  split; [unfold in_critical_strip, u_not_sign; cbn [fst]; split; intros [H0 H1]; split; lra |].
-  unfold u_not_sign, u_sign_mirror.
-  replace (1 - sg - 1 / 2) with (- (sg - 1 / 2)) by field.
-  apply Rabs_Ropp.
+  split; [exact (mirror_preserves_critical_strip (sg, t)) |].
+  pose proof (unit_to_rim_abs_eq sg) as H1.
+  pose proof (unit_to_rim_abs_eq (u_not_sign sg)) as H2.
+  rewrite unit_to_rim_not_sign, <- Rabs_Ropp in H2. unfold rim_neg in H2.
+  rewrite Ropp_involutive in H2. lra.
 Qed.
 
 (** ========================================================================= *)

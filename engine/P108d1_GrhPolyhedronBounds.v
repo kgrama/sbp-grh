@@ -7,7 +7,7 @@
  *  Verified with Coq / Rocq Prover 9.1.1. Zero admits, zero axioms. *)
 
 From Stdlib Require Import Arith PeanoNat ZArith Lia Reals Lra List Rseries SeqProp.
-From SBP Require Import N05_ContinuousLine N12_QuadraticLine N13_SignedCFLine N15_VonMangoldtLine
+From SBP Require Import N05_ContinuousLine N06a_RimDeltaLine N12_QuadraticLine N13_SignedCFLine N15_VonMangoldtLine
                         N21_EisensteinLine N23_IdeleNormLine N24_ExplicitSpectralLine
                         P00Q_DecayOscillationCylinder P00R_CylinderEquivalence
                         P00W_HeterodyneSeesaw
@@ -89,7 +89,7 @@ Proof.
     { assert (H1 : 1 - INR (S k') / INR (S (S k')) = / INR (S (S k'))).
       { rewrite S_INR with (n := S k'); field; lra. }
       assert (Hexp : INR (S k') / INR (S (S k')) <= exp (- / INR (S (S k')))).
-      { pose proof (exp_ineq1_le (- / INR (S (S k')))) as He. lra. }
+      { pose proof (exp_ge_one_plus (- / INR (S (S k')))) as He. lra. }
       assert (Hln : ln (INR (S k') / INR (S (S k'))) <= - / INR (S (S k'))).
       { rewrite <- (ln_exp (- / INR (S (S k')))).
         destruct Hexp as [Hlt | ->];
@@ -98,6 +98,22 @@ Proof.
       unfold Rdiv in Hln; rewrite ln_mult, ln_Rinv in Hln by (try exact HkR; try exact HskR; apply Rinv_0_lt_compat; exact HskR).
       lra. }
     lra.
+Qed.
+
+(** 1D rim partition of harmonic terms [/ INR n]: [n = 1] sits on the rim [+1]
+    and every [n >= 2] sits strictly in [in_rim_open] ([1 > 1/n > -1 /\ 1/n <> 0]). *)
+Theorem harmonic_term_rim_partition :
+  on_rim (/ INR 1) /\
+  (forall n : nat, (2 <= n)%nat -> in_rim_open (/ INR n)).
+Proof.
+  split.
+  - cbn [INR]. rewrite Rinv_1. left; reflexivity.
+  - intros n Hn.
+    assert (HnR : 2 <= INR n)
+      by (replace 2 with (INR 2) by (cbn [INR]; ring); apply le_INR; exact Hn).
+    replace (/ INR n) with (1 / INR n) by (unfold Rdiv; ring).
+    apply (proj2 (rim_normalize_open (INR n) 1 ltac:(lra))).
+    rewrite Rabs_R1; lra.
 Qed.
 
 (** Unconditional [N15] + [P85n] upper bound on [prime_prog_sum d q X]:

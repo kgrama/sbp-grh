@@ -6,7 +6,7 @@
     Verified with Coq / Rocq Prover 9.1.1. Zero admits, zero axioms. *)
 
 From Stdlib Require Import ZArith Lia Reals Lra Rseries SeqProp List.
-From SBP Require Import N05_ContinuousLine N07_ComplexLine N08_SentinelLine
+From SBP Require Import N05_ContinuousLine N06a_RimDeltaLine N07_ComplexLine N08_SentinelLine
                         P00P_SbpLogHeights P00Q_DecayOscillationCylinder
                         P00R_CylinderEquivalence
                         P85e_EulerSieve P85f_ComplexDirichlet
@@ -116,6 +116,47 @@ Definition zero_term_fixed_by_mirror : Prop :=
   forall s, in_critical_strip s -> eta_zero s ->
     term_rho (u_not_sign (fst s), snd s) 2 = term_rho s 2.
 
+(** 1D rim coordinate of a strip point: [2 * Re(s) - 1], sending boundaries
+    [0, 1] to the rims [±1], the critical line [1/2] to the off-line sentinel [0],
+    and off-line strip points strictly into [in_rim_open] ([1 > w > -1; w <> 0]). *)
+Definition strip_rim_coord (s : C) : R := unit_to_rim (fst s).
+
+Theorem riemann_iff_no_rim_open_zero :
+  riemann_hypothesis <->
+    (forall s, in_rim_open (strip_rim_coord s) -> ~ eta_zero s).
+Proof.
+  unfold riemann_hypothesis, strip_rim_coord, in_critical_strip. split.
+  - intros Hrh s Hrim Hz.
+    destruct (proj2 (unit_to_rim_open_iff (fst s)) Hrim) as [Hu Hne].
+    exact (Hne (Hrh s Hu Hz)).
+  - intros Hno s Hs Hz.
+    destruct (Req_dec (fst s) u_sign_mirror) as [Heq | Hne]; [exact Heq |].
+    exfalso. apply (Hno s); [apply (proj1 (unit_to_rim_open_iff (fst s))); exact (conj Hs Hne) | exact Hz].
+Qed.
+
+(** For [Re(s) > 0], the leading term [n = 1] sits on the positive rim [+1],
+    while every higher term [n >= 2] has magnitude strictly in [in_rim_open]
+    ([1 > |n^(-s)| > -1 /\ |n^(-s)| <> 0]). *)
+Theorem term_mag_rim_partition : forall s : C,
+  0 < fst s ->
+  on_rim (c_abs (nat_cpow_neg 1%nat s)) /\
+  (forall n : nat, (2 <= n)%nat -> in_rim_open (c_abs (nat_cpow_neg n s))).
+Proof.
+  intros [sg t] Hsg; cbn [fst] in Hsg. split.
+  - rewrite nat_cpow_neg_on_line, c_exp_cyl_abs.
+    unfold term_rho, cline_scale, line_of_nat, cenc_exp; cbn [fst INR].
+    rewrite ln_1. replace (0 + - sg * (0 + 1 * 0 - 0)) with 0 by ring.
+    rewrite exp_0. left; reflexivity.
+  - intros n Hn. rewrite nat_cpow_neg_on_line, c_exp_cyl_abs.
+    pose proof (line_of_nat_pos n Hn) as Hpos.
+    unfold term_rho, cline_scale; cbn [fst].
+    assert (Hneg : 0 + - sg * (line_of_nat n - 0) < 0) by nra.
+    assert (Hlt1 : exp (0 + - sg * (line_of_nat n - 0)) < 1)
+      by (rewrite <- exp_0; apply exp_increasing; exact Hneg).
+    pose proof (exp_pos (0 + - sg * (line_of_nat n - 0))).
+    unfold in_rim_open; lra.
+Qed.
+
 Theorem riemann_iff_zero_fixed_by_mirror :
   riemann_hypothesis <-> zero_fixed_by_mirror.
 Proof.
@@ -219,13 +260,13 @@ Qed.
 (** 7. CRITICAL-STRIP MIRROR INVARIANCE, ETA CONVERGENCE & ZETA CONSTRUCTION  *)
 (** ========================================================================= *)
 
-(** Strip mirror preservation via `P85f_ComplexDirichlet.critical_strip_mirror_invariant`. *)
+(** Strip mirror preservation via 1D rim-negation ([N06a_RimDeltaLine]). *)
 Theorem mirror_preserves_critical_strip : forall s,
   in_critical_strip s <-> in_critical_strip (u_not_sign (fst s), snd s).
 Proof.
-  intros [sg t]. split; [intros H; exact (proj1 (critical_strip_mirror_invariant (sg, t) H)) |].
-  intros H. pose proof (proj1 (critical_strip_mirror_invariant (u_not_sign sg, t) H)) as H'.
-  cbn [fst snd] in H'. unfold u_not_sign in H'. replace (1 - (1 - sg)) with sg in H' by ring. exact H'.
+  intros [sg t]. unfold in_critical_strip; cbn [fst].
+  rewrite !unit_to_rim_in_interval_iff, unit_to_rim_not_sign.
+  exact (rim_interval_neg_closed (unit_to_rim sg)).
 Qed.
 
 (** Full complex convergence of `eta_partial s` throughout the critical strip. *)

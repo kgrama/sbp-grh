@@ -43,7 +43,7 @@ let gemv () =
   let mq = List.map (fun r -> keep_row (q bits blk r)) m and xq = q8 blk x in
   if bits = 4 then outs (List.map2 (fun r a -> csum blk r xq a) mq a0)
   else begin
-    outs (List.map2 (fun r a -> dot sbp8 r xq a) mq a0);
+    outs (List.map2 (fun r a -> pdot blk r xq a) mq a0);
     outs (List.map2 (fun r a -> mdot sbp8 r xq a) mq a0)
   end
 

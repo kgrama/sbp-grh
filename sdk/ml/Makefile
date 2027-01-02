@@ -7,10 +7,10 @@ WARN    := -std=gnu11 -Wall -Wextra -fopenmp
 override CFLAGS += $(WARN)
 LDLIBS  += -lm
 BUILD   ?= build
-OPS     := sbp_ops.c sbp_blocks.c sbp_codesum.c sbp_gemm.c sbp_util.c
+OPS     := sbp_ops.c sbp_blocks.c sbp_codesum.c sbp_pairs.c sbp_gemm.c sbp_util.c
 SHARED  := $(OPS) sbp_model.c sbp_tok.c sbp_top.c sbp_engine.c sbp_fuse.c sbp_oracle.c sbp_tree.c sbp_nodes.c sbp_attend.c sbp_experts.c sbp_image.c
 SOURCE  := sbp_src.c sbp_gguf.c sbp_folder.c sbp_json.c
-HDRS    := sbp_rebase.h sbp_ops.h sbp_line8.h sbp_util.h sbp_model.h sbp_tok.h sbp_src.h sbp_src_parts.h sbp_json.h sbp_top.h sbp_engine.h sbp_pass.h sbp_talk.h
+HDRS    := sbp_rebase.h sbp_ops.h sbp_line8.h sbp_sum8.h sbp_util.h sbp_model.h sbp_tok.h sbp_src.h sbp_src_parts.h sbp_json.h sbp_top.h sbp_engine.h sbp_pass.h sbp_talk.h
 CHECK   := -O1 -g -march=native -fsanitize=address,undefined -fno-sanitize-recover=undefined $(WARN)
 SEEDS   := 41 42 43 44 45 46 47 48 49 50 51 52
 ROUNDS  := 42

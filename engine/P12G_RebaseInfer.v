@@ -22,9 +22,8 @@
                              to the mirror than to its code is zero (SBP4)
       keep_row a row of blocks as it is kept: each shift is an SBP16 word, all
                of them in the lowest base that holds every one
-      dot      a block's products add as SBP16 words (P12B1 wadd), and the
-               shifts of the two blocks are added to the position of the sum
-               (the sum about the sign mirror is P12I mdot)
+      wdot     products of plain words add as SBP16 words (P12B1 wadd); rows
+               of blocks are P12K csum and pdot, and P12I mdot
       wnorm    RMSNorm of words: the log of the root mean square subtracts
       wsoft    softmax of words (P12C)
       wsilu    x * sigmoid x of a word
@@ -39,7 +38,8 @@
     Verified with Coq / Rocq Prover 9.1.1. *)
 
 From Stdlib Require Import ZArith Lia List Bool.
-From SBP Require Import P96c_CFChain P12A_RebaseAccWord P12B_RebaseGemmWord
+From SBP Require Import N05_ContinuousLine P00A_WordStructure
+                        P96c_CFChain P12A_RebaseAccWord P12B_RebaseGemmWord
                         P12B1_RebaseWord16 P12C_RebaseSoftmax P12D_RebaseNonlin
                         P12E_RebaseTransformer P12F_RebaseDiffusion
                         P12F1_BaseDeltaLine.
@@ -189,15 +189,6 @@ Definition unquant (f : fmt) (q : qblk) : list word :=
 (** A position added to a word. *)
 Definition wshift (s : Z) (a : word) : word :=
   match a with Sent _ => a | On c b => wput (up16 c) (disp16 c b + s) end.
-
-Definition blk_dot (f : fmt) (w x : qblk) : word :=
-  fold_left (fun a p => wadd a (wmul (lift f (q_scale w) (fst p)) (lift sbp8 (q_scale x) (snd p))))
-            (combine (q_codes w) (q_codes x)) zero.
-
-Definition dot (f : fmt) (ws xs : list qblk) (a0 : word) : word :=
-  fold_left (fun a p => wadd a (wshift (q_shift (fst p) + q_shift (snd p))
-                                       (blk_dot f (fst p) (snd p))))
-            (combine ws xs) a0.
 
 (** A dot of plain words: the values of a head under its probabilities. *)
 Definition wdot (ps vs : list word) : word :=
@@ -418,24 +409,21 @@ Proof.
   unfold code_mag, rim in *. destruct (Z.leb_spec (fmsb f) (rim_code f b side d)); lia.
 Qed.
 
-Lemma fold_fin : forall (A : Type) (g : A -> word) l a, (forall x, fin (g x)) -> fin a ->
-  fin (fold_left (fun a p => wadd a (g p)) l a).
+(** Every nonzero [near_code] for an interior entry embeds strictly into the
+    1D punctured rim-open line [in_rim_open] ([1 > w > -1 /\ w <> 0]). *)
+Theorem near_open_in_rim_open : forall f b side d, fmt_ok f -> d <> 0 ->
+  let q := near_code f b side d in
+  let W := f_i f + f_l f in
+  q = 0 \/ in_rim_open (unit_to_rim (embed_u W q)).
 Proof.
-  intros A g l. induction l as [| x l IH]; intros a G H; [exact H |].
-  cbn [fold_left]. apply IH; [exact G |]. apply wadd_fin; [exact H | apply G].
-Qed.
-
-Lemma blk_dot_fin : forall f w x, fin (blk_dot f w x).
-Proof.
-  intros. apply (fold_fin _ (fun p => wmul (lift f (q_scale w) (fst p)) (lift sbp8 (q_scale x) (snd p))));
-    [| reflexivity]. intros p. apply wmul_fin; apply lift_fin.
-Qed.
-
-Theorem dot_fin : forall f ws xs a0, fin a0 -> fin (dot f ws xs a0).
-Proof.
-  intros f ws xs a0 H. apply (fold_fin _ (fun p => wshift (q_shift (fst p) + q_shift (snd p))
-                                                     (blk_dot f (fst p) (snd p)))); [| exact H].
-  intros p. apply wshift_fin, blk_dot_fin.
+  intros f b side d Hf Hd q W.
+  destruct (near_open f b side d Hf Hd) as [H0 | [_ Hq]]; [left; exact H0 | right].
+  destruct Hf as [Hi Hl].
+  assert (Hpow : 2 ^ W = 2 * fmsb f).
+  { unfold W, fmsb. rewrite W.msb_is_the_top_bit by lia.
+    replace (f_i f + f_l f) with (Z.succ (f_i f + f_l f - 1)) at 1 by lia.
+    rewrite Z.pow_succ_r by lia. reflexivity. }
+  exact (proj1 (embed_u_in_rim_open W q ltac:(unfold W; lia) ltac:(lia))).
 Qed.
 
 Theorem wdot_fin : forall ps vs, Forall fin ps -> Forall fin vs -> fin (wdot ps vs).

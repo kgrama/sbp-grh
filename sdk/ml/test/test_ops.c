@@ -10,8 +10,8 @@
 
 #include "../sbp_ops.h"
 
-enum { DOT, MDOT, WDOT, NORM, SOFT, SILU, UNQUANT, OF_BIN, GELU, SIGMOID, RELU, EXP, SOFTPLUS, TANH, GELUT, CENTER, SSTEP, AXPBY, CSUM, ROUTE, GEMM, KINDS };
-static const char *const NAME[KINDS] = {"dot", "mdot", "wdot", "wnorm", "wsoft", "wsilu", "unquant", "of_bin", "wgelu",
+enum { PDOT, MDOT, WDOT, NORM, SOFT, SILU, UNQUANT, OF_BIN, GELU, SIGMOID, RELU, EXP, SOFTPLUS, TANH, GELUT, CENTER, SSTEP, AXPBY, CSUM, ROUTE, GEMM, KINDS };
+static const char *const NAME[KINDS] = {"pdot", "mdot", "wdot", "wnorm", "wsoft", "wsilu", "unquant", "of_bin", "wgelu",
     "wsigmoid", "wrelu", "wexp", "wsoftplus", "wtanh", "wgelut", "wcenter", "sstep", "axpby", "csum", "route", "gemm"};
 static long count[KINDS], wrong[KINDS];
 
@@ -48,9 +48,9 @@ static void check(int k, const sbp_pos *got, int n) {
     }
 }
 
-/* Ten vectors made from one, some with blocks of zeros, at once and one by one. */
+/* Vectors made from one, some with blocks of zeros, at once and one by one. */
 static void gemm(const sbp_product *p, const sbp_pos *in, const sbp_pos *from) {
-    enum { N = 10 };
+    enum { N = 21 };
     int rows = p->m->rows, cols = p->m->cols;
     sbp_vec x[N];
     sbp_pos *w = room(cols, sizeof *w), *y = room(N * rows, sizeof *y), *one = room(rows, sizeof *one);
@@ -87,7 +87,7 @@ static void gemv(void) {
     gemm(&(sbp_product){&m, NULL, SBP_SUM_WORD}, in, a);
     if (bits == 8) gemm(&(sbp_product){&m, NULL, SBP_SUM_MIRROR}, in, a);
     sbp_gemv(&(sbp_product){&m, &x, SBP_SUM_WORD}, a);
-    check(bits == 4 ? CSUM : DOT, a, rows);
+    check(bits == 4 ? CSUM : PDOT, a, rows);
     if (bits == 8) {
         sbp_gemv(&(sbp_product){&m, &x, SBP_SUM_MIRROR}, b);
         check(MDOT, b, rows);

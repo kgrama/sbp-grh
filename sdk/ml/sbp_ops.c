@@ -61,7 +61,7 @@ static int64_t wnum(sbp_pos a) {
     return sbp_up(a) ? sx_unlog(sbp_log(a)) : -sx_unlog(sbp_log(a));
 }
 
-/* ---- SBP8 rows by the word add: dot (P12G) ---- */
+/* ---- weighted sums of words: wdot (P12G) ---- */
 
 #if defined(__AVX2__)
 /* Eight words are eight positions about the sign mirror. */
@@ -110,81 +110,7 @@ static inline __m256i mul8(__m256i a, sbp_pos x) {
     return move8(a, _mm256_set1_epi32(sbp_log(x)), _mm256_set1_epi32(x.at >> 31));
 }
 
-/* sbp_shift of eight words. */
-static inline __m256i shift8(__m256i a, __m256i by) { return move8(a, by, _mm256_setzero_si256()); }
-
-/* lift on eight codes of SBP8. */
-static inline __m256i lift8(__m256i c, __m256i b) {
-    __m256i s = _mm256_cmpgt_epi32(_mm256_set1_epi32(128), c);
-    __m256i mag = _mm256_blendv_epi8(c, _mm256_sub_epi32(_mm256_set1_epi32(255), c), s);
-    __m256i d = _mm256_mullo_epi32(_mm256_sub_epi32(mag, _mm256_set1_epi32(192)), b);
-    d = _mm256_srai_epi32(_mm256_add_epi32(_mm256_slli_epi32(d, 1), _mm256_set1_epi32(32)), 6);
-    d = _mm256_xor_si256(_mm256_add_epi32(d, _mm256_set1_epi32(SBP_ONE)), s);
-    return _mm256_andnot_si256(_mm256_cmpeq_epi32(c, _mm256_setzero_si256()), d);
-}
-
-/* Entries of x that meet a block. */
-typedef struct { const sbp_pos *at; int n; } x_part;
-
-/* blk_dot of one block with eight rows. */
-static inline __m256i block8(const uint8_t *c, __m256i b, x_part x) {
-    __m256i a = _mm256_setzero_si256();
-    /* A code is at most two scales from 1.0; past room its word is settled. */
-    int wide = _mm256_movemask_epi8(_mm256_cmpgt_epi32(b, _mm256_set1_epi32(room / 2)));
-    for (int i = 0; i < x.n; i++) {
-        __m256i w = lift8(_mm256_cvtepu8_epi32(_mm_loadl_epi64((const __m128i *)(c + i * 8))), b);
-        if (wide) w = shift8(w, _mm256_setzero_si256());
-        a = add8(a, mul8(w, x.at[i]));
-    }
-    return a;
-}
-
 static inline __m256i load8(const sbp_pos *x) { return _mm256_loadu_si256((const __m256i *)x); }
-
-/* dot of the eight rows of group g; out holds the starting words. */
-static void group_dot(const sbp_product *p, size_t g, sbp_pos *out) {
-    const sbp_mat *m = p->m;
-    __m256i a = load8(out), r = bscale8(m->row + g * SBP_LANES);
-    for (int j = 0; j < m->nblk; j++) {
-        size_t blk = g * m->nblk + j;
-        __m256i b = bscale8(m->base + blk * SBP_LANES), sh = shifts8(m->shift + blk * SBP_LANES, r);
-        __m256i d = block8(m->codes + blk * m->blk * SBP_LANES, b, (x_part){p->x->at + j * m->blk, m->blk});
-        a = add8(a, shift8(d, _mm256_add_epi32(sh, _mm256_set1_epi32(p->x->shift[j]))));
-    }
-    _mm256_storeu_si256((__m256i *)out, a);
-}
-
-/* A block's codes, scales and length, and its entries of each operand. */
-typedef struct { const uint8_t *c; __m256i b; int n; const sbp_pos *at[SBP_TILE]; } tile_part;
-
-/* block8 for each operand: a column of codes is lifted once, and the sums do
-   not wait for each other. */
-static inline void block_tile(const tile_part *p, __m256i a[SBP_TILE]) {
-    int wide = _mm256_movemask_epi8(_mm256_cmpgt_epi32(p->b, _mm256_set1_epi32(room / 2)));
-    for (int t = 0; t < SBP_TILE; t++) a[t] = _mm256_setzero_si256();
-    for (int i = 0; i < p->n; i++) {
-        __m256i w = lift8(_mm256_cvtepu8_epi32(_mm_loadl_epi64((const __m128i *)(p->c + i * 8))), p->b);
-        if (wide) w = shift8(w, _mm256_setzero_si256());
-#pragma GCC unroll 8
-        for (int t = 0; t < SBP_TILE; t++) a[t] = add8(a[t], mul8(w, p->at[t][i]));
-    }
-}
-
-/* group_dot for SBP_TILE operands. */
-static void group_dot_tile(const sbp_product *p, size_t g, sbp_pos *out) {
-    const sbp_mat *m = p->m;
-    __m256i a[SBP_TILE], d[SBP_TILE], r = bscale8(m->row + g * SBP_LANES);
-    for (int t = 0; t < SBP_TILE; t++) a[t] = load8(out + t * SBP_LANES);
-    for (int j = 0; j < m->nblk; j++) {
-        size_t blk = g * m->nblk + j;
-        __m256i sh = shifts8(m->shift + blk * SBP_LANES, r);
-        tile_part k = {m->codes + blk * m->blk * SBP_LANES, bscale8(m->base + blk * SBP_LANES), m->blk, {0}};
-        for (int t = 0; t < SBP_TILE; t++) k.at[t] = p->x[t].at + j * m->blk;
-        block_tile(&k, d);
-        for (int t = 0; t < SBP_TILE; t++) a[t] = add8(a[t], shift8(d[t], _mm256_add_epi32(sh, _mm256_set1_epi32(p->x[t].shift[j]))));
-    }
-    for (int t = 0; t < SBP_TILE; t++) _mm256_storeu_si256((__m256i *)(out + t * SBP_LANES), a[t]);
-}
 
 /* Eight columns of a blend, from column i. */
 static void mix8(const sbp_blend *b, int i, sbp_pos *out) {
@@ -234,48 +160,6 @@ static inline __m512i mul16(__m512i a, sbp_pos x) {
     return move16(a, _mm512_set1_epi32(sbp_log(x)), _mm512_set1_epi32(x.at >> 31));
 }
 
-static inline __m512i shift16(__m512i a, __m512i by) { return move16(a, by, _mm512_setzero_si512()); }
-
-static inline __m512i lift16(__m512i c, __m512i b) {
-    __mmask16 s = _mm512_cmpgt_epi32_mask(_mm512_set1_epi32(128), c);
-    __m512i mag = _mm512_mask_sub_epi32(c, s, _mm512_set1_epi32(255), c);
-    __m512i d = _mm512_mullo_epi32(_mm512_sub_epi32(mag, _mm512_set1_epi32(192)), b);
-    d = _mm512_srai_epi32(_mm512_add_epi32(_mm512_slli_epi32(d, 1), _mm512_set1_epi32(32)), 6);
-    d = _mm512_add_epi32(d, _mm512_set1_epi32(SBP_ONE));
-    d = _mm512_mask_xor_epi32(d, s, d, _mm512_set1_epi32(-1));
-    return _mm512_maskz_mov_epi32(_mm512_test_epi32_mask(c, c), d);
-}
-
-/* blk_dot of one block with the rows of two groups, codes at c and at e. */
-static inline __m512i block16(const uint8_t *c, const uint8_t *e, __m512i b, x_part x) {
-    __m512i a = _mm512_setzero_si512();
-    __mmask16 wide = _mm512_cmpgt_epi32_mask(b, _mm512_set1_epi32(room / 2));
-    for (int i = 0; i < x.n; i++) {
-        __m512i w = lift16(_mm512_cvtepu8_epi32(bytes16(c + i * 8, e + i * 8)), b);
-        if (wide) w = shift16(w, _mm512_setzero_si512());
-        a = add16(a, mul16(w, x.at[i]));
-    }
-    return a;
-}
-
-/* dot of groups g and g + 1; out holds their sixteen starting words. */
-static void pair_dot(const sbp_product *p, size_t g, sbp_pos *out) {
-    const sbp_mat *m = p->m;
-    const size_t next = (size_t)m->nblk;
-    __m512i a = _mm512_loadu_si512((const void *)out);
-    __m512i r = bscale16(m->row + g * SBP_LANES, m->row + (g + 1) * SBP_LANES);
-    for (int j = 0; j < m->nblk; j++) {
-        size_t blk = g * m->nblk + j;
-        const uint8_t *base = m->base + blk * SBP_LANES, *code = m->codes + blk * m->blk * SBP_LANES;
-        const uint16_t *shift = m->shift + blk * SBP_LANES;
-        __m512i b = bscale16(base, base + next * SBP_LANES);
-        __m512i sh = shifts16(shift, shift + next * SBP_LANES, r);
-        __m512i d = block16(code, code + next * m->blk * SBP_LANES, b, (x_part){p->x->at + j * m->blk, m->blk});
-        a = add16(a, shift16(d, _mm512_add_epi32(sh, _mm512_set1_epi32(p->x->shift[j]))));
-    }
-    _mm512_storeu_si512((void *)out, a);
-}
-
 /* Sixteen columns of a blend, from column i. */
 static void mix16(const sbp_blend *b, int i, sbp_pos *out) {
     __m512i a = _mm512_setzero_si512();
@@ -284,22 +168,6 @@ static void mix16(const sbp_blend *b, int i, sbp_pos *out) {
     _mm512_storeu_si512((void *)out, a);
 }
 #endif
-#else
-/* dot of the eight rows of group g, one at a time. */
-static void group_dot(const sbp_product *p, size_t g, sbp_pos *out) {
-    const sbp_mat *m = p->m;
-    for (int k = 0; k < SBP_LANES * m->nblk; k++) {
-        int lane = k / m->nblk, j = k % m->nblk;
-        size_t blk = g * m->nblk + j, h = blk * SBP_LANES + lane;
-        int64_t b = sx_bscale(m->base[h]), s = sx_shift_at(sx_bscale(m->row[g * SBP_LANES + lane]), m->shift[h]);
-        sbp_pos a = SBP_ZERO_WORD;
-        for (int i = 0; i < m->blk; i++) {
-            sbp_pos w = sbp_from_word(sx_lift(sx_sbp8(), b, m->codes[(blk * m->blk + i) * SBP_LANES + lane]));
-            a = sbp_add(a, sbp_mul(w, p->x->at[j * m->blk + i]));
-        }
-        out[lane] = sbp_add(out[lane], sbp_shift(a, (int32_t)s + p->x->shift[j]));
-    }
-}
 #endif
 
 /* One column of a blend. */
@@ -375,23 +243,22 @@ static void group_mdot(const sbp_product *p, size_t g, sbp_pos *out) {
     for (int lane = 0; lane < SBP_LANES; lane++) out[lane] = row_mdot(&(one_row){p, g, lane}, out[lane]);
 }
 
-void sbp_group_times(const sbp_product *p, size_t g, sbp_pos *out) {
-    (p->m->bits == 4 ? sbp_group_csum : p->sum == SBP_SUM_MIRROR ? group_mdot : group_dot)(p, g, out);
+void sbp_group_tile(const sbp_product *p, size_t g, int n, sbp_pos *out) {
+    if (p->m->bits == 8 && p->sum == SBP_SUM_WORD) { sbp_group_pairs(p, g, n, out); return; }
+    for (int t = 0; t < n; t++) {
+        sbp_product one = {p->m, p->x + t, p->sum};
+        (p->m->bits == 4 ? sbp_group_csum : group_mdot)(&one, g, out + t * SBP_LANES);
+    }
 }
 
-void sbp_group_tile(const sbp_product *p, size_t g, sbp_pos *out) {
-#if defined(__AVX2__)
-    if (p->m->bits == 8 && p->sum == SBP_SUM_WORD) { group_dot_tile(p, g, out); return; }
-#endif
-    for (int t = 0; t < SBP_TILE; t++) sbp_group_times(&(sbp_product){p->m, p->x + t, p->sum}, g, out + t * SBP_LANES);
-}
+void sbp_group_times(const sbp_product *p, size_t g, sbp_pos *out) { sbp_group_tile(p, g, 1, out); }
 
 typedef void (*group_fn)(const sbp_product *, size_t, sbp_pos *);
 
 /* Two groups at a time on sixteen lanes, where there is a way to; or NULL. */
 static group_fn pair_of(const sbp_product *p) {
 #if defined(SBP_PAIRS)
-    return p->m->bits == 4 ? sbp_pair_csum : p->sum == SBP_SUM_MIRROR ? NULL : pair_dot;
+    return p->m->bits == 4 ? sbp_pair_csum : NULL;
 #else
     (void)p;
     return NULL;
