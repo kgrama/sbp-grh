@@ -31,9 +31,15 @@ sbp_pos sbp_settle_back(const sbp_brought *b, int64_t top, sbp_back k);
 void sbp_group_csum(const sbp_product *p, size_t g, sbp_pos *out);
 
 #define SBP_WIDE 16
-/* Sixteen operands side by side: for each column their far, for each block
-   their top. */
-typedef struct { int16_t *far; int32_t *top; int nblk; } sbp_wide;
+/* With AVX-512BW a pack holds twice as many: one register of 16-bit sums. */
+#if defined(__AVX512F__) && defined(__AVX512BW__)
+#define SBP_WIDE_MAX 32
+#else
+#define SBP_WIDE_MAX SBP_WIDE
+#endif
+/* wide operands side by side, SBP_WIDE or SBP_WIDE_MAX: for each column their
+   far, for each block their top. */
+typedef struct { int16_t *far; int32_t *top; int nblk, wide; } sbp_wide;
 /* What a group's eight rows have for one block: shifts, whether any code is not
    zero, and the two ratios of its base's scales. */
 typedef struct { int32_t shift[SBP_LANES], live[SBP_LANES], step[SBP_LANES], half[SBP_LANES]; } sbp_head;
@@ -45,7 +51,7 @@ typedef struct { const sbp_mat *m; const sbp_head *head; int row; } sbp_row4;
 
 /* The heads of group g's blocks. */
 void sbp_heads(const sbp_mat *m, size_t g, sbp_head *h);
-/* One row of SBP4 with sixteen operands; out holds the starting words. */
+/* One row of SBP4 with the operands of a pack; out holds the starting words. */
 void sbp_row_wide(const sbp_row4 *r, const sbp_wide *x, sbp_pos *out);
 
 /* a * a / 2 ^ 26 for the even and the odd lanes: the square in sx_grow. */

@@ -427,22 +427,62 @@ void sbp_pair_csum(const sbp_product *p, size_t g, sbp_pos *out) {
     finish16(&a, out);
 }
 
-/* The row's tops with all sixteen operands of a pack. */
-static __m512i wide_tops16(const sbp_row4 *r, const sbp_wide *x, __m512i t) {
+/* The row's tops with sixteen operands of a pack, from operand k. */
+static __m512i wide_tops16(const sbp_row4 *r, const sbp_wide *x, int k, __m512i t) {
     const __m512i none = _mm512_set1_epi32(SBP_EMPTY);
     for (int j = 0; j < x->nblk; j++) {
         const sbp_head *h = &r->head[j];
         if (!h->live[r->row % SBP_LANES]) continue;
-        __m512i a = load16(x->top + j * SBP_WIDE), at = _mm512_add_epi32(a, _mm512_set1_epi32(h->shift[r->row % SBP_LANES]));
+        __m512i a = load16(x->top + j * x->wide + k), at = _mm512_add_epi32(a, _mm512_set1_epi32(h->shift[r->row % SBP_LANES]));
         t = _mm512_max_epi32(t, _mm512_mask_blend_epi32(_mm512_cmpeq_epi32_mask(a, none), at, none));
     }
     return t;
 }
 
-void sbp_row_wide(const sbp_row4 *r, const sbp_wide *x, sbp_pos *out) {
+#if SBP_WIDE_MAX > SBP_WIDE
+/* row_sum with the 32 operands of a pack, in one register. */
+static inline __m512i row_sum32(const uint8_t *c, const sbp_head *h, int lane, far_part x) {
+    __m512i s[16], step = _mm512_set1_epi16((int16_t)h->step[lane]);
+    for (int q = 0; q < 16; q++) s[q] = _mm512_setzero_si512();
+    for (int i = 0; i < x.n; i++) {
+        uint32_t w;
+        memcpy(&w, c + i * 4, 4);
+        __m512i *to = &s[w >> lane * 4 & 15];
+        *to = _mm512_add_epi16(*to, _mm512_loadu_si512((const void *)(x.far + i * SBP_WIDE_MAX)));
+    }
+    __m512i u = _mm512_sub_epi16(s[8], s[7]);
+    for (int q = 9; q < 14; q++) u = _mm512_add_epi16(_mm512_mulhrs_epi16(u, step), _mm512_sub_epi16(s[q], s[15 - q]));
+    return _mm512_add_epi16(_mm512_mulhrs_epi16(u, _mm512_set1_epi16((int16_t)h->half[lane])), _mm512_sub_epi16(s[14], s[1]));
+}
+
+static void row_wide32(const sbp_row4 *r, const sbp_wide *x, sbp_pos *out) {
     const int lane = r->row % SBP_LANES, blk = r->m->blk;
     const uint8_t *code = r->m->codes + (size_t)(r->row / SBP_LANES) * r->m->nblk * blk * 4;
-    sums16 a = lead16(blk, wide_tops16(r, x, log16(out)), out);
+    sums16 a[2];
+    for (int k = 0; k < 2; k++) a[k] = lead16(blk, wide_tops16(r, x, k * SBP_WIDE, log16(out + k * SBP_WIDE)), out + k * SBP_WIDE);
+    for (int j = 0; j < x->nblk; j++) {
+        if (!r->head[j].live[lane]) continue;
+        __m512i u = row_sum32(code + (size_t)j * blk * 4, &r->head[j], lane, (far_part){x->far + (size_t)j * blk * SBP_WIDE_MAX, blk});
+        __m256i half[2] = {_mm512_castsi512_si256(u), _mm512_extracti64x4_epi64(u, 1)};
+        for (int k = 0; k < 2; k++) {
+            __m512i d = _mm512_add_epi32(load16(x->top + j * SBP_WIDE_MAX + k * SBP_WIDE), _mm512_set1_epi32(r->head[j].shift[lane]));
+            acc_in16(&a[k], moved16(_mm512_cvtepi16_epi32(half[k]), _mm512_min_epi32(_mm512_sub_epi32(d, a[k].top), _mm512_setzero_si512())));
+        }
+    }
+    for (int k = 0; k < 2; k++) finish16(&a[k], out + k * SBP_WIDE);
+}
+#endif
+
+void sbp_row_wide(const sbp_row4 *r, const sbp_wide *x, sbp_pos *out) {
+#if SBP_WIDE_MAX > SBP_WIDE
+    if (x->wide == SBP_WIDE_MAX) {
+        row_wide32(r, x, out);
+        return;
+    }
+#endif
+    const int lane = r->row % SBP_LANES, blk = r->m->blk;
+    const uint8_t *code = r->m->codes + (size_t)(r->row / SBP_LANES) * r->m->nblk * blk * 4;
+    sums16 a = lead16(blk, wide_tops16(r, x, 0, log16(out)), out);
     for (int j = 0; j < x->nblk; j++) {
         if (!r->head[j].live[lane]) continue;
         __m256i u = row_sum(code + (size_t)j * blk * 4, &r->head[j], lane, (far_part){x->far + (size_t)j * blk * SBP_WIDE, blk});

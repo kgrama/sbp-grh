@@ -597,8 +597,9 @@ void sbp_gemv(const sbp_product *p, sbp_pos *out) {
 
 /* ---- many vectors ---- */
 
-/* Vectors packed side by side, n packs of them for the first upto. */
-typedef struct { sbp_wide *by; int n, upto; } packs;
+/* Vectors packed side by side, n packs of them for the first upto. Every pack
+   but the last holds wide vectors. */
+typedef struct { sbp_wide *by; int n, upto, wide; } packs;
 
 static void drop_packs(packs *t) {
     for (int k = 0; t->by && k < t->n; k++) { free(t->by[k].far); free(t->by[k].top); }
@@ -607,24 +608,28 @@ static void drop_packs(packs *t) {
 }
 
 #if defined(__AVX2__)
-/* SBP4's vectors. A last pack of four or more is filled up with zeros; fewer
-   than that stay as they are. */
+/* SBP4's vectors, in packs of SBP_WIDE_MAX. A last pack of four or more is
+   filled up with zeros, in a pack of SBP_WIDE where they fit one; fewer than
+   four stay as they are. */
 static int pack(packs *t, const sbp_many *p) {
     size_t nblk = (size_t)p->m->nblk, cols = nblk * p->m->blk;
-    int n = p->m->bits == 4 ? (p->n + SBP_WIDE - 4) / SBP_WIDE : 0;
-    *t = (packs){NULL, n, n * SBP_WIDE < p->n ? n * SBP_WIDE : p->n};
+    const int wide = SBP_WIDE_MAX;
+    int full = p->m->bits == 4 ? p->n / wide : 0, rest = p->m->bits == 4 ? p->n - full * wide : 0;
+    int last = rest < 4 ? 0 : rest > SBP_WIDE ? wide : SBP_WIDE, n = full + (last > 0), all = full * wide + last;
+    *t = (packs){NULL, n, all < p->n ? all : p->n, wide};
     int bad = n && !(t->by = sbp_grab((size_t)n, sizeof *t->by));
     for (int k = 0; k < n && !bad; k++) {
-        t->by[k] = (sbp_wide){sbp_grab(cols * SBP_WIDE, sizeof(int16_t)), sbp_grab(nblk * SBP_WIDE, sizeof(int32_t)), (int)nblk};
+        int w = k < full ? wide : last;
+        t->by[k] = (sbp_wide){sbp_grab(cols * w, sizeof(int16_t)), sbp_grab(nblk * w, sizeof(int32_t)), (int)nblk, w};
         bad = !t->by[k].far || !t->by[k].top;
     }
     if (bad) { drop_packs(t); return -1; }
 #pragma omp parallel for schedule(static)
-    for (int i = 0; i < n * SBP_WIDE; i++) {
-        const sbp_wide *to = &t->by[i / SBP_WIDE];
-        int at = i % SBP_WIDE;
-        for (size_t c = 0; c < cols && i < p->n; c++) to->far[c * SBP_WIDE + at] = p->x[i].far[c];
-        for (size_t j = 0; j < nblk; j++) to->top[j * SBP_WIDE + at] = i < p->n ? p->x[i].top[j] : SBP_EMPTY;
+    for (int i = 0; i < all; i++) {
+        const sbp_wide *to = &t->by[i / wide];
+        int at = i % wide, w = to->wide;
+        for (size_t c = 0; c < cols && i < p->n; c++) to->far[c * w + at] = p->x[i].far[c];
+        for (size_t j = 0; j < nblk; j++) to->top[j * w + at] = i < p->n ? p->x[i].top[j] : SBP_EMPTY;
     }
     return 0;
 }
@@ -632,7 +637,7 @@ static int pack(packs *t, const sbp_many *p) {
 /* One row with n vectors of a pack, whose outputs start at out. */
 static void row_pack(const sbp_row4 *r, const sbp_wide *x, sbp_pos *out, int n) {
     size_t d = (size_t)r->m->rows;
-    sbp_pos y[SBP_WIDE] = {{0}};
+    sbp_pos y[SBP_WIDE_MAX] = {{0}};
     for (int i = 0; i < n; i++) y[i] = out[i * d + r->row];
     sbp_row_wide(r, x, y);
     for (int i = 0; i < n; i++) out[i * d + r->row] = y[i];
@@ -641,9 +646,9 @@ static void row_pack(const sbp_row4 *r, const sbp_wide *x, sbp_pos *out, int n) 
 static void group_packs(const sbp_row4 *r, const packs *t, sbp_pos *out) {
     if (t->n) sbp_heads(r->m, (size_t)(r->row / SBP_LANES), (sbp_head *)r->head);
     for (int k = 0; k < t->n * SBP_LANES; k++) {
-        int p = k / SBP_LANES, row = r->row + k % SBP_LANES, n = t->upto - p * SBP_WIDE;
+        int p = k / SBP_LANES, row = r->row + k % SBP_LANES, first = p * t->wide, n = t->upto - first;
         if (row < r->m->rows)
-            row_pack(&(sbp_row4){r->m, r->head, row}, &t->by[p], out + (size_t)p * SBP_WIDE * r->m->rows, n < SBP_WIDE ? n : SBP_WIDE);
+            row_pack(&(sbp_row4){r->m, r->head, row}, &t->by[p], out + (size_t)first * r->m->rows, n < t->by[p].wide ? n : t->by[p].wide);
     }
 }
 #else
