@@ -49,6 +49,6 @@ Extract Inlined Constant negb => "b_not".
 Extraction "sbp_rebase.json"
   sbp4 sbp8 sbp16 Q11 zero nan bad disp16 up16 wput wneg wmul wadd sum16 dif16 ln16 exp16
   of_bin shift_of divide rim_code line_disp shift_code shift_at misses qcode lift lift_at wshift acc_add anum
-  GAP LN2 DEPTH REACH delta swell span bpos bscale halvings near mput doublings brought back_pos top_of far rated x_far
+  GAP LN2 DEPTH REACH delta swell span bpos bscale halvings near mput doublings brought back_pos top_of far rated ratio blk_for XTOP GRAIN offs x_far
   lsum16 logsig16 unlog wnum rms_pos wsilu rdiv
   soft_pos gelu_pos gelut_pos tanh_pos wexp wsoftplus wgelu wgelut wtanh wsigmoid wrelu sstep axpby.

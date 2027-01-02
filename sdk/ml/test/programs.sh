@@ -26,6 +26,12 @@ yes "0 1 2" "$infer" tokens "$dir/lm.sbp" "abc"
 yes "mean loss" "$infer" score "$dir/lm.sbp" "abcabc"
 yes "mean loss" "$infer" score "$dir/lm.sbp" "abcabc" --mirror
 yes "3 new tokens" "$infer" run "$dir/lm.sbp" "abc" -n 3
+for m in lm moe mixed; do
+    [ $m = lm ] || "$quant" "$dir/$m.top" "$dir/$m" "$dir/$m.sbp" > /dev/null 2>&1
+    "$infer" run "$dir/$m.sbp" "abcabcabcabc" -n 5 --batch 1 > "$dir/one.txt" 2> /dev/null
+    "$infer" run "$dir/$m.sbp" "abcabcabcabc" -n 5 > "$dir/many.txt" 2> /dev/null
+    yes "" cmp "$dir/one.txt" "$dir/many.txt"
+done
 yes "components" "$infer" show "$dir/lm.sbp"
 yes "weights" "$quant" "$dir/lm.top" "$dir/lm" "$dir/lm8.sbp" --sbp8
 yes "mean loss" "$infer" score "$dir/lm8.sbp" "abcabc"

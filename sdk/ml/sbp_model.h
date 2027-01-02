@@ -8,7 +8,7 @@
 #include "sbp_tok.h"
 #include "sbp_top.h"
 
-/* kind 4 or 8: a matrix of SBP4 or SBP8 codes. kind 16: rows * cols SBP16
+/* kind 4 or 8: a matrix of SBP4 or SBP8 codes, in the blocks m.blk says. kind 16: rows * cols SBP16
    words in w. parts: 0, or a matrix of that many experts, one below the other,
    each from a new group of eight rows of m; rows counts those of all experts. */
 typedef struct {
@@ -29,7 +29,8 @@ typedef struct {
 /* Entries of a weight. */
 static inline int64_t sbp_count(const sbp_weight *w) { return (int64_t)w->rows * w->cols; }
 
-/* Makes room for the codes of a weight. 0 on success. */
+/* Makes room for the codes of a weight, whose m.blk may say how long its
+   blocks are. 0 on success. */
 int sbp_weight_alloc(sbp_weight *w);
 /* The row of a weight that row r of its codes holds, or -1 if it only fills a group. */
 static inline int sbp_row_of(const sbp_weight *w, int r) {

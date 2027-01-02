@@ -4,7 +4,8 @@
 
    The model's top-level file says which weights there are: each weight a
    component names is converted to the kind that component takes. A matrix
-   becomes SBP4 or SBP8 codes in blocks of 32 (P12G quant_near, quant): each
+   becomes SBP4 or SBP8 codes in blocks (P12G quant_near, quant): of 64
+   where 64 divides the length of its rows, else of 32 (P12K blk_for). Each
    block's base is a code of the rebase line. An SBP8 base holds its whole
    block; an SBP4 block is divided by its largest entry and its base has the
    least squared error, so large weights count most. Norm gains, biases and
@@ -55,8 +56,8 @@ static int quant_group(const job *j, int g) {
     return bad ? -1 : 0;
 }
 
-/* wide: SBP8 for every matrix. */
-typedef struct { const sbp_src *s; sbp_model *m; int wide; tally four, eight; } work;
+/* wide: SBP8 for every matrix. blocks: matrices in blocks of 32 and of 64. */
+typedef struct { const sbp_src *s; sbp_model *m; int wide; tally four, eight; int blocks[2]; } work;
 
 static int fill_words(const src_stack *t, sbp_weight *w) {
     w->w = sbp_grab((size_t)sbp_count(w), sizeof *w->w);
@@ -66,6 +67,8 @@ static int fill_words(const src_stack *t, sbp_weight *w) {
 }
 
 static int fill_codes(work *k, const src_stack *t, sbp_weight *w) {
+    w->m.blk = (int32_t)sx_blk_for(w->cols);
+    k->blocks[w->m.blk == SBP_BLK_MAX]++;
     if (sbp_weight_alloc(w)) return -1;
     job j = {t, w, w->kind == 4 ? &k->four : &k->eight};
     int bad = 0;
@@ -171,9 +174,10 @@ static int build(work *k, sbp_src *s, const char *text) {
     s->tok = (sbp_tok){0};
     /* Opening it checks every shape. */
     sbp_engine e;
-    if (sbp_engine_open(&e, m, (sbp_setup){1, SBP_SUM_WORD})) return -1;
+    if (sbp_engine_open(&e, m, (sbp_setup){1, SBP_SUM_WORD, 1})) return -1;
     sbp_engine_close(&e);
     fprintf(stderr, "%d components, %d weights\n", m->top.nop, m->n);
+    fprintf(stderr, "%d matrices in blocks of 64 weights, %d in blocks of 32\n", k->blocks[1], k->blocks[0]);
     report("SBP4", k->four);
     report("SBP8", k->eight);
     return 0;
@@ -192,7 +196,7 @@ int main(int argc, char **argv) {
     }
     sbp_src s = {0};
     sbp_model m = {0};
-    work k = {&s, &m, wide, {0, 0}, {0, 0}};
+    work k = {&s, &m, wide, {0, 0}, {0, 0}, {0, 0}};
     sbp_ops_init();
     char *text = sbp_top_read(argv[1]);
     bad = !text || sbp_src_open(&s, argv[2]) || build(&k, &s, text) || sbp_model_save(&m, argv[3]);

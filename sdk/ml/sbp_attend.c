@@ -11,29 +11,36 @@
 static const char *rope_shape(const sbp_engine *e, sbp_node *n) {
     (void)e;
     int heads = (int)n->num[0], c = n->in[0]->c;
-    if (sbp_rows(n->in[0]) != 1) return "rope takes one token at a time";
+    if (sbp_rows(n->in[0]) != 1 && !n->in[0]->many) return "rope takes tokens";
     if (heads < 1 || c % heads || c / heads % 2) return "the heads do not divide the register evenly";
     if (!(n->num[1] > 0)) return "theta must be above 0";
     if (n->nnum > 2 && !(n->num[2] >= 0 && n->num[2] <= 1)) return "the part must be from 0 to 1";
     return sbp_keep_rows(n, c);
 }
 
-/* rot on entries i and i + hd / 2 of each head, for the first part of the i;
-   the others do not turn. */
-static int rope_run(const sbp_engine *e, sbp_node *n) {
+/* rot on entries i and i + hd / 2 of each head of token r, for the first part
+   of the i; the others do not turn. */
+static void rope_row(const sbp_engine *e, sbp_node *n, int r) {
     int heads = (int)n->num[0], hd = n->out.c / heads, half = hd / 2;
     int turning = n->nnum > 2 ? (int)(n->num[2] * half) : half;
-    memcpy(n->out.v, n->in[0]->v, (size_t)n->out.c * sizeof *n->out.v);
+    const sbp_pos *from = n->in[0]->v + (size_t)r * n->out.c;
+    sbp_pos *to = n->out.v + (size_t)r * n->out.c;
+    memcpy(to, from, (size_t)n->out.c * sizeof *to);
     for (int i = 0; i < turning; i++) {
-        double a = e->pos * pow(n->num[1], -2.0 * i / hd);
+        double a = (e->pos + r) * pow(n->num[1], -2.0 * i / hd);
         sbp_pos c = sbp_to_word(cos(a)), s = sbp_to_word(sin(a));
         for (int h = 0; h < heads; h++) {
-            const sbp_pos *in = n->in[0]->v + h * hd + i;
-            sbp_pos x = in[0], y = in[half], *out = n->out.v + h * hd + i;
+            const sbp_pos *in = from + h * hd + i;
+            sbp_pos x = in[0], y = in[half], *out = to + h * hd + i;
             out[0] = sbp_add(sbp_mul(x, c), sbp_neg(sbp_mul(y, s)));
             out[half] = sbp_add(sbp_mul(x, s), sbp_mul(y, c));
         }
     }
+}
+
+static int rope_run(const sbp_engine *e, sbp_node *n) {
+#pragma omp parallel for schedule(static) if (n->out.h > 1)
+    for (int r = 0; r < n->out.h; r++) rope_row(e, n, r);
     return 0;
 }
 
@@ -120,36 +127,57 @@ static int kept(const sbp_engine *e, const sbp_node *n) {
 static const char *attend_shape(const sbp_engine *e, sbp_node *n) {
     int heads = (int)n->num[0], kv = (int)n->num[1];
     for (int i = 0; i < 3; i++)
-        if (sbp_rows(n->in[i]) != 1) return "attend takes one token at a time";
+        if (sbp_rows(n->in[i]) != (n->in[0]->many ? n->in[0]->h : 1)) return "attend takes tokens";
     if (heads < 1 || kv < 1 || n->in[0]->c % heads || heads % kv) return "the heads do not divide the register";
     int hd = n->in[0]->c / heads;
     if (n->in[1]->c != hd * kv || n->in[2]->c != hd * kv) return "keys and values do not fit the query";
     if (n->nnum > 3 && n->num[3] < 0) return "the window must be 0 or more tokens";
-    const char *why = hold(n, kv, (sbp_shape){8, kept(e, n), hd});
+    const char *why = hold(n, kv, (sbp_shape){8, kept(e, n), hd, 0});
     return why ? why : sbp_keep_rows(n, n->in[0]->c);
 }
 
-static int attend_run(const sbp_engine *e, sbp_node *n) {
+/* Tokens from to from + n of a batch. */
+typedef struct { int from, n; } stretch;
+
+/* All of the stretch is remembered, then each token looks at those up to its
+   own; the memory must not lose one of these to a later token. */
+static int attend_rows(const sbp_engine *e, sbp_node *n, stretch t) {
     memories *s = n->state;
-    int heads = (int)n->num[0], hd = n->out.c / heads, share = heads / s->n, bad = e->pos >= e->cap;
-    int all = kept(e, n), seen = e->pos < all ? e->pos + 1 : all;
+    int heads = (int)n->num[0], c = n->out.c, hd = c / heads, d = n->in[1]->c, bad = 0, all = kept(e, n);
     sbp_pos temp = n->nnum > 2 ? sbp_to_word(n->num[2]) : root(hd);
-    for (int h = 0; h < s->n && !bad; h++)
-        bad = remember(&s->m[h], (entry){e->pos % all, n->in[1]->v + h * hd, n->in[2]->v + h * hd});
+#pragma omp parallel for schedule(static) reduction(| : bad) if (t.n > 1)
+    for (int j = 0; j < s->n * t.n; j++) {
+        int r = t.from + j % t.n, h = j / t.n;
+        size_t at = (size_t)r * d + (size_t)h * hd;
+        bad |= remember(&s->m[h], (entry){(e->pos + r) % all, n->in[1]->v + at, n->in[2]->v + at});
+    }
     if (bad) return -1;
-#pragma omp parallel for schedule(static) reduction(| : bad)
-    for (int h = 0; h < heads; h++)
-        bad |= attend(&(query){&s->m[h / share], n->in[0]->v + h * hd, seen, e->sum, temp}, n->out.v + h * hd);
+#pragma omp parallel for schedule(dynamic) reduction(| : bad)
+    for (int j = 0; j < heads * t.n; j++) {
+        int r = t.from + j / heads, h = j % heads, pos = e->pos + r;
+        size_t at = (size_t)r * c + (size_t)h * hd;
+        bad |= attend(&(query){&s->m[h / (heads / s->n)], n->in[0]->v + at, pos < all ? pos + 1 : all, e->sum, temp}, n->out.v + at);
+    }
     return bad;
+}
+
+static int attend_run(const sbp_engine *e, sbp_node *n) {
+    int h = n->out.h, bad = e->pos + h > e->cap, all = kept(e, n);
+    /* Until the window is full nothing is lost, so the tokens go together. */
+    int free_rows = all - e->pos < 0 ? 0 : all - e->pos, first = h < free_rows ? h : free_rows;
+    if (!bad && first) bad = attend_rows(e, n, (stretch){0, first});
+    for (int r = first; r < h && !bad; r++) bad = attend_rows(e, n, (stretch){r, 1});
+    return bad ? -1 : 0;
 }
 
 static const char *all_shape(const sbp_engine *e, sbp_node *n) {
     (void)e;
     int heads = (int)n->num[0], c = n->in[0]->c;
     if (heads < 1 || c % heads) return "the heads do not divide the register";
+    if (n->in[0]->many && n->in[0]->h > 1) return "attend_all does not take tokens";
     if (n->in[1]->c != c || n->in[2]->c != c || sbp_rows(n->in[1]) != sbp_rows(n->in[2]))
         return "keys and values do not fit the query";
-    const char *why = hold(n, heads, (sbp_shape){8, sbp_rows(n->in[1]), c / heads});
+    const char *why = hold(n, heads, (sbp_shape){8, sbp_rows(n->in[1]), c / heads, 0});
     return why ? why : sbp_keep_rows(n, c);
 }
 

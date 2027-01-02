@@ -53,6 +53,7 @@ static const char *experts_shape(const sbp_engine *e, sbp_node *n) {
     int64_t gate = n->wt[GATE]->rows / all;
     if (has_up(n) ? gate != h || n->wt[UP]->rows != n->wt[GATE]->rows : gate != 2 * (int64_t)h)
         return "the experts' matrices do not fit each other";
+    if (has_up(n) && n->wt[UP]->m.blk != n->wt[GATE]->m.blk) return "the experts' blocks differ";
     return sbp_keep_rows(n, n->wt[DOWN]->rows / all);
 }
 
@@ -124,7 +125,7 @@ static int run_rows(const sbp_engine *e, sbp_node *n, sbp_pos (*act)(sbp_pos)) {
     int h = n->wt[DOWN]->cols, k = most_used(n->in[1]);
     room m = {.e = e, .n = n, .act = act, .h = sbp_grab(2 * (size_t)h, sizeof *m.h),
               .y = sbp_grab((size_t)k * n->out.c, sizeof *m.y), .s = sbp_grab((size_t)k, sizeof *m.s)};
-    int bad = !m.h || !m.y || !m.s || sbp_vec_alloc(&m.x, n->in[0]->c) || sbp_vec_alloc(&m.hv, h);
+    int bad = !m.h || !m.y || !m.s || sbp_vec_for(&m.x, &n->wt[GATE]->m) || sbp_vec_for(&m.hv, &n->wt[DOWN]->m);
     for (int r = 0; r < sbp_rows(&n->out) && !bad; r++) experts_row(&m, r);
     sbp_vec_free(&m.x);
     sbp_vec_free(&m.hv);

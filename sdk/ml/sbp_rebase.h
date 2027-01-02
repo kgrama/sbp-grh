@@ -461,120 +461,141 @@ static inline int64_t sx_far(int64_t d_173) {
 }
 
 static inline int64_t sx_rated(int64_t u_174, int64_t r_175) {
-    return sx_rdiv((u_174 * r_175), INT64_C(1048576));
+    return sx_rdiv((u_174 * r_175), INT64_C(32768));
 }
 
-static inline int64_t sx_x_far(int64_t b_176, int64_t c_177) {
-    if ((c_177 == INT64_C(0))) { return INT64_C(0); }
-    int64_t m_178 = sx_far((sx_disp(sx_sbp8(), c_177, b_176) - sx_top_of(sx_sbp8(), INT64_C(0), b_176)));
-    if (sx_up(sx_sbp8(), c_177)) { return m_178; }
-    return z_opp(m_178);
+static inline int64_t sx_ratio(int64_t d_176) {
+    return z_max(INT64_C(0), z_min(INT64_C(32767), sx_rdiv(sx_far(d_176), INT64_C(32))));
 }
 
-static inline int64_t sx_lsum16(int64_t p_179, int64_t q_180) {
-    return (z_max(p_179, q_180) + z_max(INT64_C(0), sx_sum16(z_abs((p_179 - q_180)))));
+static inline int64_t sx_blk_for(int64_t cols_177) {
+    if ((z_mod(cols_177, INT64_C(64)) == INT64_C(0))) { return INT64_C(64); }
+    return INT64_C(32);
 }
 
-static inline int64_t sx_logsig16(int64_t v_181) {
-    if ((INT64_C(0) <= v_181)) { return z_opp(sx_sum16(v_181)); }
-    return (v_181 - sx_sum16(z_opp(v_181)));
+static inline int64_t sx_xtop(int64_t n_178) {
+    return (z_div(INT64_C(32768), n_178) - INT64_C(1));
 }
 
-static inline int64_t sx_unlog(int64_t p_182) {
-    if ((p_182 <= INT64_C(0))) { return sx_kdiv(sx_exp16(z_opp(p_182)), INT64_C(16)); }
-    return sx_kdiv((sx_q11() * sx_q15()), z_max(INT64_C(1), sx_exp16(p_182)));
+static inline int64_t sx_grain(int64_t n_179) {
+    return (INT64_C(32) * n_179);
 }
 
-static inline int64_t sx_wnum(sbp_word w_183) {
-    if (w_183.on) { int64_t u_184 = sx_unlog(sx_disp16(w_183.c, w_183.b)); if (sx_up16(w_183.c)) { return u_184; } return z_opp(u_184); }
+static inline int64_t sx_offs(int64_t d_180) {
+    return (sx_gap() + sx_near(d_180));
+}
+
+static inline int64_t sx_x_far(int64_t n_181, int64_t b_182, int64_t c_183) {
+    if ((c_183 == INT64_C(0))) { return INT64_C(0); }
+    int64_t m_184 = z_max(INT64_C(0), z_min(sx_xtop(n_181), sx_rdiv(sx_far((sx_disp(sx_sbp8(), c_183, b_182) - sx_top_of(sx_sbp8(), INT64_C(0), b_182))), sx_grain(n_181))));
+    if (sx_up(sx_sbp8(), c_183)) { return m_184; }
+    return z_opp(m_184);
+}
+
+static inline int64_t sx_lsum16(int64_t p_185, int64_t q_186) {
+    return (z_max(p_185, q_186) + z_max(INT64_C(0), sx_sum16(z_abs((p_185 - q_186)))));
+}
+
+static inline int64_t sx_logsig16(int64_t v_187) {
+    if ((INT64_C(0) <= v_187)) { return z_opp(sx_sum16(v_187)); }
+    return (v_187 - sx_sum16(z_opp(v_187)));
+}
+
+static inline int64_t sx_unlog(int64_t p_188) {
+    if ((p_188 <= INT64_C(0))) { return sx_kdiv(sx_exp16(z_opp(p_188)), INT64_C(16)); }
+    return sx_kdiv((sx_q11() * sx_q15()), z_max(INT64_C(1), sx_exp16(p_188)));
+}
+
+static inline int64_t sx_wnum(sbp_word w_189) {
+    if (w_189.on) { int64_t u_190 = sx_unlog(sx_disp16(w_189.c, w_189.b)); if (sx_up16(w_189.c)) { return u_190; } return z_opp(u_190); }
     return INT64_C(0);
 }
 
-static inline int64_t sx_rms_pos(int64_t l2_185, int64_t n_186) {
-    return sx_rdiv((l2_185 - sx_ln16((n_186 * sx_q11()))), INT64_C(2));
+static inline int64_t sx_rms_pos(int64_t l2_191, int64_t n_192) {
+    return sx_rdiv((l2_191 - sx_ln16((n_192 * sx_q11()))), INT64_C(2));
 }
 
-static inline sbp_word sx_wsilu(sbp_word w_187) {
-    if (w_187.on) { int64_t v_188 = sx_wnum(w_187); return sx_wput(sx_up16(w_187.c), (sx_disp16(w_187.c, w_187.b) + ((INT64_C(0) <= v_188) ? z_opp(sx_sum16(v_188)) : (v_188 - sx_sum16(z_opp(v_188)))))); }
-    return w_187;
+static inline sbp_word sx_wsilu(sbp_word w_193) {
+    if (w_193.on) { int64_t v_194 = sx_wnum(w_193); return sx_wput(sx_up16(w_193.c), (sx_disp16(w_193.c, w_193.b) + ((INT64_C(0) <= v_194) ? z_opp(sx_sum16(v_194)) : (v_194 - sx_sum16(z_opp(v_194)))))); }
+    return w_193;
 }
 
-static inline int64_t sx_soft_low(int64_t n_190) {
-    int64_t u_191 = sx_unlog(n_190);
-    return (n_190 - sx_kdiv((u_191 * ((((INT64_C(12) * sx_q11()) * sx_q11()) - ((INT64_C(5) * u_191) * sx_q11())) + ((INT64_C(3) * u_191) * u_191))), ((INT64_C(24) * sx_q11()) * sx_q11())));
+static inline int64_t sx_soft_low(int64_t n_196) {
+    int64_t u_197 = sx_unlog(n_196);
+    return (n_196 - sx_kdiv((u_197 * ((((INT64_C(12) * sx_q11()) * sx_q11()) - ((INT64_C(5) * u_197) * sx_q11())) + ((INT64_C(3) * u_197) * u_197))), ((INT64_C(24) * sx_q11()) * sx_q11())));
 }
 
-static inline int64_t sx_soft_pos(int64_t n_189) {
-    if ((n_189 <= z_opp(sx_q11()))) { return sx_soft_low(n_189); }
-    int64_t q_192 = INT64_C(0);
-    return (sx_ln16((z_max(n_189, q_192) + z_max(INT64_C(0), sx_sum16(z_abs((n_189 - q_192)))))) - sx_ln16(sx_q11()));
+static inline int64_t sx_soft_pos(int64_t n_195) {
+    if ((n_195 <= z_opp(sx_q11()))) { return sx_soft_low(n_195); }
+    int64_t q_198 = INT64_C(0);
+    return (sx_ln16((z_max(n_195, q_198) + z_max(INT64_C(0), sx_sum16(z_abs((n_195 - q_198)))))) - sx_ln16(sx_q11()));
 }
 
-static inline int64_t sx_gelu_pos(int64_t n_193) {
-    int64_t v_194 = sx_rdiv((INT64_C(1702) * n_193), INT64_C(1000));
-    if ((INT64_C(0) <= v_194)) { return z_opp(sx_sum16(v_194)); }
-    return (v_194 - sx_sum16(z_opp(v_194)));
-}
-
-static inline int64_t sx_gelut_arg(int64_t n_196) {
-    int64_t m_197 = z_max(z_opp((INT64_C(16) * sx_q11())), z_min((INT64_C(16) * sx_q11()), n_196));
-    int64_t cube_198 = sx_kdiv((m_197 * m_197), sx_q11());
-    int64_t z0_199 = sx_rdiv((m_197 * ((INT64_C(1000000) * sx_q11()) + (INT64_C(44715) * cube_198))), (INT64_C(1000000) * sx_q11()));
-    return sx_rdiv((INT64_C(1595769) * z0_199), INT64_C(1000000));
-}
-
-static inline int64_t sx_gelut_pos(int64_t n_195) {
-    int64_t v_200 = sx_gelut_arg(n_195);
+static inline int64_t sx_gelu_pos(int64_t n_199) {
+    int64_t v_200 = sx_rdiv((INT64_C(1702) * n_199), INT64_C(1000));
     if ((INT64_C(0) <= v_200)) { return z_opp(sx_sum16(v_200)); }
     return (v_200 - sx_sum16(z_opp(v_200)));
 }
 
-static inline int64_t sx_tanh_pos(int64_t p_201) {
-    int64_t v_202 = sx_unlog(p_201);
-    if ((v_202 < INT64_C(64))) { return p_201; }
-    if ((v_202 < INT64_C(1024))) { return (p_201 + ((sx_dif16((INT64_C(2) * v_202)) - sx_sum16((INT64_C(2) * v_202))) - (sx_ln16(v_202) - sx_ln16(sx_q11())))); }
-    return (sx_dif16((INT64_C(2) * v_202)) - sx_sum16((INT64_C(2) * v_202)));
+static inline int64_t sx_gelut_arg(int64_t n_202) {
+    int64_t m_203 = z_max(z_opp((INT64_C(16) * sx_q11())), z_min((INT64_C(16) * sx_q11()), n_202));
+    int64_t cube_204 = sx_kdiv((m_203 * m_203), sx_q11());
+    int64_t z0_205 = sx_rdiv((m_203 * ((INT64_C(1000000) * sx_q11()) + (INT64_C(44715) * cube_204))), (INT64_C(1000000) * sx_q11()));
+    return sx_rdiv((INT64_C(1595769) * z0_205), INT64_C(1000000));
 }
 
-static inline sbp_word sx_wexp(sbp_word w_203) {
-    return sx_wput(true, sx_wnum(w_203));
+static inline int64_t sx_gelut_pos(int64_t n_201) {
+    int64_t v_206 = sx_gelut_arg(n_201);
+    if ((INT64_C(0) <= v_206)) { return z_opp(sx_sum16(v_206)); }
+    return (v_206 - sx_sum16(z_opp(v_206)));
 }
 
-static inline sbp_word sx_wsoftplus(sbp_word w_204) {
-    return sx_wput(true, sx_soft_pos(sx_wnum(w_204)));
+static inline int64_t sx_tanh_pos(int64_t p_207) {
+    int64_t v_208 = sx_unlog(p_207);
+    if ((v_208 < INT64_C(64))) { return p_207; }
+    if ((v_208 < INT64_C(1024))) { return (p_207 + ((sx_dif16((INT64_C(2) * v_208)) - sx_sum16((INT64_C(2) * v_208))) - (sx_ln16(v_208) - sx_ln16(sx_q11())))); }
+    return (sx_dif16((INT64_C(2) * v_208)) - sx_sum16((INT64_C(2) * v_208)));
 }
 
-static inline sbp_word sx_wgelu(sbp_word w_205) {
-    if (w_205.on) { return sx_wput(sx_up16(w_205.c), (sx_disp16(w_205.c, w_205.b) + sx_gelu_pos(sx_wnum(w_205)))); }
-    return w_205;
+static inline sbp_word sx_wexp(sbp_word w_209) {
+    return sx_wput(true, sx_wnum(w_209));
 }
 
-static inline sbp_word sx_wgelut(sbp_word w_206) {
-    if (w_206.on) { return sx_wput(sx_up16(w_206.c), (sx_disp16(w_206.c, w_206.b) + sx_gelut_pos(sx_wnum(w_206)))); }
-    return w_206;
+static inline sbp_word sx_wsoftplus(sbp_word w_210) {
+    return sx_wput(true, sx_soft_pos(sx_wnum(w_210)));
 }
 
-static inline sbp_word sx_wtanh(sbp_word w_207) {
-    if (w_207.on) { return sx_wput(sx_up16(w_207.c), sx_tanh_pos(sx_disp16(w_207.c, w_207.b))); }
-    return w_207;
+static inline sbp_word sx_wgelu(sbp_word w_211) {
+    if (w_211.on) { return sx_wput(sx_up16(w_211.c), (sx_disp16(w_211.c, w_211.b) + sx_gelu_pos(sx_wnum(w_211)))); }
+    return w_211;
 }
 
-static inline sbp_word sx_wsigmoid(sbp_word w_208) {
-    int64_t v_209 = sx_wnum(w_208);
-    return sx_wput(true, ((INT64_C(0) <= v_209) ? z_opp(sx_sum16(v_209)) : (v_209 - sx_sum16(z_opp(v_209)))));
+static inline sbp_word sx_wgelut(sbp_word w_212) {
+    if (w_212.on) { return sx_wput(sx_up16(w_212.c), (sx_disp16(w_212.c, w_212.b) + sx_gelut_pos(sx_wnum(w_212)))); }
+    return w_212;
 }
 
-static inline sbp_word sx_wrelu(sbp_word w_210) {
-    if (w_210.on) { if (sx_up16(w_210.c)) { return w_210; } return sx_zero(); }
-    return w_210;
+static inline sbp_word sx_wtanh(sbp_word w_213) {
+    if (w_213.on) { return sx_wput(sx_up16(w_213.c), sx_tanh_pos(sx_disp16(w_213.c, w_213.b))); }
+    return w_213;
 }
 
-static inline sbp_word sx_sstep(sbp_word a_211, sbp_word dt_212, sbp_word b_213, sbp_word x_214, sbp_word s_215) {
-    return sx_wadd(sx_wmul(sx_wexp(sx_wneg(sx_wmul(a_211, dt_212))), s_215), sx_wmul(sx_wmul(dt_212, b_213), x_214));
+static inline sbp_word sx_wsigmoid(sbp_word w_214) {
+    int64_t v_215 = sx_wnum(w_214);
+    return sx_wput(true, ((INT64_C(0) <= v_215) ? z_opp(sx_sum16(v_215)) : (v_215 - sx_sum16(z_opp(v_215)))));
 }
 
-static inline sbp_word sx_axpby(sbp_word k1_216, sbp_word k2_217, sbp_word x_218, sbp_word e_219) {
-    return sx_wadd(sx_wmul(k1_216, x_218), sx_wmul(k2_217, e_219));
+static inline sbp_word sx_wrelu(sbp_word w_216) {
+    if (w_216.on) { if (sx_up16(w_216.c)) { return w_216; } return sx_zero(); }
+    return w_216;
+}
+
+static inline sbp_word sx_sstep(sbp_word a_217, sbp_word dt_218, sbp_word b_219, sbp_word x_220, sbp_word s_221) {
+    return sx_wadd(sx_wmul(sx_wexp(sx_wneg(sx_wmul(a_217, dt_218))), s_221), sx_wmul(sx_wmul(dt_218, b_219), x_220));
+}
+
+static inline sbp_word sx_axpby(sbp_word k1_222, sbp_word k2_223, sbp_word x_224, sbp_word e_225) {
+    return sx_wadd(sx_wmul(k1_222, x_224), sx_wmul(k2_223, e_225));
 }
 
 #endif

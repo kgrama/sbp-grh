@@ -69,6 +69,7 @@ void test_weight(sbp_model *m, sbp_weight like, double *val) {
     m->weight = w;
     w += m->n++;
     *w = like;
+    w->m.blk = (int32_t)sx_blk_for(w->cols);
     w->name = sbp_copy(like.name, strlen(like.name));
     for (size_t i = 0; i < n; i++) x[i] = sbp_to_word(test_random(-1, 1));
     if (w->kind == 16) w->w = x;

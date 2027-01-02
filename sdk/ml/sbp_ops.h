@@ -9,7 +9,8 @@
 
 #include "sbp_rebase.h"
 
-#define SBP_BLK 32  /* entries that share a base and a shift */
+#define SBP_BLK 32  /* entries that share a base and a shift, if nothing else is said */
+#define SBP_BLK_MAX 64 /* the most that may */
 #define SBP_LANES 8 /* rows stored side by side */
 #define SBP_DIM_MAX (1 << 28) /* rows or columns of a matrix */
 
@@ -45,13 +46,14 @@ static inline sbp_pos sbp_from_word(sbp_word w) {
    the entries' distances from the sign mirror, once they are divided by the
    largest; the largest is on an end of the line, code 14 or 1. */
 
-typedef struct { int32_t bits, rows, cols; } sbp_shape;
+/* blk: entries of a block, or 0 for SBP_BLK. */
+typedef struct { int32_t bits, rows, cols, blk; } sbp_shape;
 
-/* Rows of SBP4 or SBP8 codes in blocks. Eight rows are interleaved; a column
+/* Rows of SBP4 or SBP8 codes in blocks of blk. Eight rows are interleaved; a column
    of them is 4 bytes of SBP4 or 8 bytes of SBP8. Code 0 is zero. A block's
    shift is an SBP16 word in the base its row has for shifts. */
 typedef struct {
-    int32_t bits, rows, cols, nblk, groups;
+    int32_t bits, rows, cols, blk, nblk, groups;
     uint8_t *codes;
     uint8_t *base;   /* of each block */
     uint16_t *shift; /* of each block */
@@ -59,12 +61,14 @@ typedef struct {
 } sbp_mat;
 
 /* An SBP8 operand in its two readings: at, each code's displacement from 1.0
-   in its block's base, and far, its distance from the sign mirror (x_far).
+   in its block's base, and far, its distance from the sign mirror (x_far),
+   as many of which as a block has are still a code of SBP16.
    top is the position of a block's top code, SBP_EMPTY if all are zero. */
 typedef struct {
-    int32_t n, nblk;
+    int32_t n, blk, nblk;
     sbp_pos *at;
-    int32_t *shift, *far, *top;
+    int32_t *shift, *top;
+    int16_t *far;
     uint8_t *code, *base;
 } sbp_vec;
 #define SBP_EMPTY INT32_MIN
@@ -90,17 +94,24 @@ void sbp_mat_free(sbp_mat *m);
 int sbp_mat_set_row(sbp_mat *m, int row, const sbp_pos *w);
 /* The words a row's codes stand for. */
 void sbp_mat_get_row(const sbp_mat *m, int row, sbp_pos *out);
-/* Room for an operand of up to n entries. */
+/* Room for an operand of up to n entries, in blocks of SBP_BLK. */
 int sbp_vec_alloc(sbp_vec *v, int n);
+/* Room for an operand of m, in blocks like those of m. */
+int sbp_vec_for(sbp_vec *v, const sbp_mat *m);
 void sbp_vec_free(sbp_vec *v);
 /* quant sbp8; n is at most what v was made for. */
 void sbp_quant8(sbp_vec *v, const sbp_pos *x, int n);
 /* unquant sbp8 */
 void sbp_unquant8(const sbp_vec *v, sbp_pos *out);
 
-/* Each row times x; out holds the starting words. SBP4 rows are csum (P12K),
+/* Each row times x, which has the blocks of m; out holds the starting words. SBP4 rows are csum (P12K),
    SBP8 rows dot or mdot. */
 void sbp_gemv(const sbp_product *p, sbp_pos *out);
+/* A matrix and n vectors for it. */
+typedef struct { const sbp_mat *m; const sbp_vec *x; int n; sbp_sum sum; } sbp_many;
+/* sbp_gemv with each vector, the same words; out holds the rows of x one after
+   the other, each as many words as the matrix has rows. 0, or -1 with a message. */
+int sbp_gemm(const sbp_many *p, sbp_pos *out);
 /* wdot of the weights with each column of v. */
 void sbp_mix(const sbp_blend *b, sbp_pos *out);
 

@@ -9,11 +9,12 @@
 #include "sbp_util.h"
 
 /* One walk over the model serves both directions, so the file's order is
-   written once. left: bytes of the file not yet read. old: the file is of the
-   version before, whose weights do not tell their parts. */
-typedef struct { FILE *f; int save, bad; int64_t left; int old; } port;
+   written once. left: bytes of the file not yet read. head: the numbers
+   a weight starts with; older files have fewer. */
+typedef struct { FILE *f; int save, bad; int64_t left; int head; } port;
 
-static const char MAGIC[9] = "SBPTOP05", BEFORE[9] = "SBPTOP04";
+static const char MAGIC[9] = "SBPTOP06";
+enum { HEAD = 5 };
 
 static void move(port *p, void *x, size_t n) {
     if (p->bad || !n) return;
@@ -32,7 +33,7 @@ int sbp_weight_alloc(sbp_weight *w) {
     int64_t n = w->parts ? w->parts : 1, each = w->rows / n;
     int64_t rows = w->parts ? n * ((each + SBP_LANES - 1) / SBP_LANES * SBP_LANES) : w->rows;
     if (rows > SBP_DIM_MAX) return fprintf(stderr, "%s is too large\n", w->name), -1;
-    return sbp_mat_alloc(&w->m, (sbp_shape){w->kind, (int32_t)rows, w->cols});
+    return sbp_mat_alloc(&w->m, (sbp_shape){w->kind, (int32_t)rows, w->cols, w->m.blk});
 }
 
 static void move_mat(port *p, sbp_weight *w) {
@@ -95,13 +96,14 @@ static void move_tok(port *p, sbp_tok *t) {
 }
 
 static void move_weight(port *p, sbp_weight *w) {
-    int32_t h[4] = {w->kind, w->rows, w->cols, w->parts};
+    int32_t h[HEAD] = {w->kind, w->rows, w->cols, w->parts, w->kind == 16 ? 0 : w->m.blk};
     move_str(p, &w->name);
-    move(p, h, p->old ? 3 * sizeof *h : sizeof h);
+    move(p, h, (size_t)p->head * sizeof *h);
     if (p->bad || (h[0] != 4 && h[0] != 8 && h[0] != 16) || h[1] < 1 || h[2] < 1
         || h[1] > SBP_DIM_MAX || h[2] > SBP_DIM_MAX
-        || h[3] < 0 || (h[3] && (h[0] == 16 || h[1] % h[3]))) { p->bad = 1; return; }
-    w->kind = h[0]; w->rows = h[1]; w->cols = h[2]; w->parts = h[3];
+        || h[3] < 0 || (h[3] && (h[0] == 16 || h[1] % h[3]))
+        || (h[4] && h[4] != SBP_BLK && h[4] != SBP_BLK_MAX)) { p->bad = 1; return; }
+    w->kind = h[0]; w->rows = h[1]; w->cols = h[2]; w->parts = h[3]; w->m.blk = h[4];
     if (w->kind == 16) move_words(p, w);
     else move_mat(p, w);
 }
@@ -156,8 +158,9 @@ static void move_model(port *p, sbp_model *m) {
     char magic[8];
     memcpy(magic, MAGIC, 8);
     move(p, magic, 8);
-    p->old = !memcmp(magic, BEFORE, 8);
-    if (p->bad || (!p->old && memcmp(magic, MAGIC, 8))) { p->bad = 1; return; }
+    /* 04 has no parts, and up to 05 every block is of SBP_BLK. */
+    p->head = HEAD - (MAGIC[7] - magic[7]);
+    if (p->bad || memcmp(magic, MAGIC, 7) || p->head < 3 || p->head > HEAD) { p->bad = 1; return; }
     if (p->save) save_top(p, &m->top);
     else load_top(p, &m->top);
     if (!p->bad) move_tok(p, &m->tok);
@@ -170,7 +173,7 @@ static void move_model(port *p, sbp_model *m) {
 }
 
 int sbp_model_save(sbp_model *m, const char *path) {
-    port p = {fopen(path, "wb"), 1, 0, 0, 0};
+    port p = {fopen(path, "wb"), 1, 0, 0, HEAD};
     if (!p.f) { perror(path); return -1; }
     move_model(&p, m);
     if (fclose(p.f)) p.bad = 1;

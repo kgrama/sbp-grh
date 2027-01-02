@@ -10,9 +10,9 @@
 
 #include "../sbp_ops.h"
 
-enum { DOT, MDOT, WDOT, NORM, SOFT, SILU, UNQUANT, OF_BIN, GELU, SIGMOID, RELU, EXP, SOFTPLUS, TANH, GELUT, CENTER, SSTEP, AXPBY, CSUM, ROUTE, KINDS };
+enum { DOT, MDOT, WDOT, NORM, SOFT, SILU, UNQUANT, OF_BIN, GELU, SIGMOID, RELU, EXP, SOFTPLUS, TANH, GELUT, CENTER, SSTEP, AXPBY, CSUM, ROUTE, GEMM, KINDS };
 static const char *const NAME[KINDS] = {"dot", "mdot", "wdot", "wnorm", "wsoft", "wsilu", "unquant", "of_bin", "wgelu",
-    "wsigmoid", "wrelu", "wexp", "wsoftplus", "wtanh", "wgelut", "wcenter", "sstep", "axpby", "csum", "route"};
+    "wsigmoid", "wrelu", "wexp", "wsoftplus", "wtanh", "wgelut", "wcenter", "sstep", "axpby", "csum", "route", "gemm"};
 static long count[KINDS], wrong[KINDS];
 
 static int num(void) {
@@ -48,11 +48,34 @@ static void check(int k, const sbp_pos *got, int n) {
     }
 }
 
+/* Ten vectors made from one, some with blocks of zeros, at once and one by one. */
+static void gemm(const sbp_product *p, const sbp_pos *in, const sbp_pos *from) {
+    enum { N = 10 };
+    int rows = p->m->rows, cols = p->m->cols;
+    sbp_vec x[N];
+    sbp_pos *w = room(cols, sizeof *w), *y = room(N * rows, sizeof *y), *one = room(rows, sizeof *one);
+    for (int k = 0; k < N; k++) {
+        for (int i = 0; i < cols; i++) w[i] = (i / SBP_BLK + k) % 4 == 3 ? SBP_ZERO_WORD : sbp_shift(k & 1 ? sbp_neg(in[i]) : in[i], (i * k * 37) % 3001 - 1500);
+        if (sbp_vec_for(&x[k], p->m)) exit(2);
+        sbp_quant8(&x[k], w, cols);
+        memcpy(y + (size_t)k * rows, from, (size_t)rows * sizeof *y);
+    }
+    if (sbp_gemm(&(sbp_many){p->m, x, N, p->sum}, y)) exit(2);
+    for (int k = 0; k < N; k++) {
+        memcpy(one, from, (size_t)rows * sizeof *one);
+        sbp_gemv(&(sbp_product){p->m, &x[k], p->sum}, one);
+        for (int r = 0; r < rows; r++) { count[GEMM]++; wrong[GEMM] += one[r].at != y[(size_t)k * rows + r].at; }
+        sbp_vec_free(&x[k]);
+    }
+    free(w); free(y); free(one);
+}
+
 static void gemv(void) {
-    int bits = num(), rows = num(), cols = num();
+    int bits = num(), rows = num(), cols = num(), blk = num();
+    if (num() != sx_blk_for(cols)) exit(3);
     sbp_mat m;
     sbp_vec x;
-    if (sbp_mat_alloc(&m, (sbp_shape){bits, rows, cols}) || sbp_vec_alloc(&x, cols)) exit(2);
+    if (sbp_mat_alloc(&m, (sbp_shape){bits, rows, cols, blk}) || sbp_vec_for(&x, &m)) exit(2);
     for (int r = 0; r < rows; r++) {
         sbp_pos *w = words(cols);
         if (sbp_mat_set_row(&m, r, w)) exit(2);
@@ -61,6 +84,8 @@ static void gemv(void) {
     sbp_pos *in = words(cols), *a = words(rows), *b = room(rows, sizeof *b);
     memcpy(b, a, (size_t)rows * sizeof *b);
     sbp_quant8(&x, in, cols);
+    gemm(&(sbp_product){&m, NULL, SBP_SUM_WORD}, in, a);
+    if (bits == 8) gemm(&(sbp_product){&m, NULL, SBP_SUM_MIRROR}, in, a);
     sbp_gemv(&(sbp_product){&m, &x, SBP_SUM_WORD}, a);
     check(bits == 4 ? CSUM : DOT, a, rows);
     if (bits == 8) {

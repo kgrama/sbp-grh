@@ -17,8 +17,8 @@
 
 #define TOKENS_MAX (1 << 20) /* new tokens, or time steps */
 
-/* n: as given by -n, or -1. */
-typedef struct { const char *cmd, *model, *text, *noise; int n, chat; unsigned seed; sbp_sum sum; } options;
+/* n: as given by -n, or -1. batch: prompt tokens to run at once. */
+typedef struct { const char *cmd, *model, *text, *noise; int n, chat, batch; unsigned seed; sbp_sum sum; } options;
 
 static double seconds(void) {
     struct timespec t;
@@ -81,16 +81,6 @@ static int stops(const sbp_model *m, int id) {
     return 0;
 }
 
-/* The ids so far go in; want the register after the last one. */
-static int feed(sbp_engine *e, const sbp_ids *ids, int from) {
-    for (int i = from; i < ids->n; i++) {
-        e->token = ids->id[i];
-        e->pos = i;
-        if (sbp_engine_run(e, i == ids->n - 1)) return -1;
-    }
-    return 0;
-}
-
 /* Greedy: the token of the largest logit each time, want of them at most.
    Returns how many were printed, or -1. */
 static int speak(sbp_engine *e, int want, int pos) {
@@ -116,9 +106,9 @@ static int run(const sbp_model *m, const options *o) {
     sbp_engine e = {0};
     sbp_ids ids = encode(m, o);
     int bad = !ids.id || (!ids.n && fail("empty prompt"))
-              || sbp_engine_open(&e, m, (sbp_setup){ids.n + want, o->sum});
+              || sbp_engine_open(&e, m, (sbp_setup){ids.n + want, o->sum, o->batch});
     double t0 = seconds(), t1 = t0;
-    if (!bad) bad = feed(&e, &ids, 0);
+    if (!bad) bad = sbp_engine_feed(&e, (sbp_span){ids.id, ids.n, 0});
     if (!bad) { t1 = seconds(); made = speak(&e, want, ids.n); }
     if (made >= 0)
         fprintf(stderr, "prompt %d tokens in %.2f s; %d new tokens in %.2f s\n", ids.n, t1 - t0, made, seconds() - t1);
@@ -149,7 +139,7 @@ static int score(const sbp_model *m, const options *o) {
     scored s = {encode(m, o), 0};
     if (o->n >= 0 && s.ids.n > o->n) s.ids.n = o->n;
     int bad = !s.ids.id || (s.ids.n < 2 && fail("two tokens are needed"))
-              || sbp_engine_open(&e, m, (sbp_setup){s.ids.n, o->sum});
+              || sbp_engine_open(&e, m, (sbp_setup){s.ids.n, o->sum, 1});
     double t0 = seconds();
     for (int i = 0; i + 1 < s.ids.n && !bad; i++) bad = score_one(&e, &s, i);
     if (!bad)
@@ -221,7 +211,7 @@ static double alpha_bar(schedule s, int t) {
 
 /* Opens the engine and puts noise in its sample. */
 static int open_image(sbp_engine *e, const sbp_model *m, const options *o) {
-    if (sbp_engine_open(e, m, (sbp_setup){1, o->sum})) return -1;
+    if (sbp_engine_open(e, m, (sbp_setup){1, o->sum, 1})) return -1;
     const sbp_reg *r = sbp_engine_sample(e);
     if (!r) return fail("the program has no image line");
     sbp_pos *x = sbp_grab(words_of(r), sizeof *x);
@@ -283,7 +273,7 @@ static int once(const sbp_model *m, const options *o) {
 
 static int show(const sbp_model *m, const options *o) {
     sbp_engine e;
-    if (sbp_engine_open(&e, m, (sbp_setup){1, o->sum})) return 1;
+    if (sbp_engine_open(&e, m, (sbp_setup){1, o->sum, 1})) return 1;
     sbp_engine_show(&e);
     sbp_engine_close(&e);
     return 0;
@@ -293,7 +283,7 @@ static int show(const sbp_model *m, const options *o) {
 
 typedef struct { const char *name, *family, *help; int (*run)(const sbp_model *, const options *); } command;
 static const command COMMANDS[] = {
-    {"run", "tokens", "<text>     greedy text after the prompt; -n tokens, --chat", run},
+    {"run", "tokens", "<text>     greedy text after the prompt; -n tokens, --chat, --batch prompt tokens at once", run},
     {"score", "tokens", "<text>   loss of each token; -n tokens", score},
     {"tokens", "tokens", "<text>  ids of the text", tokens},
     {"draw", "image", "<out.ppm | out.f32>   a picture; -n steps, --seed n or --noise in.f32", draw},
@@ -318,7 +308,7 @@ static int count_arg(const char *s, int *n) {
 }
 
 static int parse(int argc, char **argv, options *o) {
-    *o = (options){.cmd = argc > 1 ? argv[1] : "", .model = argc > 2 ? argv[2] : "", .n = -1, .seed = 1};
+    *o = (options){.cmd = argc > 1 ? argv[1] : "", .model = argc > 2 ? argv[2] : "", .n = -1, .seed = 1, .batch = 64};
     int i = 3;
     if (argc < 3) return -1;
     if (strcmp(o->cmd, "show")) {
@@ -327,6 +317,7 @@ static int parse(int argc, char **argv, options *o) {
     }
     for (; i < argc; i++) {
         if (!strcmp(argv[i], "-n") && i + 1 < argc) { if (count_arg(argv[++i], &o->n)) return -1; }
+        else if (!strcmp(argv[i], "--batch") && i + 1 < argc) { if (count_arg(argv[++i], &o->batch)) return -1; }
         else if (!strcmp(argv[i], "--seed") && i + 1 < argc) o->seed = (unsigned)strtoul(argv[++i], NULL, 10);
         else if (!strcmp(argv[i], "--noise") && i + 1 < argc) o->noise = argv[++i];
         else if (!strcmp(argv[i], "--chat")) o->chat = 1;

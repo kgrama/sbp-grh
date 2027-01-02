@@ -363,24 +363,25 @@ static void test_top_long(void) {
 
 /* ---- .sbp files ---- */
 
-#define PROGRAM HEAD "program\nx = image 1 1 40\ny = linear x a b\nend\n"
+#define PROGRAM HEAD "program\nx = image 1 1 128\ny = linear x a b\nend\n"
 
 static void test_sbp(void) {
     sbp_model m, back;
-    double a[9 * 40], b[9];
+    double a[9 * 128], b[9];
     EXPECT(!test_model(&m, PROGRAM));
-    test_weight(&m, (sbp_weight){"a", 4, 9, 40, {0}, NULL, 0}, a);
+    test_weight(&m, (sbp_weight){"a", 4, 9, 128, {0}, NULL, 0}, a);
     test_weight(&m, (sbp_weight){"b", 16, 1, 9, {0}, NULL, 0}, b);
     char path[4200];
     snprintf(path, sizeof path, "%s/m.sbp", dir);
     EXPECT(!sbp_model_save(&m, path));
     sbp_model_free(&m);
     if (!EXPECT(!sbp_model_load(&back, path))) return;
-    sbp_pos row[40];
+    EXPECT(sbp_model_weight(&back, "a", 1)->m.blk == 64);
+    sbp_pos row[128];
     for (int r = 0; r < 9; r++) {
         sbp_mat_get_row(&sbp_model_weight(&back, "a", 1)->m, r, row);
         int same = sbp_to_double(sbp_model_weight(&back, "b", 1)->w[r]) == b[r];
-        for (int i = 0; i < 40; i++) same &= sbp_to_double(row[i]) == a[r * 40 + i];
+        for (int i = 0; i < 128; i++) same &= sbp_to_double(row[i]) == a[r * 128 + i];
         EXPECT(same);
     }
     sbp_model_free(&back);
@@ -399,7 +400,7 @@ static void test_sbp(void) {
         bytes[at] = was;
         sbp_engine e;
         if (sbp_model_load(&back, path)) continue;
-        if (!sbp_engine_open(&e, &back, (sbp_setup){1, SBP_SUM_WORD})) {
+        if (!sbp_engine_open(&e, &back, (sbp_setup){1, SBP_SUM_WORD, 1})) {
             const sbp_reg *in = sbp_engine_sample(&e);
             sbp_pos *x = sbp_grab((size_t)sbp_rows(in) * in->c, sizeof *x);
             e.image = x;

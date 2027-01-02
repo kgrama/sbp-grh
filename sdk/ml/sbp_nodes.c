@@ -18,17 +18,19 @@ static void drop_plain(sbp_node *n) { free(n->state); n->state = NULL; }
 /* ---- matrices ---- */
 
 static const char *embed_shape(const sbp_engine *e, sbp_node *n) {
-    (void)e;
-    n->out = (sbp_reg){1, 1, n->wt[0]->cols, NULL};
+    n->out = (sbp_reg){e->batch, 1, n->wt[0]->cols, NULL, 1};
     return NULL;
 }
 
 static int embed_run(const sbp_engine *e, sbp_node *n) {
-    if (e->token < 0 || e->token >= n->wt[0]->rows) {
-        fprintf(stderr, "token %d is not one of the model's %d\n", e->token, n->wt[0]->rows);
+    const int32_t *id = e->ids ? e->ids : &e->token;
+    for (int r = 0; r < n->out.h; r++) {
+        if (id[r] >= 0 && id[r] < n->wt[0]->rows) continue;
+        fprintf(stderr, "token %d is not one of the model's %d\n", id[r], n->wt[0]->rows);
         return -1;
     }
-    sbp_mat_get_row(&n->wt[0]->m, e->token, n->out.v);
+#pragma omp parallel for schedule(static) if (n->out.h > 1)
+    for (int r = 0; r < n->out.h; r++) sbp_mat_get_row(&n->wt[0]->m, id[r], n->out.v + (size_t)r * n->out.c);
     return 0;
 }
 
@@ -39,36 +41,33 @@ static const char *linear_shape(const sbp_engine *e, sbp_node *n) {
     return sbp_keep_rows(n, n->wt[0]->rows);
 }
 
-/* A thread's work on a node: room for one row as SBP8. */
-typedef struct { const sbp_engine *e; const sbp_node *n; sbp_vec x; } linear_job;
+enum { AT_ONCE = 64 }; /* rows of a register for one sbp_gemm */
 
-static void linear_row(linear_job *j, int r) {
-    const sbp_node *n = j->n;
+/* Rows from to from + k of the register, as SBP8 in x. */
+static int linear_rows(const sbp_engine *e, sbp_node *n, sbp_many p, int from) {
     const sbp_pos *b = words(n, 1);
     int c = n->in[0]->c, d = n->out.c;
-    sbp_pos *y = n->out.v + (size_t)r * d;
-    for (int i = 0; i < d; i++) y[i] = b ? b[i] : SBP_ZERO_WORD;
-    sbp_quant8(&j->x, n->in[0]->v + (size_t)r * c, c);
-    sbp_gemv(&(sbp_product){&n->wt[0]->m, &j->x, j->e->sum}, y);
+    sbp_pos *y = n->out.v + (size_t)from * d;
+#pragma omp parallel for schedule(static) if (p.n > 1)
+    for (int r = 0; r < p.n; r++) {
+        for (int i = 0; i < d; i++) y[(size_t)r * d + i] = b ? b[i] : SBP_ZERO_WORD;
+        sbp_quant8((sbp_vec *)&p.x[r], n->in[0]->v + (size_t)(from + r) * c, c);
+    }
+    if (p.n > 1) return sbp_gemm(&p, y);
+    sbp_gemv(&(sbp_product){p.m, p.x, e->sum}, y);
+    return 0;
 }
 
-/* Threads share the rows of the register. One row is done outside a parallel
-   region, so that sbp_gemv can share the rows of the matrix instead. */
 static int linear_run(const sbp_engine *e, sbp_node *n) {
-    int bad = 0, rows = sbp_rows(&n->out);
-#pragma omp parallel if (rows > 1) reduction(| : bad)
-    {
-        linear_job j = {.e = e, .n = n};
-        int none = sbp_vec_alloc(&j.x, n->in[0]->c);
-        bad |= none;
-        if (rows > 1) {
-#pragma omp for schedule(static)
-            for (int r = 0; r < rows; r++)
-                if (!none) linear_row(&j, r);
-        } else if (!none) linear_row(&j, 0);
-        sbp_vec_free(&j.x);
-    }
-    return bad;
+    int rows = sbp_rows(&n->out), most = rows < AT_ONCE ? rows : AT_ONCE;
+    sbp_vec *x = sbp_grab((size_t)most, sizeof *x);
+    int bad = !x;
+    for (int r = 0; r < most && !bad; r++) bad = sbp_vec_for(&x[r], &n->wt[0]->m);
+    for (int r = 0; r < rows && !bad; r += most)
+        bad = linear_rows(e, n, (sbp_many){&n->wt[0]->m, x, rows - r < most ? rows - r : most, e->sum}, r);
+    for (int r = 0; x && r < most; r++) sbp_vec_free(&x[r]);
+    free(x);
+    return bad ? -1 : 0;
 }
 
 /* ---- entry by entry ---- */
@@ -98,7 +97,8 @@ static int mul_run(const sbp_engine *e, sbp_node *n) { (void)e; return pairwise(
 static int scale_run(const sbp_engine *e, sbp_node *n) {
     (void)e;
     sbp_pos k = sbp_to_word(n->num[0]);
-    for (size_t i = 0; i < (size_t)sbp_rows(&n->out) * n->out.c; i++) n->out.v[i] = sbp_mul(n->in[0]->v[i], k);
+#pragma omp parallel for schedule(static) if (sbp_rows(&n->out) > 1)
+    for (int64_t i = 0; i < (int64_t)sbp_rows(&n->out) * n->out.c; i++) n->out.v[i] = sbp_mul(n->in[0]->v[i], k);
     return 0;
 }
 
@@ -199,23 +199,32 @@ static int concat_run(const sbp_engine *e, sbp_node *n) {
 static const char *shortconv_shape(const sbp_engine *e, sbp_node *n) {
     (void)e;
     int c = n->in[0]->c;
-    if (sbp_rows(n->in[0]) != 1) return "shortconv takes one token at a time";
+    if (sbp_rows(n->in[0]) != 1 && !n->in[0]->many) return "shortconv takes tokens";
     if (!words(n, 0) || n->wt[0]->rows != c || (words(n, 1) && sbp_count(n->wt[1]) != c)) return "the weights do not fit the register";
     n->state = sbp_grab((size_t)c * n->wt[0]->cols, sizeof(sbp_pos));
     return n->state ? sbp_keep_rows(n, c) : "no memory for the past inputs";
+}
+
+typedef struct { sbp_pos a; int k; } tap_start;
+/* The k products of a channel's weights and inputs, added to a. */
+static sbp_pos taps(const sbp_pos *w, const sbp_pos *past, tap_start t) {
+    for (int j = 0; j < t.k; j++) t.a = sbp_add(t.a, sbp_mul(w[j], past[j]));
+    return t.a;
 }
 
 /* state: the last cols inputs of each channel, oldest first. */
 static int shortconv_run(const sbp_engine *e, sbp_node *n) {
     (void)e;
     const sbp_pos *w = words(n, 0), *b = words(n, 1);
-    int k = n->wt[0]->cols;
-    for (int i = 0; i < n->out.c; i++) {
-        sbp_pos *past = (sbp_pos *)n->state + (size_t)i * k, a = b ? b[i] : SBP_ZERO_WORD;
-        memmove(past, past + 1, (size_t)(k - 1) * sizeof *past);
-        past[k - 1] = n->in[0]->v[i];
-        for (int j = 0; j < k; j++) a = sbp_add(a, sbp_mul(w[(size_t)i * k + j], past[j]));
-        n->out.v[i] = a;
+    int k = n->wt[0]->cols, c = n->out.c;
+#pragma omp parallel for schedule(static) if (n->out.h > 1)
+    for (int i = 0; i < c; i++) {
+        sbp_pos *past = (sbp_pos *)n->state + (size_t)i * k;
+        for (int r = 0; r < n->out.h; r++) {
+            memmove(past, past + 1, (size_t)(k - 1) * sizeof *past);
+            past[k - 1] = n->in[0]->v[(size_t)r * c + i];
+            n->out.v[(size_t)r * c + i] = taps(w + (size_t)i * k, past, (tap_start){b ? b[i] : SBP_ZERO_WORD, k});
+        }
     }
     return 0;
 }
@@ -225,7 +234,7 @@ static const char *scan_shape(const sbp_engine *e, sbp_node *n) {
     const sbp_weight *a = n->wt[0];
     int c = n->in[0]->c;
     for (int i = 0; i < 4; i++)
-        if (sbp_rows(n->in[i]) != 1) return "scan takes one token at a time";
+        if (sbp_rows(n->in[i]) != (n->in[0]->many ? n->in[0]->h : 1)) return "scan takes tokens";
     if (!a || a->rows != c || n->in[1]->c != c || n->in[2]->c != a->cols || n->in[3]->c != a->cols
         || (words(n, 1) && sbp_count(n->wt[1]) != c)) return "the arguments do not fit each other";
     size_t len = (size_t)c * a->cols;
@@ -234,21 +243,30 @@ static const char *scan_shape(const sbp_engine *e, sbp_node *n) {
     return s ? sbp_keep_rows(n, c) : "no memory for the state";
 }
 
-/* sstep and sread of P12H. state: the entries, then the decay rates. */
+/* sstep and sread of P12H for channel i of token r. state: the entries, then
+   the decay rates. */
+static sbp_pos scan_one(const sbp_node *n, int r, int i) {
+    int k = n->wt[0]->cols, c = n->out.c;
+    sbp_pos *s = (sbp_pos *)n->state + (size_t)i * k, *a = s + (size_t)c * k, y = SBP_ZERO_WORD;
+    const sbp_pos *b = n->in[2]->v + (size_t)r * k, *read = n->in[3]->v + (size_t)r * k;
+    sbp_pos x = n->in[0]->v[(size_t)r * c + i], dt = n->in[1]->v[(size_t)r * c + i];
+    for (int j = 0; j < k; j++) {
+        s[j] = sbp_state_step(&(sbp_drive){a[j], dt, b[j], x}, s[j]);
+        y = sbp_add(y, sbp_mul(read[j], s[j]));
+    }
+    return y;
+}
+
 static int scan_run(const sbp_engine *e, sbp_node *n) {
     (void)e;
     const sbp_pos *direct = words(n, 1);
-    int k = n->wt[0]->cols, c = n->out.c;
+    int c = n->out.c;
 #pragma omp parallel for schedule(static)
-    for (int i = 0; i < c; i++) {
-        sbp_pos *s = (sbp_pos *)n->state + (size_t)i * k, *a = s + (size_t)c * k;
-        sbp_pos x = n->in[0]->v[i], y = SBP_ZERO_WORD;
-        for (int j = 0; j < k; j++) {
-            s[j] = sbp_state_step(&(sbp_drive){a[j], n->in[1]->v[i], n->in[2]->v[j], x}, s[j]);
-            y = sbp_add(y, sbp_mul(n->in[3]->v[j], s[j]));
+    for (int i = 0; i < c; i++)
+        for (int r = 0; r < n->out.h; r++) {
+            sbp_pos y = scan_one(n, r, i), x = n->in[0]->v[(size_t)r * c + i];
+            n->out.v[(size_t)r * c + i] = direct ? sbp_add(y, sbp_mul(direct[i], x)) : y;
         }
-        n->out.v[i] = direct ? sbp_add(y, sbp_mul(direct[i], x)) : y;
-    }
     return 0;
 }
 

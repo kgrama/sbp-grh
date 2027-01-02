@@ -1,7 +1,8 @@
 /* License: PolyForm Noncommercial License 1.0.0, modified: no patent license (see LICENSE.md).
    Copyright (c) 2026 kgrama. No patent license is granted. */
 /* Runs the program of a model's top-level file. A register holds h * w rows
-   of c SBP16 words: one row for a token, a row for each pixel of an image.
+   of c SBP16 words: one row for each token of a batch, or for each pixel of an
+   image. What comes after the output line runs for the last token only.
 
    Components. x y q k v: registers. W: an SBP4 matrix, or SBP8 if the model
    was made with --sbp8. E: an SBP8 matrix. D G U: the W of every
@@ -55,7 +56,8 @@
 
 #define SBP_REG_MAX (1 << 29) /* words in a register */
 
-typedef struct { int h, w, c; sbp_pos *v; } sbp_reg;
+/* many: the rows are tokens that follow each other. */
+typedef struct { int h, w, c; sbp_pos *v; int many; } sbp_reg;
 
 typedef struct sbp_engine sbp_engine;
 typedef struct sbp_node sbp_node;
@@ -85,7 +87,9 @@ struct sbp_node {
 struct sbp_engine {
     const sbp_model *m;
     sbp_sum sum;
-    int cap, pos, token; /* tokens to hold, position and id of the current one */
+    int cap, batch;      /* tokens to hold, and to run at once at most */
+    int pos, token;      /* position and id of the current token */
+    const int32_t *ids;  /* the tokens of a batch from pos on, or NULL: token */
     double time;
     const sbp_pos *image;
     sbp_node *node;
@@ -93,8 +97,9 @@ struct sbp_engine {
     int n, nbuf;
 };
 
-/* What sbp_engine_open needs to know: tokens to hold, and how SBP8 rows sum. */
-typedef struct { int cap; sbp_sum sum; } sbp_setup;
+/* What sbp_engine_open needs to know: tokens to hold, how SBP8 rows sum, and
+   how many tokens sbp_engine_feed may run at once; 0 is 1. */
+typedef struct { int cap; sbp_sum sum; int batch; } sbp_setup;
 
 /* A component by its name, or NULL. */
 const sbp_comp *sbp_comp_find(const char *name);
@@ -106,6 +111,11 @@ int sbp_engine_open(sbp_engine *e, const sbp_model *m, sbp_setup s);
 /* One token or one image: all of the program if want, else up to its output
    line. 0 on success. */
 int sbp_engine_run(sbp_engine *e, int want);
+/* n tokens of a text, the first at position pos. */
+typedef struct { const int32_t *id; int n, pos; } sbp_span;
+/* The tokens in batches, with the same words as one by one; then the output of
+   the last one. 0 on success. */
+int sbp_engine_feed(sbp_engine *e, sbp_span s);
 /* The last register of the program. */
 const sbp_reg *sbp_engine_out(const sbp_engine *e);
 /* The register the current image goes to, or NULL. */

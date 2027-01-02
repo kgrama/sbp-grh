@@ -29,7 +29,7 @@ const sbp_comp *sbp_comp_find(const char *name) {
 }
 
 const char *sbp_keep_rows(sbp_node *n, int c) {
-    n->out = (sbp_reg){n->in[0]->h, n->in[0]->w, c, NULL};
+    n->out = (sbp_reg){n->in[0]->h, n->in[0]->w, c, NULL, n->in[0]->many};
     return NULL;
 }
 
@@ -160,21 +160,74 @@ static int one_image(const sbp_engine *e) {
     return 0;
 }
 
+/* Gives the registers of tokens before the output line h rows. */
+static void set_rows(sbp_engine *e, int h) {
+    for (int i = 0; i < e->m->top.tail; i++)
+        if (e->node[i].out.many) e->node[i].out.h = h;
+}
+
+static int build_all(sbp_engine *e) {
+    int bad = 0;
+    for (int i = 0; i < e->n && !bad; i++) {
+        if (i == e->m->top.tail) set_rows(e, 1);
+        bad = build(e, i);
+    }
+    set_rows(e, e->batch);
+    return bad;
+}
+
 int sbp_engine_open(sbp_engine *e, const sbp_model *m, sbp_setup s) {
-    *e = (sbp_engine){.m = m, .cap = s.cap, .sum = s.sum, .n = m->top.nop};
+    *e = (sbp_engine){.m = m, .cap = s.cap, .sum = s.sum, .n = m->top.nop, .batch = 1};
+    if (s.batch > 1 && m->top.tail > 0) e->batch = s.batch < s.cap ? s.batch : s.cap;
     e->node = sbp_grab((size_t)e->n, sizeof *e->node);
-    int bad = !e->node || e->n < 1;
-    for (int i = 0; i < e->n && !bad; i++) bad = build(e, i);
+    int bad = !e->node || e->n < 1 || build_all(e);
     if (!bad && !one_image(e) && !place(e)) return 0;
     sbp_engine_close(e);
     return -1;
 }
 
-int sbp_engine_run(sbp_engine *e, int want) {
-    int end = want ? e->n : e->m->top.tail;
-    for (int i = 0; i < end; i++)
+static int run_nodes(sbp_engine *e, int from, int to) {
+    for (int i = from; i < to; i++)
         if (e->node[i].comp->run(e, &e->node[i])) return trouble(&e->m->top.op[i], "", "failed");
     return 0;
+}
+
+/* Leaves the last token in the registers that are read after the output line. */
+static void keep_last(sbp_engine *e) {
+    for (int i = 0; i < e->m->top.tail; i++) {
+        sbp_reg *r = &e->node[i].out;
+        if (r->many && r->h > 1 && e->node[i].last >= e->m->top.tail)
+            memcpy(r->v, r->v + (size_t)(r->h - 1) * r->c, (size_t)r->c * sizeof *r->v);
+    }
+    set_rows(e, 1);
+}
+
+/* A batch of h tokens. */
+static int run_rows(sbp_engine *e, int h, int want) {
+    int tail = e->m->top.tail;
+    set_rows(e, h);
+    if (run_nodes(e, 0, tail)) return -1;
+    if (!want) return 0;
+    keep_last(e);
+    return run_nodes(e, tail, e->n);
+}
+
+int sbp_engine_run(sbp_engine *e, int want) {
+    e->ids = NULL;
+    return run_rows(e, 1, want);
+}
+
+int sbp_engine_feed(sbp_engine *e, sbp_span s) {
+    int bad = s.pos < 0 || s.n < 1 || s.pos > e->cap - s.n;
+    if (bad) fprintf(stderr, "no room for %d tokens from position %d: the engine holds %d\n", s.n, s.pos, e->cap);
+    for (int i = 0; i < s.n && !bad; i += e->batch) {
+        int h = s.n - i < e->batch ? s.n - i : e->batch;
+        e->ids = s.id + i;
+        e->pos = s.pos + i;
+        bad = run_rows(e, h, i + h == s.n);
+    }
+    e->ids = NULL;
+    return bad;
 }
 
 const sbp_reg *sbp_engine_out(const sbp_engine *e) { return &e->node[e->n - 1].out; }

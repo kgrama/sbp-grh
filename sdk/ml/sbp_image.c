@@ -11,7 +11,7 @@
 
 static const char *image_shape(const sbp_engine *e, sbp_node *n) {
     (void)e;
-    n->out = (sbp_reg){(int)n->num[0], (int)n->num[1], (int)n->num[2], NULL};
+    n->out = (sbp_reg){(int)n->num[0], (int)n->num[1], (int)n->num[2], NULL, 0};
     return NULL;
 }
 
@@ -24,7 +24,7 @@ static int image_run(const sbp_engine *e, sbp_node *n) {
 static const char *timestep_shape(const sbp_engine *e, sbp_node *n) {
     (void)e;
     int c = (int)n->num[0];
-    n->out = (sbp_reg){1, 1, c, NULL};
+    n->out = (sbp_reg){1, 1, c, NULL, 0};
     return c > 0 && c % 2 == 0 && c / 2 > n->num[1] ? NULL : "the channel count must be even and above twice the shift";
 }
 
@@ -49,7 +49,7 @@ static const char *conv_shape(const sbp_engine *e, sbp_node *n) {
     if (n->wt[0]->cols != (int64_t)x->c * k * k) return "the kernel does not fit the register";
     if (n->wt[1] && sbp_count(n->wt[1]) != n->wt[0]->rows) return "the bias does not fit the kernel";
     if (x->h + pad < k || x->w + pad < k) return "the kernel is larger than the image";
-    n->out = (sbp_reg){(x->h + pad - k) / s + 1, (x->w + pad - k) / s + 1, n->wt[0]->rows, NULL};
+    n->out = (sbp_reg){(x->h + pad - k) / s + 1, (x->w + pad - k) / s + 1, n->wt[0]->rows, NULL, 0};
     return NULL;
 }
 
@@ -86,7 +86,7 @@ static int conv_run(const sbp_engine *e, sbp_node *n) {
 #pragma omp parallel reduction(| : bad)
     {
         conv_job q = {.e = e, .n = n, .p = sbp_grab((size_t)len, sizeof *q.p)};
-        int none = !q.p || sbp_vec_alloc(&q.v, len);
+        int none = !q.p || sbp_vec_for(&q.v, &n->wt[0]->m);
         bad |= none;
 #pragma omp for schedule(static)
         for (int r = 0; r < sbp_rows(&n->out); r++)
@@ -133,7 +133,7 @@ static int groupnorm_run(const sbp_engine *e, sbp_node *n) {
 
 static const char *up2_shape(const sbp_engine *e, sbp_node *n) {
     (void)e;
-    n->out = (sbp_reg){2 * n->in[0]->h, 2 * n->in[0]->w, n->in[0]->c, NULL};
+    n->out = (sbp_reg){2 * n->in[0]->h, 2 * n->in[0]->w, n->in[0]->c, NULL, 0};
     return NULL;
 }
 
